@@ -1,3 +1,139 @@
+# 第 3 批粒子与地形精灵二次精简（开源模式：声明式 JSON + 职责正交拆分）
+
+- **任务**：结合 GitHub 开源游戏架构模式（`@pixi/particle-emitter` / `particlesystemsjs` 数据驱动粒子配置 + 解耦 Canvas 2D 渲染器 + 发射器模块；`LittleJS` 离屏网格/树木预烘焙 + JSON 地形数据表 + 独立弹簧草叶与自动拼接边场），继续将第 3 批高行数 JS 模块精简至全部 `< 240` 行，同时保持 100% 行为、数值与公共导出签名一致（且已清理 `exports/`）。
+- **基线提交**：`54471af`（`chore: release Emberwood v5.0.0`）
+- **未提交改动（本轮第 3 批及现有工作区）**：
+  - 新增粒子数据表：`src/frontend/src/data/survivalParticles.json`（439 行），集中定义 `types`、`leafFrames`、`glowStops`/`softStops`、7 种 `sparks` 预设、10 种 `ambient` 预设与 `leafPalettes`。
+  - 拆分 `particles.js`（956 → 236 行）为：`particleEmitters.js`（198 行，预设解析与发射器）、`particleRender.js`（211 行，色阶/光晕离屏缓存与 `SHAPE_DRAWERS` Canvas 2D 绘制）及精简后的 `particles.js`（236 行，粒子池与物理步进）；`PT`、`lightOf`、`createSurvivalParticles` 签名与返回值完全不变。
+  - 新增地形数据表：`src/frontend/src/data/survivalTerrain.json`（49 行），存放 `bayer`、`treeOrigin`、`treePalettes`、`canopyLayers`、`waterRamp`、`waterThresholds`、`tuftBlades`、`flameHeights`、`barkPalette`、`barkRects`、`edgeDirs`。
+  - 拆分 `terrainSprites.js`（573 → 219 行）为：`terrainField.js`（160 行，草叶风摆弹簧场 `foliage` 与 `edgeInfo`/`edgeDither` 缓存）、`treeSprites.js`（154 行，树木冠层/树干离屏烘焙与风摆绘制）及精简后的 `terrainSprites.js`（219 行，地面/水面/草簇/火焰纹理缓存）；`makeCanvas`、`px`、`plainPixelArt`、`tone`、`createTerrainSprites` 签名与 21 键返回值完全不变。
+  - 新增单测：`tests/survivalBatch3.test.js`（覆盖粒子/地形 JSON 契约、7 种火花预设 + 环境粒子生命周期与绘制、`createTerrainField` 弹簧衰减与边缘位掩码缓存）。
+  - 其余保留模块：`characterSprites.js`（109 行）、`itemSprites.js`（59 行）、`src/frontend/src/data/survivalSprites.json`（281 行）。
+- **复现步骤**：
+  1. 在仓库根目录执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`。
+  2. 在浏览器启动前端并打开 `survival.html` 检查火花粒子、环境落叶/萤火虫/风雪、地面水波纹理、树冠摇曳与水岸/冰岸拼接渲染。
+- **验收标准**：所有第 3 批 JS 文件严格 `< 240` 行；Biome、TypeScript、全量单元测试与 Vite 构建均以退出码 0 通过；游戏行为与对外接口零变化。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：377 文件通过，0 错误。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd test`：312/312 通过（包含新增 `tests/survivalBatch3.test.js`）。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+- **尚待核验**：本轮重构后未重新运行 Playwright `test:e2e` 与真机/无头浏览器渲染抽查（`treeSprites.js`、`flameFrame`、`groundTexture` 等视觉像素与实机手感依赖已有流程复测）；工作区变更尚未 `git commit`。
+
+## 既有交接记录
+
+# 单文件优化分支的 CI 门禁
+
+- **任务**　为单文件优化提供 GitHub Actions 门禁，并通过 `main` 的分支保护将检查结果用于合并决策。
+- **基线**　`54471af145866b1cf4338a42301c7bd5de9c6fd1`（`v5.0.0`）。
+- **未提交改动**　新增 `.github/workflows/check.yml`，更新两份交接文档。工作区已有独立的 Survival 模块化改动，详见下方记录。
+- **复现步骤**　在仓库根目录执行 `pnpm install --frozen-lockfile` 和 `pnpm check:all`。推送含工作流的 `opt/<file>` 分支，再向 `main` 提 PR，检查两次触发。
+- **验收标准**　锁定安装、严格类型检查、静态检查、单测和构建均通过时，`Typecheck, tests, and build` 为绿。任一步骤失败时该检查为红。首次成功后在 GitHub 将该检查设为 `main` 必需项，并开启必须通过 PR、分支保持最新及禁止绕过。
+
+## 既有交接记录
+
+# 阶段一第 3 批精简：data-driven JSON 精灵表 + LittleJS 声明式粒子 + 统一缓存助手
+
+- **任务**：参考 GitHub 开源游戏架构实践（LittleJS 声明式粒子配置包装、PICO-8 / `TileCacheManager` 数据驱动紧凑 JSON 精灵表 + 离屏贴图统一缓存、弹簧场循环合并），精简第 3 批 4 个文件并更新打包产物 `exports/survival-batches/batch-3-particles-and-sprites.zip`，保持公共导出签名、渲染与逻辑 100% 一致。
+- **基线**：阶段一第 5 批收口后未提交工作区（基于 `v5.0.0`、`dd3938a`）。
+- **本轮改动（未提交）**：
+  - `src/frontend/src/data/survivalSprites.json`（282 行）：统一存放主角、敌人、底座/符文、道具图案、色调与生态道具映射（与既有 `survivalRockArt.json` 同构的紧凑单行字符串编码），生成时做字段与计数断言校验。
+  - `src/frontend/src/survival/characterSprites.js`（317 → 110 行）：改读 `survivalSprites.json`，保留全部 17 个公共导出（含 `heroCloth`）。
+  - `src/frontend/src/survival/itemSprites.js`（397 → 60 行）：改读 `survivalSprites.json`，保留全部 5 个公共导出。
+  - `src/frontend/src/survival/particles.js`（1063 → 957 行）：引入 `cached`、`emit`/`burst`（LittleJS 声明式预设包装）、`LEAF_FRAMES` 查表与 `pushActors` 去重；保留 `PT`、`lightOf`、`createSurvivalParticles` 接口。
+  - `src/frontend/src/survival/terrainSprites.js`（611 → 574 行）：引入统一 `cached` 离屏贴图缓存封装、`CANOPY_LAYERS` 树冠配置循环与 `kickFoliageInRadius` 共享草叶/冲击场遍历；保留全部导出。
+  - `exports/survival-batches/batch-3-particles-and-sprites.zip`（19,292 B）：已重新打包并附带 `src/frontend/src/data/survivalSprites.json` 与更新后的 `BATCH_README.md`。
+- **已执行验证**：`pnpm.cmd typecheck` 通过、`pnpm.cmd fix`（371 文件 0 错误）通过、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 通过；无头 Chrome 实测 `survival.html` 0 `pageErrors`/0 `consoleErrors`（快捷栏 8 格、科技树/背包弹窗、`The meadow` 区域渲染正常）。
+- **待验与风险**：改动尚未 `git commit`；`particles.js`（957）与 `terrainSprites.js`（574）因 Biome 多行展开仍高于 300 行，若需进一步压缩至 ≤300 行，可继续将 `sparks`/`spawnAmbient` 参数与树冠生成表外移为 JSON/独立渲染子文件；此外 `exports/` 未加入 `.gitignore`。
+
+## 既有交接记录
+
+# 阶段一第 5 批（收口）：ecologyAndWildlife / farmingAndActions / minimapAndHud / renderer / inputBindings 抽离与全量 Biome 启用
+
+- **任务**：完成 `src/frontend/src/survival/` 阶段一拆分收口，抽离生态野生动植物、农耕交互建造、小地图与 HUD、游戏渲染器、输入事件绑定 5 个模块，修复 `characterSprites.js` 中潜在缺失的 `heroCloth` 导出，并将 `src/frontend/biome.json` 中的 `src/survival/main.js` ignore 移除以启用全量严格校验。
+- **基线**：阶段一第 4 批（基于 `v5.0.0`、`dd3938a` 之后未提交工作区）。
+- **第 5 批改动（未提交）**：
+  - `src/frontend/src/survival/characterSprites.js`（317 行）：补充导出 `heroCloth`（修复 `hero()` 姿态手臂绘制时 `heroCloth` 未定义隐患）。
+  - `src/frontend/src/survival/ecologyAndWildlife.js`（708 行）：生态群落、矿脉/野生植物/动物定义、野生刷怪与区块播种、资源采集定义与地面掉落/拾取条；导出 `createEcologyAndWildlife(...)`。
+  - `src/frontend/src/survival/farmingAndActions.js`（1306 行）：农田开垦/播种/浇水/施肥/收获、建筑放置/拆除/栅栏掩码与手动动作分发、饱食与补给（为适配 Biome `useHookAtTopLevel` 规则，内部重命名为 `interactWithHand` / `consumeProvision` 并别名 `applyHotProvision`，行为 100% 不变）；导出 `createFarmingAndActions(...)`。
+  - `src/frontend/src/survival/minimapAndHud.js`（632 行）：小地图渲染与地标/矿脉标记、快捷栏/蓝图栏/状态 HUD 刷新与暂停结算浮层；导出 `createMinimapAndHud(...)`。
+  - `src/frontend/src/survival/renderer.js`（1678 行）：Canvas 2D 世界/实体/角色/建筑/掉落物/光标/冲击环主渲染管线与相机平滑跟随；导出 `createSurvivalRenderer(...)`（并通过 `getState().elementMarks` 动态读取重置后的元素标记）。
+  - `src/frontend/src/survival/inputBindings.js`（650 行）：集中绑定键盘、触控按键、对话窗、拖拽分配、世界选择与指针动作监听；导出 `bindSurvivalInputs(...)`。
+  - `src/frontend/src/survival/main.js`（2424 行）：转型为模块化装配与主循环协调入口（`update`、`updateSurvival`、`resetTerrain`、`changeMode`、`frame` 等）；已取消 Biome ignore。
+  - `src/frontend/biome.json`：移除 `"src/survival/main.js"` 豁免项。
+- **已执行验证**：
+  - `pnpm.cmd typecheck`：退出码 0。
+  - `pnpm.cmd fix`：370/370 文件 0 错误通过（含 `src/survival/main.js`）。
+  - `pnpm.cmd test`：309/309 单元测试通过。
+  - `pnpm.cmd build`：退出码 0。
+  - `pnpm.cmd test:e2e tests/e2e/game.smoke.spec.ts`（Chrome）：5/5 通过（含 Survival 创建种子世界与异步诊断检查）。
+  - 无头 Chrome 直接实测 `survival.html`：`pageErrors` 0、`consoleErrors` 0，快捷栏 8 格、`T` 科技树与 `I` 背包弹窗开关正常、`zone` 与 HUD 正常渲染。
+- **待验与后续**：尚未执行除 `game.smoke.spec.ts` 外的其余全量 E2E 用例与人工游玩手感测试；尚未提交 Git；`renderer.js`（1678）、`farmingAndActions.js`（1306）、`main.js`（2424）及 `particles.js`（1063）等后续可按需继续子拆为 ≤300 行文件；**阶段二**可转向主工程 Adventure 模式高行数 `.ts`/`.tsx` 模块拆分。
+
+## 既有交接记录
+
+# 阶段一第 4 批：adventureGear / combat / campTechAndCraft / raidsAndEncounters / campActivities 抽离
+
+- **任务**：继续从 `src/frontend/src/survival/main.js` 按职责剥离冒险装备/委托、战斗与敌人 AI、营地科技与制造、夜袭/奇遇、冰钓/夜访/营地小助手 5 个业务系统模块，严格保持行为、数值与交互 100% 一致。
+- **基线**：阶段一第 3 批（基于 `v5.0.0`、`dd3938a` 之后未提交工作区）。
+- **第 4 批改动（未提交）**：
+  - `src/frontend/src/survival/adventureGear.js`（812 行）：祝福祭坛、宝箱与装备系统、委托任务与战利品渲染；导出 `qualities`, `gearSlots`, `chestStyles`, `itemValue`, `blessingText`, `createAdventureGear(...)`。
+  - `src/frontend/src/survival/combat.js`（829 行）：自动/手动攻击、近战与弓箭判定、敌人投射物/AOE 池、敌人与生存模式夜袭 AI 更新、`interact()` 与 `zoneAt()`；导出 `ATTACK_PATH_STEP`, `createSurvivalCombat(...)`。
+  - `src/frontend/src/survival/campTechAndCraft.js`（669 行）：库存校验/扣减、营地设施捐献与科技树面板、背包快捷栏分配与配方合成队列；导出 `hearthFixtures`, `craftDuration`, `craftFrames`, `createCampTechAndCraft(...)`。
+  - `src/frontend/src/survival/raidsAndEncounters.js`（452 行）：方向夜袭路径缓存、防线撒冰与点燃暴露、夜袭生成/取消/结算，以及探索奇遇事件；导出 `MAX_RAID_ICE`, `createRaidsAndEncounters(...)`。
+  - `src/frontend/src/survival/campActivities.js`（680 行）：冰钓点生成与钓鱼交互、和平夜客投喂与回礼、营地小动物帮忙（浇水/捡拾/添柴）与礼盒冒泡；导出 `CRITTER_GIFT_INTERVAL`, `CRITTER_WORK_TILES`, `OFFER_REACH`, `createCampActivities(...)`。
+  - `src/frontend/src/survival/main.js`（2879 行）：再缩减 1214 行，接入上述 5 个模块并改为通过回调/getter 通信。
+- **复现与验收**：在 `survival.html` 切换 Survival/Adventure 模式并验证战斗、科技树、合成、夜袭、奇遇、冰钓、和平访客与小动物助手均行为不变；不引入多余防御代码与全局隐式状态。
+- **已执行验证**：`pnpm.cmd typecheck` 通过、`pnpm.cmd fix`（364 文件 0 错误）通过、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 通过。
+- **待验**：拆分后尚未执行 `pnpm.cmd test:e2e`（Playwright Chrome 冒烟）与人工浏览器试玩；尚未提交 Git；`main.js` 第 5 批（农耕采集、渲染、UI/输入与瘦身收口）待下一轮执行。
+
+## 既有交接记录
+
+# 阶段一第 3 批：particles / characterSprites / itemSprites / terrainSprites 抽离
+
+- **任务**　继续从 `src/frontend/src/survival/main.js` 剥离粒子系统与程序化精灵/地形贴图模块，保持行为与视觉 100% 一致。
+- **基线**　阶段一第 2 批（基于 `v5.0.0`）。
+- **第 3 批改动**：
+  - `src/frontend/src/survival/config.js`（424 行）：新增导出 `easeOut`、`easeInOut`。
+  - `src/frontend/src/survival/particles.js`（1062 行）：粒子池、环境粒子、火花/木屑/水花/余烬与发光渲染；导出 `PT`, `lightOf`, `createSurvivalParticles(...)`。
+  - `src/frontend/src/survival/characterSprites.js`（316 行）：英雄/敌人/动物精灵、基座与印记符文定义；导出 `ink`, `deep`, `shade`, `slate`, `silver`, `ivory`, `heroArt`, `enemyArt`, `animalFeedTime`, `animalArt`, `pedestalArt`, `shrineRunes`, `sealRune`, `shrineRune`, `createSealRunes`, `dullSealRune`。
+  - `src/frontend/src/survival/itemSprites.js`（396 行）：道具像素图案与图标缓存；导出 `itemPatterns`, `itemPalette`, `itemTints`, `itemArt`, `itemIcon`。
+  - `src/frontend/src/survival/terrainSprites.js`（610 行）：地砖/水面/草丛/火焰/树冠贴图缓存、树叶风摆弹簧与边缘过渡缓存；导出 `makeCanvas`, `px`, `plainPixelArt`, `tone`, `createTerrainSprites(...)`。
+  - `src/frontend/src/survival/main.js`（4093 行）：较上批再减少 1063 行，已接入以上 4 个模块。
+- **验证**　`pnpm.cmd typecheck`、`pnpm.cmd fix`（359 文件 0 错误）、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 全部通过。未跑 E2E 与真机浏览器核查；未提交 Git。
+
+## 既有交接记录
+
+# 阶段一第 2 批：config / lighting / timeAndWeather / save / worldMap 抽离
+
+- **任务**　继续按绞杀者模式从 `src/frontend/src/survival/main.js` 剥离配置、光照、昼夜气象、存档与世界地图模块，保持行为 100% 一致。
+- **基线**　阶段一第 1 批（基于 `v5.0.0`）。
+- **第 2 批改动**：
+  - `src/frontend/src/survival/config.js`（420 行）：常量与纯数学工具（`WIDTH`, `HEIGHT`, `SIZE`, `MAX_HP`, `WATER_CAPACITY`, `dayStages`, `raidWeakness`, `raidAdvice`, `buildLightRadius`, `point`, `distance`, `clamp`, `hash`, `rgb` 等）及 `createSurvivalCatalogConfig(...)` 目录配置工厂。
+  - `src/frontend/src/survival/lighting.js`（266 行）：光晕缓存、阴影、夜光照层与后处理（`radialInView`, `createSurvivalLighting(...)` → `{ castShadow, haloSprite, radial, postProcess, syncSurvivalLight, applyLighting }`）。
+  - `src/frontend/src/survival/timeAndWeather.js`（220 行）：昼夜时钟、天光插值、夜袭预报 UI 与破晓结算（`createTimeAndWeather(...)` → `{ DAY_SECONDS, syncDailyClock, lightAt, updateTime, syncNightForecastUi, paintNightForecast, drawRaidMarker, announceWinter, beginWinterDay }`）。
+  - `src/frontend/src/survival/save.js`（373 行）：v8 存档读写、旧档迁移、多世界管理与开局状态工厂（`createSurvivalSave(...)` → `{ SAVE_VERSION, validWorldId, getActiveWorld, setActiveWorld, worldLabel, randomWorldId, seedFromText, quickItem, normalizeQuickbar, makeSurvival, keyFromContentId, convertSurvivalSave, writeSave, readSave, registerWorld, openWorldPicker }`）。
+  - `src/frontend/src/survival/worldMap.js`（218 行）：区块加载/卸载、地形与近水判定、热源缓存及营地庇护（`tilePoint`, `createWorldMap(...)` → `{ containsTile, validCell, biomeAt, groundTile, survivalChunk, unloadDistantChunks, terrainTile, isSurvivalNearWater, getSurvivalTerrainTag, survivalHeatSources, invalidateHeatSources, resetActiveChunk, mainCampCircle, updateCampShelter }`）。
+  - `src/frontend/src/survival/main.js`（5156 行）：接入以上 5 个模块，删除重复定义。
+- **验证**　`pnpm.cmd typecheck`、`pnpm.cmd fix`（355 文件 0 错误）、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 全部通过。未跑 E2E 与真机浏览器核查；未提交 Git。
+
+## 既有交接记录
+
+# 阶段一第 1 批：survival.html 基线拆分与叶子模块抽离
+
+- **任务**　按绞杀者模式（Strangler Fig）将 `src/frontend/survival.html` 拆分为高内聚、低耦合的独立模块，保持行为 100% 一致。
+- **基线**　`v5.0.0` 发布提交（含 `dd3938a` 之后的版本号更新）。
+- **第 1 批改动**：
+  - `src/frontend/survival.html`（170 行）：抽出内联 `<style>` 与 `<script type="module">`，改用 `./src/survival/survival.css` 与 `./src/survival/main.js`。
+  - `src/frontend/src/survival/survival.css`（1503 行）：独立生存模式样式表（Biome 格式化）。
+  - `src/frontend/src/survival/colorAndPixelArt.js`（190 行）：颜色工具与像素画生成（`parseColor`, `toHex`, `shiftColor`, `mixColor`, `gradeColor`, `refineSprite`, `pixelArt`）。
+  - `src/frontend/src/survival/audio.js`（146 行）：Web Audio 音效库与播放控制器（`createSurvivalAudio({ clamp, isMuted })` → `{ unlockAudio, sound, setMuted, getContext, getMix }`）。
+  - `src/frontend/src/survival/contentRegistry.js`（46 行）：目录与内容定义工厂（`createContentRegistry(catalogDefinitions)` → `{ contentById, contentByKey, contentEntry, contentId, defineContent, defineContentGroup }`）。
+  - `src/frontend/src/survival/main.js`（5579 行）：过渡主模块；已在 `src/frontend/biome.json` 临时加入 `src/survival/main.js` ignore，待第 4 批拆完后移除。
+- **验证**　`pnpm.cmd typecheck`、`pnpm.cmd fix`（350 文件通过）、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 全部通过。未跑 E2E 与真机浏览器核查；未提交 Git。
+
+## 既有交接记录
+
 # Emberwood v5.0.0 发布交接
 
 - **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
@@ -634,3 +770,22 @@ torchStancePressed: this.pendingTorchStance,
 - `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
 - Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
 - 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
+
+## CI 门禁摘录与验证
+
+`.github/workflows/check.yml` 中的触发配置
+
+```yaml
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['opt/*']
+```
+
+独立成功条件覆盖 `pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm check`、`pnpm test` 和 `pnpm build`。根脚本会运行前端 `tsc --noEmit`，前端配置启用了 `strict`。Survival 的 JavaScript 仍由构建和现有测试覆盖已检查的行为，优化 PR 还应核对导出名称、调用约定和变更文件清单。
+
+- 本地 Node 22、pnpm 10.26.1。临时空工作区从本机缓存执行锁定离线安装通过。
+- `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd fix` 和 `pnpm.cmd build` 通过。Biome 检查 370 个文件，未改写源码。309/309 单测通过，生产构建生成 `index.html` 和 `survival.html`。
+- 本地解析 YAML 并核对触发条件、检查名称和命令顺序。隔离工作区中，跨模块 TypeScript 参数类型不匹配报 `TS2345`，JavaScript 缺失命名导出报 `MISSING_EXPORT`，两条命令均以非零状态退出。
+- 待验证 GitHub 托管运行器上的两类触发，以及设为必需检查后红灯和直接推送的合并保护。现有 `Game Health Check` 继续承担浏览器回归与生产构建产物，可一并设为必需检查。
