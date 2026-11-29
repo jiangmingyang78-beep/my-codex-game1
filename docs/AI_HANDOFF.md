@@ -1,3 +1,27 @@
+# Survival 模块化入口接入
+
+- **任务**　将已经验证的 Survival 模块化实现接入生产入口，并把入口、样式和全部运行依赖放入同一个提交。
+- **基线提交**　`5ffc71e`（`refactor(survival): streamline batch 3 particle and sprite modules`）。该提交已包含粒子、精灵和地形模块，基线的 `survival.html` 仍运行内联实现。
+- **提交前工作区**　修改 `src/frontend/survival.html`、`src/frontend/src/survival/config.js` 和 `colorAndPixelArt.js`。`src/frontend/src/survival/` 新增 18 个文件，覆盖入口、样式、存档、输入、渲染与游戏系统。`.github/workflows/check.yml` 是独立的未跟踪改动，留在工作区。两份交接文档随模块化提交更新。
+- **复现步骤**　从仓库根目录依次运行 `pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd test` 和 `pnpm.cmd build`，再运行 `pnpm.cmd test:e2e`。在生产预览打开 `/survival.html`，通过 World 输入种子 `42`。从初始库存制作面包、保存并刷新。可通过 `survival-balance.json` 的 `dayDurationMultiplier` 与 `nightDurationMultiplier` 加快昼夜切换。
+- **验收标准**　独立页面加载 Canvas、样式和全部模块。相同种子能创建世界，制作一份面包扣除两份小麦，刷新恢复种子和库存。存档保持格式 8，已发布存档迁移逻辑保留。粒子与地形模块沿用既有导出和返回值接口。
+
+## 本次接入与验证
+
+`src/frontend/survival.html` 将内联样式和运行逻辑替换为以下资源入口。`main.js` 负责装配并运行 Canvas 2D 游戏循环，Vite 继续将 `survival.html` 作为独立生产入口。
+
+```html
+<link rel="stylesheet" href="./src/survival/survival.css">
+<script type="module" src="./src/game/diagnostics/survivalEntry.tsx"></script>
+<script type="module" src="./src/survival/main.js"></script>
+```
+
+- 提交前重新运行 `pnpm.cmd typecheck`、`pnpm.cmd fix` 和 `pnpm.cmd build`，均通过。Biome 检查 377 个文件，应用 0 项修复。`pnpm.cmd test` 通过 312/312。
+- 提交前的同一游戏源码已通过 Chrome 生产版 `pnpm.cmd test:e2e` 51/51。种子 `42` 的额外浏览器验证覆盖 8 个快捷槽、科技树、面包制作、格式 8 存档刷新恢复，以及缩短昼夜周期后的黄昏和长夜。浏览器记录 0 个页面及控制台错误。
+- 待复测原始旧版 Survival 存档迁移、完整夜袭和粒子、树冠及天气画面的重构前后对照。
+
+## 既有交接记录
+
 # 第 3 批粒子与地形精灵二次精简（开源模式：声明式 JSON + 职责正交拆分）
 
 - **任务**：结合 GitHub 开源游戏架构模式（`@pixi/particle-emitter` / `particlesystemsjs` 数据驱动粒子配置 + 解耦 Canvas 2D 渲染器 + 发射器模块；`LittleJS` 离屏网格/树木预烘焙 + JSON 地形数据表 + 独立弹簧草叶与自动拼接边场），继续将第 3 批高行数 JS 模块精简至全部 `< 240` 行，同时保持 100% 行为、数值与公共导出签名一致（且已清理 `exports/`）。

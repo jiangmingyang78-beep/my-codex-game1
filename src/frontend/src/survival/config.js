@@ -174,63 +174,38 @@ export function createSurvivalCatalogConfig({
   const terrainContent = Array.from({ length: COAL_VEIN + 1 }, (_, tile) =>
     contentEntry("terrain", tile),
   );
+  const defineAltar = (id, x, y, color, region, sealKey) =>
+    defineContent("altar", id, {
+      x,
+      y,
+      color,
+      region,
+      guard: id,
+      sealId: contentId("pickup", sealKey),
+    });
   const altars = [
-    defineContent("altar", "moss", {
-      x: 9,
-      y: 7,
-      color: "#8bdfaa",
-      region: "Mosswood",
-      guard: "moss",
-      sealId: contentId("pickup", "sealMoss"),
-    }),
-    defineContent("altar", "stone", {
-      x: 26,
-      y: 6,
-      color: "#f7bd80",
-      region: "Redstone",
-      guard: "stone",
-      sealId: contentId("pickup", "sealStone"),
-    }),
-    defineContent("altar", "frost", {
-      x: 13,
-      y: 25,
-      color: "#90cfff",
-      region: "Frost Pool",
-      guard: "frost",
-      sealId: contentId("pickup", "sealFrost"),
-    }),
+    defineAltar("moss", 9, 7, "#8bdfaa", "Mosswood", "sealMoss"),
+    defineAltar("stone", 26, 6, "#f7bd80", "Redstone", "sealStone"),
+    defineAltar("frost", 13, 25, "#90cfff", "Frost Pool", "sealFrost"),
   ];
-  const camp = defineContent("site", "camp", { x: 6, y: 16, type: "camp" });
-  const gate = defineContent("site", "gate", { x: 35, y: 16, type: "gate" });
+  const defineSite = (id, x, y, extra) =>
+    defineContent("site", id, { x, y, type: id, ...extra });
+  const camp = defineSite("camp", 6, 16);
+  const gate = defineSite("gate", 35, 16);
   const core = defineContent("pickup", "core", { x: 45, y: 16, type: "core" });
-  const commissionBoard = defineContent("site", "board", {
-    x: 5,
-    y: 15,
-    type: "board",
-    color: "#f1c283",
-  });
+  const commissionBoard = defineSite("board", 5, 15, { color: "#f1c283" });
+  const defineLandmark = (id, x, y, data) =>
+    defineContent("landmark", id, { id, x, y, type: "landmark", ...data });
   const landmarks = [
-    defineContent("landmark", "root", {
-      id: "root",
-      x: 7,
-      y: 6,
-      type: "landmark",
+    defineLandmark("root", 7, 6, {
       color: "#a9d387",
       notes: "The foot of Gugan bypassed the guard's front.",
     }),
-    defineContent("landmark", "watch", {
-      id: "watch",
-      x: 28,
-      y: 8,
-      type: "landmark",
+    defineLandmark("watch", 28, 8, {
       color: "#f1a87c",
       notes: "There is a path to the old forest under the watchtower.",
     }),
-    defineContent("landmark", "mirror", {
-      id: "mirror",
-      x: 12,
-      y: 24,
-      type: "landmark",
+    defineLandmark("mirror", 12, 24, {
       color: "#a8dbef",
       notes:
         "The narrow road along the north side of the ice mirror can reach the altar of the cold.",
@@ -305,79 +280,84 @@ export function createSurvivalCatalogConfig({
     if (recipe.provision) provisions[id] = recipe.provision;
   }
   for (const recipe of Object.values(recipes)) {
-    if (recipe.camp && recipe.cost.coal) {
-      recipe.cost.coal = Math.ceil(
-        recipe.cost.coal * tuning.fuelConsumptionMultiplier,
-      );
+    if (!recipe.camp) continue;
+    const { cost } = recipe;
+    if (cost.coal) {
+      cost.coal = Math.ceil(cost.coal * tuning.fuelConsumptionMultiplier);
     }
   }
-  const plans = {
-    floor: defineContent("build", "floor", { cost: { wood: 1 } }),
-    wall: defineContent("build", "wall", { cost: { wood: 2 } }),
-    fence: defineContent("build", "fence", { cost: { wood: 1 } }),
-    gate: defineContent("build", "gate", { cost: { wood: 2 } }),
-    torch: defineContent("build", "torch", {
+  const defineContentMap = (group, entries) =>
+    Object.fromEntries(
+      Object.entries(entries).map(([id, data]) => [
+        id,
+        defineContent(group, id, data),
+      ]),
+    );
+  const plans = defineContentMap("build", {
+    floor: { cost: { wood: 1 } },
+    wall: { cost: { wood: 2 } },
+    fence: { cost: { wood: 1 } },
+    gate: { cost: { wood: 2 } },
+    torch: {
       cost: { wood: 1, stone: 1 },
       alternative: { wood: 1, coal: 1 },
-    }),
-    coop: defineContent("build", "coop", { cost: { wood: 6, stone: 2 } }),
-    bed: defineContent("build", "bed", { cost: { wood: 4, wool: 2 } }),
-    researchDesk: defineContent("build", "researchDesk", {
-      cost: { wood: 3, stone: 1 },
-    }),
-    brazier: defineContent("build", "brazier", {
+    },
+    coop: { cost: { wood: 6, stone: 2 } },
+    bed: { cost: { wood: 4, wool: 2 } },
+    researchDesk: { cost: { wood: 3, stone: 1 } },
+    brazier: {
       tech: "smithing",
       cost: { wood: 2, stone: 2, coal: 1, clay: 1 },
-    }),
-    emberBrazier: defineContent("build", "emberBrazier", {
+    },
+    emberBrazier: {
       metaUnlock: "unlock_ember_brazier",
       cost: { wood: 3, stone: 3, coal: 2 },
-    }),
-    miniBeacon: defineContent("build", "miniBeacon", {
+    },
+    miniBeacon: {
       metaUnlock: "unlock_summit_beacon",
       cost: { wood: 5, stone: 5, iron: 2, coal: 3 },
-    }),
-  };
-  const technologies = {
-    workshop: defineContent("tech", "workshop", {
+    },
+  });
+  const technologies = defineContentMap("tech", {
+    workshop: {
       cost: { wood: 2, stone: 1 },
       detail:
         "Unlock the reeds for the preparation of the equipment for the long-distance journey.",
-    }),
-    herbalism: defineContent("tech", "herbalism", {
+    },
+    herbalism: {
       requires: "workshop",
       cost: { herb: 2, quartz: 1 },
       detail: "Unlock the silver leaf ointment, respond to 3 points of life.",
-    }),
-    distilling: defineContent("tech", "distilling", {
+    },
+    distilling: {
       requires: "herbalism",
       cost: { frostBerry: 1, frostOre: 1 },
       detail:
         "Unlock the cream leachate, respond to 4 points of life and 18 points of food.",
-    }),
-    foraging: defineContent("tech", "foraging", {
+    },
+    foraging: {
       requires: "workshop",
       cost: { berry: 2, wood: 1 },
       detail: "Unlock the dry harvest and restore 44 points of food.",
-    }),
-    trailgear: defineContent("tech", "trailgear", {
+    },
+    trailgear: {
       requires: "foraging",
       cost: { fur: 1, shell: 1 },
       detail: "Unlock the far boots, move 12% faster after production.",
-    }),
-    metallurgy: defineContent("tech", "metallurgy", {
+    },
+    metallurgy: {
       requires: "workshop",
       cost: { copper: 2, stone: 2 },
       detail:
         "Unlock the copper scavengers and then build a single overshoot each time the quarries are mined.",
-    }),
-    smithing: defineContent("tech", "smithing", {
+    },
+    smithing: {
       requires: "metallurgy",
       cost: { iron: 2, coal: 1 },
       detail:
         "Unlocking iron-strikes and camp fire pots, increasing near-war injuries and expanding camp lighting.",
-    }),
-  };
+    },
+  });
   const technologyBranches = [
     { name: "Herbs", color: "#a9d5a4", nodes: ["herbalism", "distilling"] },
     { name: "Expedition", color: "#eac183", nodes: ["foraging", "trailgear"] },

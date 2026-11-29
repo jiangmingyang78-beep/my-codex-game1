@@ -1,4 +1,15 @@
 const colorCache = new Map();
+const WARM_SHIFT = [255, 238, 206];
+const COOL_SHIFT = [22, 24, 46];
+const COOL_SHADOW = [34, 30, 58];
+const WARM_HIGHLIGHT = [255, 228, 184];
+const OUTLINE_INK = [30, 29, 46];
+const CARDINAL_OFFSETS = [
+  [0, -1],
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+];
 
 export function parseColor(c) {
   let v = colorCache.get(c);
@@ -30,13 +41,9 @@ export const toHex = (v) =>
 
 export function shiftColor(c, amt) {
   const v = Array.isArray(c) ? c : parseColor(c);
-  const target = amt > 0 ? [255, 238, 206] : [22, 24, 46];
+  const target = amt > 0 ? WARM_SHIFT : COOL_SHIFT;
   const t = Math.abs(amt);
-  return [
-    v[0] + (target[0] - v[0]) * t,
-    v[1] + (target[1] - v[1]) * t,
-    v[2] + (target[2] - v[2]) * t,
-  ];
+  return mixColor(v, target, t);
 }
 
 export const mixColor = (a, b, t) => [
@@ -50,8 +57,8 @@ export function gradeColor(v) {
   const lum = v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11;
   const k = lum / 255;
   let c = mixColor(v, [lum, lum, lum], 0.07);
-  c = mixColor(c, [34, 30, 58], (1 - k) * 0.12);
-  return mixColor(c, [255, 228, 184], k * k * 0.06);
+  c = mixColor(c, COOL_SHADOW, (1 - k) * 0.12);
+  return mixColor(c, WARM_HIGHLIGHT, k * k * 0.06);
 }
 
 export function refineSprite(painter, width, height, outlineMap) {
@@ -69,18 +76,17 @@ export function refineSprite(painter, width, height, outlineMap) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if (!px[i + 3]) continue;
+      let col;
       if (outlineMap[y * width + x]) {
         // Selective outline: a dark shade of the neighbouring body colour.
         let r = 0;
         let g = 0;
         let b = 0;
         let n = 0;
-        for (const [dx, dy] of [
-          [0, -1],
-          [-1, 0],
-          [1, 0],
-          [0, 1],
-        ]) {
+        for (let k = 0; k < CARDINAL_OFFSETS.length; k++) {
+          const offset = CARDINAL_OFFSETS[k];
+          const dx = offset[0];
+          const dy = offset[1];
           if (solid(x + dx, y + dy)) {
             const j = ((y + dy) * width + x + dx) * 4;
             r += px[j];
@@ -89,30 +95,23 @@ export function refineSprite(painter, width, height, outlineMap) {
             n++;
           }
         }
-        const ink = [30, 29, 46];
-        const col = n
-          ? mixColor(shiftColor([r / n, g / n, b / n], -0.66), ink, 0.4)
-          : ink;
-        out[i] = col[0];
-        out[i + 1] = col[1];
-        out[i + 2] = col[2];
-        continue;
+        col = n
+          ? mixColor(shiftColor([r / n, g / n, b / n], -0.66), OUTLINE_INK, 0.4)
+          : OUTLINE_INK;
+      } else {
+        const up = !solid(x, y - 1);
+        const down = !solid(x, y + 1);
+        const left = !solid(x - 1, y);
+        const right = !solid(x + 1, y);
+        let amt = (0.5 - y / height) * 0.1;
+        if (up) amt += down ? 0.04 : 0.15;
+        if (left && !right) amt += 0.06;
+        if (down && !up) amt -= 0.17;
+        if (right && !left) amt -= 0.08;
+        amt = Math.max(-0.3, Math.min(0.26, Math.round(amt / 0.07) * 0.07));
+        const rgb = [px[i], px[i + 1], px[i + 2]];
+        col = gradeColor(amt ? shiftColor(rgb, amt) : rgb);
       }
-      const up = !solid(x, y - 1);
-      const down = !solid(x, y + 1);
-      const left = !solid(x - 1, y);
-      const right = !solid(x + 1, y);
-      let amt = (0.5 - y / height) * 0.1;
-      if (up) amt += down ? 0.04 : 0.15;
-      if (left && !right) amt += 0.06;
-      if (down && !up) amt -= 0.17;
-      if (right && !left) amt -= 0.08;
-      amt = Math.max(-0.3, Math.min(0.26, Math.round(amt / 0.07) * 0.07));
-      const col = gradeColor(
-        amt
-          ? shiftColor([px[i], px[i + 1], px[i + 2]], amt)
-          : [px[i], px[i + 1], px[i + 2]],
-      );
       out[i] = col[0];
       out[i + 1] = col[1];
       out[i + 2] = col[2];
@@ -158,13 +157,10 @@ export function pixelArt(
     for (let y = 0; y < image.height; y++) {
       for (let x = 0; x < image.width; x++) {
         if (solidPx[(y * image.width + x) * 4 + 3]) continue;
-        let near = false;
-        for (const [dx, dy] of [
-          [0, -1],
-          [-1, 0],
-          [1, 0],
-          [0, 1],
-        ]) {
+        for (let k = 0; k < CARDINAL_OFFSETS.length; k++) {
+          const offset = CARDINAL_OFFSETS[k];
+          const dx = offset[0];
+          const dy = offset[1];
           const nx = x + dx;
           const ny = y + dy;
           if (
@@ -174,13 +170,11 @@ export function pixelArt(
             ny < image.height &&
             solidPx[(ny * image.width + nx) * 4 + 3]
           ) {
-            near = true;
+            painter.fillStyle = "#1e1d2e";
+            painter.fillRect(x, y, 1, 1);
+            outlineMap[y * image.width + x] = 1;
+            break;
           }
-        }
-        if (near) {
-          painter.fillStyle = "#1e1d2e";
-          painter.fillRect(x, y, 1, 1);
-          outlineMap[y * image.width + x] = 1;
         }
       }
     }
