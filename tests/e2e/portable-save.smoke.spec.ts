@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, test } from "./browser-fixture";
+import { expect, test, useCanvasRenderer } from "./browser-fixture";
 
 const runKey = "emberwood-torch:run:v1";
 const backupKey = runKey + ":backup";
@@ -8,19 +8,10 @@ const fileChooserPages = new WeakSet<Page>();
 const deniedRevisionTest = "Preserves both slots when no revision store can write";
 
 test.describe.configure({ timeout: 60_000 });
-test.use({ reducedMotion: "reduce" });
+// Keep concurrent save tests independent of software WebGL rendering throughput.
+test.use({ reducedMotion: "reduce", canvasOnly: true });
 
 async function configurePortableContext(context: BrowserContext, configureStorage = true) {
-  if (process.env.E2E_BROWSER === "webkit") {
-    await context.addInitScript(() => {
-      const getContext = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
-        apply(target, canvas, args) {
-          return /webgl/.test(args[0]) ? null : Reflect.apply(target, canvas, args);
-        },
-      });
-    });
-  }
   if (!configureStorage) return;
   if (process.env.E2E_CACHE_STORAGE === "missing") {
     await context.addInitScript(() => {
@@ -92,6 +83,15 @@ async function saveProgress(page: Page) {
   const before = await slots(page);
   await button(page, "Save progress").click();
   await expect.poll(async () => (await slots(page)).primary).not.toBe(before.primary);
+}
+
+async function focusManualSaveTab(page: Page) {
+  await page.evaluate(() => {
+    // Keep background autosaves out of races that count only explicit writes.
+    window.addEventListener("blur", (event) => event.stopImmediatePropagation(), true);
+    document.addEventListener("visibilitychange", (event) => event.stopImmediatePropagation(), true);
+  });
+  await page.bringToFront();
 }
 
 async function chooseSave(page: Page, json: string) {
@@ -187,6 +187,7 @@ test("Exports and imports Adventure progress with validation and confirmation", 
 
   const destination = await browser.newContext({ reducedMotion: "reduce" });
   try {
+    await useCanvasRenderer(destination);
     await configurePortableContext(destination);
     const fresh = await destination.newPage();
     await fresh.goto(new URL("/", page.url()).href, { waitUntil: "domcontentloaded" });
@@ -290,12 +291,7 @@ test("Commits only one of two simultaneous gameplay saves", async ({ page, conte
   await openAdventureMenu(other);
   const tabs = [page, other];
   for (const tab of tabs) {
-    await tab.evaluate(() => {
-      // Synthetic button clicks keep focus still. Also suppress background saves
-      // if the test browser changes page visibility while the two runs start.
-      window.addEventListener("blur", (event) => event.stopImmediatePropagation(), true);
-      document.addEventListener("visibilitychange", (event) => event.stopImmediatePropagation(), true);
-    });
+    await focusManualSaveTab(tab);
     const start = button(tab, "New Game");
     await expect(start).toBeEnabled();
     await start.evaluate((element) => element.click());
@@ -363,6 +359,7 @@ test(deniedRevisionTest, async ({ page, context }) => {
   for (const tab of tabs) {
     await expect(tab.getByRole("status")).toHaveText(/Could not safely access/);
     expect(await slots(tab)).toEqual(original);
+    await focusManualSaveTab(tab);
     await button(tab, "Continue Game").evaluate((element) => element.click());
     await expect(button(tab, "Pause")).toBeVisible();
     await button(tab, "Pause").evaluate((element) => element.click());

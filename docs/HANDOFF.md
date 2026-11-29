@@ -1,28 +1,23 @@
-# Codex 交接 · Emberwood v5.0.0 发布
+# Codex 交接 · CI 冒烟用例稳定性修复
 
 ## 1. 工具与改动
 
-Codex 以 `dd3938a` 为基线准备 V5.0.0。文件行数达到 240 时标记 ⚠。
-
-- `README.md` (93)
-- `package.json` (39)
-- `src/frontend/package.json` (94)
-- `docs/AI_HANDOFF.md` (636 ⚠)
-- `docs/HANDOFF.md` (28)
+- 从 `main` 的 `54471af` 建立 `opt/fix-smoke-regressions`。改动位于 `tests/e2e/browser-fixture.ts`（106 行）、`tests/e2e/portable-save.smoke.spec.ts`（372 行 ⚠）、`tests/e2e/feedback-comfort.smoke.spec.ts`（84 行）、`docs/AI_HANDOFF.md`（654 行 ⚠）和 `docs/HANDOFF.md`（23 行）。
+- 原工作区保留 Survival 拆分。PR #2 保持打开。
 
 ## 2. 已验证
 
-- `pnpm typecheck`、`pnpm fix`、`pnpm build`、`git diff --check` 和 309 项单测通过。
-- Chrome 生产构建验证 Adventure、Eternal、Survival 入口及余烬契约导出、导入、结算和重开。冒险标题和生存页眉都显示 `v5.0.0`。
+- `pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm build` 和 309 项单测通过。Windows Chromium 145 生产冒烟 10/10 通过。
+- GitHub 的 `main` 同一基线有两项便携存档冒烟失败，另外两项在该次运行通过。详见 `docs/AI_HANDOFF.md` 的比对。
 
 ## 3. 待验与风险
 
-- 五契约全开的长局平衡、真机触屏与 Safari 仍待实测。
+- 修复 PR 的 Ubuntu Chromium 全量生产冒烟待复核。
 
 ## 4. 接口与约束
 
-- Phaser 3.90.0、VFX 公共接口、存档格式和历史迁移沿用当前源码。两个游戏页眉从 `src/frontend/package.json` 读取版本。
+- Canvas 配置只作用于便携存档 Playwright 套件。保留主备槽和并发写入断言，以及实际伤害与反馈开关断言。
 
 ## 5. 下一轮
 
-- 复核 GitHub Pages 的 V5 构建，安排五契约长局及真机试玩。
+- 核对独立修复 PR 的健康检查后，再处理 PR #2。
