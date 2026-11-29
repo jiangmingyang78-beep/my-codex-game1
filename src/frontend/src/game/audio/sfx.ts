@@ -1,14 +1,26 @@
 import { getBrowserStorage } from "@/core";
+import {
+  getPlayerFeedback,
+  subscribePlayerFeedback,
+} from "@/core/playerFeedback";
 import survivalSounds from "@/data/survivalSfx.json";
 import { MUTE_STORAGE_KEY } from "../config";
 import { uiStore } from "../ui/store";
+import {
+  type ZzfxName,
+  isZzfxName,
+  playZzfx,
+  runningAudioContext,
+  unlockAudioContext,
+} from "./zzfx";
 
-export type SfxName =
+type LegacySfxName =
   | "gather"
   | "craft"
   | "hit"
   | "block"
   | "boss_phase"
+  | "guard_break"
   | "pickup"
   | "nightfall"
   | "dusk"
@@ -18,6 +30,8 @@ export type SfxName =
   | "riposte_arm"
   | "riposte_strike"
   | "ui";
+
+export type SfxName = LegacySfxName | ZzfxName;
 
 interface Tone {
   freq: number;
@@ -29,7 +43,7 @@ interface Tone {
   gain: number;
 }
 
-const SOUNDS: Record<SfxName, Tone[]> = {
+const SOUNDS: Record<LegacySfxName, Tone[]> = {
   ...(survivalSounds as Record<keyof typeof survivalSounds, Tone[]>),
   gather: [
     {
@@ -86,6 +100,32 @@ const SOUNDS: Record<SfxName, Tone[]> = {
     },
     { freq: 76, endFreq: 37, start: 0.05, dur: 0.52, type: "sine", gain: 0.15 },
   ],
+  guard_break: [
+    {
+      freq: 180,
+      endFreq: 55,
+      start: 0,
+      dur: 0.19,
+      type: "triangle",
+      gain: 0.21,
+    },
+    {
+      freq: 1860,
+      endFreq: 640,
+      start: 0.01,
+      dur: 0.12,
+      type: "square",
+      gain: 0.13,
+    },
+    {
+      freq: 972,
+      endFreq: 282,
+      start: 0.055,
+      dur: 0.18,
+      type: "triangle",
+      gain: 0.12,
+    },
+  ],
   pickup: [
     { freq: 660, start: 0, dur: 0.06, type: "square", gain: 0.08 },
     { freq: 990, start: 0.06, dur: 0.09, type: "square", gain: 0.08 },
@@ -133,9 +173,17 @@ const SOUNDS: Record<SfxName, Tone[]> = {
   ui: [{ freq: 480, start: 0, dur: 0.05, type: "square", gain: 0.06 }],
 };
 
-type AudioCtor = typeof AudioContext;
-
-let context: AudioContext | null = null;
+const sfxOutputs = new WeakMap<AudioContext, GainNode>();
+subscribePlayerFeedback(() => {
+  const context = runningAudioContext();
+  const output = context && sfxOutputs.get(context);
+  if (context && output)
+    output.gain.setTargetAtTime(
+      getPlayerFeedback().volume,
+      context.currentTime,
+      0.025,
+    );
+});
 let muted = readMuted();
 let gestureBound = false;
 
@@ -147,35 +195,16 @@ function readMuted(): boolean {
   }
 }
 
-function audioCtor(): AudioCtor | null {
-  const w = window as unknown as {
-    AudioContext?: AudioCtor;
-    webkitAudioContext?: AudioCtor;
-  };
-  return w.AudioContext ?? w.webkitAudioContext ?? null;
-}
-
-function unlock(): void {
-  const Ctor = audioCtor();
-  if (!Ctor) return;
-  try {
-    context ??= new Ctor();
-    if (context.state === "suspended") void context.resume();
-  } catch {
-    context = null;
-  }
-}
-
 /** Creates/resumes the AudioContext on the first real user gesture (autoplay policy). */
 export function bindAudioUnlock(): () => void {
-  if (gestureBound) return () => undefined;
+  if (gestureBound || typeof window === "undefined") return () => undefined;
   gestureBound = true;
   const events = ["pointerdown", "keydown", "touchstart"] as const;
-  const handler = (): void => unlock();
   for (const name of events)
-    window.addEventListener(name, handler, { passive: true });
+    window.addEventListener(name, unlockAudioContext, { passive: true });
   return () => {
-    for (const name of events) window.removeEventListener(name, handler);
+    for (const name of events)
+      window.removeEventListener(name, unlockAudioContext);
     gestureBound = false;
   };
 }
@@ -203,16 +232,29 @@ export function toggleMuted(): void {
 }
 
 /** Plays a short generated effect. Silent until a gesture unlocked the context, or when muted. */
-export function playSfx(name: SfxName): void {
-  if (muted || !context || context.state !== "running") return;
-  playContextSfx(context, context.destination, name);
+export function playSfx(name: SfxName, pitchIndex = 0): void {
+  const context = runningAudioContext();
+  if (muted || !context) return;
+  let output = sfxOutputs.get(context);
+  if (!output) {
+    output = context.createGain();
+    output.gain.value = getPlayerFeedback().volume;
+    output.connect(context.destination);
+    sfxOutputs.set(context, output);
+  }
+  playContextSfx(context, output, name, pitchIndex);
 }
 
 export function playContextSfx(
   ctx: AudioContext,
   output: AudioNode,
   name: SfxName,
+  pitchIndex = 0,
 ) {
+  if (isZzfxName(name)) {
+    playZzfx(ctx, output, name, pitchIndex);
+    return;
+  }
   const now = ctx.currentTime;
   for (const tone of SOUNDS[name]) {
     const gain = ctx.createGain();

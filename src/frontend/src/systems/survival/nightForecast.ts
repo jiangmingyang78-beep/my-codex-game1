@@ -3,6 +3,36 @@ import { raidRules, type winterDay } from "./rhythm";
 import { seededValue } from "./survivalNoise";
 
 type Clock = ReturnType<typeof winterDay>;
+export const RAID_DIRECTIONS = {
+  North: { x: 0, y: -1 },
+  East: { x: 1, y: 0 },
+  South: { x: 0, y: 1 },
+  West: { x: -1, y: 0 },
+} as const;
+export type RaidDirection = keyof typeof RAID_DIRECTIONS;
+type Point = { x: number; y: number };
+
+export function raidDirectionAt(center: Point, at: Point): RaidDirection {
+  const dx = at.x - center.x;
+  const dy = at.y - center.y;
+  return Math.abs(dx) > Math.abs(dy)
+    ? dx > 0
+      ? "East"
+      : "West"
+    : dy > 0
+      ? "South"
+      : "North";
+}
+
+export function raidPlan(seed: number, day: number) {
+  const directions: RaidDirection[] = ["North", "East", "South", "West"];
+  return {
+    direction:
+      directions[Math.floor(seededValue(seed, day, 3, 0) * directions.length)],
+    weakness:
+      seededValue(seed, day, 4, 0) < 0.5 ? ("ice" as const) : ("fire" as const),
+  };
+}
 export interface RaidState {
   day: number;
   stage: "waiting" | "active" | "repelled" | "expired";
@@ -10,6 +40,7 @@ export interface RaidState {
   budget: number;
   remaining: number;
   retryAt: number;
+  approach?: Point;
 }
 
 export function scheduleRaid(
@@ -60,7 +91,17 @@ export function raidForecast(
         : seconds <= raidRules.nearSec
           ? 2
           : 1;
-  return { arrival, seconds, lead, due, warning };
+  const tonight =
+    scheduled || (raid.day === clock.day && raid.stage === "active");
+  return {
+    arrival,
+    seconds,
+    lead,
+    due,
+    warning,
+    tonight,
+    ...raidPlan(seed, clock.day),
+  };
 }
 
 /** Mutate before notifying so a save/reload cannot replay a warning or start. */

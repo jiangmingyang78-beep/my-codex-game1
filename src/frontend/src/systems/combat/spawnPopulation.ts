@@ -1,6 +1,7 @@
 import { rollRun } from "@/core/rng";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { blockedAt } from "../world/collision";
+import { tileNeighborhood } from "../world/elementGrid";
 import { syncRunLight } from "../world/runLight";
 import { spawnDirector } from "../world/worldContext";
 import { ENEMY_RADIUS } from "./combatMath";
@@ -8,6 +9,23 @@ import { projectilePool } from "./projectilePool";
 import { MobPool, shouldDespawn, spawnRadii } from "./spawnRules";
 
 export const enemyPool = new MobPool<EnemyState>(96, () => ({}) as EnemyState);
+type Point = { x: number; y: number };
+const SPAWN_ATTEMPTS = 96;
+const MIN_GROUP_SPACING = 2 * ENEMY_RADIUS;
+function overlapsGroupMember(active: readonly Point[], p: Point) {
+  for (const e of active) {
+    const dx = e.x - p.x;
+    const dy = e.y - p.y;
+    if (
+      Math.abs(dx) < MIN_GROUP_SPACING &&
+      Math.abs(dy) < MIN_GROUP_SPACING &&
+      Math.hypot(dx, dy) < MIN_GROUP_SPACING
+    )
+      return true;
+  }
+  return false;
+}
+
 export function spawnPoint(
   state: RunState,
   sys: Systems,
@@ -15,6 +33,19 @@ export function spawnPoint(
   preferred?: { x: number; y: number },
   boss = false,
 ) {
+  return spawnGroup(state, sys, id, 1, preferred, boss, false)?.[0] ?? null;
+}
+
+/** Finds the whole group before the caller publishes any of its members. */
+export function spawnGroup(
+  state: RunState,
+  sys: Systems,
+  id: string,
+  amount: number,
+  preferred?: Point,
+  boss = false,
+  separate = true,
+): Point[] | null {
   const settings = sys.data.balance.survival;
   const active = Object.values(state.enemiesById).filter(
     (e) =>
@@ -30,20 +61,38 @@ export function spawnPoint(
     sys.spawnView,
     active,
     (p) =>
-      !blockedAt(sys.world, state.changesByObjectId, p.x, p.y, ENEMY_RADIUS),
+      !blockedAt(sys.world, state.changesByObjectId, p.x, p.y, ENEMY_RADIUS) &&
+      (!separate || !overlapsGroupMember(active, p)),
   );
-  if (!director.hasRoom(id, boss)) return null;
+  if (!director.hasRoom(id, boss, amount)) return null;
   const { ring } = director;
-  const valid = (p: { x: number; y: number }) => director.allowsLocation(p, id);
-  if (preferred && valid(preferred)) return preferred;
-  for (let i = 0; i < 96; i++) {
+  if (ring.min > ring.max) return null;
+  const at = (anchor: Point): Point[] | null => {
+    if (!director.allowsLocation(anchor, id)) return null;
+    if (amount === 1) return [anchor];
+    const group: Point[] = [];
+    const spacing = Math.max(sys.world.tileSize, MIN_GROUP_SPACING);
+    for (const [dx, dy] of tileNeighborhood) {
+      const p = { x: anchor.x + dx * spacing, y: anchor.y + dy * spacing };
+      if (!director.allowsLocation(p, id)) continue;
+      group.push(p);
+      if (group.length === amount) return group;
+    }
+    return null;
+  };
+  if (preferred) {
+    const group = at(preferred);
+    if (group) return group;
+  }
+  for (let i = 0; i < SPAWN_ATTEMPTS; i++) {
     const angle = rollRun(state) * 2 * Math.PI;
     const radius = ring.min + (ring.max - ring.min) * rollRun(state);
     const p = {
       x: state.hero.x + Math.cos(angle) * radius,
       y: state.hero.y + Math.sin(angle) * radius,
     };
-    if (valid(p)) return p;
+    const group = at(p);
+    if (group) return group;
   }
   return null;
 }

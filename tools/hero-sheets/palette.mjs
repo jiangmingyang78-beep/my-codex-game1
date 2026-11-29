@@ -1,6 +1,4 @@
-/**
- * 5 An extremely simple clipboard for a hero and a specification definition (strict 4–5 RGBs per person)).
- */
+/** Art Style Spec v1.0 palettes and hero sheet colors, in RGBA. */
 
 export function hex(code, alpha = 255) {
   const clean = code.replace("#", "");
@@ -12,49 +10,95 @@ export function hex(code, alpha = 255) {
   ];
 }
 
-/** The dark side of the dark side is the same as the dark side of the dark side of the cold thug */
-export const O = hex("#181c2b");
+/** Lit base colors for the snowy environment, including the shared v1.0 outline. */
+export const ENVIRONMENT_PALETTE = {
+  night: hex("#0B0E17"),
+  outline: hex("#141824"),
+  shadow: hex("#232B3E"),
+  midtone: hex("#3B4963"),
+  highlight: hex("#6B7E9E"),
+  snowShadow: hex("#A8B9D1"),
+  snowHighlight: hex("#DCE7F5"),
+};
 
-export const PALETTES = {
-  lin_tinder: {
-    O,
-    cloak: hex("#4a4f5c"),
-    scarf: hex("#ff7a2f"),
-    flame: hex("#ffd166"),
-    iron: hex("#8c93a3"),
+/** Emissive torch flame ramp, from the outer edge to the flame core. */
+export const TORCH_PALETTE = {
+  outerFlame: hex("#4A1A14"),
+  darkFlame: hex("#8F2D1E"),
+  flame: hex("#D95B26"),
+  brightFlame: hex("#F59E3D"),
+  core: hex("#FFF0B3"),
+};
+
+/** Lit terrain base colors, with an emissive accent for glowing embers. */
+export const TERRAIN_PALETTE = {
+  snow: {
+    base: ENVIRONMENT_PALETTE.snowShadow,
+    highlight: ENVIRONMENT_PALETTE.snowHighlight,
   },
+  meltwater: { base: hex("#1D3E5E"), highlight: hex("#3B7A9E") },
+  thinIce: { base: hex("#5CA4C4"), highlight: hex("#B8F2FF") },
+  scorchedEmber: { base: hex("#1C1718"), ember: hex("#FF5522") },
+};
+
+/** Emissive and warning colors rendered without nighttime darkening. */
+export const SIGNAL_PALETTE = {
+  attackWarning: hex("#FF2A4B"),
+  parryFlash: hex("#FFE84D"),
+  poisonEcology: hex("#4CE062"),
+  interactionOutline: hex("#7CE8FF"),
+};
+
+/** Lit base colors for character accents, tools, and camp materials. */
+export const MATERIAL_PALETTE = {
+  parchment: hex("#C8A882"),
+  woodLeather: hex("#7A543E"),
+  crowTeal: hex("#2D5B62"),
+  herbGreen: hex("#3A6E52"),
+  clothCrimson: hex("#A63838"),
+  coldIron: hex("#9AA6B8"),
+};
+
+export const O = ENVIRONMENT_PALETTE.outline;
+
+/** Each drawer assigns its own body and FX pixels. */
+export const PALETTES = {
   gale_smith: {
     O,
-    apron: hex("#2e3038"),
-    guard: hex("#8c93a3"),
-    scar: hex("#8f2d2d"),
-    hi: hex("#c3c8d2"),
+    apron: MATERIAL_PALETTE.clothCrimson,
+    guard: MATERIAL_PALETTE.coldIron,
+    scar: TORCH_PALETTE.outerFlame,
+    hi: ENVIRONMENT_PALETTE.snowShadow,
+    spark: ENVIRONMENT_PALETTE.snowHighlight,
   },
   suheng_herb: {
     O,
-    robe: hex("#4e7a57"),
-    fur: hex("#b3aa92"),
-    basket: hex("#7a5634"),
-    herb: hex("#80ad84"),
+    robe: MATERIAL_PALETTE.herbGreen,
+    fur: MATERIAL_PALETTE.parchment,
+    basket: MATERIAL_PALETTE.woodLeather,
+    herb: MATERIAL_PALETTE.herbGreen,
+    spark: SIGNAL_PALETTE.poisonEcology,
   },
   corvus_hunt: {
     O,
-    suit: hex("#2b3040"),
-    trim: hex("#89a8c4"),
-    blade: hex("#e8f2fa"),
+    suit: MATERIAL_PALETTE.crowTeal,
+    trim: ENVIRONMENT_PALETTE.highlight,
+    blade: MATERIAL_PALETTE.coldIron,
+    spark: ENVIRONMENT_PALETTE.snowHighlight,
   },
   alvin_scribe: {
     O,
-    coat: hex("#3d506b"),
-    case: hex("#7a5634"),
-    gold: hex("#ffcc55"),
-    vial: hex("#7ce8ff"),
+    coat: MATERIAL_PALETTE.parchment,
+    case: MATERIAL_PALETTE.woodLeather,
+    gold: TORCH_PALETTE.brightFlame,
+    vial: TERRAIN_PALETTE.thinIce.base,
+    spark: SIGNAL_PALETTE.interactionOutline,
     glow: hex("#7ce8ff", 110),
   },
 };
 
 export const HERO_SPECS = [
-  { id: "lin_tinder", file: "lin_tinder.png", height: 18 },
+  { id: "lin_tinder", file: "lin_tinder.png", height: 19 },
   { id: "gale_smith", file: "gale_smith.png", height: 20 },
   { id: "suheng_herb", file: "suheng_herb.png", height: 18 },
   { id: "corvus_hunt", file: "corvus_hunt.png", height: 19 },

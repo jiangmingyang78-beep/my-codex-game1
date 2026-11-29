@@ -240,7 +240,7 @@ export class CombatMotionVfxLayer {
           .setFlip(sprite.flipX, sprite.flipY)
           .setRotation(sprite.rotation)
           .setScrollFactor(sprite.scrollFactorX, sprite.scrollFactorY)
-          .setDepth(sprite.depth + RENDER_DEPTH.entityOffset.dashGhost)
+          .setDepth(RENDER_DEPTH.dashGhost)
           .setTint(RIPOSTE_GHOST_TINT)
           .setAlpha(pos.alpha)
           .setVisible(true);
@@ -304,7 +304,7 @@ export class CombatMotionVfxLayer {
       .setFlip(heroSprite.flipX, heroSprite.flipY)
       .setRotation(heroSprite.rotation)
       .setScrollFactor(heroSprite.scrollFactorX, heroSprite.scrollFactorY)
-      .setDepth(heroSprite.depth + RENDER_DEPTH.entityOffset.dashGhost)
+      .setDepth(RENDER_DEPTH.dashGhost)
       .setTint(dashGhost.tint)
       .setAlpha(dashGhost.startAlpha)
       .setVisible(true);

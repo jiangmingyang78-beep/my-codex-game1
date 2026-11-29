@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe } from "node:test";
 import { step } from "@/core/run";
-import { exportRunSave, importRunSave, loadRun, saveRun } from "@/core/save";
+import {
+  clearRun,
+  exportRunSave,
+  importRunSave,
+  loadRun,
+  saveRun,
+} from "@/core/save";
 import { RUN_SCHEMA_VERSION } from "@/core/saveMigration";
 import type { EnemyState, RunState } from "@/core/types";
 import { updateEnemies } from "@/systems/EnemyManager";
@@ -28,7 +34,7 @@ describe("Portable run saves", () => {
   it("round-trips a validated JSON envelope and backs up the destination", () => {
     const origin = createMemoryStorage();
     const run = createTestRun({ systems: sys, elapsedSec: 184 });
-    assert.deepEqual(saveRun(origin, run, sys), { ok: true });
+    assert.ok(saveRun(origin, run, sys).ok);
     const json = exportRunSave(origin, sys);
     assert.ok(typeof json === "string");
     const envelope = JSON.parse(json);
@@ -37,11 +43,9 @@ describe("Portable run saves", () => {
     assert.equal(envelope.state.elapsedSec, 184);
 
     const target = createMemoryStorage();
-    assert.deepEqual(saveRun(target, createTestRun({ systems: sys }), sys), {
-      ok: true,
-    });
+    assert.ok(saveRun(target, createTestRun({ systems: sys }), sys).ok);
     const oldPrimary = target.getItem(runKey);
-    assert.deepEqual(importRunSave(target, json, sys), { ok: true });
+    assert.ok(importRunSave(target, json, sys).ok);
     assert.equal(target.getItem(runBackupKey), oldPrimary);
     assert.equal(loadRun(target, sys).snapshot?.elapsedSec, 184);
     assert.ok(
@@ -74,6 +78,14 @@ describe("Portable run saves", () => {
       ["[]", "invalid_root"],
       ['{"state":null}', "invalid_root"],
       ['{"state":{}}', "invalid_status"],
+      [
+        JSON.stringify({
+          schemaVersion: RUN_SCHEMA_VERSION,
+          playtestGeneration: 1,
+          state: {},
+        }),
+        "save_scope",
+      ],
       [
         JSON.stringify({ schemaVersion: RUN_SCHEMA_VERSION + 1, state: {} }),
         "future_version",
@@ -134,7 +146,7 @@ describe("Portable run saves", () => {
       [runKey]: backup,
       [runBackupKey]: future,
     });
-    assert.deepEqual(importRunSave(backedUp, backup, sys), { ok: true });
+    assert.ok(importRunSave(backedUp, backup, sys).ok);
     assert.equal(backedUp.getItem(runBackupKey), future);
   });
 
@@ -142,13 +154,16 @@ describe("Portable run saves", () => {
     t.mock.method(Date, "now", () => 1_000);
     const storage = createMemoryStorage();
     const run = createTestRun({ systems: sys });
-    assert.deepEqual(saveRun(storage, run, sys), { ok: true });
+    assert.deepEqual(saveRun(storage, run, sys), { ok: true, savedAt: 1_000 });
     const first = storage.getItem(runKey)!;
     const { savedAt } = JSON.parse(first);
     assert.equal(savedAt, 1_000);
 
     run.elapsedSec = 185;
-    assert.deepEqual(saveRun(storage, run, sys, savedAt), { ok: true });
+    assert.deepEqual(saveRun(storage, run, sys, savedAt), {
+      ok: true,
+      savedAt: 1_001,
+    });
     const newer = storage.getItem(runKey)!;
     assert.equal(JSON.parse(newer).savedAt, 1_001);
     assert.equal(storage.getItem(runBackupKey), first);
@@ -160,8 +175,71 @@ describe("Portable run saves", () => {
     assert.equal(storage.getItem(runKey), newer);
     assert.equal(storage.getItem(runBackupKey), first);
 
-    assert.deepEqual(saveRun(storage, run, sys), { ok: true });
+    assert.ok(saveRun(storage, run, sys).ok);
     assert.equal(loadRun(storage, sys).snapshot?.elapsedSec, 100);
+  });
+
+  it("guards an empty slot, a recovered backup, and a cleared slot", () => {
+    const storage = createMemoryStorage();
+    const run = createTestRun({ systems: sys });
+    const empty = loadRun(storage, sys).savedAt;
+    assert.equal(empty, null);
+    assert.ok(saveRun(storage, run, sys, empty).ok);
+    const json = exportRunSave(storage, sys);
+    assert.ok(typeof json === "string");
+    assert.deepEqual(importRunSave(storage, json, sys, empty), {
+      ok: false,
+      reason: "stale_tab",
+    });
+
+    storage.setItem(runBackupKey, json);
+    const invalidPrimary = JSON.stringify({
+      schemaVersion: RUN_SCHEMA_VERSION,
+      savedAt: JSON.parse(json).savedAt + 1,
+      state: {},
+    });
+    storage.setItem(runKey, invalidPrimary);
+    const recovered = loadRun(storage, sys);
+    assert.equal(recovered.status, "recovered_backup");
+    assert.equal(recovered.savedAt, JSON.parse(invalidPrimary).savedAt);
+    assert.equal(exportRunSave(storage, sys), json);
+    const repaired = saveRun(storage, run, sys, recovered.savedAt);
+    assert.ok(repaired.ok);
+    assert.equal(storage.getItem(runBackupKey), json);
+    assert.equal(clearRun(storage, recovered.savedAt), false);
+    assert.equal(loadRun(storage, sys).savedAt, repaired.savedAt);
+    assert.equal(clearRun(storage, repaired.savedAt), true);
+    assert.deepEqual(saveRun(storage, run, sys, repaired.savedAt), {
+      ok: false,
+      reason: "stale_tab",
+    });
+  });
+
+  it("rejects a stale storage cache using the last committed write", (t) => {
+    t.mock.method(Date, "now", () => 1_000);
+    const storage = createMemoryStorage();
+    const run = createTestRun({ systems: sys });
+    assert.ok(saveRun(storage, run, sys).ok);
+    const primary = storage.getItem(runKey);
+    const committed = { savedAt: 1_001, cleared: false };
+    assert.deepEqual(importRunSave(storage, primary!, sys, 1_000, committed), {
+      ok: false,
+      reason: "stale_tab",
+    });
+    assert.equal(clearRun(storage, 1_000, committed), false);
+    assert.equal(storage.getItem(runKey), primary);
+    assert.equal(storage.getItem(runBackupKey), null);
+
+    const deleted = { ...committed, cleared: true };
+    assert.deepEqual(saveRun(storage, run, sys, 1_000, deleted), {
+      ok: false,
+      reason: "stale_tab",
+    });
+    const empty = createMemoryStorage();
+    assert.deepEqual(saveRun(empty, run, sys, null, deleted), {
+      ok: true,
+      savedAt: 1_002,
+    });
   });
 
   it("keeps valid progress when the new primary write fails", () => {

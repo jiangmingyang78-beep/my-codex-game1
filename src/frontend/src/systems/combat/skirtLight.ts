@@ -15,7 +15,7 @@ export function skirtLight(
   const threshold = def.fearLightThreshold;
   if (
     threshold === undefined ||
-    !["idle", "chase", "SKIRT_LIGHT"].includes(e.phase)
+    (e.phase !== "idle" && e.phase !== "chase" && e.phase !== "SKIRT_LIGHT")
   )
     return false;
   const dx = target.x - e.x;
@@ -23,8 +23,7 @@ export function skirtLight(
   const length = Math.hypot(dx, dy) || 1;
   const ux = dx / length;
   const uy = dy / length;
-  const level = (x: number, y: number) => light.getLightLevel(x, y).block;
-  const inside = level(e.x, e.y) >= threshold;
+  const inside = light.blockAtPixel(e.x, e.y) >= threshold;
   const trigger =
     (def.attack.triggerTiles ?? def.attack.triggerRangeTiles ?? 0) * tile;
   const lunges = def.attack.type === "lunge" || def.attack.type === "charge";
@@ -37,7 +36,7 @@ export function skirtLight(
     ahead += tile / 2
   ) {
     const sample = Math.min(ahead, length, travel);
-    if (level(e.x + ux * sample, e.y + uy * sample) >= threshold) {
+    if (light.blockAtPixel(e.x + ux * sample, e.y + uy * sample) >= threshold) {
       blocked = true;
       break;
     }
@@ -65,34 +64,45 @@ export function skirtLight(
   }
   const speed = def.moveSpeedPxPerSec * dt;
   // Follow the cooler tangent; if engulfed, sample the gradient away from the fire.
-  const choices =
-    inside || e.retreating
-      ? [
-          [-ux, -uy],
-          [-uy, ux],
-          [uy, -ux],
-          [ux, uy],
-        ]
-      : [
-          [-uy, ux],
-          [uy, -ux],
-          [-ux, -uy],
-        ];
+  // Away first when engulfed; otherwise keep tangent-first tie breaking.
+  const awayFirst = inside || e.retreating;
   let best = Number.POSITIVE_INFINITY;
-  let chosen: number[] | undefined;
-  for (const dir of choices) {
-    const [x, y] = dir;
-    const probe = level(e.x + x * tile, e.y + y * tile);
+  let chosenX = 0;
+  let chosenY = 0;
+  for (let i = awayFirst ? 0 : 1; i < 4; i++) {
+    let x: number;
+    let y: number;
+    switch (i === 3 && !awayFirst ? 0 : i) {
+      case 0:
+        x = -ux;
+        y = -uy;
+        break;
+      case 1:
+        x = -uy;
+        y = ux;
+        break;
+      case 2:
+        x = uy;
+        y = -ux;
+        break;
+      default:
+        x = ux;
+        y = uy;
+    }
+    const probe = light.blockAtPixel(e.x + x * tile, e.y + y * tile);
     if (
-      (inside || level(e.x + x * speed, e.y + y * speed) < threshold) &&
+      (inside ||
+        light.blockAtPixel(e.x + x * speed, e.y + y * speed) < threshold) &&
       probe < best
     ) {
       best = probe;
-      chosen = dir;
-      if (!inside && !e.retreating && probe < threshold) break;
+      chosenX = x;
+      chosenY = y;
+      if (!awayFirst && probe < threshold) break;
     }
   }
-  if (chosen) move(e, chosen[0] * speed, chosen[1] * speed);
+  if (best < Number.POSITIVE_INFINITY)
+    move(e, chosenX * speed, chosenY * speed);
   if (e.retreating && !inside && e.phaseSec <= 0) {
     e.retreating = false;
     e.phaseSec = 1.2;

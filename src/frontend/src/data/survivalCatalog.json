@@ -68,7 +68,10 @@
     ["cailiao-0035", "stock", "spore_cap", "Coldlight Spore"],
     ["cailiao-0036", "stock", "ash_compost", "Ash Compost"],
     ["cailiao-0037", "stock", "ember_mulch", "Ember Mulch"],
-    ["cailiao-0038", "stock", "charBlock", "Kiln Charcoal"]
+    ["cailiao-0038", "stock", "charBlock", "Kiln Charcoal"],
+    ["cailiao-0039", "stock", "oldCopperBell", "Old Copper Bell"],
+    ["cailiao-0040", "stock", "oldPocketWatch", "Old Pocket Watch"],
+    ["cailiao-0041", "stock", "driftBottle", "Drift Bottle"]
   ],
   "Food": [
     ["shiwu-0001", "stock", "egg", "Egg"],
@@ -78,7 +81,14 @@
     ["shiwu-0005", "stock", "frostBerry", "Frostberries"],
     ["shiwu-0006", "stock", "sandFruit", "Sandfruit"],
     ["shiwu-0007", "stock", "honey", "Honey"],
-    ["shiwu-0008", "stock", "trailmix", "Trail Rations"]
+    ["shiwu-0008", "stock", "trailmix", "Trail Rations"],
+    ["shiwu-0009", "stock", "pineNeedles", "Pine Needles"],
+    ["shiwu-0010", "stock", "sweetPotato", "Sweet Potato"],
+    ["shiwu-0011", "stock", "pineTea", "Pine Needle Tea"],
+    ["shiwu-0012", "stock", "roastSweetPotato", "Roasted Sweet Potato"],
+    ["shiwu-0013", "stock", "hotBerrySoup", "Hot Berry Soup"],
+    ["shiwu-0014", "stock", "glowIcefish", "Glow Icefish"],
+    ["shiwu-0015", "stock", "roastIcefish", "Roasted Icefish"]
   ],
   "Healing items": [
     ["zhiliao-0001", "stock", "bandage", "Bandage"],

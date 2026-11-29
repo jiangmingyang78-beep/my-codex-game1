@@ -19,6 +19,7 @@ import {
   readHero,
   readInventory,
 } from "./snapshotReaders";
+import { systemsForArena } from "./systems";
 import type { RunState, RunStatus, Systems } from "./types";
 
 export { RUN_SCHEMA_VERSION, SnapshotError } from "./saveMigration";
@@ -50,10 +51,15 @@ export function summarizeRunSnapshot(run: RunState, eternal: boolean) {
  * Validates an unknown value as a RunState and returns a clean deep copy. Throws SnapshotError
  * (reason `version_mismatch` or `invalid_*`) for corrupt or incompatible data.
  */
-export function sanitizeRunState(raw: unknown, sys: Systems): RunState {
+export function sanitizeRunState(raw: unknown, base: Systems): RunState {
   const source = rec(raw, "root");
   const sourceVersion = readRunVersion(source.schemaVersion);
   const r = migrateRunSnapshot(source);
+  const arenaSeed =
+    r.arenaSeed === undefined
+      ? undefined
+      : int(r.arenaSeed, "arena_seed", 0, 0xffffffff);
+  const sys = systemsForArena(base, arenaSeed);
   const balance = sys.data.balance;
   const status = STATUSES.find((s) => s === r.status);
   if (!status) throw new SnapshotError("invalid_status");
@@ -106,6 +112,7 @@ export function sanitizeRunState(raw: unknown, sys: Systems): RunState {
     runId: str(r.runId, "run_id"),
     seed: int(r.seed, "seed", 0, 4294967295),
     rngState: int(r.rngState, "rng", 0, 4294967295),
+    ...(arenaSeed === undefined ? {} : { arenaSeed }),
     elapsedSec,
     status,
     phase: phaseAt(elapsedSec, balance),

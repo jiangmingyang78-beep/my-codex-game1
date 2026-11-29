@@ -1,4 +1,9 @@
 import type { LightGrid } from "@/systems/world/lightGrid";
+
+export function nightMaskEraseAlpha(level: number): number {
+  return level <= 2 ? 0.025 * level : 0.18 + (0.65 * level) / 15;
+}
+
 export function makePixelHole(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   const size = 48;
@@ -34,7 +39,7 @@ export function eraseLitPixels(
 ) {
   g.globalCompositeOperation = "destination-out";
   grid.forEachLitTile(view, (x, y, level) => {
-    g.globalAlpha = level <= 2 ? 0.025 * level : 0.18 + (0.65 * level) / 15;
+    g.globalAlpha = nightMaskEraseAlpha(level);
     g.fillRect(x - view.x, y - view.y, grid.tileSize, grid.tileSize);
   });
   g.globalAlpha = 1;

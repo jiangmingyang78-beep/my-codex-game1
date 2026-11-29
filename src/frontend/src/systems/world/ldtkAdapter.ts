@@ -178,11 +178,13 @@ export function buildWorldFromLdtk(
         break;
       }
       case "StoryProp":
+      case "OilBarrel":
       case "ExplosiveBarrel":
       case "MirrorLamp": {
         const kindMap: Record<string, ObjectKind> = {
           StoryProp: "story_prop",
           ExplosiveBarrel: "explosive_barrel",
+          OilBarrel: "oil_barrel",
           MirrorLamp: "mirror_lamp",
         };
         addObj({

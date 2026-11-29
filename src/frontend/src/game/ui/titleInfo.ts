@@ -5,14 +5,45 @@ import {
   getBrowserStorage,
   getSystems,
   isHeroUnlocked,
+  loadGameData,
   loadMeta,
   loadRun,
 } from "@/core";
+import { clockLabel, phaseLabel } from "@/core/clock";
 import {
   META_UNLOCK_DEFS,
   readCrossModeUnlocks,
 } from "@/shared/metaUnlocks.js";
+import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
+import { recoverRunSave } from "../session/runSaveLock";
 import { uiStore } from "./store";
+
+/** Keeps the title's Continue action current across tabs. */
+export function watchTitleSave(ready: () => void): () => void {
+  refreshTitleInfo();
+  const storage = getBrowserStorage();
+  let active = true;
+  void recoverRunSave(storage)
+    .catch(() => {})
+    .then(() => {
+      if (!active) return;
+      refreshTitleInfo();
+      ready();
+    });
+  const { runKey, runBackupKey } = loadGameData().balance.storage;
+  const onStorage = (event: StorageEvent) => {
+    if (
+      event.storageArea === storage &&
+      (event.key === null || event.key === runKey || event.key === runBackupKey)
+    )
+      refreshTitleInfo();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    active = false;
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 /** Reads the save and camp notes once so the menu can enable Continue (works without Phaser). */
 export function refreshTitleInfo(): void {
@@ -21,6 +52,7 @@ export function refreshTitleInfo(): void {
     const sys = getSystems();
     const { data } = sys;
     const load = loadRun(storage, sys);
+    const snapshot = load.snapshot;
     const meta = loadMeta(storage);
     const notes = meta.notes.map((id) => ({
       id,
@@ -36,7 +68,18 @@ export function refreshTitleInfo(): void {
           unlocked.has(id),
         ).length,
         crossModeUnlockTotal: survivalUnlocks.length,
-        hasSave: load.snapshot !== null,
+        hasSave: snapshot !== null,
+        savedAt: load.savedAt,
+        checkpoint: snapshot
+          ? {
+              when: `${phaseLabel(snapshot.day, snapshot.phase)} · ${clockLabel(snapshot.elapsedSec, data.balance)}`,
+              region:
+                data.regions.get(snapshot.regionId)?.name ?? snapshot.regionId,
+              hero: data.heroes.get(snapshot.heroId)?.name ?? snapshot.heroId,
+              campLevel: snapshot.campLevel,
+              seals: `${countBeaconSeals(snapshot)}/${BEACON_SEAL_IDS.length}`,
+            }
+          : null,
         eternalBestSec: meta.eternalBestSec,
         eternalBestKills: meta.eternalBestKills,
         notice: load.notice,

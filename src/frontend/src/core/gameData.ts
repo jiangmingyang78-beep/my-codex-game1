@@ -1,8 +1,12 @@
 import balance from "@/data/balance.json";
+import campfireEvents from "@/data/campfireEvents.json";
 import catalogDefinitions from "@/data/catalogDefinitions.json";
+import difficultyContracts from "@/data/difficultyContracts.json";
+import emberBoons from "@/data/emberBoons.json";
 import encounters from "@/data/encounters.json";
 import enemies from "@/data/enemies.json";
 import heroes from "@/data/heroes.json";
+import iceFishingLoot from "@/data/iceFishingLoot.json";
 import items from "@/data/items.json";
 import lore from "@/data/lore.json";
 import metaUnlocks from "@/data/metaUnlocks.json";
@@ -16,14 +20,19 @@ import survivalRhythm from "@/data/survivalRhythm.json";
 import weather from "@/data/weather.json";
 import type { EnemyDef, GameData, HeroDef, ItemDef } from "./dataTypes";
 import { validateGameData } from "./dataValidator";
+import { playtestSaveGeneration, scopedSaveKey } from "./playtestSaveScope";
 
 export const dataFiles = {
   balance,
+  campfireEvents,
   catalogDefinitions,
+  difficultyContracts,
+  emberBoons,
   encounters,
   enemies,
   heroes,
   items,
+  iceFishingLoot,
   lore,
   metaUnlocks,
   plants,
@@ -43,7 +52,25 @@ let cached: GameData | null = null;
 
 /** Memoized game data; all systems read configuration through this object. */
 export function loadGameData(): GameData {
-  if (!cached) cached = buildGameData();
+  if (!cached) {
+    const data = buildGameData();
+    const { storage } = data.balance;
+    cached =
+      playtestSaveGeneration === null
+        ? data
+        : {
+            ...data,
+            balance: {
+              ...data.balance,
+              storage: {
+                ...storage,
+                runKey: scopedSaveKey(storage.runKey),
+                runBackupKey: scopedSaveKey(storage.runBackupKey),
+                metaKey: scopedSaveKey(storage.metaKey),
+              },
+            },
+          };
+  }
   return cached;
 }
 

@@ -1,6 +1,6 @@
 /**
- * The batch produces five heroes, The Light Travelers, with a very simple five-man clipping of urn urn urn ur and 128 (4 x 4 x 3 x 3) : : : :.
- * Usage: nodezi/geneate-hero-yeks.mjs. — [--preview <dir>]
+ * Generates the heroes' 4×4 sheets and optional nearest-neighbor previews.
+ * Usage: node tools/generate-hero-sheets.mjs [--preview <dir>]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -92,6 +92,7 @@ function generateHero(spec, outDir, previewDir) {
   const pal = PALETTES[spec.id];
   const draw = DRAWERS[spec.id];
   const sheetBuf = Buffer.alloc(SHEET_W * SHEET_H * 4, 0);
+  const emissiveSheet = Buffer.alloc(sheetBuf.length);
   let frame0Body = null;
 
   for (let frame = 0; frame < 16; frame++) {
@@ -104,18 +105,23 @@ function generateHero(spec, outDir, previewDir) {
       frame0Body = createLayer(CELL, CELL);
       layer.buf.copy(frame0Body.buf);
     }
-    mergeFx(layer, fx);
-    assertFrameMetrics(spec.id, frame, layer);
     const cx = (frame % 4) * CELL;
     const cy = Math.floor(frame / 4) * CELL;
+    blit(emissiveSheet, SHEET_W, fx, cx, cy);
+    assertFrameMetrics(spec.id, frame, layer);
     blit(sheetBuf, SHEET_W, layer, cx, cy);
   }
 
   const metrics = assertSheetMetrics(spec, frame0Body, sheetBuf);
   const outPath = path.join(outDir, spec.file);
   fs.writeFileSync(outPath, encodeRgbaPng(SHEET_W, SHEET_H, sheetBuf));
+  fs.writeFileSync(
+    path.join(outDir, `${spec.id}_emissive.png`),
+    encodeRgbaPng(SHEET_W, SHEET_H, emissiveSheet),
+  );
 
   if (previewDir) {
+    mergeFx({ w: SHEET_W, h: SHEET_H, buf: sheetBuf }, { buf: emissiveSheet });
     const x4 = upscale(sheetBuf, SHEET_W, SHEET_H, 4, 28);
     const pPath = path.join(previewDir, `${spec.id}_x4.png`);
     fs.writeFileSync(pPath, encodeRgbaPng(x4.width, x4.height, x4.buf));

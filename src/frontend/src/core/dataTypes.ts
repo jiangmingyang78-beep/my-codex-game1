@@ -22,6 +22,7 @@ export interface AttackMove {
   arcDegrees?: number;
   activeSec?: number;
   lightDamage?: number;
+  delayedSlash?: boolean;
   projectileSpeedPxPerSec?: number;
   projectileLifetimeSec?: number;
 }
@@ -64,6 +65,7 @@ export interface EnemyDef {
   faction?: Faction;
   activeWindow?: "any" | "day" | "night";
   fearLightThreshold?: number;
+  shadowFlank?: boolean;
   territoryRadius?: number;
   specialKey?: string;
   scope?: "shared" | "adventure_only";
@@ -266,6 +268,7 @@ export interface LoreData {
   worldTagline: string;
   regionToasts: Record<string, string>;
   campNotes: Record<string, { title: string; body: string }>;
+  bottleNotes: { title: string; body: string }[];
   endings: Record<
     "won" | "dead" | "storm_lost",
     { title: string; epilogue: string }
@@ -274,6 +277,14 @@ export interface LoreData {
 
 /** Indexed, read-only game data built once from the JSON files. */
 export interface GameData {
+  difficultyContracts: ReadonlyMap<
+    string,
+    import("../systems/combat/difficultyContracts").DifficultyContract
+  >;
+  emberBoons: ReadonlyMap<
+    string,
+    import("../systems/combat/emberBoons").EmberBoon
+  >;
   balance: BalanceData;
   items: ReadonlyMap<string, ItemDef>;
   itemList: readonly ItemDef[];

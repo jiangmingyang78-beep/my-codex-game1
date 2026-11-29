@@ -26,7 +26,7 @@ async function attachment(testInfo: TestInfo, content: string) {
 }
 
 export const test = base.extend({
-  page: async ({ page }, use, testInfo) => {
+  page: async ({ page, browserName }, use, testInfo) => {
     const failures: string[] = [];
     const consoleStacks: string[] = [];
     page.on("pageerror", (error) => {
@@ -37,15 +37,17 @@ export const test = base.extend({
       const { url, lineNumber, columnNumber } = message.location();
       failures.push("[console.error] " + message.text() + "\n    at " + url + ":" + (lineNumber + 1) + ":" + (columnNumber + 1));
     });
-    const inspector = await page.context().newCDPSession(page);
-    inspector.on("Runtime.consoleAPICalled", (event) => {
-      if (event.type !== "error") return;
-      const details = event.args.map((arg) => arg.description ?? String(arg.value ?? arg.type));
-      consoleStacks.push(["[Chromium console stack] " + details.join(" "), ...stackLines(event.stackTrace)].join("\n"));
-    });
-    await inspector.send("Runtime.enable");
+    const inspector = browserName === "chromium" ? await page.context().newCDPSession(page) : undefined;
+    if (inspector) {
+      inspector.on("Runtime.consoleAPICalled", (event) => {
+        if (event.type !== "error") return;
+        const details = event.args.map((arg) => arg.description ?? String(arg.value ?? arg.type));
+        consoleStacks.push(["[Chromium console stack] " + details.join(" "), ...stackLines(event.stackTrace)].join("\n"));
+      });
+      await inspector.send("Runtime.enable");
+    }
 
-    await page.addInitScript(() => {
+    if (browserName === "chromium") await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = new Proxy(original, {
         apply(target, canvas: HTMLCanvasElement, args: [string, ...unknown[]]) {
@@ -74,7 +76,7 @@ export const test = base.extend({
     await use(page);
 
     // Flush renderer events before inspecting buffered errors on the final page.
-    if (!page.isClosed()) await inspector.send("Runtime.evaluate", { expression: "void 0" }).catch(() => {});
+    if (inspector && !page.isClosed()) await inspector.send("Runtime.evaluate", { expression: "void 0" }).catch(() => {});
     const browserLog = [...failures, ...consoleStacks].join("\n\n");
     if (browserLog || testInfo.status !== testInfo.expectedStatus) {
       const assertions = testInfo.errors.map((error) => error.stack ?? error.message).filter(Boolean);

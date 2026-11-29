@@ -1,0 +1,80 @@
+{
+  "boons": [
+    {
+      "id": "cinder_stride",
+      "name": "Cinder Stride",
+      "desc": "Flare grants +35% move speed and leaves a scorched trail for 4 seconds. Use the embers to power a Riposte.",
+      "rarity": "rare",
+      "tags": ["Flare", "Scorched"],
+      "modifiers": { "flareMoveSpeed": 0.35, "flareTrailSec": 4 }
+    },
+    {
+      "id": "long_flame",
+      "name": "Long Flame",
+      "desc": "Flare lasts 1.5 seconds longer.",
+      "rarity": "common",
+      "tags": ["Flare"],
+      "modifiers": { "flareDurationSec": 1.5 }
+    },
+    {
+      "id": "resin_edge",
+      "name": "Resin Edge",
+      "desc": "Melee hits during Flare burn enemies for 2 additional seconds.",
+      "rarity": "common",
+      "tags": ["Flare", "Burn"],
+      "modifiers": { "flareBurnSec": 2 }
+    },
+    {
+      "id": "quiet_knife",
+      "name": "Quiet Knife",
+      "desc": "Your first unseen backstab each time you Dim deals a guaranteed critical hit (+100% damage) and restores 4 torch fuel.",
+      "rarity": "rare",
+      "tags": ["Dim", "Ambush"],
+      "modifiers": { "dimBackstabDamage": 1, "dimBackstabFuel": 4 }
+    },
+    {
+      "id": "hushwick",
+      "name": "Hushwick",
+      "desc": "While Dim is active, unalerted enemies detect you from 15% less distance per rank.",
+      "rarity": "common",
+      "tags": ["Dim", "Stealth"],
+      "modifiers": { "dimConcealment": 0.15 }
+    },
+    {
+      "id": "glacier_break",
+      "name": "Glacier Break",
+      "desc": "Thin-ice Riposte shatters ice and reaches enemies 1 tile farther.",
+      "rarity": "rare",
+      "tags": ["Riposte", "Ice"],
+      "modifiers": { "iceRiposteRadius": 1 }
+    },
+    {
+      "id": "blast_furnace",
+      "name": "Blast Furnace",
+      "desc": "Scorched Riposte gains +100% knockback and ignites enemies for 2 additional seconds.",
+      "rarity": "epic",
+      "tags": ["Riposte", "Scorched"],
+      "modifiers": { "scorchedRiposteForce": 1, "scorchedRiposteBurnSec": 2 }
+    },
+    {
+      "id": "steam_veil",
+      "name": "Steam Veil",
+      "desc": "Meltwater Riposte blinds enemies for 0.6 seconds longer.",
+      "rarity": "common",
+      "tags": ["Riposte", "Water"],
+      "modifiers": { "waterRiposteBlindSec": 0.6 }
+    },
+    {
+      "id": "victors_stoke",
+      "name": "Victor’s Stoke",
+      "desc": "Defeating an elite or boss restores 10 torch fuel and grants +25% attack speed for 6 seconds.",
+      "rarity": "rare",
+      "tags": ["Elite", "Sustain"],
+      "modifiers": {
+        "eliteFuel": 10,
+        "eliteAttackSpeed": 0.25,
+        "eliteHasteSec": 6
+      }
+    }
+  ]
+}

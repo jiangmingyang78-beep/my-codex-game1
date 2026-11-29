@@ -1,6 +1,9 @@
 {
   "lin_tinder": {
     "file": "lin_tinder.png",
+    "normalFile": "lin_tinder_n.png",
+    "emissiveFile": "lin_tinder_emissive.png",
+    "emissiveTorch": true,
     "enabled": true,
     "frameWidth": 32,
     "frameHeight": 32,
@@ -17,6 +20,8 @@
   },
   "gale_smith": {
     "file": "gale_smith.png",
+    "normalFile": "gale_smith_n.png",
+    "emissiveFile": "gale_smith_emissive.png",
     "enabled": true,
     "frameWidth": 32,
     "frameHeight": 32,
@@ -33,6 +38,8 @@
   },
   "suheng_herb": {
     "file": "suheng_herb.png",
+    "normalFile": "suheng_herb_n.png",
+    "emissiveFile": "suheng_herb_emissive.png",
     "enabled": true,
     "frameWidth": 32,
     "frameHeight": 32,
@@ -49,6 +56,8 @@
   },
   "corvus_hunt": {
     "file": "corvus_hunt.png",
+    "normalFile": "corvus_hunt_n.png",
+    "emissiveFile": "corvus_hunt_emissive.png",
     "enabled": true,
     "frameWidth": 32,
     "frameHeight": 32,
@@ -65,6 +74,8 @@
   },
   "alvin_scribe": {
     "file": "alvin_scribe.png",
+    "normalFile": "alvin_scribe_n.png",
+    "emissiveFile": "alvin_scribe_emissive.png",
     "enabled": true,
     "frameWidth": 32,
     "frameHeight": 32,

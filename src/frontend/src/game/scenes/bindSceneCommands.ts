@@ -1,4 +1,5 @@
 import { nearestInteractable } from "@/systems";
+import { contractArchive } from "@/systems/combat/difficultyContracts";
 import { playSfx } from "../audio/sfx";
 import { createDevCommands } from "../dev/devTools";
 import type {
@@ -28,49 +29,71 @@ export interface SceneCommandHooks {
   syncDevVisuals(): void;
   pushHud(): void;
   toTitleScene(): void;
-  restartScene(data: { mode: StartMode; heroId: string }): void;
+  restartScene(data: {
+    mode: StartMode;
+    heroId: string;
+    difficultyContractIds?: readonly string[];
+  }): void;
 }
 
 /** Binds React UI commands to the active GameScene lifecycle; returns the unbind cleanup. */
 export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
   const { session } = hooks;
+  let leaving = false;
   return bindCommands({
     pause: () => hooks.getScreen() === "playing" && hooks.setScreen("paused"),
     resume: () => hooks.getScreen() === "paused" && hooks.setScreen("playing"),
-    save: () => {
-      if (session.eternal) {
-        toast.info(
-          "The permanent mode is single-dom, not written in the archive",
-          "sys:eternal_nosave",
-        );
+    save: async () => {
+      const result = await session.save();
+      if (result.ok) {
+        toast.gain("Progress saved", "sys:save");
+      } else if (result.reason !== "run_ended") {
+        const message =
+          result.reason === "stale_tab"
+            ? "The Adventure save changed in another tab. Return to the title and continue from the latest save."
+            : result.reason === "future_version"
+              ? "This Adventure save requires a newer game version."
+              : "Could not safely save Adventure progress.";
+        toast.error(message, "error:save_failed");
+      }
+      playSfx("ui");
+      return result.ok;
+    },
+    toTitle: async (discardUnsaved = false) => {
+      if (leaving) return false;
+      leaving = true;
+      const result = discardUnsaved ? null : await session.save();
+      if (
+        result &&
+        !result.ok &&
+        session.playing &&
+        !session.eternal &&
+        hooks.getScreen() === "paused"
+      ) {
+        leaving = false;
         return false;
       }
-      const ok = session.save();
-      if (ok) toast.gain("Progress saved", "sys:save");
-      else
-        toast.error(
-          "Save failed: Local storage is not available",
-          "error:save_failed",
-        );
-      playSfx("ui");
-      return ok;
-    },
-    toTitle: () => {
-      session.save();
       returnToTitle();
       hooks.toTitleScene();
+      return true;
     },
-    restart: () =>
+    restart: async () => {
+      if (leaving) return;
+      leaving = true;
+      // An Adventure result may still have a clear queued behind a browser lock.
+      await session.save();
       hooks.restartScene({
         mode: session.eternal ? "eternal" : "new",
         heroId: session.state.heroId,
-      }),
+        difficultyContractIds: contractArchive(session.state)?.ids,
+      });
+    },
     viewRecipe: (id) => {
       if (
         hooks.getScreen() === "craft" &&
         session.state.unreadRecipeIds.delete(id)
       ) {
-        session.save();
+        void session.save();
         hooks.refreshCraft();
       }
     },
@@ -80,8 +103,15 @@ export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
       hooks.refreshCraft();
     },
     quickUse: (slot) => hooks.quickUse(slot),
-    interact: () => hooks.queueInteract(),
-    attack: () => hooks.queueAttack(),
+    interact: () => {
+      if (hooks.getScreen() !== "boon") hooks.queueInteract();
+    },
+    attack: () => {
+      if (hooks.getScreen() !== "boon") hooks.queueAttack();
+    },
+    selectBoon: (id) => {
+      if (hooks.getScreen() === "boon") hooks.present(session.selectBoon(id));
+    },
     openCraft: () => {
       const near = nearestInteractable(session.state, session.sys);
       if (near?.kind === "campfire") hooks.openCraft();

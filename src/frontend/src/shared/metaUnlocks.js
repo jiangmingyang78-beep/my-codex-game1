@@ -1,8 +1,12 @@
 import { loadDataFiles } from "@/core/gameData";
+import {
+  playtestSaveGeneration,
+  scopedSaveKey,
+} from "@/core/playtestSaveScope";
 const { balance, metaUnlocks: unlockDefs } = loadDataFiles();
 
 export const META_SCHEMA_VERSION = 1;
-export const META_STORAGE_KEY = balance.storage.metaKey;
+export const META_STORAGE_KEY = scopedSaveKey(balance.storage.metaKey);
 export const META_UNLOCK_DEFS = unlockDefs;
 
 const definitions = new Map(META_UNLOCK_DEFS.map((def) => [def.id, def]));
@@ -42,7 +46,7 @@ export function supportsMetaDocument(meta) {
   return (
     meta != null &&
     (meta.schemaVersion === META_SCHEMA_VERSION ||
-      meta.schemaVersion === undefined)
+      (playtestSaveGeneration === null && meta.schemaVersion === undefined))
   );
 }
 

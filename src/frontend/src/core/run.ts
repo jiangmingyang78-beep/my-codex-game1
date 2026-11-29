@@ -4,7 +4,14 @@ import {
   spawnResidents,
 } from "@/systems/EnemyManager";
 import { stepCombat } from "@/systems/combat/combat";
-import { trimNightRaid } from "@/systems/combat/enemySpawn";
+import {
+  contractArchive,
+  restoreDifficultyContracts,
+} from "@/systems/combat/difficultyContracts";
+import {
+  stepAdventureTension,
+  trimNightRaid,
+} from "@/systems/combat/enemySpawn";
 import { recycleDistant } from "@/systems/combat/spawnPopulation";
 import { consumeItem } from "@/systems/inventory";
 import { heroMaxHp } from "@/systems/itemEffects";
@@ -18,13 +25,17 @@ import { renewAtDawn, renewTimed } from "@/systems/world/dawn";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { interact } from "@/systems/world/interact";
 import { tickRegionEffects } from "@/systems/world/regionEffects";
-import { stepRunEnvironment } from "@/systems/world/runElements";
+import {
+  leaveFlareTrail,
+  stepRunEnvironment,
+} from "@/systems/world/runElements";
+import { toggleTorchStance } from "@/systems/world/torchStance";
 import { clampStep, dayAt, phaseAt } from "./clock";
 import { runCommands } from "./commands";
 import { EVT, makeEvent } from "./events";
 import { getHero } from "./gameData";
 import { RUN_SCHEMA_VERSION, sanitizeRunState } from "./snapshot";
-import { getSystems } from "./systems";
+import { getSystems, systemsForArena } from "./systems";
 import type {
   GameEvent,
   RunConfig,
@@ -37,12 +48,11 @@ function newRunId(seed: number): string {
   return `run-${seed.toString(36)}-${Date.now().toString(36)}`;
 }
 
-function freshState(sys: Systems, config: RunConfig): RunState {
+function freshState(sys: Systems, config: RunConfig, seed: number): RunState {
   const { data } = sys;
   const { balance } = data;
   const hero = getHero(data, config.heroId);
   const inventory = { ...hero.startingInventory };
-  const seed = (config.seed ?? Math.floor(Math.random() * 4294967296)) >>> 0;
   return {
     elements: new ElementGrid(sys.data.tileSize, seed),
     weather: createWeatherState(seed),
@@ -50,6 +60,7 @@ function freshState(sys: Systems, config: RunConfig): RunState {
     runId: config.runId ?? newRunId(seed),
     seed,
     rngState: seed,
+    ...(sys.world.arena && { arenaSeed: sys.world.arena.seed }),
     elapsedSec: 0,
     status: "playing",
     phase: "day",
@@ -99,12 +110,25 @@ export function createRun(
   config: RunConfig = {},
   snapshot?: unknown,
 ): RunState {
-  const sys = config.systems ?? getSystems();
-  const state =
-    snapshot === undefined
-      ? freshState(sys, config)
-      : sanitizeRunState(snapshot, sys);
-  if (snapshot === undefined) discoverRecipes(state, sys);
+  let sys = config.systems ?? getSystems();
+  let state: RunState;
+  if (snapshot === undefined) {
+    const seed = (config.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
+    if (!config.systems) sys = systemsForArena(sys, seed);
+    state = freshState(sys, config, seed);
+    restoreDifficultyContracts(state, sys.data.difficultyContracts, {
+      ids: config.difficultyContractIds,
+    });
+    discoverRecipes(state, sys);
+  } else {
+    state = sanitizeRunState(snapshot, sys);
+    sys = systemsForArena(sys, state.arenaSeed);
+    restoreDifficultyContracts(
+      state,
+      sys.data.difficultyContracts,
+      contractArchive(snapshot as RunState),
+    );
+  }
   spawnResidents(state, sys);
   if (state.phase === "day") despawnNightRaid(state);
   else trimNightRaid(state, sys);
@@ -162,13 +186,17 @@ export function step(
   systems?: Systems,
 ): GameEvent[] {
   const events: GameEvent[] = [];
-  if (state.status !== "playing") return events;
-  const sys = systems ?? getSystems();
+  if (state.status !== "playing" || state.emberBoons?.offers.length)
+    return events;
+  const sys = systemsForArena(systems ?? getSystems(), state.arenaSeed);
   const sec = clampStep(request.sec, sys.data.balance);
   const input = request.input ?? {};
   const { hero } = state;
 
+  if (input.torchStancePressed)
+    toggleTorchStance(state, input.torchStancePressed, events, sys);
   tickHeroTimers(state, sec);
+  const { x, y } = hero;
   moveHero(
     state,
     sys,
@@ -180,6 +208,7 @@ export function step(
     sec,
     request.frame?.hero,
   );
+  leaveFlareTrail(state, sys, x, y, events);
   tickRegionEffects(state, sys, sec, events);
   stepRunEnvironment(state, sys, sec, events);
 
@@ -237,5 +266,6 @@ export function step(
     events.push(makeEvent(EVT.saveDue, null, null, { reason: "interval" }));
   }
   checkEnd(state, sys, events);
+  stepAdventureTension(state, sys, sec, events);
   return events;
 }

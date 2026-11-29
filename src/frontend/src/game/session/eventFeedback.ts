@@ -5,7 +5,9 @@ import {
   itemName,
   reasonMessage,
 } from "@/core";
+import { TENSION } from "@/systems/combat/tensionDirector";
 import { type SfxName, playSfx } from "../audio/sfx";
+import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
 
 function text(value: unknown): string {
@@ -30,6 +32,60 @@ interface Feedback {
 function describe(e: GameEvent, sys: Systems): Feedback | null {
   const p = e.payload;
   switch (e.type) {
+    case EVT.tensionPhase:
+      if (p.phase === "build")
+        return {
+          toast: {
+            kind: "warn",
+            label: "Shadows are gathering beyond the firelight.",
+            key: "tension:build",
+          },
+          sfx: "raidWind",
+        };
+      if (p.phase === "peak")
+        return {
+          toast: {
+            kind: "warn",
+            label: "Ambush! Defeat the attackers to recover their cache.",
+            key: "tension:peak",
+          },
+          sfx: "raidClose",
+        };
+      if (p.phase === "relief")
+        return {
+          toast: {
+            kind: "info",
+            label: "The shadows lost your trail.",
+            key: "tension:relief",
+          },
+        };
+      return null;
+    case EVT.tensionReward: {
+      const loot = TENSION.reward
+        .map(({ itemId, count }) => `${itemName(sys.data, itemId)} ×${count}`)
+        .join(" · ");
+      return {
+        toast: {
+          kind: "gain",
+          label: `Ambush broken · ${loot}`,
+          key: "tension:reward",
+        },
+        sfx: "campChord",
+      };
+    }
+    case EVT.boonSelected:
+      return {
+        toast: {
+          kind: "gain",
+          label: `${text(p.name)} · Rank ${Number(p.rank)}`,
+          key: `boon:${text(p.id)}`,
+        },
+        sfx: "campChord",
+      };
+    case EVT.arenaBlast:
+      return { sfx: "torchFlare" };
+    case EVT.torchStance:
+      return p.stance === "flare" ? { sfx: "torchFlare" } : null;
     case EVT.collected:
     case EVT.itemPicked: {
       const isPickup = e.type === EVT.itemPicked;
@@ -137,11 +193,16 @@ function describe(e: GameEvent, sys: Systems): Feedback | null {
         },
         sfx: "block",
       };
+    case EVT.postureBroken:
+      return {
+        toast: { kind: "warn", label: "Posture broken", key: "posture:broken" },
+        sfx: "postureBreak",
+      };
     case EVT.COMBAT_RIPOSTE_ARMED:
       return {
         toast: {
           kind: "gain",
-          label: "Ember Riposte ready!",
+          label: p.perfect ? "Perfect Riposte ready!" : "Ember Riposte ready!",
           key: "riposte:armed",
         },
         sfx: "riposte_arm",
@@ -160,6 +221,15 @@ function describe(e: GameEvent, sys: Systems): Feedback | null {
           }
         : { sfx: "riposte_strike" };
     }
+    case EVT.bossStaggered:
+      return {
+        toast: {
+          kind: "gain",
+          label: "Guard broken · 1.6× damage for 3 s",
+          key: `guard:${text(p.id)}`,
+        },
+        sfx: "guard_break",
+      };
     case EVT.enemyPhaseChanged:
       return Number(p.phaseIndex) > 0
         ? {
@@ -248,15 +318,21 @@ function emitToast(t: FeedbackToast): void {
 export function presentEvents(
   events: readonly GameEvent[],
   sys: Systems,
+  juice?: JuiceBus,
 ): void {
   let played = false;
+  const guardBreaks: GameEvent[] = [];
   for (const e of events) {
     const fb = describe(e, sys);
     if (!fb) continue;
     if (fb.toast) emitToast(fb.toast);
     if (fb.sfx && !(played && fb.sfx === "hit")) {
-      playSfx(fb.sfx);
+      if (juice && fb.sfx === "guard_break") guardBreaks.push(e);
+      else if (juice) juice.playEventSound(fb.sfx, e);
+      else playSfx(fb.sfx);
       played = played || fb.sfx === "hit";
     }
   }
+  // A guard break takes precedence over the weaker parry impact from the same tick.
+  for (const event of guardBreaks) juice?.playEventSound("guard_break", event);
 }

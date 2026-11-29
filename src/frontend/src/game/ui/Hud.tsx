@@ -45,7 +45,10 @@ const StatBar = memo(function StatBar({
       <div className={`pixel-bar ${tone} min-w-0 flex-1`} aria-hidden="true">
         <span style={{ width: `${pct}%` }} />
       </div>
-      <span className="pixel-hud-text w-12 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-pixel-shadow sm:w-[3.75rem]">
+      <span
+        data-hud-stat-label
+        className="pixel-hud-text w-12 shrink-0 whitespace-nowrap text-right text-xs tabular-nums text-pixel-shadow sm:w-[3.75rem]"
+      >
         {label} {Math.ceil(value)}
       </span>
     </div>
@@ -62,6 +65,12 @@ export function Hud() {
   const objective = useUi((s) => s.objective);
   if (!hud) return null;
   const night = hud.phase === "night";
+  const torchWarning = hud.eternal
+    ? ""
+    : hud.survivalWarnings.torch ||
+      (hud.extinguishedTorchHurts && !hud.inFire
+        ? "An empty torch costs health"
+        : "");
   return (
     <>
       <div className="absolute left-2 top-2 flex w-[min(11rem,42vw)] flex-col gap-2 sm:left-3 sm:top-3 sm:w-48">
@@ -88,15 +97,49 @@ export function Hud() {
               max={hud.maxLight}
               tone="bar-torch"
             />
-            <p className="text-xs text-frost">
-              {hud.inFire
-                ? "In firelight: torch recharging"
-                : night
-                  ? "The torch fades at night"
-                  : "The torch stays lit during daylight"}
-              {hud.buffSecondsLeft > 0 &&
-                `  ·  Hot soup ${Math.ceil(hud.buffSecondsLeft)} s`}
-            </p>
+            <div className="text-xs leading-tight">
+              {!hud.eternal && (
+                <output
+                  aria-atomic="true"
+                  data-survival-warning="hunger"
+                  className="block font-semibold text-warning"
+                >
+                  {hud.survivalWarnings.hunger}
+                </output>
+              )}
+              {!hud.eternal && (
+                <output
+                  aria-atomic="true"
+                  data-survival-warning="torch"
+                  className="block font-semibold text-warning"
+                >
+                  {torchWarning}
+                </output>
+              )}
+              <p className="text-frost">
+                {torchWarning
+                  ? ""
+                  : hud.inFire
+                    ? "In firelight: torch recharging"
+                    : night
+                      ? "The torch fades at night"
+                      : "The torch stays lit during daylight"}
+                {hud.buffSecondsLeft > 0 &&
+                  `  ·  Hot soup ${Math.ceil(hud.buffSecondsLeft)} s`}
+              </p>
+            </div>
+            {hud.attackSpeedBuffSecondsLeft > 0 && (
+              <p className="text-xs text-ember">
+                Attack speed up · {Math.ceil(hud.attackSpeedBuffSecondsLeft)} s
+              </p>
+            )}
+            {!hud.eternal && hud.torch && hud.torch.stance !== "normal" && (
+              <p className="text-xs text-ember">
+                {hud.torch.stance === "flare"
+                  ? `Flare (F) · ${Math.ceil(hud.torch.remainingSec)} s`
+                  : "Dimmed (G)"}
+              </p>
+            )}
           </div>
           <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
             {objective}
@@ -193,7 +236,7 @@ const HudActions = memo(function HudActions() {
       {nearCamp && (
         <PixelButton
           onClick={() => commands.openCraft()}
-          className="absolute bottom-24 right-3 sm:bottom-28"
+          className="adventure-camp-shortcut absolute bottom-24 right-3 sm:bottom-28 [@media(pointer:coarse)]:hidden"
         >
           Campfire: Craft
         </PixelButton>

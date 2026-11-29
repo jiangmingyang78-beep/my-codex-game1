@@ -32,7 +32,17 @@ export const neighbors = [
   [0, 1],
   [-1, 0],
 ] as const;
+export const tileNeighborhood = [
+  [0, 0],
+  ...neighbors,
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
+export type RiposteElement = "ice" | "scorched" | "water";
 export const elementalRules = config;
+const MAX_SCORCH_SEC = 60;
 const key = (x: number, y: number) => `${x},${y}`;
 const appearance = (t: Tile) =>
   t.burning
@@ -68,6 +78,18 @@ export class ElementGrid {
   }
   at(x: number, y: number) {
     return this.cells.get(key(x, y));
+  }
+  surfaceAt(
+    x: number,
+    y: number,
+    baseIce: boolean,
+  ): RiposteElement | "burning" | undefined {
+    const t = this.at(x, y);
+    if (t?.burning) return "burning";
+    if (t?.scorched) return "scorched";
+    if (t?.frostZone) return "ice";
+    if (t?.meltedSnow) return "water";
+    if (baseIce) return "ice";
   }
   private cell(x: number, y: number) {
     const id = key(x, y);
@@ -140,15 +162,63 @@ export class ElementGrid {
     this.event("element.changed", t, events);
     return true;
   }
-  freeze(x: number, y: number, terrain: ElementTerrain, events: GameEvent[]) {
+  scorch(
+    x: number,
+    y: number,
+    sec: number,
+    terrain: ElementTerrain,
+    events: GameEvent[],
+  ): void {
     if (terrain.fireproof(x, y)) return;
     const t = this.cell(x, y);
-    if (!t || t.burning || t.scorched) return;
+    if (!t || t.burning) return;
+    const before = appearance(t);
+    t.scorched = Math.max(t.scorched, Math.min(MAX_SCORCH_SEC, sec));
+    t.frostZone = 0;
     this.dynamic.add(t);
-    if (!t.frostZone) {
-      t.frostZone = config.frostSec;
-      this.event("element.changed", t, events);
-    } else t.frostZone = config.frostSec;
+    if (before !== appearance(t)) this.event("element.changed", t, events);
+  }
+  /** Ends any active fire before applying the blast's final ground state. */
+  blastGround(
+    x: number,
+    y: number,
+    meltIce: boolean,
+    events: GameEvent[],
+  ): void {
+    const t = this.cell(x, y);
+    if (!t) return;
+    const before = appearance(t);
+    if (this.fires.delete(key(x, y))) this.lightRevision++;
+    t.burning = 0;
+    t.intensity = 0;
+    t.frostZone = 0;
+    t.scorched = meltIce ? 0 : Math.max(t.scorched, config.emberSec);
+    if (meltIce) {
+      if (t.meltedSnow < 1) this.event("element.steam", t, events);
+      t.meltedSnow = 1;
+      t.heatedStep = this.generation;
+      this.dynamic.delete(t);
+    } else this.dynamic.add(t);
+    if (before !== appearance(t)) this.event("element.changed", t, events);
+  }
+  freeze(
+    x: number,
+    y: number,
+    terrain: ElementTerrain,
+    events: GameEvent[],
+    replaceHeat = false,
+  ): void {
+    if (terrain.fireproof(x, y)) return;
+    const t = this.cell(x, y);
+    if (!t || (!replaceHeat && (t.burning || t.scorched))) return;
+    const before = appearance(t);
+    if (this.fires.delete(key(x, y))) this.lightRevision++;
+    t.burning = 0;
+    t.intensity = 0;
+    t.scorched = 0;
+    t.frostZone = config.frostSec;
+    this.dynamic.add(t);
+    if (before !== appearance(t)) this.event("element.changed", t, events);
   }
   speed(tx: number, ty: number, base: number, snowDepth: number) {
     const melted = this.size && this.at(tx, ty)?.meltedSnow;
@@ -186,19 +256,14 @@ export class ElementGrid {
     }
     if (!this.size) this.remainder = 0;
   }
-  private melt(
-    x: number,
-    y: number,
-    terrain: ElementTerrain,
-    events: GameEvent[],
-  ) {
-    if (!terrain.snowy(x, y)) return;
+  /** Turns validated snow or thin ice into meltwater using the existing save row. */
+  meltGround(x: number, y: number, events: GameEvent[], steam = true): void {
     const t = this.cell(x, y);
     if (!t) return;
     t.heatedStep = this.generation;
     if (t.meltedSnow === 1 && !t.frostZone) return;
     const before = appearance(t);
-    if (t.meltedSnow === 0) this.event("element.steam", t, events);
+    if (steam && t.meltedSnow === 0) this.event("element.steam", t, events);
     t.meltedSnow = 1;
     t.frostZone = 0;
     if (before !== appearance(t)) this.event("element.changed", t, events);
@@ -219,11 +284,11 @@ export class ElementGrid {
         t.scorched = config.emberSec;
         t.intensity = 0;
       } else {
-        this.melt(t.x, t.y, terrain, events);
+        if (terrain.snowy(t.x, t.y)) this.meltGround(t.x, t.y, events);
         for (const [dx, dy] of neighbors) {
           const x = t.x + dx;
           const y = t.y + dy;
-          this.melt(x, y, terrain, events);
+          if (terrain.snowy(x, y)) this.meltGround(x, y, events);
           if (
             t.depth >= config.maxSpreadSteps ||
             this.fires.size >= config.maxActiveFireTiles ||
@@ -270,7 +335,7 @@ export class ElementGrid {
         if (embers <= 0 && melt <= 0 && frost <= 0) continue;
         const t = grid.cell(x, y);
         if (t) {
-          t.scorched = Math.max(0, Math.min(config.emberSec, embers));
+          t.scorched = Math.max(0, Math.min(MAX_SCORCH_SEC, embers));
           t.meltedSnow = Math.max(0, Math.min(1, melt));
           t.frostZone = t.scorched
             ? 0

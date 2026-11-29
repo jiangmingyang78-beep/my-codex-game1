@@ -1,0 +1,88 @@
+.adventure-touch-controls {
+  position: absolute;
+  inset: auto 8px 92px;
+  display: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.adventure-touch-controls[data-touch-mode="on"] {
+  display: flex;
+}
+
+@media (pointer: coarse) {
+  .adventure-touch-controls[data-touch-mode="auto"] {
+    display: flex;
+  }
+}
+
+.adventure-touch-controls[data-movement-side="right"] {
+  flex-direction: row-reverse;
+}
+
+/* Keep the world prompt available when the action buttons own the lower corner. */
+.game-play-overlay:has(.adventure-touch-controls[data-touch-mode="on"])
+  .adventure-camp-shortcut {
+  display: none;
+}
+
+.adventure-touch-directions {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  gap: 2px;
+}
+
+.adventure-touch-up {
+  grid-column: 2;
+}
+.adventure-touch-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+.adventure-touch-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+.adventure-touch-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.adventure-touch-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.adventure-touch-controls .adventure-touch-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 9px;
+  line-height: 1;
+  touch-action: none;
+}
+
+.adventure-touch-button[data-dash-status]:not([data-dash-status="Ready"]) {
+  opacity: 0.8;
+}
+
+@media (max-width: 599px), (max-height: 400px) {
+  .adventure-touch-controls {
+    bottom: 70px;
+  }
+}
+
+@media (max-height: 265px) {
+  .adventure-touch-directions {
+    display: flex;
+  }
+
+  .adventure-touch-left {
+    order: -1;
+  }
+}

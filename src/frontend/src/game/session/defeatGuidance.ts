@@ -1,0 +1,44 @@
+import type { RunState } from "@/core/types";
+
+export function defeatGuidance(
+  status: RunState["status"],
+  cause: string | null,
+  enemyName?: string,
+): { cause: string; advice?: string } {
+  if (status === "won") return { cause: "" };
+  if (status === "storm_lost") {
+    return {
+      cause: "",
+      advice:
+        "Watch the storm clock and leave time to bring both Ember Seals to the Ridge Beacon.",
+    };
+  }
+  switch (cause) {
+    case "hunger":
+      return {
+        cause: "Hunger overcame you, and you collapsed in the snow.",
+        advice:
+          "Carry food in your quick slots and eat before fullness runs out.",
+      };
+    case "darkness":
+      return {
+        cause: "Your torch went out and the darkness swallowed you.",
+        advice:
+          "Recharge in firelight before heading out at night, or carry a spare Resin Torch.",
+      };
+    case "burn":
+      return {
+        cause: "You were overcome by flames.",
+        advice: "Step off burning ground as soon as it ignites.",
+      };
+    case "projectile":
+      return {
+        cause: "A projectile knocked you down from afar.",
+        advice: "Move sideways out of the projectile's path.",
+      };
+    default:
+      return enemyName
+        ? { cause: `You were defeated by ${enemyName}.` }
+        : { cause: "You fell in the snow." };
+  }
+}

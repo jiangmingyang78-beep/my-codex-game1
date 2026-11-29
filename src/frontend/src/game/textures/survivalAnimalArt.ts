@@ -97,6 +97,27 @@ const SHEEP_PALETTE = {
   e: "#302c39",
 };
 
+const CRITTER_PALETTE = {
+  o: "#4e3d4b",
+  f: "#b76b44",
+  w: "#f2e2d0",
+  s: "#ab98a1",
+};
+const FOX = `.......ow.o.
+.....o.owow.
+oo..osowwwwo
+owwoswwwwwoo
+.oswwwwwwso.
+..oswooswo..
+....o..o....`;
+const SQUIRREL = `.oo.......
+offo...oo.
+offo..offo
+.offoofoow
+..oofffwo.
+...ofwfo..
+....o.oo..`;
+
 type AnimalKind = "hen" | "sheep";
 
 const FEEDING_POSES = {
@@ -113,6 +134,8 @@ export function createSurvivalAnimalArt<T>(
   ) => T,
 ) {
   return {
+    fox: pixelArt(FOX, CRITTER_PALETTE, 6, 6),
+    squirrel: pixelArt(SQUIRREL, CRITTER_PALETTE, 5, 6),
     hen: HEN_FRAMES.map((pattern) => pixelArt(pattern, HEN_PALETTE, 6, 9)),
     sheep: SHEEP_FRAMES.map((pattern) =>
       pixelArt(pattern, SHEEP_PALETTE, 7, 10),

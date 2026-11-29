@@ -19,6 +19,7 @@ export type ObjectKind =
   | "beacon"
   | "story_prop"
   | "explosive_barrel"
+  | "oil_barrel"
   | "mirror_lamp";
 
 export interface WorldObject {
@@ -93,6 +94,11 @@ export interface World {
   campfire: { x: number; y: number };
   /** Optional baked-texture key; worlds other than the adventure map use their own. */
   textureKey?: string;
+  arena?: {
+    seed: number;
+    ice: ReadonlySet<number>;
+    pillars: ReadonlySet<number>;
+  };
 }
 
 const appearanceRevisions = new WeakMap<object, number>();

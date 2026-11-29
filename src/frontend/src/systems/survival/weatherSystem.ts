@@ -11,6 +11,33 @@ const weatherById = new Map<string, WeatherDef>(
   weathers.map((def) => [def.id, def]),
 );
 const TAU = Math.PI * 2;
+const SHELTER_BLEND_RATE = 6;
+const SHELTER_WIND_MULT = 0.3;
+
+export function blendCampShelter(
+  current: number,
+  inside: boolean,
+  dt: number,
+): number {
+  return (
+    current +
+    (Number(inside) - current) * (1 - Math.exp(-SHELTER_BLEND_RATE * dt))
+  );
+}
+
+export function shelterWindLevel(windX: number, shelter: number): number {
+  return (
+    Math.min(1, Math.abs(windX) / 135) * (1 - (1 - SHELTER_WIND_MULT) * shelter)
+  );
+}
+
+export function coldCampApproach(
+  blizzard: boolean,
+  night: boolean,
+  coldProtected: boolean,
+): boolean {
+  return blizzard || (night && !coldProtected);
+}
 
 export function getWeatherDef(id = defaultWeatherId) {
   return weatherById.get(id) ?? weatherById.get(defaultWeatherId)!;

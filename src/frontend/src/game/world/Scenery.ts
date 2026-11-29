@@ -6,6 +6,7 @@ import {
   toVfxEvent,
 } from "@/core";
 import { TILE } from "@/systems";
+import type { LightGrid } from "@/systems/world/lightGrid";
 import { syncRunLight } from "@/systems/world/runLight";
 import { createEffects } from "@/vfx/particles";
 import type Phaser from "phaser";
@@ -13,7 +14,6 @@ import { renderMetrics } from "../dev/renderMetrics";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { CampFires, type Effects } from "./CampFires";
-import { ElementMarks } from "./ElementMarks";
 import { NightOverlay } from "./NightOverlay";
 import { SnowClockArt } from "./SnowClockArt";
 import { WorldView } from "./WorldView";
@@ -29,8 +29,6 @@ export function prefersReducedMotion(): boolean {
 
 /** The living backdrop shared by the title and game scenes: world art, fires, snow and night tint. */
 export class Scenery {
-  private readonly marks = new ElementMarks();
-  private readonly groundMarks: Phaser.GameObjects.Graphics;
   readonly fx: Effects;
   readonly overlay: NightOverlay;
   private readonly view: WorldView;
@@ -76,9 +74,6 @@ export class Scenery {
     }
     const { world, data } = sys;
     const reduced = prefersReducedMotion();
-    this.groundMarks = scene.add
-      .graphics()
-      .setDepth(RENDER_DEPTH.footprints + 0.05);
     this.view = new WorldView(scene, sys, gen);
     // ambientAt is optional in the plain-JS adapter but missing from its inferred option type.
     const options = {
@@ -110,9 +105,14 @@ export class Scenery {
       : null;
   }
 
-  update(state: RunState, sec: number, darkness: number): void {
+  update(
+    state: RunState,
+    sec: number,
+    darkness: number,
+    light?: LightGrid,
+  ): void {
     this.overlay.darkness = darkness;
-    this.overlay.grid = syncRunLight(state, this.sys);
+    this.overlay.grid = light ?? syncRunLight(state, this.sys);
     this.view.sync(state);
     this.snowClock?.sync(state.elapsedSec);
     this.fires.sync(state);
@@ -121,25 +121,19 @@ export class Scenery {
 
   /** Forwards gather, hit and camp events to the vfx adapter. */
   emit(events: readonly GameEvent[]): void {
-    let dirty = false;
     let steam = 0;
     for (const event of events) {
-      if (this.marks.apply(event)) dirty = true;
+      this.view.terrain.apply(event);
       const vfx = toVfxEvent(event);
       if (vfx?.type === "element.steam" && ++steam > 4) continue;
       if (vfx) this.fx.emit(vfx);
     }
-    if (dirty) {
-      this.groundMarks.clear();
-      this.marks.draw((color, x, y, w, h) =>
-        this.groundMarks.fillStyle(color).fillRect(x, y, w, h),
-      );
-    }
+    this.view.terrain.flush();
   }
 
   destroy(): void {
     this.snowClock?.destroy();
-    this.groundMarks.destroy();
+    this.view.destroy();
     this.overlay.destroy();
     this.fx.destroy();
   }

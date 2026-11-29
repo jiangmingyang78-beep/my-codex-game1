@@ -1,6 +1,42 @@
 import { getHero } from "@/core/gameData";
 import type { RunState, Systems } from "@/core/types";
 
+import { emberBoonModifiers } from "./combat/emberBoons";
+
+export function restoreTorchFuel(
+  state: RunState,
+  sys: Systems,
+  fuel: number,
+): void {
+  state.hero.light = Math.min(
+    sys.data.balance.stats.light.max,
+    state.hero.light + fuel,
+  );
+}
+
+export function grantEliteBoonBuff(state: RunState, sys: Systems): void {
+  const { eliteFuel, eliteAttackSpeed, eliteHasteSec } = emberBoonModifiers(
+    state,
+    sys.data.emberBoons,
+  );
+  if (eliteFuel) restoreTorchFuel(state, sys, eliteFuel);
+  if (eliteHasteSec && eliteAttackSpeed) {
+    state.buffs.ember_boon_elite = {
+      effect: "attack_speed_multiplier",
+      multiplier: 1 + eliteAttackSpeed,
+      remainingSec: eliteHasteSec,
+    };
+  }
+}
+
+export function attackSpeedMultiplier(state: RunState): number {
+  let multiplier = 1;
+  for (const buff of Object.values(state.buffs))
+    if (buff.effect === "attack_speed_multiplier")
+      multiplier *= buff.multiplier;
+  return multiplier;
+}
+
 export function setNightLightBuff(
   state: RunState,
   sourceId: string,
@@ -65,6 +101,47 @@ export function chillSpeed(actor: ThermalActor, time: number) {
     : 1;
 }
 
+function thermalStatus(actor: ThermalActor) {
+  actor.thermal ??= {
+    burnUntil: 0,
+    chillUntil: 0,
+    chill: 0,
+    burnCharge: 0,
+  };
+  return actor.thermal;
+}
+
+export function applyBurn(
+  actor: ThermalActor,
+  time: number,
+  sec: number,
+  resist?: ElementResistance,
+) {
+  if ((resist?.burn ?? 0) >= 1) return false;
+  const status = thermalStatus(actor);
+  status.burnUntil = Math.max(status.burnUntil, time + sec);
+  return true;
+}
+
+export function applyChill(
+  actor: ThermalActor,
+  time: number,
+  sec: number,
+  slow: number,
+  resist?: ElementResistance,
+) {
+  const strength = slow * (1 - (resist?.chill ?? 0));
+  if (strength <= 0) return;
+  const status = thermalStatus(actor);
+  if (status.chillUntil <= time || strength >= status.chill) {
+    status.chillUntil =
+      status.chillUntil > time
+        ? Math.max(status.chillUntil, time + sec)
+        : time + sec;
+    status.chill = strength;
+  }
+}
+
 /** One fixed exposure step; fractional resistance affects burn frequency, never fractional HP. */
 export function tickExposure(
   actor: ThermalActor,
@@ -74,19 +151,10 @@ export function tickExposure(
   resist: ElementResistance | undefined,
   damage: () => void,
 ) {
-  if (!actor.thermal && !tile?.burning && !tile?.frostZone) return;
-  actor.thermal ??= {
-    burnUntil: 0,
-    chillUntil: 0,
-    chill: 0,
-    burnCharge: 0,
-  };
+  if (tile?.burning) applyBurn(actor, time, 1.25, resist);
+  if (tile?.frostZone) applyChill(actor, time, 1, 0.35, resist);
   const status = actor.thermal;
-  if (tile?.burning && (resist?.burn ?? 0) < 1) status.burnUntil = time + 1.25;
-  if (tile?.frostZone) {
-    status.chillUntil = time + 1;
-    status.chill = 0.35 * (1 - (resist?.chill ?? 0));
-  }
+  if (!status) return;
   if (time < status.burnUntil) {
     status.burnCharge += dt * (1 - (resist?.burn ?? 0));
     if (status.burnCharge >= 1) {

@@ -40,7 +40,7 @@ export function draw(layer, fx, pose, pal) {
     layer.rect(cx + 1, 16 + dy, 4, 5, pal.guard);
     layer.vline(cx + 4, 16 + dy, 4, pal.hi);
     layer.rect(cx - 4, 18 + dy, 3, 3, pal.guard);
-    fx.hline(cx - 12, 17 + dy, 5, pal.hi);
+    fx.hline(cx - 12, 17 + dy, 5, pal.spark);
     fx.hline(cx - 10, 22, 4, pal.guard);
     return;
   }
@@ -63,9 +63,9 @@ export function draw(layer, fx, pose, pal) {
       layer.hline(cx + 5, 20 + dy, 4, pal.O);
       layer.rect(cx + 7, 21 + dy, 5, 4, pal.guard);
       layer.vline(cx + 11, 21 + dy, 4, pal.hi);
-      fx.hline(cx + 6, 25, 8, pal.hi);
-      fx.set(cx + 13, 23, pal.hi);
-      if (pose.step === 1) fx.vline(cx + 9, 13 + dy, 6, pal.hi);
+      fx.hline(cx + 6, 25, 8, pal.spark);
+      fx.set(cx + 13, 23, pal.spark);
+      if (pose.step === 1) fx.vline(cx + 9, 13 + dy, 6, pal.spark);
     } else {
       // - Get the signal
       layer.rect(cx + 4, 18 + dy, 3, 4, pal.guard);

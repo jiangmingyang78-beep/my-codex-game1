@@ -8,10 +8,11 @@ import { getAdventureSpecial } from "./adventureSpecialEnemies";
 export class EnemyEntity {
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly shadow: Phaser.GameObjects.Image;
-  readonly telegraph: Phaser.GameObjects.Graphics;
+  private telegraph?: Phaser.GameObjects.Graphics;
+  private tint: "normal" | "hurt" | "windup" = "normal";
 
   constructor(
-    scene: Phaser.Scene,
+    private readonly scene: Phaser.Scene,
     key: string,
     origin: { x: number; y: number },
     shadowKey: string,
@@ -19,12 +20,15 @@ export class EnemyEntity {
   ) {
     this.sprite = scene.add.sprite(0, 0, key).setOrigin(origin.x, origin.y);
     this.shadow = scene.add.image(0, 0, shadowKey).setOrigin(0.5);
-    this.telegraph = scene.add
-      .graphics()
-      .setDepth(RENDER_DEPTH.legacyTelegraph);
   }
 
-  sync(enemy: EnemyState, tileSize: number, state: RunState, sys: Systems) {
+  sync(
+    enemy: EnemyState,
+    tileSize: number,
+    state: RunState,
+    sys: Systems,
+    fade = 1,
+  ) {
     const { x, y } = enemy;
     const depth = entityDepthAt(y, sys.world.heightTiles * tileSize);
     this.sprite.setPosition(x, y).setFlipX(enemy.dirX < 0);
@@ -32,34 +36,51 @@ export class EnemyEntity {
     this.shadow.setPosition(x, y + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;
     if (this.shadow.depth !== shadowDepth) this.shadow.setDepth(shadowDepth);
-    this.sprite.clearTint().setAlpha(1);
-    if (this.telegraph.visible) this.telegraph.clear();
-    if ((enemy.hurtTimer ?? 0) > 0)
-      this.sprite.setTintFill(0xffffff).setAlpha(0.65);
-    else if (enemy.phase === "windup") this.sprite.setTint(0xff9a8a);
+    const tint =
+      (enemy.hurtTimer ?? 0) > 0
+        ? "hurt"
+        : enemy.phase === "windup"
+          ? "windup"
+          : "normal";
+    if (this.tint !== tint) {
+      if (tint === "hurt") this.sprite.setTintFill(0xffffff);
+      else if (tint === "windup") this.sprite.setTint(0xff9a8a);
+      else this.sprite.clearTint();
+      this.tint = tint;
+    }
+    const alpha = (tint === "hurt" ? 0.65 : 1) * fade;
+    if (this.sprite.alpha !== alpha) this.sprite.setAlpha(alpha);
+    if (this.shadow.alpha !== fade) this.shadow.setAlpha(fade);
     const special = getAdventureSpecial(
       enemy.enemyId,
       this.definition?.specialKey,
     );
-    this.telegraph.setVisible(false);
     if (
       special?.renderOverlay &&
       (!special.isUnlocked ||
         (state && sys && special.isUnlocked(enemy, state, sys)))
     ) {
-      this.telegraph.setVisible(true);
-      special.renderOverlay(this.telegraph, enemy, tileSize);
+      this.telegraph ??= this.scene.add
+        .graphics()
+        .setDepth(RENDER_DEPTH.legacyTelegraph);
+      const overlay = this.telegraph;
+      overlay.clear();
+      if (!overlay.visible) overlay.setVisible(true);
+      if (overlay.alpha !== fade) overlay.setAlpha(fade);
+      special.renderOverlay(overlay, enemy, tileSize);
+    } else if (this.telegraph?.visible) {
+      this.telegraph.clear().setVisible(false);
     }
   }
 
   setActive(value: boolean) {
     this.sprite.setVisible(value).setActive(value);
     this.shadow.setVisible(value);
-    this.telegraph.clear().setVisible(value);
+    this.telegraph?.clear().setVisible(false);
   }
   destroy() {
     this.sprite.destroy();
     this.shadow.destroy();
-    this.telegraph.destroy();
+    this.telegraph?.destroy();
   }
 }

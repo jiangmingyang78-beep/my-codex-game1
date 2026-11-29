@@ -1,11 +1,16 @@
 import { EVT, type StepInputState } from "@/core";
 import { summarizeRunSnapshot } from "@/core/snapshot";
+import { campRadiusPx } from "@/systems/campCircle";
+import { boonRank } from "@/systems/combat/emberBoons";
+import { isPostureBroken } from "@/systems/combat/riposte";
 import { releasePopulation } from "@/systems/combat/spawnPopulation";
 import { getDashCooldownState } from "@/systems/movement";
 import { nearestInteractable } from "@/systems/world/interact";
+import { torchProfile } from "@/systems/world/torchStance";
 import { TILE } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
+import { PlayerTorchLight } from "../atmosphere/PlayerTorchLight";
 import { SnowFootprintLayer } from "../atmosphere/SnowFootprintLayer";
 import { TorchlightAtmosphereLayer } from "../atmosphere/TorchlightAtmosphereLayer";
 import { syncMuteState } from "../audio/sfx";
@@ -14,14 +19,20 @@ import { breadcrumb, setSnapshotReader } from "../diagnostics/report";
 import { CombatFeelController } from "../feedback/CombatFeelController";
 import { CombatInputBuffer } from "../feedback/InputBuffer";
 import { TelegraphLayer } from "../feedback/TelegraphLayer";
+import { JuiceBus } from "../feedback/juiceBus";
 import { InputController } from "../input/InputController";
+import { touchInput } from "../input/touchInput";
 import { RunSession, type StartMode } from "../session/RunSession";
 import { reportFailure, takePendingRun } from "../session/activeRun";
 import { buildCraftView } from "../session/craftView";
+import { buildFieldJournal } from "../session/fieldJournal";
 import { handleOutput } from "../session/outputHandler";
 import { watchTab } from "../session/watchTab";
 import { lockNearestFilter } from "../textures/pixelFilter";
-import type { TextureGenerator } from "../textures/registerTextures";
+import {
+  type TextureGenerator,
+  light2DEnabled,
+} from "../textures/registerTextures";
 import { uiStore } from "../ui/store";
 import { toast } from "../ui/toastBridge";
 import { currentPrompt, publishHud, publishPrompt } from "../ui/uiSync";
@@ -44,7 +55,9 @@ interface SceneView {
   keys: InputController;
   telegraphLayer: TelegraphLayer;
   combatFeel: CombatFeelController;
+  juice: JuiceBus;
   torchlight: TorchlightAtmosphereLayer;
+  playerTorch: PlayerTorchLight | null;
   combatMotion: CombatMotionVfxLayer;
   snowFootprints: SnowFootprintLayer;
 }
@@ -56,10 +69,12 @@ interface SceneView {
 export class GameScene extends Phaser.Scene {
   private mode: StartMode = "new";
   private heroId?: string;
+  private difficultyContractIds?: readonly string[];
   private fromTitle = false;
   private session!: RunSession;
   private view: SceneView | null = null;
   private wasFrozen = false;
+  private pendingTorchStance: StepInputState["torchStancePressed"];
   private inputBuffer = new CombatInputBuffer();
   private screen: PlayScreen = "playing";
   private cleanups: (() => void)[] = [];
@@ -70,9 +85,15 @@ export class GameScene extends Phaser.Scene {
     super(SCENE.game);
   }
 
-  init(data: { mode?: StartMode; fromTitle?: boolean; heroId?: string }): void {
+  init(data: {
+    mode?: StartMode;
+    fromTitle?: boolean;
+    heroId?: string;
+    difficultyContractIds?: readonly string[];
+  }): void {
     this.mode = data.mode ?? "new";
     this.heroId = data.heroId;
+    this.difficultyContractIds = data.difficultyContractIds;
     this.fromTitle = data.fromTitle ?? false;
   }
 
@@ -83,6 +104,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     breadcrumb(`Scene ${SCENE.game}`);
     this.view = null;
+    this.pendingTorchStance = undefined;
     this.cleanups = [];
     this.events.once("shutdown", () => this.teardown());
     registerHeroAnimations(this);
@@ -101,7 +123,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private build(attached: RunSession | null): SceneView {
-    this.session = attached ?? new RunSession(this.mode, this.heroId);
+    this.session =
+      attached ??
+      new RunSession(
+        this.mode,
+        this.heroId,
+        undefined,
+        this.difficultyContractIds,
+      );
     const { state } = this.session;
     this.cleanups.push(
       setSnapshotReader(() =>
@@ -111,6 +140,11 @@ export class GameScene extends Phaser.Scene {
     const gen = this.registry.get(
       REGISTRY.textureGenerator,
     ) as TextureGenerator;
+    const reducedMotion = prefersReducedMotion();
+    const playerTorch = light2DEnabled(this)
+      ? new PlayerTorchLight(this, reducedMotion)
+      : null;
+    if (playerTorch) this.cleanups.push(() => playerTorch.destroy());
     const scenery = new Scenery(
       this,
       this.session.sys,
@@ -119,12 +153,17 @@ export class GameScene extends Phaser.Scene {
       !this.session.eternal,
     );
     this.cleanups.push(() => scenery.destroy());
-    const entities = new EntityViews(this, this.session.sys, gen, state.heroId);
+    const entities = new EntityViews(
+      this,
+      this.session.sys,
+      gen,
+      state.heroId,
+      playerTorch !== null,
+    );
     this.inputBuffer.clear();
     const telegraphLayer = new TelegraphLayer(this, {
       windupTimerMode: "remaining",
     });
-    const reducedMotion = prefersReducedMotion();
     const torchlight = new TorchlightAtmosphereLayer(this, { reducedMotion });
     const combatMotion = new CombatMotionVfxLayer(this, { reducedMotion });
     const snowFootprints = new SnowFootprintLayer(this, {
@@ -133,6 +172,7 @@ export class GameScene extends Phaser.Scene {
     });
     const combatFeel = new CombatFeelController(this, { reducedMotion });
     combatFeel.setHeroTarget(entities.hero);
+    const juice = new JuiceBus(combatFeel, scenery.fx.emit);
     const keys = new InputController(this);
     this.cleanups.push(
       () => telegraphLayer.destroy(),
@@ -151,6 +191,7 @@ export class GameScene extends Phaser.Scene {
     uiStore.set({
       screen: "playing",
       craft: null,
+      boonOffer: null,
       result: null,
       prompt: null,
       nearCamp: false,
@@ -160,6 +201,7 @@ export class GameScene extends Phaser.Scene {
     toast.clear();
     if (!this.scene.isActive(SCENE.toast)) this.scene.launch(SCENE.toast);
     this.scene.bringToTop(SCENE.toast);
+    this.syncBoonOffer();
     this.pushHud();
     if (this.session.startNotice)
       toast.warn(this.session.startNotice, "warn:start_notice");
@@ -169,7 +211,9 @@ export class GameScene extends Phaser.Scene {
       keys,
       telegraphLayer,
       combatFeel,
+      juice,
       torchlight,
+      playerTorch,
       combatMotion,
       snowFootprints,
     };
@@ -187,14 +231,21 @@ export class GameScene extends Phaser.Scene {
     if (input.pausePressed) this.togglePause();
     if (this.screen === "playing" && this.session.playing) {
       if (input.slot !== null) this.quickUse(input.slot);
+      const touch = touchInput.poll();
+      this.pendingTorchStance =
+        input.torchStancePressed ?? this.pendingTorchStance;
       const rawStep: StepInputState = {
-        moveX: input.moveX,
-        moveY: input.moveY,
-        attackPressed: input.attackPressed || this.queued.attack,
+        moveX: Math.sign(input.moveX + touch.x),
+        moveY: Math.sign(input.moveY + touch.y),
+        attackPressed:
+          input.attackPressed || touch.attack || this.queued.attack,
         interactPressed: input.interactPressed || this.queued.interact,
         itemId: null,
         pausePressed: false,
-        dashPressed: input.dashPressed,
+        dashPressed:
+          (input.dashPressed || touch.dash) &&
+          !isPostureBroken(this.session.state),
+        torchStancePressed: this.pendingTorchStance,
       };
       this.queued = { interact: false, attack: false };
       const stepDtMs = view.combatFeel.consumeStepDt(deltaMs);
@@ -203,16 +254,20 @@ export class GameScene extends Phaser.Scene {
       this.wasFrozen = stepDtMs <= 0;
       const { state, sys } = this.session;
       const cam = this.cameras.main;
+      const zoom = view.combatFeel.baseCameraZoom;
       sys.spawnView = {
-        x: cam.scrollX + (cam.width - cam.width / cam.zoom) / 2,
-        y: cam.scrollY + (cam.height - cam.height / cam.zoom) / 2,
-        width: cam.width / cam.zoom,
-        height: cam.height / cam.zoom,
+        x: cam.scrollX + (cam.width - cam.width / zoom) / 2,
+        y: cam.scrollY + (cam.height - cam.height / zoom) / 2,
+        width: cam.width / zoom,
+        height: cam.height / zoom,
       };
       if (stepDtMs > 0) {
+        this.pendingTorchStance = undefined;
         const resolved = this.inputBuffer.resolve(rawStep, {
           canAttack: state.hero.attackCooldownSec <= 0,
-          canDash: getDashCooldownState(state, sys).remainingSec <= 0,
+          canDash:
+            !isPostureBroken(state) &&
+            getDashCooldownState(state, sys).remainingSec <= 0,
           canInteract: nearestInteractable(state, sys) !== null,
         });
         this.step(Math.min(stepDtMs / 1000, 0.1), resolved, view);
@@ -222,12 +277,23 @@ export class GameScene extends Phaser.Scene {
   }
 
   private step(sec: number, input: StepInputState, view: SceneView): void {
+    const { state, sys, eternal } = this.session;
     const preHero = {
-      x: this.session.state.hero.x,
-      y: this.session.state.hero.y,
+      x: state.hero.x,
+      y: state.hero.y,
     };
     const out = this.session.advance(sec, input, undefined);
     this.present(out, preHero, view);
+    if (!eternal) {
+      const camp = sys.world.campfire;
+      const radius = campRadiusPx(state, sys);
+      if (
+        Math.hypot(state.hero.x - camp.x, state.hero.y - camp.y) <= radius &&
+        Math.hypot(preHero.x - camp.x, preHero.y - camp.y) > radius
+      ) {
+        view.juice.emitCampEntered(camp);
+      }
+    }
   }
 
   private render(
@@ -239,7 +305,7 @@ export class GameScene extends Phaser.Scene {
     const { state, sys } = this.session;
     const darkness = darknessAt(state.elapsedSec, sys.data.balance.clock);
     view.entities.sync(state, timeSec);
-    view.torchlight.sync(state, sys, sec, timeSec);
+    const visibleLight = view.torchlight.sync(state, sys, sec, timeSec);
     view.combatMotion.syncRiposteAura(state, timeSec);
     view.combatMotion.syncHeroSlash(state, sys);
     view.combatMotion.syncDashAfterimage(
@@ -252,7 +318,22 @@ export class GameScene extends Phaser.Scene {
     view.snowFootprints.sync(state, sys, sec);
     view.telegraphLayer.syncFromState(state, sys, timeSec);
     view.combatFeel.syncHudOverlays(state, sys, timeSec);
-    view.scenery.update(state, sec, darkness);
+    view.scenery.update(state, sec, darkness, visibleLight);
+    if (view.playerTorch) {
+      const { hero } = state;
+      const maxLight = sys.data.balance.stats.light.max;
+      const blockLight =
+        view.scenery.overlay.grid?.getLightLevel(hero.x, hero.y - 12).block ??
+        0;
+      view.playerTorch.sync(
+        view.entities.torchOrigin,
+        maxLight > 0 ? Phaser.Math.Clamp(hero.light / maxLight, 0, 1) : 0,
+        darkness,
+        blockLight,
+        timeSec,
+        torchProfile(state),
+      );
+    }
     if (this.screen === "playing")
       publishPrompt(currentPrompt(state, sys, this.cameras.main));
     this.hudClock += sec;
@@ -268,11 +349,23 @@ export class GameScene extends Phaser.Scene {
     view = this.view,
   ): void {
     if (!view) return;
-    handleOutput(out, this.session, view.scenery, {
-      openCraft: () => this.openCraft(),
-      ended: () => this.showResult(),
-      hurt: () => undefined,
-    });
+    handleOutput(
+      out,
+      this.session,
+      view.scenery,
+      {
+        openCraft: () => this.openCraft(),
+        ended: () => this.showResult(),
+        hurt: () => undefined,
+      },
+      view.juice,
+    );
+    if (
+      out.events.some(
+        (e) => e.type === EVT.boonOffered || e.type === EVT.boonSelected,
+      )
+    )
+      this.syncBoonOffer();
     view.combatFeel.processEvents(out.events);
     for (const e of out.events) {
       if (e.type !== EVT.COMBAT_RIPOSTE_STRIKE) continue;
@@ -295,10 +388,46 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private syncBoonOffer(): void {
+    if (!this.session.playing) return;
+    const { state, sys } = this.session;
+    const progress = state.emberBoons;
+    const offer = progress?.offers[0];
+    if (offer && progress) {
+      this.setScreen("boon");
+      uiStore.set({
+        boonOffer: {
+          source: offer.source,
+          cards: offer.ids.map((id) => ({
+            boon: sys.data.emberBoons.get(id)!,
+            rank: boonRank(progress, id),
+          })),
+        },
+      });
+    } else if (this.screen === "boon") {
+      this.view?.keys.flush();
+      uiStore.set({ boonOffer: null });
+      this.setScreen("playing");
+    }
+  }
+
   private setScreen(screen: PlayScreen): void {
-    if (screen !== "playing") this.inputBuffer.clear();
+    if (screen !== "playing") {
+      this.inputBuffer.clear();
+      touchInput.clear();
+      this.pendingTorchStance = undefined;
+      this.queued = { interact: false, attack: false };
+    }
     this.screen = screen;
-    uiStore.set({ screen });
+    const journal =
+      screen === "paused" && !this.session.eternal
+        ? buildFieldJournal(
+            this.session.state,
+            this.session.sys,
+            this.session.meta.notes,
+          )
+        : null;
+    uiStore.set({ screen, journal });
   }
 
   private togglePause(): void {
@@ -325,7 +454,11 @@ export class GameScene extends Phaser.Scene {
 
   private showResult(): void {
     this.setScreen("result");
-    uiStore.set({ result: this.session.result(), prompt: null });
+    uiStore.set({
+      result: this.session.result(),
+      prompt: null,
+      boonOffer: null,
+    });
   }
 
   private quickUse(slot: number): void {
@@ -377,11 +510,12 @@ export class GameScene extends Phaser.Scene {
   /** Pauses (and saves, outside Eternal Mode) when the tab is hidden or the window loses focus. */
   private away(): void {
     if (!this.session.playing) return;
-    this.session.save();
+    void this.session.save();
     if (this.screen === "playing") this.setScreen("paused");
   }
 
   private teardown(): void {
+    touchInput.clear();
     toast.clear();
     if (this.scene.isActive(SCENE.toast)) this.scene.stop(SCENE.toast);
     this.inputBuffer.clear();

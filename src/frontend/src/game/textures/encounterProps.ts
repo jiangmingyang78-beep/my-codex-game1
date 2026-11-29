@@ -22,6 +22,15 @@ const art: Record<string, string[]> = {
     ".bbbbb.",
     "..hhh..",
   ],
+  oil_barrel: [
+    "..hhh..",
+    ".bbbbb.",
+    ".bdddb.",
+    "hhhhhhh",
+    "bbdbhbb",
+    "hhhhhhh",
+    ".bbbbb.",
+  ],
   monolith: [
     "...h...",
     "..bhb..",

@@ -85,7 +85,7 @@ export const COMBAT_FEEL_PRESETS: CombatFeelPresets = {
     groundDepth: RENDER_DEPTH.telegraph,
     fillColor: 0xc92a2a,
     outlineColor: 0x48172a,
-    borderColor: 0xff504e,
+    borderColor: 0xff2a4b,
     commitFlashColor: 0xffffff,
     commitWindowSec: 0.1,
     fillAlpha: 0.24,

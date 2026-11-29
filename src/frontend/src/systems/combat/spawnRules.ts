@@ -27,19 +27,17 @@ export function inRing(
   radii: ReturnType<typeof spawnRadii>,
   view?: View,
 ) {
-  const d = Math.hypot(p.x - hero.x, p.y - hero.y);
   const margin = 12;
-  return (
-    d >= radii.min &&
-    d <= radii.max &&
-    !(
-      view &&
-      p.x >= view.x - margin &&
-      p.x <= view.x + view.width + margin &&
-      p.y >= view.y - margin &&
-      p.y <= view.y + view.height + margin
-    )
-  );
+  if (
+    view &&
+    p.x >= view.x - margin &&
+    p.x <= view.x + view.width + margin &&
+    p.y >= view.y - margin &&
+    p.y <= view.y + view.height + margin
+  )
+    return false;
+  const d = Math.hypot(p.x - hero.x, p.y - hero.y);
+  return d >= radii.min && d <= radii.max;
 }
 const ordinary = { maxSky: 7, maxBlock: 2 };
 const shadow = { maxSky: 7, maxBlock: 0 };
@@ -68,6 +66,7 @@ export function hasCapacity(
   mobs: Iterable<Mob>,
   category: Category,
   settings: SpawnSettings,
+  amount = 1,
 ) {
   let count = 0;
   for (const mob of mobs)
@@ -77,7 +76,7 @@ export function hasCapacity(
       (mob.category ?? categoryOf(mob.enemyId)) === category
     )
       count++;
-  return count < settings.categoryCap[category];
+  return count + amount <= settings.categoryCap[category];
 }
 function protectedMob(mob: Mob) {
   return Boolean(

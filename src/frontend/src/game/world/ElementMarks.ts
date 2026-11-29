@@ -1,52 +1,48 @@
 import type { GameEvent } from "@/core/types";
 import { elementMark } from "@/core/vfxBridge";
-type Rect = (
-  color: number,
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-) => void;
-type Mark = NonNullable<ReturnType<typeof elementMark>>;
+import {
+  type GridBounds,
+  type GridCell,
+  insideGrid,
+} from "@/systems/world/dualGrid";
+import { type PaintRect, drawTerrainEmbers } from "../textures/terrainTileArt";
 
-/** A presentation-only cache updated by events, including the initial replay on load. */
+type Mark = NonNullable<ReturnType<typeof elementMark>>;
+const key = (x: number, y: number) => `${x},${y}`;
+
+/** Presentation-only cache of element overrides, including the initial replay on load. */
 export class ElementMarks {
-  private marks = new Map<string, Mark>();
-  apply(e: GameEvent) {
+  private readonly marks = new Map<string, Mark>();
+
+  constructor(
+    private readonly tileSize = 16,
+    private readonly bounds?: GridBounds,
+  ) {}
+
+  apply(e: GameEvent): GridCell | null {
     const mark = elementMark(e);
-    if (!mark) return false;
-    const key = `${mark.x},${mark.y}`;
-    if (mark.surface === "clear") this.marks.delete(key);
-    else this.marks.set(key, mark);
-    return true;
+    if (!mark) return null;
+    const { tx, ty } = e.payload;
+    const x = typeof tx === "number" ? tx : Math.floor(mark.x / this.tileSize);
+    const y = typeof ty === "number" ? ty : Math.floor(mark.y / this.tileSize);
+    if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return null;
+    if (this.bounds && !insideGrid(x, y, this.bounds)) return null;
+    const id = key(x, y);
+    const previous = this.marks.get(id)?.surface ?? "clear";
+    if (previous === mark.surface) return null;
+    if (mark.surface === "clear") this.marks.delete(id);
+    else this.marks.set(id, mark);
+    return { x, y };
   }
-  draw(
-    rect: Rect,
-    view?: { x: number; y: number; width: number; height: number },
-  ) {
+
+  at(x: number, y: number): Mark["surface"] | undefined {
+    return this.marks.get(key(x, y))?.surface;
+  }
+
+  draw(rect: PaintRect): void {
     for (const { x, y, surface } of this.marks.values()) {
-      if (
-        view &&
-        (x < view.x - 8 ||
-          y < view.y - 8 ||
-          x > view.x + view.width + 8 ||
-          y > view.y + view.height + 8)
-      )
-        continue;
-      if (surface === "burning") {
-        rect(0x664438, x - 5, y + 1, 10, 3);
-        rect(0xd77339, x - 3, y - 3, 5, 6);
-        rect(0xf5c46c, x, y - 5, 2, 6);
-      } else if (surface === "scorched") {
-        rect(0x574b48, x - 5, y, 10, 3);
-        rect(0xb17b57, x + 1, y, 2, 1);
-      } else if (surface === "melted") {
-        rect(0x718683, x - 5, y, 10, 3);
-        rect(0xa1b5b0, x - 2, y, 3, 1);
-      } else {
-        rect(0x92b9c4, x - 5, y, 9, 2);
-        rect(0xc5e2e8, x - 1, y - 3, 2, 6);
-      }
+      if (surface === "burning" || surface === "scorched")
+        drawTerrainEmbers(surface, rect, x, y);
     }
   }
 }

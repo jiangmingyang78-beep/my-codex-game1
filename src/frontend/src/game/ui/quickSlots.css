@@ -1,0 +1,53 @@
+/* On short or narrow viewports, keep the playfield clear without shrinking tap targets. */
+@media (max-width: 599px), (max-height: 400px) {
+  .adventure-hotbar {
+    pointer-events: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .adventure-hotbar .adventure-hotbar-slot {
+    flex: 0 0 52px;
+    width: 52px;
+    height: 44px;
+    gap: 1px;
+    justify-content: flex-end;
+    padding-bottom: 2px;
+  }
+
+  .adventure-hotbar-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .adventure-hotbar .adventure-hotbar-name {
+    display: none;
+  }
+
+  .adventure-hotbar .adventure-hotbar-short-name {
+    display: block;
+    max-width: 100%;
+    padding: 0 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9px;
+  }
+
+  .adventure-hotbar-slot > :first-child {
+    top: 2px;
+    left: 3px;
+    font-size: 10px;
+  }
+
+  .adventure-hotbar-slot > :last-child {
+    top: 2px;
+    right: 3px;
+    bottom: auto;
+    font-size: 10px;
+  }
+}

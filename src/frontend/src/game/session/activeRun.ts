@@ -26,7 +26,10 @@ export function discardPendingRun(): void {
 }
 
 /** Prepares the run. GameScene shows the gameplay UI once its input and rendering are ready. */
-export function beginRun(mode: StartMode): void {
+export function beginRun(
+  mode: StartMode,
+  difficultyContractIds?: readonly string[],
+): void {
   if (pending || uiStore.get().screen !== "title" || uiStore.get().error)
     return;
   try {
@@ -36,7 +39,12 @@ export function beginRun(mode: StartMode): void {
       ({ definition }) => definition.id === title.selectedHeroId,
     );
     if (mode !== "continue" && selected && !selected.unlocked) return;
-    pending = new RunSession(mode, selected?.definition.id);
+    pending = new RunSession(
+      mode,
+      selected?.definition.id,
+      title.savedAt,
+      difficultyContractIds,
+    );
     uiStore.set({ screen: "playing" });
     attachTimer = setTimeout(() => {
       reportFailure(
@@ -72,6 +80,8 @@ export function returnToTitle(): void {
     prompt: null,
     nearCamp: false,
     craft: null,
+    journal: null,
+    boonOffer: null,
     result: null,
     toasts: [],
     error: null,

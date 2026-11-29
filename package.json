@@ -19,12 +19,14 @@
     "bindgen": "caffeine-bindgen --did-file ./src/backend/dist/backend.did --out-dir ./src/frontend/src --actor-interface-file --force",
     "bal": "node tools/balance-report.mjs",
     "art": "node tools/sprite-workbench/server.mjs",
+    "assets:normals": "node tools/generate-normal-maps.mjs",
     "map": "pnpm --dir src/frontend exec vite --config ../../tools/map-viewer/vite.config.mjs"
   },
   "devDependencies": {
     "@dfinity/pic": "^0.23.0",
     "@icp-sdk/core": "^5.3.0",
     "@playwright/test": "1.58.2",
+    "pngjs": "7.0.0",
     "sharp": "^0.35.5"
   },
   "pnpm": {

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { TelegraphPreset } from "./combatFeelPresets";
 
 const OUTLINE_PAD = 2;
+export const PERFECT_PARRY_COLOR = 0xffd887;
 
 type LinearView = {
   fill: Phaser.GameObjects.Image;
@@ -29,6 +30,8 @@ export class TelegraphDrawing {
   ];
   private stripCount = 0;
   private pathCount = 0;
+  private drawnStrips = 0;
+  private drawnPaths = 0;
   private depth = 0;
   private activePath: Phaser.GameObjects.Graphics | null = null;
 
@@ -41,11 +44,10 @@ export class TelegraphDrawing {
       this.fillTexture = null;
       return;
     }
-    this.fillTexture = this.createTexture("fill", 1, 1);
-    const ctx = this.fillTexture.context;
+    const ctx = this.makeTextureContext(1, 1);
     ctx.fillStyle = color(opts.fillColor);
     ctx.fillRect(0, 0, 1, 1);
-    this.fillTexture.refresh();
+    this.fillTexture = this.registerTexture("fill", ctx.canvas);
   }
 
   begin(): void {
@@ -77,10 +79,11 @@ export class TelegraphDrawing {
     length: number,
     progress: number,
     committing: boolean,
+    perfect = false,
   ): void {
     const fillTexture = this.fillTexture;
     if (!fillTexture) {
-      this.linearPath(x, y, ux, uy, length, progress, committing);
+      this.linearPath(x, y, ux, uy, length, progress, committing, perfect);
       return;
     }
     this.activePath = null;
@@ -94,7 +97,9 @@ export class TelegraphDrawing {
       };
       this.strips.push(strip);
     }
-    const frame = outline.get(committing ? "commit" : "normal");
+    const frame = outline.get(
+      perfect ? "perfect" : committing ? "commit" : "normal",
+    );
     if (strip.outline.frame !== frame) {
       strip.outline
         .setTexture(outline.key, frame.name)
@@ -115,14 +120,16 @@ export class TelegraphDrawing {
   }
 
   end(): void {
-    for (let i = this.pathCount; i < this.paths.length; i++)
+    for (let i = this.pathCount; i < this.drawnPaths; i++)
       this.paths[i].setVisible(false);
-    for (let i = this.stripCount; i < this.strips.length; i++) {
+    for (let i = this.stripCount; i < this.drawnStrips; i++) {
       const { fill, progress, outline } = this.strips[i];
       fill.setVisible(false);
       progress.setVisible(false);
       outline.setVisible(false);
     }
+    this.drawnPaths = this.pathCount;
+    this.drawnStrips = this.stripCount;
   }
 
   destroy(): void {
@@ -141,6 +148,7 @@ export class TelegraphDrawing {
     length: number,
     progress: number,
     committing: boolean,
+    perfect: boolean,
   ): void {
     const path = this.path();
     const hw = this.opts.lineWidthPx / 2;
@@ -169,9 +177,11 @@ export class TelegraphDrawing {
         .fillPoints(quad, true);
       this.setQuadEnd(endX, endY, offsetX, offsetY);
     }
-    const border = committing
-      ? this.opts.commitFlashColor
-      : this.opts.borderColor;
+    const border = perfect
+      ? PERFECT_PARRY_COLOR
+      : committing
+        ? this.opts.commitFlashColor
+        : this.opts.borderColor;
     path.lineStyle(4, this.opts.outlineColor).strokePoints(quad, true);
     path.lineStyle(2, border).strokePoints(quad, true);
   }
@@ -198,19 +208,27 @@ export class TelegraphDrawing {
     return image.setOrigin(0, 0.5);
   }
 
-  private createTexture(
+  private makeTextureContext(width: number, height: number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("Failed to create telegraph canvas");
+    return ctx;
+  }
+
+  private registerTexture(
     suffix: string,
-    width: number,
-    height: number,
+    canvas: HTMLCanvasElement,
   ): Phaser.Textures.CanvasTexture {
-    const texture = this.scene.textures.createCanvas(
+    // Register after painting; Phaser uploads the canvas on registration.
+    const texture = this.scene.textures.addCanvas(
       `${this.prefix}-${suffix}`,
-      width,
-      height,
+      canvas,
     );
     if (!texture)
       throw new Error(
-        `Failed to create telegraph texture ${suffix} (${width}×${height})`,
+        `Failed to create telegraph texture ${suffix} (${canvas.width}×${canvas.height})`,
       );
     return texture;
   }
@@ -219,8 +237,7 @@ export class TelegraphDrawing {
     const lineWidth = this.opts.lineWidthPx;
     const width = Math.ceil(length) + 2 * OUTLINE_PAD;
     const height = Math.ceil(lineWidth) + 2 * OUTLINE_PAD;
-    const texture = this.createTexture(`outline-${length}`, width, 2 * height);
-    const ctx = texture.context;
+    const ctx = this.makeTextureContext(width, 3 * height);
     const outlineColor = color(this.opts.outlineColor);
     const draw = (y: number, border: number) => {
       ctx.lineWidth = 4;
@@ -232,9 +249,11 @@ export class TelegraphDrawing {
     };
     draw(0, this.opts.borderColor);
     draw(height, this.opts.commitFlashColor);
-    texture.refresh();
+    draw(2 * height, PERFECT_PARRY_COLOR);
+    const texture = this.registerTexture(`outline-${length}`, ctx.canvas);
     texture.add("normal", 0, 0, 0, width, height);
     texture.add("commit", 0, 0, height, width, height);
+    texture.add("perfect", 0, 0, 2 * height, width, height);
     this.outlines.set(length, texture);
     return texture;
   }

@@ -1,6 +1,7 @@
 import { CAMP_NOTE_TEXT, EVT, getHero } from "@/core";
 import { getUnlockDef } from "@/shared/metaUnlocks.js";
 import { breadcrumb } from "../diagnostics/report";
+import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
 import type { Scenery } from "../world/Scenery";
 import type { RunSession, SessionOutput } from "./RunSession";
@@ -26,10 +27,11 @@ export function handleOutput(
   session: RunSession,
   scenery: Scenery,
   hooks: OutputHooks,
+  juice: JuiceBus,
 ): void {
   const { events } = out;
   if (events.length === 0) return;
-  presentEvents(events, session.sys);
+  presentEvents(events, session.sys, juice);
   scenery.emit(events);
   for (const e of events) {
     if (reportedEvents.has(e.type)) breadcrumb(`Game event ${e.type}`);
@@ -37,7 +39,12 @@ export function handleOutput(
     else if (e.type === EVT.runEnded) hooks.ended();
     else if (e.type === EVT.hit && e.payload.kind === "hurt") hooks.hurt();
   }
-  if (out.autosaved) toast.info("Automatically archived", "sys:autosave");
+  if (out.autosaved) {
+    void out.autosaved.then((result) => {
+      if (result.ok && session.playing)
+        toast.info("Automatically archived", "sys:autosave");
+    });
+  }
   for (const id of out.unlockedNotes) {
     toast.gain(
       `Camp notebooks: ${CAMP_NOTE_TEXT[id]?.title ?? id}`,

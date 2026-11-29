@@ -3,6 +3,7 @@ import type { EnemyState, RunState, Systems } from "@/core/types";
 import { rules } from "../runtimeRules";
 
 import { runContext } from "../world/runContext";
+import { torchPerceptionMultiplier } from "../world/torchStance";
 export const PLAYER = "player";
 const hostile: Record<Faction, readonly Faction[]> = {
   beast: ["shadow"],
@@ -182,7 +183,9 @@ export function selectTarget(
   const heroInvades =
     !heroOutside &&
     (e.nightRound !== null || distance(home, state.hero) <= territory) &&
-    heroDistance <= reach &&
+    heroDistance <=
+      reach *
+        (previous === PLAYER ? 1 : torchPerceptionMultiplier(state, sys)) &&
     (previous === PLAYER || context.senses(e, state.hero));
   if (heroInvades) e.targetId = PLAYER;
   if (def.territoryRadius !== undefined && e.nightRound === null) {

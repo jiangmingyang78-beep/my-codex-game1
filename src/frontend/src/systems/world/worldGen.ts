@@ -1,6 +1,7 @@
 import type { GameData } from "@/core/dataTypes";
 import { createRng } from "@/core/rng";
 import diskOverrides from "@/data/worldOverrides.json";
+import { stampAdventureArenas } from "./adventureArena";
 import { type LdtkProjectJson, buildWorldFromLdtk } from "./ldtkAdapter";
 import { WORLD_LAYOUT, type WorldLayout } from "./worldLayout";
 import * as edits from "./worldOverrides";
@@ -122,6 +123,7 @@ export function generateWorld(
   data: GameData,
   layout = WORLD_LAYOUT,
   overrides: edits.WorldOverrides = diskOverrides,
+  arenaSeed?: number,
 ): World {
   const { widthTiles: w, heightTiles: h } = data.balance.world;
   const size = data.tileSize;
@@ -285,7 +287,27 @@ export function generateWorld(
     heroStart: pos(heroStart),
     campfire: pos(campfire),
   };
-  return edits.applyWorldOverrides(world, overrides);
+  const edited = edits.applyWorldOverrides(world, overrides);
+  return adventureWorldForSeed(edited, data, arenaSeed);
+}
+
+const arenaBases = new WeakMap<World, World>();
+const lastArena = new WeakMap<World, World>();
+
+export function adventureWorldForSeed(
+  world: World,
+  data: GameData,
+  seed: number | undefined,
+): World {
+  if (world.arena?.seed === seed) return world;
+  const base = arenaBases.get(world) ?? world;
+  if (seed === undefined) return base;
+  const previous = lastArena.get(base);
+  if (previous?.arena?.seed === seed) return previous;
+  const draft = stampAdventureArenas(base, data, seed);
+  arenaBases.set(draft, base);
+  lastArena.set(base, draft);
+  return draft;
 }
 
 const worldsByData = new WeakMap<GameData, World>();

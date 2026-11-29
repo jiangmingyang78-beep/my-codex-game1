@@ -55,7 +55,7 @@ export function draw(layer, fx, pose, pal) {
       for (let k = -2; k <= 2; k++) {
         const ax = cx + 11 - Math.abs(k);
         fx.set(ax, 18 + dy + k, pal.fur);
-        fx.set(ax - 1, 18 + dy + k, pal.herb);
+        fx.set(ax - 1, 18 + dy + k, pal.spark);
       }
     } else {
       layer.hline(cx + 3, 20 + dy, 3, pal.O);
@@ -65,7 +65,7 @@ export function draw(layer, fx, pose, pal) {
   }
 
   if (pose.anim === "dash") {
-    fx.hline(cx - 12, 19 + dy, 4, pal.herb);
+    fx.hline(cx - 12, 19 + dy, 4, pal.spark);
     fx.hline(cx - 10, 23, 4, pal.fur);
     return;
   }

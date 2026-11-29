@@ -102,6 +102,10 @@ const mockLdtk: LdtkProjectJson = {
               regionId: "burnt_caravan",
               objectId: "barrel_test_1",
             }),
+            entity("OilBarrel", 8, 5, {
+              regionId: "deep_woods",
+              objectId: "oil_test_1",
+            }),
             entity("MirrorLamp", 9, 5, {
               regionId: "mirror_hall",
               objectId: "lamp_test_1",
@@ -170,6 +174,7 @@ it("Read the fire basin, resource points and property properties", () => {
 
 it.each([
   ["barrel_test_1", "explosive_barrel", "burnt_caravan"],
+  ["oil_test_1", "oil_barrel", "deep_woods"],
   ["lamp_test_1", "mirror_lamp", "mirror_hall"],
 ] as const)(
   ([id]) => `Imports world objects with a range ${id}`,

@@ -84,6 +84,7 @@ const move = {
   windupSec: positive,
   recoverySec: positive,
   lightDamage: optional(nonnegative),
+  delayedSlash: optional(boolean),
 };
 const attack = shape({
   ...attackNumbers,
@@ -92,6 +93,7 @@ const attack = shape({
   ),
   mode: optional(oneOf("projectile", "aoe")),
   lightDamage: optional(nonnegative),
+  delayedSlash: optional(boolean),
   moves: optional(list(shape(move), 1)),
   enrage: optional(shape({ hpRatioAtOrBelow: ratio, intervalSec: positive })),
 });
@@ -118,6 +120,27 @@ const rule = variant("type", {
 const spawn = shape({ spawnId: string, enemyId: string });
 const ending = shape({ title: string, epilogue: string });
 export const adventureSchemas = {
+  difficultyContracts: shape({
+    contracts: list(
+      shape({
+        ...named,
+        desc: string,
+        heat: count,
+        rewardBonus: ratio,
+        effects: shape({
+          fuelDrainMultiplier: optional(number(1)),
+          extinguishedDamageIntervalSec: optional(positive),
+          enemyWindupMultiplier: optional(number(Number.MIN_VALUE, 1)),
+          iceOnDeath: optional(boolean),
+          campHealingMultiplier: optional(ratio),
+          fuelLossOnHit: optional(nonnegative),
+          hungerDrainMultiplier: optional(number(1)),
+        }),
+      }),
+      5,
+      6,
+    ),
+  }),
   items: shape({
     items: list(
       shape({
@@ -164,6 +187,7 @@ export const adventureSchemas = {
         activeWindow: optional(oneOf("any", "day", "night")),
         territoryRadius: optional(positive),
         fearLightThreshold: optional(number(0, 15, true)),
+        shadowFlank: optional(boolean),
         regionIds: ids,
         maxHp: positive,
         attackDamage: nonnegative,
@@ -275,6 +299,7 @@ export const adventureSchemas = {
     worldTagline: string,
     regionToasts: dict(string),
     campNotes: dict(shape({ title: string, body: string })),
+    bottleNotes: list(shape({ title: string, body: string }), 1),
     endings: shape({ won: ending, dead: ending, storm_lost: ending }),
   }),
 };

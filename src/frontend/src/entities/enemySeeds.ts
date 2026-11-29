@@ -40,6 +40,8 @@ export interface SeedContext<T extends SeedActor = SeedActor> {
   config: EnemyDef;
   distance: number;
   tileSize: number;
+  windupMultiplier?: number;
+  positionRanged?(enemy: T, speed: number): boolean;
   emitEvent: Emit;
   moveBy(enemy: T, dx: number, dy: number): void;
   checkPlayerHit(
@@ -112,7 +114,8 @@ function startWindup(
   enemy.dirX = dx / distance;
   enemy.dirY = dy / distance;
   enemy.phase = "windup";
-  enemy.phaseSec = context.config.attack.windupSec!;
+  enemy.phaseSec =
+    context.config.attack.windupSec! * (context.windupMultiplier ?? 1);
   enemy.hitDone = false;
   context.emitEvent("enemy.telegraph", enemy.x, enemy.y, {
     id: enemy.id,
@@ -209,25 +212,29 @@ export function createRangedTelegraphSeed(): Seed {
       const { attack } = context.config;
       if (enemy.phase === "chase") {
         const preferred = attack.preferredTiles! * context.tileSize;
-        if (context.distance > preferred * 1.15)
+        if (context.positionRanged) {
+          if (context.positionRanged(enemy, context.config.moveSpeedPxPerSec))
+            return;
+        } else if (context.distance > preferred * 1.15) {
           moveToward(enemy, dt, player, context);
-        else if (context.distance < preferred * 0.65)
+          return;
+        } else if (context.distance < preferred * 0.65) {
           moveToward(enemy, dt, player, context, -0.8);
-        else {
-          enemy.aimX = player.x;
-          enemy.aimY = player.y;
-          startWindup(
-            enemy,
-            player,
-            context,
-            attack.mode === "aoe" ? "aoe_zone" : "projectile",
-            {
-              targetX: enemy.aimX,
-              targetY: enemy.aimY,
-              radiusPx: (attack.radiusTiles ?? 1.2) * context.tileSize,
-            },
-          );
+          return;
         }
+        enemy.aimX = player.x;
+        enemy.aimY = player.y;
+        startWindup(
+          enemy,
+          player,
+          context,
+          attack.mode === "aoe" ? "aoe_zone" : "projectile",
+          {
+            targetX: enemy.aimX,
+            targetY: enemy.aimY,
+            radiusPx: (attack.radiusTiles ?? 1.2) * context.tileSize,
+          },
+        );
       } else if (enemy.phase === "windup" && enemy.phaseSec <= 0) {
         context.spawnEnemyThreat(
           enemy,

@@ -30,19 +30,20 @@ export interface EternalCommands {
 /** Actions the React UI can request. Scenes bind the ones they own and unbind on shutdown. */
 export interface GameCommands {
   selectHero(heroId: string): void;
-  newGame(): void;
+  newGame(difficultyContractIds?: readonly string[]): void;
   newEternal(): void;
   continueGame(): void;
   pause(): void;
   resume(): void;
-  save(): boolean;
-  toTitle(): void;
+  save(): Promise<boolean>;
+  toTitle(discardUnsaved?: boolean): Promise<boolean>;
   restart(): void;
   viewRecipe(recipeId: string): void;
   craft(recipeId: string): void;
   quickUse(slot: number): void;
   interact(): void;
   attack(): void;
+  selectBoon(id: string): void;
   openCraft(): void;
   closeCraft(): void;
   dev?: DevCommands;
@@ -55,19 +56,23 @@ const noop = (): void => undefined;
 function freshCommands(): GameCommands {
   return {
     selectHero: selectTitleHero,
-    newGame: () => beginRun("new"),
+    newGame: (difficultyContractIds) => beginRun("new", difficultyContractIds),
     newEternal: () => beginRun("eternal"),
     continueGame: () => beginRun("continue"),
     pause: noop,
     resume: noop,
-    save: () => false,
-    toTitle: returnToTitle,
+    save: async () => false,
+    toTitle: async () => {
+      returnToTitle();
+      return true;
+    },
     restart: noop,
     viewRecipe: noop,
     craft: noop,
     quickUse: noop,
     interact: noop,
     attack: noop,
+    selectBoon: noop,
     openCraft: noop,
     closeCraft: noop,
     dev: undefined,

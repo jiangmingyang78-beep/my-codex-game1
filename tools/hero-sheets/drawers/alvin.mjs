@@ -45,7 +45,7 @@ export function draw(layer, fx, pose, pal) {
       const reach = pose.step === 1 ? 10 : 9;
       layer.hline(cx - 1, 18 + dy, reach, pal.case);
       layer.hline(cx + reach - 1, 18 + dy, 2, pal.gold);
-      fx.hline(cx + reach + 1, 18 + dy, 3, pal.vial);
+      fx.hline(cx + reach + 1, 18 + dy, 3, pal.spark);
       fx.set(cx + reach, 17 + dy, pal.glow);
     } else {
       layer.hline(cx + 1, 19 + dy, 6, pal.case);
@@ -75,6 +75,6 @@ export function draw(layer, fx, pose, pal) {
     fx.set(vx + 1, vy + 3, pal.glow);
   }
   if (pose.anim === "dash") {
-    fx.hline(cx - 11, 18 + dy, 4, pal.vial);
+    fx.hline(cx - 11, 18 + dy, 4, pal.spark);
   }
 }

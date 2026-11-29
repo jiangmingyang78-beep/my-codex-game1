@@ -26,6 +26,16 @@ async (page) => {
   const resume = () => page.locator('[data-ocid="title.continue_button"]');
   const button = (name) => page.getByRole("button", { name, exact: true });
   page.setDefaultTimeout(5000);
+  const startRun = async () => {
+    const existing = await resume().isEnabled();
+    await start().click();
+    if (existing) await button("Start new run").click();
+  };
+  const chooseBoon = async () => {
+    const offer = page.getByRole("dialog", { name: "Choose an Ember Boon" });
+    await offer.getByRole("button").first().click();
+    await offer.waitFor({ state: "hidden" });
+  };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Observe the Vite modules used by the scene, including hot-reload URLs.
@@ -125,7 +135,7 @@ async (page) => {
   check(await start().isDisabled(), "locked new game");
   await page.getByText(/Unlock requirement.*Old Mill Overseer/).waitFor();
   await page.getByRole("button", { name: /Lin/ }).click();
-  await start().click();
+  await startRun();
   await start().waitFor({ state: "detached" });
   await waitRun("lin_tinder");
   check(
@@ -173,11 +183,12 @@ async (page) => {
   });
   await key("Space");
   await toast("Gale");
+  await chooseBoon();
   await page.waitForFunction(() => window.adventureQA.session.state.seals.includes("old_mill_ember_seal"));
   await toTitle();
   await page.getByRole("button", { name: /Gale/ }).click();
   check(await start().isEnabled(), "Gale unlocked from normal boss hit");
-  await start().click();
+  await startRun();
   await waitRun("gale_smith");
   check(
     await page.evaluate(() => {
@@ -193,11 +204,10 @@ async (page) => {
   );
   await toTitle();
   await page.evaluate(async () => {
-    const { createRun, getSystems } = await import("/src/core/index.ts");
+    const { RUN_SCHEMA_VERSION, createRun, getSystems } = await import("/src/core/index.ts");
+    const { playtestSaveGeneration } = await import("/src/core/playtestSaveScope.ts");
     const sys = getSystems();
-    const state = createRun({ seed: 42, runId: "browser-v2", systems: sys });
-    state.schemaVersion = 2;
-    delete state.heroId;
+    const state = createRun({ seed: 42, runId: "browser-playtest", systems: sys });
     state.inventory = { wood: 17, stone: 4, ember_seal: 2 };
     state.seals = ["old_mill_ember_seal", "ice_gorge_ember_seal"];
     state.collectedPickups = [...state.seals];
@@ -205,7 +215,15 @@ async (page) => {
     state.changesByObjectId.old_mill_gate = { opened: true };
     state.changesByObjectId.mill_overseer_spawn = { defeated: true };
     delete state.enemiesById.mill_overseer_spawn;
-    localStorage.setItem(sys.data.balance.storage.runKey, JSON.stringify({ schemaVersion: 2, savedAt: 1, state }));
+    const { runKey } = sys.data.balance.storage;
+    const previous = JSON.parse(localStorage.getItem(runKey));
+    const savedAt = Math.max(Date.now(), (previous?.savedAt ?? 0) + 1);
+    localStorage.setItem(runKey, JSON.stringify({
+      schemaVersion: RUN_SCHEMA_VERSION,
+      playtestGeneration: playtestSaveGeneration,
+      savedAt,
+      state,
+    }));
   });
   await page.reload();
   await page.locator('[data-ocid="title.adventure_button"]').click();
@@ -224,21 +242,32 @@ async (page) => {
         s.changesByObjectId.old_mill_gate.opened
       );
     }),
-    "continues the v2 hero, pack, seal and gate",
+    "continues the same-generation hero, pack, seal and gate",
   );
   await key("Escape");
+  const previousSavedAt = await page.evaluate(() => {
+    const { runKey } = window.adventureQA.session.sys.data.balance.storage;
+    return JSON.parse(localStorage.getItem(runKey)).savedAt;
+  });
   await button("Save progress").click();
+  await page.waitForFunction((previousSavedAt) => {
+    const { runKey } = window.adventureQA.session.sys.data.balance.storage;
+    return JSON.parse(localStorage.getItem(runKey)).savedAt > previousSavedAt;
+  }, previousSavedAt);
   check(
-    await page.evaluate(() => {
+    await page.evaluate((previousSavedAt) => {
       const { runKey, runBackupKey } = window.adventureQA.session.sys.data.balance.storage;
       const run = JSON.parse(localStorage.getItem(runKey));
+      const backup = JSON.parse(localStorage.getItem(runBackupKey));
       return (
         run.schemaVersion === 4 &&
         run.state.heroId === "lin_tinder" &&
-        JSON.parse(localStorage.getItem(runBackupKey)).schemaVersion === 2
+        backup.state.runId === "browser-playtest" &&
+        backup.savedAt === previousSavedAt &&
+        backup.playtestGeneration === run.playtestGeneration
       );
-    }),
-    "v4 save and v2 backup",
+    }, previousSavedAt),
+    "same-generation save and backup",
   );
   await page.reload();
   await page.locator('[data-ocid="title.adventure_button"]').click();
@@ -270,7 +299,7 @@ async (page) => {
   await key("e");
   await toast("Iron Ore");
   await teleport({ id: "final_beacon", dx: -16 });
-  await page.getByText("E Light the Ridge Beacon (requires 2 Ember Seals)", { exact: true }).waitFor();
+  await page.getByRole("button", { name: /Ridge Beacon: Ember Seals 1\/2/ }).waitFor();
   await key("e");
   await toast("Recover the required Ember Seals first");
   await page.evaluate(() => {
@@ -297,6 +326,7 @@ async (page) => {
   await key("Space");
   await page.getByText(/Objective: Reach the east end of the ridge and light the beacon/).waitFor();
   await toast("Alvin");
+  await chooseBoon();
   check(
     await page.evaluate(() => window.adventureQA.session.state.inventory.ember_seal === 3),
     "legacy seal still present",
@@ -307,6 +337,10 @@ async (page) => {
   await won.waitFor();
   check(await won.evaluate((el) => el.classList.contains("text-ember")), "warm win heading");
   await page.getByText(/The firelight crossed the Frost Abyss/).waitFor();
+  await page.waitForFunction(() => {
+    const { runKey, runBackupKey } = window.adventureQA.session.sys.data.balance.storage;
+    return localStorage.getItem(runKey) === null && localStorage.getItem(runBackupKey) === null;
+  });
   check(
     await page.evaluate(() => {
       const { events, session } = window.adventureQA;
@@ -319,5 +353,5 @@ async (page) => {
     "win settled once and unlocks camp note",
   );
   check(errors.length === 0, "page errors: " + errors.join(", "));
-  return "Passed: hero selection, sprites and starting inventory, shield block, v2/v4 saves, gathering and raids in two regions, both Ember Seals, explosion effects, and victory.";
+  return "Passed: hero selection, sprites and starting inventory, shield block, same-generation saves, gathering and raids in two regions, both Ember Seals, explosion effects, and victory.";
 }

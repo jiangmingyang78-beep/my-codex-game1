@@ -69,15 +69,18 @@ export interface EnemyState extends ThermalActor {
   aimX?: number;
   aimY?: number;
   wardenPhase?: number;
+  bossFsm?: import("../systems/combat/bossFsm").BossFsm;
   hurtTimer?: number;
   knockbackTimer?: number;
   knockbackVx?: number;
   knockbackVy?: number;
+  blindUntil?: number;
 }
 
 export interface Projectile {
   targetId?: string;
   sourceId?: string;
+  bossStrike?: import("../systems/combat/bossFsm").BossStrike;
   id: string;
   x: number;
   y: number;
@@ -98,7 +101,7 @@ export interface GroundLoot {
 }
 
 export interface BuffState {
-  effect: "night_light_drain_multiplier";
+  effect: "night_light_drain_multiplier" | "attack_speed_multiplier";
   multiplier: number;
   remainingSec: number;
 }
@@ -116,6 +119,7 @@ export interface RunState {
   runId: string;
   seed: number;
   rngState: number;
+  arenaSeed?: number;
   elapsedSec: number;
   status: RunStatus;
   phase: DayPhase;
@@ -136,6 +140,8 @@ export interface RunState {
   groundLoot: Record<string, GroundLoot>;
   buffs: Record<string, BuffState>;
   nightRaid: NightRaid | null;
+  tension?: import("../systems/combat/tensionDirector").TensionState;
+  emberBoons?: import("../systems/combat/emberBoons").EmberBoonState;
   autosaveSec: number;
   idCounter: number;
 }
@@ -157,6 +163,7 @@ export interface StepInputState {
   pausePressed: boolean;
   /** Shift edge: starts the short dash (tracked outside RunState). */
   dashPressed?: boolean;
+  torchStancePressed?: import("../systems/world/torchStance").TorchStanceKey;
 }
 
 /** Read-only snapshot supplied by the scene when Arcade physics owns hero movement. */
@@ -185,6 +192,7 @@ export interface Systems {
 }
 
 export interface RunConfig {
+  difficultyContractIds?: readonly string[];
   heroId?: string;
   systems?: Systems;
   seed?: number;

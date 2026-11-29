@@ -42,6 +42,15 @@ export function campProjectComplete(
   );
 }
 
+export function campHelpersUnlocked(progress: Contributions) {
+  return campProjectComplete(progress, "berryFeeder");
+}
+
+export function campProjectAtHearth(id: CampProjectId): boolean {
+  const project = campProjects[id];
+  return "tier" in project || "site" in project;
+}
+
 export function missingCampProjects(
   progress: Contributions,
   id: CampProjectId,
@@ -65,6 +74,18 @@ export function campTier(progress: Contributions) {
 }
 
 export const hearth = campProjectEffects.hearth;
+
+export function hearthRadiusPx(
+  lit: boolean,
+  sheltered: boolean,
+  weatherScale = 1,
+): number {
+  return lit
+    ? hearth.baseRadiusPx *
+        (sheltered ? hearth.shelteredRadiusMult : 1) *
+        weatherScale
+    : 0;
+}
 
 export function beaconGuardsAngle(angle: number) {
   const [dx, dy] = hearth.beaconOffsetTiles;
@@ -96,6 +117,16 @@ export function feedHearth(
     return false;
   state.stock[item]--;
   state.fuel = Math.min(hearth.capacity, state.fuel + hearth.fuelValues[item]);
+  return true;
+}
+
+export const helperHearthNeedsTwig = (fuel: number) =>
+  fuel < hearth.capacity * 0.6;
+
+/** Fuel one carried ground twig. The caller retains it when the hearth no longer needs it. */
+export function feedHearthWithTwig(state: { fuel: number }): boolean {
+  if (!helperHearthNeedsTwig(state.fuel)) return false;
+  state.fuel += 18;
   return true;
 }
 
@@ -147,6 +178,7 @@ export function donateCampMaterials(
   progress: Contributions,
   id: CampProjectId,
   stock: Stock,
+  onComplete?: (id: CampProjectId) => void,
 ) {
   const contribution = Object.entries(
     campProjectContribution(progress, id, stock),
@@ -158,5 +190,6 @@ export function donateCampMaterials(
     stock[item] -= count;
     materials[item] = (materials[item] ?? 0) + count;
   }
+  if (onComplete && campProjectComplete(progress, id)) onComplete(id);
   return true;
 }

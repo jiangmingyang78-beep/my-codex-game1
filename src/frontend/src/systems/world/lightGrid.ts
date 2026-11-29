@@ -18,6 +18,7 @@ export interface LightRule {
 interface TrackedLight extends LightSource {
   next?: LightSource;
   stamped: boolean;
+  seenInSync: number;
 }
 
 interface LightCell {
@@ -25,6 +26,15 @@ interface LightCell {
   ty: number;
   contributions: Map<string, number>;
   level: number;
+}
+
+interface ViewStamp {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  gridRevision: number;
+  visibleRevision: number;
 }
 
 /** Sparse tile grid. Sky is uniform outdoors, so changing weather costs one write. */
@@ -55,24 +65,65 @@ export class LightGrid {
   revision = 0;
   private readonly chunkVersions = new Map<number, number>();
   private resetRevision = 0;
+  // The tint and the torch halo ask for slightly different rectangles of the same grid.
+  private readonly viewStamps: ViewStamp[] = [];
+  private nextViewStamp = 0;
+  private sourceSync = 0;
+
   viewRevision(x: number, y: number, width: number, height: number) {
-    const span = this.tileSize * 16;
-    let revision = this.resetRevision;
-    for (
-      let cy = Math.floor(y / span);
-      cy < Math.ceil((y + height) / span);
-      cy++
+    if (
+      !Number.isFinite(x + width) ||
+      !Number.isFinite(y + height) ||
+      width <= 0 ||
+      height <= 0
     )
-      for (
-        let cx = Math.floor(x / span);
-        cx < Math.ceil((x + width) / span);
-        cx++
-      )
-        revision = Math.max(
-          revision,
+      return this.resetRevision;
+    const span = this.tileSize * 16;
+    const fromX = Math.floor(x / span);
+    const fromY = Math.floor(y / span);
+    const toX = Math.ceil((x + width) / span);
+    const toY = Math.ceil((y + height) / span);
+    for (let i = 0; i < this.viewStamps.length; i++) {
+      const stamp = this.viewStamps[i];
+      if (
+        stamp.gridRevision === this.revision &&
+        stamp.fromX === fromX &&
+        stamp.fromY === fromY &&
+        stamp.toX === toX &&
+        stamp.toY === toY
+      ) {
+        this.nextViewStamp = 1 - i;
+        return stamp.visibleRevision;
+      }
+    }
+    let visibleRevision = this.resetRevision;
+    for (let cy = fromY; cy < toY; cy++)
+      for (let cx = fromX; cx < toX; cx++)
+        visibleRevision = Math.max(
+          visibleRevision,
           this.chunkVersions.get(tileKey(cx, cy)) ?? 0,
         );
-    return revision;
+    const i = this.nextViewStamp;
+    this.nextViewStamp = 1 - i;
+    const stamp = this.viewStamps[i];
+    if (stamp) {
+      stamp.fromX = fromX;
+      stamp.fromY = fromY;
+      stamp.toX = toX;
+      stamp.toY = toY;
+      stamp.gridRevision = this.revision;
+      stamp.visibleRevision = visibleRevision;
+    } else {
+      this.viewStamps[i] = {
+        fromX,
+        fromY,
+        toX,
+        toY,
+        gridRevision: this.revision,
+        visibleRevision,
+      };
+    }
+    return visibleRevision;
   }
   private geometry = -1;
   private masks = new Map<string, VisibilityMask>();
@@ -104,11 +155,14 @@ export class LightGrid {
     this.sky = Math.max(0, Math.min(15, Math.round(sky)));
     let count = 0;
     let unchanged = true;
+    const pass = ++this.sourceSync;
     for (const source of sources) {
-      if (!(source.radius > 0)) continue;
+      if (!this.validLight(source, true)) continue;
       count++;
       const old = this.sources.get(source.id);
-      if (!old || !this.same(old, source)) unchanged = false;
+      if (!old || old.seenInSync === pass || !this.same(old, source))
+        unchanged = false;
+      if (old) old.seenInSync = pass;
     }
     if (unchanged && count === this.sources.size) return;
     this.syncSources(this.sources, sources, true);
@@ -121,7 +175,7 @@ export class LightGrid {
   ) {
     // Stage borrowed inputs so the last eligible occurrence of each ID wins.
     for (const source of incoming) {
-      if (requirePositiveRadius && !(source.radius > 0)) continue;
+      if (!this.validLight(source, requirePositiveRadius)) continue;
       const slot = active.get(source.id);
       if (slot) slot.next = source;
       else
@@ -132,6 +186,7 @@ export class LightGrid {
           radius: source.radius,
           next: source,
           stamped: false,
+          seenInSync: 0,
         });
     }
     for (const slot of active.values()) {
@@ -150,6 +205,15 @@ export class LightGrid {
         slot.stamped = true;
       }
     }
+  }
+
+  private validLight(source: LightSource, requirePositiveRadius: boolean) {
+    return (
+      (!requirePositiveRadius || source.radius > 0) &&
+      Number.isFinite(source.radius) &&
+      Number.isFinite(source.x) &&
+      Number.isFinite(source.y)
+    );
   }
 
   private same(a: LightSource, b: LightSource) {
@@ -188,15 +252,21 @@ export class LightGrid {
         tx <= Math.floor((s.x + reach) / size);
         tx++
       ) {
+        if (add && mask && !mask.has(tx, ty)) continue;
+        const key = tileKey(tx, ty);
+        let cell: LightCell | undefined;
+        // Removing this light cannot affect cells that it never lit.
+        if (!add) {
+          cell = this.cells.get(key);
+          if (!cell?.contributions.has(s.id)) continue;
+        }
         const distance = Math.hypot(
           (tx + 0.5) * size - s.x,
           (ty + 0.5) * size - s.y,
         );
-        if (distance >= reach || (add && mask && !mask.has(tx, ty))) continue;
-        const key = tileKey(tx, ty);
-        let cell = this.cells.get(key);
+        if (distance >= reach) continue;
+        if (!cell) cell = this.cells.get(key);
         if (!cell) {
-          if (!add) continue;
           cell = this.freeCells.pop() ?? {
             tx,
             ty,
@@ -234,11 +304,16 @@ export class LightGrid {
     }
   }
 
-  getLightLevel(x: number, y: number) {
-    const block = this.blockAt(
+  /** Block light only, without building a full sky/block/effective sample. */
+  blockAtPixel(x: number, y: number) {
+    return this.blockAt(
       Math.floor(x / this.tileSize),
       Math.floor(y / this.tileSize),
     );
+  }
+
+  getLightLevel(x: number, y: number) {
+    const block = this.blockAtPixel(x, y);
     return { sky: this.sky, block, effective: Math.max(this.sky, block) };
   }
 

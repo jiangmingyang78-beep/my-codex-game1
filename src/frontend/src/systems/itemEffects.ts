@@ -4,6 +4,48 @@ import type { Inventory } from "@/core/types";
 
 type OwnedStat = Extract<ItemEffect, { type: "add_owned_stat" }>["stat"];
 
+type FastEffect = "light_radius_multiplier" | "periodic_block";
+const equipmentIndex = new WeakMap<
+  GameData["items"],
+  Map<FastEffect, string | null>
+>();
+
+/** The catalog is read-only; a null entry keeps inventory traversal order for multi-item effects. */
+function effectOwner(data: GameData, type: FastEffect) {
+  let index = equipmentIndex.get(data.items);
+  if (!index) {
+    index = new Map();
+    for (const [id, item] of data.items) {
+      for (const effect of item.effects) {
+        const kind = effect.type;
+        if (kind !== "light_radius_multiplier" && kind !== "periodic_block")
+          continue;
+        const old = index.get(kind);
+        if (old === undefined) index.set(kind, id);
+        else if (old !== id) index.set(kind, null);
+      }
+    }
+    equipmentIndex.set(data.items, index);
+  }
+  return index.get(type);
+}
+
+const noEntries: readonly (readonly [string, number])[] = [];
+function relevantInventory(
+  data: GameData,
+  inventory: Inventory,
+  type: FastEffect,
+): readonly (readonly [string, number])[] {
+  const id = effectOwner(data, type);
+  if (id === null) return Object.entries(inventory);
+  if (
+    id === undefined ||
+    !Object.prototype.propertyIsEnumerable.call(inventory, id)
+  )
+    return noEntries;
+  return [[id, inventory[id]]];
+}
+
 export function ownedStatBonus(
   data: GameData,
   inventory: Inventory,
@@ -38,7 +80,11 @@ export function heroLightRadiusMultiplier(
   heroId?: string,
 ): number {
   let multiplier = getHero(data, heroId).traits.lightRadiusMult ?? 1;
-  for (const [id, count] of Object.entries(inventory)) {
+  for (const [id, count] of relevantInventory(
+    data,
+    inventory,
+    "light_radius_multiplier",
+  )) {
     if (count <= 0) continue;
     for (const effect of data.items.get(id)?.effects ?? []) {
       if (effect.type === "light_radius_multiplier")
@@ -54,7 +100,11 @@ export function bucklerBlockCooldown(
   inventory: Inventory,
 ): number | null {
   let best: number | null = null;
-  for (const [id, count] of Object.entries(inventory)) {
+  for (const [id, count] of relevantInventory(
+    data,
+    inventory,
+    "periodic_block",
+  )) {
     if (count <= 0) continue;
     for (const effect of data.items.get(id)?.effects ?? []) {
       if (effect.type === "periodic_block") {

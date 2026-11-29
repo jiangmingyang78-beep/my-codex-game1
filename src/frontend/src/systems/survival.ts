@@ -2,12 +2,18 @@ import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { isDevGodMode } from "@/game/dev/devTools";
-import { lightDrainMultiplier, tickBuffs } from "./buffs";
+import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
-import { tryArmRiposteOnMitigate } from "./combat/riposte";
+import { difficultyModifiers } from "./combat/difficultyContracts";
+import {
+  type RiposteSource,
+  postureDamageMultiplier,
+  tryArmRiposteOnMitigate,
+} from "./combat/riposte";
 import { bucklerBlockCooldown, heroMaxHp, ownedStatBonus } from "./itemEffects";
 import { isHeroDashInvulnerable } from "./movement";
-import { evaluateRegionModifiers } from "./world/regionEffects";
+import { COZY_HEARTH } from "./survivalTuning";
+import { tickHeldTorch } from "./world/runLight";
 
 /** In-memory timers; deliberately not part of RunState/snapshot. */
 const restTimers = new WeakMap<RunState, number>();
@@ -35,13 +41,14 @@ export function damageHero(
   amount: number,
   events: GameEvent[],
   cause: string,
-  source?: { x: number; y: number },
+  source?: RiposteSource,
 ): boolean {
   if (import.meta.env.DEV && isDevGodMode(state)) return false;
   const { hero } = state;
   if (state.status !== "playing" || amount <= 0) return false;
   if (isHeroDashInvulnerable(state)) {
-    if (source) tryArmRiposteOnMitigate(state, "dash_iframe", events, source);
+    if (source)
+      tryArmRiposteOnMitigate(state, "dash_iframe", events, source, sys);
     return false;
   }
   if (hero.invulnerableSec > 0) return false;
@@ -60,15 +67,20 @@ export function damageHero(
         }),
       );
       if (source)
-        tryArmRiposteOnMitigate(state, "buckler_block", events, source);
+        tryArmRiposteOnMitigate(state, "buckler_block", events, source, sys);
       return false;
     }
   }
   const reduction = isEnvDamage
     ? 0
     : ownedStatBonus(sys.data, state.inventory, "damageReduction");
-  const finalAmount = isEnvDamage ? amount : Math.max(1, amount - reduction);
+  const finalAmount =
+    (isEnvDamage ? amount : Math.max(1, amount - reduction)) *
+    postureDamageMultiplier(state);
   hero.hp = Math.max(0, hero.hp - finalAmount);
+  const fuelLoss = difficultyModifiers(state).fuelLossOnHit;
+  if (!isEnvDamage && fuelLoss > 0)
+    hero.light = Math.max(0, hero.light - fuelLoss);
   hero.invulnerableSec =
     sys.data.balance.stats.hp.damageImmunitySec +
     (getHero(sys.data, state.heroId).traits.immunityBonusSec ?? 0) +
@@ -103,7 +115,9 @@ function tickRest(
   events: GameEvent[],
 ): void {
   const { hero } = state;
+  const healing = difficultyModifiers(state).campHealingMultiplier;
   const canRest =
+    healing > 0 &&
     hero.inFire &&
     hero.hunger >= REST.minHunger &&
     hero.invulnerableSec <= 0 &&
@@ -118,7 +132,7 @@ function tickRest(
     return;
   }
   restTimers.set(state, timer - REST.intervalSec);
-  hero.hp += 1;
+  hero.hp += healing;
   hero.hunger -= REST.hungerCost;
   events.push(
     makeEvent(EVT.notice, hero.x, hero.y, {
@@ -142,7 +156,11 @@ export function tickSurvival(
   const perMinute = night
     ? stats.hunger.nightDrainPerMinute
     : stats.hunger.dayDrainPerMinute;
-  hero.hunger = Math.max(0, hero.hunger - (perMinute / 60) * sec);
+  hero.hunger = Math.max(
+    0,
+    hero.hunger -
+      (perMinute / 60) * sec * difficultyModifiers(state).hungerDrainMultiplier,
+  );
   if (hero.hunger <= 0) {
     hero.hungerDamageSec += sec;
     if (hero.hungerDamageSec >= stats.hunger.zeroDamageIntervalSec) {
@@ -157,45 +175,90 @@ export function tickSurvival(
 
   hero.inFire = inFireCircle(state, sys, hero.x, hero.y);
   tickRest(state, sys, sec, events);
-  if (hero.inFire) {
-    hero.light = Math.min(
-      stats.light.max,
-      hero.light +
-        stats.light.inFireRegenPerSec *
-          sec *
-          (getHero(sys.data, state.heroId).traits.inFireRegenMult ?? 1),
-    );
-    hero.darknessDamageSec = 0;
-    return;
-  }
-  if (!night) {
-    hero.darknessDamageSec = 0;
-    return;
-  }
-  const warmEmbers =
-    state.elements.size &&
-    state.elements.at(
-      Math.floor(hero.x / sys.data.tileSize),
-      Math.floor(hero.y / sys.data.tileSize),
-    )?.scorched;
-  const regionDrain =
-    evaluateRegionModifiers(state, sys).lightDrainMult * (warmEmbers ? 0.8 : 1);
-  hero.light = Math.max(
-    0,
-    hero.light -
-      stats.light.nightDrainPerSec *
-        lightDrainMultiplier(state, sys) *
-        regionDrain *
-        sec,
+  tickHeldTorch(state, sys, sec, events, (damage) =>
+    damageHero(state, sys, damage, events, "darkness"),
   );
-  if (hero.light > 0) {
-    hero.darknessDamageSec = 0;
-    return;
+}
+
+export interface WinterNeeds {
+  hunger: number;
+  temperature: number;
+  shivering: boolean;
+  warmRestSec: number;
+}
+
+/** Archived survival worlds predate the optional temperature and rest values. */
+export function readWinterNeeds(
+  values: Partial<WinterNeeds>,
+): Omit<WinterNeeds, "hunger"> {
+  const { temperature = 100, shivering } = values;
+  return {
+    temperature: Number.isFinite(temperature)
+      ? Math.max(0, Math.min(100, temperature))
+      : 100,
+    shivering: shivering === true,
+    warmRestSec: 0,
+  };
+}
+
+function recoverWarmth(needs: WinterNeeds): void {
+  needs.temperature = Math.max(
+    needs.temperature,
+    COZY_HEARTH.recoveryTemperature,
+  );
+  needs.hunger = Math.max(needs.hunger, COZY_HEARTH.recoveryHunger);
+  needs.shivering = false;
+  needs.warmRestSec = 0;
+}
+
+export function useHotProvision(needs: WinterNeeds, cozyMode: boolean): void {
+  if (cozyMode) recoverWarmth(needs);
+}
+
+export function winterMovementMultiplier(
+  needs: WinterNeeds,
+  cozyMode: boolean,
+  sprint: boolean,
+): number {
+  if (!cozyMode) return 1;
+  if (needs.shivering) return COZY_HEARTH.shiverSpeed;
+  return sprint ? COZY_HEARTH.sprintSpeed : 1;
+}
+
+/** Returns whether the standard hunger-damage tick is due. */
+export function tickWinterNeeds(
+  needs: WinterNeeds,
+  dt: number,
+  {
+    cozyMode,
+    foodRate,
+    coldRate,
+    atHearth,
+  }: {
+    cozyMode: boolean;
+    foodRate: number;
+    coldRate: number;
+    atHearth: boolean;
+  },
+): boolean {
+  needs.hunger = Math.max(0, needs.hunger - dt * foodRate);
+  if (!cozyMode) {
+    needs.hunger = Math.max(0, needs.hunger - dt * coldRate);
+    return needs.hunger === 0;
   }
-  hero.darknessDamageSec += sec;
-  if (hero.darknessDamageSec >= stats.light.zeroDamageIntervalSec) {
-    if (damageHero(state, sys, stats.light.zeroDamage, events, "darkness")) {
-      hero.darknessDamageSec -= stats.light.zeroDamageIntervalSec;
-    }
-  }
+
+  if (coldRate > 0)
+    needs.temperature = Math.max(
+      0,
+      needs.temperature - dt * coldRate * COZY_HEARTH.temperaturePerCold,
+    );
+  if (needs.hunger === 0 || needs.temperature === 0) needs.shivering = true;
+  if (atHearth)
+    needs.temperature = Math.min(
+      100,
+      needs.temperature + dt * COZY_HEARTH.restingHeatPerSec,
+    );
+  needs.warmRestSec = needs.shivering && atHearth ? needs.warmRestSec + dt : 0;
+  if (needs.warmRestSec >= COZY_HEARTH.recoverySec) recoverWarmth(needs);
+  return false;
 }

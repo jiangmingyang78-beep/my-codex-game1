@@ -14,6 +14,11 @@ import { isRecord } from "./saveMigration";
 import type { StorageLike } from "./storage";
 import type { GameEvent, RunState } from "./types";
 
+import {
+  contractRewardBonus,
+  recordContractProgress,
+} from "@/systems/combat/difficultyContracts";
+
 export { META_SCHEMA_VERSION };
 const MAX_SETTLED = 20;
 const CONSUMABLE_TYPES = new Set(["food", "medicine", "consumable"]);
@@ -187,6 +192,7 @@ export function applyRunEventsToMeta(
     };
 
   const data = loadGameData();
+  const { totalKills, totalConsumablesCrafted } = meta.progress;
   let changed = ended;
   for (const e of events) {
     if (e.type === EVT.enemyDefeated) {
@@ -221,7 +227,15 @@ export function applyRunEventsToMeta(
     meta.notes.push(note.id);
     unlockedNotes.push(note.id);
   }
+  recordContractProgress(
+    run,
+    meta.progress.totalKills - totalKills,
+    meta.progress.totalConsumablesCrafted - totalConsumablesCrafted,
+  );
   if (ended) {
+    const bonus = contractRewardBonus(run);
+    meta.progress.totalKills += bonus.kills;
+    meta.progress.totalConsumablesCrafted += bonus.consumables;
     meta.settledRunIds.push(run.runId);
     if (meta.settledRunIds.length > MAX_SETTLED) meta.settledRunIds.shift();
   }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { CampRouteCache } from "@/systems/survival/campApproach";
 import {
   campProjectComplete,
   donateCampMaterials,
@@ -58,4 +59,26 @@ it("Small map edge arrows project the direction of the player to the target, wit
   assert.deepEqual(landmarkEdge(player, { x: 75, y: -80 }, 150, 96, 7), { x: 75, y: 7, angle: -Math.PI / 2 });
   const diagonal = landmarkEdge(player, { x: -100, y: 223 }, 150, 96, 7);
   assert.deepEqual(diagonal, { x: 34, y: 89, angle: Math.PI * 0.75 });
+});
+
+it("a full helper route cache serves hits and invalidates on obstacle edits", () => {
+  const routes = new CampRouteCache(6);
+  const origins = Array.from({ length: 7 }, (_, x) => ({ x, y: 0 }));
+  let visits = 0;
+  let gateOpen = true;
+  const walkable = (x: number, y: number) => {
+    visits++;
+    return gateOpen || x !== 10 || y !== 0;
+  };
+  const initial = origins.slice(0, 6).map((at) => routes.get(at, 0, 11, walkable));
+  visits = 0;
+  for (const [index, at] of origins.slice(0, 6).entries())
+    assert.equal(routes.get(at, 0, 11, walkable), initial[index]);
+  assert.equal(visits, 0);
+  routes.get(origins[6], 0, 11, walkable);
+  assert.equal(routes.get(origins[1], 0, 11, walkable), initial[1]);
+  assert.notEqual(routes.get(origins[0], 0, 11, walkable), initial[0]);
+  gateOpen = false;
+  assert.equal(routes.get(origins[1], 1, 11, walkable).has("10,0"), false);
+  assert.equal(initial[1].has("10,0"), true);
 });

@@ -1,3 +1,7 @@
+import type { Rng } from "@/core/rng";
+import type { ArenaBlock } from "./arenaWfc";
+import { TILE } from "./worldTypes";
+
 export interface Point {
   x: number;
   y: number;
@@ -120,4 +124,39 @@ export function stampSetPieceIntoWorld(
       }
   grid.triggers.push(...triggers);
   return { width, height, props, entities, triggers };
+}
+
+/** Adapts a solved Adventure layout to the shared stamp without changing authored terrain under empty cells. */
+export function stampArenaIntoWorld(
+  grid: StampGrid,
+  origin: Point,
+  footprint: StampableSetPiece["footprint"],
+  blocks: readonly ArenaBlock[],
+  rng: Rng,
+) {
+  const { w, h } = footprint;
+  const props: StampProp[] = [];
+  const tiles = Array.from({ length: h }, (_, y) =>
+    Array.from({ length: w }, (_, x) => {
+      const block = blocks[y * w + x];
+      if (block === "oil_barrel")
+        props.push({ x, y, kind: block, interactive: false });
+      if (block === "stone_pillar") {
+        props.push({ x, y, kind: block, interactive: false });
+        return TILE.wall;
+      }
+      if (block === "ice_bridge") {
+        props.push({ x, y, kind: block, interactive: false });
+        return TILE.ice;
+      }
+      return grid.terrain[(origin.y + y) * grid.width + origin.x + x];
+    }).join(""),
+  );
+  return stampSetPieceIntoWorld(
+    grid,
+    { footprint, tiles, props, entities: [] },
+    origin.x,
+    origin.y,
+    rng,
+  );
 }

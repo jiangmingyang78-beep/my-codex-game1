@@ -1,4 +1,5 @@
 import type { RunState, Systems } from "@/core";
+import { getPlayerFeedback } from "@/core/playerFeedback";
 import { EnemyEntity } from "@/entities/EnemyEntity";
 import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
 import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
@@ -6,12 +7,14 @@ import { isHeroDashActive, isHeroDashInvulnerable } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import type Phaser from "phaser";
 import { RENDER_DEPTH, entityDepthAt } from "../renderDepth";
+import { setHeroLighting } from "../textures/heroLighting";
 import {
   TEX,
   type TextureGenerator,
   originOf,
   registerLootTextures,
 } from "../textures/registerTextures";
+import { HeroArtLayers } from "./HeroArtLayers";
 import {
   type HeroAnimSignals,
   resolveHeroVisual,
@@ -24,9 +27,11 @@ const BAR_VIEW_MARGIN = 16;
 /** Hero, enemies, ground loot and projectiles synchronized from RunState. */
 export class EntityViews {
   readonly hero: Phaser.GameObjects.Sprite;
+  private readonly heroArt: HeroArtLayers;
   private readonly heroShadow: Phaser.GameObjects.Image;
   private readonly heroShield: Phaser.GameObjects.Graphics;
   private readonly bars: Phaser.GameObjects.Graphics;
+  private readonly barGeometry: number[] = [];
   private lastX = Number.NaN;
   private lastY = Number.NaN;
   private lastHeroId = "";
@@ -55,6 +60,7 @@ export class EntityViews {
     private readonly sys: Systems,
     gen: TextureGenerator,
     heroId: string,
+    private readonly normalLighting = false,
   ) {
     registerLootTextures(scene, gen, LOOT_TINT);
     const visual = resolveHeroVisual(scene, heroId);
@@ -63,9 +69,15 @@ export class EntityViews {
       .sprite(0, 0, visual.textureKey)
       .setOrigin(visual.originX, visual.originY)
       .setScale(1);
+    if (normalLighting) setHeroLighting(this.hero);
+    this.heroArt = new HeroArtLayers(scene, this.hero, normalLighting);
     this.heroShadow = this.shadow();
     this.heroShield = scene.add.graphics();
     this.bars = scene.add.graphics().setDepth(RENDER_DEPTH.enemyHealth);
+  }
+
+  get torchOrigin(): Readonly<{ x: number; y: number }> {
+    return this.heroArt.torchOrigin;
   }
 
   private shadow(): Phaser.GameObjects.Image {
@@ -115,6 +127,7 @@ export class EntityViews {
         .setTexture(visual.textureKey)
         .setOrigin(visual.originX, visual.originY)
         .setScale(1);
+      if (this.normalLighting) setHeroLighting(this.hero);
       this.lastHeroId = state.heroId;
       this.lastHp = hero.hp;
     }
@@ -160,10 +173,22 @@ export class EntityViews {
 
     const blinking =
       !dead && hero.invulnerableSec > 0 && Math.floor(timeSec * 16) % 2 === 0;
-    this.hero.setAlpha(dashInvuln ? 0.4 : blinking ? 0.35 : 1);
-    if (!dead && timeSec < this.flashUntilSec) this.hero.setTintFill(0xffffff);
+    this.hero.setAlpha(
+      dashInvuln ? 0.4 : blinking && getPlayerFeedback().heroFlashes ? 0.35 : 1,
+    );
+    if (
+      !dead &&
+      timeSec < this.flashUntilSec &&
+      getPlayerFeedback().heroFlashes
+    )
+      this.hero.setTintFill(0xffffff);
     else if (dashInvuln) this.hero.setTint(0x9fd8ff);
     else this.hero.clearTint();
+    this.heroArt.sync(
+      visual.kind === "sheet" ? visual.emissiveKey : null,
+      visual.kind === "sheet" && visual.emissiveTorch,
+      hero.light > 0,
+    );
 
     this.heroShadow.setPosition(px, py + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;
@@ -191,7 +216,9 @@ export class EntityViews {
   }
 
   private syncEnemies(state: RunState): void {
-    this.bars.clear();
+    const geometry = this.barGeometry;
+    let barSize = 0;
+    let barsChanged = false;
     const view = this.scene.cameras.main.worldView;
     const hasView = view.width > 0 && view.height > 0;
     const { despawn } = spawnRadii(
@@ -229,16 +256,13 @@ export class EntityViews {
         body.setActive(true);
         this.enemies.set(e.id, body);
       }
-      body.sync(e, this.sys.data.tileSize, state, this.sys);
       const alpha = despawnAlpha(
         e,
         state.hero,
         despawn,
         this.sys.data.tileSize,
       );
-      body.sprite.setAlpha(body.sprite.alpha * alpha);
-      body.shadow.setAlpha(alpha);
-      body.telegraph.setAlpha(alpha);
+      body.sync(e, this.sys.data.tileSize, state, this.sys, alpha);
       if (
         hasView &&
         (e.x < view.left - BAR_VIEW_MARGIN ||
@@ -251,8 +275,27 @@ export class EntityViews {
         eternalEnemyMaxHp(e) ??
         this.sys.data.enemies.get(e.enemyId)?.maxHp ??
         e.hp;
-      if (e.hp < max) this.drawBar(e.x, e.y - 14, e.hp / max);
+      if (!(e.hp < max)) continue;
+      const x = e.x;
+      const y = e.y - 14;
+      const ratio = e.hp / max;
+      if (
+        geometry[barSize] !== x ||
+        geometry[barSize + 1] !== y ||
+        geometry[barSize + 2] !== ratio
+      ) {
+        barsChanged = true;
+        geometry[barSize] = x;
+        geometry[barSize + 1] = y;
+        geometry[barSize + 2] = ratio;
+      }
+      barSize += 3;
     }
+    if (!barsChanged && geometry.length === barSize) return;
+    geometry.length = barSize;
+    this.bars.clear();
+    for (let i = 0; i < barSize; i += 3)
+      this.drawBar(geometry[i], geometry[i + 1], geometry[i + 2]);
   }
 
   private drawBar(x: number, y: number, ratio: number): void {

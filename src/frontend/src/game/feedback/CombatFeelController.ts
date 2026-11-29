@@ -1,6 +1,7 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT } from "@/core/events";
 import { getEnemy } from "@/core/gameData";
+import { allowCameraShake, getPlayerFeedback } from "@/core/playerFeedback";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { safeUnit } from "@/systems/combat/combatMath";
 import { nearestInteractable } from "@/systems/world/interact";
@@ -8,6 +9,7 @@ import type { ObjectKind } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { getToastBounds } from "../ui/toastBridge";
+import { CameraZoomPulse } from "../world/cameraRig";
 import { COMBAT_FEEL_PRESETS, type ShakeSpec } from "./combatFeelPresets";
 
 export type FloatingKind = "normal" | "crit" | "heal" | "heroHurt" | "block";
@@ -53,6 +55,10 @@ export class CombatFeelController {
 
   private readonly pool: FloatingSlot[] = [];
   private interactG: Phaser.GameObjects.Graphics | null;
+  private interactX = 0;
+  private interactY = 0;
+  private interactHalf = 0;
+  private interactColor = 0;
   private pointerG: Phaser.GameObjects.Graphics | null;
 
   private hitstopLeftMs = 0;
@@ -62,12 +68,14 @@ export class CombatFeelController {
   private heroTarget: Phaser.GameObjects.Sprite | null = null;
   private heroFlashLeftMs = 0;
   private heroFlashColor = 0xffd43b;
+  private readonly cameraPulse: CameraZoomPulse;
   private destroyed = false;
 
   constructor(scene: Phaser.Scene, options: CombatFeelOptions = {}) {
     this.scene = scene;
     this.reducedMotion = options.reducedMotion ?? false;
     this.shakeEnabled = options.shakeEnabled ?? true;
+    this.cameraPulse = new CameraZoomPulse(scene.cameras.main);
 
     const { qol } = COMBAT_FEEL_PRESETS;
     for (let i = 0; i < qol.damagePoolSize; i += 1) {
@@ -122,9 +130,29 @@ export class CombatFeelController {
     return this.hitstopLeftMs > 0 ? 0 : dtMs;
   }
 
-  private shake(spec: ShakeSpec): void {
-    if (this.reducedMotion || !this.shakeEnabled) return;
-    this.scene.cameras.main?.shake(spec.durationMs, spec.intensity, false);
+  private shake(spec: ShakeSpec, force = false): void {
+    if (
+      !this.shakeEnabled ||
+      !allowCameraShake(getPlayerFeedback(), this.reducedMotion)
+    )
+      return;
+    this.scene.cameras.main?.shake(spec.durationMs, spec.intensity, force);
+  }
+
+  get baseCameraZoom(): number {
+    return this.cameraPulse.baseZoom;
+  }
+
+  triggerImpact(
+    hitstopMs: number,
+    shake: ShakeSpec,
+    zoomAmount: number,
+    immediate = false,
+  ): void {
+    if (this.destroyed || this.reducedMotion) return;
+    this.triggerHitstop(hitstopMs, true);
+    this.shake(shake, immediate);
+    if (zoomAmount > 0) this.cameraPulse.trigger(zoomAmount, immediate);
   }
 
   processEvents(events: readonly GameEvent[]): void {
@@ -185,7 +213,7 @@ export class CombatFeelController {
       ) {
         this.shake(shake.blast);
       } else if (ev.type === EVT.COMBAT_RIPOSTE_ARMED) {
-        this.triggerHitstop(45, true);
+        if (!Array.isArray(ev.payload.elements)) this.triggerHitstop(45, true);
         this.heroFlashLeftMs = 110;
         this.heroFlashColor = 0xffd43b;
         const label =
@@ -194,8 +222,6 @@ export class CombatFeelController {
             : "Get out of the way";
         this.spawnFloatingNumber(px, py - 14, label, "crit");
       } else if (ev.type === EVT.COMBAT_RIPOSTE_STRIKE) {
-        this.triggerHitstop(65, true);
-        this.shake(shake.kill);
         const light = Math.round(Number(ev.payload.lightRestored) || 0);
         if (light > 0) {
           this.spawnFloatingNumber(px, py - 12, `+${light} Fire`, "heal");
@@ -246,40 +272,65 @@ export class CombatFeelController {
     slot.text.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
+  private syncInteractMarker(
+    state: RunState,
+    sys: Systems,
+    timeSec: number,
+  ): void {
+    const g = this.interactG;
+    if (!g) return;
+    const target = nearestInteractable(state, sys);
+    if (!target) {
+      if (this.interactHalf !== 0) g.clear();
+      this.interactHalf = 0;
+      return;
+    }
+    const { qol } = COMBAT_FEEL_PRESETS;
+    const breath = 1 + Math.round((Math.sin(timeSec * 4) + 1) / 2);
+    const half = Math.round(sys.data.tileSize / 2) + 3 + breath;
+    const arm = 6;
+    const cx = Math.round(target.x);
+    const cy = Math.round(target.y);
+    const color =
+      qol.interactColors[target.kind as ObjectKind] ?? qol.interactDefaultColor;
+    if (
+      cx === this.interactX &&
+      cy === this.interactY &&
+      half === this.interactHalf &&
+      color === this.interactColor
+    )
+      return;
+    this.interactX = cx;
+    this.interactY = cy;
+    this.interactHalf = half;
+    this.interactColor = color;
+    g.clear();
+    g.lineStyle(2, color, 1);
+    g.lineBetween(cx - half, cy - half, cx - half + arm, cy - half);
+    g.lineBetween(cx - half, cy - half, cx - half, cy - half + arm);
+    g.lineBetween(cx + half - arm, cy - half, cx + half, cy - half);
+    g.lineBetween(cx + half, cy - half, cx + half, cy - half + arm);
+    g.lineBetween(cx - half, cy + half, cx - half + arm, cy + half);
+    g.lineBetween(cx - half, cy + half - arm, cx - half, cy + half);
+    g.lineBetween(cx + half - arm, cy + half, cx + half, cy + half);
+    g.lineBetween(cx + half, cy + half - arm, cx + half, cy + half);
+  }
+
   syncHudOverlays(state: RunState, sys: Systems, timeSec: number): void {
     if (this.destroyed) return;
     this.lastHeroX = state.hero.x;
     this.lastHeroY = state.hero.y;
 
-    if (this.heroFlashLeftMs > 0 && this.heroTarget?.scene) {
+    if (
+      this.heroFlashLeftMs > 0 &&
+      this.heroTarget?.scene &&
+      getPlayerFeedback().heroFlashes
+    ) {
       this.heroTarget.setTintFill(this.heroFlashColor);
     }
 
     const { qol } = COMBAT_FEEL_PRESETS;
-    if (this.interactG) {
-      this.interactG.clear();
-      const target = nearestInteractable(state, sys);
-      if (target) {
-        const breath = 1 + Math.round((Math.sin(timeSec * 4) + 1) / 2);
-        const half = Math.round(sys.data.tileSize / 2) + 3 + breath;
-        const arm = 6;
-        const cx = Math.round(target.x);
-        const cy = Math.round(target.y);
-        const color =
-          qol.interactColors[target.kind as ObjectKind] ??
-          qol.interactDefaultColor;
-        const g = this.interactG;
-        g.lineStyle(2, color, 1);
-        g.lineBetween(cx - half, cy - half, cx - half + arm, cy - half);
-        g.lineBetween(cx - half, cy - half, cx - half, cy - half + arm);
-        g.lineBetween(cx + half - arm, cy - half, cx + half, cy - half);
-        g.lineBetween(cx + half, cy - half, cx + half, cy - half + arm);
-        g.lineBetween(cx - half, cy + half, cx - half + arm, cy + half);
-        g.lineBetween(cx - half, cy + half - arm, cx - half, cy + half);
-        g.lineBetween(cx + half - arm, cy + half, cx + half, cy + half);
-        g.lineBetween(cx + half, cy + half - arm, cx + half, cy + half);
-      }
-    }
+    this.syncInteractMarker(state, sys, timeSec);
 
     if (this.pointerG) {
       this.pointerG.clear();
@@ -387,6 +438,7 @@ export class CombatFeelController {
     this.hitstopLeftMs = Math.max(0, this.hitstopLeftMs - dt);
     this.hitstopCdMs = Math.max(0, this.hitstopCdMs - dt);
     this.heroFlashLeftMs = Math.max(0, this.heroFlashLeftMs - dt);
+    this.cameraPulse.update(dt);
 
     for (const slot of this.pool) {
       if (!slot.busy) continue;
@@ -410,6 +462,7 @@ export class CombatFeelController {
     this.scene.events.off(Phaser.Scenes.Events.UPDATE, this.onUpdate, this);
     this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     this.scene.events.off(Phaser.Scenes.Events.DESTROY, this.destroy, this);
+    this.cameraPulse.reset();
 
     for (const slot of this.pool) {
       slot.text.destroy();

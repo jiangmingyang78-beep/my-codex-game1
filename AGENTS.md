@@ -5,6 +5,7 @@
 - Use English for in-game text and Chinese when replying to the user.
 - Use English for new Git commit messages.
 - Use Phaser 3.90.0, keep the game fully client-side, and save progress in `localStorage`.
+- Treat development playtest saves as disposable. Bump the playtest save generation for incompatible development saves. Keep release migrations for released saves.
 - Reuse the existing VFX modules and preserve their public interfaces. JSON is the source of truth for items, recipes, enemies, regions, and balance data.
 - Keep the code modular and give each file a clear responsibility.
 - For every game source or development change, update `docs/AI_HANDOFF.md` and link to it in the reply. The standalone Markdown file is intended for upload to a web AI assistant. Start with the task, baseline commit, uncommitted changes, reproduction steps, and acceptance criteria. End with the relevant source excerpts or minimal diff, the tests performed, their results, and anything still to verify.

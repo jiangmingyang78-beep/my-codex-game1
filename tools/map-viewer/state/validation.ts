@@ -63,6 +63,8 @@ export function validateDraft(draft: Draft, baseline: Draft, map: MapSnapshot): 
           ),
         );
       } else if (typeof v === "number" && typeof base === "number") {
+        if (parent === "riposte" && key === "activeDefenseSec" && v <= 0) bad("The defense window must be greater than zero");
+        if (parent === "riposte" && key === "postureDamageMult" && v < 1) bad("The damage multiplier must be at least one");
         if (file === "survival-balance.json" && "exclusiveMinimum" in (tuningSchema.properties[key as keyof typeof tuningSchema.properties] ?? {}) && v <= 0) bad("The multiplier must be greater than zero");
         if(parent==="categoryCap" && !Number.isSafeInteger(v))bad("Population cap must be a nonnegative integer");
         if (!Number.isFinite(v)) bad("Value must be finite");

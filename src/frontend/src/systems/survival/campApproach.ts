@@ -8,6 +8,7 @@ export function campApproaches(
   camp: Cell,
   radius: number,
   walkable: (x: number, y: number) => boolean,
+  canStep?: (from: Cell, to: Cell) => boolean,
 ) {
   const key = (x: number, y: number) => `${x},${y}`;
   const queue = [camp];
@@ -29,9 +30,50 @@ export function campApproaches(
         !walkable(x, y)
       )
         continue;
+      const next = { x, y };
+      if (canStep && !canStep(here, next)) continue;
       parents.set(k, here);
-      queue.push({ x, y });
+      queue.push(next);
     }
   }
   return parents;
+}
+
+/** Bounded LRU for helper routes; a hot start survives new origins. */
+export class CampRouteCache {
+  private readonly routes = new Map<
+    string,
+    ReturnType<typeof campApproaches>
+  >();
+  private obstacleVersion = -1;
+  private walkable?: (x: number, y: number) => boolean;
+  constructor(private readonly capacity: number) {}
+
+  get(
+    camp: Cell,
+    version: number,
+    radius: number,
+    walkable: (x: number, y: number) => boolean,
+  ) {
+    if (this.obstacleVersion !== version || this.walkable !== walkable) {
+      this.obstacleVersion = version;
+      this.walkable = walkable;
+      this.routes.clear();
+    }
+    const key = `${camp.x},${camp.y},${radius}`;
+    const saved = this.routes.get(key);
+    if (saved) {
+      this.routes.delete(key);
+      this.routes.set(key, saved);
+      return saved;
+    }
+    const route = campApproaches(camp, radius, walkable);
+    if (this.capacity <= 0) return route;
+    if (this.routes.size >= this.capacity) {
+      const first = this.routes.keys().next();
+      if (!first.done) this.routes.delete(first.value);
+    }
+    this.routes.set(key, route);
+    return route;
+  }
 }

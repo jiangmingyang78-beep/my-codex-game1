@@ -1,6 +1,7 @@
 import type { getWeatherModifiers } from "./weatherSystem";
 const MAX_PARTICLES = 120;
 const REDUCED_PARTICLES = 30;
+type Shelter = { x: number; y: number; radius: number; strength: number };
 
 export function createWeatherRenderer() {
   const pool = Array.from({ length: MAX_PARTICLES }, () => ({
@@ -34,10 +35,11 @@ export function createWeatherRenderer() {
     ctx: CanvasRenderingContext2D,
     p: (typeof pool)[number],
     windX: number,
+    attenuation: number,
   ) {
     const x = Math.round(p.x);
     const y = Math.round(p.y);
-    ctx.globalAlpha = p.opacity;
+    ctx.globalAlpha = p.opacity * attenuation;
     if (kind === "rain") {
       ctx.fillRect(x, y, 1, 5 + p.size * 2);
       ctx.fillRect(x - 1, y + 5, 1, 3);
@@ -61,6 +63,7 @@ export function createWeatherRenderer() {
       mods: ReturnType<typeof getWeatherModifiers>,
       reducedMotion: boolean,
       onRainImpact?: (x: number, y: number) => void,
+      shelter?: Shelter,
     ) {
       if (width !== viewWidth || height !== viewHeight || context !== ctx) {
         width = viewWidth;
@@ -98,14 +101,52 @@ export function createWeatherRenderer() {
         ctx.fillStyle = edgeFog;
         ctx.fillRect(0, 0, width, height);
       }
+      if (shelter) {
+        const { x, y, radius, strength } = shelter;
+        if (
+          x + radius >= 0 &&
+          y + radius >= 0 &&
+          x - radius <= width &&
+          y - radius <= height
+        ) {
+          const warm = ctx.createRadialGradient(
+            x,
+            y,
+            radius * 0.24,
+            x,
+            y,
+            radius,
+          );
+          warm.addColorStop(0, "rgba(255, 161, 90, 1)");
+          warm.addColorStop(1, "rgba(255, 161, 90, 0)");
+          ctx.globalAlpha = strength * 0.085;
+          ctx.fillStyle = warm;
+          ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        }
+      }
       if (kind !== "none") {
         const capacity = reducedMotion ? REDUCED_PARTICLES : MAX_PARTICLES;
         const limit = Math.min(capacity, mods.particleCount);
+        const shelterSnow = shelter && (kind === "snow" || kind === "blizzard");
         ctx.fillStyle =
           kind === "rain" ? "#c1a9d5" : kind === "fog" ? "#afc5d9" : "#dcecff";
         for (let i = 0; i < limit; i++) {
           const p = pool[i];
-          p.x += mods.windX * p.speed * dt;
+          const cover = shelterSnow
+            ? shelter.strength *
+              Math.max(
+                0,
+                Math.min(
+                  1,
+                  (1 -
+                    Math.hypot(p.x - shelter.x, p.y - shelter.y) /
+                      shelter.radius) *
+                    3,
+                ),
+              )
+            : 0;
+          const wind = mods.windX * (1 - 0.55 * cover);
+          p.x += wind * p.speed * dt;
           p.y += mods.fallSpeed * p.speed * dt;
           if (p.x < -8) p.x += width + 16;
           else if (p.x > width + 8) p.x -= width + 16;
@@ -120,7 +161,8 @@ export function createWeatherRenderer() {
             if (p.x >= 0 && p.x < width) onRainImpact(p.x, p.landingY);
             reset(p, false);
           } else if (p.y > height + 8) reset(p, false);
-          drawParticle(ctx, p, mods.windX);
+          const attenuation = Math.max(0, 1 - cover * (0.5 + (i % 7) / 6));
+          if (attenuation > 0) drawParticle(ctx, p, wind, attenuation);
         }
       }
       ctx.restore();

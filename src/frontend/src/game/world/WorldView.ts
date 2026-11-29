@@ -10,11 +10,13 @@ import {
   registerWorldTexture,
 } from "../textures/registerTextures";
 import type { SnowPineForm } from "../textures/snowPine";
+import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
 import {
   type TileArt,
   bakeWorldCanvas,
   tileHash,
 } from "../textures/worldTexture";
+import { ElementSurfaceView } from "./ElementSurfaceView";
 
 function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
   const { campfire, tileSize, tiles, widthTiles, heightTiles } = world;
@@ -37,12 +39,15 @@ function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
 
 /** Static world art (baked ground, trees, doors) plus the state-driven nodes, barrels and gates. */
 export class WorldView {
+  readonly terrain: ElementSurfaceView;
   private lastState?: RunState;
   private lastRevision = -1;
   private readonly nodes = new Map<string, Phaser.GameObjects.Image>();
   private readonly barrels = new Map<string, Phaser.GameObjects.Image>();
   private readonly doors = new Map<string, Phaser.GameObjects.Image[]>();
   private readonly worldHeightPx: number;
+  private readonly ground: Phaser.GameObjects.Image;
+  private readonly ownedGroundKey?: string;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -52,12 +57,48 @@ export class WorldView {
     const { world } = sys;
     this.worldHeightPx = world.heightTiles * world.tileSize;
     const key = world.textureKey ?? TEX.world;
-    if (!scene.textures.exists(key))
-      registerWorldTexture(scene, bakeWorldCanvas(world, art), key);
-    scene.add.image(0, 0, key).setOrigin(0).setDepth(RENDER_DEPTH.ground);
+    const snowTexture = scene.textures.get(TERRAIN_TEXTURE.snow);
+    const separateSnow = snowTexture.dataSource.length > 0;
+    if (!scene.textures.exists(key)) {
+      const snow = snowTexture.getSourceImage();
+      if (!(snow instanceof HTMLCanvasElement))
+        throw new Error("Missing baked snow base.");
+      registerWorldTexture(
+        scene,
+        bakeWorldCanvas(world, art, separateSnow ? null : snow),
+        key,
+      );
+      if (world.arena) this.ownedGroundKey = key;
+    }
+    this.ground = scene.add
+      .image(0, 0, key)
+      .setOrigin(0)
+      .setDepth(RENDER_DEPTH.ground);
+    this.terrain = new ElementSurfaceView(scene, world, separateSnow);
+    this.addArenaPillars();
     this.addTrees();
     this.addGates();
     this.addObjects();
+  }
+
+  private addArenaPillars(): void {
+    const { arena, widthTiles, tileSize } = this.sys.world;
+    if (!arena) return;
+    for (const i of arena.pillars) {
+      const x = ((i % widthTiles) + 0.5) * tileSize;
+      const y = (Math.floor(i / widthTiles) + 0.5) * tileSize;
+      this.scene.add
+        .image(x, y + 6, TEX.stonePillar)
+        .setOrigin(0.5, 0.8)
+        .setDepth(entityDepthAt(y, this.worldHeightPx));
+    }
+  }
+
+  destroy(): void {
+    this.terrain.destroy();
+    if (!this.ownedGroundKey) return;
+    this.ground.destroy();
+    this.scene.textures.remove(this.ownedGroundKey);
   }
 
   private addTrees(): void {
@@ -118,6 +159,14 @@ export class WorldView {
           .setScale(o.kind === "beacon" ? 1.25 : 1)
           .setDepth(depth);
         if (o.kind === "mirror_lamp") img.setTint(0x9be7ff);
+      } else if (o.kind === "oil_barrel") {
+        this.barrels.set(
+          o.id,
+          this.scene.add
+            .image(o.x, o.y + 6, TEX.oilBarrel)
+            .setOrigin(0.5, 0.8)
+            .setDepth(depth),
+        );
       } else if (o.kind === "explosive_barrel") {
         const img = this.scene.add
           .image(o.x, o.y + 6, TEX.node("wood"))

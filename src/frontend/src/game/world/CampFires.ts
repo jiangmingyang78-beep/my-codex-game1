@@ -3,7 +3,7 @@ import { campRadiusPx, fixtureRadius } from "@/systems/campCircle";
 import type { createEffects } from "@/vfx/particles";
 import { RENDER_DEPTH } from "../renderDepth";
 
-import { hearth } from "@/systems/survival/campProjects";
+import { hearth, hearthRadiusPx } from "@/systems/survival/campProjects";
 
 export function survivalFireNodes(
   center: { x: number; y: number },
@@ -16,8 +16,7 @@ export function survivalFireNodes(
   const sources = [
     {
       ...center,
-      radius:
-        hearth.baseRadiusPx * (sheltered ? hearth.shelteredRadiusMult : 1),
+      radius: hearthRadiusPx(lit, sheltered),
     },
   ];
   if (beacon)

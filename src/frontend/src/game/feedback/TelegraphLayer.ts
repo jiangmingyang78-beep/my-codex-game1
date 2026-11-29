@@ -1,11 +1,13 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { getEnemy } from "@/core/gameData";
 import type { EnemyState, RunState, Systems } from "@/core/types";
+import { BOSS_TIMING, bossIsTelling } from "@/systems/combat/bossFsm";
 import { ratio01, safeUnit } from "@/systems/combat/combatMath";
-import { currentMove } from "@/systems/combat/enemyAi";
+import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
+import { bossEnemyWindup, currentMove } from "@/systems/combat/enemyAi";
 import { categoryOf } from "@/systems/combat/spawnRules";
 import Phaser from "phaser";
-import { TelegraphDrawing } from "./TelegraphDrawing";
+import { PERFECT_PARRY_COLOR, TelegraphDrawing } from "./TelegraphDrawing";
 import { COMBAT_FEEL_PRESETS, type TelegraphPreset } from "./combatFeelPresets";
 
 const ORDINARY_LIMIT = 12;
@@ -70,6 +72,7 @@ export class TelegraphLayer {
     id: string;
     move: SeedAttackView;
     progress: number;
+    perfect: boolean;
   }[] = [];
   private readonly diamond = [
     { x: 0, y: 0 },
@@ -93,15 +96,51 @@ export class TelegraphLayer {
     if (!drawing) return;
     drawing.begin();
     const tileSize = sys.data.tileSize;
+    const windupMultiplier = difficultyModifiers(state).enemyWindupMultiplier;
     const view = this.scene.cameras.main.worldView;
     const move = this.move;
     let commitCount = 0;
     let ordinaryCount = 0;
     for (const id in state.enemiesById) {
       const enemy = state.enemiesById[id];
-      if (enemy.phase !== "windup" || enemy.hp <= 0) continue;
+      if (enemy.hp <= 0) continue;
+      const boss = enemy.bossFsm;
+      if (boss?.phase === "staggered") {
+        if (view.contains(enemy.x, enemy.y)) {
+          const radius = tileSize * 0.85;
+          const ratio = ratio01(boss.remainingSec, BOSS_TIMING.staggerSec);
+          const g = drawing.path();
+          g.lineStyle(3, this.opts.outlineColor).strokeCircle(
+            enemy.x,
+            enemy.y,
+            radius,
+          );
+          g.lineStyle(2, PERFECT_PARRY_COLOR)
+            .beginPath()
+            .arc(
+              enemy.x,
+              enemy.y,
+              radius,
+              -Math.PI / 2,
+              Math.PI * (ratio * 2 - 0.5),
+            )
+            .strokePath();
+        }
+        continue;
+      }
+      if (boss ? !bossIsTelling(boss) : enemy.phase !== "windup") continue;
       const def = getEnemy(sys.data, enemy.enemyId);
-      if (!resolveTelegraphMove(def, enemy, move)) continue;
+      const tell = boss && bossEnemyWindup(enemy, def, windupMultiplier);
+      if (tell) {
+        const beat = tell.move;
+        move.kind = beat.kind;
+        move.reachTiles = beat.reachTiles;
+        move.arcDegrees = beat.arcDegrees;
+        move.windupSec = boss!.durationSec;
+      } else {
+        if (!resolveTelegraphMove(def, enemy, move)) continue;
+        move.windupSec *= windupMultiplier;
+      }
 
       const reach = move.reachTiles * tileSize;
       const padding = reach + Math.max(8, this.opts.lineWidthPx / 2 + 3);
@@ -127,40 +166,73 @@ export class TelegraphLayer {
 
       const windup = Math.max(1e-4, move.windupSec);
       const remaining = Phaser.Math.Clamp(
-        this.opts.windupTimerMode === "remaining"
-          ? enemy.phaseSec
-          : windup - enemy.phaseSec,
+        boss?.remainingSec ??
+          (this.opts.windupTimerMode === "remaining"
+            ? enemy.phaseSec
+            : windup - enemy.phaseSec),
         0,
         windup,
       );
-      const committing = remaining <= this.opts.commitWindowSec;
+      const timing = tell?.cue.parry ?? null;
+      const committing = boss
+        ? timing !== null
+        : remaining <= this.opts.commitWindowSec;
+      const perfect = timing === "perfect";
       const nearCommit =
         committing &&
         Math.hypot(tx - state.hero.x, ty - state.hero.y) <=
           reach + 2 * tileSize;
-      if (!enemy.boss && !nearCommit && categoryOf(enemy.enemyId) !== "elite") {
+      if (
+        !boss &&
+        !enemy.boss &&
+        !nearCommit &&
+        categoryOf(enemy.enemyId) !== "elite"
+      ) {
         if (ordinaryCount >= ORDINARY_LIMIT) continue;
         ordinaryCount++;
       }
 
-      const progress = 1 - ratio01(remaining, windup);
+      const progress = tell?.cue.progress ?? 1 - ratio01(remaining, windup);
       if (committing) {
         // Reuse slots up to the high-water mark. The final pass paints commits above other warnings.
         const slot = this.commits[commitCount];
         if (slot) {
           slot.id = id;
           slot.progress = progress;
+          slot.perfect = perfect;
           Object.assign(slot.move, move);
-        } else this.commits.push({ id, move: { ...move }, progress });
+        } else this.commits.push({ id, move: { ...move }, progress, perfect });
         commitCount++;
       } else {
-        this.drawMoveTelegraph(drawing, enemy, move, tileSize, progress, false);
+        const alpha = tell?.cue.delayed
+          ? tell.cue.holding
+            ? 0.48
+            : 0.76 + 0.18 * Math.cos(progress * Math.PI * 3)
+          : 1;
+        this.drawMoveTelegraph(
+          drawing,
+          enemy,
+          move,
+          tileSize,
+          progress,
+          false,
+          false,
+          alpha,
+        );
       }
     }
     for (let i = 0; i < commitCount; i++) {
-      const { id, move, progress } = this.commits[i];
+      const { id, move, progress, perfect } = this.commits[i];
       const enemy = state.enemiesById[id];
-      this.drawMoveTelegraph(drawing, enemy, move, tileSize, progress, true);
+      this.drawMoveTelegraph(
+        drawing,
+        enemy,
+        move,
+        tileSize,
+        progress,
+        true,
+        perfect,
+      );
     }
     drawing.end();
   }
@@ -172,6 +244,8 @@ export class TelegraphLayer {
     tileSize: number,
     progress: number,
     committing: boolean,
+    perfect = false,
+    alpha = 1,
   ): void {
     const reach = move.reachTiles * tileSize;
     const ox = Math.round(enemy.x);
@@ -181,14 +255,16 @@ export class TelegraphLayer {
     const ux = hasDirection ? enemy.dirX / magnitude : DEFAULT_DIRECTION.x;
     const uy = hasDirection ? enemy.dirY / magnitude : DEFAULT_DIRECTION.y;
     if (move.kind === "charge" || move.kind === "lunge") {
-      drawing.linear(ox, oy, ux, uy, reach, progress, committing);
+      drawing.linear(ox, oy, ux, uy, reach, progress, committing, perfect);
       return;
     }
 
     const g = drawing.path();
-    const border = committing
-      ? this.opts.commitFlashColor
-      : this.opts.borderColor;
+    const border = perfect
+      ? PERFECT_PARRY_COLOR
+      : committing
+        ? this.opts.commitFlashColor
+        : this.opts.borderColor;
     switch (move.kind) {
       case "sweep": {
         const halfArc = Phaser.Math.DegToRad(move.arcDegrees) / 2;
@@ -201,7 +277,7 @@ export class TelegraphLayer {
           .closePath()
           .fillPath();
         if (progress > 0) {
-          g.fillStyle(this.opts.fillColor, this.opts.progressAlpha);
+          g.fillStyle(this.opts.fillColor, this.opts.progressAlpha * alpha);
           g.beginPath()
             .slice(ox, oy, reach * progress, start, end, false)
             .closePath()
@@ -209,7 +285,7 @@ export class TelegraphLayer {
         }
         g.beginPath().slice(ox, oy, reach, start, end, false).closePath();
         g.lineStyle(4, this.opts.outlineColor).strokePath();
-        g.lineStyle(2, border).strokePath();
+        g.lineStyle(2, border, alpha).strokePath();
         break;
       }
       case "aoe": {

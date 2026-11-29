@@ -1,3 +1,4 @@
+import type { TorchStanceKey } from "@/systems/world/torchStance";
 import Phaser from "phaser";
 
 export interface PolledInput {
@@ -8,6 +9,7 @@ export interface PolledInput {
   pausePressed: boolean;
   /** Shift pressed this frame (edge). */
   dashPressed: boolean;
+  torchStancePressed?: TorchStanceKey;
   /** Quick-use slot 1..9 pressed this frame, else null. */
   slot: number | null;
 }
@@ -18,6 +20,7 @@ type Key = Phaser.Input.Keyboard.Key;
 export class InputController {
   private readonly keys: Record<string, Key>;
   private readonly slotKeys: Key[];
+  private torchStancePressed?: TorchStanceKey;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -36,7 +39,16 @@ export class InputController {
       attack: K.SPACE,
       pause: K.ESC,
       dash: K.SHIFT,
+      flare: K.F,
+      dim: K.G,
     }) as Record<string, Key>;
+    const down = Phaser.Input.Keyboard.Events.DOWN;
+    this.keys.flare.on(down, () => {
+      this.torchStancePressed = "flare";
+    });
+    this.keys.dim.on(down, () => {
+      this.torchStancePressed = "dim";
+    });
     this.slotKeys = [
       K.ONE,
       K.TWO,
@@ -59,6 +71,8 @@ export class InputController {
     const slotIndex = this.slotKeys.findIndex((key) =>
       Phaser.Input.Keyboard.JustDown(key),
     );
+    const torchStancePressed = this.torchStancePressed;
+    this.torchStancePressed = undefined;
     return {
       moveX:
         (held("right", "rightArrow") ? 1 : 0) -
@@ -69,6 +83,7 @@ export class InputController {
       interactPressed: edge("interact"),
       pausePressed: edge("pause"),
       dashPressed: edge("dash"),
+      torchStancePressed,
       slot: slotIndex >= 0 ? slotIndex + 1 : null,
     };
   }

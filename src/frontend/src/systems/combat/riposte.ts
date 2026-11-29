@@ -1,16 +1,33 @@
+import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { getEnemy } from "@/core/gameData";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
-import { HERO_RADIUS, refundDashCooldown } from "../movement";
+import { isEternalRun } from "../eternal/eternalRuntime";
+import {
+  HERO_RADIUS,
+  dashStartPosition,
+  refundDashCooldown,
+  resetDashCooldown,
+} from "../movement";
+import { rules } from "../runtimeRules";
 import { type MoveOut, moveWithCollision } from "../world/collision";
+import type { RiposteElement } from "../world/elementGrid";
+import { BOSS_CONTACT_PX, breakBossGuard } from "./bossCombat";
+import type { BossStrike } from "./bossFsm";
+import type { BossMove } from "./bossMoves";
 import { ENEMY_RADIUS, angleBetweenDeg, inCone } from "./combatMath";
-import { currentMove } from "./enemyAi";
+import { difficultyModifiers } from "./difficultyContracts";
+import { PLAYER } from "./ecology";
+import { bossEnemyWindup, currentMove } from "./enemyAi";
+import { burstRiposteElements } from "./riposteElements";
 
 export type RiposteTrigger = "telegraph_dash" | "dash_iframe" | "buckler_block";
 
 export interface RiposteArmedPayload {
   trigger: RiposteTrigger;
   durationSec: number;
+  elements?: RiposteElement[];
+  perfect?: true;
 }
 
 export interface RiposteStrikePayload {
@@ -20,6 +37,7 @@ export interface RiposteStrikePayload {
   dirY: number;
   rangePx: number;
   lightRestored: number;
+  adventure?: true;
 }
 
 export interface RiposteSnapshot {
@@ -27,18 +45,38 @@ export interface RiposteSnapshot {
   armedSec: number;
   icdSec: number;
   triggerKind: RiposteTrigger | null;
+  attemptSec: number;
+  postureBroken: boolean;
+  postureBrokenSec: number;
+}
+
+export interface RiposteSource {
+  x: number;
+  y: number;
+  enemyId?: string;
+  bossStrike?: BossStrike;
+  perfect?: boolean;
+}
+
+interface PerfectCounter {
+  enemyId: string;
+  strike: BossStrike;
 }
 
 export interface ConsumedRiposte {
   triggerKind: RiposteTrigger | null;
   sourceX: number | null;
   sourceY: number | null;
+  perfectCounter?: PerfectCounter;
 }
 
 export const RIPOSTE_CONFIG = {
   windowSec: 1.4,
   icdSec: 0.9,
   telegraphCommitSec: 0.25,
+  activeDefenseSec: rules.riposte?.activeDefenseSec ?? 0.25,
+  postureBrokenSec: rules.riposte?.postureBrokenSec ?? 0.45,
+  postureDamageMult: rules.riposte?.postureDamageMult ?? 1.3,
   lungeTiles: 1.6,
   thrustInvulnSec: 0.16,
   rangeBonusTiles: 0.85,
@@ -48,6 +86,7 @@ export const RIPOSTE_CONFIG = {
   knockbackSec: 0.18,
   lightOnHit: 5,
   dashCooldownRefundSec: 0.45,
+  bossDashRefundSec: 0.85,
 } as const;
 
 interface KnockbackEntry {
@@ -62,7 +101,15 @@ interface RiposteRuntime {
   triggerKind: RiposteTrigger | null;
   sourceX: number | null;
   sourceY: number | null;
+  perfectCounter?: PerfectCounter;
   knockback: Map<string, KnockbackEntry>;
+  attemptSec: number;
+  postureBrokenSec: number;
+  successfulDash?: { x: number; y: number };
+  spentTells: Map<
+    EnemyState,
+    { id: string; strike?: BossStrike; leftWindup: boolean }
+  >;
 }
 
 /** In-memory only: riposte state is never persisted in RunState. */
@@ -79,6 +126,9 @@ function runtimeFor(state: RunState): RiposteRuntime {
       sourceX: null,
       sourceY: null,
       knockback: new Map(),
+      attemptSec: 0,
+      postureBrokenSec: 0,
+      spentTells: new Map(),
     };
     runtimes.set(state, rt);
   }
@@ -88,26 +138,83 @@ function runtimeFor(state: RunState): RiposteRuntime {
 /** Read-only snapshot for presentation and HUD layers. */
 export function getRiposteState(state: RunState): RiposteSnapshot {
   const rt = runtimes.get(state);
-  if (!rt) {
-    return { armed: false, armedSec: 0, icdSec: 0, triggerKind: null };
-  }
+  const armedSec = rt?.armedSec ?? 0;
+  const postureBrokenSec = rt?.postureBrokenSec ?? 0;
   return {
-    armed: rt.armedSec > 0,
-    armedSec: rt.armedSec,
-    icdSec: rt.icdSec,
-    triggerKind: rt.armedSec > 0 ? rt.triggerKind : null,
+    armed: armedSec > 0,
+    armedSec,
+    icdSec: rt?.icdSec ?? 0,
+    triggerKind: armedSec > 0 ? (rt?.triggerKind ?? null) : null,
+    attemptSec: rt?.attemptSec ?? 0,
+    postureBroken: postureBrokenSec > 0,
+    postureBrokenSec,
   };
 }
 
+export function isPostureBroken(state: RunState): boolean {
+  return (runtimes.get(state)?.postureBrokenSec ?? 0) > 0;
+}
+
+export function postureDamageMultiplier(state: RunState): number {
+  return isPostureBroken(state) ? RIPOSTE_CONFIG.postureDamageMult : 1;
+}
+
+function tickDefense(
+  state: RunState,
+  rt: RiposteRuntime,
+  sec: number,
+  events: GameEvent[],
+) {
+  if (rt.postureBrokenSec > 0) {
+    rt.postureBrokenSec = Math.max(0, rt.postureBrokenSec - sec);
+    if (rt.postureBrokenSec < 1e-9) rt.postureBrokenSec = 0;
+  }
+  for (const [enemy, tell] of rt.spentTells) {
+    if (
+      state.enemiesById[tell.id] !== enemy ||
+      enemy.hp <= 0 ||
+      (tell.strike
+        ? enemy.bossFsm?.cycle !== tell.strike.cycle ||
+          enemy.bossFsm.segment !== tell.strike.segment
+        : tell.leftWindup && enemy.phase === "windup")
+    )
+      rt.spentTells.delete(enemy);
+    else if (enemy.phase !== "windup") tell.leftWindup = true;
+  }
+  if (rt.attemptSec <= 0) return;
+  const remaining = rt.attemptSec - sec;
+  rt.attemptSec = Math.max(0, remaining);
+  if (remaining > 1e-9) return;
+  rt.attemptSec = 0;
+  rt.armedSec = 0;
+  rt.postureBrokenSec = Math.max(
+    0,
+    RIPOSTE_CONFIG.postureBrokenSec + Math.min(0, remaining),
+  );
+  events.push(
+    makeEvent(EVT.postureBroken, state.hero.x, state.hero.y, {
+      durationSec: RIPOSTE_CONFIG.postureBrokenSec,
+      damageMultiplier: RIPOSTE_CONFIG.postureDamageMult,
+    }),
+  );
+}
+
 /** Advances riposte window/ICD timers and optional knockback movement. */
-export function tickRiposte(state: RunState, sec: number, sys?: Systems): void {
+export function tickRiposte(
+  state: RunState,
+  sec: number,
+  sys?: Systems,
+  events: GameEvent[] = [],
+): void {
   const rt = runtimes.get(state);
   if (!rt) return;
+  tickDefense(state, rt, sec, events);
   rt.armedSec = Math.max(0, rt.armedSec - sec);
   if (rt.armedSec <= 0) {
     rt.triggerKind = null;
     rt.sourceX = null;
     rt.sourceY = null;
+    rt.perfectCounter = undefined;
   }
   rt.icdSec = Math.max(0, rt.icdSec - sec);
   if (!sys || rt.knockback.size === 0) return;
@@ -136,25 +243,71 @@ export function tickRiposte(state: RunState, sec: number, sys?: Systems): void {
   }
 }
 
-/** Arms Ember Riposte on a mitigated hit or committed telegraph dash if off ICD. */
+/** Accounts for a boss defense and arms Ember Riposte when its window is available. */
 export function tryArmRiposteOnMitigate(
   state: RunState,
   triggerKind: RiposteTrigger,
   events: GameEvent[],
-  source?: { x: number; y: number },
+  source?: RiposteSource,
+  sys?: Systems,
 ): boolean {
+  const adventure = sys && !isEternalRun(state);
   const rt = runtimeFor(state);
-  if (rt.icdSec > 0) return false;
+  if (rt.postureBrokenSec > 0) return false;
+  const dash = dashStartPosition(state);
+  if (triggerKind === "dash_iframe" && dash && dash === rt.successfulDash)
+    return false;
+  const enemy = source?.enemyId ? state.enemiesById[source.enemyId] : undefined;
+  const spent = enemy && rt.spentTells.get(enemy);
+  if (
+    spent &&
+    (!spent.strike ||
+      (spent.strike.cycle === source?.bossStrike?.cycle &&
+        spent.strike.segment === source.bossStrike.segment))
+  )
+    return false;
+  const active = rt.attemptSec > 0;
+  const canArm =
+    active || rt.icdSec <= 0 || (adventure && source?.perfect === true);
+  const defended =
+    triggerKind !== "telegraph_dash" || (canArm && !source?.perfect);
+  if (adventure && defended && source?.enemyId && source.bossStrike) {
+    const enemy = state.enemiesById[source.enemyId];
+    if (enemy?.bossFsm) {
+      const before = enemy.bossFsm.parryMask;
+      breakBossGuard(enemy, source.bossStrike, events);
+      if (triggerKind === "dash_iframe" && before !== enemy.bossFsm.parryMask)
+        refundDashCooldown(state, RIPOSTE_CONFIG.bossDashRefundSec);
+    }
+  }
+  if (!canArm) return false;
   rt.armedSec = RIPOSTE_CONFIG.windowSec;
-  rt.icdSec = RIPOSTE_CONFIG.icdSec;
+  rt.icdSec = active ? 0 : RIPOSTE_CONFIG.icdSec;
+  if (active) {
+    rt.attemptSec = 0;
+    rt.successfulDash = dash;
+    resetDashCooldown(state);
+    if (enemy)
+      rt.spentTells.set(enemy, {
+        id: enemy.id,
+        strike: source?.bossStrike,
+        leftWindup: enemy.phase !== "windup",
+      });
+  }
   rt.triggerKind = triggerKind;
   rt.sourceX = source ? source.x : null;
   rt.sourceY = source ? source.y : null;
+  rt.perfectCounter =
+    adventure && source?.perfect && source.enemyId && source.bossStrike
+      ? { enemyId: source.enemyId, strike: source.bossStrike }
+      : undefined;
   state.hero.attackCooldownSec = 0;
   const payload: RiposteArmedPayload = {
     trigger: triggerKind,
     durationSec: RIPOSTE_CONFIG.windowSec,
   };
+  if (rt.perfectCounter) payload.perfect = true;
+  if (adventure) payload.elements = burstRiposteElements(state, sys, events);
   events.push(
     makeEvent(
       EVT.COMBAT_RIPOSTE_ARMED,
@@ -187,75 +340,172 @@ function inSegment(
   return Math.hypot(px - cx, py - cy) <= halfW;
 }
 
-/** Checks whether a dash start occurred inside a committed enemy attack telegraph. */
+function inBossTell(
+  enemy: EnemyState,
+  move: Pick<BossMove, "kind" | "reachTiles" | "arcDegrees">,
+  at: { x: number; y: number },
+  tile: number,
+): boolean {
+  const reach = move.reachTiles * tile;
+  if (move.kind === "sweep")
+    return inCone(
+      enemy.x,
+      enemy.y,
+      enemy.dirX,
+      enemy.dirY,
+      at.x,
+      at.y,
+      reach,
+      move.arcDegrees,
+      HERO_RADIUS,
+    );
+  const aimX = enemy.aimX ?? enemy.x;
+  const aimY = enemy.aimY ?? enemy.y;
+  if (move.kind === "aoe") return Math.hypot(at.x - aimX, at.y - aimY) <= reach;
+  if (move.kind === "projectile") {
+    const dx = aimX - enemy.x;
+    const dy = aimY - enemy.y;
+    return inSegment(
+      enemy.x,
+      enemy.y,
+      dx,
+      dy,
+      Math.hypot(dx, dy),
+      HERO_RADIUS + 3,
+      at.x,
+      at.y,
+    );
+  }
+  return inSegment(
+    enemy.x,
+    enemy.y,
+    enemy.dirX,
+    enemy.dirY,
+    reach,
+    BOSS_CONTACT_PX,
+    at.x,
+    at.y,
+  );
+}
+
+function inOrdinaryTell(
+  enemy: EnemyState,
+  def: EnemyDef,
+  at: { x: number; y: number },
+  tile: number,
+) {
+  if (def.seedType === "stalk_melee")
+    return inBossTell(
+      enemy,
+      { kind: "sweep", reachTiles: def.attack.reachTiles!, arcDegrees: 130 },
+      at,
+      tile,
+    );
+  if (def.seedType === "ranged_telegraph" && enemy.aimX !== undefined)
+    return inBossTell(
+      enemy,
+      {
+        kind: def.attack.mode === "aoe" ? "aoe" : "projectile",
+        reachTiles: def.attack.radiusTiles ?? 1.2,
+        arcDegrees: 0,
+      },
+      at,
+      tile,
+    );
+  const move = currentMove(def, enemy);
+  if (move.type === "sweep")
+    return inBossTell(
+      enemy,
+      {
+        kind: "sweep",
+        reachTiles: move.rangeTiles ?? 2,
+        arcDegrees: move.arcDegrees ?? 100,
+      },
+      at,
+      tile,
+    );
+  if (
+    move.type === "lunge" ||
+    move.type === "charge" ||
+    move.type === "projectile"
+  ) {
+    const shot = move.type === "projectile";
+    const reach = shot
+      ? (move.projectileSpeedPxPerSec ?? 100) *
+        (move.projectileLifetimeSec ?? 2)
+      : (move.distanceTiles ?? move.rangeTiles ?? move.triggerRangeTiles) *
+        tile;
+    return inSegment(
+      enemy.x,
+      enemy.y,
+      enemy.dirX,
+      enemy.dirY,
+      reach,
+      shot ? HERO_RADIUS + 7 : BOSS_CONTACT_PX,
+      at.x,
+      at.y,
+    );
+  }
+  return false;
+}
+
+/** A dash begun in a threatening tell counts as an active defense attempt. */
 export function tryArmRiposteOnDash(
   state: RunState,
   sys: Systems,
   events: GameEvent[],
+  dashOrigin: { x: number; y: number } = state.hero,
 ): boolean {
+  const rt = runtimeFor(state);
+  if (rt.postureBrokenSec > 0) return false;
+  const activeRules =
+    !isEternalRun(state) && RIPOSTE_CONFIG.postureBrokenSec > 0;
   const tile = sys.data.tileSize;
-  const { hero } = state;
-  for (const id in state.enemiesById) {
-    const e = state.enemiesById[id];
-    if (
-      e.hp <= 0 ||
-      e.phase !== "windup" ||
-      e.phaseSec > RIPOSTE_CONFIG.telegraphCommitSec
-    ) {
+  const windupMultiplier = difficultyModifiers(state).enemyWindupMultiplier;
+  let threatened = false;
+  let best: { source: RiposteSource; priority: number } | undefined;
+  for (const enemy of Object.values(state.enemiesById)) {
+    if (enemy.hp <= 0 || (enemy.targetId && enemy.targetId !== PLAYER))
       continue;
-    }
-    const def = getEnemy(sys.data, e.enemyId);
-    const move = currentMove(def, e);
-    let inDanger = false;
-    if (move.type === "sweep") {
-      inDanger = inCone(
-        e.x,
-        e.y,
-        e.dirX,
-        e.dirY,
-        hero.x,
-        hero.y,
-        (move.rangeTiles ?? 2) * tile,
-        move.arcDegrees ?? 100,
-        HERO_RADIUS,
-      );
-    } else if (move.type === "charge" || move.type === "lunge") {
-      const lenPx =
-        (move.distanceTiles ?? move.rangeTiles ?? move.triggerRangeTiles) *
-        tile;
-      inDanger = inSegment(
-        e.x,
-        e.y,
-        e.dirX,
-        e.dirY,
-        lenPx,
-        ENEMY_RADIUS + HERO_RADIUS + 3,
-        hero.x,
-        hero.y,
-      );
-    } else if (move.type === "projectile") {
-      const lenPx =
-        (move.projectileSpeedPxPerSec ?? 100) *
-        (move.projectileLifetimeSec ?? 2);
-      inDanger = inSegment(
-        e.x,
-        e.y,
-        e.dirX,
-        e.dirY,
-        lenPx,
-        HERO_RADIUS + 3 + 4,
-        hero.x,
-        hero.y,
-      );
-    }
-    if (inDanger) {
-      return tryArmRiposteOnMitigate(state, "telegraph_dash", events, {
-        x: e.x,
-        y: e.y,
-      });
-    }
+    const fsm = enemy.bossFsm;
+    if (!(fsm || enemy.phase === "windup")) continue;
+    const def = getEnemy(sys.data, enemy.enemyId);
+    const boss = fsm && bossEnemyWindup(enemy, def, windupMultiplier);
+    if (fsm && !boss) continue;
+    const origin = activeRules || boss ? dashOrigin : state.hero;
+    if (
+      boss
+        ? !inBossTell(enemy, boss.move, origin, tile)
+        : !inOrdinaryTell(enemy, def, origin, tile)
+    )
+      continue;
+    threatened = true;
+    const timing = boss
+      ? boss.cue.parry
+      : enemy.phaseSec <= RIPOSTE_CONFIG.telegraphCommitSec
+        ? "open"
+        : null;
+    if (!timing || (activeRules && rt.spentTells.has(enemy))) continue;
+    const priority = timing === "perfect" ? 3 : boss ? 2 : 1;
+    if (best && best.priority >= priority) continue;
+    best = {
+      priority,
+      source: {
+        x: enemy.x,
+        y: enemy.y,
+        enemyId: enemy.id,
+        ...(fsm && { bossStrike: { cycle: fsm.cycle, segment: fsm.segment } }),
+        ...(timing === "perfect" && { perfect: true }),
+      },
+    };
+    if (priority === 3) break;
   }
-  return false;
+  if (activeRules && threatened && rt.attemptSec <= 0)
+    rt.attemptSec = RIPOSTE_CONFIG.activeDefenseSec;
+  return (
+    !!best &&
+    tryArmRiposteOnMitigate(state, "telegraph_dash", events, best.source, sys)
+  );
 }
 
 /** Consumes an active riposte charge if available, returning its metadata or null. */
@@ -266,11 +516,13 @@ export function consumeRiposte(state: RunState): ConsumedRiposte | null {
     triggerKind: rt.triggerKind,
     sourceX: rt.sourceX,
     sourceY: rt.sourceY,
+    perfectCounter: rt.perfectCounter,
   };
   rt.armedSec = 0;
   rt.triggerKind = null;
   rt.sourceX = null;
   rt.sourceY = null;
+  rt.perfectCounter = undefined;
   return meta;
 }
 
@@ -320,6 +572,16 @@ export function lungeForRiposte(
   );
 }
 
+export function finishPerfectCounter(
+  enemy: EnemyState,
+  meta: ConsumedRiposte,
+  events: GameEvent[],
+): void {
+  const counter = meta.perfectCounter;
+  if (counter?.enemyId === enemy.id && enemy.hp > 0)
+    breakBossGuard(enemy, counter.strike, events, true);
+}
+
 /** Applies knockback, light restore, dash cooldown refund and emits the strike event. */
 export function finishRiposteStrike(
   state: RunState,
@@ -363,6 +625,7 @@ export function finishRiposteStrike(
     rangePx,
     lightRestored,
   };
+  if (!isEternalRun(state)) payload.adventure = true;
   events.push(
     makeEvent(
       EVT.COMBAT_RIPOSTE_STRIKE,

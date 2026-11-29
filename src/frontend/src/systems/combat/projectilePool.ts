@@ -22,6 +22,7 @@ export const projectilePool = new ObjectPool<Projectile>(
     p.id = "";
     p.x = p.y = p.vx = p.vy = p.damage = p.lifeSec = 0;
     p.targetId = p.sourceId = undefined;
+    p.bossStrike = undefined;
   },
   64,
 );

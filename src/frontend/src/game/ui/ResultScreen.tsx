@@ -1,15 +1,22 @@
+import { useEffect, useRef } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import { useUi } from "./store";
 
 export function ResultScreen() {
   const result = useUi((s) => s.result);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (result) panel.current?.focus({ preventScroll: true });
+  }, [result]);
   if (!result) return null;
   return (
     <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-night/75 p-3">
       <section
+        ref={panel}
+        tabIndex={-1}
         aria-label="Run results"
-        className="pixel-panel flex w-full max-w-md flex-col gap-4 p-6"
+        className="pixel-panel flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain p-4 sm:p-6 [&>*]:shrink-0"
       >
         <h2
           className={`font-pixel text-center text-3xl font-bold text-pixel-shadow ${result.status === "won" ? "text-ember" : "text-hp"}`}
@@ -25,6 +32,11 @@ export function ResultScreen() {
           <p className="text-center text-sm text-foreground">{result.cause}</p>
         )}
         <p className="text-center text-sm text-foreground">{result.epilogue}</p>
+        {result.advice && (
+          <p className="text-center text-sm text-warning">
+            Next run: {result.advice}
+          </p>
+        )}
         <dl className="pixel-panel-flat grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 px-4 py-3 text-sm">
           {result.stats.map((s) => (
             <div key={s.label} className="contents">

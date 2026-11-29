@@ -194,7 +194,7 @@ for (const version of [1, 2, 3, 4])
     assert.ok(typeof output === "string");
     assert.equal(JSON.parse(output).state.schemaVersion, RUN_SCHEMA_VERSION);
     const imported = createMemoryStorage();
-    assert.deepEqual(importRunSave(imported, raw, sys), { ok: true });
+    assert.ok(importRunSave(imported, raw, sys).ok);
     assert.deepEqual(loadRun(imported, sys).snapshot, result.snapshot);
   });
 

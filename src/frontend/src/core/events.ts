@@ -13,7 +13,9 @@ export function makeEvent(
 export const EVT = {
   hit: "combat.hit",
   blocked: "combat.blocked",
+  arenaBlast: "arena.oil_blast",
   enemyAoeDetonated: "enemy.aoe_detonated",
+  bossStaggered: "enemy.guard_broken",
   enemyPhaseChanged: "enemy.phase_changed",
   swing: "combat.swing",
   windup: "combat.windup",
@@ -41,5 +43,11 @@ export const EVT = {
   runEnded: "run.ended",
   COMBAT_RIPOSTE_ARMED: "combat.riposte_armed",
   COMBAT_RIPOSTE_STRIKE: "combat.riposte_strike",
+  postureBroken: "combat.posture_broken",
+  torchStance: "torch.stance",
+  tensionPhase: "tension.phase",
+  boonOffered: "boon.offered",
+  boonSelected: "boon.selected",
+  tensionReward: "tension.reward",
   notice: "ui.notice",
 } as const;

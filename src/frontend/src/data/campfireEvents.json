@@ -1,0 +1,55 @@
+{
+  "nodes": [
+    {
+      "id": "pocket_sun",
+      "kind": "memory",
+      "text": "Your first winter coat had a yellow lining. You used to call the inside pocket your little sun."
+    },
+    {
+      "id": "spare_mittens",
+      "kind": "traveler",
+      "speaker": "Traveling Mender",
+      "text": "I stitched these mittens during the storm. Would you mind putting the kettle on while they dry?"
+    },
+    {
+      "id": "simmer",
+      "kind": "memory",
+      "text": "You turn the cup in your hands. Even with your eyes shut, you can tell which side faced the fire."
+    },
+    {
+      "id": "bread_and_snow",
+      "kind": "traveler",
+      "speaker": "The Baker",
+      "text": "We used to cool our loaves on the windowsill. By the time the snow reached them, someone had always brought the bread inside."
+    },
+    {
+      "id": "fox_tracks",
+      "kind": "memory",
+      "text": "A trail of fox prints stops at the fence. One paw print faces back the way it came, like a small goodbye."
+    },
+    {
+      "id": "second_cup",
+      "kind": "traveler",
+      "speaker": "A Lost Walker",
+      "text": "I saw the fire and came over. Thank you for leaving a second cup beside the kettle.",
+      "when": "night"
+    },
+    {
+      "id": "wind_chime",
+      "kind": "memory",
+      "text": "Ice bumps against the little chime outside the shelter. It sounds like someone setting down a spoon.",
+      "when": "night"
+    },
+    {
+      "id": "letter",
+      "kind": "traveler",
+      "speaker": "The Post Rider",
+      "text": "The road is buried until morning. I can still tell you what the letter says. Everyone back home is well."
+    },
+    {
+      "id": "ember",
+      "kind": "memory",
+      "text": "You nudge a coal back into the fire. For a moment the whole kettle reflects its glow."
+    }
+  ]
+}

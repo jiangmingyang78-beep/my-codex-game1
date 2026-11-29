@@ -26,7 +26,7 @@ export function draw(layer, fx, pose, pal) {
     layer.hline(cx - 9, 18 + dy, 14, pal.trim);
     layer.hline(cx + 5, 19 + dy, 4, pal.blade);
     fx.hline(cx - 13, 17 + dy, 5, pal.trim);
-    fx.hline(cx - 11, 21 + dy, 4, pal.blade);
+    fx.hline(cx - 11, 21 + dy, 4, pal.spark);
     return;
   }
 
@@ -66,7 +66,7 @@ export function draw(layer, fx, pose, pal) {
       layer.set(cx + 10, 16 + dy, pal.blade);
       for (let k = -3; k <= 3; k++) {
         const ax = cx + 11 - Math.floor((k * k) / 3);
-        fx.set(ax, 17 + dy + k, pal.blade);
+        fx.set(ax, 17 + dy + k, pal.spark);
         fx.set(ax - 1, 17 + dy + k, pal.trim);
       }
     } else {

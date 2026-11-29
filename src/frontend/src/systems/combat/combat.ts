@@ -5,7 +5,7 @@ import type {
   Systems,
 } from "@/core/types";
 import { updateEnemies } from "../EnemyManager";
-import { consumeDashStart } from "../movement";
+import { consumeDashStart, dashStartPosition } from "../movement";
 import { heroAttack } from "./heroAttack";
 import { collectGroundLoot } from "./loot";
 import { tickRiposte, tryArmRiposteOnDash } from "./riposte";
@@ -21,8 +21,9 @@ export function stepCombat(
   sec: number,
   events: GameEvent[],
 ): void {
-  tickRiposte(state, sec, sys);
-  if (consumeDashStart(state)) tryArmRiposteOnDash(state, sys, events);
+  tickRiposte(state, sec, sys, events);
+  if (consumeDashStart(state))
+    tryArmRiposteOnDash(state, sys, events, dashStartPosition(state));
   if (input.attackPressed) heroAttack(state, sys, events);
   updateEnemies(state, sys, sec, events);
   collectGroundLoot(state, sys, events);

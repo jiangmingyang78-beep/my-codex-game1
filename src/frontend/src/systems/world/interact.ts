@@ -18,11 +18,17 @@ export function nearestInteractable(
   const range = sys.data.balance.hero.interactRangeTiles * sys.data.tileSize;
   let best: WorldObject | null = null;
   let bestD = range;
+  const { x, y } = state.hero;
   for (const o of sys.world.objectList) {
+    if (o.kind === "oil_barrel") continue;
+    const dx = o.x - x;
+    const dy = o.y - y;
+    // A candidate outside this square cannot beat the current circular range.
+    if (Math.abs(dx) > bestD || Math.abs(dy) > bestD) continue;
     if (o.kind === "node" && state.changesByObjectId[o.id]?.gathered) continue;
     if (o.kind === "explosive_barrel" && state.changesByObjectId[o.id]?.opened)
       continue;
-    const d = Math.hypot(o.x - state.hero.x, o.y - state.hero.y);
+    const d = Math.hypot(dx, dy);
     if (d <= bestD) {
       bestD = d;
       best = o;
@@ -80,17 +86,32 @@ function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
 }
 
 import { obstaclesChanged } from "./collision";
+/** Shared by the gate action and its pre-action prompt. */
+export function gateAccess(state: RunState, sys: Systems, id: string) {
+  const region = sys.data.regionList.find((r) => r.entry.gateId === id);
+  if (!region) return null;
+  const required = region.entry.requiredPickupIds;
+  return {
+    region,
+    minCampLevel: region.entry.minCampLevel,
+    campReady: state.campLevel >= region.entry.minCampLevel,
+    sealsRequired: required.length,
+    sealsOwned: required.filter((sealId) => state.seals.includes(sealId))
+      .length,
+  };
+}
+
 function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
-  const region = sys.data.regionList.find((r) => r.entry.gateId === o.id);
-  if (!region) return refused(o, EVT.gateRefused, "nothing_nearby");
+  const access = gateAccess(state, sys, o.id);
+  if (!access) return refused(o, EVT.gateRefused, "nothing_nearby");
   if (state.changesByObjectId[o.id]?.opened)
     return { ok: true, reason: "already_open", events: [] };
-  if (state.campLevel < region.entry.minCampLevel) {
+  if (!access.campReady) {
     return refused(o, EVT.gateRefused, "camp_level_too_low", {
-      need: region.entry.minCampLevel,
+      need: access.minCampLevel,
     });
   }
-  if (!region.entry.requiredPickupIds.every((id) => state.seals.includes(id))) {
+  if (access.sealsOwned < access.sealsRequired) {
     return refused(o, EVT.gateRefused, "missing_seal");
   }
   obstaclesChanged(state);
@@ -104,7 +125,7 @@ function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
     events: [
       makeEvent(EVT.gateOpened, o.x, o.y, {
         objectId: o.id,
-        regionId: region.id,
+        regionId: access.region.id,
       }),
     ],
   };

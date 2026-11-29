@@ -2,10 +2,20 @@ import type { DropDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
+import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem, canAdd } from "../inventory";
 import { countBeaconSeals } from "../world/beacon";
+import { runTerrain } from "../world/runElements";
+import { rewardAdventureBoon } from "./adventureBoonRewards";
+import { difficultyModifiers } from "./difficultyContracts";
 import { enemyPool } from "./spawnPopulation";
+import { categoryOf } from "./spawnRules";
+import {
+  TENSION,
+  TENSION_PEAK_SPAWN,
+  recordPeakDefeat,
+} from "./tensionDirector";
 
 const PICKUP_RADIUS_PX = 20;
 
@@ -94,13 +104,9 @@ export function defeatEnemy(
   sys: Systems,
   enemy: EnemyState,
   events: GameEvent[],
-  onKilled?: (
-    enemy: EnemyState,
-    state: RunState,
-    sys: Systems,
-    events: GameEvent[],
-  ) => void,
+  playerKill = true,
 ): void {
+  if (state.enemiesById[enemy.id] !== enemy) return;
   delete state.enemiesById[enemy.id];
   const def = sys.data.enemies.get(enemy.enemyId);
   if (enemy.nightRound === null) {
@@ -112,18 +118,57 @@ export function defeatEnemy(
       id: enemy.id,
     }),
   );
+  if (difficultyModifiers(state).iceOnDeath) {
+    const tile = sys.data.tileSize;
+    state.elements.freeze(
+      Math.floor(enemy.x / tile),
+      Math.floor(enemy.y / tile),
+      runTerrain(state, sys),
+      events,
+      true,
+    );
+  }
   if (def) rollDrops(state, def.drops, enemy.x, enemy.y);
+  const peakCleared =
+    enemy.spawnId === TENSION_PEAK_SPAWN &&
+    state.tension !== undefined &&
+    recordPeakDefeat(state.tension, enemy.id);
+  if (peakCleared) {
+    for (const { itemId, count } of TENSION.reward)
+      spawnLoot(state, itemId, count, enemy.x, enemy.y, null);
+    events.push(
+      makeEvent(EVT.tensionReward, enemy.x, enemy.y, { items: TENSION.reward }),
+    );
+    events.push(
+      makeEvent(EVT.saveDue, null, null, { reason: "tension_reward" }),
+    );
+  }
   if (enemy.nightRound === null) {
     const region = sys.data.regionList.find((r) =>
       r.residentSpawns.some((s) => s.spawnId === enemy.spawnId),
     );
     if (region) checkEncounter(state, sys, region.id, enemy.x, enemy.y, events);
   }
+  const elite =
+    playerKill &&
+    (enemy.boss === true ||
+      def?.seedType === "warden_phase" ||
+      def?.attack.type === "alternating" ||
+      (enemy.category ?? categoryOf(enemy.enemyId)) === "elite");
+  rewardAdventureBoon(state, sys, events, peakCleared, elite);
   try {
-    onKilled?.(enemy, state, sys, events);
+    if (def)
+      getAdventureSpecial(def.id, def.specialKey)?.onKilled?.(
+        enemy,
+        state,
+        sys,
+        events,
+      );
   } finally {
     enemyPool.release(enemy);
   }
+  if (def?.drops.some(({ pickupId }) => pickupId && state.groundLoot[pickupId]))
+    events.push(makeEvent(EVT.saveDue, null, null, { reason: "fixed_drop" }));
 }
 
 /**

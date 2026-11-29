@@ -316,3 +316,5 @@ export class ToastManager {
     this.scene = null;
   }
 }
+
+export { createCampfireToastManager } from "./toastCampfire";

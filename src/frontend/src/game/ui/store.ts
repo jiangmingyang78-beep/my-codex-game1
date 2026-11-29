@@ -1,9 +1,17 @@
 import type { HeroDef, HudModel } from "@/core";
 import { useSyncExternalStore } from "react";
 import { type DiagnosticReport, breadcrumb } from "../diagnostics/report";
+import type { FieldJournal } from "../session/fieldJournal";
+import type { BoonOfferView } from "./BoonSelectOverlay";
 import { hasToastManager, toast } from "./toastBridge";
 
-export type Screen = "title" | "playing" | "paused" | "craft" | "result";
+export type Screen =
+  | "title"
+  | "playing"
+  | "paused"
+  | "craft"
+  | "boon"
+  | "result";
 export type ToastTone = "info" | "good" | "warn";
 
 export interface Toast {
@@ -53,6 +61,7 @@ export interface ResultView {
   mode?: "eternal";
   title: string;
   cause: string;
+  advice?: string;
   epilogue: string;
   stats: { label: string; value: string }[];
   notes: string[];
@@ -72,6 +81,14 @@ export interface TitleView {
   heroes: TitleHero[];
   selectedHeroId: string;
   hasSave: boolean;
+  savedAt: number | null;
+  checkpoint: {
+    when: string;
+    region: string;
+    hero: string;
+    campLevel: number;
+    seals: string;
+  } | null;
   /** Eternal Mode personal bests (undefined until a run has been settled). */
   eternalBestSec?: number;
   eternalBestKills?: number;
@@ -96,6 +113,8 @@ export interface UiState {
   muted: boolean;
   title: TitleView;
   craft: CraftView | null;
+  journal: FieldJournal | null;
+  boonOffer: BoonOfferView | null;
   result: ResultView | null;
   error: DiagnosticReport | null;
 }
@@ -112,6 +131,8 @@ const initial: UiState = {
     crossModeUnlockCount: 0,
     crossModeUnlockTotal: 0,
     hasSave: false,
+    savedAt: null,
+    checkpoint: null,
     notice: null,
     notes: [],
     heroes: [],
@@ -119,6 +140,8 @@ const initial: UiState = {
     worldTagline: "",
   },
   craft: null,
+  journal: null,
+  boonOffer: null,
   result: null,
   error: null,
 };

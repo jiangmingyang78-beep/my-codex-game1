@@ -3,23 +3,36 @@ import { defineConfig } from "@playwright/test";
 
 const development = process.env.E2E_TARGET === "development";
 const port = development ? 4179 : 4180;
-const baseURL = "http://127.0.0.1:" + port;
+const externalURL = process.env.E2E_BASE_URL;
+const baseURL = externalURL ?? ("http://127.0.0.1:" + port);
 const vite = "node node_modules/vite/bin/vite.js";
+const requestedBrowser = process.env.E2E_BROWSER;
+const browserName =
+  requestedBrowser === "firefox" || requestedBrowser === "webkit"
+    ? requestedBrowser
+    : "chromium";
+const indexedDBMode = process.env.E2E_INDEXEDDB ?? "";
+const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
+  ? "-" + indexedDBMode
+  : "";
+const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
 
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: development ? "adventure-regression.spec.ts" : "*.smoke.spec.ts",
-  outputDir: development ? ".cache/ci-playwright/development" : ".cache/ci-playwright/production",
+  outputDir: ".cache/ci-playwright/" + (development ? "development" : "production") +
+    (browserName === "chromium" ? "" : "-" + browserName) +
+    storageSuffix + (withoutCache ? "-no-cache" : ""),
   workers: 1,
   timeout: development ? 120_000 : 30_000,
   reporter: "list",
   use: {
-    browserName: "chromium",
+    browserName,
     baseURL,
     viewport: { width: 1024, height: 640 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    launchOptions: {
+    launchOptions: browserName === "chromium" ? {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
       args: [
         "--use-gl=angle",
@@ -27,9 +40,12 @@ export default defineConfig({
         "--enable-unsafe-swiftshader",
         "--enable-webgl",
       ],
-    },
+    } : browserName === "firefox" ? {
+      // Headless Firefox on Windows can stall in software WebGL.
+      firefoxUserPrefs: { "webgl.disabled": true },
+    } : undefined,
   },
-  webServer: {
+  webServer: externalURL ? undefined : {
     cwd: resolve("src/frontend"),
     command: vite + (development ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
     url: baseURL,

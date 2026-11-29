@@ -1,5 +1,7 @@
 /** Shared constants for the Phaser client. Rule values live in the JSON data, not here. */
 
+export const ENABLE_LIGHT2D_NORMALS = true;
+
 export const SCENE = {
   boot: "Boot",
   title: "Title",

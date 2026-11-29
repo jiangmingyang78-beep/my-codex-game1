@@ -69,3 +69,32 @@ export async function loadSurvivalTuning(request?: typeof fetch) {
   }
   return { ...balance.survival };
 }
+
+export interface SurvivalComfortSettings {
+  cozyMode: boolean;
+  peacefulNight: boolean;
+}
+
+export const SURVIVAL_PRESETS = {
+  standard: { cozyMode: false, peacefulNight: false },
+  cozy: { cozyMode: true, peacefulNight: true },
+} satisfies Record<string, SurvivalComfortSettings>;
+
+export function readSurvivalComfort(
+  settings?: Partial<SurvivalComfortSettings>,
+): SurvivalComfortSettings {
+  return {
+    cozyMode: settings?.cozyMode === true,
+    peacefulNight: settings?.peacefulNight === true,
+  };
+}
+
+export const COZY_HEARTH = {
+  shiverSpeed: 0.7,
+  sprintSpeed: 1.3,
+  recoverySec: 2,
+  temperaturePerCold: 5,
+  restingHeatPerSec: 22,
+  recoveryTemperature: 35,
+  recoveryHunger: 15,
+} as const;

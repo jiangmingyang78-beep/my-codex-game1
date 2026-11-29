@@ -53,6 +53,12 @@
       "detail": "Sleeping in the camp bed costs 4 fewer fullness points.",
       "cost": { "wheat": 4, "wool": 2 }
     },
+    "berryFeeder": {
+      "name": "Berry Feeder",
+      "detail": "Camp foxes and squirrels water crops, bring fallen twigs and berries to the fire, and tend a low hearth. They start a chore every 15–25 seconds.",
+      "site": "hearth",
+      "cost": { "wood": 2, "berry": 2 }
+    },
     "feedingTrough": {
       "name": "Add a Coop Feeder",
       "detail": "Camp chickens produce one extra egg per cycle.",

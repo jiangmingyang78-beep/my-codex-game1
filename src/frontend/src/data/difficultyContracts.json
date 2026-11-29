@@ -1,0 +1,47 @@
+{
+  "contracts": [
+    {
+      "id": "bitter_cold",
+      "name": "Bitter Cold",
+      "desc": "Natural torch fuel drain is 40% faster. An empty torch costs 1 health every 2.5 seconds outside the fire circle, even by day.",
+      "heat": 3,
+      "rewardBonus": 0.25,
+      "effects": {
+        "fuelDrainMultiplier": 1.4,
+        "extinguishedDamageIntervalSec": 2.5
+      }
+    },
+    {
+      "id": "shadow_frenzy",
+      "name": "Shadow Frenzy",
+      "desc": "Enemy windups are 15% shorter. Enemies leave a patch of thin ice where they fall.",
+      "heat": 3,
+      "rewardBonus": 0.25,
+      "effects": { "enemyWindupMultiplier": 0.85, "iceOnDeath": true }
+    },
+    {
+      "id": "lone_flame",
+      "name": "Lone Flame",
+      "desc": "Resting by a campfire no longer restores health.",
+      "heat": 2,
+      "rewardBonus": 0.2,
+      "effects": { "campHealingMultiplier": 0 }
+    },
+    {
+      "id": "brittle_torch",
+      "name": "Brittle Torch",
+      "desc": "Taking a hit costs 4 additional torch fuel.",
+      "heat": 2,
+      "rewardBonus": 0.2,
+      "effects": { "fuelLossOnHit": 4 }
+    },
+    {
+      "id": "restless_hunger",
+      "name": "Restless Hunger",
+      "desc": "Natural hunger drain is 30% faster.",
+      "heat": 1,
+      "rewardBonus": 0.1,
+      "effects": { "hungerDrainMultiplier": 1.3 }
+    }
+  ]
+}

@@ -35,33 +35,33 @@ export function poseFor(frame) {
 }
 
 /** Draws a common pair of clipping legs (filled to the lowest y =yoot_imall_Y = 26). */
-export function drawLegs(layer, cx, pose, spread = 2, legH = 4) {
+export function drawLegs(layer, cx, pose, spread = 2, legH = 4, color = O) {
   const yTop = FOOT_FILL_Y - legH + 1;
   if (pose.anim === "walk") {
     if (pose.step === 0) {
       // The back legs were stunned and the front legs were ahead
-      layer.rect(cx - spread - 2, yTop, 2, legH, O);
-      layer.rect(cx + spread, yTop - 1, 2, legH + 1, O);
+      layer.rect(cx - spread - 2, yTop, 2, legH, color);
+      layer.rect(cx + spread, yTop - 1, 2, legH + 1, color);
     } else if (pose.step === 1) {
       // Cross and close, with a little leg lift
-      layer.rect(cx - 1, yTop - 1, 2, legH, O);
-      layer.rect(cx + 1, yTop, 2, legH, O);
+      layer.rect(cx - 1, yTop - 1, 2, legH, color);
+      layer.rect(cx + 1, yTop, 2, legH, color);
     } else if (pose.step === 2) {
       // Mirror step
-      layer.rect(cx - spread - 1, yTop - 1, 2, legH + 1, O);
-      layer.rect(cx + spread + 1, yTop, 2, legH, O);
+      layer.rect(cx - spread - 1, yTop - 1, 2, legH + 1, color);
+      layer.rect(cx + spread + 1, yTop, 2, legH, color);
     } else {
-      layer.rect(cx - 2, yTop, 2, legH, O);
-      layer.rect(cx + 1, yTop - 1, 2, legH, O);
+      layer.rect(cx - 2, yTop, 2, legH, color);
+      layer.rect(cx + 1, yTop - 1, 2, legH, color);
     }
     return;
   }
   if (pose.anim === "dash") {
-    layer.rect(cx - spread - 3, FOOT_FILL_Y - 2, 3, 3, O);
-    layer.rect(cx + spread + 1, FOOT_FILL_Y - 2, 3, 3, O);
+    layer.rect(cx - spread - 3, FOOT_FILL_Y - 2, 3, 3, color);
+    layer.rect(cx + spread + 1, FOOT_FILL_Y - 2, 3, 3, color);
     return;
   }
   const extra = pose.anim === "attack" ? pose.stride : pose.anim === "hurt" ? 1 : 0;
-  layer.rect(cx - spread - extra, yTop, 2, legH, O);
-  layer.rect(cx + spread - 1 + extra, yTop, 2, legH, O);
+  layer.rect(cx - spread - extra, yTop, 2, legH, color);
+  layer.rect(cx + spread - 1 + extra, yTop, 2, legH, color);
 }

@@ -1,9 +1,12 @@
+import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
 import type { EternalHud } from "@/systems/eternal/eternalTypes";
 import { bucklerBlockCooldown, heroMaxHp } from "@/systems/itemEffects";
-import { getDashCooldownState } from "@/systems/movement";
+import { getDashCooldownState, hasDashFullness } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
-import { clockLabel, remainingSec } from "./clock";
+import { torchStance } from "@/systems/world/torchStance";
+import { clockLabel, phaseLabel, remainingSec } from "./clock";
+import { buildSurvivalWarnings } from "./survivalWarnings";
 import type { RunState, Systems } from "./types";
 
 export interface HudEquipmentItem {
@@ -22,11 +25,13 @@ export interface HudModel {
   maxHunger: number;
   light: number;
   maxLight: number;
+  extinguishedTorchHurts?: boolean;
+  torch?: ReturnType<typeof torchStance>;
   inFire: boolean;
   phase: "day" | "night";
   day: number;
   clock: string;
-  /** "Two nights" by "two days" */
+  /** The current in-game day or night with its cycle number. */
   dayLabel: string;
   stormRemainingSec: number;
   campLevel: number;
@@ -35,7 +40,11 @@ export interface HudModel {
   regionName: string;
   quickSlots: { slot: number; itemId: string; name: string; count: number }[];
   buffSecondsLeft: number;
+  attackSpeedBuffSecondsLeft: number;
   equipment: HudEquipmentItem[];
+  survivalWarnings: ReturnType<typeof buildSurvivalWarnings>;
+  dashCooldown: number;
+  canFuelDash: boolean;
   /** Present only in Eternal Mode: replaces the storm clock and objective. */
   eternal?: EternalHud;
 }
@@ -70,10 +79,13 @@ function buildEquipment(state: RunState, sys: Systems): HudEquipmentItem[] {
 /** Read-only view data for the HUD (allocates; call at HUD refresh rate, not per physics step). */
 export function buildHudModel(state: RunState, sys: Systems): HudModel {
   const { balance } = sys.data;
-  const night = state.phase === "night";
   let buff = 0;
-  for (const id in state.buffs)
-    buff = Math.max(buff, state.buffs[id].remainingSec);
+  let attackSpeedBuff = 0;
+  for (const active of Object.values(state.buffs)) {
+    if (active.effect === "attack_speed_multiplier")
+      attackSpeedBuff = Math.max(attackSpeedBuff, active.remainingSec);
+    else buff = Math.max(buff, active.remainingSec);
+  }
   return {
     hp: state.hero.hp,
     maxHp: heroMaxHp(sys.data, state.inventory, state.heroId),
@@ -81,11 +93,15 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
     maxHunger: balance.stats.hunger.max,
     light: state.hero.light,
     maxLight: balance.stats.light.max,
+    ...(difficultyModifiers(state).extinguishedDamageIntervalSec !== null && {
+      extinguishedTorchHurts: true,
+    }),
+    torch: { ...torchStance(state) },
     inFire: state.hero.inFire,
     phase: state.phase,
     day: state.day,
     clock: clockLabel(state.elapsedSec, balance),
-    dayLabel: night ? `No. No${state.day}Night` : `No. No${state.day}days`,
+    dayLabel: phaseLabel(state.day, state.phase),
     stormRemainingSec: remainingSec(state.elapsedSec, balance),
     campLevel: state.campLevel,
     sealText: `${countBeaconSeals(state)}/${BEACON_SEAL_IDS.length}`,
@@ -99,6 +115,10 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
       }))
       .filter((slot) => slot.slot <= 4 || slot.count > 0),
     buffSecondsLeft: buff,
+    attackSpeedBuffSecondsLeft: attackSpeedBuff,
     equipment: buildEquipment(state, sys),
+    survivalWarnings: buildSurvivalWarnings(state, sys),
+    dashCooldown: getDashCooldownState(state, sys).remainingSec,
+    canFuelDash: hasDashFullness(state),
   };
 }

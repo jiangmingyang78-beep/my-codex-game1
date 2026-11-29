@@ -2,11 +2,14 @@ import { DevToolbar } from "../dev/DevToolbar";
 import { CraftPanel } from "./CraftPanel";
 import { ErrorScreen } from "./ErrorScreen";
 import { EternalOverlay } from "./EternalPrepPanel";
+import { usePlayerFeedback } from "./FeedbackSettings";
+import "./playerFeedback.css";
 import { Hud } from "./Hud";
-import { PromptBubble, Toasts } from "./Overlays";
+import { EmberBoonOverlay, PromptBubble, Toasts } from "./Overlays";
 import { PauseMenu } from "./PauseMenu";
 import { ResultScreen } from "./ResultScreen";
 import { TitleScreen } from "./TitleScreen";
+import { TouchControls } from "./TouchControls";
 import { commands } from "./commands";
 import { useUi } from "./store";
 
@@ -14,8 +17,13 @@ import { useUi } from "./store";
 export function GameUi() {
   const screen = useUi((s) => s.screen);
   const error = useUi((s) => s.error);
+  const { largeHud } = usePlayerFeedback();
+  const adventure = useUi((s) => Boolean(s.hud && !s.hud.eternal));
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div
+      className="emberwood-ui game-play-overlay pointer-events-none absolute inset-0 overflow-hidden"
+      data-large-hud={largeHud}
+    >
       {screen === "title" && (
         <>
           <div className="vignette absolute inset-0" />
@@ -29,10 +37,12 @@ export function GameUi() {
       ) : (
         <>
           <Hud />
+          {screen === "playing" && adventure && <TouchControls />}
           {screen === "playing" && <PromptBubble />}
           {screen === "playing" && <EternalOverlay />}
           {import.meta.env.DEV && screen === "playing" && <DevToolbar />}
           <Toasts />
+          {screen === "boon" && <EmberBoonOverlay />}
           {screen === "paused" && <PauseMenu />}
           {screen === "craft" && <CraftPanel />}
           {screen === "result" && <ResultScreen />}

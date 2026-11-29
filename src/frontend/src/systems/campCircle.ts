@@ -1,5 +1,36 @@
 import type { RunState, Systems } from "@/core/types";
 
+type Point = { x: number; y: number };
+export type FireCircle = Point & { radius: number };
+
+export const CAMP_ENTRY_COOLDOWN_SEC = 10;
+
+export function insideFireCircle(at: Point, circle: FireCircle): boolean {
+  return (
+    circle.radius > 0 &&
+    Math.hypot(at.x - circle.x, at.y - circle.y) <= circle.radius
+  );
+}
+
+export function createCampEntryTracker() {
+  const previous = { x: 0, y: 0 };
+  let coldOutside = false;
+  let readyAt = 0;
+  return (at: Point, circle: FireCircle, cold: boolean, nowSec: number) => {
+    const inside = insideFireCircle(at, circle);
+    const entered =
+      inside &&
+      !insideFireCircle(previous, circle) &&
+      coldOutside &&
+      nowSec >= readyAt;
+    previous.x = at.x;
+    previous.y = at.y;
+    coldOutside = !inside && cold;
+    if (entered) readyAt = nowSec + CAMP_ENTRY_COOLDOWN_SEC;
+    return { inside, entered };
+  };
+}
+
 /** Radius in pixels of the main campfire circle for the current camp level. */
 export function campRadiusPx(state: RunState, sys: Systems): number {
   const tiles =

@@ -17,6 +17,10 @@ export function phaseAt(elapsedSec: number, balance: BalanceData): DayPhase {
     : "night";
 }
 
+export function phaseLabel(day: number, phase: DayPhase): string {
+  return `${phase === "night" ? "Night" : "Day"} ${day}`;
+}
+
 /** 1-based day number (night N belongs to day N). */
 export function dayAt(elapsedSec: number, balance: BalanceData): number {
   return Math.floor(elapsedSec / cycleSec(balance)) + 1;

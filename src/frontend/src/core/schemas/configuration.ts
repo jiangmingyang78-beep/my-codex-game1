@@ -6,6 +6,7 @@ import {
   list,
   natural,
   nonnegative,
+  number,
   optional,
   positive,
   shape,
@@ -88,6 +89,13 @@ export const configurationSchemas = {
     ),
   }),
   encounters: shape({
+    riposte: optional(
+      shape({
+        activeDefenseSec: optional(positive),
+        postureBrokenSec: optional(nonnegative),
+        postureDamageMult: optional(number(1)),
+      }),
+    ),
     setPieces: optional(list(encounterSchema)),
     waves: optional(
       shape({ count: optional(count), intervalSec: optional(positive) }),

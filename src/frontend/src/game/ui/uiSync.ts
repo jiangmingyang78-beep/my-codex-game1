@@ -1,43 +1,9 @@
-import { type HudModel, type RunState, type Systems, itemName } from "@/core";
+import type { HudModel, RunState, Systems } from "@/core";
 import { nearestInteractable } from "@/systems";
 import type Phaser from "phaser";
 import { objectiveLine } from "../session/objective";
+import { interactionGuidance } from "./interactionGuidance";
 import { type Prompt, uiStore } from "./store";
-
-function promptText(
-  kind: string,
-  itemId: string | undefined,
-  id: string,
-  state: RunState,
-  sys: Systems,
-): string | null {
-  switch (kind) {
-    case "campfire":
-      return "E Campfire: craft and upgrade";
-    case "node":
-      return `E Collect${itemName(sys.data, itemId ?? "")}`;
-    case "gate":
-      return state.changesByObjectId[id]?.opened ? null : "E Open the gate";
-    case "beacon":
-      return "E Light the Ridge Beacon (requires 2 Ember Seals)";
-    case "relay_socket":
-      return state.changesByObjectId[id]?.lit
-        ? null
-        : "E Light the fire station (requires a Relay Brazier)";
-    case "story_prop":
-      return "E Inspect the relic";
-    case "explosive_barrel":
-      return state.changesByObjectId[id]?.opened
-        ? null
-        : "E / Attack Detonate the resin barrel";
-    case "mirror_lamp":
-      return state.changesByObjectId[id]?.lit
-        ? null
-        : "E Light the brass mirror lamp";
-    default:
-      return null;
-  }
-}
 
 /** Nearest interactable as a screen-space prompt, plus whether it is the main campfire. */
 export function currentPrompt(
@@ -47,7 +13,7 @@ export function currentPrompt(
 ): { prompt: Prompt | null; nearCamp: boolean } {
   const o = nearestInteractable(state, sys);
   if (!o) return { prompt: null, nearCamp: false };
-  const text = promptText(o.kind, o.itemId, o.id, state, sys);
+  const text = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
   if (!text) return { prompt: null, nearCamp: false };
   const view = camera.worldView;
   return {

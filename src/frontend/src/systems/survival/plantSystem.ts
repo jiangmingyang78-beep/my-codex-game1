@@ -1,3 +1,4 @@
+import { tileNeighborhood } from "../world/elementGrid";
 import type { Plant, PlantDef, PlantRegistry } from "./plantRegistry";
 import {
   createPlantRegistry,
@@ -20,11 +21,26 @@ export {
   tileKey,
 } from "./plantRegistry";
 
+export function needsPlantWater(plant: Plant | undefined): plant is Plant {
+  return !!plant && !plant.stump && plant.stage < 2 && plant.wateredSec < 30;
+}
+
 export function waterPlantAt(registry: PlantRegistry, tx: number, ty: number) {
   const plant = registry.get(tileKey(tx, ty));
-  if (!plant || plant.stump || plant.stage === 2 || plant.wateredSec >= 30)
-    return false;
+  if (!needsPlantWater(plant)) return false;
   plant.wateredSec = 60;
+  return true;
+}
+
+type FarmPlot = { crop: string | null; water: number; growth: number };
+
+export function needsFarmWater(plot: FarmPlot | undefined): plot is FarmPlot {
+  return !!plot?.crop && plot.growth < 24 && plot.water <= 2;
+}
+
+export function waterFarmPlot(plot: FarmPlot | undefined): boolean {
+  if (!needsFarmWater(plot)) return false;
+  plot.water = 21;
   return true;
 }
 
@@ -132,6 +148,42 @@ export function harvestPlantAt(
   plant.growthSec = 0;
   plant.hitShakeSec = 0.18;
   return { plant, action: "gathered", drops: rollDrops(def.drops, rng) };
+}
+
+export const HARVEST_CHAIN_RADIUS_TILES = 1.5;
+type WheatPlot = { crop: string | null; growth: number; water: number };
+
+/** Takes only the clicked tile and its immediate radius. Each crop is harvested once. */
+export function harvestCropChain(
+  registry: PlantRegistry,
+  tx: number,
+  ty: number,
+  plotAt?: (x: number, y: number) => WheatPlot | undefined,
+  rng = Math.random,
+) {
+  const take = (x: number, y: number) => {
+    if (registry.has(tileKey(x, y))) {
+      const picked = harvestPlantAt(registry, x, y, rng);
+      return picked && { x, y, drops: picked.drops };
+    }
+    const plot = plotAt?.(x, y);
+    if (!plot?.crop || plot.growth < 24) return null;
+    plot.crop = null;
+    plot.growth = 0;
+    plot.water = 0;
+    return { x, y, drops: { wheat: 2, seed: 2 } as Record<string, number> };
+  };
+
+  const first = take(tx, ty);
+  if (!first) return [];
+  const picked = [first];
+  for (const [dx, dy] of tileNeighborhood) {
+    if ((!dx && !dy) || dx * dx + dy * dy > HARVEST_CHAIN_RADIUS_TILES ** 2)
+      continue;
+    const crop = take(tx + dx, ty + dy);
+    if (crop) picked.push(crop);
+  }
+  return picked;
 }
 
 export function isPlantSolidAt(

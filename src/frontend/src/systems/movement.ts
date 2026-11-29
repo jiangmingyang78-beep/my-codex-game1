@@ -1,11 +1,13 @@
 import { getHero } from "@/core/gameData";
 import type { RunState, StepInputState, Systems } from "@/core/types";
 import { chillSpeed } from "./buffs";
+import { isPostureBroken } from "./combat/riposte";
 import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";
 import { evaluateRegionModifiers } from "./world/regionEffects";
 import { runContext } from "./world/runContext";
+import { torchMovementMultiplier } from "./world/torchStance";
 
 import { HERO_RADIUS } from "./combat/combatMath";
 export { HERO_RADIUS } from "./combat/combatMath";
@@ -53,6 +55,7 @@ interface DashState {
   dx: number;
   dy: number;
   started: boolean;
+  origin?: { x: number; y: number };
 }
 
 /** In-memory only: dash state is never persisted in RunState. */
@@ -64,6 +67,10 @@ const DASH = {
   invulnSec: 0.2,
   cooldownSec: 1.6,
 };
+
+export function hasDashFullness(state: RunState): boolean {
+  return state.hero.hunger >= DASH.hungerCost;
+}
 
 function dashCooldownMaxSec(state: RunState, sys: Systems): number {
   return Math.max(
@@ -97,6 +104,12 @@ export function consumeDashStart(state: RunState): boolean {
   return true;
 }
 
+export function dashStartPosition(
+  state: RunState,
+): { x: number; y: number } | undefined {
+  return dashes.get(state)?.origin;
+}
+
 /** Refunds dash cooldown by `sec` seconds, clamped at zero. */
 export function refundDashCooldown(state: RunState, sec: number): void {
   const dash = dashes.get(state);
@@ -105,7 +118,7 @@ export function refundDashCooldown(state: RunState, sec: number): void {
 
 /** True while the Shift dash i-frames are active. */
 export function isHeroDashInvulnerable(state: RunState): boolean {
-  return (dashes.get(state)?.invulnSec ?? 0) > 0;
+  return !isPostureBroken(state) && (dashes.get(state)?.invulnSec ?? 0) > 0;
 }
 
 /** True while the Shift dash burst movement posture is active. */
@@ -139,7 +152,7 @@ function startDash(
   dy: number,
 ): boolean {
   const { hero } = state;
-  if (dash.cooldownSec > 0 || hero.hunger < DASH.hungerCost) return false;
+  if (dash.cooldownSec > 0 || !hasDashFullness(state)) return false;
   hero.hunger -= DASH.hungerCost;
   Object.assign(dash, {
     activeSec: DASH.activeSec,
@@ -148,6 +161,7 @@ function startDash(
     dx,
     dy,
     started: true,
+    origin: { x: hero.x, y: hero.y },
   });
   return true;
 }
@@ -181,7 +195,10 @@ export function moveHero(
     return;
   }
   const dash = dashFor(state, sec);
-  if (input.dashPressed) {
+  if (isPostureBroken(state)) {
+    dash.activeSec = 0;
+    dash.invulnSec = 0;
+  } else if (input.dashPressed) {
     const fx = len > 0 ? v.x / len : hero.facingX;
     const fy = len > 0 ? v.y / len : hero.facingY;
     startDash(state, sys, dash, fx, fy);
@@ -197,6 +214,7 @@ export function moveHero(
     data.balance.hero.moveSpeedPxPerSec *
     (getHero(data, state.heroId).traits.moveSpeedMult ?? 1) *
     heroMoveSpeedMultiplier(data, state.inventory) *
+    torchMovementMultiplier(state, sys) *
     mods.speedMult *
     chillSpeed(hero, state.elapsedSec) *
     state.elements.speed(

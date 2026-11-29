@@ -1,7 +1,9 @@
 import type { RunState, Systems } from "@/core/types";
 import { particleBudget } from "@/core/vfxBridge";
 import { forEachFireSource } from "@/systems/campCircle";
-import { syncRunLight } from "@/systems/world/runLight";
+import type { LightGrid } from "@/systems/world/lightGrid";
+import { heldTorchRadius, syncRunLight } from "@/systems/world/runLight";
+import { torchProfile } from "@/systems/world/torchStance";
 import Phaser from "phaser";
 import { drawSpawnDebug, spawnDebug } from "../dev/spawnDebug";
 import { RENDER_DEPTH } from "../renderDepth";
@@ -17,6 +19,7 @@ interface TorchlightOptions {
 const { flicker, vignette } = ATMOSPHERE_PRESETS;
 const EMBER_CAPACITY = 24;
 const EMBER_MAX_LIFE = 1.5;
+const TORCH_BLEND_RATE = 12;
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
 function createEmber() {
@@ -38,6 +41,10 @@ export class TorchlightAtmosphereLayer {
   private haloWidth = 0;
   private haloHeight = 0;
   private haloRevision = -1;
+  private haloGrid?: LightGrid;
+  private radius = 0;
+  private warmth = 1;
+  private haloWarmth = 1;
   private haloColor = -1;
   private wasDebug = false;
   private edgeWidth = 0;
@@ -83,21 +90,33 @@ export class TorchlightAtmosphereLayer {
     this.palette = { ...palette };
   }
 
-  sync(state: RunState, sys: Systems, dtSec: number, timeSec: number): void {
+  sync(
+    state: RunState,
+    sys: Systems,
+    dtSec: number,
+    timeSec: number,
+  ): LightGrid | undefined {
     if (this.destroyed) return;
     const { hero } = state;
     const maxLight = sys.data.balance.stats.light.max;
     const light = maxLight > 0 ? clamp01(hero.light / maxLight) : 0;
     const dt = Math.max(0, dtSec);
     const smoothing = 1 - Math.exp(-8 * dt);
+    const targetRadius = heldTorchRadius(state, sys);
+    const targetWarmth = torchProfile(state).warmth;
     if (this.runId !== state.runId) {
       this.runId = state.runId;
       this.haloRevision = -1;
       this.edgeAlpha = 0;
       this.emberSource = 0;
       this.emberCredit = 1;
+      this.radius = targetRadius;
+      this.warmth = targetWarmth;
       for (const ember of this.embers) ember.life = 0;
     }
+    const blend = 1 - Math.exp(-TORCH_BLEND_RATE * dt);
+    this.radius += (targetRadius - this.radius) * blend;
+    this.warmth += (targetWarmth - this.warmth) * blend;
     const cold = hero.inFire
       ? 0
       : clamp01(1 - light / flicker.lowLightThreshold);
@@ -115,7 +134,11 @@ export class TorchlightAtmosphereLayer {
     );
     this.sourceCount = 0;
     forEachFireSource(state, sys, this.recordFire);
-    const grid = syncRunLight(state, sys);
+    const radius = Math.round(
+      Math.abs(targetRadius - this.radius) < 0.5 ? targetRadius : this.radius,
+    );
+    const warmth = Math.round(this.warmth * 24) / 24;
+    const grid = syncRunLight(state, sys, radius);
     const view = this.camera.worldView;
     const tile = grid.tileSize;
     const x = Math.floor(view.x / tile) * tile;
@@ -123,12 +146,17 @@ export class TorchlightAtmosphereLayer {
     const width = Math.ceil(view.width / tile) * tile + tile;
     const height = Math.ceil(view.height / tile) * tile + tile;
     const revision = grid.viewRevision(x, y, width, height);
+    const torchX = Math.floor(hero.x / tile);
+    const torchY = Math.floor(hero.y / tile);
+    const warmthChangesHalo = warmth !== 1 || this.haloWarmth !== 1;
     if (
       x !== this.haloX ||
       y !== this.haloY ||
       width !== this.haloWidth ||
       height !== this.haloHeight ||
       this.haloRevision !== revision ||
+      this.haloGrid !== grid ||
+      this.haloWarmth !== warmth ||
       this.haloColor !== this.palette.ember ||
       spawnDebug.enabled ||
       this.wasDebug
@@ -138,13 +166,26 @@ export class TorchlightAtmosphereLayer {
       this.haloWidth = width;
       this.haloHeight = height;
       this.haloRevision = revision;
+      this.haloGrid = grid;
+      this.haloWarmth = warmth;
       this.haloColor = this.palette.ember;
       this.wasDebug = spawnDebug.enabled;
       this.halo.clear();
       grid.forEachLitTile({ x, y, width, height }, (x, y, level) => {
         if (level <= 2) return;
+        const tx = x / tile;
+        const ty = y / tile;
+        const warmthMult =
+          warmthChangesHalo &&
+          Math.hypot(tx - torchX, ty - torchY) * tile <= radius &&
+          grid.sourceVisible("held-torch", tx, ty)
+            ? warmth
+            : 1;
         this.halo
-          .fillStyle(this.palette.ember, 0.035 + (0.12 * level) / 15)
+          .fillStyle(
+            this.palette.ember,
+            (0.035 + (0.12 * level) / 15) * warmthMult,
+          )
           .fillRect(x, y, grid.tileSize, grid.tileSize);
       });
       if (import.meta.env.DEV) drawSpawnDebug(state, sys, grid, this.halo);
@@ -161,6 +202,7 @@ export class TorchlightAtmosphereLayer {
         )
       : normalBudget;
     this.syncEmbers(Math.max(0, budget), dt);
+    return grid;
   }
 
   private readonly recordFire = (

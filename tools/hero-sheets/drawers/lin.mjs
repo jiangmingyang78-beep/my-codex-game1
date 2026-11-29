@@ -1,98 +1,72 @@
-/**
- * Rin (lin_t.del): Height 18px.
- * The thin, long, sharp hood deep gray caps + the warm orange scarf + the fire light with the fine long iron spears.
- */
+import { ENVIRONMENT_PALETTE, MATERIAL_PALETTE, TORCH_PALETTE } from "../palette.mjs";
 import { drawLegs } from "../rig.mjs";
 
-function drawSpearRest(layer, cx, dy, pal) {
-  // The spear leans behind it and neither the spear nor the speartails cross the baseline (y< = 25))
-  for (let i = 0; i <= 11; i++) {
-    const sy = 12 + dy + Math.floor(i * 1.1);
-    if (sy <= 25) layer.set(cx - 7 + i, sy, pal.O);
+const outline = ENVIRONMENT_PALETTE.outline;
+const hood = ENVIRONMENT_PALETTE.midtone;
+// The cloth shares the warm orange hue with the flame and is painted into Diffuse.
+const cape = TORCH_PALETTE.flame;
+const fold = MATERIAL_PALETTE.clothCrimson;
+const handle = MATERIAL_PALETTE.woodLeather;
+
+function drawShaft(layer, x, y, endX, endY) {
+  const steps = Math.max(Math.abs(endY - y), Math.abs(endX - x));
+  for (let i = 0; i <= steps; i++) {
+    layer.set(x + ((endX - x) * i) / steps, y + ((endY - y) * i) / steps, handle);
   }
-  layer.set(cx - 8, 11 + dy, pal.iron);
-  layer.set(cx - 7, 11 + dy, pal.iron);
-  layer.set(cx - 7, 12 + dy, pal.iron);
-  layer.set(cx - 6, 12 + dy, pal.iron);
 }
 
-export function draw(layer, fx, pose, pal) {
+function drawFlame(fx, x, y, step) {
+  const { darkFlame, flame, brightFlame, core } = TORCH_PALETTE;
+  const lean = step % 2 === 0 ? -1 : 1;
+  fx.hline(x - 1, y - 1, 3, darkFlame);
+  fx.hline(x - 1, y - 2, 3, flame);
+  fx.hline(x - 1, y - 3, 3, brightFlame);
+  fx.set(x, y - 2, core);
+  fx.set(x + lean, y - 4, flame);
+  fx.set(x + lean, y - 5 - (step % 2), flame);
+}
+
+export function draw(layer, fx, pose) {
   if (pose.anim === "dead") {
-    layer.rect(8, 24, 4, 3, pal.O); // Boots
-    layer.rect(12, 23, 8, 4, pal.cloak); // The cape
-    layer.rect(15, 23, 4, 2, pal.scarf); // Spread the orange towels
-    layer.rect(20, 23, 4, 4, pal.cloak); // The hood
-    layer.rect(21, 24, 2, 2, pal.O); // Dark contour
-    layer.hline(9, 26, 15, pal.O);
-    layer.set(24, 25, pal.iron);
+    layer.rect(8, 25, 5, 2, outline);
+    layer.rect(12, 23, 9, 4, fold);
+    layer.hline(13, 23, 7, cape);
+    layer.rect(20, 23, 4, 4, hood);
+    drawShaft(layer, 15, 26, 25, 24);
+    layer.rect(24, 23, 2, 2, hood);
     return;
   }
 
   const cx = 16 + pose.lean;
-  const dy = pose.bob + pose.crouch;
+  const headY = 10 + pose.bob + pose.crouch;
+  const hemY = Math.min(24, headY + 13);
+  const trail = pose.anim === "dash" ? 3 : pose.step % 2;
+  drawLegs(layer, cx, pose, 2, 4, outline);
 
-  drawLegs(layer, cx, pose, 2, 4);
+  // Taper the cloak from the clasp to a windswept, stepped hem.
+  layer.rect(cx - 4, headY + 5, 7, hemY - headY - 4, fold);
+  layer.rect(cx - 4, headY + 5, 5, Math.min(6, hemY - headY - 4), cape);
+  layer.hline(cx - 5 - trail, hemY - 2, 7 + trail, cape);
+  layer.hline(cx - 6 - trail, hemY - 1, 7 + trail, cape);
+  layer.hline(cx - 5 - trail, hemY, 6 + trail, fold);
 
-  // The back is leaned against the iron spear (not the attack frame))
-  if (pose.anim !== "attack") {
-    drawSpearRest(layer, cx, dy, pal);
-  }
+  layer.hline(cx - 2, headY, 4, hood);
+  layer.rect(cx - 3, headY + 1, 6, 4, hood);
+  layer.rect(cx + 1, headY + 2, 2, 3, outline);
+  layer.hline(cx - 3, headY + 5, 7, cape);
 
-  // Thin cape object (approx. 8px.))
-  const cloakBottom = Math.min(24, 23 + dy);
-  const cloakTop = 16 + dy;
-  layer.rect(cx - 4, cloakTop, 8, cloakBottom - cloakTop + 1, pal.cloak);
-  layer.rect(cx + 1, cloakTop + 2, 2, Math.max(2, cloakBottom - cloakTop - 2), pal.O);
+  const attacking = pose.anim === "attack";
+  const sweep = attacking && (pose.step === 1 || pose.step === 2);
+  const windup = attacking && pose.step === 0;
+  const tipX = cx + (sweep ? 10 : windup ? -6 : 7);
+  const tipY = headY + (sweep ? 7 : windup ? 2 : 3);
+  const endX = cx + (sweep ? -3 : windup ? 4 : 5);
+  const endY = Math.min(25, headY + 14);
+  drawShaft(layer, tipX, tipY, endX, endY);
+  layer.hline(tipX - 1, tipY, 3, hood);
+  const gripX = Math.round((tipX + endX) / 2);
+  const gripY = Math.round((tipY + endY) / 2);
+  layer.hline(Math.min(cx + 2, gripX), gripY, Math.abs(gripX - cx - 2) + 1, cape);
 
-  // The hoods are dark with five officers
-  layer.set(cx - 3, 11 + dy, pal.cloak);
-  layer.hline(cx - 3, 12 + dy, 5, pal.cloak);
-  layer.rect(cx - 3, 13 + dy, 6, 3, pal.cloak);
-  layer.rect(cx, 13 + dy, 3, 3, pal.O);
-
-  // Warm orange scarf (neck +) to the tail)
-  layer.hline(cx - 3, 16 + dy, 6, pal.scarf);
-  layer.hline(cx - 2, 17 + dy, 4, pal.scarf);
-  if (pose.anim === "dash") {
-    // The rush is a horizontal sharp orange line
-    layer.hline(cx - 12, 17 + dy, 9, pal.scarf);
-    layer.hline(cx - 10, 18 + dy, 6, pal.scarf);
-    fx.hline(cx - 14, 16 + dy, 5, pal.flame);
-    fx.hline(cx - 11, 23, 5, pal.iron);
-  } else {
-    const wave = pose.anim === "idle" ? [0, -1, 0, 1][pose.step] : pose.step % 2 === 0 ? -1 : 1;
-    layer.hline(cx - 7, 16 + dy + wave, 4, pal.scarf);
-    layer.hline(cx - 9, 17 + dy + wave, 4, pal.scarf);
-    layer.set(cx - 10, 16 + dy + wave, pal.scarf);
-  }
-
-  // Attack or firepuncher action
-  if (pose.anim === "attack") {
-    if (pose.step === 0) {
-      // After the pull-out, the spear
-      layer.hline(cx - 8, 18 + dy, 10, pal.O);
-      layer.hline(cx - 9, 18 + dy, 2, pal.iron);
-    } else if (pose.step === 1 || pose.step === 2) {
-      // Procure + Dynamic bright lines
-      const ext = pose.step === 1 ? 12 : 11;
-      layer.hline(cx + 1, 18 + dy, ext, pal.O);
-      layer.hline(cx + ext - 1, 18 + dy, 3, pal.iron);
-      fx.hline(cx + 5, 17 + dy, 8, pal.flame);
-      fx.hline(cx + 7, 19 + dy, 6, pal.scarf);
-    } else {
-      // - Get the signal
-      layer.hline(cx + 2, 19 + dy, 6, pal.O);
-      layer.set(cx + 8, 19 + dy, pal.iron);
-    }
-    return;
-  }
-
-  // Left/front torch with light
-  const handX = cx + (pose.anim === "hurt" ? 3 : 5);
-  const handY = 19 + dy;
-  layer.vline(handX, handY, 3, pal.O);
-  layer.set(handX, handY - 1, pal.scarf);
-  fx.set(handX, handY - 2, pal.flame);
-  if (pose.step % 2 === 1) fx.set(handX + 1, handY - 2, pal.scarf);
-  if (pose.anim === "hurt") fx.set(cx + 6, 16 + dy, pal.flame);
+  drawFlame(fx, tipX, tipY, pose.step);
 }

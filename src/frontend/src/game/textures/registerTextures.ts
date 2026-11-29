@@ -1,45 +1,36 @@
 import { loadGameData } from "@/core/gameData";
-import { ENEMY_TEXTURE_DEFS } from "@/shared/monsterCatalog.js";
 import {
   type createTextureGenerator,
   registerCanvasTexture,
 } from "@/vfx/proceduralTextures";
-import type Phaser from "phaser";
+import Phaser from "phaser";
+import { ENABLE_LIGHT2D_NORMALS } from "../config";
+import { drawEncounterProp } from "./encounterProps";
 import { SNOW_PINE_FORMS, type SnowPineForm, paintSnowPine } from "./snowPine";
-import { SPECIAL_ENEMY_TEXTURE_DEFS } from "./specialEnemyTextures";
+import { ALL_ENEMY_TEXTURES, TEX } from "./textureKeys";
+
+export { TEX } from "./textureKeys";
 import { PIXEL_SPRITES } from "./spriteArt";
 
 export type TextureGenerator = ReturnType<typeof createTextureGenerator>;
 
-const ALL_ENEMY_TEXTURES = [
-  ...ENEMY_TEXTURE_DEFS,
-  ...SPECIAL_ENEMY_TEXTURE_DEFS,
-];
-const enemyTextureKeys = new Set(ALL_ENEMY_TEXTURES.map(({ key }) => key));
+export function light2DEnabled(scene: Phaser.Scene): boolean {
+  return (
+    ENABLE_LIGHT2D_NORMALS &&
+    scene.game.renderer.type === Phaser.WEBGL &&
+    new URLSearchParams(window.location.search).get("light2d") !== "0"
+  );
+}
 
-export const TEX = {
-  world: "world-ground",
-  hero: "hero",
-  heroById: (id: string) => `hero:${id}`,
-  door: "door",
-  slash: "slash",
-  projectile: "projectile",
-  shadow: "shadow",
-  lootOrb: "loot_orb",
-  lootByItem: (id: string) => `loot:${id}`,
-  brazier: "brazier",
-  campBase: "campfire_base",
-  enemyFallback: "enemy_generic",
-  tree: (variant: number) => `tree_${variant}`,
-  snowPine: (form: SnowPineForm, variant: number) =>
-    `snow_pine_${form}_${variant}`,
-  node: (itemId: string) => `node_${itemId}`,
-  enemy: (enemyId: string) => {
-    const key = `enemy:${enemyId}`;
-    if (enemyTextureKeys.has(key)) return key;
-    return enemyId === "mill_spider" ? "spider" : "enemy_generic";
-  },
-} as const;
+export function diffuseWithNormal(
+  scene: Phaser.Scene,
+  diffuseUrl: string,
+  normalUrl?: string,
+): string | [string, string] {
+  return normalUrl && light2DEnabled(scene)
+    ? [diffuseUrl, normalUrl]
+    : diffuseUrl;
+}
 
 export const TREE_VARIANTS = 4;
 const TREE_SIZE = { w: 26, h: 30, baseX: 13, baseY: 23 };
@@ -189,6 +180,14 @@ export function registerGameTextures(
     }
   }
   register(scene, TEX.door, drawDoor(), 8, 8);
+  for (const [key, kind, color] of [
+    [TEX.oilBarrel, "oil_barrel", "#a36b3d"],
+    [TEX.stonePillar, "monolith", "#61758d"],
+  ]) {
+    const { canvas, g } = makeCanvas(16, 20);
+    drawEncounterProp(g, 7, 16, kind, color, true, false);
+    register(scene, key, canvas, 8, 16);
+  }
   register(scene, TEX.slash, drawSlash(), 4, 12);
   register(scene, TEX.projectile, drawProjectile(), 3, 3);
   register(scene, TEX.shadow, drawShadow(), 7, 3);

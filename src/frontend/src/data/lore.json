@@ -26,6 +26,24 @@
       "body": "The beacon's light crossed the snowy ridge. At the foot of the mountain, one house after another lit its lamps."
     }
   },
+  "bottleNotes": [
+    {
+      "title": "A Place at the Table",
+      "body": "If you find this, there is an extra chair by our stove. Bring your cold hands. We have enough bread."
+    },
+    {
+      "title": "The First Thaw",
+      "body": "The first ice broke this morning. I sat and listened until I could hear the brook again. I hope you get to hear it, too."
+    },
+    {
+      "title": "For the Next Fisher",
+      "body": "I caught nothing today. A little fox watched from the bank, and we both went home when the light turned pink."
+    },
+    {
+      "title": "Grandmother's Kettle",
+      "body": "Grandmother always set aside the chipped cup for herself. Today I mended it. Tomorrow I will bring her tea in it."
+    }
+  ],
   "endings": {
     "dead": {
       "title": "The Fire Goes Out",

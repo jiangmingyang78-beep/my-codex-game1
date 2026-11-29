@@ -97,6 +97,7 @@
     },
     {
       "id": "shadow_lynx",
+      "shadowFlank": true,
       "faction": "shadow",
       "activeWindow": "night",
       "fearLightThreshold": 7,
@@ -159,6 +160,7 @@
     },
     {
       "id": "cinder_husk",
+      "shadowFlank": true,
       "elementResistance": { "burn": 1 },
       "faction": "shadow",
       "name": "Cinder Husk",
@@ -189,6 +191,7 @@
     },
     {
       "id": "frozen_guard",
+      "shadowFlank": true,
       "elementResistance": { "chill": 1 },
       "faction": "construct",
       "name": "Frozen Guard",
@@ -200,6 +203,7 @@
       "moveSpeedPxPerSec": 36,
       "knockbackSpeed": 60,
       "attack": {
+        "delayedSlash": true,
         "type": "melee",
         "reachTiles": 1.5,
         "windupSec": 0.45,
@@ -441,6 +445,7 @@
       "moveSpeedPxPerSec": 40,
       "knockbackSpeed": 50,
       "attack": {
+        "delayedSlash": true,
         "type": "lunge",
         "triggerTiles": 3.4,
         "windupSec": 0.45,
@@ -474,6 +479,7 @@
       "attackDamage": 2,
       "moveSpeedPxPerSec": 80,
       "attack": {
+        "delayedSlash": true,
         "type": "lunge",
         "triggerTiles": 4.5,
         "windupSec": 0.4,
@@ -606,6 +612,7 @@
     },
     {
       "id": "coal_shade",
+      "shadowFlank": true,
       "faction": "shadow",
       "name": "Coal Shade",
       "regionIds": ["ice_gorge"],
@@ -652,6 +659,7 @@
           },
           {
             "type": "sweep",
+            "delayedSlash": true,
             "triggerRangeTiles": 2.75,
             "rangeTiles": 2.75,
             "arcDegrees": 150,

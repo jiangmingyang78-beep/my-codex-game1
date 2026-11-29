@@ -54,6 +54,13 @@ export function toVfxEvent(event: GameEvent): VfxEvent | null {
     return null;
   if (event.type === "camp.upgraded")
     return { type: "camp.lit", x, y, payload: { count: 12 } };
+  if (event.type === EVT.tensionReward)
+    return {
+      type: EVT.campEmber,
+      x,
+      y,
+      payload: { count: 18, color: "#ffd181" },
+    };
   if (Object.hasOwn(SPECIAL_HITS, event.type))
     return {
       type: EVT.hit,

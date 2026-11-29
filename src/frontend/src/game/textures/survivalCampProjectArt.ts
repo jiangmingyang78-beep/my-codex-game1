@@ -82,3 +82,14 @@ export function drawFeedingTrough(rect: Rect, x: number, y: number) {
   rect("#fae0a2", x + 4, y + 1, 1, 1);
   rect("#ecd094", x + 7, y + 1, 1, 1);
 }
+
+export function drawBerryFeeder(rect: Rect, x: number, y: number) {
+  rect("#423034", x - 7, y + 1, 14, 4);
+  rect("#855e4c", x - 6, y - 3, 12, 6);
+  rect("#d6a67b", x - 6, y - 3, 12, 1);
+  rect("#734739", x - 4, y - 2, 8, 3);
+  rect("#e5879e", x - 3, y - 2, 2, 2);
+  rect("#d36987", x, y - 1, 2, 2);
+  rect("#efadad", x + 3, y - 2, 1, 2);
+  rect("#a5785c", x - 5, y + 2, 10, 1);
+}

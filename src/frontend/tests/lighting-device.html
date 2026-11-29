@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Emberwood lighting device test</title>
+    <style>
+      :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #171a22; color: #ecedf2; }
+      body { max-width: 65rem; margin: 2rem auto; padding: 0 1rem; }
+      h1 { font-size: 1.75rem; }
+      form, #images { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+      label { display: grid; gap: 0.25rem; }
+      input, textarea, button { font: inherit; padding: 0.5rem; }
+      button, a { color: #ffd094; }
+      #results { margin-block: 1rem; overflow: auto; }
+      table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { padding: 0.4rem 0.65rem; border-bottom: 1px solid #414654; text-align: left; }
+      textarea { max-width: 42rem; }
+      #images a { min-width: 9rem; }
+      #images img { display: block; width: 12rem; max-width: 100%; margin-bottom: 0.25rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Emberwood lighting device test</h1>
+    <p>Keep this tab in the foreground while the test runs. Enter the device and version details from its system and browser settings.</p>
+    <form id="device">
+      <label>Device model <input name="model" required placeholder="e.g. MacBook Air (M3)" /></label>
+      <label>OS and version <input name="os" required placeholder="e.g. macOS 26.1" /></label>
+      <label>Browser and version <input name="browser" required placeholder="e.g. Safari 26.1" /></label>
+      <button type="submit">Run lighting suite</button>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="report" aria-label="Lighting report" hidden>
+      <h2>Results</h2>
+      <div id="results"></div>
+      <p id="issues"></p>
+      <div id="images"></div>
+      <p><label>Visual observations <textarea id="observations" rows="3"></textarea></label></p>
+      <button id="download" type="button">Download JSON report</button>
+    </section>
+    <script type="module" src="./lighting-device.js"></script>
+  </body>
+</html>

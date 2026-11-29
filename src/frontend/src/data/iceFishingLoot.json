@@ -1,0 +1,12 @@
+{
+  "catches": [
+    { "item": "glowIcefish", "weight": 77 },
+    { "item": "oldCopperBell", "weight": 12 },
+    { "item": "oldPocketWatch", "weight": 8 },
+    { "item": "driftBottle", "weight": 3, "note": true }
+  ],
+  "exchanges": {
+    "oldCopperBell": { "copper": 2 },
+    "oldPocketWatch": { "copper": 1, "quartz": 1 }
+  }
+}

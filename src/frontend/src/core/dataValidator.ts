@@ -1,4 +1,6 @@
 import { listAdventureSpecialIds } from "@/entities/adventureSpecialEnemies";
+import type { DifficultyContract } from "@/systems/combat/difficultyContracts";
+import type { EmberBoon } from "@/systems/combat/emberBoons";
 import {
   validateEnemyDrops,
   validateEnemySeeds,
@@ -24,9 +26,17 @@ import { validateSurvivalReferences } from "./survivalDataValidator";
 type RawFiles = typeof dataFiles;
 type Files = Omit<
   RawFiles,
-  "items" | "recipes" | "regions" | "heroes" | "enemies"
+  | "items"
+  | "recipes"
+  | "regions"
+  | "heroes"
+  | "enemies"
+  | "emberBoons"
+  | "difficultyContracts"
 > & {
   items: { items: ItemDef[] };
+  emberBoons: { boons: EmberBoon[] };
+  difficultyContracts: { contracts: DifficultyContract[] };
   recipes: { recipes: RecipeDef[] };
   regions: RegionsFile;
   heroes: { heroes: HeroDef[]; defaultHeroId: string };
@@ -38,6 +48,11 @@ export function validateGameData(input: Inputs): GameData {
   for (const file of Object.keys(schemas) as (keyof Files)[])
     schemas[file](input[file], `${file}.json`);
   const files = input as Files;
+  index(
+    files.campfireEvents.nodes,
+    (node) => node.id,
+    "campfireEvents.json.nodes",
+  );
   const balance = files.balance as BalanceData;
   const ring = balance.survival;
   if (
@@ -219,6 +234,16 @@ export function validateGameData(input: Inputs): GameData {
   validateSurvivalReferences(files, items, enemies, plants, weather, pickups);
   return {
     balance,
+    difficultyContracts: index(
+      files.difficultyContracts.contracts,
+      (contract) => contract.id,
+      "difficultyContracts.json.contracts",
+    ),
+    emberBoons: index(
+      files.emberBoons.boons,
+      (b) => b.id,
+      "emberBoons.json.boons",
+    ),
     catalog,
     items,
     itemList,

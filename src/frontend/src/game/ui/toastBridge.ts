@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { TEX } from "../textures/registerTextures";
+import { TEX } from "../textures/textureKeys";
 import type { ToastManager } from "./ToastManager";
 
 type QueuedCall = (

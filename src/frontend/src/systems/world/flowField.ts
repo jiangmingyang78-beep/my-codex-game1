@@ -1,4 +1,19 @@
+import type { LightGrid } from "./lightGrid";
+
 type TravelCost = (x: number, y: number) => number;
+
+/** Only opt-in fields pay the gradient. Uniform ambient light gives no steering cue. */
+export function withLightAvoidance(
+  baseCost: TravelCost,
+  light: Pick<LightGrid, "blockAt">,
+): TravelCost {
+  return (x, y) => {
+    const base = baseCost(x, y);
+    if (base <= 0 || !Number.isFinite(base)) return base;
+    const brightness = Math.max(0, light.blockAt(x, y) - 3) / 12;
+    return base + 8 * brightness ** 2;
+  };
+}
 /** Reverse four-connected Dijkstra with an indexed binary heap and reusable storage.
  * Cost is paid on entering a cell. Nonpositive or infinite cost blocks entry. */
 export class FlowField {
@@ -82,8 +97,11 @@ export class FlowField {
     this.position.fill(-1);
     this.next.fill(-1);
     this.count = 0;
-    for (let i = 0; i < n * n; i++)
-      this.costs[i] = cost(this.left + (i % n), this.top + Math.floor(i / n));
+    for (let row = 0, i = 0; row < n; row++) {
+      const tileY = this.top + row;
+      for (let col = 0; col < n; col++, i++)
+        this.costs[i] = cost(this.left + col, tileY);
+    }
     const goal = half * n + half;
     this.dist[goal] = 0;
     this.push(goal);
@@ -100,12 +118,15 @@ export class FlowField {
     }
     const goal = half * n + half;
     let end = 0;
-    for (let i = 0; i < this.costs.length; i++) {
-      const value = cost(this.left + (i % n), this.top + Math.floor(i / n));
-      if (value === this.costs[i]) continue;
-      this.costs[i] = value;
-      this.marked[i] = 1;
-      this.affected[end++] = i;
+    for (let row = 0, i = 0; row < n; row++) {
+      const tileY = this.top + row;
+      for (let col = 0; col < n; col++, i++) {
+        const value = cost(this.left + col, tileY);
+        if (value === this.costs[i]) continue;
+        this.costs[i] = value;
+        this.marked[i] = 1;
+        this.affected[end++] = i;
+      }
     }
     if (!end) return;
     // Invalidate dependent successors all the way to the leaves, including islands

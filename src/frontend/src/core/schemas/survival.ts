@@ -107,6 +107,26 @@ export const survivalSchemas = {
       }),
     ),
   }),
+  iceFishingLoot: shape({
+    catches: list(
+      shape({ item: string, weight: count, note: optional(boolean) }),
+      1,
+    ),
+    exchanges: dict(stock),
+  }),
+  campfireEvents: shape({
+    nodes: list(
+      shape({
+        id: string,
+        kind: oneOf("memory", "traveler"),
+        text: string,
+        speaker: optional(string),
+        when: optional(oneOf("night")),
+      }),
+      8,
+      10,
+    ),
+  }),
   survivalRecipes: dict(
     shape({
       cost: stock,
@@ -116,6 +136,7 @@ export const survivalSchemas = {
       project: optional(string),
       unique: optional(boolean),
       metaUnlock: optional(string),
+      provision: optional(shape({ hunger: count, warmth: positive })),
     }),
   ),
   survivalRhythm: shape({
@@ -161,6 +182,7 @@ export const survivalSchemas = {
         tier: optional(count),
         requires: optional(ids),
         legacyCredit: optional(dict(string)),
+        site: optional(oneOf("hearth")),
       }),
     ),
     hearth: shape({

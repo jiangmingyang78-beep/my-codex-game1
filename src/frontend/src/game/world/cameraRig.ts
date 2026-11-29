@@ -1,6 +1,61 @@
 import type { Systems } from "@/core";
 import type Phaser from "phaser";
 import { zoomFor } from "../config";
+import { springDisplacement } from "../feedback/springTween";
+
+const PULSE_MS = 160;
+
+/** Transient lens motion, with the fitted zoom retained for gameplay queries. */
+export class CameraZoomPulse {
+  private active?: {
+    base: number;
+    applied: number;
+    amount: number;
+    age: number;
+    immediate: boolean;
+  };
+
+  constructor(private readonly camera: Phaser.Cameras.Scene2D.Camera) {}
+
+  get baseZoom(): number {
+    const pulse = this.active;
+    return pulse?.applied === this.camera.zoom ? pulse.base : this.camera.zoom;
+  }
+
+  trigger(amount: number, immediate: boolean): void {
+    const base = this.baseZoom;
+    if (immediate) this.camera.setZoom(base * (1 + amount));
+    this.active = {
+      base,
+      applied: this.camera.zoom,
+      amount,
+      age: 0,
+      immediate,
+    };
+  }
+
+  update(dt: number): void {
+    const pulse = this.active;
+    if (!pulse) return;
+    // A resize can fit a fresh base zoom during the pulse.
+    pulse.base = this.baseZoom;
+    pulse.age += dt;
+    const t = Math.min(1, pulse.age / PULSE_MS);
+    const strength = pulse.immediate
+      ? springDisplacement(t)
+      : Math.sin(Math.PI * t) ** 2;
+    this.camera.setZoom(
+      t === 1 ? pulse.base : pulse.base * (1 + strength * pulse.amount),
+    );
+    pulse.applied = this.camera.zoom;
+    if (t === 1) this.active = undefined;
+  }
+
+  reset(): void {
+    if (this.active) this.camera.setZoom(this.baseZoom);
+    this.active = undefined;
+  }
+}
 
 /**
  * Bounds the main camera to the world, picks an integer pixel zoom for the current window

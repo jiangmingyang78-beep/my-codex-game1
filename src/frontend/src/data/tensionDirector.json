@@ -1,0 +1,24 @@
+{
+  "calmThreshold": 0.28,
+  "gainPerSec": 0.022,
+  "daylightMultiplier": 0.25,
+  "stanceMultiplier": { "normal": 1, "flare": 1.75, "dim": 0.55 },
+  "build": {
+    "firstSpawnSec": 7,
+    "slowIntervalSec": 12,
+    "fastIntervalSec": 5,
+    "maxScouts": 2,
+    "fallback": ["snow_weasel", "frost_rat"]
+  },
+  "peak": {
+    "retrySec": 2,
+    "packSize": 2,
+    "abandonTiles": 32,
+    "elites": ["shadow_lynx", "frozen_guard"]
+  },
+  "reliefSec": 16,
+  "reward": [
+    { "itemId": "resin_torch", "count": 1 },
+    { "itemId": "ember_dust", "count": 2 }
+  ]
+}

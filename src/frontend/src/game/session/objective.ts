@@ -1,4 +1,4 @@
-import type { RunState, Systems } from "@/core";
+import { type RunState, type Systems, itemName } from "@/core";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
 
 /** Current objective derived from run progress, including the seal count. */
@@ -10,8 +10,22 @@ export function objectiveLine(state: RunState, sys: Systems): string {
   const gateOpen = millGate
     ? state.changesByObjectId[millGate]?.opened === true
     : false;
-  if (state.campLevel < 2)
+  if (state.campLevel < 2) {
+    const upgrade = sys.data.recipes.get("raise_camp_2");
+    if (upgrade) {
+      const materials = Object.entries(upgrade.inputs);
+      const progress = materials
+        .map(
+          ([id, need]) =>
+            `${itemName(sys.data, id)} ${state.inventory[id] ?? 0}/${need}`,
+        )
+        .join(", ");
+      if (materials.every(([id, need]) => (state.inventory[id] ?? 0) >= need))
+        return `Objective: Return to the campfire and upgrade it to Level 2. Materials ready. ${seals}`;
+      return `Objective: Gather materials for Campfire Level 2: ${progress}. ${seals}`;
+    }
     return `Objective: Gather wood and stone and upgrade the campfire to Level 2  ·  ${seals}`;
+  }
   if (!gateOpen)
     return `Objective: Head east to the Old Mill and open its gate  ·  ${seals}`;
   if (state.seals.includes("old_mill_ember_seal"))

@@ -10,7 +10,10 @@ import { PLAYER, actor } from "./ecology";
 import { projectilePool } from "./projectilePool";
 
 import { type MoveOut, moveWithCollision, solidAt } from "../world/collision";
+import { bossWindupCue } from "./bossFsm";
+import { bossPattern } from "./bossMoves";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
+import { difficultyModifiers } from "./difficultyContracts";
 import { attackSeeds } from "./enemySeeds";
 
 const CONTACT_PX = ENEMY_RADIUS + HERO_RADIUS + 3;
@@ -22,6 +25,21 @@ export function currentMove(def: EnemyDef, e: EnemyState): AttackMove {
   if (a.type === "alternating" && a.moves?.length)
     return a.moves[e.moveIndex % a.moves.length];
   return a as AttackMove;
+}
+
+/** The live attack beat is shared by defense and presentation. */
+export function bossEnemyWindup(
+  enemy: EnemyState,
+  def: EnemyDef,
+  windupMultiplier = 1,
+) {
+  const fsm = enemy.bossFsm;
+  if (!fsm) return;
+  const move = bossPattern(def, fsm.profile, windupMultiplier).moves[
+    fsm.segment
+  ];
+  const cue = bossWindupCue(fsm, move);
+  if (cue) return { move, cue };
 }
 
 function intervalFor(def: EnemyDef, e: EnemyState, move: AttackMove): number {
@@ -56,6 +74,7 @@ function startWindup(
   e: EnemyState,
   target: Point,
   move: AttackMove,
+  windupMultiplier: number,
   events: GameEvent[],
 ): void {
   const dx = target.x - e.x;
@@ -64,14 +83,14 @@ function startWindup(
   e.dirX = dx / len; // direction is locked here so a sidestep during the telegraph dodges it
   e.dirY = dy / len;
   e.phase = "windup";
-  e.phaseSec = move.windupSec;
+  e.phaseSec = move.windupSec * windupMultiplier;
   e.hitDone = false;
   events.push(
     makeEvent(EVT.windup, e.x, e.y, {
       id: e.id,
       enemyId: e.enemyId,
       attack: move.type,
-      seconds: move.windupSec,
+      seconds: e.phaseSec,
     }),
   );
 }
@@ -142,6 +161,11 @@ function updateAttack(
   });
 }
 
+type LegacyChase = {
+  pursue(enemy: EnemyState, dx: number, dy: number): void;
+  positionRanged?(enemy: EnemyState, speed: number): boolean;
+};
+
 export function updateLegacyEnemy(
   e: EnemyState,
   def: EnemyDef,
@@ -151,6 +175,7 @@ export function updateLegacyEnemy(
   events: GameEvent[],
   hero: Point,
   hit: (damage: number) => boolean,
+  chase?: LegacyChase,
 ): void {
   const tile = sys.data.tileSize;
   const dist = Math.hypot(hero.x - e.x, hero.y - e.y);
@@ -158,15 +183,36 @@ export function updateLegacyEnemy(
   e.cooldownSec = Math.max(0, e.cooldownSec - sec);
   switch (e.phase) {
     case "chase": {
+      if (move.type === "projectile" && chase?.positionRanged) {
+        if (
+          !chase.positionRanged(e, def.moveSpeedPxPerSec) &&
+          e.cooldownSec <= 0
+        )
+          startWindup(
+            e,
+            hero,
+            move,
+            difficultyModifiers(state).enemyWindupMultiplier,
+            events,
+          );
+        return;
+      }
       if (e.cooldownSec <= 0 && dist <= move.triggerRangeTiles * tile) {
-        startWindup(e, hero, move, events);
+        startWindup(
+          e,
+          hero,
+          move,
+          difficultyModifiers(state).enemyWindupMultiplier,
+          events,
+        );
         return;
       }
       if (dist > CONTACT_PX) {
         const v = (def.moveSpeedPxPerSec * sec) / dist;
         const dx = (hero.x - e.x) * v;
         const dy = (hero.y - e.y) * v;
-        if (hero === state.hero) {
+        if (chase) chase.pursue(e, dx, dy);
+        else if (hero === state.hero) {
           const path = chaseDisplacement(state, sys, e, dx, dy);
           step(e, sys, state, path.x, path.y);
         } else step(e, sys, state, dx, dy);

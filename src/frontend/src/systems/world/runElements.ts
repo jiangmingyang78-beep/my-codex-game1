@@ -1,14 +1,33 @@
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { tickExposure } from "../buffs";
+import { bossDamageMultiplier } from "../combat/bossFsm";
+import { emberBoonModifiers } from "../combat/emberBoons";
 import { defeatEnemy } from "../combat/loot";
 import { damageHero } from "../survival";
 import { getPlantDef } from "../survival/plantRegistry";
 import { getWeatherModifiers, tickWeather } from "../survival/weatherSystem";
-import { type ElementTerrain, elementalRules } from "./elementGrid";
+import { tickOilBarrels } from "./arenaBarrels";
+import {
+  type ElementTerrain,
+  elementalRules,
+  tileNeighborhood,
+} from "./elementGrid";
 import { runContext } from "./runContext";
+import { torchStance } from "./torchStance";
 import { TILE, type WorldObject } from "./worldTypes";
 
 const terrains = new WeakMap<RunState, ElementTerrain>();
+export function baseIceAt(sys: Systems, x: number, y: number): boolean {
+  const { widthTiles, heightTiles, tiles } = sys.world;
+  return (
+    x >= 0 &&
+    x < widthTiles &&
+    y >= 0 &&
+    y < heightTiles &&
+    tiles[y * widthTiles + x] === TILE.ice
+  );
+}
+
 export function runTerrain(state: RunState, sys: Systems): ElementTerrain {
   const cached = terrains.get(state);
   if (cached) return cached;
@@ -87,6 +106,31 @@ export function igniteRunTile(
   );
 }
 
+export function leaveFlareTrail(
+  state: RunState,
+  sys: Systems,
+  fromX: number,
+  fromY: number,
+  events: GameEvent[],
+): void {
+  if (!state.emberBoons || torchStance(state).stance !== "flare") return;
+  const { flareTrailSec } = emberBoonModifiers(state, sys.data.emberBoons);
+  if (!flareTrailSec) return;
+
+  const size = sys.world.tileSize;
+  const x = Math.floor(fromX / size);
+  const y = Math.floor(fromY / size);
+  if (
+    x === Math.floor(state.hero.x / size) &&
+    y === Math.floor(state.hero.y / size)
+  )
+    return;
+  const terrain = runTerrain(state, sys);
+  if (terrain.fireproof(x, y)) return;
+  if (baseIceAt(sys, x, y)) state.elements.meltGround(x, y, events);
+  state.elements.scorch(x, y, flareTrailSec, terrain, events);
+}
+
 export function stepRunEnvironment(
   state: RunState,
   sys: Systems,
@@ -98,46 +142,58 @@ export function stepRunEnvironment(
   const size = sys.world.tileSize;
   const x = Math.floor(state.hero.x / size);
   const y = Math.floor(state.hero.y / size);
+  const terrain = runTerrain(state, sys);
   // Frost forms locally on ice, or underfoot in a blizzard, once per second.
-  if (
+  if (torchStance(state).stance === "flare") {
+    for (const [dx, dy] of tileNeighborhood) {
+      const tx = x + dx;
+      const ty = y + dy;
+      if (terrain.snowy(tx, ty) && !baseIceAt(sys, tx, ty))
+        grid.meltGround(tx, ty, events);
+    }
+  } else if (
     Math.floor(state.elapsedSec) !== Math.floor(state.elapsedSec + dt) &&
-    (sys.world.tiles[y * sys.world.widthTiles + x] === TILE.ice ||
-      (state.weather.weatherId === "blizzard" &&
-        runTerrain(state, sys).snowy(x, y)))
+    grid.surfaceAt(x, y, false) !== "water" &&
+    (baseIceAt(sys, x, y) ||
+      (state.weather.weatherId === "blizzard" && terrain.snowy(x, y)))
   ) {
     runContext(state, sys).freeze(x, y, events);
   }
-  if (!grid.size) return;
-  grid.advance(
-    dt,
-    () => getWeatherModifiers(state.weather),
-    runTerrain(state, sys),
-    events,
-    () => {
-      const exposure = (p: { x: number; y: number }) =>
-        grid.at(Math.floor(p.x / size), Math.floor(p.y / size));
-      tickExposure(
-        state.hero,
-        state.elapsedSec,
-        elementalRules.stepSec,
-        exposure(state.hero),
-        undefined,
-        () => damageHero(state, sys, 1, events, "burn"),
-      );
-      for (const enemy of Object.values(state.enemiesById)) {
-        const resist = sys.data.enemies.get(enemy.enemyId)?.elementResistance;
-        tickExposure(
-          enemy,
-          state.elapsedSec,
-          elementalRules.stepSec,
-          exposure(enemy),
-          resist,
-          () => {
-            enemy.hp -= 1;
-            if (enemy.hp <= 0) defeatEnemy(state, sys, enemy, events);
-          },
-        );
-      }
-    },
-  );
+  tickOilBarrels(state, sys, events);
+  grid.advance(dt, () => getWeatherModifiers(state.weather), terrain, events);
+  // Direct burns and chills keep ticking even on a clear or inactive grid.
+  const period = elementalRules.stepSec;
+  const tickAt = (time: number) => Math.floor(time / period + 1e-9);
+  const end = tickAt(state.elapsedSec + dt);
+  for (let tick = tickAt(state.elapsedSec); tick < end; tick++) {
+    const time = tick * period;
+    const exposure = (p: { x: number; y: number }) =>
+      grid.size
+        ? grid.at(Math.floor(p.x / size), Math.floor(p.y / size))
+        : undefined;
+    tickExposure(
+      state.hero,
+      time,
+      period,
+      exposure(state.hero),
+      undefined,
+      () => damageHero(state, sys, 1, events, "burn"),
+    );
+    for (const id in state.enemiesById) {
+      const enemy = state.enemiesById[id];
+      if (enemy.hp <= 0 || (!grid.size && !enemy.thermal)) continue;
+      const resist = sys.data.enemies.get(enemy.enemyId)?.elementResistance;
+      tickExposure(enemy, time, period, exposure(enemy), resist, () => {
+        enemy.hp -= bossDamageMultiplier(enemy.bossFsm);
+        if (enemy.hp <= 0)
+          defeatEnemy(
+            state,
+            sys,
+            enemy,
+            events,
+            enemy.playerInteracted === true,
+          );
+      });
+    }
+  }
 }

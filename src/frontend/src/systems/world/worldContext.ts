@@ -10,7 +10,7 @@ import {
   spawnRadii,
 } from "../combat/spawnRules";
 import type { ElementGrid, ElementTerrain } from "./elementGrid";
-import { FlowField } from "./flowField";
+import { FlowField, withLightAvoidance } from "./flowField";
 import { VisibilityMask } from "./fovShadowcast";
 import type { LightGrid } from "./lightGrid";
 type Point = { x: number; y: number };
@@ -26,7 +26,13 @@ export interface WorldAdapter {
 export interface IWorldContext extends WorldAdapter {
   flow: FlowField;
   prepare(hero: Point, geometry: number): void;
-  steer(actor: Point, dx: number, dy: number, out: Point): Point;
+  steer(
+    actor: Point,
+    dx: number,
+    dy: number,
+    out: Point,
+    shadowFlank?: boolean,
+  ): Point;
   clearCrowd(): void;
   addActor(actor: Point): void;
   visible(x: number, y: number): boolean;
@@ -36,7 +42,7 @@ export interface IWorldContext extends WorldAdapter {
 }
 export interface ISpawnDirector {
   readonly ring: ReturnType<typeof spawnRadii>;
-  hasRoom(id: string, boss?: boolean): boolean;
+  hasRoom(id: string, boss?: boolean, amount?: number): boolean;
   allowsLocation(at: Point, id: string): boolean;
   accepts(at: Point, id: string, boss?: boolean): boolean;
 }
@@ -50,8 +56,8 @@ export function spawnDirector(
   clear: (at: Point) => boolean,
 ): ISpawnDirector {
   const ring = spawnRadii(settings, grid.tileSize, view);
-  const hasRoom = (id: string, boss = false) =>
-    boss || hasCapacity(mobs, categoryOf(id), settings);
+  const hasRoom = (id: string, boss = false, amount = 1) =>
+    boss || hasCapacity(mobs, categoryOf(id), settings, amount);
   const allowsLocation = (at: Point, id: string) =>
     inRing(at, center, ring, view) &&
     clear(at) &&
@@ -66,6 +72,10 @@ export function spawnDirector(
 
 export class WorldContext implements IWorldContext {
   readonly flow = new FlowField();
+  private shadow?: {
+    flow: FlowField;
+    cost: ReturnType<typeof withLightAvoidance>;
+  };
   private sight = new VisibilityMask(24);
   private observerSight = new VisibilityMask(24);
   private observerX = Number.NaN;
@@ -74,6 +84,9 @@ export class WorldContext implements IWorldContext {
   private cy = Number.NaN;
   private geometry = -1;
   private lightStamp = -1;
+  private checkedLightRevision = -1;
+  private checkedLightGrid?: LightGrid;
+  private localLightStamp = -1;
   private fireStamp = -1;
   private bright = -1;
   private fire = -1;
@@ -197,9 +210,13 @@ export class WorldContext implements IWorldContext {
   }
   senses(observer: Point, target: Point) {
     const size = this.tileSize;
+    const hearing = this.tuning.hearingTiles * size;
+    const dx = observer.x - target.x;
+    const dy = observer.y - target.y;
     if (
-      Math.hypot(observer.x - target.x, observer.y - target.y) <=
-      this.tuning.hearingTiles * size
+      Math.abs(dx) <= hearing &&
+      Math.abs(dy) <= hearing &&
+      Math.hypot(dx, dy) <= hearing
     )
       return true;
     const x = Math.floor(target.x / size);
@@ -222,28 +239,60 @@ export class WorldContext implements IWorldContext {
         (this.elements.size && this.elements.at(x, y)?.burning
           ? this.tuning.fireCost
           : 0);
+  private flowLightRevision(grid: LightGrid, replaced: boolean) {
+    if (!this.dirty && !replaced && this.checkedLightRevision === grid.revision)
+      return this.localLightStamp;
+    this.checkedLightGrid = grid;
+    this.checkedLightRevision = grid.revision;
+    const size = this.flow.size;
+    const half = size >> 1;
+    const tile = this.tileSize;
+    this.localLightStamp = grid.viewRevision(
+      (this.cx - half) * tile,
+      (this.cy - half) * tile,
+      size * tile,
+      size * tile,
+    );
+    return this.localLightStamp;
+  }
+
   /** Write displacement in pixels. Align before turning to accommodate actor radius. */
-  steer(actor: Point, dx: number, dy: number, out: Point) {
+  steer(actor: Point, dx: number, dy: number, out: Point, shadowFlank = false) {
     out.x = dx;
     out.y = dy;
+    const grid = this.light;
+    const gridReplaced = this.checkedLightGrid !== grid;
+    const lightStamp = this.flowLightRevision(grid, gridReplaced);
     if (
       this.dirty ||
-      this.lightStamp !== this.light.revision ||
+      gridReplaced ||
+      this.lightStamp !== lightStamp ||
       this.fireStamp !== this.elements.lightRevision ||
       this.bright !== this.tuning.brightCost ||
       this.fire !== this.tuning.fireCost
     ) {
       this.flow.update(this.cx, this.cy, this.cost);
-      this.lightStamp = this.light.revision;
+      if (this.shadow)
+        this.shadow.flow.update(this.cx, this.cy, this.shadow.cost);
+      this.lightStamp = lightStamp;
       this.fireStamp = this.elements.lightRevision;
       this.bright = this.tuning.brightCost;
       this.fire = this.tuning.fireCost;
       this.dirty = false;
     }
+    if (shadowFlank && !this.shadow) {
+      const flow = new FlowField();
+      const cost = withLightAvoidance(this.cost, {
+        blockAt: (x, y) => this.light.blockAt(x, y),
+      });
+      flow.compute(this.cx, this.cy, cost);
+      this.shadow = { flow, cost };
+    }
+    const field = (shadowFlank ? this.shadow?.flow : undefined) ?? this.flow;
     const size = this.tileSize;
     const x = Math.floor(actor.x / size);
     const y = Math.floor(actor.y / size);
-    if (!this.flow.step(x, y, this.next)) return out;
+    if (!field.step(x, y, this.next)) return out;
     const cx = (x + 0.5) * size;
     const cy = (y + 0.5) * size;
     let ax = (this.next.x + 0.5) * size - actor.x;

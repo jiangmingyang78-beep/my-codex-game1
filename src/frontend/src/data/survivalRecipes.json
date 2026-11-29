@@ -71,6 +71,30 @@
     "count": 1,
     "camp": true
   },
+  "pineTea": {
+    "cost": { "pineNeedles": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 10, "warmth": 55 }
+  },
+  "roastSweetPotato": {
+    "cost": { "sweetPotato": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 36, "warmth": 28 }
+  },
+  "hotBerrySoup": {
+    "cost": { "berry": 2, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 27, "warmth": 45 }
+  },
+  "roastIcefish": {
+    "cost": { "glowIcefish": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 32, "warmth": 20 }
+  },
   "trailBoots": {
     "tech": "trailgear",
     "cost": {

@@ -1,4 +1,9 @@
 {
+  "riposte": {
+    "activeDefenseSec": 0.25,
+    "postureBrokenSec": 0.45,
+    "postureDamageMult": 1.3
+  },
   "setPieces": [
     {
       "id": "frozen_lumber_camp",

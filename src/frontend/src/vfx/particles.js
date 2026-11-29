@@ -190,7 +190,7 @@ export function createEffects(scene, {
   }
 
   function emit({ type, x, y, payload = {} }) {
-    if (type === "element.steam") sparking(x,y,"#c5d4d2",1,"steam");
+    if (type === "element.steam") sparking(x,y,"#c5d4d2",payload.count ?? 1,"steam");
     else if (type === "combat.hit") emitHit(x, y, payload);
     else if (type === "resource.collected") emitGather(x, y, payload);
     else if (type === "camp.lit") emitCampfire(x, y, { count: 6, ...payload });

@@ -18,6 +18,7 @@ type SurvivalFiles = Pick<
   | "plants"
   | "survivalCampProjects"
   | "survivalCatalog"
+  | "iceFishingLoot"
   | "survivalRecipes"
   | "survivalRhythm"
   | "metaUnlocks"
@@ -81,6 +82,18 @@ export function validateSurvivalReferences(
       if (group === "stock") stock.add(key);
       if (group === "build") builds.add(key);
     });
+  const { catches, exchanges } = files.iceFishingLoot;
+  const catchItems = index(
+    catches,
+    (entry) => entry.item,
+    "iceFishingLoot.json.catches",
+    "item",
+  );
+  for (const [i, entry] of catches.entries())
+    reference(stock, entry.item, `iceFishingLoot.json.catches[${i}].item`);
+  keys(catchItems, exchanges, "iceFishingLoot.json.exchanges");
+  for (const [item, reward] of Object.entries(exchanges))
+    keys(stock, reward, `iceFishingLoot.json.exchanges.${item}`);
   const { raid } = files.survivalRhythm;
   if (
     !(
@@ -101,7 +114,7 @@ export function validateSurvivalReferences(
     files.survivalCampProjects.hearth.fuelValues,
     "survivalCampProjects.json.hearth.fuelValues",
   );
-  for (const id of ["wellhead", "restCorner", "feedingTrough"]) {
+  for (const id of ["wellhead", "restCorner", "feedingTrough", "berryFeeder"]) {
     if (!Object.hasOwn(files.survivalCampProjects.projects, id))
       invalid(
         `survivalCampProjects.json.projects.${id}`,

@@ -21,9 +21,7 @@ export interface RegionModifiers {
 
 const pushScratch: MoveOut = { x: 0, y: 0 };
 
-function tileAtHero(state: RunState, sys: Systems): number {
-  const tx = Math.floor(state.hero.x / sys.data.tileSize);
-  const ty = Math.floor(state.hero.y / sys.data.tileSize);
+function tileAt(sys: Systems, tx: number, ty: number): number {
   const { widthTiles, heightTiles, tiles } = sys.world;
   if (tx < 0 || ty < 0 || tx >= widthTiles || ty >= heightTiles)
     return TILE.wall;
@@ -42,31 +40,35 @@ export function evaluateRegionModifiers(
     galeActive: false,
   };
   const rule = sys.data.regions.get(state.regionId)?.environmentRule;
-  if (!rule) return out;
-  const tile = tileAtHero(state, sys);
+  const tx = Math.floor(state.hero.x / sys.data.tileSize);
+  const ty = Math.floor(state.hero.y / sys.data.tileSize);
+  const tile = tileAt(sys, tx, ty);
 
-  if (rule.type === "slippery_ice" && tile === TILE.ice) {
-    out.slipperyDrag = rule.drag;
-  } else if (rule.type === "dense_fog_bog") {
+  const onArenaIce = sys.world.arena?.ice.has(ty * sys.world.widthTiles + tx);
+  if (tile === TILE.ice && state.elements.surfaceAt(tx, ty, true) === "ice") {
+    if (rule?.type === "slippery_ice") out.slipperyDrag = rule.drag;
+    else if (onArenaIce) out.slipperyDrag = 4.2;
+  }
+  if (rule?.type === "dense_fog_bog") {
     const onSafe = tile === TILE[rule.safeTile];
     if (!onSafe && tile === TILE.bog) out.speedMult = rule.bogSpeedMult;
     const hasLantern =
       countOf(state.inventory, "ember_lantern") > 0 ||
       countOf(state.inventory, "lantern") > 0;
     if (!hasLantern) out.lightDrainMult = rule.fogLightDrainMult;
-  } else if (rule.type === "periodic_gale") {
+  } else if (rule?.type === "periodic_gale") {
     const phaseSec = state.elapsedSec % rule.intervalSec;
     if (phaseSec >= rule.intervalSec - rule.durationSec) {
       out.galeActive = true;
       out.lightRadiusMult = rule.lightRadiusMult;
     }
-  } else if (rule.type === "low_pressure_storm") {
+  } else if (rule?.type === "low_pressure_storm") {
     const resist = ownedStatBonus(sys.data, state.inventory, "coldResist");
     out.lightDrainMult = Math.max(
       0.4,
       rule.lightDrainMult * (1 - resist * rule.coldScale),
     );
-  } else if (rule.type === "mirror_darkroom") {
+  } else if (rule?.type === "mirror_darkroom") {
     const litLamps = sys.world.objectList.filter(
       (o) =>
         o.regionId === state.regionId &&

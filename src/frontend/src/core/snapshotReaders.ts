@@ -1,3 +1,17 @@
+import {
+  BOSS_PHASES,
+  type BossFsm,
+  type BossStrike,
+} from "@/systems/combat/bossFsm";
+import {
+  BOON_OFFER_SIZE,
+  BOON_SOURCES,
+  type EmberBoonState,
+} from "@/systems/combat/emberBoons";
+import {
+  TENSION_PHASES,
+  type TensionState,
+} from "@/systems/combat/tensionDirector";
 import { heroMaxHp } from "@/systems/itemEffects";
 import { SnapshotError, isRecord } from "./saveMigration";
 import { type Rec, int, num, rec, str } from "./snapshotFields";
@@ -36,7 +50,7 @@ export function readHero(
     y: num(h.y, "hero_y"),
     facingX: num(h.facingX, "facing", -1, 1),
     facingY: num(h.facingY, "facing", -1, 1),
-    hp: int(h.hp, "hp", 0, heroMaxHp(sys.data, inventory, heroId)),
+    hp: num(h.hp, "hp", 0, heroMaxHp(sys.data, inventory, heroId)),
     hunger: num(h.hunger, "hunger", 0, stats.hunger.max),
     light: num(h.light, "light", 0, stats.light.max),
     attackCooldownSec: num(h.attackCooldownSec ?? 0, "timer", 0, 60),
@@ -119,7 +133,7 @@ export function readEnemies(
       homeY: num(e.homeY, "enemy_pos"),
       x: num(e.x, "enemy_pos"),
       y: num(e.y, "enemy_pos"),
-      hp: num(e.hp, "enemy_hp", 1, def.maxHp),
+      hp: num(e.hp, "enemy_hp", Number.MIN_VALUE, def.maxHp),
       phase,
       phaseSec: num(e.phaseSec ?? 0, "enemy_timer", -10, 60),
       cooldownSec: num(e.cooldownSec ?? 0, "enemy_timer", 0, 60),
@@ -133,6 +147,10 @@ export function readEnemies(
         e.wardenPhase === undefined
           ? undefined
           : int(e.wardenPhase, "warden_phase"),
+      bossFsm:
+        e.bossFsm === undefined
+          ? undefined
+          : readBossFsm(e.bossFsm, def.phases?.length ?? 1),
       hurtTimer: num(e.hurtTimer ?? 0, "enemy_hurt", 0, 1),
       knockbackTimer: num(e.knockbackTimer ?? 0, "enemy_knockback", 0, 1),
       knockbackVx: num(e.knockbackVx ?? 0, "enemy_knockback"),
@@ -144,6 +162,38 @@ export function readEnemies(
     };
   }
   return out;
+}
+
+function readBossStrike(raw: unknown): BossStrike {
+  const value = rec(raw, "boss_strike");
+  return {
+    cycle: int(value.cycle, "boss_cycle"),
+    segment: int(value.segment, "boss_segment", 0, 2),
+  };
+}
+
+function readBossFsm(raw: unknown, profiles: number): BossFsm {
+  const value = rec(raw, "boss_fsm");
+  const phase = BOSS_PHASES.find((p) => p === value.phase);
+  const tier = value.tier;
+  if (
+    !phase ||
+    (tier !== 1 && tier !== 2) ||
+    typeof value.striking !== "boolean" ||
+    (value.striking && phase !== "combo")
+  )
+    throw new SnapshotError("invalid_boss_fsm");
+  const durationSec = num(value.durationSec, "boss_duration", 0, 60);
+  return {
+    ...readBossStrike(value),
+    phase,
+    tier,
+    durationSec,
+    remainingSec: num(value.remainingSec, "boss_remaining", 0, durationSec),
+    striking: value.striking,
+    parryMask: int(value.parryMask, "boss_parries", 0, 7),
+    profile: int(value.profile, "boss_profile", 0, profiles - 1),
+  };
 }
 
 export function readExtras(
@@ -160,6 +210,8 @@ export function readExtras(
       return {
         targetId: typeof p.targetId === "string" ? p.targetId : undefined,
         sourceId: typeof p.sourceId === "string" ? p.sourceId : undefined,
+        bossStrike:
+          p.bossStrike === undefined ? undefined : readBossStrike(p.bossStrike),
         id: str(p.id, "projectile"),
         x: num(p.x, "projectile"),
         y: num(p.y, "projectile"),
@@ -190,11 +242,17 @@ export function readExtras(
   const buffs: Record<string, BuffState> = {};
   for (const [id, v] of Object.entries(rec(r.buffs ?? {}, "buffs"))) {
     const b = rec(v, "buff");
-    if (b.effect !== "night_light_drain_multiplier")
+    if (
+      b.effect !== "night_light_drain_multiplier" &&
+      b.effect !== "attack_speed_multiplier"
+    )
       throw new SnapshotError("invalid_buff");
     buffs[id] = {
       effect: b.effect,
-      multiplier: num(b.multiplier, "buff", 0.01, 1),
+      multiplier:
+        b.effect === "attack_speed_multiplier"
+          ? num(b.multiplier, "buff", 1)
+          : num(b.multiplier, "buff", 0.01, 1),
       remainingSec: num(b.remainingSec, "buff", 0.001, 3600),
     };
   }
@@ -209,7 +267,73 @@ export function readExtras(
         : [],
     };
   }
-  return { projectiles, groundLoot, buffs, nightRaid };
+  return {
+    projectiles,
+    groundLoot,
+    buffs,
+    nightRaid,
+    ...(r.emberBoons === undefined
+      ? {}
+      : { emberBoons: readEmberBoons(r.emberBoons, sys) }),
+    ...(r.tension === undefined
+      ? {}
+      : { tension: readTension(r.tension, sys) }),
+  };
+}
+
+function readEmberBoons(raw: unknown, sys: Systems): EmberBoonState {
+  const saved = rec(raw, "ember_boons");
+  const catalog = sys.data.emberBoons;
+  const ranks = Object.fromEntries(
+    Object.entries(rec(saved.ranks, "boon_ranks")).map(([id, rank]) => {
+      if (!catalog.has(id)) throw new SnapshotError("invalid_boon_id");
+      return [id, int(rank, "boon_rank", 1)];
+    }),
+  );
+  if (!Array.isArray(saved.offers))
+    throw new SnapshotError("invalid_boon_offers");
+  const offers = saved.offers.map((value) => {
+    const offer = rec(value, "boon_offer");
+    const source = BOON_SOURCES.find((s) => s === offer.source);
+    if (
+      !source ||
+      !Array.isArray(offer.ids) ||
+      offer.ids.length !== BOON_OFFER_SIZE
+    )
+      throw new SnapshotError("invalid_boon_offer");
+    const ids = offer.ids.map((id) => str(id, "boon_id"));
+    if (new Set(ids).size !== ids.length || ids.some((id) => !catalog.has(id)))
+      throw new SnapshotError("invalid_boon_offer");
+    return { source, ids };
+  });
+  return {
+    ranks,
+    offers,
+    rngState: int(saved.rngState, "boon_rng", 0, 0xffffffff),
+  };
+}
+
+function readTension(raw: unknown, sys: Systems): TensionState {
+  const saved = rec(raw, "tension");
+  const phase = TENSION_PHASES.find((p) => p === saved.phase);
+  if (
+    !phase ||
+    !Array.isArray(saved.peakIds) ||
+    saved.peakIds.length > sys.data.balance.limits.activeEnemies
+  )
+    throw new SnapshotError("invalid_tension");
+  const peakIds = saved.peakIds.map((id) => str(id, "tension_enemy"));
+  if (
+    new Set(peakIds).size !== peakIds.length ||
+    (phase === "peak") !== peakIds.length > 0
+  )
+    throw new SnapshotError("invalid_tension");
+  return {
+    phase,
+    value: num(saved.value, "tension_value", 0, 1),
+    timerSec: num(saved.timerSec, "tension_timer", 0, 3600),
+    peakIds,
+  };
 }
 
 export function pickupIds(value: unknown): string[] {

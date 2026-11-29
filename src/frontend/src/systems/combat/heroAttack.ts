@@ -2,13 +2,24 @@ import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { hitEnemy } from "../EnemyManager";
+import { applyBurn, attackSpeedMultiplier, restoreTorchFuel } from "../buffs";
 import { countOf } from "../inventory";
 import { ownedStatBonus } from "../itemEffects";
+import { detonateOilBarrel } from "../world/arenaBarrels";
 import { detonateResinBarrel } from "../world/regionEffects";
+import {
+  TORCH_FLARE,
+  dimBackstabReady,
+  spendDimBackstab,
+  torchStance,
+} from "../world/torchStance";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
+import { PLAYER } from "./ecology";
+import { emberBoonModifiers } from "./emberBoons";
 import {
   RIPOSTE_CONFIG,
   consumeRiposte,
+  finishPerfectCounter,
   finishRiposteStrike,
   lungeForRiposte,
 } from "./riposte";
@@ -27,7 +38,7 @@ export function currentWeapon(state: RunState, sys: Systems): Weapon {
     damage: h.attackDamage,
     rangeTiles: h.attackRangeTiles,
     arcDegrees: h.attackArcDegrees,
-    cooldownSec: h.attackCooldownSec,
+    cooldownSec: h.attackCooldownSec / attackSpeedMultiplier(state),
   };
   for (const item of sys.data.itemList) {
     if (countOf(state.inventory, item.id) <= 0) continue;
@@ -92,10 +103,57 @@ export function heroAttack(
     )
       targets.push(e);
   }
-  for (const e of targets) hitEnemy(state, sys, e, damage, events);
+  const landed: EnemyState[] = [];
+  const flare = torchStance(state).stance === "flare";
+  const { dimBackstabDamage, dimBackstabFuel, flareBurnSec } =
+    emberBoonModifiers(state, sys.data.emberBoons);
+  for (const e of targets) {
+    const critical =
+      dimBackstabDamage > 0 &&
+      dimBackstabReady(state) &&
+      e.targetId !== PLAYER &&
+      !(e.threatId === PLAYER && (e.threatUntil ?? 0) > state.elapsedSec) &&
+      inCone(
+        e.x,
+        e.y,
+        -e.dirX,
+        -e.dirY,
+        hero.x,
+        hero.y,
+        range + ENEMY_RADIUS,
+        120,
+        0,
+      );
+    const dealt = critical
+      ? Math.ceil(damage * (1 + dimBackstabDamage))
+      : damage;
+    if (!hitEnemy(state, sys, e, dealt, events)) continue;
+    if (riposte) {
+      landed.push(e);
+      finishPerfectCounter(e, riposte, events);
+    }
+    if (critical) {
+      spendDimBackstab(state);
+      restoreTorchFuel(state, sys, dimBackstabFuel);
+      events.push(
+        makeEvent(EVT.notice, e.x, e.y, { message: "Critical backstab!" }),
+      );
+    }
+    if (
+      flare &&
+      e.hp > 0 &&
+      applyBurn(
+        e,
+        state.elapsedSec,
+        TORCH_FLARE.burnSec + flareBurnSec,
+        sys.data.enemies.get(e.enemyId)?.elementResistance,
+      )
+    )
+      events.push(makeEvent(EVT.campEmber, e.x, e.y, { count: 4 }));
+  }
   for (const o of sys.world.objectList) {
     if (
-      o.kind === "explosive_barrel" &&
+      (o.kind === "explosive_barrel" || o.kind === "oil_barrel") &&
       !state.changesByObjectId[o.id]?.opened &&
       inCone(
         hero.x,
@@ -109,9 +167,10 @@ export function heroAttack(
         ENEMY_RADIUS,
       )
     ) {
-      detonateResinBarrel(state, sys, o.id, events);
+      if (o.kind === "oil_barrel") detonateOilBarrel(state, sys, o, events);
+      else detonateResinBarrel(state, sys, o.id, events);
     }
   }
-  if (riposte) finishRiposteStrike(state, sys, targets, damage, range, events);
+  if (riposte) finishRiposteStrike(state, sys, landed, damage, range, events);
   return true;
 }
