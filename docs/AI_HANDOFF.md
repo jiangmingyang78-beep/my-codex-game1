@@ -1,3 +1,13 @@
+# 单文件优化 CI 门禁
+
+- **任务**　通过独立 `opt/setup-ci` 分支为 `main` 提交单文件优化的 GitHub Actions 门禁。
+- **基线**　`54471af145866b1cf4338a42301c7bd5de9c6fd1`（`v5.0.0`）。
+- **提交范围**　新增 `.github/workflows/check.yml`，更新两份交接文档。分支从远端 `main` 的干净 worktree 创建。Survival 模块化另在原工作区进行。
+- **复现**　执行 `pnpm install --frozen-lockfile` 和 `pnpm check:all`。推送 `opt/setup-ci` 后创建目标为 `main` 的 PR，在 GitHub Actions 分别查看推送和 PR 事件。
+- **验收**　两个事件均运行 `Typecheck, tests, and build`。锁定安装、类型检查、静态检查、单测或构建任一步失败时检查标红。待检查首次通过后可在 `main` 启用必需检查。
+
+## 既有交接记录
+
 # Emberwood v5.0.0 发布交接
 
 - **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
@@ -634,3 +644,17 @@ torchStancePressed: this.pendingTorchStance,
 - `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
 - Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
 - 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
+
+## CI 门禁摘录与验证
+
+```yaml
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['opt/*']
+```
+
+- 门禁顺序为 `pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm check`、`pnpm test`、`pnpm build`，每个命令独立报告结果。现有 `Game Health Check` 继续承担浏览器回归和 Pages 发布产物。
+- 干净 worktree 的锁定离线安装、`pnpm typecheck`、`pnpm fix`、`pnpm check`、309 项单测和 `pnpm build` 通过。隔离测试确认跨模块 TypeScript 参数类型不匹配报 `TS2345`，JavaScript 缺失命名导出报 `MISSING_EXPORT`，两条命令均以非零状态退出。
+- 待验证 GitHub 托管运行器上的推送和 PR 运行，以及 `main` 分支保护。
