@@ -3,6 +3,8 @@ import { expect, test } from "./browser-fixture";
 
 test.describe("Short Adventure hotbar", () => {
   test.use({ hasTouch: true });
+  // Include slow Chromium context setup before the test body starts.
+  test.describe.configure({ timeout: 60_000 });
 
   test("Nine slots stay in one row; the last item is reachable and usable", async ({ page }) => {
     await restore(page, {

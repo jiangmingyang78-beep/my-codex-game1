@@ -302,10 +302,10 @@ async (page) => {
   await page.getByRole("button", { name: /Ridge Beacon: Ember Seals 1\/2/ }).waitFor();
   await key("e");
   await toast("Recover the required Ember Seals first");
-  await page.evaluate(async () => {
+  const aoeStart = await page.evaluate(async () => {
     const { createBossFsm } = await import("/src/systems/combat/bossFsm.ts");
     const { bossProfileAtHealth } = await import("/src/systems/combat/bossMoves.ts");
-    const { state, sys } = window.adventureQA.session;
+    const { session: { state, sys }, events, effects } = window.adventureQA;
     const boss = state.enemiesById.ridge_warden;
     boss.hp = 12;
     boss.bossFsm = {
@@ -315,17 +315,24 @@ async (page) => {
       remainingSec: 0.01,
       profile: bossProfileAtHealth(sys.data.enemies.get(boss.enemyId), boss.hp),
     };
-    Object.assign(boss, { aimX: boss.x, aimY: boss.y });
+    // Keep the actor's phase and target in sync with the seeded finisher windup.
+    Object.assign(boss, { phase: "windup", phaseSec: 0.01, targetId: "player", aimX: boss.x, aimY: boss.y });
     Object.assign(state.hero, { x: boss.x - 16, y: boss.y, facingX: 1, facingY: 0, invulnerableSec: 4 });
+    return { eventIndex: events.length, effectIndex: effects.length };
   });
-  await page.waitForFunction(() => window.adventureQA.events.some(
-    (e) => e.type === "enemy.aoe_detonated" && e.payload.enemyId === "summit_pyre_warden",
-  ));
+  await page.waitForFunction(
+    (from) => window.adventureQA.events.slice(from).some(
+      (e) => e.type === "enemy.aoe_detonated" && e.payload.enemyId === "summit_pyre_warden",
+    ),
+    aoeStart.eventIndex,
+    { timeout: 15_000 },
+  );
   check(
-    await page.evaluate(() =>
-      window.adventureQA.effects.some(
+    await page.evaluate((from) =>
+      window.adventureQA.effects.slice(from).some(
         (e) => e.payload.enemyId === "summit_pyre_warden" && e.payload.kind === "boss" && e.payload.radius > 0,
       ),
+      aoeStart.effectIndex,
     ),
     "AoE detonation impact",
   );

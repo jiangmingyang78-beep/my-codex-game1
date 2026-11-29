@@ -1,3 +1,13 @@
+# Adventure 首领与快捷栏超时排查
+
+- **任务**　排查 PR #3 结束时的首领范围攻击和短屏快捷栏浏览器上下文超时，单独提交测试修复。PR #2 和 #3 保持打开。
+- **基线**　远端 `main` 的 `54471af145866b1cf4338a42301c7bd5de9c6fd1`。
+- **未提交改动**　独立 worktree 中仅有两份浏览器测试与两份交接文档。Survival 拆分在原工作区。
+- **复现**　开发服务器上以 `E2E_TARGET=development` 执行 `pnpm test:e2e tests/e2e/adventure-regression.spec.ts`。执行 `pnpm build` 后运行 `pnpm test:e2e tests/e2e/quick-slots-checkpoint.smoke.spec.ts`。
+- **验收**　完整回归观察到本次布置后的首领 AoE 与对应视觉事件，仍完成击败首领和点亮信标。短屏触屏测试保留九格同排、触控目标尺寸、滚动至第九格和实际消耗道具断言。
+
+## 既有交接记录
+
 # Emberwood v5.0.0 发布交接
 
 - **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
@@ -634,3 +644,11 @@ torchStancePressed: this.pendingTorchStance,
 - `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
 - Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
 - 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
+
+## 超时修复摘录与验证
+
+- 失败运行 `46291648383` 中，完整回归在观察 `enemy.aoe_detonated` 时达到该脚本的 5 秒默认上限。快捷栏同时段的 trace 显示 `Create context` 未完成，尚未开始测试动作。`main` 的既有运行 `46279105107` 通过这两项。
+- 修复同步首领布置中的 FSM、实体 `phase: "windup"` 和 `targetId: "player"`。AoE 等待局部使用 `{ timeout: 15_000 }`，事件和特效只从布置时记录的下标之后匹配。
+- 快捷栏在该 `describe` 里使用 `test.describe.configure({ timeout: 60_000 })`，让预算涵盖创建浏览器上下文。其余用例继续使用原时限。
+- Windows Playwright Chromium 145 在未经修改的 `main` 测试代码上，通过两轮完整冒险回归和三轮短屏快捷栏测试。修复版开发回归 2/2、生产快捷栏套件 4/4。`pnpm typecheck`、`pnpm fix`、309 项单测和 `pnpm build` 通过。
+- Ubuntu 基线复跑 `46294162393` 使用与 `main` 相同的游戏、测试和健康检查文件。修复 PR 的 Ubuntu 完整结果待校验。
