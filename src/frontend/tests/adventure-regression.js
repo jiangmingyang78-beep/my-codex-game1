@@ -302,13 +302,25 @@ async (page) => {
   await page.getByRole("button", { name: /Ridge Beacon: Ember Seals 1\/2/ }).waitFor();
   await key("e");
   await toast("Recover the required Ember Seals first");
-  await page.evaluate(() => {
-    const { state } = window.adventureQA.session;
+  await page.evaluate(async () => {
+    const { createBossFsm } = await import("/src/systems/combat/bossFsm.ts");
+    const { bossProfileAtHealth } = await import("/src/systems/combat/bossMoves.ts");
+    const { state, sys } = window.adventureQA.session;
     const boss = state.enemiesById.ridge_warden;
-    Object.assign(boss, { phase: "windup", phaseSec: 0.01, wardenPhase: 1, hp: 12, aimX: boss.x, aimY: boss.y });
+    boss.hp = 12;
+    boss.bossFsm = {
+      ...createBossFsm(),
+      phase: "combo",
+      segment: 2,
+      remainingSec: 0.01,
+      profile: bossProfileAtHealth(sys.data.enemies.get(boss.enemyId), boss.hp),
+    };
+    Object.assign(boss, { aimX: boss.x, aimY: boss.y });
     Object.assign(state.hero, { x: boss.x - 16, y: boss.y, facingX: 1, facingY: 0, invulnerableSec: 4 });
   });
-  await page.waitForFunction(() => window.adventureQA.events.some((e) => e.type === "enemy.aoe_detonated"));
+  await page.waitForFunction(() => window.adventureQA.events.some(
+    (e) => e.type === "enemy.aoe_detonated" && e.payload.enemyId === "summit_pyre_warden",
+  ));
   check(
     await page.evaluate(() =>
       window.adventureQA.effects.some(

@@ -1,3 +1,32 @@
+# 清理过时与重复文件
+
+- **任务**　删除项目中已确认无引用的过时文件与重复文件，保留原始备份（`assets/portraits-backup/`、`docs/art/hero-sprite-masters/*.png`）及工作区中 Codex 的并行交接/回归测试改动。
+- **基线**　`b6d9db9`（加上工作区 `src/frontend/tests/adventure-regression.js` 等 Codex 后续验证改动）。
+- **已删除文件**：
+  - 未跟踪历史归档与临时产物：`emberwood-current-game.zip`、`emberwood-current-source.zip`、`emberwood-src-2026-11-27-0a5246d.zip`、`emberwood-src-2026-11-27-849d5e4.zip`、`emberwood-src-2026-11-28-0e7f842.zip`、`emberwood-src-latest.zip`、`emberwood-v3.2.0-latest.zip`、`repomix-output.xml`、`tmp-visual-audit/`（含未跟踪审查截图与已跟踪的 `tmp-visual-audit/survival-retest-2026-11-27/*.png` 共 18 张旧截图）。
+  - 已跟踪重复/过时文件：`src/frontend/public/assets/sprites/heroes/lin_tinder_normal.png`（已被 `lin_tinder_n.png` 替代）、`docs/art/hero-sprite-masters.zip`（与 `docs/art/hero-sprite-masters/*.png` 完全重复）、`tools/sprite-workbench.html`（已被 `tools/sprite-workbench/` 替代）。
+- **验证**　删除后执行 `pnpm.cmd typecheck`、`pnpm.cmd fix`（346 文件 0 新增修复）、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 全部通过。未重新运行 E2E 与真机试玩，尚未单独提交本次删除改动。
+
+## 既有交接记录
+
+# 任务 1–14 合并到当前 Emberwood
+
+- **任务**　将 `Emberwood-Last-Torch-Tasks-1-14-Source.zip` 的游戏改动合并到当前工作区。
+- **基线**　双方共同基线为 v4.1.0 `e630e18`。并行的 Antigravity 提交 `b6d9db9` 纳入合并源码及 R2 优化。
+- **未提交改动**　合并前已有 70 个跟踪文件的改动和一批新文件。保留现有地形与法线贴图、触屏控制、手记、辅助设置和本地存档改进。完成验证时，开发服回归脚本与两份交接文件有后续工作区改动。逐文件清单见 [HANDOFF.md](HANDOFF.md)。
+- **复现**　运行 `pnpm build`，再用 `pnpm --dir src/frontend preview` 启动。进入 **Adventure Mode**，展开 **Ember Contracts**，选择 **Bitter Cold** 和 **Shadow Frenzy**，然后开始新局。在营火外测试 F 和 G，暂停存档，回标题导出，导入并继续。单独打开 **Survival Mode**，创建种子 42 的世界。
+- **验收**　空选契约显示 `0 Heat · ×1.00`，两项显示 `6 Heat · ×1.50`，五项显示 `11 Heat · ×2.00`。契约和进度随本地及便携存档往返。重开沿用契约并清零本局计数。冒险的现有辅助设置和新战斗反馈同时可用。
+
+## 架构检查与功能清单
+
+- Adventure 沿用 React 标题与 Phaser 3.90.0 场景。余烬契约、祝福、敌人和生存内容由 JSON 及运行时校验驱动。战斗和世界模块管理首领状态机、种子竞技场、元素反击、潜行侧袭和伏击节奏。
+- 竞技场使用当前双网格地表绘制冰面与熔化状态。柱子与油桶使用独立精灵。Phaser 的 Light2D 光照随火炬姿态变化，环境光罩继续使用现有光照网格。
+- Adventure 保留并发写入保护、备份槽、崩溃恢复和便携存档确认。新增竞技场种子和余烬契约字段可选，旧 Adventure 存档沿用原地图。Survival 继续使用独立的 v8 及历史迁移。
+- Survival 继续走独立 Canvas 入口，接入营地动物工作、冰钓、营地事件、收获反馈、建造弹簧动画和环境风声。两种模式继续复用现有 VFX 入口。
+- 冒险音效的原有和合成音色共用一个受现有音量设置控制的 Web Audio 输出。
+
+## 既有交接记录
+
 # Emberwood merge: 40 Optimizations R2 + Batch 01–10 playable updates
 
 - Task: Merge the updates from both uploaded archives (`Emberwood-v4.1.0-2026-11-29-Playable.zip` and `Emberwood-40-Optimizations-R2-Task14.zip`) into the workspace without discarding Codex's Batch 01–10 UX/comfort/save/lighting/terrain changes.
@@ -513,3 +542,68 @@ The view composes category, locked-state, readiness, unread-state, and case-inse
 - Passed: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 197/197 unit tests and 14/14 Chrome E2E cases running from a clean extraction of the exact ZIP. The browser suite verifies real Phaser shake/tint calls during damage, actual CSS font size, live Web Audio gain, Adventure startup, Eternal loadout, Survival world creation, and the field journal.
 - Package: `Emberwood-v4.1.0-2026-11-29-Playable.zip`, 48 files, 3,685,913 bytes. SHA-256: `498468C4EAB7055FAF78DDC450D14DAB0F4C994C90F933E283A998A8E98E314D`. Extracted files matched the staged files by SHA-256. The ZIP contains only compiled game assets, a loopback-only local runner, a Windows launcher and run instructions. It does not include game saves, private configuration, source or user data.
 - Unverified: physical phones and native Safari; the packaged smoke checks launch the game modes but do not complete late-game runs. A different host or port uses a different browser storage origin; use the game's export/import workflow if migration is desired.
+
+## Antigravity R2 交接快照
+
+# Merge: 40 Optimizations R2 + Batch 01–10 playable updates
+
+## 1. Tool and changed files
+Antigravity, merging `patches/emberwood-40-r2-task14.patch` onto baseline `e630e18` + Batch 01–10 (27 files merged + docs):
+- `src/frontend/src/game/world/heroAnimations.ts` (245 lines; size warning)
+- `src/frontend/src/game/textures/worldTexture.ts` (222 lines)
+- `src/frontend/src/entities/EnemyEntity.ts` (86 lines), `src/frontend/src/game/feedback/CombatFeelController.ts` (478 lines; size warning), `src/frontend/src/game/feedback/TelegraphDrawing.ts` (260 lines; size warning)
+- `src/frontend/src/game/world/EntityViews.ts` (335 lines; size warning), `src/frontend/src/game/world/SnowClockArt.ts` (321 lines; size warning)
+- `src/frontend/src/systems/combat/`: `skirtLight.ts` (111), `spawnPopulation.ts` (154), `spawnRules.ts` (130), `stealthFlank.ts` (68), `tacticalMovement.ts` (157)
+- `src/frontend/src/systems/itemEffects.ts` (126), `src/frontend/src/systems/survival/`: `campApproach.ts` (79), `campCritters.ts` (148), `fenceMasks.ts` (38)
+- `src/frontend/src/systems/world/`: `flowField.ts` (197), `interact.ts` (297; size warning), `lightGrid.ts` (362; size warning), `worldContext.ts` (308; size warning)
+- `src/frontend/survival.html` (6073 lines; size warning)
+- New R2 tests: `hotPathParity.test.ts` (82), `lightEquipment.test.ts` (74), `localFlowLight.test.ts` (47), `optimizationRevision.test.ts` (118), `survivalCampNavigation.test.ts` (84), `tacticalOptimization.test.ts` (19)
+- Docs: `docs/AI_HANDOFF.md`, `docs/HANDOFF.md`
+
+## 2. Verified items
+- `pnpm.cmd typecheck`, `pnpm.cmd fix` (346 files clean), `pnpm.cmd build` passed.
+- `pnpm.cmd test`: 309/309 unit tests passed (including all 6 R2 suites + Batch 01–10 tests).
+
+## 3. Unverified and known risks
+- Playwright E2E (`pnpm.cmd test:e2e`), browser playtesting (Adventure & Survival), and re-packaging a playable ZIP were not run after the merge.
+- `tests/spatialRuntime.test.ts` (`32 x 32 Weighted flow field single-time recalculations`, `samples[255] < 1ms`) failed once at `4.419 ms` on the initial run before passing on re-run (CPU/GC jitter sensitive).
+
+## 4. Locked interfaces and constraints
+- `HeroVisual` sheet variant preserves `emissiveKey: string | null` and `emissiveTorch: boolean`; cache refreshes if `emissiveKey` changes.
+- `bakeWorldCanvas(world, art, snow)` preserves the `snow: HTMLCanvasElement | null` signature (R2 #05 `makeSnowfield` superseded).
+- Batch 01–10 `playerFeedback`, save schemas, and VFX public interfaces remain intact.
+
+## 5. Next turn tasks
+- Run `pnpm.cmd test:e2e` and playtest Adventure/Survival in-browser; optionally rebuild the playable ZIP.
+- Commit/organize the working tree or split oversized warning files (`>= 240` lines).
+
+## 本次合并的关键源码与验证
+
+`src/frontend/src/core/save.ts` 在现有存档包络中写入可选契约字段。
+
+```typescript
+{
+  schemaVersion: RUN_SCHEMA_VERSION,
+  savedAt,
+  playtestGeneration: playtestSaveGeneration ?? undefined,
+  state,
+  difficultyContracts: contractArchive(state),
+}
+```
+
+`src/frontend/src/game/scenes/GameScene.ts` 让键盘和触摸冲刺共用失衡限制。
+
+```typescript
+dashPressed:
+  (input.dashPressed || touch.dash) &&
+  !isPostureBroken(this.session.state),
+torchStancePressed: this.pendingTorchStance,
+```
+
+- `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。最新工作树 309/309 项单测通过。
+- Chrome 生产版 50 个既有场景及 1 个新增契约场景通过，包含复跑通过的 3 个场景。提交 `b6d9db9` 后从最新构建复验 4 个关键场景，覆盖两种模式启动、便携契约存档与重开、音效音量。
+- 开发服存档隔离与完整冒险回归均通过。完整回归覆盖祝福选择、旧存档恢复、采集、入夜、首领范围攻击及点亮信标。
+
+- 制作回归改用当前输入模式可见的营火入口。完整冒险回归补上新局确认、首领祝福选择和新版首领状态。
+
+- 待验为五条契约全开的长局难度与奖励节奏，以及真机触屏和 Safari。加重浏览器负载时，既有流场耗时测试曾出现超时采样，最终单测复跑通过。
