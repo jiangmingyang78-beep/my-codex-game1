@@ -2,7 +2,7 @@
 
 ## 1. 工具与改动
 
-- 从 `main` 的 `54471af` 建立 `opt/fix-smoke-regressions`。改动位于 `tests/e2e/browser-fixture.ts`（106 行）、`tests/e2e/portable-save.smoke.spec.ts`（374 行 ⚠）、`tests/e2e/feedback-comfort.smoke.spec.ts`（84 行）、`docs/AI_HANDOFF.md`（655 行 ⚠）和 `docs/HANDOFF.md`（23 行）。
+- 从 `main` 的 `54471af` 建立 `opt/fix-smoke-regressions`。改动位于 `tests/e2e/browser-fixture.ts`（106 行）、`tests/e2e/portable-save.smoke.spec.ts`（376 行 ⚠）、`tests/e2e/feedback-comfort.smoke.spec.ts`（84 行）、`docs/AI_HANDOFF.md`（656 行 ⚠）和 `docs/HANDOFF.md`（23 行）。
 - 原工作区保留 Survival 拆分。PR #2 保持打开。
 
 ## 2. 已验证
@@ -12,7 +12,7 @@
 
 ## 3. 待验与风险
 
-- 修复 PR 首次 Ubuntu Chromium 运行中，两项存档并发测试和一项导入测试超出 5 秒 HUD 等待，失败截图均已显示游戏画面。游戏就绪等待调整为 15 秒，远端结果待复核。
+- 游戏就绪等待调整为 15 秒后，Ubuntu 通过 50/51 项。剩余用例在约第 61 秒完成断言，已经超出 60 秒整项上限。该用例单独调整为 90 秒，远端结果待复核。
 
 ## 4. 接口与约束
 

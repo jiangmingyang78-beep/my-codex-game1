@@ -649,6 +649,7 @@ torchStancePressed: this.pendingTorchStance,
 
 - `main` 的同一基线 CI 同样在并发玩法保存和修订存储不可写两项测试中等待 `Pause` 超时。关闭震屏和闪白以及过期跨标签保存两项在该次 `main` 运行通过。PR #2 的 trace 显示第二个实例上的模式按钮操作耗时 27 至 50 秒，失败发生在测试准备阶段。
 - 修复 PR 的首次 Ubuntu 运行通过伤害反馈和过期存档用例。另三项存档测试在等待 HUD 时达到 5 秒断言上限，但随后捕获的截图都显示正常游戏画面与 `Pause`。将这几处游戏就绪等待设为 15 秒，其余断言及整项测试超时沿用原值。
+- 后续 Ubuntu 运行 `46289667374` 通过 50/51 项。唯一失败的修订存储不可写用例在约第 61 秒完成锁和槽内容断言，超过其 60 秒整项上限。仅该用例改用 90 秒总时限。
 - 便携存档套件使用 `test.use({ reducedMotion: "reduce", canvasOnly: true })` 走实际 Canvas 回退。需要控制两次显式写入的测试在开始游戏前切换到对应标签，并隔离后台自动保存。存档槽、锁和拒绝写入断言保持原样。其余套件继续按原方式检查 WebGL。
 - 伤害用例先导入 `hungerDamageSec: 19.95` 的存档，装好 Phaser 调用探针后再继续游戏，缩短到达 20 秒伤害阈值所需的模拟时间。
 - `pnpm typecheck`、`pnpm fix`、`pnpm check`、309 项单测及 `pnpm build` 已通过。Playwright 自带的 Chromium Headless Shell 145 在 Windows 上通过便携存档和舒适度两份生产冒烟套件，共 10 项。

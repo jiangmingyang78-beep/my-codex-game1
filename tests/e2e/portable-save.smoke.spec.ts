@@ -327,6 +327,8 @@ test("Commits only one of two simultaneous gameplay saves", async ({ page, conte
 });
 
 test(deniedRevisionTest, async ({ page, context }) => {
+  // Two renderer boots and a reload can exhaust the suite's 60-second budget on CI.
+  test.setTimeout(90_000);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await openAdventureMenu(page);
   await button(page, "New Game").click();
