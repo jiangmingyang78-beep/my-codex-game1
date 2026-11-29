@@ -6,6 +6,8 @@ const runKey = "emberwood-torch:run:v1";
 const backupKey = runKey + ":backup";
 const fileChooserPages = new WeakSet<Page>();
 const deniedRevisionTest = "Preserves both slots when no revision store can write";
+// Scene initialization in the second tab can outlast Playwright's default expect timeout.
+const gameplayReadyTimeout = 15_000;
 
 test.describe.configure({ timeout: 60_000 });
 // Keep concurrent save tests independent of software WebGL rendering throughput.
@@ -67,7 +69,7 @@ async function openWritableAdventure(page: Page) {
 }
 
 async function pauseAdventure(page: Page) {
-  await expect(page.getByText(/Objective: /).first()).toBeVisible();
+  await expect(page.getByText(/Objective: /).first()).toBeVisible({ timeout: gameplayReadyTimeout });
   const pause = page.getByRole("region", { name: "Pause menu" });
   if (!(await pause.isVisible())) {
     await page.keyboard.down("Escape");
@@ -296,7 +298,7 @@ test("Commits only one of two simultaneous gameplay saves", async ({ page, conte
     await expect(start).toBeEnabled();
     await start.evaluate((element) => element.click());
     await button(tab, "Start new run").evaluate((element) => element.click());
-    await expect(button(tab, "Pause")).toBeVisible();
+    await expect(button(tab, "Pause")).toBeVisible({ timeout: gameplayReadyTimeout });
     await button(tab, "Pause").evaluate((element) => element.click());
     await expect(button(tab, "Save progress")).toBeVisible();
     await tab.evaluate((key) => {
@@ -361,7 +363,7 @@ test(deniedRevisionTest, async ({ page, context }) => {
     expect(await slots(tab)).toEqual(original);
     await focusManualSaveTab(tab);
     await button(tab, "Continue Game").evaluate((element) => element.click());
-    await expect(button(tab, "Pause")).toBeVisible();
+    await expect(button(tab, "Pause")).toBeVisible({ timeout: gameplayReadyTimeout });
     await button(tab, "Pause").evaluate((element) => element.click());
     await expect(button(tab, "Save progress")).toBeVisible();
   }
