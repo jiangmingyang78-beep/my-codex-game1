@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { test as base, type TestInfo } from "@playwright/test";
+import { type BrowserContext, test as base, type TestInfo } from "@playwright/test";
 
 type ConsoleStack = {
   callFrames: { functionName: string; url: string; lineNumber: number; columnNumber: number }[];
@@ -25,8 +25,25 @@ async function attachment(testInfo: TestInfo, content: string) {
   await testInfo.attach("console-errors.log", { path, contentType: "text/plain" });
 }
 
-export const test = base.extend({
-  page: async ({ page, browserName }, use, testInfo) => {
+export async function useCanvasRenderer(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, canvas: HTMLCanvasElement, args: [string, ...unknown[]]) {
+        if (/^(?:experimental-)?webgl2?$/.test(args[0])) return null;
+        return Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+}
+
+export const test = base.extend<{ canvasOnly: boolean }>({
+  canvasOnly: [false, { option: true }],
+  context: async ({ context, canvasOnly }, use) => {
+    if (canvasOnly) await useCanvasRenderer(context);
+    await use(context);
+  },
+  page: async ({ page, browserName, canvasOnly }, use, testInfo) => {
     const failures: string[] = [];
     const consoleStacks: string[] = [];
     page.on("pageerror", (error) => {
@@ -47,7 +64,7 @@ export const test = base.extend({
       await inspector.send("Runtime.enable");
     }
 
-    if (browserName === "chromium") await page.addInitScript(() => {
+    if (browserName === "chromium" && !canvasOnly) await page.addInitScript(() => {
       const original = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = new Proxy(original, {
         apply(target, canvas: HTMLCanvasElement, args: [string, ...unknown[]]) {

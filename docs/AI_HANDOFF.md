@@ -1,3 +1,13 @@
+# CI 冒烟用例稳定性修复
+
+- **任务**　核对 PR #2 的四项浏览器冒烟失败，在独立 PR 修复测试时序。PR #2 保持打开。
+- **基线**　`origin/main` 的 `54471af145866b1cf4338a42301c7bd5de9c6fd1`。
+- **未提交改动**　隔离 worktree 中仅有浏览器测试和交接文档变更。原工作区保留独立的 Survival 拆分。
+- **复现**　`pnpm build` 后运行 `pnpm test:e2e tests/e2e/portable-save.smoke.spec.ts tests/e2e/feedback-comfort.smoke.spec.ts`。对照 PR #2 的运行 `46284247222` 与 `main` 同一基线的运行 `46279105107`。
+- **验收**　两标签并发保存仍只允许一次写入，无修订存储时仍保留两个存档槽，过期导入及保存仍被拒绝。真实饥饿伤害仍使 HP 由 6 变为 5，并按偏好触发或抑制震屏和闪白。
+
+## 既有交接记录
+
 # Emberwood v5.0.0 发布交接
 
 - **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
@@ -634,3 +644,13 @@ torchStancePressed: this.pendingTorchStance,
 - `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
 - Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
 - 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
+
+## 冒烟用例差异与验证
+
+- `main` 的同一基线 CI 同样在并发玩法保存和修订存储不可写两项测试中等待 `Pause` 超时。关闭震屏和闪白以及过期跨标签保存两项在该次 `main` 运行通过。PR #2 的 trace 显示第二个实例上的模式按钮操作耗时 27 至 50 秒，失败发生在测试准备阶段。
+- 修复 PR 的首次 Ubuntu 运行通过伤害反馈和过期存档用例。另三项存档测试在等待 HUD 时达到 5 秒断言上限，但随后捕获的截图都显示正常游戏画面与 `Pause`。将这几处游戏就绪等待设为 15 秒，其余断言及整项测试超时沿用原值。
+- 后续 Ubuntu 运行 `46289667374` 通过 50/51 项。唯一失败的修订存储不可写用例在约第 61 秒完成锁和槽内容断言，超过其 60 秒整项上限。仅该用例改用 90 秒总时限。
+- 便携存档套件使用 `test.use({ reducedMotion: "reduce", canvasOnly: true })` 走实际 Canvas 回退。需要控制两次显式写入的测试在开始游戏前切换到对应标签，并隔离后台自动保存。存档槽、锁和拒绝写入断言保持原样。其余套件继续按原方式检查 WebGL。
+- 伤害用例先导入 `hungerDamageSec: 19.95` 的存档，装好 Phaser 调用探针后再继续游戏，缩短到达 20 秒伤害阈值所需的模拟时间。
+- `pnpm typecheck`、`pnpm fix`、`pnpm check`、309 项单测及 `pnpm build` 已通过。Playwright 自带的 Chromium Headless Shell 145 在 Windows 上通过便携存档和舒适度两份生产冒烟套件，共 10 项。
+- 全量 Windows Chromium 通过 50/51 项。缓存写入崩溃恢复用例在原始 `main` 同样失败，Ubuntu 此前通过该用例。待复核修复 PR 追加提交后的 Ubuntu 托管 Chromium 全量结果。
