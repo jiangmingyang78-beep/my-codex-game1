@@ -1,28 +1,23 @@
-# Codex 交接 · Emberwood v5.0.0 发布
+# Codex 交接 · 单文件优化 CI 门禁
 
 ## 1. 工具与改动
 
-Codex 以 `dd3938a` 为基线准备 V5.0.0。文件行数达到 240 时标记 ⚠。
-
-- `README.md` (93)
-- `package.json` (39)
-- `src/frontend/package.json` (94)
-- `docs/AI_HANDOFF.md` (636 ⚠)
-- `docs/HANDOFF.md` (28)
+- `opt/setup-ci` 基于 `54471af`。新增 `.github/workflows/check.yml`（34 行），更新 `docs/AI_HANDOFF.md`（660 行 ⚠）和 `docs/HANDOFF.md`（23 行）。
+- Survival 拆分位于原工作区。门禁分支使用独立 worktree。
 
 ## 2. 已验证
 
-- `pnpm typecheck`、`pnpm fix`、`pnpm build`、`git diff --check` 和 309 项单测通过。
-- Chrome 生产构建验证 Adventure、Eternal、Survival 入口及余烬契约导出、导入、结算和重开。冒险标题和生存页眉都显示 `v5.0.0`。
+- 锁定离线安装、`pnpm typecheck`、`pnpm fix`、`pnpm check`、309 项单测和 `pnpm build` 通过。隔离测试确认跨模块类型错误和缺失命名导出都使对应命令退出非零。
 
 ## 3. 待验与风险
 
-- 五契约全开的长局平衡、真机触屏与 Safari 仍待实测。
+- 等待 `opt/setup-ci` 推送和目标为 `main` 的 PR 对应的 GitHub Actions 结果。分支保护仍待配置。
+- V5 五契约全开的长局平衡、真机触屏与 Safari 仍待实测。
 
 ## 4. 接口与约束
 
-- Phaser 3.90.0、VFX 公共接口、存档格式和历史迁移沿用当前源码。两个游戏页眉从 `src/frontend/package.json` 读取版本。
+- `Typecheck, tests, and build` 是新门禁的稳定检查名。现有 `Game Health Check` 继续提供浏览器回归与 Pages 构建产物。
 
 ## 5. 下一轮
 
-- 复核 GitHub Pages 的 V5 构建，安排五契约长局及真机试玩。
+- 确认两种触发均通过后，将新检查设为 `main` 的必需检查并启用 PR 保护。
