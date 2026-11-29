@@ -34,6 +34,11 @@ I have a deep love for video games—they have given me the courage to face life
   - Adds portable run save import and export APIs with protections for newer save formats and concurrent saves from another tab.
   - Updates lighting and enemy pathfinding, reduces allocations in combat rendering, and adds automated checks for the browser build and Adventure gameplay.
 
+- **Ember Contracts and expanded Survival (v5.0.0)** · [Version tag](https://github.com/jiangmingyang78-beep/my-codex-game1/tree/v5.0.0)
+  - Adventure adds seeded boss arenas, Flare and Dim torch stances, Ember Boons, and five optional Ember Contracts.
+  - Survival adds ice fishing, camp critter work, and campfire events.
+  - Refines terrain and hero lighting, adds touch controls and an Adventure field journal, and improves save recovery and display and sound settings.
+
 ## Run Locally
 
 Use Node.js 22.12+ or Node.js 24 and the project’s pinned pnpm version, 10.26.1. Run these commands from the repository root.

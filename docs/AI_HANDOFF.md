@@ -1,3 +1,15 @@
+# Emberwood v5.0.0 发布交接
+
+- **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
+- **基线**　`dd3938a`，包含任务 1–14、Batch 01–10、R2 优化和已确认的文件清理。
+- **未提交改动**　开始发布前工作区干净。本轮更新根目录与前端的版本号、README 版本记录和两份交接文档。
+- **复现**　运行 `pnpm build` 和 `pnpm --dir src/frontend preview`，检查标题页和 `/survival.html` 的页眉，再启动 Adventure、Eternal 和 Survival。
+- **验收**　两个包版本都是 `5.0.0`，冒险与生存页眉显示 `v5.0.0`，GitHub 的 `main` 与 `v5.0.0` 标签指向同一个发布提交。
+
+V5 包含余烬契约、祝福、火炬姿态和种子竞技场，也包含生存模式的冰钓、营地动物工作与营火事件。触屏控制、手记、便携存档及其恢复流程随当前源码发布。
+
+## 既有交接记录
+
 # 清理过时与重复文件
 
 - **任务**　删除项目中已确认无引用的过时文件与重复文件，保留原始备份（`assets/portraits-backup/`、`docs/art/hero-sprite-masters/*.png`）及工作区中 Codex 的并行交接/回归测试改动。
@@ -607,3 +619,18 @@ torchStancePressed: this.pendingTorchStance,
 - 制作回归改用当前输入模式可见的营火入口。完整冒险回归补上新局确认、首领祝福选择和新版首领状态。
 
 - 待验为五条契约全开的长局难度与奖励节奏，以及真机触屏和 Safari。加重浏览器负载时，既有流场耗时测试曾出现超时采样，最终单测复跑通过。
+
+## V5 最小差异与验证
+
+`package.json` 和 `src/frontend/package.json` 应用相同的版本变更。
+
+```diff
+-  "version": "4.1.0",
++  "version": "5.0.0",
+```
+
+冒险标题和生存页眉读取前端包版本。发布继续使用现有存档格式和迁移。
+
+- `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
+- Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
+- 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
