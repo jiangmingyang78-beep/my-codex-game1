@@ -1,0 +1,52 @@
+import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
+
+export function createSurvivalEntryFrame(run) {
+  function frame(now) {
+    const dt = run.last ? Math.min(0.035, (now - run.last) / 1000) : 0;
+    run.last = now;
+    run.clock += dt;
+    run.frameDt = dt;
+    if (
+      run.phase !== "paused" &&
+      run.phase !== "gear" &&
+      run.phase !== "pack" &&
+      run.phase !== "worlds" &&
+      run.phase !== "tech"
+    ) {
+      run.tick += dt;
+    }
+    if (run.phase === "play") {
+      run.effects(dt);
+      if (run.mode === "adventure") {
+        run.dayTime = (run.dayTime + dt) % run.DAY_SECONDS;
+        run.updateTime();
+      }
+      const frozen = run.hitStop;
+      run.hitStop = Math.max(0, frozen - dt);
+      if (dt > frozen) run.update(dt - frozen);
+    } else if (run.phase === "pack") {
+      if (run.getCraftJob() && run.$("packDialog").open) run.advanceCraft(dt);
+    } else if (
+      run.phase !== "paused" &&
+      run.phase !== "gear" &&
+      run.phase !== "worlds" &&
+      run.phase !== "tech"
+    ) {
+      run.effects(dt);
+    }
+    if (run.phase === "play" || run.phase === "tech") {
+      run.survivalViews.step(dt * 1000, run.phase === "play");
+    }
+    const wind =
+      run.survival && run.phase === "play" && !run.muted
+        ? shelterWindLevel(
+            run.weatherMods.windX,
+            run.survivalViews.shelterStrength,
+          )
+        : 0;
+    run.survivalWind.sync(run.getContext(), run.getMix(), wind);
+    run.draw();
+    requestAnimationFrame(frame);
+  }
+  return { frame };
+}

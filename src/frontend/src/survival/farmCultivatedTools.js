@@ -1,0 +1,150 @@
+import {
+  chopPlantAt,
+  fertilizePlantAt,
+  getFertilizerDef,
+  getPlantBySeed,
+  getPlantDef,
+  plantFromSeed,
+} from "../systems/survival/plantSystem.ts";
+import { HARVEST_INTERVAL, PLACE_INTERVAL } from "./config.js";
+
+export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
+  const {
+    removedResources,
+    incrementObstacleVersion,
+    isSurvivalNearWater,
+    getSurvivalTerrainTag,
+    sparks,
+    actionAt,
+    dropGroundItems,
+    getWildlife,
+    heldQuickItem,
+  } = deps;
+  function actPlant(cell, tick, plantRegistry, x, y, id, at, s, plot, build) {
+    const itemId = heldQuickItem()?.key;
+    if (!itemId || !s[itemId]) {
+      links.say("The seedlings in hand are exhausted.", "denied");
+      return;
+    }
+    if (
+      build ||
+      plot?.crop ||
+      links.featureAt(cell) ||
+      getWildlife().some((animal) => animal.id === id)
+    ) {
+      links.say("Find a blank ground plantation.", "denied");
+      return;
+    }
+    const nearWater = isSurvivalNearWater(x, y);
+    const planted = plantFromSeed(
+      plantRegistry,
+      x,
+      y,
+      itemId,
+      getSurvivalTerrainTag(x, y, nearWater),
+      nearWater,
+    );
+    if (!planted) {
+      const def = getPlantBySeed(itemId);
+      links.say(
+        def?.requiresNearWater
+          ? "The raspberry must be planted in a swamp or shore with water in two grids."
+          : "The terrain is not suitable for this seedling or for plants already present.",
+        "denied",
+      );
+      return;
+    }
+    s[itemId]--;
+    actionState.nextWork = tick + PLACE_INTERVAL;
+    actionAt("dig", at, "hoe");
+    sparks(at.x, at.y, "#9cc694", 7, "wood");
+    links.say(
+      `Planted${getPlantDef(planted.plantId).name}.Water and fertilizer can accelerate growth.`,
+      "grass",
+    );
+    return true;
+  }
+
+  function actFertilize(tick, plantRegistry, x, y, at, s, plant) {
+    const itemId = heldQuickItem()?.key;
+    const fertilizer = getFertilizerDef(itemId);
+    if (!fertilizer || !s[itemId]) {
+      links.say("The fertilizer in your hands is exhausted.", "denied");
+      return;
+    }
+    if (
+      plant &&
+      getPlantDef(plant.plantId).solid &&
+      !rawDeps.canMatureSurvivalPlant(plant)
+    ) {
+      links.say("Please leave the tree seedlings in the grid.", "denied");
+      return;
+    }
+    incrementObstacleVersion();
+    if (!fertilizePlantAt(plantRegistry, x, y, itemId)) {
+      links.say(
+        "Fertilizer is only used in the form of plants that are not yet mature.",
+        "denied",
+      );
+      return;
+    }
+    s[itemId]--;
+    actionState.nextWork = tick + PLACE_INTERVAL;
+    actionAt("reach", at, "hand");
+    sparks(at.x, at.y - 3, "#ffc887", 10, "ember");
+    links.say(
+      fertilizer.advanceFullStage
+        ? "The rest of the remains are warm and fattening up one step and fighting against the snow  seconds."
+        : "Ash compost drives 45 seconds to grow and accelerates the next 180 seconds.",
+      "heal",
+    );
+    return true;
+  }
+
+  function actChopPlant(survival, tick, plantRegistry, x, y, id, at) {
+    incrementObstacleVersion();
+    const result = chopPlantAt(plantRegistry, x, y);
+    if (!result) {
+      links.say("This category has no vegetation to clear.", "denied");
+      return;
+    }
+    const def = getPlantDef(result.plant.plantId);
+    actionState.nextWork = tick + HARVEST_INTERVAL;
+    actionAt("chop", at, def.harvestMode === "fell" ? "axe" : "hoe");
+    sparks(at.x, at.y - 4, "#c8a67e", result.action === "hit" ? 6 : 12, "wood");
+    if (result.action === "hit") {
+      const max = result.plant.stump ? def.stumpHp : def.chopHp;
+      links.say(
+        `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
+        "hit",
+      );
+    } else {
+      if (actionState.pointerPress) actionState.pointerPress.workedCell = true;
+      if (
+        result.action === "removed" &&
+        result.plant.wild &&
+        !removedResources.has(String(id))
+      ) {
+        removedResources.add(String(id));
+        survival.removed.push(id);
+      }
+      const dropped = links.dropCultivatedItems(at, result.drops);
+      if (
+        survival.cozyMode &&
+        result.action === "felled" &&
+        def.id === "frost_pine"
+      ) {
+        dropGroundItems(at, { pineNeedles: 1 });
+      }
+      links.say(
+        result.action === "felled"
+          ? `${def.name}Cut down and left a tree stake that could continue to be cleared.`
+          : `${def.name}Cleaned up.${dropped ? "Dropped things on the foot." : ""}`,
+        "hit",
+      );
+    }
+    return true;
+  }
+
+  return { actPlant, actFertilize, actChopPlant };
+}

@@ -1,3 +1,126 @@
+# Codex · Batch 5E 主入口收口与 Batch 5 全量复核
+
+- **任务与基线**：在 19a5270 上完成 5A–5E。顺序与入口不变；main.js 仍无导出。前置未跟踪 CI 未触碰；期间出现的源码 ZIP 未纳入改动；未读取 Survival HTML 源文件；未提交、未推送。
+- **启动时序**：保留统一的原始依赖加载顺序和顶层调参 await；先同步装配原先提升的回调，再依序执行原有窗口、系统初始化、输入、诊断和 requestAnimationFrame。按模式、移动、玩家帧、天气/生存帧、农场帧划开函数。
+- **变更文件和行数**：
+- `main.js`：2423 → 54 行
+- `survivalEntryActivities.js`：136 行
+- `survivalEntryCombat.js`：100 行
+- `survivalEntryData.js`：15 行
+- `survivalEntryEcology.js`：77 行
+- `survivalEntryElements.js`：103 行
+- `survivalEntryEnvironment.js`：114 行
+- `survivalEntryFarming.js`：156 行
+- `survivalEntryFarmTick.js`：94 行
+- `survivalEntryFeedback.js`：121 行
+- `survivalEntryFrame.js`：52 行
+- `survivalEntryHud.js`：86 行
+- `survivalEntryImports.js`：208 行
+- `survivalEntryLaunch.js`：127 行
+- `survivalEntryModeChange.js`：171 行
+- `survivalEntryModes.js`：152 行
+- `survivalEntryMovement.js`：105 行
+- `survivalEntryPlayer.js`：209 行
+- `survivalEntryProjects.js`：77 行
+- `survivalEntryRenderer.js`：134 行
+- `survivalEntrySaveGear.js`：104 行
+- `survivalEntrySession.js`：121 行
+- `survivalEntryState.js`：130 行
+- `survivalEntryTick.js`：178 行
+- `survivalEntryWorld.js`：140 行
+- `survivalBatch5e.test.js`：99 行
+- **关键启动变更**：主模块由 prepareSurvivalEntryData(run) 准备调参回调；同样在顶层 await loadWorldTuning(...)，然后依原顺序装配系统，最后调用 launchSurvivalEntry(run)。
+- **接口与复现**：Phaser 3.90.0、VFX 外部接口、存档格式与交互数值未改。用 Windows PowerShell 依序运行 pnpm.cmd fix、pnpm.cmd typecheck、pnpm.cmd test、pnpm.cmd build，再运行 pnpm.cmd run test:e2e。
+- **测试结果**：四项必跑命令退出 0。5A–5E 分别通过 327、328、329、330、331 项单测；最终复测 331/331。新增 6 个 node:test 用例。逐一核对 Survival 目录 112 个 JS 和 5 个新单测，117 个文件最长 236 行；本批 72 个源码 JS 的内部导入无环，门面导出无差异。
+- **末轮补验**：静态复核发现并修复 5A 地标入口漏传 worldCell，增加点击回归；重跑了完整验收。保留原有工作区改动。
+- **浏览器**：最终生产构建 Chrome 端到端 51/51 通过；另用隔离 Chrome 验证 Survival 种子 52、地标增删、背包、暂停/继续、保存按钮，未捕获未处理页面异常。
+- **残余风险**：未做逐像素/长局比较。触屏持建筑材料路径中未绑定 solidTerrain 的引用原已存在，为保持零行为差异未改变，宜作独立修复。
+
+---
+
+# Codex · Batch 5D
+
+- **任务与基线**：按地形、人物、敌人、场景、天气、特效和帧编排拆分渲染器，静态动画帧外置 JSON。 基于 19a5270；保留前序批次及原有 CI 改动。
+- `renderer.js`：1672 → 160 行
+- `rendererCursor.js`：153 行
+- `rendererEnemies.js`：134 行
+- `rendererFrame.js`：103 行
+- `rendererFrameActors.js`：44 行
+- `rendererGroundItems.js`：141 行
+- `rendererHero.js`：142 行
+- `rendererHeroTools.js`：137 行
+- `rendererPrimitives.js`：115 行
+- `rendererScreen.js`：75 行
+- `rendererStructures.js`：100 行
+- `rendererSurvivalActors.js`：167 行
+- `rendererTerrain.js`：175 行
+- `rendererWeatherFx.js`：56 行
+- `rendererWildlife.js`：81 行
+- `rendererWorldScenery.js`：120 行
+- `survivalAnimationFrames.json`：60 行
+- `survivalBatch5d.test.js`：123 行
+- **外部契约**：工厂单一导出与 31 项返回键不变；相机平滑与抖动缓存保持实例隔离，帧相位按原先顺序调用。
+- **复现与验收**：Windows PowerShell 运行 pnpm.cmd fix、pnpm.cmd typecheck、pnpm.cmd test、pnpm.cmd build；node -e 核对本批所有 JS 文件严格小于 240 行。
+- **结果**：四条命令均退出 0，单测 330/330；新增用例验证门面键、镜像和缩放 Canvas 指令顺序、动作默认方向及可见格缓存。
+- **尚待核验**：尚未进行逐像素比较，雨雪、特效和不同设置下的画面待实机复验。
+
+---
+
+# Codex · Batch 5C
+
+- **任务与基线**：按坐标、地块、指针、动作分派、工具、采收、交互和饮食拆分农事。 基于 19a5270；保留前序批次及原有 CI 改动。
+- `farmActionDispatch.js`：117 行
+- `farmBuildingTools.js`：112 行
+- `farmCareAndFood.js`：160 行
+- `farmCoordinates.js`：104 行
+- `farmCultivatedTools.js`：150 行
+- `farmHandActions.js`：181 行
+- `farmHarvest.js`：89 行
+- `farmingAndActions.js`：1301 → 191 行
+- `farmPlacement.js`：106 行
+- `farmPointer.js`：221 行
+- `farmTerrainTools.js`：208 行
+- `survivalBatch5c.test.js`：149 行
+- **外部契约**：原门面单个导出及 46 项返回键不变；原动作 break 路径保留 HUD 刷新与保存顺序，早退仍不保存；私有状态留在每个工厂实例中。
+- **复现与验收**：Windows PowerShell 运行 pnpm.cmd fix、pnpm.cmd typecheck、pnpm.cmd test、pnpm.cmd build；node -e 核对本批所有 JS 文件严格小于 240 行。
+- **结果**：四条命令均退出 0，单测 329/329；新增测试覆盖锄地、播种、种子用尽、指针状态及 HUD/存档顺序。
+- **尚待核验**：未重跑浏览器；基线中触屏持建筑材料分支对未绑定 solidTerrain 的引用未顺手修，保留行为范围，需单独确认修复。
+
+---
+
+# Codex · Batch 5B
+
+- **任务与基线**：拆分生态：静态图鉴、植物查询与区块播种、野生动物、掉落拾取。 基于 19a5270；保留前序批次及原有 CI 改动。
+- `ecologyAndWildlife.js`：705 → 82 行
+- `ecologyContent.js`：102 行
+- `ecologyGroundItems.js`：133 行
+- `ecologyPlantSeeding.js`：154 行
+- `ecologyQueries.js`：86 行
+- `ecologyWildlife.js`：196 行
+- `survivalEcologyArt.json`：127 行
+- `survivalBatch5b.test.js`：144 行
+- **外部契约**：原工厂导出与 34 个返回键保留，图鉴按实例复制，跨模块通过依赖传入，无循环导入。
+- **复现与验收**：Windows PowerShell 运行 pnpm.cmd fix、pnpm.cmd typecheck、pnpm.cmd test、pnpm.cmd build；node -e 核对本批所有 JS 文件严格小于 240 行。
+- **结果**：四条命令均退出 0，单测 328/328；新增用例覆盖门面键、喂养与等待、掉落落地前拒绝、拾取及效果顺序。
+- **尚待核验**：未重跑实机浏览器；植物区块、野生动物渲染和拾取画面待实机复验。
+
+---
+
+# Codex · Batch 5A 小地图、HUD 与输入绑定拆分
+
+- **任务与基线**：在 `19a5270` 上将 5A 按职责拆分，保持外部契约、交互、绘制顺序和英文文案。开工时只有未跟踪的 CI 文件，未改动；未读生存 HTML 源码。
+- **工作区变更（未提交）**：
+- `minimapAndHud.js` 635 → 103；`hudOverlay.js` 126，`hudQuickbar.js` 180，`survivalStatusHud.js` 70，`minimapLandmarks.js` 100，`minimapTerrain.js` 175。
+- `inputBindings.js` 644 → 99；`inputKeyboard.js` 130，`inputGameControls.js` 91，`inputQuickSlots.js` 101，`inputCampPanels.js` 76，`inputMapControls.js` 69，`inputWorldDialogs.js` 118，`inputPointer.js` 113。
+- `tests/survivalBatch5a.test.js` 219 行，新增 2 项。
+- **原有行为**：HUD 共 31 个返回键，输入门面 4 个。地图缓存保留原画布、复制偏移及重绘顺序；碰到第二根指针时不会清掉原所有者。内部联系用依赖传递，不产生循环导入。
+- **开源对照**：[Phaser 3.90.0 TouchManager](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/touch/TouchManager.js#L225-L349) 的监听注册、回调分派和选项；[CullTiles](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/components/CullTiles.js#L21-L43) 的裁剪区间与输出顺序用作测试思路。没有引入依赖。
+- **复现与验收**：运行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，及 `node -e` 核对格式化后全部 15 个 JS 文件严格小于 240 行。
+- **结果**：四条命令均退出 0，327/327 单测通过，其中 5A 新增 2 项；行数检查通过。浏览器端画面与手感仍须实测。
+
+---
+
+
 # 第 4 部分 B-2 批收口：combat.js 拆分为 4 子模块并完成第 4 部分
 
 - **任务**　延续第 4 部分同模式，将第 4 部分最后一个超大文件 `src/frontend/src/survival/combat.js`（809 行）按交互与区域查询、敌人弹道与 AoE 威胁、 seeded/classic 敌人 AI、近战/弓箭命中判定拆分为 `< 240` 行的独立模块，保持全部对外导出与 18 项返回值 100% 不变。至此 `src/frontend/src/survival/` 中第 1–4 部分 JS 文件全部 `< 240` 行（仅剩第 5 部分 6 个 `.js` 文件 `>= 240` 行）。

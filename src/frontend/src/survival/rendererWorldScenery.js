@@ -1,0 +1,120 @@
+import { drawIceFishingHole } from "../game/textures/iceFishingArt.ts";
+import {
+  drawBerryFeeder,
+  drawFeedingTrough,
+  drawHearthFixtures,
+  drawRestMat,
+  drawStakeRing,
+} from "../game/textures/survivalCampProjectArt.ts";
+import { hearth } from "../systems/survival/campProjects.ts";
+import { hearthFixtures } from "./campTechAndCraft.js";
+import { SIZE, point } from "./config.js";
+
+export function createRendererWorldScenery(deps, links) {
+  const {
+    ctx,
+    camp,
+    altars,
+    core,
+    paintElementRect,
+    rainArt,
+    spawnView,
+    drawRaidMarker,
+    campProjectDone,
+    campProjectPoint,
+    drawCampProject,
+    getFishingState,
+  } = deps;
+  function drawWorldScenery(
+    survival,
+    mode,
+    phase,
+    tick,
+    shakeEnabled,
+    frameDt,
+    snowTracks,
+    elementMarks,
+    flame,
+  ) {
+    if (survival) {
+      elementMarks.draw(paintElementRect, spawnView());
+      drawRaidMarker();
+      const { fishing, fishingSpot, fishingSpots } = getFishingState();
+      for (const spot of fishingSpots) {
+        const at = point(spot.x, spot.y);
+        if (links.inView(at.x, at.y)) {
+          drawIceFishingHole(
+            ctx,
+            at.x,
+            at.y,
+            spot === fishingSpot ? fishing.phase : "idle",
+            tick,
+            !shakeEnabled,
+          );
+        }
+      }
+    }
+    if (survival) rainArt.updateAndDraw(ctx, phase === "play" ? frameDt : 0);
+    for (const mark of snowTracks) {
+      const alpha = Math.max(0, 1 - (tick - mark.born) / 6);
+      if (alpha > 0) {
+        ctx.globalAlpha = alpha * 0.55;
+        links.rect("#617889", Math.floor(mark.x), Math.floor(mark.y), 3, 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    const c = point(camp.x, camp.y);
+    if (survival && campProjectDone("restCorner")) {
+      drawCampProject("restCorner", () => drawRestMat(links.rect, c.x, c.y));
+    }
+    if (survival) {
+      for (const id of hearthFixtures) {
+        if (campProjectDone(id)) {
+          drawCampProject(id, () =>
+            drawHearthFixtures(links.rect, c.x, c.y, (key) => key === id),
+          );
+        }
+      }
+    }
+    if (!survival || survival.fuel > 0) flame(c.x, c.y, "#f49a59");
+    else links.rect("#605658", c.x - 5, c.y, 10, 3);
+    if (survival && campProjectDone("watchPyre")) {
+      const p = point(
+        camp.x + hearth.beaconOffsetTiles[0],
+        camp.y + hearth.beaconOffsetTiles[1],
+      );
+      drawCampProject("watchPyre", () => {
+        links.rect("#80684e", p.x - 2, p.y - 9, 4, 11);
+        if (survival.fuel > 0) flame(p.x, p.y - 9, "#f4bb73", 0.7);
+      });
+    }
+    if (survival && campProjectDone("stakes")) {
+      drawCampProject("stakes", () =>
+        drawStakeRing(links.rect, c.x, c.y, hearth.stakeInnerTiles * SIZE),
+      );
+    }
+    if (survival && campProjectDone("feedingTrough")) {
+      drawCampProject("feedingTrough", () =>
+        drawFeedingTrough(links.rect, c.x + 1, c.y + 1),
+      );
+    }
+    if (survival && campProjectDone("berryFeeder")) {
+      const feeder = campProjectPoint("berryFeeder");
+      drawCampProject("berryFeeder", () =>
+        drawBerryFeeder(links.rect, feeder.x, feeder.y),
+      );
+    }
+    if (mode === "adventure") {
+      for (let i = 0; i < altars.length; i++) links.altarDraw(altars[i], i);
+      links.gateDraw();
+      const p = point(core.x, core.y);
+      links.rect("#9a7774", p.x - 7, p.y + 2, 14, 5);
+      flame(p.x, p.y - 4, "#ffaf72");
+    } else if (survival) {
+      links.drawPlots();
+      links.drawGroundItems();
+    }
+  }
+
+  return { drawWorldScenery };
+}

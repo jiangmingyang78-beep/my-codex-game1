@@ -1,0 +1,180 @@
+import {
+  getFertilizerDef,
+  getPlantBySeed,
+} from "../systems/survival/plantSystem.ts";
+import { itemIcon } from "./itemSprites.js";
+
+export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
+  const {
+    $,
+    wateringCanId,
+    plans,
+    getState,
+    unlockProblem,
+    availablePlanCost,
+    costLabel,
+    stockCanPay,
+    quickItem,
+  } = deps;
+
+  function heldQuickItem() {
+    const { survival } = getState();
+    return quickItem(survival?.quickbar[ui.activeQuickSlot]);
+  }
+
+  function heldTool() {
+    const item = heldQuickItem();
+    if (item?.id === wateringCanId) return "water";
+    if (item?.key === "seed") return "seed";
+    if (getPlantBySeed(item?.key)) return "plant";
+    return getFertilizerDef(item?.key) ? "fertilize" : "hand";
+  }
+
+  function placementOptions(material) {
+    return material
+      ? Object.entries(plans).filter(
+          ([, plan]) => plan.cost[material] || plan.alternative?.[material],
+        )
+      : [];
+  }
+
+  function heldMaterial() {
+    const item = heldQuickItem();
+    return item && placementOptions(item.key).length ? item.key : null;
+  }
+
+  function selectQuickSlot(index) {
+    const { mode, phase, survival } = getState();
+    if (
+      mode !== "survival" ||
+      phase !== "play" ||
+      !survival ||
+      index < 0 ||
+      index >= survival.quickbar.length
+    ) {
+      return;
+    }
+    cancelPointerAction();
+    ui.activeQuickSlot = index;
+    survivalHud();
+  }
+
+  const quickItemStockKey = (entry) =>
+    entry.id === wateringCanId ? "water" : entry.key;
+
+  function quickItemCount(entry) {
+    const { survival } = getState();
+    return survival.stock[quickItemStockKey(entry)];
+  }
+
+  function quickSlotMarkup(selected, editing = false) {
+    const { survival } = getState();
+    return survival.quickbar
+      .map((id, index) => {
+        const entry = quickItem(id);
+        const count = entry ? quickItemCount(entry) : null;
+        const isHand = index === 0;
+        const slotNumber = index + 1;
+        const hasCount = count !== null;
+        const name = isHand ? "Hand" : (entry?.name ?? "Space");
+        const icon = isHand
+          ? itemIcon("hand")
+          : entry
+            ? itemIcon(quickItemStockKey(entry))
+            : '<span class="empty-slot" aria-hidden="true">·</span>';
+        const label = `${slotNumber} · ${name}${!hasCount ? "" : ` ×${count}`}`;
+        const emptyClass = count === 0 ? " is-empty-stock" : "";
+        const editAttrs = editing
+          ? isHand
+            ? " disabled"
+            : id
+              ? ' draggable="true"'
+              : ""
+          : "";
+        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
+      })
+      .join("");
+  }
+
+  function paintQuickbar() {
+    const { survival } = getState();
+    const counts = survival.quickbar.map((id) => {
+      const entry = quickItem(id);
+      return entry ? quickItemCount(entry) : null;
+    });
+    const signature = JSON.stringify([
+      ui.activeQuickSlot,
+      survival.quickbar,
+      counts,
+    ]);
+    if (signature !== ui.quickbarUI) {
+      const slots = $("quickSlots");
+      const focused = document.activeElement;
+      const focusedIndex =
+        focused?.parentElement === slots
+          ? focused.dataset.quickSlot
+          : undefined;
+      ui.quickbarUI = signature;
+      slots.innerHTML = quickSlotMarkup(ui.activeQuickSlot);
+      if (focusedIndex !== undefined) {
+        slots
+          .querySelector(`[data-quick-slot="${focusedIndex}"]`)
+          ?.focus({ preventScroll: true });
+      }
+    }
+    const material = heldMaterial();
+    const options = placementOptions(material);
+    const blueprint = $("blueprint");
+    $("buildControls").hidden = !material;
+    if (!material) {
+      closeBlueprintMenu();
+      return;
+    }
+    if (!options.some(([key]) => key === ui.chosenPlan)) {
+      ui.chosenPlan = options[0][0];
+    }
+    if (blueprint.dataset.material !== material) {
+      blueprint.dataset.material = material;
+      blueprint.innerHTML = options
+        .map(([key, plan]) => `<option value="${key}">${plan.name}</option>`)
+        .join("");
+    }
+    blueprint.value = ui.chosenPlan;
+    const plan = plans[ui.chosenPlan];
+    const cost = availablePlanCost(plan, material);
+    $("buildCost").textContent =
+      unlockProblem(plan.tech, plan.metaUnlock) ||
+      `${costLabel(cost)}${stockCanPay(cost) ? "" : "  ·  Not enough"}`;
+    syncBlueprintMenu();
+  }
+
+  function closeBlueprintMenu() {
+    $("blueprintList").hidden = true;
+    $("blueprintBtn").setAttribute("aria-expanded", "false");
+  }
+
+  function syncBlueprintMenu() {
+    const select = $("blueprint");
+    const list = $("blueprintList");
+    $("blueprintBtn").textContent =
+      select.selectedOptions[0]?.textContent ?? "";
+    list.innerHTML = Array.from(
+      select.options,
+      (option) =>
+        `<li role="option" data-plan="${option.value}" aria-selected="${option.value === select.value}">${option.textContent}</li>`,
+    ).join("");
+  }
+
+  return {
+    heldQuickItem,
+    heldTool,
+    placementOptions,
+    heldMaterial,
+    selectQuickSlot,
+    quickItemCount,
+    quickSlotMarkup,
+    paintQuickbar,
+    closeBlueprintMenu,
+    syncBlueprintMenu,
+  };
+}

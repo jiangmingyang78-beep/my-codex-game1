@@ -1,0 +1,130 @@
+const activeKeys = [
+  "w",
+  "a",
+  "s",
+  "d",
+  "arrowup",
+  "arrowleft",
+  "arrowdown",
+  "arrowright",
+  " ",
+  "e",
+  "escape",
+  "shift",
+];
+export function bindInputKeyboard(deps) {
+  const {
+    $,
+    keys,
+    getState,
+    setAttackBuffer,
+    setInteractionBuffered,
+    continueSurvival,
+    togglePause,
+    openTechTree,
+    closeTechTree,
+    openGear,
+    openPack,
+    selectQuickSlot,
+    eat,
+  } = deps;
+
+  function press(key) {
+    const { phase } = getState();
+    if (key === "escape") {
+      if (phase === "menu") continueSurvival();
+      else togglePause();
+      return;
+    }
+    if (phase !== "play") return;
+    if (key === "e" && !keys.has(key)) setInteractionBuffered(true);
+    if (key === " " && !keys.has(key)) setAttackBuffer(0.15);
+    keys.add(key);
+  }
+
+  window.addEventListener("keydown", (event) => {
+    const { mode, phase } = getState();
+    if (event.target.id === "oreFilter") return;
+    const key = event.key.toLowerCase();
+    if (phase === "worlds" || phase === "settings") return;
+    if (
+      mode === "survival" &&
+      key === "t" &&
+      (phase === "play" || phase === "tech")
+    ) {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (phase === "tech") closeTechTree();
+        else openTechTree();
+      }
+      return;
+    }
+    if (phase === "tech") return;
+    if (phase === "pack" || phase === "gear") {
+      if (key === "i" && !event.repeat) {
+        event.preventDefault();
+        $(phase === "pack" ? "packDialog" : "equipmentDialog").close();
+      }
+      return;
+    }
+    if (phase === "play" && key === "i") {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (mode === "adventure") openGear();
+        else openPack();
+      }
+      return;
+    }
+    if (
+      (event.target.tagName === "SELECT" ||
+        event.target.tagName === "OPTION") &&
+      !(
+        event.target.id === "blueprint" &&
+        phase === "play" &&
+        ["w", "a", "s", "d", "e", "shift"].includes(key)
+      )
+    ) {
+      return;
+    }
+    if (key === " " && event.target.closest?.("#quickSlots,#mapLandmarks")) {
+      return;
+    }
+    const slot = /^[1-8]$/.test(key) ? Number(key) - 1 : -1;
+    if (mode === "survival" && phase === "play" && (key === "f" || slot >= 0)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        if (key === "f") eat();
+        else selectQuickSlot(slot);
+      }
+      return;
+    }
+    if (!activeKeys.includes(key)) return;
+    if (key === " " && event.target.tagName === "BUTTON" && phase !== "play") {
+      return;
+    }
+    event.preventDefault();
+    if (key !== "escape" || !event.repeat) press(key);
+  });
+
+  window.addEventListener("keyup", (event) =>
+    keys.delete(event.key.toLowerCase()),
+  );
+  window.addEventListener("blur", () => {
+    keys.clear();
+    if (getState().phase === "play") togglePause();
+  });
+
+  for (const button of document.querySelectorAll("[data-key]")) {
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      press(button.dataset.key);
+    });
+    const releaseKey = () => keys.delete(button.dataset.key);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      button.addEventListener(type, releaseKey);
+    }
+  }
+
+  return { press };
+}
