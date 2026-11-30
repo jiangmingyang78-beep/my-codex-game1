@@ -12,7 +12,7 @@
 
 - **任务**：继续检查交接待办，联网参考 GitHub 高星项目，修复 Eternal 配装及中途补给的键盘操作和状态恢复。
 - **基线提交**：`b0f595f`；保留 Antigravity 已合入的存档、场景与空间网格优化，以及原有未提交的纹理、Survival、Eternal 和 CI 文件。
-- **未提交改动**：本轮只修改 `game/ui/EternalPrepPanel.tsx`、`game/input/InputController.ts`，新增 `game/ui/useLoadoutKeyboard.ts` 和 `tests/e2e/eternal-loadout-keyboard.smoke.spec.ts`；另更新交接、架构审查和 MVP 清单。并行出现的 Survival 第 7 批完整保留，不计入本轮。
+- **本轮改动**：本轮只修改 `game/ui/EternalPrepPanel.tsx`、`game/input/InputController.ts`，新增 `game/ui/useLoadoutKeyboard.ts` 和 `tests/e2e/eternal-loadout-keyboard.smoke.spec.ts`；另更新交接、架构审查和 MVP 清单。并行出现的 Survival 第 7 批完整保留，不计入本轮。
 - **复现步骤**：标题进入 Adventure → Eternal；用 Enter 切换选装模式或全选/清空，用 Space 选装备；战斗取得补给后，以 Enter 打开、Escape 或 Close 关闭，再领取最后一份补给。
 - **验收标准**：模式与批量按钮保留焦点；准备和补给面板支持 Space、Tab，导航键不移动或攻击角色；关闭补给回到入口，领完回到 Pause；准备阶段 Escape 仍可暂停，关闭后无残留按键，正常战斗输入恢复。
 - **开源依据**：已联网核实 [Phaser](https://github.com/phaserjs/phaser) 约 40.8k stars、[Mindustry](https://github.com/Anuken/Mindustry) 约 30k stars；星数仅为查询时快照。采用 [Godot 键盘焦点与游戏输入分离原则](https://github.com/godotengine/godot-docs/blob/master/tutorials/ui/gui_navigation.rst)，并核对 [Phaser 3.90.0 的键盘捕获](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/KeyboardManager.js)与 [Key.reset](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/keys/Key.js)。本地实现未复制外部代码，未增加依赖。
@@ -1246,3 +1246,15 @@ on:
 - **接口与范围**：`createFarmCareAndFood`、`createCampPackUi` 的导出与返回键不变；自动选食优先级、JSON 物品数值、存档格式/版本、Phaser 3.90.0 与 VFX 接口不变。其余既有改动的文件校验和保持。
 - **工具收尾**：本轮程序化生产预览 `4190` 通过其自己的 stdin 关闭指令正常退出 0，未使用 PID 终止，也未操作旧 `4180` 服务。
 - **仍待验证**：真实手机、Firefox/Safari、自然长局连续冷热补给；本轮未运行全部浏览器套件。本轮与此前已验证代码、测试和交接文档随本次 Git 提交保存，未推送；独立 CI 文件及导出 Markdown/ZIP 保留为未跟踪文件。
+
+# Codex · 2026-11-30 风雪视觉层微优化
+
+- **任务**：结合用户提供的 Kenney Tiny Dungeon、Phaser 3.90 粒子和 Mindustry 天气方向参考，先在不改变天气数值、光照、战斗、存档和 Survival 独立 Canvas 架构的前提下，改善风雪粒子的自然度。
+- **基线提交**：`e5a4532`；工作区保留 `.github/workflows/check.yml`、`Emberwood-AI-Source.md` 和导出 ZIP 为未跟踪文件，本轮不纳入。
+- **本轮改动**：`src/frontend/src/systems/survival/weatherRenderer.ts`；每个天气粒子新增稳定的 `drift` 随机因子，风速按粒子轻微扰动，暴风扰动幅度高于普通雪；未引入依赖、未改变 `createWeatherRenderer` 返回接口。
+- **复现步骤**：从 Survival 正式入口进入，等待或用隔离存档进入 `light_snow` / `blizzard`，观察不同雪粒子的横向移动速度；检查营火遮蔽、雨水落点和天气转场仍按原逻辑运行。
+- **验收标准**：同一天气中粒子不再整齐同速；风向仍由 JSON 的 `windX` 和天气状态 `gustPhase` 决定；遮蔽衰减、粒子数量、下落速度、雨滴落点和已有天气数值保持不变；减少动作模式仍使用既有粒子上限。
+- **开源依据**：用户参考了 [Kenney Tiny Dungeon](https://github.com/KenneyNL/Tiny-Dungeon)、[Phaser](https://github.com/phaserjs/phaser) 和 [Mindustry](https://github.com/Anuken/Mindustry)；本轮只借鉴 16×16 像素层次、粒子批量更新和方向性天气的设计思想，没有复制代码或素材，也没有把 Phaser 引入 Survival 独立 Canvas。
+- **最小差异**：`pool` 粒子记录增加 `drift: 0`；`reset` 为每个粒子分配 `[-1, 1]` 的稳定扰动；更新时使用 `mods.windX * (1 - 0.55 * cover) * (1 + p.drift * (kind === "blizzard" ? 0.16 : 0.08))`。
+- **验证**：`pnpm.cmd typecheck` 通过；`pnpm.cmd fix` 通过，Biome 检查 475 个文件且无格式改动；`pnpm.cmd build` 通过。此前 PowerShell 直接执行 `pnpm` 会被本机脚本执行策略拦截，改用 `pnpm.cmd` 验证。
+- **仍待验证**：真实手机、Firefox/Safari、长时间暴风自然场景及低端设备帧时间；本轮代码和交接文档随本次提交保存，未推送。

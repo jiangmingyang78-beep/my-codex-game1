@@ -8,6 +8,7 @@ export function createWeatherRenderer() {
     x: 0,
     y: 0,
     speed: 1,
+    drift: 0,
     size: 1,
     opacity: 1,
     landingY: 0,
@@ -22,6 +23,7 @@ export function createWeatherRenderer() {
     particle.x = Math.random() * width;
     particle.y = spread ? Math.random() * height : -8;
     particle.speed = 0.55 + Math.random() * 0.9;
+    particle.drift = Math.random() * 2 - 1;
     particle.size = Math.random() < 0.68 ? 1 : 2;
     particle.opacity = 0.35 + Math.random() * 0.6;
     if (kind === "rain") {
@@ -145,7 +147,10 @@ export function createWeatherRenderer() {
                 ),
               )
             : 0;
-          const wind = mods.windX * (1 - 0.55 * cover);
+          const wind =
+            mods.windX *
+            (1 - 0.55 * cover) *
+            (1 + p.drift * (kind === "blizzard" ? 0.16 : 0.08));
           p.x += wind * p.speed * dt;
           p.y += mods.fallSpeed * p.speed * dt;
           if (p.x < -8) p.x += width + 16;
