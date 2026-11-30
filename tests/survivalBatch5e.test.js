@@ -4,6 +4,7 @@ import test from "node:test";
 
 function testCanvas() {
   return {
+    toDataURL: () => "data:image/png;base64,",
     getContext: () => ({
       fillRect() {},
       putImageData() {},

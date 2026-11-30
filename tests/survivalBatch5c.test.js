@@ -7,6 +7,7 @@ Object.defineProperty(globalThis, "document", {
   configurable: true,
   value: {
     createElement: () => ({
+      toDataURL: () => "data:image/png;base64,",
       getContext: () => ({
         fillRect() {},
         putImageData() {},

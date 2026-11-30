@@ -60,6 +60,9 @@ export class ElementGrid {
   private cells = new Map<string, Tile>();
   private fires = new Map<string, LightSource>();
   private dynamic = new Set<Tile>();
+  // Snapshots remain valid for a running tick even if callbacks change membership.
+  private allSnapshot?: Tile[];
+  private dynamicSnapshot?: Tile[];
   private generation = 0;
   private remainder = 0;
   private rng: number;
@@ -113,16 +116,30 @@ export class ElementGrid {
         frostZone: 0,
       };
       this.cells.set(id, t);
+      this.allSnapshot = undefined;
     }
     return t;
   }
-  private event(type: string, t: Tile, events: GameEvent[]) {
+  private activate(tile: Tile) {
+    if (this.dynamic.has(tile)) return;
+    this.dynamic.add(tile);
+    this.dynamicSnapshot = undefined;
+  }
+  private deactivate(tile: Tile) {
+    if (this.dynamic.delete(tile)) this.dynamicSnapshot = undefined;
+  }
+  private event(
+    type: string,
+    t: Tile,
+    events: GameEvent[],
+    surface = appearance(t),
+  ) {
     events.push(
       makeEvent(
         type,
         (t.x + 0.5) * this.tileSize,
         (t.y + 0.5) * this.tileSize,
-        { surface: appearance(t), tx: t.x, ty: t.y },
+        { surface, tx: t.x, ty: t.y },
       ),
     );
   }
@@ -146,7 +163,7 @@ export class ElementGrid {
     const t = this.cell(x, y);
     if (!t || t.burning || t.scorched) return false;
     t.ignitedStep = this.generation;
-    this.dynamic.add(t);
+    this.activate(t);
     t.depth = depth;
     t.intensity = 1 - depth / (config.maxSpreadSteps + 2);
     t.burning = config.burnSec * t.intensity;
@@ -175,7 +192,7 @@ export class ElementGrid {
     const before = appearance(t);
     t.scorched = Math.max(t.scorched, Math.min(MAX_SCORCH_SEC, sec));
     t.frostZone = 0;
-    this.dynamic.add(t);
+    this.activate(t);
     if (before !== appearance(t)) this.event("element.changed", t, events);
   }
   /** Ends any active fire before applying the blast's final ground state. */
@@ -197,8 +214,8 @@ export class ElementGrid {
       if (t.meltedSnow < 1) this.event("element.steam", t, events);
       t.meltedSnow = 1;
       t.heatedStep = this.generation;
-      this.dynamic.delete(t);
-    } else this.dynamic.add(t);
+      this.deactivate(t);
+    } else this.activate(t);
     if (before !== appearance(t)) this.event("element.changed", t, events);
   }
   freeze(
@@ -217,7 +234,7 @@ export class ElementGrid {
     t.intensity = 0;
     t.scorched = 0;
     t.frostZone = config.frostSec;
-    this.dynamic.add(t);
+    this.activate(t);
     if (before !== appearance(t)) this.event("element.changed", t, events);
   }
   speed(tx: number, ty: number, base: number, snowDepth: number) {
@@ -225,6 +242,14 @@ export class ElementGrid {
     return melted
       ? (base * (1 - 0.3 * snowDepth * (1 - melted))) / (1 - 0.3 * snowDepth)
       : base;
+  }
+  private stepTiles(snowfall: number) {
+    if (snowfall) {
+      this.allSnapshot ??= Array.from(this.cells.values());
+      return this.allSnapshot;
+    }
+    this.dynamicSnapshot ??= Array.from(this.dynamic);
+    return this.dynamicSnapshot;
   }
   advance(
     dt: number,
@@ -245,10 +270,7 @@ export class ElementGrid {
       this.remainder -= config.stepSec;
       // New ignitions first propagate on the next fixed step.
       this.generation++;
-      const active = weather.snowfall
-        ? this.cells.values()
-        : this.dynamic.values();
-      for (const t of [...active]) {
+      for (const t of this.stepTiles(weather.snowfall)) {
         if (t.ignitedStep !== this.generation)
           this.step(t, weather, terrain, events);
       }
@@ -259,7 +281,9 @@ export class ElementGrid {
   /** Turns validated snow or thin ice into meltwater using the existing save row. */
   meltGround(x: number, y: number, events: GameEvent[], steam = true): void {
     const t = this.cell(x, y);
-    if (!t) return;
+    if (t) this.meltTile(t, events, steam);
+  }
+  private meltTile(t: Tile, events: GameEvent[], steam: boolean) {
     t.heatedStep = this.generation;
     if (t.meltedSnow === 1 && !t.frostZone) return;
     const before = appearance(t);
@@ -284,7 +308,7 @@ export class ElementGrid {
         t.scorched = config.emberSec;
         t.intensity = 0;
       } else {
-        if (terrain.snowy(t.x, t.y)) this.meltGround(t.x, t.y, events);
+        if (terrain.snowy(t.x, t.y)) this.meltTile(t, events, true);
         for (const [dx, dy] of neighbors) {
           const x = t.x + dx;
           const y = t.y + dy;
@@ -307,9 +331,13 @@ export class ElementGrid {
       if (!t.scorched && t.heatedStep !== this.generation)
         t.meltedSnow = Math.max(0, t.meltedSnow - w.snowfall * dt);
     }
-    if (before !== appearance(t)) this.event("element.changed", t, events);
-    if (!t.burning && !t.scorched && !t.frostZone) this.dynamic.delete(t);
-    if (appearance(t) === "clear") this.cells.delete(key(t.x, t.y));
+    const surface = appearance(t);
+    if (before !== surface) this.event("element.changed", t, events, surface);
+    if (!t.burning && !t.scorched && !t.frostZone) this.deactivate(t);
+    if (surface === "clear") {
+      this.cells.delete(key(t.x, t.y));
+      this.allSnapshot = undefined;
+    }
   }
   // Reload is a cold start: a burning tile leaves warm embers and no propagating front.
   toJSON() {
@@ -323,26 +351,31 @@ export class ElementGrid {
   }
   static restore(raw: unknown, tileSize: number, seed: number) {
     const grid = new ElementGrid(tileSize, seed);
-    if (Array.isArray(raw))
-      for (const row of raw.slice(0, config.maxChangedTiles)) {
-        if (
-          !Array.isArray(row) ||
-          row.length !== 5 ||
-          !row.every(Number.isFinite)
-        )
-          continue;
-        const [x, y, embers, melt, frost] = row;
-        if (embers <= 0 && melt <= 0 && frost <= 0) continue;
-        const t = grid.cell(x, y);
-        if (t) {
-          t.scorched = Math.max(0, Math.min(MAX_SCORCH_SEC, embers));
-          t.meltedSnow = Math.max(0, Math.min(1, melt));
-          t.frostZone = t.scorched
-            ? 0
-            : Math.max(0, Math.min(config.frostSec, frost));
-          if (t.scorched || t.frostZone) grid.dynamic.add(t);
-        }
+    if (!Array.isArray(raw)) return grid;
+    const count = Math.min(raw.length, config.maxChangedTiles);
+    for (let i = 0; i < count; i++) {
+      const row = raw[i];
+      if (!Array.isArray(row) || row.length !== 5) continue;
+      const [x, y, embers, melt, frost] = row;
+      if (
+        !Number.isSafeInteger(x) ||
+        !Number.isSafeInteger(y) ||
+        !Number.isFinite(embers) ||
+        !Number.isFinite(melt) ||
+        !Number.isFinite(frost)
+      )
+        continue;
+      if (embers <= 0 && melt <= 0 && frost <= 0) continue;
+      const t = grid.cell(x, y);
+      if (t) {
+        t.scorched = Math.max(0, Math.min(MAX_SCORCH_SEC, embers));
+        t.meltedSnow = Math.max(0, Math.min(1, melt));
+        t.frostZone = t.scorched
+          ? 0
+          : Math.max(0, Math.min(config.frostSec, frost));
+        if (t.scorched || t.frostZone) grid.activate(t);
       }
+    }
     return grid;
   }
 }

@@ -17,6 +17,7 @@ export interface LightRule {
 
 interface TrackedLight extends LightSource {
   next?: LightSource;
+  readonly litKeys: number[];
   stamped: boolean;
   seenInSync: number;
 }
@@ -139,9 +140,8 @@ export class LightGrid {
     for (const cell of this.cells.values()) this.recycleCell(cell);
     this.cells.clear();
     this.masks.clear();
-    for (const source of this.sources.values()) this.stamp(source, true);
-    for (const source of this.elementalSources.values())
-      this.stamp(source, true);
+    for (const source of this.sources.values()) this.addLight(source);
+    for (const source of this.elementalSources.values()) this.addLight(source);
     this.revision++;
   }
   sourceVisible(id: string, x: number, y: number) {
@@ -153,18 +153,6 @@ export class LightGrid {
 
   sync(sky: number, sources: readonly LightSource[]) {
     this.sky = Math.max(0, Math.min(15, Math.round(sky)));
-    let count = 0;
-    let unchanged = true;
-    const pass = ++this.sourceSync;
-    for (const source of sources) {
-      if (!this.validLight(source, true)) continue;
-      count++;
-      const old = this.sources.get(source.id);
-      if (!old || old.seenInSync === pass || !this.same(old, source))
-        unchanged = false;
-      if (old) old.seenInSync = pass;
-    }
-    if (unchanged && count === this.sources.size) return;
     this.syncSources(this.sources, sources, true);
   }
 
@@ -173,35 +161,49 @@ export class LightGrid {
     incoming: Iterable<LightSource>,
     requirePositiveRadius = false,
   ) {
-    // Stage borrowed inputs so the last eligible occurrence of each ID wins.
+    // Count unique eligible IDs. Repeated IDs commit their last eligible value.
+    const pass = ++this.sourceSync;
+    let seen = 0;
+    let changed = false;
     for (const source of incoming) {
       if (!this.validLight(source, requirePositiveRadius)) continue;
-      const slot = active.get(source.id);
-      if (slot) slot.next = source;
-      else
-        active.set(source.id, {
+      let slot = active.get(source.id);
+      if (!slot) {
+        slot = {
           id: source.id,
           x: source.x,
           y: source.y,
           radius: source.radius,
-          next: source,
+          litKeys: [],
           stamped: false,
           seenInSync: 0,
-        });
+        };
+        active.set(source.id, slot);
+        slot.next = source;
+      } else if (slot.next || !this.same(slot, source)) {
+        slot.next = source;
+      }
+      if (slot.next) changed = true;
+      if (slot.seenInSync !== pass) seen++;
+      slot.seenInSync = pass;
     }
+    if (!changed && seen === active.size) return;
     for (const slot of active.values()) {
-      const next = slot.next;
-      slot.next = undefined;
-      if (!next) {
-        this.stamp(slot, false);
+      if (slot.seenInSync !== pass) {
+        this.removeLight(slot);
         this.masks.delete(slot.id);
         active.delete(slot.id);
-      } else if (!slot.stamped || !this.same(slot, next)) {
-        if (slot.stamped) this.stamp(slot, false);
+      } else if (slot.next) {
+        const next = slot.next;
+        slot.next = undefined;
+        if (slot.stamped) {
+          if (this.same(slot, next)) continue;
+          this.removeLight(slot);
+        }
         slot.x = next.x;
         slot.y = next.y;
         slot.radius = next.radius;
-        this.stamp(slot, true);
+        this.addLight(slot);
         slot.stamped = true;
       }
     }
@@ -226,17 +228,52 @@ export class LightGrid {
     this.freeCells.push(cell);
   }
 
-  private stamp(s: LightSource, add: boolean) {
-    const size = this.tileSize;
-    // Two weak spill levels beyond the visible fire edge still deter shadows.
-    const reach = s.radius + size;
+  private beginStamp() {
     this.revision++;
     if (this.chunkVersions.size > 4096) {
       this.chunkVersions.clear();
       this.resetRevision = this.revision;
     }
+  }
+
+  private markTileChanged(cell: LightCell) {
+    this.chunkVersions.set(
+      tileKey(Math.floor(cell.tx / 16), Math.floor(cell.ty / 16)),
+      this.revision,
+    );
+  }
+
+  private removeLight(source: TrackedLight) {
+    this.beginStamp();
+    for (const key of source.litKeys) {
+      const cell = this.cells.get(key);
+      if (!cell) continue;
+      const removed = cell.contributions.get(source.id);
+      if (removed === undefined) continue;
+      cell.contributions.delete(source.id);
+      const previous = cell.level;
+      if (removed === previous || Number.isNaN(previous)) {
+        cell.level = 0;
+        for (const level of cell.contributions.values())
+          cell.level = Math.max(cell.level, level);
+      }
+      if (previous !== cell.level) this.markTileChanged(cell);
+      if (!cell.contributions.size) {
+        this.cells.delete(key);
+        this.recycleCell(cell);
+      }
+    }
+    source.litKeys.length = 0;
+  }
+
+  private addLight(s: TrackedLight) {
+    this.beginStamp();
+    // Geometry invalidation rebuilds the footprint with the same array.
+    s.litKeys.length = 0;
+    const size = this.tileSize;
+    const reach = s.radius + size;
     let mask = this.masks.get(s.id);
-    if (add && this.opaque) {
+    if (this.opaque) {
       const radius = Math.ceil(reach / size) + 1;
       if (!mask || mask.radius !== radius) mask = new VisibilityMask(radius);
       mask.compute(Math.floor(s.x / size), Math.floor(s.y / size), this.opaque);
@@ -252,20 +289,14 @@ export class LightGrid {
         tx <= Math.floor((s.x + reach) / size);
         tx++
       ) {
-        if (add && mask && !mask.has(tx, ty)) continue;
-        const key = tileKey(tx, ty);
-        let cell: LightCell | undefined;
-        // Removing this light cannot affect cells that it never lit.
-        if (!add) {
-          cell = this.cells.get(key);
-          if (!cell?.contributions.has(s.id)) continue;
-        }
+        if (mask && !mask.has(tx, ty)) continue;
         const distance = Math.hypot(
           (tx + 0.5) * size - s.x,
           (ty + 0.5) * size - s.y,
         );
         if (distance >= reach) continue;
-        if (!cell) cell = this.cells.get(key);
+        const key = tileKey(tx, ty);
+        let cell = this.cells.get(key);
         if (!cell) {
           cell = this.freeCells.pop() ?? {
             tx,
@@ -280,26 +311,14 @@ export class LightGrid {
         }
         const previous = cell.level;
         // The last visible tile is safe even for ordinary night enemies (threshold 2).
-        if (add)
-          cell.contributions.set(
-            s.id,
-            distance <= s.radius
-              ? 3 + Math.round(12 * (1 - distance / s.radius))
-              : Math.ceil((2 * (reach - distance)) / size),
-          );
-        else cell.contributions.delete(s.id);
-        cell.level = 0;
-        for (const value of cell.contributions.values())
-          cell.level = Math.max(cell.level, value);
-        if (!cell.contributions.size) {
-          this.cells.delete(key);
-          this.recycleCell(cell);
-        }
-        if (previous !== cell.level)
-          this.chunkVersions.set(
-            tileKey(Math.floor(tx / 16), Math.floor(ty / 16)),
-            this.revision,
-          );
+        const level =
+          distance <= s.radius
+            ? 3 + Math.round(12 * (1 - distance / s.radius))
+            : Math.ceil((2 * (reach - distance)) / size);
+        cell.contributions.set(s.id, level);
+        s.litKeys.push(key);
+        cell.level = Math.max(previous, level);
+        if (previous !== cell.level) this.markTileChanged(cell);
       }
     }
   }
@@ -322,34 +341,25 @@ export class LightGrid {
     visit: (x: number, y: number, level: number) => void,
   ) {
     const size = this.tileSize;
+    if (!(view.width > 0 && view.height > 0)) return;
+    const left = Math.floor(view.x / size);
+    const top = Math.floor(view.y / size);
+    const right = Math.ceil((view.x + view.width) / size);
+    const bottom = Math.ceil((view.y + view.height) / size);
     if ((view.width * view.height) / (size * size) > this.cells.size) {
       for (const cell of this.cells.values()) {
         const { tx, ty } = cell;
-        const x = tx * size;
-        const y = ty * size;
-        if (
-          x + size > view.x &&
-          y + size > view.y &&
-          x < view.x + view.width &&
-          y < view.y + view.height
-        )
-          visit(x, y, cell.level);
+        if (tx >= left && tx < right && ty >= top && ty < bottom)
+          visit(tx * size, ty * size, cell.level);
       }
       return;
     }
-    for (
-      let y = Math.floor(view.y / size) * size;
-      y < view.y + view.height;
-      y += size
-    )
-      for (
-        let x = Math.floor(view.x / size) * size;
-        x < view.x + view.width;
-        x += size
-      ) {
-        const level = this.blockAt(x / size, y / size);
-        if (level) visit(x, y, level);
+    for (let ty = top; ty < bottom; ty++) {
+      for (let tx = left; tx < right; tx++) {
+        const level = this.blockAt(tx, ty);
+        if (level) visit(tx * size, ty * size, level);
       }
+    }
   }
 
   isSafeFromSpawn(x: number, y: number, rule: LightRule) {

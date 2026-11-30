@@ -10,8 +10,9 @@ export function currentPrompt(
   state: RunState,
   sys: Systems,
   camera: Phaser.Cameras.Scene2D.Camera,
+  target = nearestInteractable(state, sys),
 ): { prompt: Prompt | null; nearCamp: boolean } {
-  const o = nearestInteractable(state, sys);
+  const o = target;
   if (!o) return { prompt: null, nearCamp: false };
   const text = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
   if (!text) return { prompt: null, nearCamp: false };

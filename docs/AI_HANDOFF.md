@@ -1,11 +1,86 @@
-# Codex · Survival 触屏建造修复（独立提交）
+# Antigravity 合入 · 累计优化包（含第 1–5 批 core/game/systems 优化与存档重用）
 
-- **任务与基线**：Batch 5 拆分已单独提交为 `fde0d1f`。本次仅修复触屏建造选择器与补回归测试；现有 CI、源码 ZIP、独立源码 Markdown 均保留在提交外。
-- **复现与验收**：Survival 进入游戏，快捷栏选中 Wood，轻触玩家附近空地。修复前 `pointerup` 会抛出 `ReferenceError: solidTerrain is not defined`；修复后合法空地可建造，实心地形、已有建筑、耕地、特征地块、非触屏及未持建材仍沿用原分支。
-- **改动与行数**：`src/frontend/src/survival/farmPointer.js` 221 → 224 行；`tests/survivalTouchBuilding.test.js` 新增 107 行。原有导出、工厂参数、判断顺序、建造耗材和存档协议不变。
-- **差异**：从已使用的 `survivalBiomes.ts` 导入项目统一的 `solidSurvivalTerrain`，将未绑定的 `!solidTerrain(terrainTile(cell.x, cell.y))` 替换为 `!solidSurvivalTerrain(terrainTile(cell.x, cell.y))`，不改变其他分支。
-- **测试**：同一回归用例修复前失败、修复后通过；Windows `pnpm.cmd fix`、`typecheck`、`test`（332/332）、`build` 均退出 0，两个 JS 用 `node -e` 验证低于 240 行。生产构建用 Chrome 触屏模拟打开种子 52，选 Wood 并建成 Wood Floor；材料扣减、建筑自动存档，未捕获页面异常。
-- **待验**：未使用物理手机或平板测试。本次未重新运行完整浏览器套件；Batch 5 拆分基线全套 Chrome 端到端 51/51 通过。
+- **任务**　将用户上传的累计源码包 `emberwood-optimize-and-extend_(1).zip` 中相对当前工作区有实质新增/改动的 10 个源码文件与 4 个单元测试文件无冲突合入 `d:\Codex-Antigravity`，保留 Codex 在 `survival/`、`game/textures/`、`systems/eternal/` 等处的既有未提交改动，并修复 `tests/survivalBatch5a/c/d/e.test.js` 中缺少 `toDataURL` 的 Canvas stub 导致的同进程模块缓存污染。
+- **基线提交**　本地 HEAD `3f4dfaa`（核实目标 10 个文件自 `19a5270` 至 `3f4dfaa` 期间均无冲突改动）。
+- **合入文件清单**：
+  - 源码（10 个）：
+    - `src/frontend/src/core/save.ts`（444 行 ⚠）：主备槽按原文重用 JSON 解析缓存、跳过重复备份写入、小型导入 UTF-8 上界快速路径、生存遭遇进度 `Set` 保序去重。
+    - `src/frontend/src/game/feedback/CombatFeelController.ts`（215 行）、新增 `CombatHudMarkers.ts`（200 行）、新增 `FloatingCombatText.ts`（117 行）、`InputBuffer.ts`（86 行）。
+    - `src/frontend/src/game/scenes/GameScene.ts`（404 行 ⚠）、新增 `GameSceneView.ts`（127 行）、`src/frontend/src/game/ui/uiSync.ts`（50 行）。
+    - `src/frontend/src/systems/world/elementGrid.ts`（381 行 ⚠）、`src/frontend/src/systems/world/lightGrid.ts`（372 行 ⚠）。
+  - 新增单测（4 个）：`tests/elementGridSnapshot.test.ts`（49 行）、`tests/lightGridViewport.test.ts`（43 行）、`tests/saveSlotReuse.test.ts`（112 行）、`tests/sceneInputBuffer.test.ts`（41 行）。
+  - 测试稳定性修复（4 个）：为 `tests/survivalBatch5a.test.js`、`5c`、`5d`、`5e` 的 Canvas stub 补齐 `toDataURL: () => "data:image/png;base64,"`，消除与 `survivalBatch4b`/`5b` 共用 `itemSprites.js` 缓存时的顺序敏感失败。
+- **复现步骤**　依次执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，并定向复测 `node tests/run-unit-tests.mjs tests/spatialRuntime.test.ts tests/elementGridSnapshot.test.ts tests/lightGridViewport.test.ts tests/saveSlotReuse.test.ts tests/sceneInputBuffer.test.ts`。
+- **验收标准**　Biome、TypeScript、生产构建与新增回归测试全部通过，且不回滚 Codex 既有工作区改动。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：472 文件通过，0 错误（`No fixes applied`）。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+  - `pnpm.cmd test`：全量 346 条中 345 通过，1 条失败为既有的负载敏感计时用例 `tests/spatialRuntime.test.ts:281`（并发负载下 `max=5.206 ms`）。
+  - 定向复跑 `spatialRuntime.test.ts` + 4 个新合入单测：19/19 全部通过（`spatialRuntime` 单次流场重算 `p50=0.045ms, p95=0.142ms, max=0.834ms`）。
+- **尚待核验**：本轮未重跑 Playwright 浏览器 E2E 套件（`tests/e2e/`）及真机移动端保存耗时/内存峰值；工作区改动尚未 `git commit`。
+
+# Codex · 2026-11-30 每日优化第 5 批（Survival 家畜与营地时间）
+
+- **任务、基线与隔离**：本地 HEAD `3f4dfaa`。此前 16 项已交付，未提交。既有的地形纹理与测试改动校验值保持不变；本批没有提交或推送。
+- **复现与验收**：在隔离 Chrome 从正式入口创建种子 52。通过测试专用存档布置家畜、床和夜晚时间，再用真实游戏点击验证；不修改玩家存档。
+- **1. 家畜喂养**：喂鸡或绵羊时显示消耗的 1 Wheat 和对应产物等待时间；再次互动会正确显示剩余秒数，不重复扣除。
+- **2. 家畜产物**：明确指出掉落的是几个鸡蛋或 1 份羊毛，以及走近即可拾取。提示和掉落共用同一数量，包含喂食槽的鸡蛋加成。
+- **3. 白天躺床**：反馈改为离可睡觉的夜幕还有多少秒；白天仍不跳时。已有的袭击限制不变。
+- **4. 普通夜晚提示**：无袭击的傍晚显示距入夜还有几秒，夜间显示距天亮还有几秒；计划中或进行中的袭击信息优先，和平模式仍保留原提示。
+- **开源参考**：[Cataclysm-DDA 的动物交互](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/monexamine.cpp)、[Minetest Game 的时段睡眠判定](https://github.com/luanti-org/minetest_game/blob/master/mods/beds/functions.lua#L292-L310)。仅借鉴根据当前状态给出反馈的做法。
+- **最小改动**：`farmCareAndFood.js` 159 行；`farmHandActions.js` 185 行；`timeAndWeather.js` 233 行；`tests/e2e/survival-camp-rhythm.smoke.spec.ts` 94 行。倒计时只读 `dayTime`、`dailyClock` 及现有喂食计时；现有数值、存档、公开接口、Phaser 和 VFX 不变。
+- **测试与待查**：定向 Biome 写入、全树只读 `check`、`typecheck`、`test` 336/336、`build`、Chrome 4/4 通过。核对喂两次只扣 1 Wheat、拾取 2 Eggs 后写入存档、白天点床不跳时、无袭击傍晚/入夜提示和袭击优先级。未跑最新版全浏览器矩阵、真实移动端或完整的自然昼夜。今日累计 20/40。
+
+# Codex · 2026-11-30 持续优化第 4 批（Survival 返营与读档）
+
+- **基线**：Windows 本地 HEAD `3f4dfaa`；已交付前三批和另外一组纹理改动保留。未 Git 提交或推送。
+- **1. 重开倒下的存档会恢复返营界面**：不再加载成满血并跳过返营，也不会因为饥饿直接在复活后再次倒下。按下返营才扣木，之后再次刷新不重复结算。
+- **2. 返营前后明确显示实际木材代价**：仍按原取整规则计算；3 木材没有损失，8 木材损失 2，不再不分数量一律提示损失。
+- **3. 返营可用键盘直接操作**：倒下时聚焦返营按钮，Enter 确认；返回游戏后焦点回到 Pause，不滞留在隐藏按钮。
+- **4. 存档坐标受阻时挪回营地但保留生命**：活着的角色存档落在墙内，安全移回营地时保持原 HP，不再额外获得满血。
+- **文件**：`hudOverlay.js`（129 行）、`survivalEntryModeChange.js`（171 行）、`survivalEntryModes.js`（155 行）、`campReturnWoodLoss.js`（3 行）、`tests/e2e/survival-camp-return.smoke.spec.ts`（86 行）。
+- **参考**：[Luanti 5.18.0 分离死亡和重生阶段](https://github.com/luanti-org/luanti/blob/5.18.0/doc/lua_api.md#L6147-L6154)；[W3C 键盘焦点指引](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction)。
+- **复现与验证**：Chrome 通过实际标题入口创建并重新进入种子 52。用隔离存档分别复现已倒下、临界饥饿、墙内低血量。正常键盘/按钮返营并检查存档；不修改真实玩家存档。
+- **最小差异**：根据载入的 HP 分开显示倒下 UI 和活人坐标修复；使用同一内部函数计算提示和扣费，保留 75% 向上取整。客户端存档字段、Phaser、VFX 和公共接口不变。
+- **结果**：旧生产构建 0/4、新生产 Chrome 4/4。定向 Biome、全仓只读 check、typecheck、test（336/336）、build 均通过。外部纹理文件校验和未改变。 今日累计 16/40。另行自然开垦、播种、浇水、收获，保存小麦 2→4，刷新后仍 4；这是复测，不计入改进。未跑全量浏览器套件和真实移动端。
+
+# Codex · 2026-11-30 持续优化第 3 批（Survival 种植）
+
+- **任务与基线**：本地 HEAD `3f4dfaa`；保留此前已交付的 Eternal、Survival 改动与独立的未跟踪文件。本批未暂存、未提交、未推送。
+- **1. 空耕地可以用 E 播种**：用手指向已开垦且没种植的格子时，键盘 E 和原先点击一样走现有播种流程；仍检查距离、种子、其他种植占用。Shift 砍伐、当前工具、访客、钓鱼点和遗迹交互优先级保留。
+- **2. 开垦完成提示下一步**：不再显示难懂的占位翻译，直接说明点击该格子或按 E 播种。
+- **3. 查看小麦会说明土壤是否需要水**：保留实际进度，根据湿度显示土壤湿润或要用 Watering Can，收获仍按原规则。
+- **4. 浇水回执说明何时生长**：向小麦成功浇水后，说明水分与白天必须同时满足。短时间重复浇水继续给出“土壤已经湿润”，不会多耗水。
+- **文件**：`combatInteract.js`（164 行）、`survivalEntryCombat.js`（101 行）、`farmHandActions.js`（184 行）、`farmTerrainTools.js`（205 行）、`tests/e2e/survival-farming-first-steps.smoke.spec.ts`（78 行）；另更新两份交接。
+- **开源参考**：[Cataclysm-DDA 情境式耕地交互](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/EXAMINE.md)；[Minetest Game 播种判定](https://github.com/luanti-org/minetest_game/blob/master/mods/farming/api.lua#L124-L178)与[湿度和光照门槛](https://github.com/luanti-org/minetest_game/blob/master/mods/farming/api.lua#L181-L223)。只借鉴交互规则和反馈设计，未引入依赖。
+- **复现**：生产 Chrome 从标题进入 Survival 的种子 52，选择手，在出生点西面开垦；分别用鼠标和 E 播种。检查干燥小麦后选择 Watering Can 浇水，核对两次操作只扣一次水。
+- **最小改动**：Survival 键盘的手交互分支委托给现有 `tapTerrain`；新版提示读取已有 `plot.growth` 和 `plot.water`。未改变 Phaser 3.90.0、VFX、存档、门面接口和耕种数值。
+- **结果**：旧生产构建 0/4、新生产 Chrome 4/4；fix、typecheck、test（334/334）、build 全通过。 验收期间工作区出现两份地形纹理改动，不属于本批，不计入数量；继续写代码前先确认工作区无并行编辑。 今日累计 12/40。未验证自然首夜、移动真机、全量浏览器套件。
+
+# Codex · 2026-11-30 持续优化第 2 批（Survival）
+
+- **任务与基线**：Windows `D:\Codex-Antigravity`，本地 HEAD `3f4dfaa`。保留已交付的 Eternal 第 1 批与三个既有未跟踪文件；本批未暂存、未提交、未推送。
+- **1. 背包显示实际合成缺口**：以当前库存和配方成本为准，只列尚缺材料和数量。绷带缺羊毛时显示 `Need Wool ×1`；耗尽小麦后，种子配方禁用并显示 `Need Wheat ×1`。
+- **2. 指明锁住配方的营地设施**：例如木炭块从 `YesCharcoal Kiln` 改为 `Build Charcoal Kiln`，设施、科研、营火、距离和独有物品的判定顺序不变。
+- **3. 标明当前合成项目**：活动配方的按钮显示 `Crafting…`，状态行用 `Crafting <物品名>…`；完成后重绘为可用或正确阻塞，不改变合成时间与扣费时机。
+- **4. 蓝图显示实际建材缺口**：沿用已有的选材和替代成本判定，床的蓝图会列出实际缺少的木材、羊毛；库存足够的木地板仅显示原成本。未修改放置验证或扣费。
+- **文件**：`campCrafting.js`（220 行）、`campPackUi.js`（163 行）、`hudQuickbar.js`（188 行）、`materialShortfall.js`（10 行）、`tests/e2e/survival-crafting-guidance.smoke.spec.ts`（85 行）；另更新两份交接。原门面与 VFX 接口、存档格式、Phaser 3.90.0 不变。
+- **参考**：[Cataclysm-DDA 缺失需求计算](https://github.com/CleverRaven/Cataclysm-DDA/blob/0463030/src/requirements.cpp#L594-L627)及[重复合成时的库存检查](https://github.com/CleverRaven/Cataclysm-DDA/blob/0463030/src/crafting.cpp#L440-L458)；[Mindustry v160.8 生产的进行中与完成边界](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/world/blocks/production/GenericCrafter.java#L218-L242)。借鉴判定和反馈思路，未引入依赖。
+- **复现**：从标题页进入 Survival，新建种子 52。打开背包核对绷带与木炭块；正常点击种子合成两次，逐次确认存档每次减少 1 小麦并增加 2 种子。另从快捷栏选木材切换床/地板蓝图。
+- **最小改动**：`materialShortfall` 只格式化正缺口；`recipeProblem`、蓝图 HUD 仍先按原逻辑检测可用性。活动按钮绑定 `craftJob.id`，实际支付与保存保持在原完成分支。
+- **结果**：旧生产构建四项均在目标行为处失败；新生产构建 Chrome 四项通过，`pnpm.cmd fix`、`typecheck`、`test`（334/334）、`build` 全部通过。另用 Chrome 触屏模拟确认木地板仍可放置、耗料并自动保存，无页面错误。 今日累计 8/40。未跑全量浏览器套件、移动实机或完整自然首夜。
+
+# Codex · 2026-11-30 持续优化第 1 批（已验证 4/4）
+
+- **任务与基线**：在本地提交 `3f4dfaa` 上优化 Eternal；原有三个未跟踪文件保留。此前独立交付的触屏建造修复不计入本批。新改动未提交、未推送。
+- **1. 战斗 HUD 可读性**：之前开场显示 `Sniping 0`，且将敌人生命倍率与首领倒计时写成含混文案。现在备战有明确指示，实战显示生存时长、击败数、敌人生命倍率和下一波首领倒计时；不到一秒向上取整，避免提前显示 00:00。参考 [Mindustry v160.8 HUD](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/ui/fragments/HudFragment.java#L990-L1055)。
+- **2. 补给领取提示**：旧按钮显示 `Replenishment equipment (+)1)`，面板显示 `Sub-election`。按钮及面板现在明确可用次数、只能选择未拥有的装备；领用后的条目名称也清楚。参考 [Mindustry v160.8 配置界面](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/ui/dialogs/LoadoutDialog.java#L80-L106) 中随当前值更新的数量显示。
+- **3. 修复末帧漏计击败**：同一帧击败雪鼬后因饥饿阵亡，原结算只显示 0。结算前纳入该帧已发生的击败，同时保留阵亡后不继续刷怪、不掉额外补给、不推进时间的规则。参考 [Mindustry v160.8 的击败事件计数](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/core/Logic.java#L198-L206)。
+- **4. 修复无法领取的额外补给**：旧逻辑在只剩一件未拥有装备时仍累加多张补给机会。上限现在取剩余可领装备数；领走最后一件后按钮消失，后续结算点也不再发放无法使用的机会。保留 90 秒节奏和已有可用机会。参考 [Mindustry v160.8 的资源消耗上限](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/ui/dialogs/ResearchDialog.java#L520-L547)。
+- **改动范围**：`eternalHud.ts`、`EternalPrepPanel.tsx`、`eternalLoadout.ts`、`eternalDirector.ts`；新增 `eternalTerminalKill.test.ts`、`eternalResupply.test.ts`、`eternal-hud.smoke.spec.ts`。Phaser 3.90.0、原有接口、存档格式、地图与 VFX 不变。
+- **复现与验收**：从 Adventure 菜单进入 Eternal，按 Start fighting。新旧构建的浏览器回归验证 HUD；隔离 Chrome 开发版通过测试夹具将时钟设在 90/120/180/270 秒阈值前，再由真实游戏帧触发补给和首领；用实际按钮领取最后一件确认不可用补给消失；用 Space 让击败和饥饿阵亡同刻发生，结算从 0 修正为 1。生产构建另测暂停与设置往返，两个计时保持不变，继续后恢复。
+- **结果**：Windows fix、typecheck、test（334/334）、build 全部通过。Chrome 生产 HUD 用例通过；隔离 Chrome 的补给、末帧计分、补给上限和暂停四项探针通过。120 秒阈值确认只生成一名 Mill Overseer。未验证完整自然长局、移动设备或重跑全量浏览器套件。今日已验证 4/40。
 
 # Codex · Batch 5E 主入口收口与 Batch 5 全量复核
 

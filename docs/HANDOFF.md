@@ -1,21 +1,27 @@
-# Codex 交接 · Survival 触屏建造
+# Antigravity 交接 · 合入累计优化包（含第 5 批存档优化）
 
 ## 1. 工具与改动
-- Batch 5 拆分单独提交：`fde0d1f`。
-- `src/frontend/src/survival/farmPointer.js`：221 → 224 行；绑定现有 `solidSurvivalTerrain`。
-- `tests/survivalTouchBuilding.test.js`：新增 107 行；走真实输入绑定的 touch pointerdown → pointerup。
-- `docs/AI_HANDOFF.md` 顶部保留复现、差异和验证记录。
+
+Antigravity 在本地 HEAD `3f4dfaa`（保留 Codex 既有 `survival/`、`game/textures/`、`systems/eternal/` 未提交改动）之上，无冲突合入上传包 `emberwood-optimize-and-extend_(1).zip` 中的 10 个源码文件与 4 个单元测试：
+
+- 存档与世界系统：`core/save.ts` (444 ⚠)、`systems/world/elementGrid.ts` (381 ⚠)、`systems/world/lightGrid.ts` (372 ⚠)
+- 战斗反馈与场景拆分：`game/feedback/CombatFeelController.ts` (479 → 215)、新增 `CombatHudMarkers.ts` (200) & `FloatingCombatText.ts` (117)、`InputBuffer.ts` (86)、`game/scenes/GameScene.ts` (528 → 404 ⚠)、新增 `GameSceneView.ts` (127)、`game/ui/uiSync.ts` (50)
+- 新增单测：`tests/saveSlotReuse.test.ts` (112)、`elementGridSnapshot.test.ts` (49)、`lightGridViewport.test.ts` (43)、`sceneInputBuffer.test.ts` (41)
+- 测试修复：为 `tests/survivalBatch5a/c/d/e.test.js` 的 Canvas stub 补齐 `toDataURL`，消除与 `survivalBatch4b/5b` 共用 `itemSprites.js` 缓存时的顺序敏感报错。
 
 ## 2. 已验证
-- 修复前复现 `ReferenceError`；修复后空地排入建造，不能建造的地块及鼠标保持原行为。
-- Windows 四项门禁均退出 0，Node 单测 332/332；两个 JS 均小于 240 行。
-- Chrome 生产构建触屏模拟（种子 52）：选 Wood，建成 Wood Floor，消耗材料并自动存档，无页面异常。
+
+- `pnpm.cmd fix`（472 文件，0 修复）、`pnpm.cmd typecheck`、`pnpm.cmd build` 均退出码 0。
+- `pnpm.cmd test`：345/346 通过（仅并发负载下 `spatialRuntime.test.ts:281` 计时阈值波动）；定向复跑 `spatialRuntime.test.ts` 与 4 个新单测 19/19 全部通过（`max=0.834ms`）。
 
 ## 3. 待验与风险
-- 尚无物理触屏设备实测；本次仅跑针对性的浏览器烟测。
+
+- 未重跑 Playwright 浏览器 E2E 套件与真机移动端保存耗时/内存测量；文档更新于 `build` 之后；工作区（含 Codex 既有改动与本次合入）尚未 `git commit`。
 
 ## 4. 接口与约束
-- 门面导出、工厂返回键、VFX、建造材料规则和存档格式不变。CI、ZIP 和独立源码 Markdown 未纳入提交。
 
-## 5. 下一步
-- 移动设备例行试玩时复核触屏建造即可。
+- 保留持久化存档格式、主备档优先级、跨标签页版本校验及全部 Phaser/VFX/导出接口；未覆盖 Codex 既有工作区改动，未触碰 `.github/workflows/check.yml`。
+
+## 5. 下一轮
+
+- 如需落盘可按模块分批 `git commit`，或运行 `pnpm.cmd test:e2e` 完成端到端回归。
