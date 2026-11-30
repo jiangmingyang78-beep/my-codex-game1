@@ -1,3 +1,12 @@
+# Codex · Survival 触屏建造修复（独立提交）
+
+- **任务与基线**：Batch 5 拆分已单独提交为 `fde0d1f`。本次仅修复触屏建造选择器与补回归测试；现有 CI、源码 ZIP、独立源码 Markdown 均保留在提交外。
+- **复现与验收**：Survival 进入游戏，快捷栏选中 Wood，轻触玩家附近空地。修复前 `pointerup` 会抛出 `ReferenceError: solidTerrain is not defined`；修复后合法空地可建造，实心地形、已有建筑、耕地、特征地块、非触屏及未持建材仍沿用原分支。
+- **改动与行数**：`src/frontend/src/survival/farmPointer.js` 221 → 224 行；`tests/survivalTouchBuilding.test.js` 新增 107 行。原有导出、工厂参数、判断顺序、建造耗材和存档协议不变。
+- **差异**：从已使用的 `survivalBiomes.ts` 导入项目统一的 `solidSurvivalTerrain`，将未绑定的 `!solidTerrain(terrainTile(cell.x, cell.y))` 替换为 `!solidSurvivalTerrain(terrainTile(cell.x, cell.y))`，不改变其他分支。
+- **测试**：同一回归用例修复前失败、修复后通过；Windows `pnpm.cmd fix`、`typecheck`、`test`（332/332）、`build` 均退出 0，两个 JS 用 `node -e` 验证低于 240 行。生产构建用 Chrome 触屏模拟打开种子 52，选 Wood 并建成 Wood Floor；材料扣减、建筑自动存档，未捕获页面异常。
+- **待验**：未使用物理手机或平板测试。本次未重新运行完整浏览器套件；Batch 5 拆分基线全套 Chrome 端到端 51/51 通过。
+
 # Codex · Batch 5E 主入口收口与 Batch 5 全量复核
 
 - **任务与基线**：在 19a5270 上完成 5A–5E。顺序与入口不变；main.js 仍无导出。前置未跟踪 CI 未触碰；期间出现的源码 ZIP 未纳入改动；未读取 Survival HTML 源文件；未提交、未推送。

@@ -1,5 +1,8 @@
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
-import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
+import {
+  survivalCellKey as cellKey,
+  solidSurvivalTerrain,
+} from "../systems/survival/survivalBiomes.ts";
 import { HOLD_DELAY } from "./config.js";
 
 export function createFarmPointer(deps, actionState, links) {
@@ -49,7 +52,7 @@ export function createFarmPointer(deps, actionState, links) {
       !survival.builds[id] &&
       !survival.plots[id] &&
       !links.featureAt(cell) &&
-      !solidTerrain(terrainTile(cell.x, cell.y))
+      !solidSurvivalTerrain(terrainTile(cell.x, cell.y))
     ) {
       return "build";
     }
