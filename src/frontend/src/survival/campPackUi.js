@@ -1,0 +1,162 @@
+import { MAX_HP } from "./config.js";
+import { itemIcon } from "./itemSprites.js";
+
+export function createCampPackUi(deps) {
+  const {
+    $,
+    stockLabels,
+    basicStock,
+    provisions,
+    recipes,
+    wateringCanId,
+    iceFishingLoot,
+    contentId,
+    getState,
+    survivalHud,
+    writeSave,
+    quickSlotMarkup,
+    quickItem,
+    quickItemCount,
+    costLabel,
+    recipeProblem,
+    getCraftJob,
+    drawCraftPreview,
+    clearCraftResult,
+    enterCampDialog,
+  } = deps;
+
+  let packQuickSlot = 1;
+
+  function paintPackQuickbar() {
+    const { survival } = getState();
+    $("packQuickSlots").innerHTML = quickSlotMarkup(packQuickSlot, true);
+    $("packQuickLabel").textContent = `No. No ${packQuickSlot + 1} tiles`;
+    const options = ['<option value="">Space</option>'];
+    const appendChoice = (id) => {
+      const entry = quickItem(id);
+      const count = quickItemCount(entry);
+      if (
+        entry.id === wateringCanId ||
+        count > 0 ||
+        survival.quickbar.includes(entry.id)
+      ) {
+        options.push(
+          `<option value="${entry.id}">${entry.name} ×${count}</option>`,
+        );
+      }
+    };
+    appendChoice(wateringCanId);
+    for (const key of Object.keys(stockLabels)) {
+      appendChoice(contentId("stock", key));
+    }
+    const select = $("packQuickItem");
+    select.innerHTML = options.join("");
+    select.value = survival.quickbar[packQuickSlot] ?? "";
+  }
+
+  function editableQuickSlot(index) {
+    const { phase, survival } = getState();
+    return (
+      phase === "pack" &&
+      Number.isInteger(index) &&
+      index > 0 &&
+      index < survival.quickbar.length
+    );
+  }
+
+  function assignQuickSlot(index, id) {
+    const { survival } = getState();
+    if (!editableQuickSlot(index)) return;
+    const bar = survival.quickbar;
+    const entry = quickItem(id);
+    if (
+      id &&
+      (!entry ||
+        (id !== wateringCanId &&
+          !bar.includes(id) &&
+          quickItemCount(entry) <= 0))
+    ) {
+      return;
+    }
+    const previous = bar[index];
+    const source = id ? bar.indexOf(id) : -1;
+    if (source > 0) bar[source] = previous;
+    bar[index] = id || null;
+    packQuickSlot = index;
+    $("packStatus").textContent = entry
+      ? `No. No ${index + 1} tiles  ·  ${entry.name}`
+      : `Cleared ${index + 1} tiles.`;
+    paintPackQuickbar();
+    survivalHud();
+    writeSave();
+  }
+
+  function paintPack() {
+    const { survival, player } = getState();
+    const { stock, hunger } = survival;
+    const craftJob = getCraftJob();
+    paintPackQuickbar();
+    $("packStock").innerHTML = Object.entries(stockLabels)
+      .filter(([id]) => Object.hasOwn(basicStock, id) || stock[id] > 0)
+      .map(([id, name]) => {
+        const drag =
+          stock[id] > 0
+            ? ` draggable="true" data-quick-item="${contentId("stock", id)}"`
+            : "";
+        const label = `<span class="stock-label"${drag}>${itemIcon(id)}${name}</span><b class="count">${stock[id]}</b>`;
+        const exchange = iceFishingLoot.exchanges[id];
+        if (exchange) {
+          const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;
+          return `<button type="button" class="stock-item" data-exchange="${id}" title="${tradeLabel}" aria-label="${tradeLabel}">${label}</button>`;
+        }
+        if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
+        const effect = provisions[id];
+        const ready =
+          stock[id] > 0 &&
+          !craftJob &&
+          ((effect.health && player.hp < MAX_HP) ||
+            (effect.hunger && hunger < 100) ||
+            effect.warmth);
+        const verb = effect.health ? "Use" : "Eat";
+        const value = [
+          effect.warmth && `Cold resistance ${effect.warmth} s`,
+          effect.health && `Heal ${effect.health} Health`,
+          effect.hunger && `Restore ${effect.hunger} Fullness`,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        return `<button type="button" class="stock-item" data-use="${id}" title="${value}" aria-label="${verb}${name}，${value}" aria-disabled="${!ready}">${label}</button>`;
+      })
+      .join("");
+    $("recipeList").innerHTML = Object.entries(recipes)
+      .map(([id, recipe]) => {
+        const problem = recipeProblem(id);
+        return `<li><span class="gear-item">${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${problem || "Craft"}</button></li>`;
+      })
+      .join("");
+  }
+
+  function openPack() {
+    const { mode, phase, activeQuickSlot } = getState();
+    if (!enterCampDialog(mode, phase, "pack")) return;
+    packQuickSlot = Math.max(1, activeQuickSlot);
+    clearCraftResult();
+    $("packStatus").textContent =
+      "Select the formula to be used, or click on the object.";
+    paintPack();
+    drawCraftPreview();
+    $("packDialog").showModal();
+  }
+
+  return {
+    paintPackQuickbar,
+    editableQuickSlot,
+    assignQuickSlot,
+    paintPack,
+    openPack,
+    getPackQuickSlot: () => packQuickSlot,
+    setPackQuickSlot: (index) => {
+      packQuickSlot = index;
+    },
+  };
+}

@@ -1,3 +1,118 @@
+# 第 4 部分 B-2 批收口：combat.js 拆分为 4 子模块并完成第 4 部分
+
+- **任务**　延续第 4 部分同模式，将第 4 部分最后一个超大文件 `src/frontend/src/survival/combat.js`（809 行）按交互与区域查询、敌人弹道与 AoE 威胁、 seeded/classic 敌人 AI、近战/弓箭命中判定拆分为 `< 240` 行的独立模块，保持全部对外导出与 18 项返回值 100% 不变。至此 `src/frontend/src/survival/` 中第 1–4 部分 JS 文件全部 `< 240` 行（仅剩第 5 部分 6 个 `.js` 文件 `>= 240` 行）。
+- **基线提交**　`d5dd9cc`（`refactor(survival): connect modular runtime to game entry`；建立在未提交的第 2 批、第 4A 批与第 4B-1 批改动之上）。
+- **未提交改动（第 4 部分 B-2 批，含前序工作区未提交改动）**：
+  - `src/frontend/src/survival/combat.js`（809 → 146 行）：保留 `ATTACK_PATH_STEP = 3` 与 `createSurvivalCombat(deps)`，`chaseStep`、`clearCombatPath`、`automaticAttack`、`attack` 留于门面并装配 4 个子模块，精确返回原 18 项 API。
+  - 新增 `src/frontend/src/survival/combatInteract.js`（162 行）：导出 `createCombatInteract(deps)`，负责 `target`（`< 26px` 最近候选物）、`interact`（生存模式冰钓/夜访/地块动作与冒险模式篝火/祭坛/封印门/灰烬核心）与 `zoneAt`。
+  - 新增 `src/frontend/src/survival/combatThreats.js`（185 行）：导出 `createCombatThreats(deps)`，管理 `shotPool` 对象池、`hurtFromEnemy`、`survivalEnemyHooks`、`updateEnemyThreats`、`clearNightThreats` 与 `releaseRaidProjectiles`。
+  - 新增 `src/frontend/src/survival/combatEnemyAi.js`（182 行）：导出 `createCombatEnemyAi(deps)`，拆出 `stepSeededEnemy` 与 `stepClassicEnemy` 并通过 `enemyUpdate` 分派。
+  - 新增 `src/frontend/src/survival/combatStrikes.js`（212 行）：导出 `createCombatStrikes(deps)`，负责 `attackable`、`shieldRaised`、`strikeEnemy`、`strikeSurvivalEnemy`、`strikeFeedback`、`advanceArrows` 与 `drawArrows`。
+  - 新增单测 `tests/survivalBatch4c.test.js`：验证门面 18 项导出键与 `clearCombatPath`、守门人祭坛解锁条件与盾兵正反面受击、`hurtFromEnemy` 减伤与 `releaseRaidProjectiles` 仅释放夜袭弹道、`target` 与 `zoneAt`。
+- **关键摘要（门面装配）**：
+
+```js
+export const ATTACK_PATH_STEP = 3;
+export function createSurvivalCombat(deps) {
+  const chaseStep = { x: 0, y: 0 };
+  // clearCombatPath, automaticAttack, attack ...
+  return {
+    clearCombatPath, automaticAttack, attack, ...interactOps,
+    hurtFromEnemy, updateEnemyThreats, clearNightThreats, releaseRaidProjectiles,
+    ...enemyAiOps, ...strikeOps,
+  };
+}
+```
+
+- **复现步骤**　依次执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，并在浏览器打开 `survival.html` 实测近战/弓箭命中、盾兵格挡绕背、敌人弹道与夜袭撤退、祭坛与篝火交互。
+- **验收标准**　`combat.js` 及 4 个新子模块全部 `< 240` 行；`fix`、`typecheck`、`test` 与 `build` 退出码均为 0；原 18 项返回键与对外导出零变更。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：398 文件通过，0 错误（`No fixes applied`）。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd test`：325/325 全部通过（含新增 `tests/survivalBatch4c.test.js` 4 条用例）。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+- **尚待核验**：本轮未重跑 `pnpm.cmd test:e2e` 与浏览器实机战斗/弓箭/敌人 AI 循环核验；文档更新完成于最后一次构建之后；工作区改动尚未 `git commit`。
+
+## 既有交接记录
+
+# 第 4 部分 B-1 批拆分：campTechAndCraft 与 adventureGear 数据/UI/渲染解耦
+
+- **任务**　延续第 4 部分 A 批同模式，将 `campTechAndCraft.js`（692 行）与 `adventureGear.js`（792 行）按数据表、逻辑核心、面板 UI 与渲染职责拆分为 `< 240` 行的独立模块，保持全部对外导出与返回签名 100% 不变。
+- **基线提交**　`d5dd9cc`（`refactor(survival): connect modular runtime to game entry`；建立在未提交的第 2 批与第 4A 批改动之上）。
+- **未提交改动（第 4 部分 B-1 批，含前序第 2 批与第 4A 批）**：
+  - `src/frontend/src/survival/campTechAndCraft.js`（692 → 92 行）：保留 `stockCanPay`、`stockPay`、`availablePlanCost`、`costLabel` 与重导出 `hearthFixtures`/`craftDuration`/`craftFrames`，装配以下 4 个子模块并返回原 30 项 API：
+    - `campTechPanel.js`（136 行）：科研先决校验、研究树渲染与弹窗控制。
+    - `campProjectsPanel.js`（168 行）：导出 `hearthFixtures`，管理营火燃料供给与营地设施捐献面板。
+    - `campCrafting.js`（215 行）：导出 `craftDuration`、`craftFrames`，管理配方校验、Canvas 预览动画与合成进度推进。
+    - `campPackUi.js`（162 行）：管理背包快捷槽分配与道具栏/配方列表渲染。
+  - 新增静态装备数据表 `src/frontend/src/data/adventureGear.json`（169 行）：外置品质、装备槽位、宝箱风格与像素模板、`siteRects`、`blessings`、`blades` 与 `treasures` 配置。
+  - `src/frontend/src/survival/adventureGear.js`（792 → 214 行）：重导出 `qualities`/`gearSlots`/`chestStyles`、`itemValue`、`blessingText` 与核心装备状态/数值重算/战利品交互，聚合以下 3 个子模块并返回原 34 项 API：
+    - `adventureGearCatalog.js`（91 行）：由 `adventureGear.json` 构建祭坛祝福、武器与防具词条库。
+    - `adventureGearRender.js`（220 行）：宝箱/祭坛/地标渲染、`adventureMini` 与装备面板 UI。
+    - `adventureQuests.js`（122 行）：委托任务进度、领奖与地标勘察记录。
+  - 新增单测 `tests/survivalBatch4b.test.js`：验证装备属性重算、启封加血与装备切换（含默认武器锁定）、加权宝箱掉落、`availablePlanCost` 与快捷槽位交换。
+  - 第 4 部分仅剩 `combat.js`（809 行）待按同模式拆分；第 5 部分与 `.github/workflows/check.yml` 仍在工作区未动。
+- **复现步骤**　依次执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，并在浏览器打开 `survival.html` 验证营地科研/捐献/合成、背包快捷栏以及冒险模式宝箱、祭坛与装备切换。
+- **验收标准**　第 4 部分 B-1 批 9 个 JS 文件 + 1 个 JSON 全部 `< 240` 行；`fix`、`typecheck`、`test` 与 `build` 退出码均为 0；`main.js` 与 `renderer.js` 现有调用完全无需改动。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：394 文件通过，0 错误（0 修复待应用）。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd test`：321/321 全部通过（含新增 `tests/survivalBatch4b.test.js`）。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+- **尚待核验**：本轮未重跑 `pnpm.cmd test:e2e` 与浏览器实机弹窗/画布交互验证；第 4 部分尚余 `combat.js`（809 行）待拆，且工作区改动尚未 `git commit`。
+
+## 既有交接记录
+
+# 第 4 部分 A 批拆分：夜袭防御/奇遇与营地小游戏/小动物子系统解耦
+
+- **任务**　将第 4 部分中的 `raidsAndEncounters.js`（455 行）与 `campActivities.js`（694 行）按高内聚单一职责拆分为 `< 240` 行的独立模块（波次导演 / 防御与接近路径 / 奇遇点位 / 营地小动物与寻路站点 / 冰钓 /  peaceful 夜访者），保留 100% 原有公共导出、返回键及运行时行为。
+- **基线提交**　`d5dd9cc`（`refactor(survival): connect modular runtime to game entry`；建立在未提交的第 2 部分精简之上）。
+- **未提交改动（第 4 部分 A 批，含第 2 部分精简）**：
+  - `src/frontend/src/survival/raidsAndEncounters.js`（455 → 170 行）：转为薄门面与夜袭波次导演，重导出 `MAX_RAID_ICE` 并组合 `raidDefense.js` 与 `encounters.js`。
+  - 新增 `src/frontend/src/survival/raidDefense.js`（164 行）：导出 `MAX_RAID_ICE` 与 `createRaidDefense(...)`（信标庇护半径、方向接近路径、薄冰与火盆防线暴露）。
+  - 新增 `src/frontend/src/survival/encounters.js`（144 行）：导出 `createEncounters(...)`（奇遇点位发现、拍照恢复敌人、机关/治疗触发与交互检查）。
+  - `src/frontend/src/survival/campActivities.js`（694 → 17 行）：薄聚合门面，重导出 `CRITTER_GIFT_INTERVAL`、`CRITTER_WORK_TILES`、`OFFER_REACH` 并合并三套营地子系统。
+  - 新增 `src/frontend/src/survival/campCrittersActivity.js`（205 行）：导出 `CRITTER_GIFT_INTERVAL`、`CRITTER_WORK_TILES` 与 `createCampCrittersActivity(...)`（营地小动物状态推进、礼物冒泡、状态条绘制）。
+  - 新增 `src/frontend/src/survival/campCritterSite.js`（145 行）：导出 `CRITTER_WORK_TILES` 与 `createCampCritterSite(...)`（可达网格、BFS 寻路、农作物/落果扫描与拾取/投喂适配器）。
+  - 新增 `src/frontend/src/survival/iceFishingActivity.js`（228 行）：导出 `createIceFishingActivity(...)`（冰洞生成、投竿咬钩周期、钓鱼战利品与背包兑换）。
+  - 新增 `src/frontend/src/survival/nightVisitors.js`（160 行）：导出 `OFFER_REACH` 与 `createNightVisitors(...)`（宁静之夜访客刷出、树枝/浆果投喂与提示刷新）。
+  - 新增单测 `tests/survivalBatch4a.test.js`：验证信标庇护与防线薄冰保护、奇遇敌人快照恢复、宁静夜访客阶段门控与投喂优先级、冰钓距判定。
+  - 第 4 部分 B 批（`adventureGear.js` 792、`combat.js` 809、`campTechAndCraft.js` 692）与第 5 部分尚未精简；`.github/workflows/check.yml` 仍在工作区。
+- **复现步骤**　依次执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，并在浏览器打开 `survival.html` 验证夜袭预报与迎敌、地图奇遇点、冰钓、和平夜访客及营地小动物帮忙。
+- **验收标准**　第 4 部分 A 批全部 8 个 JS 文件均 `< 240` 行；`fix`、`typecheck`、`test` 与 `build` 退出码均为 0；公共导出与返回值结构零破坏。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：386 文件通过，退出码 0。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd test`：319/319 全部通过（含新增 `tests/survivalBatch4a.test.js` 与 `tests/survivalBatch2.test.js`）。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+- **尚待核验**：本轮尚未执行 `pnpm.cmd test:e2e` 与浏览器实机游玩测试；第 4 部分 B 批 3 个大文件仍超 240 行，且工作区修改尚未 `git commit`。
+
+## 既有交接记录
+
+# 第 2 部分精简：静态配置表 JSON 外移、光影后处理解耦与存档编解码分离
+
+- **任务**　结合 GitHub 开源游戏架构模式（静态配置驱动、Offscreen 后处理 Pass 与光照网格分离、版本化存档编解码/迁移与 `localStorage` 槽位 I/O 分离），将第 2 部分 `config.js`、`lighting.js`、`save.js` 精简至 `< 240` 行，使第 2 部分 7 个 JS 文件全部达到 `< 240` 行，并保持所有对外导出签名与游戏行为 100% 不变。
+- **基线提交**　`d5dd9cc`（`refactor(survival): connect modular runtime to game entry`）。
+- **未提交改动（工作区）**：
+  - 新增静态配置数据表 `src/frontend/src/data/survivalConfig.json`（246 行）：外置 `tileColors`、`pickupsAt`、`enemySpecs`、`dayStages`、`raidWeakness`、`raidAdvice`、`buildLightRadius`、`altars`、`landmarks`、`basicStock`、`provisions`、`gardenRecipeIds`、`plans`、`technologies`、`technologyBranches`。
+  - `src/frontend/src/survival/config.js`（404 → 181 行）：改由 JSON 装配静态表与 `createSurvivalCatalogConfig(...)`，保留全部常量、数学助手与返回值结构。
+  - 新增 `src/frontend/src/survival/lightingPostFx.js`（148 行）：承担 `VIEWPORT_WIDTH`/`VIEWPORT_HEIGHT`、`createSizedCanvas`、`radialInView` 与 `createLightingPostFx(...)`（阴影投射、光晕桶缓存、离屏 Bloom + 色调映射 + 暗角）。
+  - `src/frontend/src/survival/lighting.js`（314 → 175 行）：重导出 `radialInView` 并专注 `lightLayer` 网格光照、灯源裁剪与 `applyLighting`。
+  - 新增 `src/frontend/src/survival/saveCodec.js`（194 行）：承担 `quickItem`、`normalizeQuickbar`、`makeSurvival`、`keyFromContentId`、`convertSurvivalSave` 与 `hydrateLoadedSave`（含 `playtestSaveGeneration` 判断及 v1/v6 迁移）。
+  - `src/frontend/src/survival/save.js`（369 → 182 行）：聚焦 `localStorage` 多世界目录读写、`writeSave`/`readSave` 与世界选择弹窗 `openWorldPicker`。
+  - 新增单测 `tests/survivalBatch2.test.js`：覆盖配置表/数学函数、`lightingPostFx` 视口裁剪与 90 项光晕缓存淘汰、`saveCodec` 快捷栏去重、内容 ID 双向转换与 v1  legacy 迁移。
+  - `timeAndWeather.js`（227 行）与 `worldMap.js`（222 行）维持不变；独立文件 `.github/workflows/check.yml` 仍保留在工作区未提交。
+- **复现步骤**　在仓库根目录依次执行 `pnpm.cmd fix`、`pnpm.cmd typecheck`、`pnpm.cmd test`、`pnpm.cmd build`，再打开 `survival.html` 验证新开局、制作与存档读档恢复、昼夜光照与泛光效果。
+- **验收标准**　第 2 部分 7 个 JS 文件全部 `< 240` 行；`fix`、`typecheck`、`test` 与 `build` 全部退出码 0；原有对外导出与行为零回归。
+- **已执行测试与结果**：
+  - `pnpm.cmd fix`：380 文件通过，0 错误（0 修复待应用）。
+  - `pnpm.cmd typecheck`：`tsc --noEmit` 退出码 0。
+  - `pnpm.cmd test`：315/315 通过（含新增 `tests/survivalBatch2.test.js`）。
+  - `pnpm.cmd build`：`vite build && pnpm copy:env` 退出码 0。
+- **尚待核验**：本轮未重跑 `pnpm.cmd test:e2e` 与浏览器实机游玩测试（`writeSave`/`readSave` 全链路 `localStorage`、光照阴影、Bloom 后处理观感仍待浏览器实景复测）；改动尚未 `git commit`。
+
+## 既有交接记录
+
 # Survival 模块化入口接入
 
 - **任务**　将已经验证的 Survival 模块化实现接入生产入口，并把入口、样式和全部运行依赖放入同一个提交。

@@ -1,0 +1,168 @@
+import {
+  campProjectAtHearth,
+  campProjectComplete,
+  campProjectContribution,
+  campProjects,
+  campTier,
+  donateCampMaterials,
+  fireDrainRate,
+  hearth,
+  hearthRadiusPx,
+  missingCampProjects,
+} from "../systems/survival/campProjects.ts";
+import { winterPhase } from "../systems/survival/rhythm.js";
+import { SIZE, point } from "./config.js";
+
+export const hearthFixtures = ["windHearth", "kiln", "dryingRack", "stoker"];
+const projectOffsets = {
+  kiln: -15,
+  dryingRack: 20,
+  stoker: -7,
+  feedingTrough: 6,
+};
+
+export function createCampProjectsPanel(deps) {
+  const {
+    $,
+    camp,
+    stockLabels,
+    getState,
+    canReachCell,
+    nearResearchDesk,
+    saveAndRefreshTech,
+  } = deps;
+
+  const campProjectDone = (id) =>
+    campProjectComplete(getState().survival.campProjects, id);
+
+  function campProjectPoint(id) {
+    if (id === "wellhead") {
+      const well = deps.getWell();
+      return point(well.x, well.y);
+    }
+    if (id === "watchPyre") {
+      return point(
+        camp.x + hearth.beaconOffsetTiles[0],
+        camp.y + hearth.beaconOffsetTiles[1],
+      );
+    }
+    const at = point(camp.x, camp.y);
+    if (id === "berryFeeder") return { x: at.x + 16, y: at.y + 13 };
+    at.x += projectOffsets[id] ?? 0;
+    return at;
+  }
+
+  const drawCampProject = (id, paint) =>
+    deps.drawBuildBounce(`project:${id}`, campProjectPoint(id), paint);
+
+  function paintCampProjects(nearDesk = nearResearchDesk()) {
+    const { survival, weatherMods, dailyClock, dayTime } = getState();
+    const progress = survival.campProjects;
+    const atFire = canReachCell(deps.getSurvivalCamp());
+    const lit = survival.fuel > 0;
+    const windHearth = campProjectDone("windHearth");
+    const drain = fireDrainRate(
+      weatherMods.fireDrainMult,
+      windHearth,
+      deps.tuning.fuelConsumptionMultiplier,
+    );
+    const radius = hearthRadiusPx(lit, windHearth, weatherMods.lightRadiusMult);
+    $("campProjectSummary").textContent =
+      `Camp facility T${campTier(progress)}`;
+    const auras = [
+      windHearth &&
+        `Wind guard off ${Math.round((1 - hearth.windPenaltyFraction) * 100)}% extra wind consumption`,
+      campProjectDone("watchPyre") &&
+        (lit
+          ? `The post is lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} G, block it ${hearth.guardHalfAngleDeg * 2}°`
+          : "The post is on fire"),
+      campProjectDone("stakes") &&
+        `The no-seat belt ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} G, move speed x${hearth.stakeSpeedMult}`,
+      campProjectDone("stoker") &&
+        `The heart of the oven${winterPhase(dailyClock, dayTime) === "night" ? "Watch out" : "Stay the night"}, Fuel jer${hearth.autoFeedThreshold} to add firewood`,
+    ].filter(Boolean);
+    const fuelBtns = Object.entries(hearth.fuelValues)
+      .map(
+        ([item, value]) =>
+          `<button data-fuel="${item}" ${!atFire || survival.stock[item] < 1 || survival.fuel >= hearth.capacity ? "disabled" : ""}> Input${stockLabels[item]} (+${value})</button>`,
+      )
+      .join("");
+    $("hearthControls").innerHTML =
+      `<p>- The fire-dam fuel ${Math.ceil(survival.fuel)} / ${hearth.capacity}  ·  Fire consumption ${drain.toFixed(2)} / Second · Main light circle ${(radius / SIZE).toFixed(1)} tiles</p>${auras.length ? `<p>${auras.join(" · ")}</p>` : ""}${fuelBtns}`;
+    $("campProjectList").innerHTML = Object.entries(campProjects)
+      .map(([id, project]) => {
+        const done = campProjectDone(id);
+        const atHearth = campProjectAtHearth(id);
+        const nearby = atHearth ? atFire : nearDesk;
+        const missing = missingCampProjects(progress, id);
+        const canDonate =
+          nearby &&
+          !done &&
+          Object.keys(campProjectContribution(progress, id, survival.stock))
+            .length > 0;
+        const label = done
+          ? id === "watchPyre" && !lit
+            ? "- It's already been built. - I'll light it"
+            : "Completed"
+          : missing.length
+            ? `Prerequisite  ·  ${missing.map((key) => campProjects[key].name).join(", ")}`
+            : !nearby
+              ? atHearth
+                ? "Move closer to the campfire"
+                : "Move closer to the research table"
+              : canDonate
+                ? "Contribute available materials"
+                : "Required materials missing";
+        const materials = Object.entries(project.cost)
+          .map(([item, needed]) => {
+            const count = progress[id]?.[item] ?? 0;
+            return `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]}Progress in delivery"></progress></li>`;
+          })
+          .join("");
+        return `<article class="tech-node" data-learned="${done}" data-project="${id}" tabindex="-1"><h4>${project.tier ? `T${project.tier} · ` : ""}${project.name}</h4><p>${project.detail}</p><ul class="camp-materials">${materials}</ul><button type="button" data-donate="${id}"${canDonate ? "" : " disabled"}>${label}</button></article>`;
+      })
+      .join("");
+  }
+
+  function contributeCampProject(id) {
+    const { phase, survival } = getState();
+    const reachable = campProjectAtHearth(id)
+      ? canReachCell(deps.getSurvivalCamp())
+      : nearResearchDesk();
+    if (phase !== "tech" || !Object.hasOwn(campProjects, id) || !reachable)
+      return;
+    const ok = donateCampMaterials(
+      survival.campProjects,
+      id,
+      survival.stock,
+      (key) => {
+        deps.survivalViews.buildCompleted(
+          `project:${key}`,
+          campProjectPoint(key),
+        );
+      },
+    );
+    if (!ok) return;
+    deps.invalidateHeatSources();
+    const done = campProjectDone(id);
+    const { name, detail } = campProjects[id];
+    const message = done
+      ? `Completed ${name}. ${detail}`
+      : `Contributed materials to ${name}.`;
+    $("techStatus").textContent = message;
+    if (done) deps.setMessage(message);
+    else deps.say(message, "stone");
+    saveAndRefreshTech();
+    $("campProjectList")
+      .querySelector(`[data-project="${id}"]`)
+      .focus({ preventScroll: true });
+  }
+
+  return {
+    campProjectDone,
+    campProjectPoint,
+    drawCampProject,
+    paintCampProjects,
+    contributeCampProject,
+  };
+}

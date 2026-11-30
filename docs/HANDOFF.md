@@ -1,35 +1,27 @@
-# Codex 交接 · Survival 模块化入口接入
+# Antigravity 交接 · 第 4 批 B-2（combat.js）收口完成
 
 ## 1. 工具与改动
 
-Codex 基于 `5ffc71e` 核对并提交现有 Survival 模块化实现。以下为本次提交的文件和行数，⚠ 标记 240 行及以上。
+Antigravity 完成第 4 部分最后 1 个大文件 `combat.js` 拆分（基于 `d5dd9cc`）。至此 `src/frontend/src/survival/` 下第 1–4 部分 JS 模块全部 `< 240` 行（当前仅剩第 5 部分 6 个 JS 文件 `>= 240` 行）。
 
-- `src/frontend/survival.html`（170）。`docs/AI_HANDOFF.md`（815 ⚠）和 `docs/HANDOFF.md`（35）。
-- `src/frontend/src/survival/` 入口与界面 `main.js`（2423 ⚠）、`survival.css`（1473 ⚠）、`inputBindings.js`（644 ⚠）、`minimapAndHud.js`（635 ⚠）。
-- 渲染与基础设施 `renderer.js`（1672 ⚠）、`lighting.js`（314 ⚠）、`audio.js`（147）、`worldMap.js`（222）、`timeAndWeather.js`（227）、`save.js`（369 ⚠）。
-- 玩法 `adventureGear.js`（792 ⚠）、`campActivities.js`（694 ⚠）、`campTechAndCraft.js`（692 ⚠）、`combat.js`（809 ⚠）、`ecologyAndWildlife.js`（705 ⚠）、`farmingAndActions.js`（1301 ⚠）、`raidsAndEncounters.js`（455 ⚠）。
-- 目录与像素工具 `contentRegistry.js`（46）、`config.js`（404 ⚠）、`colorAndPixelArt.js`（184）。
-- 独立改动 `.github/workflows/check.yml` 仍留在工作区。
+- `src/frontend/src/survival/combat.js` (809 → 146)
+- 新增 `combatInteract.js` (162)、`combatThreats.js` (185)、`combatEnemyAi.js` (182)、`combatStrikes.js` (212)
+- 新增单测：`tests/survivalBatch4c.test.js`（4 条用例）
+- 第 5 部分待拆 6 文件 ⚠：`main.js` (2423)、`renderer.js` (1672)、`farmingAndActions.js` (1301)、`ecologyAndWildlife.js` (705)、`inputBindings.js` (644)、`minimapAndHud.js` (635)；另有 `survivalConfig.json` (246 ⚠)
 
 ## 2. 已验证
 
-- `pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd build` 均通过。Biome 检查 377 个文件，应用 0 项修复。
-- `pnpm.cmd test` 通过 312/312。
-- 同一游戏源码已通过 Chrome 生产版 `pnpm.cmd test:e2e` 51/51。另用种子 `42` 验证快捷栏、科技树、面包制作、存档刷新恢复以及加速后的昼夜切换。
+- `pnpm.cmd fix`（398 文件 0 错误 / 0 修复）、`pnpm.cmd typecheck`、`pnpm.cmd test`（325/325）、`pnpm.cmd build` 全部通过（退出码 0）。
 
 ## 3. 待验与风险
 
-- 待复测原始旧版 Survival 存档、完整夜袭和粒子、天气、树冠的画面对照。
-- 生产版 Survival 加载包含 Phaser 的共享包，本地构建约为 7.33 MB，gzip 后约 1.21 MB。
-- `spatialRuntime.test.ts` 的流场耗时断言对机器负载敏感。
+- 尚未重跑 `pnpm.cmd test:e2e` 与浏览器实机战斗、弓箭弹道及敌人 AI 运行时行为验证；文档更新于 `build` 之后；工作区改动尚未 `git commit`。
+- `spatialRuntime.test.ts` 含对机器负载敏感的计时断言。
 
 ## 4. 接口与约束
 
-- `survival.html` 保留 Vite 独立入口，同时加载 `survivalEntry.tsx` 和 `survival/main.js`。已有 DOM ID 是输入和 HUD 模块的接入点。
-- Survival 保持 `localStorage` 存档格式 8 与发布迁移逻辑。开发档继续使用 `scopedSaveKey` 隔离。
-- `particles.js` 的 `PT`、`lightOf` 和 `createSurvivalParticles` 以及 `terrainSprites.js` 的 `makeCanvas`、`px`、`plainPixelArt`、`tone` 和 `createTerrainSprites` 继续作为公共接口。发射器和渲染器直接读取粒子 JSON 配置，避免循环依赖。
+- `combat.js` 仅由 `main.js` 调用；继续导出 `ATTACK_PATH_STEP = 3` 与 `createSurvivalCombat(deps)`，精确返回原有 18 个键（内部 `survivalEnemyHooks` 不外泄），`combatThreats.js` 通过入参接收依赖避免与 `combat.js` 循环引用。
 
 ## 5. 下一轮
 
-- 用旧存档复测迁移、完整夜袭和相关视觉表现。
-- 核查 Survival 初始化路径引入 Phaser 共享包的依赖链。
+- 提交已验证的第 2/4 批改动，或按用户指令启动第 5 部分 6 个超大文件的拆分收口（`main.js` / `renderer.js` 等）。

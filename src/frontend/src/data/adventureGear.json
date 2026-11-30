@@ -1,0 +1,169 @@
+{
+  "qualities": [
+    { "name": "Normal", "color": "#d2c5af" },
+    { "name": "Very good", "color": "#9cdea2" },
+    { "name": "Very rare", "color": "#87cfff" },
+    { "name": "Legendary", "color": "#ffd27f" }
+  ],
+  "gearSlots": {
+    "weapon": "Weapon",
+    "armor": "Armor",
+    "boots": "Boots",
+    "charm": "Charms"
+  },
+  "chestStyles": [
+    {
+      "name": "The wooden box",
+      "wood": "#a6754d",
+      "lid": "#c59261",
+      "edge": "#624943",
+      "latch": "#e9bd77",
+      "light": "#d8a771",
+      "band": "#886e57"
+    },
+    {
+      "name": "Iron box",
+      "wood": "#496173",
+      "lid": "#7b91a0",
+      "edge": "#364354",
+      "latch": "#d3e1dc",
+      "light": "#a6babc",
+      "band": "#87959a"
+    },
+    {
+      "name": "The Crystal Box",
+      "wood": "#57517c",
+      "lid": "#796dac",
+      "edge": "#413858",
+      "latch": "#c9a8ff",
+      "light": "#a599d0",
+      "band": "#7f71a2"
+    },
+    {
+      "name": "Gugkin Box",
+      "wood": "#97713d",
+      "lid": "#d3a95f",
+      "edge": "#634d37",
+      "latch": "#ffe6a4",
+      "light": "#ecc779",
+      "band": "#bb9360"
+    }
+  ],
+  "chestClosedPattern": "...oooooooooo... ..ohhhhhhhhlso.. .obllhlllllsbso. oblwlwwlwwwsbwso oblwwwwwwwwsbwso oxbooooxxoooboxo obwlwlxlgowwbbso obwwwlxlgowwbbso oxswwssoowwsxsso obssswwsswwsbso. .ooooooooooooo..",
+  "chestOpenPattern": "...oooooooooo... ..ohhhhhhhhlso.. ..obooooooobso.. ..obosssoosbso.. ..obosooooobso.. ..oxoossoosxso.. .oblooooooolbso. oblsssssssssbwso oxboooooooooobxo obwlwlwxxowwbbso obwwwwxlgowwbbso oxswwssoowwsxsso obssswwsswwsbso. .ooooooooooooo..",
+  "statNames": {
+    "power": "Attack",
+    "health": "Health",
+    "guard": "Cut",
+    "speed": "Move it",
+    "haste": "Attack speed"
+  },
+  "siteRects": {
+    "board": [
+      ["#382d30", -6, -13, 12, 10],
+      ["#926646", -5, -12, 10, 7],
+      ["#e0bb88", -3, -11, 6, 4],
+      ["#80533e", -2, -9, 4, 1],
+      ["#a17c55", -1, -4, 2, 7]
+    ],
+    "root": [
+      ["#684c39", -3, -13, 6, 13],
+      ["#ad8056", -2, -12, 2, 8],
+      ["#72563b", -7, -2, 14, 4],
+      ["#7f9461", -7, -4, 5, 3]
+    ],
+    "watch": [
+      ["#693f3b", -6, -7, 12, 8],
+      ["#ac795d", -4, -13, 8, 7],
+      ["#e2ae81", -7, -8, 14, 2],
+      ["#493334", -2, -10, 4, 3]
+    ],
+    "mirror": [
+      ["#446b80", -6, -6, 12, 8],
+      ["#77b6cb", -4, -11, 8, 9],
+      ["#c9eaf1", -3, -10, 4, 3],
+      ["#56879d", 0, -5, 4, 3]
+    ]
+  },
+  "blessings": [
+    [
+      "vigor",
+      8,
+      14,
+      "Life cap +-Aren and reply 2 points of life",
+      "#88dfaa",
+      { "health": 2 }
+    ],
+    ["might", 11, 5, "Attack injury +0.4", "#f8a384", { "power": 0.4 }],
+    ["ward", 29, 9, "The harm is down by 18%", "#f2c98b", { "guard": 0.18 }],
+    [
+      "wind",
+      11,
+      26,
+      "Move speed + 15%, attack interval reduced by 12%",
+      "#96cfff",
+      { "speed": 0.15, "haste": 0.12 }
+    ]
+  ],
+  "blades": {
+    "worn": {
+      "power": 1,
+      "range": 30,
+      "arc": 0.12,
+      "delay": 0.31,
+      "color": "#ffe1a7"
+    },
+    "sword": {
+      "power": 1.32,
+      "range": 33,
+      "arc": 0.04,
+      "delay": 0.34,
+      "color": "#ffdca1"
+    },
+    "dagger": {
+      "power": 0.95,
+      "range": 24,
+      "arc": 0.26,
+      "delay": 0.22,
+      "color": "#aeeed0"
+    },
+    "spear": {
+      "power": 1.46,
+      "range": 43,
+      "arc": 0.53,
+      "delay": 0.41,
+      "color": "#bee0fc"
+    },
+    "axe": {
+      "power": 1.74,
+      "range": 33,
+      "arc": -0.25,
+      "delay": 0.55,
+      "color": "#ffb392"
+    },
+    "bow": {
+      "power": 1.42,
+      "range": 108,
+      "delay": 0.52,
+      "color": "#e9cb97",
+      "ranged": true
+    }
+  },
+  "treasures": [
+    ["camp", 4, 15, 0, ["sword", "dagger"], [[0, 1]]],
+    ["moss", 13, 8, 0, ["leather", "runner"], [[0, 1], [1, 1]]],
+    ["westRuins", 20, 6, 1, ["spear", "axe"], [[1, 1]]],
+    ["eastRuins", 30, 7, 1, ["mail", "leather"], [[2, 1]]],
+    ["frost", 9, 24, 1, ["runner", "swift"], [[1, 1], [2, 1]]],
+    ["southBank", 21, 26, 2, ["bow"], [[2, 4], [3, 1]]],
+    ["oldPath", 32, 19, 2, ["ember", "heart"], [[2, 3], [3, 1]]],
+    [
+      "sealedRuins",
+      39,
+      13,
+      3,
+      ["sword", "dagger", "spear", "axe", "bow"],
+      [[3, 1]]
+    ]
+  ]
+}

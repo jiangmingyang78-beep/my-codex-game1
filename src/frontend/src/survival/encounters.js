@@ -1,0 +1,144 @@
+import { createSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
+import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import {
+  activateEncounter,
+  discoverEncounter,
+} from "../systems/survival/landmarks.ts";
+import { spawnPlant } from "../systems/survival/plantSystem.ts";
+import { SIZE, distance, point } from "./config.js";
+
+const examineReach = SIZE * 1.6;
+
+export function createEncounters({
+  getState,
+  nextNightSerial,
+  incrementObstacleVersion,
+  clearAt,
+  worldCell,
+  sameTile,
+  say,
+  showEncounterToast,
+  paintLandmarkControls,
+  dropGroundItems,
+  maxHealth,
+  renderHud,
+  finish,
+  canReachCell,
+  writeSave,
+}) {
+  let previousEncounterCell = null;
+
+  function observeEncounters() {
+    const { survival, player, seededWorld, plantRegistry } = getState();
+    const here = worldCell(player);
+    if (previousEncounterCell && sameTile(previousEncounterCell, here)) return;
+    previousEncounterCell = here;
+    for (const site of seededWorld?.encounters ?? []) {
+      if (discoverEncounter(survival.encounterProgress, site, here)) {
+        for (const e of site.entities) {
+          if (e.kind === "plant") {
+            incrementObstacleVersion();
+            spawnPlant(plantRegistry, e.ref, e.x, e.y, { stage: 2 });
+          }
+        }
+        const message = `Find out what a surprise is  ·  ${encounterById.get(site.templateId).name}`;
+        say(message);
+        showEncounterToast(message, 2800);
+        paintLandmarkControls();
+        writeSave();
+      }
+      if (site.trigger.event.kind === "trap" && sameTile(here, site.trigger)) {
+        resolveSite(site);
+      }
+    }
+  }
+
+  function spawnEncounterEnemies(site, saved = null) {
+    const { enemies } = getState();
+    for (const [index, entity] of site.entities.entries()) {
+      if (entity.kind !== "enemy") continue;
+      const key = `${site.id}:${index}`;
+      const snapshot = saved?.[key];
+      if (
+        saved !== null &&
+        (!Number.isFinite(snapshot?.hp) || snapshot.hp <= 0)
+      ) {
+        continue;
+      }
+      const origin = point(entity.x, entity.y);
+      const mob = createSurvivalSeedEnemy(
+        entity.ref,
+        origin.x,
+        origin.y,
+        nextNightSerial(),
+      );
+      mob.persistent = true;
+      mob.encounterEnemyKey = key;
+      if (snapshot) {
+        mob.hp = Math.min(mob.max, snapshot.hp);
+        if (
+          Number.isFinite(snapshot.x) &&
+          Number.isFinite(snapshot.y) &&
+          clearAt(snapshot.x, snapshot.y)
+        ) {
+          mob.x = snapshot.x;
+          mob.y = snapshot.y;
+        }
+      }
+      enemies.push(mob);
+    }
+  }
+
+  function resolveSite(site) {
+    const { survival, player } = getState();
+    const result = activateEncounter(
+      survival.encounterProgress,
+      site,
+      survival.seed,
+    );
+    if (!result) return false;
+    const at = point(site.trigger.x, site.trigger.y);
+    dropGroundItems(at, result.loot);
+    if (result.event.kind === "heal")
+      player.hp = Math.min(maxHealth(), player.hp + 2);
+    if (result.event.kind === "trap") {
+      player.hp = Math.max(0, player.hp - 1);
+      player.hurt = 1;
+    }
+    spawnEncounterEnemies(site);
+    renderHud();
+    say(result.event.message);
+    writeSave();
+    if (player.hp <= 0) finish(false);
+    return true;
+  }
+
+  function examineSite(cell, nearby = false) {
+    const { player, seededWorld } = getState();
+    for (const site of seededWorld?.encounters ?? []) {
+      const p = site.trigger;
+      if (
+        !canReachCell(p) ||
+        (!sameTile(cell, p) &&
+          !(nearby && distance(player, point(p.x, p.y)) <= examineReach))
+      ) {
+        continue;
+      }
+      if (!resolveSite(site)) say("It's been explored here.");
+      return true;
+    }
+    return false;
+  }
+
+  const resetEncounterTracking = () => {
+    previousEncounterCell = null;
+  };
+
+  return {
+    observeEncounters,
+    spawnEncounterEnemies,
+    resolveSite,
+    examineSite,
+    resetEncounterTracking,
+  };
+}
