@@ -7,6 +7,7 @@ import { releasePopulation } from "@/systems/combat/spawnPopulation";
 import { getDashCooldownState } from "@/systems/movement";
 import { nearestInteractable } from "@/systems/world/interact";
 import Phaser from "phaser";
+import { fitAdventureViewport } from "../adventureViewport";
 import { syncMuteState } from "../audio/sfx";
 import { HUD_REFRESH_SEC, SCENE } from "../config";
 import { breadcrumb, setSnapshotReader } from "../diagnostics/report";
@@ -106,6 +107,7 @@ export class GameScene extends Phaser.Scene {
       setSnapshotReader(() => summarizeRunSnapshot(state, eternal)),
       () => releasePopulation(state),
     );
+    if (!eternal) this.cleanups.push(fitAdventureViewport(this.scale));
     const view = new GameSceneView(this, this.session, (cleanup) => {
       this.cleanups.push(cleanup);
     });
@@ -243,7 +245,24 @@ export class GameScene extends Phaser.Scene {
     )
       this.syncBoonOffer();
     view.combatFeel.processEvents(out.events);
+    const riposte = out.events.some(
+      (e) => e.type === EVT.COMBAT_RIPOSTE_STRIKE,
+    );
     for (const e of out.events) {
+      if (e.type === EVT.swing && !riposte) {
+        view.combatMotion.triggerHeroSlash(
+          this.session.state,
+          this.session.sys,
+        );
+      }
+      if (
+        e.type === EVT.torchStance &&
+        (e.payload.stance === "flare" || e.payload.stance === "dim") &&
+        e.x !== null &&
+        e.y !== null
+      ) {
+        view.torchStancePulse.start(e.payload.stance, e.x, e.y);
+      }
       if (e.type !== EVT.COMBAT_RIPOSTE_STRIKE) continue;
       const { dirX, dirY, rangePx } = e.payload;
       if (

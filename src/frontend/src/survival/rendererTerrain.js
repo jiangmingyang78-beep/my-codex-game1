@@ -67,6 +67,10 @@ export function createRendererTerrain(deps, links) {
           : (biome?.detail ??
             (type === 2 ? "#526348" : type === 4 ? "#34606a" : "#3d5840"));
         const variant = Math.floor(hash(tx, ty, 11) * 6);
+        if (type === 9) {
+          ctx.drawImage(groundTexture(land, detail, type, variant), x, y);
+          continue;
+        }
         if (type === 5) {
           ctx.drawImage(waterTexture(variant & 1, waterFrame), x, y);
         } else {
@@ -100,24 +104,17 @@ export function createRendererTerrain(deps, links) {
         if (type === 5) {
           continue;
         }
-        if (type === 9) {
-          links.rect("#444752", x, y, 16, 16);
-          links.rect("#838792", x, y + 1, 14, 3);
-          links.rect("#30333a", x + 2, y + 11, 14, 4);
-        } else if (type === 6 || type === COAL_VEIN) {
+        if (type === 6 || type === COAL_VEIN) {
           const material = rockMaterial(tx, ty, type, biome);
           const rockVariant = seededValue(survival?.seed ?? 0, tx, ty, 104);
           const hits = naturalHits.get(cellKey(tx, ty)) ?? 0;
           ctx.drawImage(rockArt.frame(material, rockVariant, hits), x, y);
-        } else if (
-          (!biome && (type === 3 || type === 7)) ||
-          (seededWorld && type === 7)
-        ) {
-          links.rect(type === 3 ? "#4d4b45" : "#5d505e", x + 1, y + 1, 14, 1);
+        } else if (type === 7 && (!biome || seededWorld)) {
+          links.rect("#5d505e", x + 1, y + 1, 14, 1);
           links.rect("#2a2b34", x, y + 15, 16, 1);
           links.rect("#282936", x + (ty % 2 ? 4 : 12), y + 2, 1, 9);
           if (r > 0.67) links.rect("#786450", x + 3, y + 11, 2, 1);
-        } else {
+        } else if (type !== 3 || biome) {
           if (type === 1 && r > 0.9) {
             links.rect("#e9bf7f", x + 9, y + 4, 2, 2);
             links.rect("#c78e78", x + 5, y + 12, 2, 2);

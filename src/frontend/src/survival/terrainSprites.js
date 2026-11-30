@@ -1,3 +1,4 @@
+import quarryArt from "../data/survivalQuarryArt.json";
 import terrainData from "../data/survivalTerrain.json";
 import {
   createSurvivalFenceArt,
@@ -48,6 +49,20 @@ export function createTerrainSprites({
 
   const groundTexture = (land, detail, floor, variant) =>
     cached(texCache, `g|${land}|${detail}|${floor}|${variant}`, () => {
+      if (floor === 9) {
+        const wall =
+          quarryArt.wall.forms[variant % quarryArt.wall.forms.length];
+        return plainPixelArt(wall, quarryArt.wall.palette);
+      }
+      if (floor === 3) {
+        const gravel = quarryArt.gravel[variant % quarryArt.gravel.length];
+        return plainPixelArt(gravel, {
+          r: land,
+          h: detail,
+          s: tone(land, -0.18),
+          d: tone(land, -0.34),
+        });
+      }
       const c = makeCanvas(16, 16);
       const g = c.getContext("2d");
       const lt = [tone(land, 0.06), tone(land, 0.12)];
@@ -81,16 +96,11 @@ export function createTerrainSprites({
       }
       const bright = tone(detail, 0.22);
       for (let i = 0; i < 3; i++) {
-        const xMax = floor === 3 ? 12 : floor === 4 ? 11 : 13;
-        const yMin = floor === 3 || floor === 4 ? 2 : 3;
+        const xMax = floor === 4 ? 11 : 13;
+        const yMin = floor === 4 ? 2 : 3;
         const x = 1 + Math.floor(hash(seed, i, 5) * xMax);
         const y = yMin + Math.floor(hash(seed, i, 6) * (floor === 4 ? 12 : 11));
-        if (floor === 3) {
-          const w = 1 + (hash(seed, i, 7) > 0.5 ? 1 : 0);
-          px(g, dk[1], x, y + 1, w + 1, 1);
-          px(g, detail, x, y, w + 1, 1);
-          px(g, bright, x, y, 1, 1);
-        } else if (floor === 4) {
+        if (floor === 4) {
           px(g, detail, x, y, 3, 1);
           px(g, bright, x, y, 1, 1);
           px(g, dk[0], x + 1, y + 1, 2, 1);
@@ -103,12 +113,6 @@ export function createTerrainSprites({
             px(g, bright, x + 2, y - 1, 1, 1);
           }
         }
-      }
-      if (floor === 3 && hash(seed, 9, 9) > 0.45) {
-        const x = 3 + Math.floor(hash(seed, 9, 1) * 8);
-        const y = 4 + Math.floor(hash(seed, 9, 2) * 8);
-        px(g, dk[1], x, y, 4, 1);
-        px(g, dk[0], x + 3, y + 1, 2, 1);
       }
       return c;
     });

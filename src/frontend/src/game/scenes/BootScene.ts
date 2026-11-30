@@ -14,7 +14,9 @@ import {
 
 const TERRAIN_FILES: Partial<
   Record<DualSurface, { diffuse: string; normal?: string }>
-> = {};
+> = {
+  snow: { diffuse: "snow.png" },
+};
 const SURFACES = ["snow", ...DUAL_OVERLAYS] as const;
 const inputKey = (surface: DualSurface, kind: "diffuse" | "normal") =>
   `terrain-input:${surface}:${kind}`;

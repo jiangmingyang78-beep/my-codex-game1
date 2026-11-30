@@ -2,7 +2,7 @@ import { entryImports } from "./survivalEntryImports.js";
 
 const { createEcologyAndWildlife } = entryImports;
 
-export function wireSurvivalEcology(run) {
+export function wireSurvivalEcology(run, oreSheet) {
   ({
     wildPlants: run.wildPlants,
     oreTypes: run.oreTypes,
@@ -37,6 +37,7 @@ export function wireSurvivalEcology(run) {
     $: run.$,
     camp: run.camp,
     terrainContent: run.terrainContent,
+    oreSheet,
     stockLabels: run.stockLabels,
     removedResources: run.removedResources,
     tuning: run.tuning,

@@ -33,6 +33,7 @@ const stampFields = {
         "snare",
         "kiln",
         "sled",
+        "ice_chest",
         "lantern",
         "monolith",
         "spring",

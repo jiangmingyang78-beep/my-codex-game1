@@ -10,6 +10,7 @@ export function createEcologyAndWildlife(deps) {
     "$",
     "camp",
     "terrainContent",
+    "oreSheet",
     "stockLabels",
     "removedResources",
     "tuning",

@@ -62,7 +62,8 @@ export function createGame(parent: HTMLElement): () => void {
   let game: Phaser.Game | null = null;
   let disposed = false;
   const resize = new ResizeObserver(() => {
-    if (!game?.isRunning) return;
+    if (!game?.isRunning || game.scale.scaleMode !== Phaser.Scale.RESIZE)
+      return;
     const { clientWidth: width, clientHeight: height } = parent;
     if (
       width > 0 &&

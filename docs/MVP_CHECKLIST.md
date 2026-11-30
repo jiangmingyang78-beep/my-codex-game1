@@ -144,3 +144,28 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Unit tests confirm Cozy hot food still clears shivering, raises low temperature, and applies its existing minimum Fullness recovery when needed.
 - [x] Use an empty provision quick slot; explain the shortage without changing Health or saved stock.
 - [ ] Repeat on physical mobile devices and Firefox / Safari.
+
+## Adventure authored snow follow-up
+
+- [x] Load the original 16x16 snow PNG through the existing Adventure terrain entry; decoded baked diffuse pixels match the asset.
+- [x] Generate non-flat 16x16 snow normals only for WebGL Light2D; remove temporary loader inputs after baking.
+- [x] Capture baseline and updated day/night/torch-out scenes at seed 42, hero (456, 600), fixed camera and frozen core time; let visual transitions settle.
+- [x] Verify brighter daytime snow and brighter, warmer torch-lit snow than the extinguished sample in WebGL, `?light2d=0` and forced Canvas.
+- [x] Return a deliberate 404 for the snow PNG; retain playable procedural snow and its normal bake.
+- [x] Confirm the master, public asset and production output have identical SHA-256 hashes; production new-game and reload-to-title smoke tests pass (2/2).
+- [x] Reduce large-area repetition with four deterministic snow frames (original, two interior offsets, quiet interior), preserving the source border and palette; inspect fixed-seed day/night comparison.
+- [x] Verify every atlas diffuse/normal frame, all 7,327 snow-based placements and actual reload stability at seed 42 across WebGL, lighting-disabled, forced Canvas and PNG-missing fallback; each unlit/Canvas bake checks 5,207 exact snow crops.
+- [x] Run the full unit suite (366/366), typecheck/fix/build, and production Adventure start/reload plus Eternal HUD smoke tests (3/3).
+- [ ] Review variants on physical mobile devices, Firefox / Safari and long sessions / low-end GPUs.
+
+## Batch 7 merge verification (baseline 91210b1)
+
+- [x] Merge cumulative ZIP changes without replacing local snow atlas/loading, HEAD wind drift, backend, dependencies or unrelated untracked files.
+- [x] Run typecheck/fix/build and all 370 unit tests, including actual trail-snow save/load, older-save default, decay and unchanged terrain IDs.
+- [x] Reverify WebGL, Light2D-off, Canvas and missing-PNG terrain paths with native 400x225 viewport: day/night/unlit warmth, atlas normals, 7,327 stable selections and 5,207 exact crops per unlit/Canvas path.
+- [x] Production viewport tests cover 800x450, 1200x675, 1001x613, 320x220, centering, 2x DPR, reduced motion and restoring title/Eternal sizing.
+- [x] Browser feature probes confirm saved coverage drives trail alpha, both stance pulses paint/expire, one normal slash highlight (none under reduced motion), riposte suppression and legacy slash API compatibility.
+- [x] Check actual parallax-snow layer uploads below entities, two snow groups and identical RNG counts/simulated positions with and without parallax. Reduced motion keeps the existing no-ambient policy.
+- [x] Decode the quarry sheet and draw distinct chest open/closed art; distribute DawnLike credits and license reference.
+- [ ] Replay seed-52 quarry mining, chest reward/open/reload persistence, live F/G input and real hit-stop/riposte timing in-game; current probes exercise rendering methods and existing production workflows, not all new gameplay paths.
+- [ ] Visually review narrow-screen toast overlap, long storms/quality adaptation, snow/ice seams and physical mobile/Firefox/Safari rendering.

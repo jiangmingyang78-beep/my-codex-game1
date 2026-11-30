@@ -95,8 +95,11 @@ export class CombatMotionVfxLayer {
   private readonly ghostIntervalMs: number;
   private ghostIndex = 0;
   private ghostDelayMs = 0;
+  private readonly highlightSlashes: boolean;
+  private highlightWasDrawn = false;
   private attackRunId: string | null = null;
   private previousAttackSec = 0;
+  private suppressNextSlashSync = false;
   private elapsedMs = slash.durationMs;
   private slashX = 0;
   private slashY = 0;
@@ -117,9 +120,14 @@ export class CombatMotionVfxLayer {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    options?: { reducedMotion?: boolean; slashDepth?: number },
+    options?: {
+      reducedMotion?: boolean;
+      slashDepth?: number;
+      highlightSlashes?: boolean;
+    },
   ) {
     this.reducedMotion = options?.reducedMotion ?? false;
+    this.highlightSlashes = !!options?.highlightSlashes && !this.reducedMotion;
     this.ghostIntervalMs =
       dashGhost.spawnIntervalMs * (this.reducedMotion ? 3 : 1);
     const depth = options?.slashDepth ?? slash.depth;
@@ -157,10 +165,9 @@ export class CombatMotionVfxLayer {
     this.radius = rangePx;
     this.halfArc = Phaser.Math.DegToRad(Math.min(360, arcDegrees)) / 2;
     this.elapsedMs = 0;
+    this.highlightWasDrawn = false;
     this.drawSlash();
   }
-
-  private suppressNextSlashSync = false;
 
   /** Draws orbiting warm-gold sparks (or static gold ring in reducedMotion) while riposte is armed. */
   syncRiposteAura(state: RunState, timeSec: number): void {
@@ -251,20 +258,28 @@ export class CombatMotionVfxLayer {
     }
   }
 
+  /** Compatibility entry point for consumers that still observe attack timers. */
   syncHeroSlash(state: RunState, sys: Systems): void {
     if (this.destroyed) return;
     if (state.runId !== this.attackRunId) {
       this.attackRunId = state.runId;
       this.previousAttackSec = 0;
     }
-    const { x, y, facingX, facingY, attackAnimSec } = state.hero;
-    const started = attackAnimSec > this.previousAttackSec;
-    this.previousAttackSec = attackAnimSec;
+    const started = state.hero.attackAnimSec > this.previousAttackSec;
+    this.previousAttackSec = state.hero.attackAnimSec;
     if (!started) return;
     if (this.suppressNextSlashSync) {
       this.suppressNextSlashSync = false;
       return;
     }
+    this.triggerHeroSlash(state, sys);
+  }
+
+  triggerHeroSlash(state: RunState, sys: Systems): void {
+    if (this.destroyed) return;
+    this.attackRunId = state.runId;
+    this.previousAttackSec = state.hero.attackAnimSec;
+    const { x, y, facingX, facingY } = state.hero;
     const weapon = currentWeapon(state, sys);
     this.triggerSlash(
       x,
@@ -315,9 +330,15 @@ export class CombatMotionVfxLayer {
 
   private update(_time: number, dtMs: number): void {
     if (this.destroyed) return;
-    if (this.elapsedMs < slash.durationMs) {
-      this.elapsedMs += dtMs;
-      this.drawSlash();
+    if (this.elapsedMs < slash.durationMs || this.highlightWasDrawn) {
+      const next = this.elapsedMs + Math.max(0, dtMs);
+      const highlight =
+        this.highlightSlashes &&
+        this.elapsedMs < slash.highlightAtMs &&
+        next >= slash.highlightAtMs;
+      this.elapsedMs = next;
+      this.highlightWasDrawn = highlight;
+      this.drawSlash(highlight);
     }
     if (this.thrustElapsedMs < THRUST_DURATION_MS) {
       this.thrustElapsedMs += dtMs;
@@ -378,9 +399,10 @@ export class CombatMotionVfxLayer {
     }
   }
 
-  private drawSlash(): void {
+  private drawSlash(highlight = false): void {
     const g = this.graphics.clear();
-    const progress = this.elapsedMs / slash.durationMs;
+    const progress =
+      (highlight ? slash.highlightAtMs : this.elapsedMs) / slash.durationMs;
     if (progress >= 1) return;
 
     const head = this.reducedMotion
@@ -418,9 +440,10 @@ export class CombatMotionVfxLayer {
         }
         if (color === spanColor) continue;
         if (spanColor !== 0) {
+          const core = spanColor === slash.coreColor;
           g.fillStyle(
-            spanColor,
-            spanColor === slash.coreColor ? alpha : alpha * 0.72,
+            highlight && core ? slash.highlightColor : spanColor,
+            highlight && core ? 0.96 : core ? alpha : alpha * 0.72,
           ).fillRect(
             this.slashX + spanStart,
             this.slashY + dy,

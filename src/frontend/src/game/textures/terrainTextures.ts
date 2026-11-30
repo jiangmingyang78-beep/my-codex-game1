@@ -5,6 +5,7 @@ import {
 } from "@/systems/world/dualGrid";
 import Phaser from "phaser";
 import { light2DEnabled } from "./registerTextures";
+import { registerSnowVariantTexture } from "./snowVariantTextures";
 import { paintTerrainBase } from "./terrainBasePaint";
 import { bakeTerrainBaseNormals } from "./terrainNormalMath.mjs";
 import {
@@ -18,6 +19,7 @@ import {
 
 export const TERRAIN_TEXTURE = {
   snow: "terrain-snow",
+  snowVariants: "terrain-snow-variants",
   transitions: "terrain-transitions",
   embers: "terrain-embers",
 } as const;
@@ -144,14 +146,23 @@ export function registerTerrainTextures(
   }
   const nearest = Phaser.Textures.FilterMode.NEAREST;
   const snowTexture = textures.addCanvas(TERRAIN_TEXTURE.snow, snow.canvas);
+  const snowNormal = lit
+    ? baseNormal("snow", snow.pixels, normalSources.snow)
+    : null;
   if (lit && snowTexture) {
     const { canvas, ctx } = canvas2d(SIZE, SIZE);
     const image = ctx.createImageData(SIZE, SIZE);
-    image.data.set(baseNormal("snow", snow.pixels, normalSources.snow));
+    if (snowNormal) image.data.set(snowNormal);
     ctx.putImageData(image, 0, 0);
     snowTexture.setDataSource(canvas);
   }
   snowTexture?.setFilter(nearest);
+  registerSnowVariantTexture(
+    scene,
+    TERRAIN_TEXTURE.snowVariants,
+    snow.pixels,
+    snowNormal,
+  );
   for (const [key, canvas, normal] of [
     [TERRAIN_TEXTURE.transitions, atlas.canvas, normalAtlas?.canvas],
     [TERRAIN_TEXTURE.embers, embers.canvas],

@@ -1,0 +1,41 @@
+{
+  "wall": {
+    "palette": {
+      "d": "#292d39",
+      "s": "#393c49",
+      "r": "#4e5060",
+      "h": "#646775",
+      "l": "#838594"
+    },
+    "forms": [
+      "sssrrssrrssrrsss ssrhhrrhhrrrhhrs rrhhllhhhllhhrrh hhllhrrrhlhhllhh hlhhhrssrhhhhhhr hhrrrsssrrhhhrrh rrrssddssrrrssrr rsssrrdssrrrhhrr ssrrrhrrssrhhhrs srhhllhrrsrhhhrr rrhhhrrrssrrsrrs rhrssrrssrrssdds rrssdssrssssdsdr ssdssdssddssddss dsdddsdsdddssddd ddddsddddsdddddd",
+      "ssrrsssssrrssrrs srrhhrrsrrrrhhrr rrhhlhhrrrhhllhh hhlhhhhrrhhllhhh hlhhrrrshhhhhrhh hhrrsssshhrrssrr rssddsrrrrrssrrs ssrrdssrrhrrrssr srhhhrrshhhrrssr rhlhhrrrrhhrssdr hhhrsssrrrsssdss rrrssdrssrsddsrs rssddssrrssdsdss ssddssssdssdsdds sdddsdsddsddddds ddddddsdddddddsd"
+    ]
+  },
+  "gravel": [
+    "rrrrrrrrrrrrrrrr rrrhrrrrrrrrrrrr rrhhsrrrrrrhrrrr rrssrrrrrrhrsrrr rrrrrrrrrrssrrrr rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrhr rrrrrhhrrrrrrrsr rrrrhrrsrrrrrrrr rrrrssdsrrrrrrrr rrrrrrrrrrrrrrhr rrrrrrrrrhhhrrsr rrhrrrrrhrhhsrrr rrsrrrrrsssdrrrr rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrrr rrrrrrrrrhrrrrrr rrhhrrrrhrsrrrrr rrrsrrrrssrrrrrr rrrrrrrrrrrrrrrr rrrhhrrrrrrrrrrr rrhrhhsrrrrhrrrr rrrssdsrrrrsrrrr rrrrrrrrrrrrrrrr rrrrrrrhrrrrrrrr rrrrrrhhsrrrhrrr rrhrrrssrrrrsrrr rrsrrrrrrrrrrrrr rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrrr",
+    "rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrrr rrhrrrrrrrrhrrrr rrsrrrrrrrhrsrrr rrrrrhrrrrssrrrr rrrrhhsrrrrrrrrr rrrrssrrrrrrrrrr rrrrrrrrrrrhhrrr rrrrrrrrrrhrrsrr rrhrrrrrrrssdsrr rrsrrrrrrrrrrrrr rrrrrrhhrrrrrrrr rrrrrhrhhsrrrhrr rrrrrssdsrrrrsrr rrrrrrrrrrrrrrrr rrrrrrrrrrrrrrrr"
+  ],
+  "oreRockPalette": {
+    "d": "#312f3c",
+    "s": "#484656",
+    "r": "#65606c",
+    "h": "#817984",
+    "l": "#a69aa0"
+  },
+  "oreColors": {
+    "copper": {
+      "m": "#76412f",
+      "b": "#d67637",
+      "i": "#f99743",
+      "j": "#ffbf58"
+    },
+    "iron": {
+      "m": "#465d76",
+      "b": "#758ba2",
+      "i": "#a9c4d7",
+      "j": "#edf4ed"
+    }
+  }
+}

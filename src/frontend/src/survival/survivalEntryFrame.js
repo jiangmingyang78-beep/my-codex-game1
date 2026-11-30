@@ -1,8 +1,19 @@
+import { createAmbientBudget } from "../systems/survival/ambientBudget.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 
 export function createSurvivalEntryFrame(run) {
+  const ambience = createAmbientBudget();
+  run.ambientQuality = 1;
   function frame(now) {
-    const dt = run.last ? Math.min(0.035, (now - run.last) / 1000) : 0;
+    const frameMs = run.last ? now - run.last : 0;
+    const dt = Math.min(0.035, frameMs / 1000);
+    if (
+      run.mode === "survival" &&
+      run.phase === "play" &&
+      !globalThis.document?.hidden
+    )
+      run.ambientQuality = ambience.sample(frameMs);
+    else ambience.resetSamples();
     run.last = now;
     run.clock += dt;
     run.frameDt = dt;

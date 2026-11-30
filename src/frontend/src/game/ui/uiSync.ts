@@ -16,12 +16,20 @@ export function currentPrompt(
   if (!o) return { prompt: null, nearCamp: false };
   const text = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
   if (!text) return { prompt: null, nearCamp: false };
+  const scale = camera.scene.scale;
+  const root = scale.parent?.getBoundingClientRect();
   const view = camera.worldView;
+  const displayX = scale.canvasBounds.x - window.scrollX - (root?.left ?? 0);
+  const displayY = scale.canvasBounds.y - window.scrollY - (root?.top ?? 0);
   return {
     prompt: {
       text,
-      x: Math.round((o.x - view.x) * camera.zoom),
-      y: Math.round((o.y - 14 - view.y) * camera.zoom),
+      x: Math.round(
+        displayX + ((o.x - view.x) * camera.zoom) / scale.displayScale.x,
+      ),
+      y: Math.round(
+        displayY + ((o.y - 14 - view.y) * camera.zoom) / scale.displayScale.y,
+      ),
     },
     nearCamp: o.kind === "campfire",
   };

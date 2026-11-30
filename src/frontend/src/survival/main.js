@@ -1,3 +1,4 @@
+import { loadQuarryVeins } from "../game/textures/survivalRockArt.ts";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -36,9 +37,11 @@ Object.assign(run, createSurvivalEntryFarmTick(run));
 Object.assign(run, createSurvivalEntryFrame(run));
 prepareSurvivalEntryData(run);
 const { loadWorldTuning } = entryImports;
-run.tuning = await loadWorldTuning(() => {
-  run.clearRaidPaths();
-});
+const [tuning, oreSheet] = await Promise.all([
+  loadWorldTuning(() => run.clearRaidPaths()),
+  loadQuarryVeins(),
+]);
+run.tuning = tuning;
 initializeSurvivalEntryState(run);
 initializeSurvivalEntrySession(run);
 wireSurvivalEnvironment(run);
@@ -47,7 +50,7 @@ wireSurvivalSaveGear(run);
 wireSurvivalProjects(run);
 wireSurvivalActivities(run);
 wireSurvivalCombat(run);
-wireSurvivalEcology(run);
+wireSurvivalEcology(run, oreSheet);
 wireSurvivalHud(run);
 wireSurvivalFarming(run);
 wireSurvivalRenderer(run);

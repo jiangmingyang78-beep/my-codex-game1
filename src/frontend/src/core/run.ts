@@ -56,6 +56,7 @@ function freshState(sys: Systems, config: RunConfig, seed: number): RunState {
   return {
     elements: new ElementGrid(sys.data.tileSize, seed),
     weather: createWeatherState(seed),
+    trailSnow: 0,
     schemaVersion: RUN_SCHEMA_VERSION,
     runId: config.runId ?? newRunId(seed),
     seed,

@@ -65,6 +65,7 @@ export function configureCamera(
   scene: Phaser.Scene,
   sys: Systems,
   target?: Phaser.GameObjects.GameObject,
+  fixedZoom?: number,
 ): () => void {
   const cam = scene.cameras.main;
   const { world } = sys;
@@ -78,6 +79,10 @@ export function configureCamera(
   const fit = (): void => {
     const { width, height } = scene.scale;
     cam.setSize(width, height);
+    if (fixedZoom !== undefined) {
+      cam.setZoom(fixedZoom);
+      return;
+    }
     // Keep the entire arena from fitting on a wide display.
     const arenaZoom =
       world.textureKey === "world-ground-eternal"

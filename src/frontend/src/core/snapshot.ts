@@ -108,6 +108,10 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
       Number(r.seed),
     ),
     weather: deserializeWeather(r.weather, Number(r.seed)),
+    trailSnow:
+      typeof r.trailSnow === "number" && Number.isFinite(r.trailSnow)
+        ? Math.max(0, Math.min(1, r.trailSnow))
+        : 0,
     schemaVersion: RUN_SCHEMA_VERSION,
     runId: str(r.runId, "run_id"),
     seed: int(r.seed, "seed", 0, 4294967295),

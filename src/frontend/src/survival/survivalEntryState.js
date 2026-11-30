@@ -27,7 +27,7 @@ export function initializeSurvivalEntryState(run) {
 
   run.plantRegistry = createPlantRegistry();
 
-  run.weatherRenderer = createWeatherRenderer();
+  run.weatherRenderer = createWeatherRenderer(() => run.ambientQuality);
 
   run.rainArt = createSurvivalRainArt();
 

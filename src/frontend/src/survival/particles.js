@@ -14,6 +14,7 @@ export const lightOf = (color, amt = 0.45) => toHex(shiftColor(color, amt));
 
 export function createSurvivalParticles(deps) {
   const { ctx, rect, mode, getState, getCamera, getTick, foliageAround } = deps;
+  const ambientScale = deps.ambientScale ?? (() => 1);
   const particles = [];
   const particleFree = [];
   const renderer = createParticleRenderer({ ctx, rect });
@@ -177,10 +178,7 @@ export function createSurvivalParticles(deps) {
       const oob =
         p.x < c.x - 80 || p.x > c.x + 464 || p.y < c.y - 90 || p.y > c.y + 300;
       if (p.life <= 0 || (p.amb && oob)) {
-        if (p.amb) ambientCount--;
-        const tail = particles.pop();
-        if (tail !== p) particles[i] = tail;
-        particleFree.push(p);
+        recycleAt(i);
         continue;
       }
       STEP_UPDATERS[p.type]?.(p, p.dur - p.life, dt);
@@ -211,6 +209,14 @@ export function createSurvivalParticles(deps) {
     }
   }
 
+  function recycleAt(index) {
+    const particle = particles[index];
+    if (particle.amb) ambientCount--;
+    const tail = particles.pop();
+    if (tail !== particle) particles[index] = tail;
+    particleFree.push(particle);
+  }
+
   return {
     spawn,
     ...emitterApi,
@@ -218,10 +224,14 @@ export function createSurvivalParticles(deps) {
     windAt,
     pushParticles,
     ambientTick(dt) {
-      ambientAcc += dt * 26;
+      const scale = ambientScale();
+      const limit = Math.floor(AMBIENT_MAX * scale);
+      for (let i = particles.length - 1; ambientCount > limit && i >= 0; i--)
+        if (particles[i].amb) recycleAt(i);
+      ambientAcc += dt * 26 * scale;
       while (ambientAcc >= 1) {
         ambientAcc--;
-        if (ambientCount < AMBIENT_MAX) spawnAmbient();
+        if (ambientCount < limit) spawnAmbient();
       }
     },
     stepParticles,

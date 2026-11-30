@@ -1,9 +1,18 @@
+import { terrainNoise } from "./survivalNoise";
 import type { getWeatherModifiers } from "./weatherSystem";
 const MAX_PARTICLES = 120;
 const REDUCED_PARTICLES = 30;
 type Shelter = { x: number; y: number; radius: number; strength: number };
+type WeatherClock = { seed: number | null; age: number };
 
-export function createWeatherRenderer() {
+export function snowGust(seed: number, ageSec: number, windX: number): number {
+  const low = terrainNoise(seed, ageSec / 3.4, 0, 801);
+  const high = terrainNoise(seed, ageSec / 1.7, 0, 802);
+  const bias = (low * 0.78 + high * 0.22) * 2 - 1;
+  return windX + bias * (12 + Math.abs(windX) * 0.6);
+}
+
+export function createWeatherRenderer(ambientScale = () => 1) {
   const pool = Array.from({ length: MAX_PARTICLES }, () => ({
     x: 0,
     y: 0,
@@ -66,6 +75,7 @@ export function createWeatherRenderer() {
       reducedMotion: boolean,
       onRainImpact?: (x: number, y: number) => void,
       shelter?: Shelter,
+      clock?: WeatherClock,
     ) {
       if (width !== viewWidth || height !== viewHeight || context !== ctx) {
         width = viewWidth;
@@ -128,8 +138,16 @@ export function createWeatherRenderer() {
       }
       if (kind !== "none") {
         const capacity = reducedMotion ? REDUCED_PARTICLES : MAX_PARTICLES;
-        const limit = Math.min(capacity, mods.particleCount);
-        const shelterSnow = shelter && (kind === "snow" || kind === "blizzard");
+        const limit = Math.floor(
+          Math.min(capacity, mods.particleCount) *
+            (kind === "rain" ? 1 : ambientScale()),
+        );
+        const snowing = kind === "snow" || kind === "blizzard";
+        const shelterSnow = shelter && snowing;
+        const frameWind =
+          snowing && clock
+            ? snowGust(clock.seed ?? 0, clock.age, mods.windX)
+            : mods.windX;
         ctx.fillStyle =
           kind === "rain" ? "#c1a9d5" : kind === "fog" ? "#afc5d9" : "#dcecff";
         for (let i = 0; i < limit; i++) {
@@ -148,7 +166,7 @@ export function createWeatherRenderer() {
               )
             : 0;
           const wind =
-            mods.windX *
+            frameWind *
             (1 - 0.55 * cover) *
             (1 + p.drift * (kind === "blizzard" ? 0.16 : 0.08));
           p.x += wind * p.speed * dt;

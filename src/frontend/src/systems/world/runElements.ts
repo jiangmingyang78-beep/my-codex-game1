@@ -3,9 +3,14 @@ import { tickExposure } from "../buffs";
 import { bossDamageMultiplier } from "../combat/bossFsm";
 import { emberBoonModifiers } from "../combat/emberBoons";
 import { defeatEnemy } from "../combat/loot";
+import { isEternalRun } from "../eternal/eternalRuntime";
 import { damageHero } from "../survival";
 import { getPlantDef } from "../survival/plantRegistry";
-import { getWeatherModifiers, tickWeather } from "../survival/weatherSystem";
+import {
+  getWeatherDef,
+  getWeatherModifiers,
+  tickWeather,
+} from "../survival/weatherSystem";
 import { tickOilBarrels } from "./arenaBarrels";
 import {
   type ElementTerrain,
@@ -138,6 +143,11 @@ export function stepRunEnvironment(
   events: GameEvent[],
 ) {
   tickWeather(state.weather, dt, state.day);
+  if (!isEternalRun(state)) {
+    const snowfall = getWeatherDef(state.weather.weatherId).snowfall ?? 0;
+    const change = snowfall > 0 ? snowfall * 3 : -1 / 48;
+    state.trailSnow = Math.max(0, Math.min(1, state.trailSnow + change * dt));
+  }
   const grid = state.elements;
   const size = sys.world.tileSize;
   const x = Math.floor(state.hero.x / size);

@@ -63,6 +63,7 @@ export function wireSurvivalWorld(run) {
     ctx: run.ctx,
     rect: (color, x, y, w, h) => run.rect(color, x, y, w, h),
     mode: "survival",
+    ambientScale: () => run.ambientQuality,
     getState: () => ({
       player: run.player,
       enemies: run.enemies,

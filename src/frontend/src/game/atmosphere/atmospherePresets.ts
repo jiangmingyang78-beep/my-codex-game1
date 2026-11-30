@@ -18,6 +18,8 @@ export const ATMOSPHERE_PRESETS = {
   },
   slash: {
     durationMs: 115,
+    highlightAtMs: 66,
+    highlightColor: 0xffffff,
     coreColor: 0xfff3d1,
     trailColor: 0xffa94d,
     depth: RENDER_DEPTH.slash,

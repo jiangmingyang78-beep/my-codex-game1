@@ -4,6 +4,7 @@ import Phaser from "phaser";
 import { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import { PlayerTorchLight } from "../atmosphere/PlayerTorchLight";
 import { SnowFootprintLayer } from "../atmosphere/SnowFootprintLayer";
+import { TorchStancePulse } from "../atmosphere/TorchStancePulse";
 import { TorchlightAtmosphereLayer } from "../atmosphere/TorchlightAtmosphereLayer";
 import { REGISTRY } from "../config";
 import { CombatFeelController } from "../feedback/CombatFeelController";
@@ -33,6 +34,7 @@ export class GameSceneView {
   readonly combatFeel: CombatFeelController;
   readonly juice: JuiceBus;
   readonly combatMotion: CombatMotionVfxLayer;
+  readonly torchStancePulse: TorchStancePulse;
   private readonly telegraphLayer: TelegraphLayer;
   private readonly torchlight: TorchlightAtmosphereLayer;
   private readonly playerTorch: PlayerTorchLight | null;
@@ -69,7 +71,12 @@ export class GameSceneView {
     onCleanup(() => this.telegraphLayer.destroy());
     this.torchlight = new TorchlightAtmosphereLayer(scene, { reducedMotion });
     onCleanup(() => this.torchlight.destroy());
-    this.combatMotion = new CombatMotionVfxLayer(scene, { reducedMotion });
+    this.torchStancePulse = new TorchStancePulse(scene, reducedMotion);
+    onCleanup(() => this.torchStancePulse.destroy());
+    this.combatMotion = new CombatMotionVfxLayer(scene, {
+      reducedMotion,
+      highlightSlashes: !eternal,
+    });
     onCleanup(() => this.combatMotion.destroy());
     this.snowFootprints = new SnowFootprintLayer(scene, {
       reducedMotion,
@@ -82,7 +89,9 @@ export class GameSceneView {
     this.juice = new JuiceBus(this.combatFeel, this.scenery.fx.emit);
     this.keys = new InputController(scene);
     onCleanup(lockNearestFilter(scene));
-    onCleanup(configureCamera(scene, sys, this.entities.hero));
+    onCleanup(
+      configureCamera(scene, sys, this.entities.hero, eternal ? undefined : 1),
+    );
   }
 
   render(
@@ -96,7 +105,6 @@ export class GameSceneView {
     this.entities.sync(state, timeSec);
     const visibleLight = this.torchlight.sync(state, sys, sec, timeSec);
     this.combatMotion.syncRiposteAura(state, timeSec);
-    this.combatMotion.syncHeroSlash(state, sys);
     this.combatMotion.syncDashAfterimage(
       state,
       screen === "playing" && this.session.playing ? this.entities.hero : null,
@@ -104,6 +112,7 @@ export class GameSceneView {
     );
     this.snowFootprints.sync(state, sys, sec);
     this.telegraphLayer.syncFromState(state, sys, timeSec);
+    this.torchStancePulse.update(sec);
     const target = this.combatFeel.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
     if (this.playerTorch) {

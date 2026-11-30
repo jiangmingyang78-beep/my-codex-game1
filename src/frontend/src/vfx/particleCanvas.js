@@ -118,11 +118,15 @@ export function drawParticles(ctx,particles){
         }
         break;
       }
-      case PT.flake:
-        lastAlpha = setAlpha(ctx, lastAlpha, a * (.6 + .4 * Math.sin(p.life * 5 + p.seed)));
+      case PT.flake: {
+        const far = p.snowDepth === 1;
+        const brightness = far ? .48 : p.snowDepth ? .86 : 1;
+        const side = far ? 1 : size;
+        lastAlpha = setAlpha(ctx, lastAlpha, a * brightness * (.6 + .4 * Math.sin(p.life * 5 + p.seed)));
         lastColor = setColor(ctx, lastColor, color);
-        rect(ctx, p.x, y, size, size);
+        rect(ctx, p.snowDepth ? p.snowDrawX : p.x, p.snowDepth ? p.snowDrawY : y, side, side);
         break;
+      }
       case PT.fly:
         if (Math.sin((p.dur - p.life) * 3 + p.seed) > -.2) {
           lastAlpha = setAlpha(ctx, lastAlpha, a);

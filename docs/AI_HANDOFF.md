@@ -1,3 +1,45 @@
+# Codex · 2026-11-30 Batch 7 累计源码合并并提交
+
+- **任务**：用户选择方案 2：合并 `Emberwood-Batch-7-Source.zip` 的累计功能，保留本地确定性雪地变体及已提交的风速扰动，验证后创建英文 Git 提交；不推送。
+- **基线提交**：本地 `91210b188149a2e4205f47f83cf23476ac1a4861`；ZIP 从其父提交 `e5a4532` 累计发展，没有 Git 元数据，不能整包覆盖工作区。
+- **进入时未提交改动**：雪地 PNG 接入、四帧变体、原创贴图主稿、离线验证工具及四份交接文档。无关 `.github/workflows/check.yml`、`Emberwood-AI-Source.md`、`Emberwood-game-source-19a5270.zip`、`Emberwood-game-source-e5a4532.zip` 保留且不纳入提交。
+- **本次改动**：按共同基线逐文件合并矿区图集/JSON、DawnLike 冰霜宝箱及署名、火把姿态提示、户外小径薄雪与存档、粒子预算、带种子阵风、小径接缝、事件驱动横斩高光、Adventure 整数缩放与飘雪视差。重叠的 `worldTexture.ts`、`weatherRenderer.ts` 手动融合；保留本地 BootScene、雪地渲染链及原 `drift`。补齐薄雪核心累计逻辑，恢复 ZIP 删除的旧 `syncHeroSlash` 接口。
+- **复现步骤**：根目录执行 `pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd test`、`pnpm.cmd build`；开发服务器在 `src/frontend` 启动 Vite 4193 后运行 `node tools/terrain-art/verify.mjs batch7` 和 `node tools/terrain-art/verifyBatch7.mjs`。生产预览运行新 viewport 用例以及 game/adventure-guidance/eternal-hud/eternal-loadout-keyboard/survival-provisions 六份 smoke spec。
+- **验收标准**：累计功能不覆盖已验证的本地改动；同坐标雪地四帧选择与法线一致且重载稳定；原 VFX 公开方法保留；旧存档缺少 `trailSnow` 时按 0 恢复；整数缩放、窄屏回退与标题/Eternal 还原正确；所有验证无非预期浏览器错误；英文提交且不包含无关文件、不推送。
+- **交付状态**：已完成合并及源码验证，最终测试结果、最小摘录和明确待验项见本文末尾；提交标识以 Git 日志为准，避免将尚未生成的提交 hash 写入自身。
+- **阅读约定**：下方历史各轮的基线、测试数量、zoom 3 截图及“未提交”状态属于当时记录，不代表本次合并后的最终状态；当前 Adventure 为原生 400×225、相机 zoom 1、CSS 整数倍率。
+
+# Codex · 2026-11-30 少量确定性雪地变体
+
+- **任务**：用户要求“增加少量确定性变体”；在已接入的 Adventure 原创雪地 PNG 上打散重复纹样，不扩展到 Survival 或冻土。
+- **基线提交**：`91210b188149a2e4205f47f83cf23476ac1a4861`。进入本轮时已有未提交的 PNG 加载配置、贴图主稿、离线工具和四份交接文档；另有无关 CI/Markdown/ZIP，全部保留。
+- **本轮未提交改动**：新增 `game/textures/snowVariants.ts`、`snowVariantTextures.ts`、`tests/snowVariants.test.ts` 和 `tools/terrain-art/verifyVariants.mjs`；修改 `terrainTextures.ts`、`worldTexture.ts`、`world/WorldView.ts`、`ElementSurfaceView.ts` 与既有截图验证脚本；更新工具 README、本文件、HANDOFF、架构审查和 MVP 清单。未提交、未推送。
+- **复现步骤**：在 `src/frontend` 启动 Vite `--host 127.0.0.1 --port 4193 --strictPort`；仓库根按工具 README 运行 `verify.mjs single`（WebGL）与 `verify.mjs variants`（默认四路径）。查看 `.cache/terrain-art/variants-comparison.png`，左单图、右变体，上白天、下夜晚。也可从标题进入 Adventure → New Game / Continue 后刷新继续检查同一位置。
+- **验收标准**：总计四帧且色板、透明度与两像素边缘不变；同一地图种子/瓦片坐标固定选择，不消耗玩法 RNG、不增加存档字段；WebGL 与 Canvas 选择一致；每帧法线与 diffuse 对齐；PNG 缺失仍能运行；昼夜/火把及重载无回归。
+- **结果**：原图、两种内区偏移、一种安静内区组成 64×16 图集；原 `terrain-snow` 16×16 与外部接口保留。固定 seed 42 的 7,327 块雪地相关瓦片使用全部四帧，分布为 1779 / 1774 / 1900 / 1874；真实重载后逐项一致。
+- **验证摘要**：四路径 12 张昼夜/熄火截图与单图基线 3 张均通过；无非预期 console/pageerror；Canvas 和关闭法线各 5,207 块逐像素匹配。全量单测 366/366、生产浏览器 3/3、typecheck/fix/build 通过。最小差异、证据和待验项见末尾。
+
+# Codex · 2026-11-30 Adventure 雪地 PNG 接入与昼夜验证
+
+- **任务**：用户确认先在 Adventure 检查雪地材质与冷暖火把效果；将上一阶段的原创雪地 PNG 接入现有加载入口，完成固定种子、坐标与镜头的真实昼夜对比。
+- **基线提交**：`91210b1`；保留已有风雪、Antigravity/Codex 代码。进入本轮时已有未提交的贴图源、离线导出工具与交接文档，以及无关未跟踪 CI/Markdown/ZIP。
+- **本轮未提交改动**：修改 `game/scenes/BootScene.ts` 的雪地文件配置；新增运行时 `public/assets/tiles/snow.png` 与 `tools/terrain-art/verify.mjs`；更新工具说明、本交接、HANDOFF、架构审查与 MVP 清单。未提交、未推送。
+- **复现步骤**：在 `src/frontend` 启动 Vite `--host 127.0.0.1 --port 4193 --strictPort`；仓库根执行 `node tools/terrain-art/verify.mjs before` 与 `after`。查看 `.cache/terrain-art/day-night-comparison.png` 和各阶段 `results.json`；生产版通过标题进入 Adventure → New Game 或 Continue。
+- **验收标准**：雪地 diffuse 与原创 PNG 逐像素一致；仅 WebGL Light2D 生成有效法线；临时输入纹理被释放；PNG 缺失回退程序纹理；固定种子 42、英雄 (456,600)、相机和时段后，白天比夜晚亮、燃烧火把比熄火更亮更暖；生产新游戏和重载通过。
+- **范围**：仅接入雪地。冻土原稿保留在美术源目录，不映射为 `scorched` 焦土；未修改 Survival、地形逻辑、JSON 平衡、VFX 接口、依赖或存档版本。
+- **验证摘要**：三条基线路径和四条新材质/缺图路径均验证纹理、法线与三种昼夜/火把状态；生产入口回归 2/2；typecheck、fix、build 通过。截图夹具曾因零视觉 dt 留住旧光晕，已改为核心时间冻结但视觉过渡先收敛，避免把夹具问题当作游戏缺陷。最终证据与风险见末尾。
+
+# Codex · 2026-11-30 雪地与冻土原创贴图准备
+
+- **任务**：按用户图片中的第 1 项，先制作两张原创 16×16 雪地/冻土贴图并用 LibreSprite 导出；目标是后续固定种子和镜头检查真实昼夜画面。
+- **基线提交**：`91210b1`（风雪视觉层微优化）；保留所有已提交的 Antigravity/Codex 改动。
+- **未提交改动**：新增 `docs/art/terrain-masters/tiles.json`、两张 PNG 和 `tools/terrain-art/{export.mjs,README.md}`；更新本交接与 `docs/HANDOFF.md`。既有未跟踪 CI、Markdown 和两个 ZIP 不纳入本轮。未提交、未推送。
+- **复现步骤**：运行 `node tools/terrain-art/export.mjs`；查看 `.cache/terrain-art/repeat-preview.png`，左侧雪地、右侧冻土，均为 3×3 平铺并最近邻放大；用官方 LibreSprite v1.3 `--batch --save-as` 重导出美术源目录下的两张 PNG。
+- **验收标准**：像素源为原创；两图严格 16×16、不透明且各 3 色；相对边逐像素一致；LibreSprite 导出后 RGBA 与源稿逐像素一致。最终游戏验收另需确定模式，再验证固定场景昼夜、火把与接缝。
+- **待确认**：已向用户询问模式。Phaser Adventure 的现成入口是 `BootScene.TERRAIN_FILES`，支持 `snow/scorched/water/ice`，其中 `scorched` 是焦土，并非冻土。Survival 使用独立地表生成器。两张稿件暂不接入任何运行时；不要擅自把冻土映射为焦土。
+- **工具与预览边界**：已下载官方 LibreSprite v1.3 便携包到忽略目录 `.cache/terrain-art-tools`，批处理导出均退出 0；已检查脚本生成的 3×3 平铺图。未操作 LibreSprite GUI 平铺模式，也未执行真实游戏浏览器/昼夜验证。未引入游戏依赖、修改存档或 VFX。
+- **验证结果**：尺寸/色号/相对边导出检查通过；LibreSprite 导出 PNG 与原稿逐像素一致；`pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd build` 通过，Biome 检查 475 个文件且未修改源码。当前阶段最小差异与待验项见文件末尾。
+
 # Codex · 2026-11-30 Survival 补给与保暖优化
 
 - **任务**：结合 GitHub 高星项目的固定版本实现，修复野外/背包补给的抗寒持续时间、无收益消耗及实际恢复反馈。
@@ -1258,3 +1300,98 @@ on:
 - **最小差异**：`pool` 粒子记录增加 `drift: 0`；`reset` 为每个粒子分配 `[-1, 1]` 的稳定扰动；更新时使用 `mods.windX * (1 - 0.55 * cover) * (1 + p.drift * (kind === "blizzard" ? 0.16 : 0.08))`。
 - **验证**：`pnpm.cmd typecheck` 通过；`pnpm.cmd fix` 通过，Biome 检查 475 个文件且无格式改动；`pnpm.cmd build` 通过。此前 PowerShell 直接执行 `pnpm` 会被本机脚本执行策略拦截，改用 `pnpm.cmd` 验证。
 - **仍待验证**：真实手机、Firefox/Safari、长时间暴风自然场景及低端设备帧时间；本轮代码和交接文档随本次提交保存，未推送。
+
+# 本轮末尾摘录 · 原创贴图准备（91210b1）
+
+- **源稿**：`tiles.json` 的 `size: 16`；雪地色板 `#A8B9D1/#8497B2/#DCE7F5`；冻土色板 `#50616E/#43515E/#829399`；每行 16 个色号、每图 16 行。
+- **最小差异**：仅新增美术源、PNG 和离线导出工具；`BootScene.TERRAIN_FILES` 仍为空，`createTerrainSprites` 与 `registerTerrainTextures` 未改动。
+- **已执行**：导出脚本成功；两次 LibreSprite 批处理退出 0；用 `pngjs` 解码两图确认 16×16 且与草稿 RGBA 完全一致；人工检查 3×3 最近邻平铺预览；typecheck/fix/build 通过。
+- **仍待验证**：用户确认模式及冻土映射、运行时加载与失败回退、固定种子/镜头下真实昼夜火把画面、重复纹样观感与设备表现。当前产物是准备稿，不能据此声称游戏贴图替换已完成。
+
+# 本轮末尾摘录 · Adventure 雪地 PNG（91210b1）
+
+```ts
+// BootScene.ts: only the authored snow diffuse is supplied; normals use the existing bake.
+const TERRAIN_FILES: Partial<Record<DualSurface, { diffuse: string; normal?: string }>> = {
+  snow: { diffuse: "snow.png" },
+};
+```
+
+- **固定条件**：seed 42；英雄 (456,600) 位于实际雪地且离营火 >200px；1024×640 视口，相机 scroll (-56,280)、zoom 3；白天 elapsed 120，夜晚 390；火把按 JSON 最大燃料或 0；视觉时间 10s、游戏核心冻结。基线和新稿相机元数据逐项一致。
+- **真实浏览器**：基线 WebGL / `?light2d=0` / Canvas 共 9 张；新稿上述三条路径及 PNG 404 回退共 12 张。验证 16×16 diffuse、法线存在条件与非平坦性、临时输入清理；新稿 baked pixels 与资产完全相同，缺图 baked pixels 与原 `paintTerrainBase` 完全相同；捕获非预期 console/pageerror 作为失败。
+- **截图验证**：固定雪地采样区对比白天、夜间燃烧和熄火的 RGB，验证白天更亮、火把更亮且色调更暖。合成图 `.cache/terrain-art/day-night-comparison.png` 左为基线、右为新稿，上为白天、下为夜晚。已人工检查。
+- **生产验证**：主文件、美术源、dist 的 SHA-256 均为 `68CF88AE1374B96F5C37D073C258EA33AA1072CBFC23C7F9B3B99D60D9428330`；系统 Chrome 现有 `game.smoke.spec.ts` 的新游戏和重载回标题 2/2，通过零 console error 检查。
+- **构建验证**：`pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd build` 均通过；Biome 475 文件无格式修改；未运行全量规则单测，因本轮唯一运行时代码变化是现有加载表的一项素材配置。
+- **待验与限制**：单张瓦片仍有可见重复，下一步可评估确定性变体；尚未在物理手机、Firefox/Safari、长局或低端 GPU 验证；没有接入冻土或扩展地图材质语义。
+
+# 本轮末尾摘录 · 确定性雪地变体（91210b1）
+
+```ts
+// snowVariants.ts: shared by WebGL tile indices and Canvas source crops.
+export const SNOW_VARIANT_COUNT = 4;
+export function snowVariantAt(x: number, y: number, seed = 0): number {
+  let hash = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ seed;
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+  return ((hash ^ (hash >>> 16)) >>> 0) % SNOW_VARIANT_COUNT;
+}
+// makeSnowVariants preserves the outer two pixels and changes only x/y 2..13:
+// frame 0: original; frame 1: wrapped inner offset (5,3);
+// frame 2: wrapped inner offset (2,7); frame 3: quiet base-color interior.
+```
+
+- **最小接入差异**：`registerTerrainTextures` 继续注册原始 16×16 snow，另经 `registerSnowVariantTexture` 注册四帧 diffuse 和可选 normal。第 0 帧保留原 normal，其余逐帧调用既有 `bakeTerrainBaseNormals(..., "snow")`，不翻转法线。`WorldView` 改用新图集；`ElementSurfaceView` 选择 `48 + snowVariantAt(x,y,world.arena?.seed)`；`bakeWorldCanvas` 用同一函数裁切对应 16×16 帧，并继续支持旧 16px 单图输入。
+- **单元测试**：`tests/snowVariants.test.ts` 检查原数据不变、四种内区唯一、色板/不透明/两像素边缘、安静帧、法线长度及 alpha；带负坐标和 32 位种子回绕的稳定性、种子 42/43 差异、四帧分布与短周期排除。最终定向 snow/terrain/normal 单测 7/7；全量 `pnpm.cmd test` 366/366、0 失败。
+- **真实浏览器**：`verify.mjs variants` 四路径（WebGL、`?light2d=0`、强制 Canvas、PNG 故意 404）通过 12 张截图、四帧 diffuse/normal 逐像素检查、所有雪地瓦片对应帧检查与真实保存后重载比对。Canvas 和关闭法线每条路径各检查 5,207 块无装饰雪地。各渲染模式选择样本一致，分布均为 1779/1774/1900/1874。`verify.mjs single` 的 WebGL 基线通过 3 张截图；只拦截开发响应令选择为 0，不改生产代码。
+- **视觉证据**：`.cache/terrain-art/variants-comparison.png` 已人工查看；相同 seed 42、英雄 (456,600)、镜头 scroll (-56,280)、zoom 3、elapsed 120/390，对比图可见整齐重复被打散，仍保持原色调；日间亮于夜间，夜间燃烧火把比熄火更亮更暖。新的探针按实际 Vite 模块 URL 附着，避免 HMR 生成另一份场景类；没有加入生产全局。
+- **生产与质量**：生产预览 `4194` 上 Adventure 新游戏、刷新回标题、Eternal 准备到战斗 HUD 共 3/3 通过；`pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd build`、只读 `pnpm.cmd check` 与 `git diff --check` 通过；Biome 检查 477 个文件。master/public/dist 雪地 PNG 的 SHA-256 仍一致为 `68CF88AE1374B96F5C37D073C258EA33AA1072CBFC23C7F9B3B99D60D9428330`。
+- **兼容约束与待验**：Phaser 3.90.0、VFX 公共接口、JSON 数值、碰撞/地形含义、存档格式与版本不变；legacy/base 地图没有 arena 时种子为 0。图集只在启动构建一次，无逐帧随机或重烘焙。冻土未接入；物理手机、Firefox/Safari、低端 GPU、长局观感及雪地/冰岸衔接仍待验证；本轮不声称已覆盖完整浏览器套件。
+
+# 最终摘录与验证 · Batch 7 合并（本地基线 91210b1）
+
+## 合并后的最小源码摘录
+
+```ts
+// runElements.ts: only visual coverage changes; terrain IDs stay intact.
+if (!isEternalRun(state)) {
+  const snowfall = getWeatherDef(state.weather.weatherId).snowfall ?? 0;
+  const change = snowfall > 0 ? snowfall * 3 : -1 / 48;
+  state.trailSnow = Math.max(0, Math.min(1, state.trailSnow + change * dt));
+}
+// snapshot.ts validates/clamps the optional trailSnow field and defaults old saves to 0.
+// weatherRenderer.ts composes incoming seeded gusts with HEAD's particle drift:
+const wind = frameWind * (1 - 0.55 * cover)
+  * (1 + p.drift * (kind === "blizzard" ? 0.16 : 0.08));
+```
+
+```ts
+// adventureViewport.ts: native 400x225, integer CSS zoom; small-screen fallback.
+const factor = available < 1 ? available : Math.floor(available);
+if (factor === scale.zoom) scale.refresh();
+else scale.setZoom(factor);
+// GameScene.ts uses EVT.swing for ordinary slash; riposte uses the existing thrust.
+// CombatMotionVfxLayer retains syncHeroSlash(state, sys) for timer-driven consumers.
+```
+
+```js
+// particles.js: additive option, old factory return methods unchanged.
+const parallaxSnow = snowParallax && !reducedMotion;
+// Reuse spawn roll for snowDepth; draw offsets never change simulation coordinates.
+// Baseline reduced motion already disables ambientAt; no new ambient policy is introduced.
+```
+
+## 素材来源与本轮验证结果
+
+- **素材**：保留原创雪地与未接入的冻土主稿、原创矿脉 PNG/JSON。冰霜宝箱源于 DragonDePlatino/DawnBringer，经 Tommy Ettinger 的 [DawnLikeAtlas 固定版本](https://github.com/tommyettinger/DawnLikeAtlas/tree/b5898187c2253d9213e4ae02d7228e81cdace302) 导出；[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名位于 `src/frontend/public/assets/CREDITS.txt`，随构建分发。ZIP 所述离线 Pixelorama/Tiled/jfxr 工具不作为运行时依赖引入；其过往测量不冒充本次实测。
+- **必跑命令**：最终 `pnpm.cmd typecheck`、`pnpm.cmd fix`、`pnpm.cmd build` 全部退出 0；Biome 检查 484 个源码文件、无修改；只读 `pnpm.cmd check` 通过。`git diff --check` 按仓库行尾设置通过；强制关闭 CRLF 转换会把既有混合行尾误报为空白，不因此重写历史文档。
+- **全量单测**：最终 `pnpm.cmd test` 370/370、0 失败；包含新薄雪实际 localStorage 接口的保存/读取、旧存档默认值、天气累计/消退、预算迟滞、阵风稳定性、视差模拟/RNG 与雪地变体测试。
+- **最终生产浏览器**：重新构建后系统 Chrome + SwiftShader，六份 smoke spec 合计 **25/25** 通过，零非预期 console/pageerror。覆盖 Adventure 引导/触屏提示 4、缩放/DPR 2、Eternal HUD 1、Eternal 键盘 8、基础启动/重载/Survival/诊断 5、Survival 补给存档 5。
+- **缩放证据**：800×450 → 2x，1200×675 → 3x，1001×613 → 800×450 居中，320×220 → 320×180；始终原生 400×225。标题/Eternal 恢复 1001×613；DPR 2 与减少动态模式仍是 400×225。首轮失败因尺寸仍为原 2x 时测试抢读了旧位置，现同时等待实际尺寸和居中坐标，不修改游戏来迎合测试。
+- **当前四路径纹理证据**：`node tools/terrain-art/verify.mjs batch7` 通过 WebGL、关闭 Light2D、Canvas、故意缺雪地 PNG 四模式；12 张昼/夜/熄火截图、diffuse/normal 逐帧匹配、7327 块分布 1779/1774/1900/1874、重载稳定；两条非光照路径各 5207 块精确裁切。采样随原生画布和镜头缩放换算；已查看当前夜景图。结果位于忽略目录 `.cache/terrain-art/batch7/results.json`，不是旧 zoom-3 证据。
+- **特效/资产浏览器探针**：`node tools/terrain-art/verifyBatch7.mjs` 普通/减少动态两种模式均通过。薄雪存档覆盖率 0.7 → alpha 0.574；Flare/Dim 绘制且约 300ms 消失；普通横斩高光 1/0 次；弹反不触发旧横斩，下次旧接口仍正常；普通雪层实际有透明度像素、depth < 0，减少动态不分配雪视差层。远近组均存在、两种模拟各 792 次 RNG 调用且全部坐标/寿命一致；64×16 矿脉解码、宝箱开合绘制不同。探针只在隔离测试上下文附着，没有生产调试全局。
+- **资产一致性**：雪地主稿/public/dist 的 SHA-256 均为 `68CF88AE1374B96F5C37D073C258EA33AA1072CBFC23C7F9B3B99D60D9428330`。
+- **交接与提交范围**：更新 `docs/HANDOFF.md`（≤60 行，含全部改动文件行数）、架构审查和 MVP 清单。只提交游戏/素材/测试/离线工具与交接文档；四个无关未跟踪文件保留；不推送。
+
+## 明确仍待验证
+
+- 本轮未按 seed 52 实走矿区采矿、宝箱 E 键奖励/开盖重载防重复、F/G 实际输入和真实命中停顿/弹反场景；渲染方法探针不等同于完整玩法验收。ZIP 中这些路径的历史验证须视作外部交接记录。
+- 未跑完整浏览器套件；物理手机、Firefox/Safari、低端 GPU、长局暴雪/质量降档回升、窄屏 toast 重叠、雪地/冰岸接缝与战斗观感仍待复核。冻土仍是未接入稿，不可映射成焦土。

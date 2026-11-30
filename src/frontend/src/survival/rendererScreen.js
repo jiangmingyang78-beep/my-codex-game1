@@ -31,6 +31,7 @@ export function createRendererScreen(deps, links) {
       !shakeEnabled,
       rain && survival ? links.landRain : undefined,
       survivalViews.screenShelter(camera),
+      survival,
     );
     if (survival) survivalViews.drawWarmText(ctx, camera);
     if (mode === "survival" && survival) links.drawTileCursor();
