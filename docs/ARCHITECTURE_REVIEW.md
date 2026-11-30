@@ -80,3 +80,16 @@ The initial MVP review covered `GDD_AND_SPEC.md`, `MVP_HANDOFF.md`, `src/data/*.
 
 - Revisiting a save after triggering a Shadowed Stone Circle revealed that surviving ambushers disappeared on reload. Save format 8 adds optional `survival.encounterEnemies`, keyed by encounter and entity index, with position and health. Loading restores surviving enemies from the current template for spent encounters and validates their health and coordinates.
 - On defeat, a new save records both the ground loot and the removed ambusher. Raid cleanup leaves living ambushers in place. Older explored saves without the field continue to load with empty ambush state.
+
+## 8. Eternal loadout keyboard ownership
+
+- Phaser's global keyboard captures can prevent Space from activating a focused DOM button. A panel that receives keyboard focus must stop its navigation events before they reach Phaser. This follows the separation of UI and gameplay actions described in [Godot's keyboard navigation guide](https://github.com/godotengine/godot-docs/blob/master/tutorials/ui/gui_navigation.rst), with the capture behavior verified against [Phaser 3.90.0](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/KeyboardManager.js).
+- `game/ui/useLoadoutKeyboard.ts` owns loadout focus and keyboard propagation. A focused panel marked `data-game-input-block` makes `InputController` reset held gameplay keys. Preparation retains Escape-to-pause; resupply handles Escape locally. Combat time continues while choosing resupply gear.
+- Closing the panel restores the resupply trigger, or Pause when no picks remain. Restoration only runs while playing and never replaces focus already assigned to another control. The existing command signatures, runtime WeakMap, save format, Phaser version, and VFX interfaces remain unchanged.
+
+## 9. Survival provision effects
+
+- Standard-mode hot food previously replaced an existing longer cold-resistance expiry with a shorter one. Applying the longer expiry follows [Mindustry v146's same-effect refresh rule](https://github.com/Anuken/Mindustry/blob/v146/core/src/mindustry/entities/comp/StatusComp.java), without changing food costs or configured durations.
+- `survival/provisionEffects.js` shares the no-benefit check between actual consumption and backpack availability. It calls the existing Cozy recovery function on a temporary needs object, keeping its temperature, minimum fullness, and shivering behavior in one place.
+- Refused consumption reports a reason before modifying stock, stats, save data, or VFX. Successful feedback comes from the applied Health, displayed Fullness/Warmth differences, and retained cold-resistance expiry. This is a local adaptation of [CDDA 0.H's checked-consumption boundary](https://github.com/CleverRaven/Cataclysm-DDA/blob/0.H-RELEASE/src/consumption.cpp).
+- Existing factory exports, JSON tuning, localStorage fields, automatic food selection order, Phaser 3.90.0, and VFX interfaces remain unchanged.

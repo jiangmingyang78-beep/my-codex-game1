@@ -122,3 +122,25 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] The production build displayed seven raiders and the T4 aura at 390 px without horizontal page overflow. Offline audio rendering covered dusk and all three raid cues, which increased in RMS amplitude.
 - [x] From a fresh seed 42 save, used ordinary keyboard and mouse play to gather, craft, and defend. Both T4 facilities were complete by day 4. The balance report records overnight fuel use and the first return-to-camp warning.
 - [ ] Check that phone speakers distinguish wind howls and low growls during play.
+
+## Eternal loadout keyboard follow-up
+
+- [x] Switch Standard allowance / Free selection and use Select all / Clear with Enter; focus remains on the action.
+- [x] Select gear with Space and navigate with Tab; arrows and quick-use keys inside the panel do not control the hero.
+- [x] Escape pauses preparation; Resume restores loadout focus.
+- [x] Earn a resupply pick in combat, open it with Enter, and close it with Escape or Close; focus returns to its trigger and combat time continues.
+- [x] Claim the final pick with Space; exactly one item is equipped, the panel closes, and Pause receives focus without an attack.
+- [x] Open resupply while holding movement, release inside it, then close it; movement stays stopped until a new gameplay press.
+- [x] Accumulate two picks and claim both with Space / Tab; navigation stays with the remaining gear until the last pick closes the panel.
+- [x] End the Eternal run and restart with Enter; the new loadout takes focus and supports Space selection.
+- [ ] Verify these interactions on physical touch devices and in Firefox / Safari.
+
+## Survival provision follow-up
+
+- [x] Use a Bandage when missing one Health; consume one, report Health +1, and retain the result after reloading.
+- [x] Eat near full Fullness; report the displayed gain to the cap rather than the item's nominal restoration.
+- [x] Eat shorter-duration hot food while a longer cold resistance is active; keep the longer expiry through save/reload.
+- [x] At full Health with sufficient warmth, reject redundant warm medicine; backpack availability and the refusal reason agree and stock stays unchanged.
+- [x] Unit tests confirm Cozy hot food still clears shivering, raises low temperature, and applies its existing minimum Fullness recovery when needed.
+- [x] Use an empty provision quick slot; explain the shortage without changing Health or saved stock.
+- [ ] Repeat on physical mobile devices and Firefox / Safari.

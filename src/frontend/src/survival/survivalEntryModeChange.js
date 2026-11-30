@@ -14,7 +14,6 @@ const {
   getWeatherModifiers,
   SURVIVAL_PRESETS,
   ElementGrid,
-  MAX_HP,
   SIZE,
   clamp,
   point,
@@ -94,9 +93,9 @@ export function createSurvivalEntryModeChange(run) {
     run.resetTerrain(saved?.hero);
     run.start();
     Object.assign(run.player, saved?.hero ?? point(5, 16));
-    if (run.player.hp < 1 || !run.clearAt(run.player.x, run.player.y)) {
+    const fallen = run.player.hp <= 0;
+    if (!fallen && !run.clearAt(run.player.x, run.player.y)) {
       Object.assign(run.player, point(5, 16));
-      run.player.hp = MAX_HP;
     }
     for (const site of run.seededWorld?.encounters ?? []) {
       if (run.survival.encounterProgress.spent.includes(site.id)) {
@@ -140,7 +139,7 @@ export function createSurvivalEntryModeChange(run) {
     }
     run.$("worldSeed").textContent = run.worldLabel(run.getActiveWorld());
     run.registerWorld();
-    run.writeSave();
+    if (!fallen) run.writeSave();
     run.saveTime = 0;
     run.clearSurvivalUiCache();
     for (const id of [
@@ -166,6 +165,7 @@ export function createSurvivalEntryModeChange(run) {
     run.survivalHud();
     run.paintLandmarkControls();
     run.drawMini();
+    if (fallen) run.finish(false);
   }
   return { changeMode };
 }

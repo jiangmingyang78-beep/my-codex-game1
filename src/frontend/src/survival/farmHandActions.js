@@ -9,6 +9,8 @@ import {
   tickWeather,
 } from "../systems/survival/weatherSystem.ts";
 import { MAX_HP, distance } from "./config.js";
+import { tickFarmPlot } from "./farmPlotClock.js";
+import { materialShortfall } from "./materialShortfall.js";
 
 export function createFarmHandActions(deps, links) {
   const {
@@ -16,6 +18,7 @@ export function createFarmHandActions(deps, links) {
     getSurvivalCamp,
     tuning,
     recipes,
+    stockLabels,
     DAY_SECONDS,
     getState,
     setWeatherMods,
@@ -64,9 +67,12 @@ export function createFarmHandActions(deps, links) {
         renderHud();
         links.say("Life has been restored by the bonfire.", "heal");
       } else {
-        links.say(
-          "Press T to view the tank fuel and camp facility.2 may also be used for wheat toast.",
+        const needed = materialShortfall(
+          recipes.bread.cost,
+          survival.stock,
+          stockLabels,
         );
+        links.say(`${needed} to bake Bread. Press T for campfire options.`);
         return false;
       }
       return true;
@@ -97,7 +103,8 @@ export function createFarmHandActions(deps, links) {
     }
     if (build === "bed") {
       if (dayTime < dailyClock.nightStart) {
-        links.say("It's still light. It's not until dark.", "denied");
+        const seconds = Math.ceil(dailyClock.nightStart - dayTime);
+        links.say(`You can sleep when night begins in ${seconds} s.`, "denied");
         return false;
       }
       if (
@@ -106,7 +113,9 @@ export function createFarmHandActions(deps, links) {
         ["waiting", "active"].includes(survival.raid.stage)
       ) {
         links.say(
-          "The night of the raid was not able to sleep, but the camp was secured.",
+          survival.raid.stage === "active"
+            ? "Raid in progress. Defeat the raiders before sleeping."
+            : "A raid is due tonight. Wait until it ends before sleeping.",
           "denied",
         );
         return false;
@@ -118,6 +127,7 @@ export function createFarmHandActions(deps, links) {
           : 0;
       // Resolve fuel, weather and the furnace during the skipped night as in play.
       let sleeping = rest;
+      const plots = Object.values(survival.plots);
       let latestMods = getState().weatherMods;
       while (sleeping > 0) {
         const step = Math.min(sleeping, 1);
@@ -132,6 +142,7 @@ export function createFarmHandActions(deps, links) {
           tuning.fuelConsumptionMultiplier,
           true,
         );
+        for (const plot of plots) tickFarmPlot(plot, step, true, latestMods);
         sleeping -= step;
       }
       invalidateHeatSources();
@@ -140,19 +151,27 @@ export function createFarmHandActions(deps, links) {
       setDayTime(0);
       const reward = beginWinterDay();
       setEmberBrazierTime(0);
+      const hpBefore = player.hp;
+      const fullnessBefore = Math.ceil(survival.hunger);
       player.hp = Math.min(MAX_HP, player.hp + 2);
       survival.hunger = Math.max(1, survival.hunger - (10 - savedHunger));
       for (const animal of survival.animals) links.progressAnimal(animal, rest);
       updateTime();
       renderHud();
-      links.say(reward || "You slept till the next day at dawn.", "heal");
+      const health = player.hp - hpBefore;
+      const fullness = Math.ceil(survival.hunger) - fullnessBefore;
+      const receipt = `Slept until dawn. Health +${health} · Fullness ${fullness < 0 ? `−${-fullness}` : fullness}.`;
+      links.say(reward ? `${receipt} ${reward}` : receipt, "heal");
       return true;
     }
     if (plot?.crop) {
       if (links.harvestPlant(cell)) return true;
-      links.say(
-        `Wheat grows ${Math.floor((plot.growth / 24) * 100)}%${plot.water > 0 ? ", Soil humid." : ", Water needs to be poured."}`,
-      );
+      const progress = Math.floor((plot.growth / 24) * 100);
+      const soil =
+        plot.water > 0
+          ? "Soil is moist."
+          : "Use the Watering Can on this plot.";
+      links.say(`Wheat ${progress}% grown. ${soil}`);
       return false;
     }
     const animal =

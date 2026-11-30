@@ -1,3 +1,4 @@
+import type { DUAL_OVERLAYS } from "@/systems/world/dualGrid";
 import { TILE } from "@/systems/world/worldTypes";
 import {
   TERRAIN_NORMAL_PRESETS,
@@ -7,12 +8,61 @@ import {
 
 export const TERRAIN_TILE_SIZE = 16;
 
+type Overlay = (typeof DUAL_OVERLAYS)[number];
+
+/** Every terrain pixel comes from this table: shade/base/light form the noise ramp. */
 export const TERRAIN_TILE_PALETTE = {
-  snow: { base: "#A8B9D1", detail: "#DCE7F5" },
-  scorched: { base: "#1C1718", detail: "#141824", rim: "#141824" },
-  water: { base: "#1D3E5E", detail: "#3B7A9E", rim: "#1D3E5E" },
-  ice: { base: "#5CA4C4", detail: "#B8F2FF", rim: "#B8F2FF" },
+  snow: {
+    shade: "#8497B2",
+    base: "#A8B9D1",
+    light: "#DCE7F5",
+    detail: "#DCE7F5",
+  },
+  scorched: {
+    shade: "#141824",
+    base: "#1C1718",
+    light: "#262C40",
+    detail: "#141824",
+    rim: "#141824",
+    rimLight: "#4A4F5E",
+  },
+  water: {
+    shade: "#1D3E5E",
+    base: "#1D3E5E",
+    light: "#3B7A9E",
+    detail: "#3B7A9E",
+    rim: "#1D3E5E",
+    rimLight: "#3B7A9E",
+  },
+  ice: {
+    shade: "#3B7A9E",
+    base: "#5CA4C4",
+    light: "#B8F2FF",
+    detail: "#B8F2FF",
+    rim: "#3B7A9E",
+    rimLight: "#B8F2FF",
+  },
 } as const;
+
+/** Rim direction that faces the light: top-left, in terrainRim's x-right, y-up axes. */
+const LIGHT = { x: -1, y: 1 };
+
+export const hexRgb = (hex: string) => {
+  const value = Number.parseInt(hex.slice(1), 16);
+  return [value >> 16, (value >> 8) & 255, value & 255];
+};
+
+/** Selective outline: edges facing the light (or the far bank of a sunken surface) catch it. */
+export function terrainRimColor(
+  surface: Overlay,
+  rim: NonNullable<ReturnType<typeof terrainRim>>,
+): number[] {
+  const palette = TERRAIN_TILE_PALETTE[surface];
+  const facing =
+    Math.sign(TERRAIN_NORMAL_PRESETS[surface].bevel) *
+    (rim.x * LIGHT.x + rim.y * LIGHT.y);
+  return hexRgb(facing > 0 ? palette.rimLight : palette.rim);
+}
 
 export function isSnowBaseTile(tile: number): boolean {
   return tile === TILE.snow || tile === TILE.tree || tile === TILE.ice;

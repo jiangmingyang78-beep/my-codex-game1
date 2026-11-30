@@ -64,6 +64,8 @@ export class InputController {
 
   /** Movement is level-triggered; actions are consumed once per press. */
   poll(): PolledInput {
+    if (document.activeElement?.closest("[data-game-input-block]"))
+      this.flush();
     const k = this.keys;
     const held = (a: string, b: string): boolean => k[a].isDown || k[b].isDown;
     const edge = (name: string): boolean =>
@@ -90,6 +92,8 @@ export class InputController {
 
   /** Drops key state so a press made while paused is not replayed on resume. */
   flush(): void {
-    this.poll();
+    for (const key of Object.values(this.keys)) key.reset();
+    for (const key of this.slotKeys) key.reset();
+    this.torchStancePressed = undefined;
   }
 }

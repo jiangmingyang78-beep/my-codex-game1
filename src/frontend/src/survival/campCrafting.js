@@ -1,6 +1,7 @@
 import { campProjects } from "../systems/survival/campProjects.ts";
 import { point } from "./config.js";
 import { itemArt } from "./itemSprites.js";
+import { materialShortfall } from "./materialShortfall.js";
 
 export const craftDuration = 0.9;
 export const craftFrames = [
@@ -43,14 +44,18 @@ export function createCampCrafting(deps) {
     const locked = unlockProblem(recipe.tech, recipe.metaUnlock);
     if (locked) return locked;
     if (recipe.project && !campProjectDone(recipe.project)) {
-      return `Yes${campProjects[recipe.project].name}`;
+      return `Build ${campProjects[recipe.project].name}`;
     }
     if (recipe.camp && survival.fuel <= 0)
       return "Go to camp and press T for firewood";
     if (recipe.unique && survival.stock[id] > 0) return "Equipped";
     if (recipe.camp && !canReachCell(getSurvivalCamp()))
       return "Move closer to the campfire";
-    return stockCanPay(recipe.cost) ? "" : "Insufficient material";
+    if (stockCanPay(recipe.cost)) return "";
+    return (
+      materialShortfall(recipe.cost, survival.stock, stockLabels) ||
+      "Insufficient material"
+    );
   }
 
   function drawCraftPreview(id, index) {
@@ -127,7 +132,7 @@ export function createCampCrafting(deps) {
     }
     craftJob = { id, elapsed: 0, frame: -1 };
     craftResult = null;
-    const message = `Crafting${stockLabels[id]}…`;
+    const message = `Crafting ${stockLabels[id]}…`;
     if (phase === "pack") {
       $("packStatus").textContent = message;
       paintPack();

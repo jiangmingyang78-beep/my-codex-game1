@@ -1,4 +1,5 @@
 import { breadcrumb } from "../game/diagnostics/report.ts";
+import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
 import { clamp } from "./config.js";
 
 export function createHudOverlay(deps) {
@@ -82,7 +83,7 @@ export function createHudOverlay(deps) {
   }
 
   function finish(won) {
-    const { mode, keys, defeated, elapsed } = getState();
+    const { mode, keys, defeated, elapsed, survival } = getState();
     cancelCraft();
     clearPointer();
     const survivalRun = mode === "survival";
@@ -90,12 +91,14 @@ export function createHudOverlay(deps) {
     keys.clear();
     $("pause").disabled = true;
     if (survivalRun) {
+      const wood = campReturnWoodLoss(survival.stock.wood);
       show(
         "SURVIVAL",
         "The Campfire Fades",
-        "You fell in the woods. Your crops and buildings will still be there when you return to camp.",
+        `Your crops and buildings are safe. Returning costs ${wood || "no"} Wood.`,
         "Return to camp",
       );
+      $("primary").focus({ preventScroll: true });
       writeSave();
       return;
     }

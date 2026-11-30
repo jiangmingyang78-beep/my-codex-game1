@@ -74,6 +74,7 @@ export function wireSurvivalCombat(run) {
     examineSite: (cell, nearby) => run.examineSite(cell, nearby),
     cultivatedAt: (x, y) => run.cultivatedAt(x, y),
     actSurvival: (cell, tool) => run.actSurvival(cell, tool),
+    tapTerrain: (cell, tool) => run.tapTerrain(cell, tool),
     attackToward: (at) => run.attackToward(at),
     campProjectDone: (id) => run.campProjectDone(id),
     exposeRaider: (enemy) => run.exposeRaider(enemy),

@@ -1,3 +1,48 @@
+# Codex · 2026-11-30 Survival 补给与保暖优化
+
+- **任务**：结合 GitHub 高星项目的固定版本实现，修复野外/背包补给的抗寒持续时间、无收益消耗及实际恢复反馈。
+- **基线提交**：`b0f595f`；保留 Antigravity 和此前各轮已经验证的改动，包括 Eternal、地形、Survival 营地与存档优化；按用户后续要求一并提交代码、测试及交接文档，不推送。独立 CI 文件及导出 Markdown/ZIP 不纳入。
+- **本轮未提交改动**：修改 `survival/farmCareAndFood.js`、`survival/campPackUi.js`，新增 `survival/provisionEffects.js`、`tests/survivalProvisions.test.js` 和 `tests/e2e/survival-provisions.smoke.spec.ts`；更新本交接、HANDOFF、架构审查与 MVP 清单。
+- **复现步骤**：正式标题进入 Survival，创建种子 52；用隔离存档准备临界满血/满饱、较长已有抗寒、无收益热药及空快捷栏补给；通过正常右键使用、背包按钮与 Enter 操作，再重新加载检查存档。
+- **验收标准**：较短热食不缩短已有抗寒；没有治疗/饱食/保暖实际收益时不扣补给并说明原因；Cozy 的低温、发抖及最低饱食恢复保持；成功只反馈实际恢复与剩余抗寒；背包状态和消费判断一致，成功存档重载不重复扣费。
+- **开源依据**：[Mindustry v146 StatusComp.apply](https://github.com/Anuken/Mindustry/blob/v146/core/src/mindustry/entities/comp/StatusComp.java) 对同类状态取较长时长；[Cataclysm-DDA 0.H Character::will_eat / consume](https://github.com/CleverRaven/Cataclysm-DDA/blob/0.H-RELEASE/src/consumption.cpp) 在消费前给出失败原因并仅在成功后产生消费事件。本地实际差值提示为根据这些原则作出的设计，不声称外部项目原样采用此提示；未复制代码或新增依赖。
+- **验证摘要**：原生产包五项浏览器回归全部在目标行为处失败；修复后新增定向单测 15/15、全量单测 364/364、Chrome 生产回归 13/13 通过。typecheck、fix、check、build 与 diff 检查通过。最终源码摘录、复现数值和待验项见文件末尾。
+
+# Codex · 2026-11-30 Eternal 补给与键盘优化
+
+- **任务**：继续检查交接待办，联网参考 GitHub 高星项目，修复 Eternal 配装及中途补给的键盘操作和状态恢复。
+- **基线提交**：`b0f595f`；保留 Antigravity 已合入的存档、场景与空间网格优化，以及原有未提交的纹理、Survival、Eternal 和 CI 文件。
+- **未提交改动**：本轮只修改 `game/ui/EternalPrepPanel.tsx`、`game/input/InputController.ts`，新增 `game/ui/useLoadoutKeyboard.ts` 和 `tests/e2e/eternal-loadout-keyboard.smoke.spec.ts`；另更新交接、架构审查和 MVP 清单。并行出现的 Survival 第 7 批完整保留，不计入本轮。
+- **复现步骤**：标题进入 Adventure → Eternal；用 Enter 切换选装模式或全选/清空，用 Space 选装备；战斗取得补给后，以 Enter 打开、Escape 或 Close 关闭，再领取最后一份补给。
+- **验收标准**：模式与批量按钮保留焦点；准备和补给面板支持 Space、Tab，导航键不移动或攻击角色；关闭补给回到入口，领完回到 Pause；准备阶段 Escape 仍可暂停，关闭后无残留按键，正常战斗输入恢复。
+- **开源依据**：已联网核实 [Phaser](https://github.com/phaserjs/phaser) 约 40.8k stars、[Mindustry](https://github.com/Anuken/Mindustry) 约 30k stars；星数仅为查询时快照。采用 [Godot 键盘焦点与游戏输入分离原则](https://github.com/godotengine/godot-docs/blob/master/tutorials/ui/gui_navigation.rst)，并核对 [Phaser 3.90.0 的键盘捕获](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/KeyboardManager.js)与 [Key.reset](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/keys/Key.js)。本地实现未复制外部代码，未增加依赖。
+- **改动结果**：模式与批量按钮保留焦点；Space 能正常选装；补给打开、关闭及领完后的焦点正确恢复；界面焦点期间清空游戏按键，释放后不残留移动。准备阶段 Escape 直接调用既有暂停命令，避免短按在两帧之间丢失。
+- **验证摘要**：修复前五项回归均在目标行为处失败；修复后开发版六项通过，连续两份补给另测通过；349/349 单测、typecheck、fix、check、build 通过。生产版浏览器验收、最小差异和待验项见文件末尾的本轮记录。
+
+# Codex · 2026-11-30 每日优化第 7 批（Survival 夜间营地）
+
+- **任务与基线**：HEAD `b0f595f`，开始前已交付 24 项。本批只改睡觉、农田状态推进和营火互动；并行纹理保持原样，未 Git 提交、未推送。
+- **复现与验收**：从 Survival 正式入口开种子 52，用隔离浏览器存档安排床、湿麦地及进行中的袭击。真实点击床或营火，再查看存档和提示。不修改真实玩家存档。
+- **1. 睡觉照常推进农田湿度**：干夜未成熟小麦的湿度按现有规则下降；若天气会自动浇水，仍按原规则回湿；黑夜不会催熟。真实对比旧版睡醒湿度约 4.96，现为 0，小麦进度均为 7。
+- **2. 睡醒反馈真实变化**：晨起显示实际恢复的生命与实际变化的饱食度，保留黎明奖励消息，未改恢复和扣减公式。
+- **3. 袭击期间睡不成的原因更清楚**：袭击将至就提示等它结束，已经发生就提示先击败袭击者。不会跳时，不改变判定。
+- **4. 营火直接指出烤面包缺什么**：例：只有 1 份小麦时提示再缺 1 份，指向营火选项，失败不扣材料。
+- **开源参考**：[Minetest Game 的湿土与光照作物规则](https://github.com/luanti-org/minetest_game/wiki/Farming)、[Cataclysm-DDA 区分不安全的睡眠场景](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/data/core/help.json)和[列出配方实际缺料](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/requirements.cpp)。仅借鉴做法。
+- **改动**：`farmHandActions.js` 200 行，`survivalEntryFarmTick.js` 85 行，`farmPlotClock.js` 14 行，`survival-sleep-and-hearth.smoke.spec.ts` 87 行，`survivalFarmPlotClock.test.ts` 32 行。Phaser、存档字段、数值和 VFX 接口不变。
+- **验证与风险**：旧生产版 0/4，新生产版 4/4，另外 4 个既有营地用例无回归；定向 Biome、全树只读 check、typecheck、单测 349/349、隔离构建通过。天气自动浇水由单测覆核；未跑整夜自然等待和最新版全部浏览器矩阵。今日累计 28/40。
+
+# Codex · 2026-11-30 每日优化第 6 批（Eternal 准备与触屏）
+
+- **任务与基线**：开始时本地 `3f4dfaa`，验收前 Antigravity 独立合入 `b0f595f`，本批之前已交付 20 项。仅修改两个界面文件并新增四个浏览器回归，不暂存、不提交、不推送。保留其他人的存档、场景、纹理、空间网格及测试改动。
+- **复现/验收**：真实主界面进入 Adventure → Eternal，先用键盘完成装备准备，再用触屏进入战斗。验证初次开局、失败后重开，标准与自由选装，以及实际输入到战斗的通路。
+- **1. 手机端可战斗**：Eternal 战斗复用原有方向、攻击和冲刺控件，准备、暂停和结算不显示；仍遵守设备检测、左右手与可见性设置。
+- **2. 开局和重开可直接用键盘**：准备面板取得焦点；按 Tab 进入标准/自由选装，不必从整个 HUD 重找。
+- **3. 选装备后保留键盘位置**：按 Enter 选择/取消装备不会丢焦点；鼠标和触屏仍延续原有处理。
+- **4. 补给信息与实际发放一致**：两种选装模式都列出 Baked Berry Cake ×2、Bandage ×2、Snow Herb Salve ×1，从现有物品表与发放数据读取，不再把烘焙莓果蛋糕写成浆果。
+- **开源参考**：[Mindustry 的移动输入](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/input/MobileInput.java)、[Godot 的初始与键盘焦点](https://github.com/godotengine/godot-docs/blob/master/tutorials/ui/gui_navigation.rst)。只借鉴控制和导航原则。
+- **代码与边界**：`EternalPrepPanel.tsx` 219 行，`GameUi.tsx` 55 行，`tests/e2e/eternal-prep-access.smoke.spec.ts` 54 行；Phaser、VFX、接口、存档和进程内输入契约不变。
+- **验证**：老生产包 0/4，隔离生产包 4/4；另用真实 Chrome 手机模拟确认连续方向产生坐标变化、点击攻击产生挥击、点击 Dash 产生正常冲刺输入；真实结算入口按 Enter 重开，焦点正确回到准备面板。定向 Biome、全树只读 check、typecheck、隔离生产打包通过；全量单测并行运行时旧流场 1 ms 计时断言波动，停止浏览器后 346/346 通过。今天累计 24/40；未跑本版全浏览器矩阵或真实手机。
+
 # Antigravity 合入 · 累计优化包（含第 1–5 批 core/game/systems 优化与存档重用）
 
 - **任务**　将用户上传的累计源码包 `emberwood-optimize-and-extend_(1).zip` 中相对当前工作区有实质新增/改动的 10 个源码文件与 4 个单元测试文件无冲突合入 `d:\Codex-Antigravity`，保留 Codex 在 `survival/`、`game/textures/`、`systems/eternal/` 等处的既有未提交改动，并修复 `tests/survivalBatch5a/c/d/e.test.js` 中缺少 `toDataURL` 的 Canvas stub 导致的同进程模块缓存污染。
@@ -1135,3 +1180,69 @@ on:
 - `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd fix` 和 `pnpm.cmd build` 通过。Biome 检查 370 个文件，未改写源码。309/309 单测通过，生产构建生成 `index.html` 和 `survival.html`。
 - 本地解析 YAML 并核对触发条件、检查名称和命令顺序。隔离工作区中，跨模块 TypeScript 参数类型不匹配报 `TS2345`，JavaScript 缺失命名导出报 `MISSING_EXPORT`，两条命令均以非零状态退出。
 - 待验证 GitHub 托管运行器上的两类触发，以及设为必需检查后红灯和直接推送的合并保护。现有 `Game Health Check` 继续承担浏览器回归与生产构建产物，可一并设为必需检查。
+
+## 本轮 Eternal 键盘优化：源码摘录与最终验证
+
+职责分工：`useLoadoutKeyboard.ts` 负责面板初始焦点、键盘事件及关闭后的焦点恢复；`EternalPrepPanel.tsx` 只连接该 Hook 并保留模式/批量操作焦点；`InputController.ts` 清除被界面接管时的游戏按键。未改变配装额度、补给周期、战斗计时、存档、Phaser 3.90.0 或 VFX。
+
+最小差异（`game/input/InputController.ts`）：
+
+```diff
+ poll(): PolledInput {
++  if (document.activeElement?.closest("[data-game-input-block]"))
++    this.flush();
+   const k = this.keys;
+@@
+ flush(): void {
+-  this.poll();
++  for (const key of Object.values(this.keys)) key.reset();
++  for (const key of this.slotKeys) key.reset();
++  this.torchStancePressed = undefined;
+ }
+```
+
+关闭恢复只在 `uiStore.get().screen === "playing"` 且当前焦点为 `document.body` 时执行，避免覆盖结算页或其他已聚焦按钮。优先寻找 `[data-eternal-resupply]`，不存在时选择 `button[aria-label="Pause"]`。准备面板的 Escape 调用 `commands.pause()`，补给面板的 Escape 调用关闭回调。
+
+测试夹具通过 Phaser 现有 `Systems.step` 捕获真实场景；补给由 `RunSession.advance` 正常推进到 90 / 180 秒阈值产生，夹具只维持临时角色的生命、饱食度和亮度。未向产品添加测试全局或修改真实玩家存档。
+
+- **类型/格式/构建**：顺序执行 `pnpm typecheck`、`pnpm fix`、`pnpm build`，均退出 0；Biome 474 个源码文件，修正本轮一处格式。随后只读 `pnpm check` 通过。
+- **单测**：`pnpm test` 349/349，通过；未调整既有流场计时阈值。
+- **回归范围**：新文件包含八项测试，覆盖模式及批量操作、Space、准备阶段暂停/恢复、死亡后重开、补给关闭、最后一份领取、连续两份领取、按键释放及战斗继续计时；另复测既有 HUD、键盘准备和触屏操作。
+- **生产浏览器结果**：独立生产预览端口 `4188` 上 Chrome 13/13 通过，测试命令退出 0（46 秒）。首次由 Playwright 托管预览时，12 项场景通过后 Windows 退出流程阻塞；终止旧启动进程后，改用 `E2E_BASE_URL` 连接独立生产预览，含新增连续两份补给测试的十三项命令级复验通过。
+- **仍待验证**：物理手机、Firefox / Safari 及自然长时间战斗；本轮未运行全部浏览器套件。并行 Survival 第 7 批、纹理及 CI 改动保留，未提交、未推送。
+- **临时服务清理**：直接启动的开发服务 `4187` 与独立生产预览 `4188` 已关闭；首次托管预览的 `4180` 可能残留。自动审批拒绝终止 PID `27568`，理由为系统进程查询受限、无法核验归属，可能影响无关服务。未绕过拒绝，已询问用户是否保留服务或授权继续核验后关闭；不影响上述代码验收。
+
+## 本轮 Survival 补给：最小差异与验证
+
+共享 `provisionProblem(provision, survival, player)` 供背包与真实消费入口使用。只要存在缺失生命、可恢复饱食、实际延长抗寒，或原 `useHotProvision` 能恢复 Cozy 温度/最低饱食/发抖状态，即可消费。Cozy 的预检只修改临时需求对象，不会触碰真实世界。
+
+`survival/farmCareAndFood.js` 的关键边界：
+
+```diff
+-if (!provision || s[id] <= 0) return;
++if (!provision) return;
++if ((s[id] ?? 0) <= 0) {
++  reportProvision(`No ${stockLabels[id]} left.`, phase, "denied");
++  return;
++}
++const problem = provisionProblem(provision, survival, player);
++if (problem) {
++  reportProvision(problem, phase, "denied");
++  return;
++}
+@@
+-survival.warmUntil = survival.cozyMode
+-  ? Math.max(survival.warmUntil, until)
+-  : until;
++survival.warmUntil = Math.max(survival.warmUntil ?? 0, until);
+```
+
+消费前记录生命、饱食、温度和发抖状态；成功后用实际差值组装消息。饱食和温度使用前后 `Math.ceil` 之差，与 HUD 的整数显示一致；抗寒展示保留后真正剩余的秒数。缺货或无收益的拒绝信息同时写入野外日志和当前背包状态，拒绝不扣物品、不触发收益粒子、不保存。
+
+- **实测数值**：已有 `warmUntil=200`、`age≈10` 时吃 20 秒烤鱼，旧版将截止时间降到约 30.25；新版仍为 200，读档后保持。缺 1 生命时绷带只显示 `Health +1`；饱食约 98 时浆果显示 `Fullness +2`。
+- **单测**：新增 `tests/survivalProvisions.test.js` 15 项，修复前 4 通过 / 11 失败，修复后 15/15；随后全量 `pnpm test` 364/364，退出 0。覆盖标准/Cozy、play/pack、无收益、真实延长、低温与发抖、缺货及恢复上限。
+- **生产浏览器**：新增五项旧包 0/5、新包 5/5；另复测八项家畜、时段、床、农田和营火用例，合计 Chrome 13/13，退出 0。全部由真实标题入口与正常右键/按钮/Enter 触发；存档夹具仅在独立测试浏览器内。
+- **质量检查**：按顺序 `pnpm typecheck`、`pnpm fix`、`pnpm build` 通过；随后只读 `pnpm check` 通过（475 个源码文件），`git diff --check` 通过。未调高既有性能测试阈值。
+- **接口与范围**：`createFarmCareAndFood`、`createCampPackUi` 的导出与返回键不变；自动选食优先级、JSON 物品数值、存档格式/版本、Phaser 3.90.0 与 VFX 接口不变。其余既有改动的文件校验和保持。
+- **工具收尾**：本轮程序化生产预览 `4190` 通过其自己的 stdin 关闭指令正常退出 0，未使用 PID 终止，也未操作旧 `4180` 服务。
+- **仍待验证**：真实手机、Firefox/Safari、自然长局连续冷热补给；本轮未运行全部浏览器套件。本轮与此前已验证代码、测试和交接文档随本次 Git 提交保存，未推送；独立 CI 文件及导出 Markdown/ZIP 保留为未跟踪文件。

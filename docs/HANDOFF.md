@@ -1,27 +1,31 @@
-# Antigravity 交接 · 合入累计优化包（含第 5 批存档优化）
+# Codex 交接 · Survival 补给与保暖
 
 ## 1. 工具与改动
-
-Antigravity 在本地 HEAD `3f4dfaa`（保留 Codex 既有 `survival/`、`game/textures/`、`systems/eternal/` 未提交改动）之上，无冲突合入上传包 `emberwood-optimize-and-extend_(1).zip` 中的 10 个源码文件与 4 个单元测试：
-
-- 存档与世界系统：`core/save.ts` (444 ⚠)、`systems/world/elementGrid.ts` (381 ⚠)、`systems/world/lightGrid.ts` (372 ⚠)
-- 战斗反馈与场景拆分：`game/feedback/CombatFeelController.ts` (479 → 215)、新增 `CombatHudMarkers.ts` (200) & `FloatingCombatText.ts` (117)、`InputBuffer.ts` (86)、`game/scenes/GameScene.ts` (528 → 404 ⚠)、新增 `GameSceneView.ts` (127)、`game/ui/uiSync.ts` (50)
-- 新增单测：`tests/saveSlotReuse.test.ts` (112)、`elementGridSnapshot.test.ts` (49)、`lightGridViewport.test.ts` (43)、`sceneInputBuffer.test.ts` (41)
-- 测试修复：为 `tests/survivalBatch5a/c/d/e.test.js` 的 Canvas stub 补齐 `toDataURL`，消除与 `survivalBatch4b/5b` 共用 `itemSprites.js` 缓存时的顺序敏感报错。
+- 提交基线 `b0f595f`；按用户要求将已验证的 Survival、Eternal、纹理、测试和交接文档一并提交，未推送；独立 CI 文件及导出 Markdown/ZIP 不纳入。历史在 AI_HANDOFF。
+- `src/frontend/src/survival/farmCareAndFood.js`（190 行）：抗寒保留较长时长、拒绝无收益/缺货、报告真实恢复量。
+- `src/frontend/src/survival/campPackUi.js`（160 行）：背包共用消费判定、显示拒绝原因和英文可访问名称。
+- 新增 `src/frontend/src/survival/provisionEffects.js`（32 行）：独立的补给收益检查。
+- 新增 `tests/survivalProvisions.test.js`（224 行）：15 项消费 API 回归。
+- 新增 `tests/e2e/survival-provisions.smoke.spec.ts`（105 行）：5 项正式入口、右键/按钮/键盘与读档回归。
+- `docs/AI_HANDOFF.md`（1248 行，⚠ ≥240）、`docs/ARCHITECTURE_REVIEW.md`（95 行）、`docs/MVP_CHECKLIST.md`（146 行）、本文件（31 行）。
 
 ## 2. 已验证
+- 顺序执行 `pnpm typecheck`、`pnpm fix`、`pnpm build`；只读 `pnpm check` 与 `git diff --check` 通过。Biome 475 文件。
+- 新增单测修复前 4/15、修复后 15/15；全量单测 364/364，退出 0。
+- 新增 Chrome 原生产包 0/5、新包 5/5；另复测 8 项家畜、时段、床、农田和营火用例，合计 13/13，退出 0。
+- 核对长抗寒保留、1 HP 实际治疗、饱食上限、无收益不扣物品、缺货不保存及成功后读档；独立审查未发现实际缺陷。
 
-- `pnpm.cmd fix`（472 文件，0 修复）、`pnpm.cmd typecheck`、`pnpm.cmd build` 均退出码 0。
-- `pnpm.cmd test`：345/346 通过（仅并发负载下 `spatialRuntime.test.ts:281` 计时阈值波动）；定向复跑 `spatialRuntime.test.ts` 与 4 个新单测 19/19 全部通过（`max=0.834ms`）。
+## 3. 未验证与风险
+- 未跑物理手机、Firefox/Safari、本版全套浏览器用例或自然长局。
+- Cozy 的低温、发抖与最低饱食恢复由单测覆盖，本轮未另作自然场景实玩。
+- 本轮 `4190` 预览通过 stdin 正常关闭、退出 0；旧 `4180` 服务的清理仍待原确认，不操作未知归属 PID。
 
-## 3. 待验与风险
+## 4. 锁定接口与约束
+- `provisionProblem(provision, survival, player)` 返回空字符串表示可获得收益，否则返回英文拒绝原因；不修改传入状态。
+- 背包和真实消费必须共用上述判断；Cozy 预检调用原 useHotProvision 的副本，不复制恢复阈值。
+- 抗寒取 `max(旧截止时间, 当前时间 + 配置时长)`；拒绝前不得扣物品、产生收益粒子或保存；成功提示来自实际变化。
+- 既有工厂返回键、Eternal 输入约定、WeakMap、JSON 数值、自动选食顺序、存档版本、Phaser 3.90.0 与 VFX 接口保持。
 
-- 未重跑 Playwright 浏览器 E2E 套件与真机移动端保存耗时/内存测量；文档更新于 `build` 之后；工作区（含 Codex 既有改动与本次合入）尚未 `git commit`。
-
-## 4. 接口与约束
-
-- 保留持久化存档格式、主备档优先级、跨标签页版本校验及全部 Phaser/VFX/导出接口；未覆盖 Codex 既有工作区改动，未触碰 `.github/workflows/check.yml`。
-
-## 5. 下一轮
-
-- 如需落盘可按模块分批 `git commit`，或运行 `pnpm.cmd test:e2e` 完成端到端回归。
+## 5. 下一轮任务
+- 在物理设备或 Firefox/Safari 复核补给、背包和 Eternal 键盘/触屏操作。
+- 从 Survival 正式入口核对野生动物喂食、产物掉落、拾取及保存/重载。

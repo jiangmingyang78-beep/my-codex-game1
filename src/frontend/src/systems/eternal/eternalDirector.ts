@@ -98,6 +98,7 @@ function countKills(
     if (e.type !== EVT.enemyDefeated) continue;
     rt.kills++;
     if (
+      state.status === "playing" &&
       e.x !== null &&
       e.y !== null &&
       rollRun(state) < ETERNAL.supplyDropChance
@@ -148,8 +149,15 @@ function stepCombat(
   rt.credits = Math.min(ETERNAL.maxCredits, rt.credits + creditRate(t) * dt);
   if (rt.loadoutMode === "standard" && t >= rt.nextSupplySec) {
     rt.nextSupplySec += ETERNAL.supplyIntervalSec;
-    rt.pendingPicks++;
-    notice(events, "Replenishment arrival: 1 by-election equipment", "good");
+    const previousPicks = rt.pendingPicks;
+    let remainingGear = 0;
+    for (const item of sys.data.itemList) {
+      if (item.type === "equipment" && (state.inventory[item.id] ?? 0) <= 0)
+        remainingGear++;
+    }
+    rt.pendingPicks = Math.min(previousPicks + 1, remainingGear);
+    if (rt.pendingPicks > previousPicks)
+      notice(events, "Resupply ready: choose one piece of gear.", "good");
   }
   if (t >= rt.nextBossSec) {
     const name = spawnEternalBoss(state, sys, rt, events);
@@ -175,9 +183,11 @@ export function stepEternalDirector(
   events: GameEvent[],
 ): void {
   const rt = getEternalRuntime(state);
-  if (!rt || state.status !== "playing") return;
-  const dt = clampStep(sec, sys.data.balance);
+  if (!rt) return;
+  // The shared step may report a kill and end the run in the same tick.
   countKills(state, rt, events);
+  if (state.status !== "playing") return;
+  const dt = clampStep(sec, sys.data.balance);
   if (rt.phase === "prep") {
     refillHero(state, sys);
     rt.prepRemainingSec = Math.max(0, rt.prepRemainingSec - dt);

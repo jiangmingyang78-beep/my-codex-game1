@@ -1,5 +1,5 @@
-import { MAX_HP } from "./config.js";
 import { itemIcon } from "./itemSprites.js";
+import { provisionProblem } from "./provisionEffects.js";
 
 export function createCampPackUi(deps) {
   const {
@@ -93,7 +93,7 @@ export function createCampPackUi(deps) {
 
   function paintPack() {
     const { survival, player } = getState();
-    const { stock, hunger } = survival;
+    const { stock } = survival;
     const craftJob = getCraftJob();
     paintPackQuickbar();
     $("packStock").innerHTML = Object.entries(stockLabels)
@@ -111,12 +111,8 @@ export function createCampPackUi(deps) {
         }
         if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
         const effect = provisions[id];
-        const ready =
-          stock[id] > 0 &&
-          !craftJob &&
-          ((effect.health && player.hp < MAX_HP) ||
-            (effect.hunger && hunger < 100) ||
-            effect.warmth);
+        const problem = provisionProblem(effect, survival, player);
+        const ready = stock[id] > 0 && !craftJob && !problem;
         const verb = effect.health ? "Use" : "Eat";
         const value = [
           effect.warmth && `Cold resistance ${effect.warmth} s`,
@@ -125,13 +121,15 @@ export function createCampPackUi(deps) {
         ]
           .filter(Boolean)
           .join(" · ");
-        return `<button type="button" class="stock-item" data-use="${id}" title="${value}" aria-label="${verb}${name}，${value}" aria-disabled="${!ready}">${label}</button>`;
+        const title = stock[id] > 0 ? problem || value : `No ${name} left.`;
+        return `<button type="button" class="stock-item" data-use="${id}" title="${title}" aria-label="${verb} ${name}, ${value}" aria-disabled="${!ready}">${label}</button>`;
       })
       .join("");
     $("recipeList").innerHTML = Object.entries(recipes)
       .map(([id, recipe]) => {
         const problem = recipeProblem(id);
-        return `<li><span class="gear-item">${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${problem || "Craft"}</button></li>`;
+        const action = craftJob?.id === id ? "Crafting…" : problem || "Craft";
+        return `<li><span class="gear-item">${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${action}</button></li>`;
       })
       .join("");
   }

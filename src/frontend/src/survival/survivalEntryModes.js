@@ -1,3 +1,4 @@
+import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -121,7 +122,8 @@ export function createSurvivalEntryModes(run) {
     run.player.hurt = 0;
     Object.assign(run.survival, readWinterNeeds({}));
     run.survival.hunger = 72;
-    run.survival.stock.wood = Math.ceil(run.survival.stock.wood * 0.75);
+    const wood = campReturnWoodLoss(run.survival.stock.wood);
+    run.survival.stock.wood -= wood;
     if (run.survival.raid.stage === "active")
       run.survival.raid.stage = "expired";
     run.clearNightThreats(true);
@@ -129,6 +131,7 @@ export function createSurvivalEntryModes(run) {
     run.phase = "play";
     run.$("overlay").hidden = true;
     run.$("pause").disabled = false;
+    run.$("pause").focus({ preventScroll: true });
     run.keys.clear();
     run.updateCampShelter(
       0,
@@ -138,7 +141,7 @@ export function createSurvivalEntryModes(run) {
     run.renderHud();
     run.writeSave();
     run.setMessage(
-      "The camp woke up. The fields and buildings were still in place and some of the wood was lost.",
+      `Back at camp. Crops and buildings are safe. ${wood ? `Lost ${wood} Wood.` : "No Wood lost."}`,
     );
   }
   return {

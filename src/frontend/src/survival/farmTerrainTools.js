@@ -109,10 +109,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     };
     invalidateMiniLayer();
     clearVisibleCells();
-    links.say(
-      "The cropland is cultivated. the cropland is planted on a short scale.",
-      "grass",
-    );
+    links.say("Soil tilled. Tap the plot or press E to plant Seeds.", "grass");
     return true;
   }
 
@@ -198,7 +195,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     s.water--;
     sparks(at.x, at.y - 2, "#87cbd3", 10, "water");
     links.say(
-      "Water is watered. The soil grows when it is sunny and wet.",
+      "Watered wheat. It grows in daylight while the soil is moist.",
       "frost",
     );
     return true;

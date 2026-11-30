@@ -62,6 +62,8 @@ export function createCombatInteract(deps) {
       if (deps.examineSite(cell, true)) return;
       if (cell && keys.has("shift") && deps.cultivatedAt(cell.x, cell.y)) {
         deps.actSurvival(cell, "chopPlant");
+      } else if (tool === "hand") {
+        deps.tapTerrain(cell, tool);
       } else {
         deps.actSurvival(
           cell,

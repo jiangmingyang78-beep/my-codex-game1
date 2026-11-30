@@ -135,6 +135,12 @@ export function createTimeAndWeather({
     const remaining =
       raid.remaining +
       (raid.stage === "active" ? countLivingRaiders(enemies) : 0);
+    const timing =
+      dayTime >= dailyClock.nightStart
+        ? `Dawn in ${Math.ceil(DAY_SECONDS - dayTime)} s`
+        : dayTime >= dailyClock.duskStart
+          ? `Night begins in ${Math.ceil(dailyClock.nightStart - dayTime)} s`
+          : "";
     const label =
       raid.stage === "repelled"
         ? "Raid repelled · Collect hearth ash at dawn"
@@ -142,7 +148,7 @@ export function createTimeAndWeather({
           ? `${forecast.direction} raid · ${remaining} remaining`
           : forecast.tonight
             ? `Tonight: ${forecast.direction} · Weak to ${raidWeakness[forecast.weakness].toLowerCase()}${forecast.warning ? ` · ${Math.ceil(forecast.seconds)} s` : ""}`
-            : "";
+            : timing;
     syncNightForecastUi(
       label,
       forecast.tonight ? raidAdvice[forecast.weakness] : "",

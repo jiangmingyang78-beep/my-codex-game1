@@ -1,0 +1,87 @@
+import { type Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+type Scenario = "sleep" | "raid" | "bread";
+
+async function campAtNight(page: Page, scenario: Scenario) {
+  const title = () => page.locator('[data-ocid="title.survival_button"]');
+  await page.goto("/");
+  await title().click();
+  await page.locator("#openWorld").click();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").click();
+  await expect(page.locator("#worldSeed")).toContainText("52");
+  await page.locator("#saveFarm").click();
+  const key = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(
+      (entry) => entry.includes("emberwood-survival-1") && entry.endsWith("-52"),
+    );
+    if (!key) throw new Error("Missing temporary Survival save");
+    return key;
+  });
+  await page.goto("/");
+  await page.evaluate(({ key, scenario }) => {
+    const file = JSON.parse(localStorage.getItem(key) ?? "null");
+    const { survival } = file;
+    file.hero.hp = scenario === "bread" ? 6 : 3;
+    survival.hunger = 80;
+    survival.peacefulNight = false;
+    survival.cozyMode = false;
+    survival.age = 160;
+    survival.winterDay = 1;
+    survival.dawnWeatherShift = 0;
+    survival.fuel = 90;
+    survival.weather = { weatherId: "clear", remainingSec: 100 };
+    survival.builds["804"] = "jianzhu-0007";
+    survival.plots["755"] = {
+      contentId: "sheshi-0005", crop: "zuowu-0001", growth: 7, water: 5,
+    };
+    survival.raid.day = scenario === "raid" ? 1 : 2;
+    if (scenario === "raid") {
+      Object.assign(survival.raid, { stage: "active", budget: 2, remaining: 2, retryAt: 300 });
+    }
+    survival.stock["cailiao-0006"] = 1;
+    localStorage.setItem(key, JSON.stringify(file));
+  }, { key, scenario });
+  await title().click();
+  await expect(page.locator("#openPack")).toBeVisible();
+  const message = page.locator("#message");
+  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
+  const clickNearby = async (dx: number) => {
+    const box = await page.locator("#game").boundingBox();
+    if (!box) throw new Error("Survival canvas is missing");
+    await page.mouse.click(box.x + ((192 + dx) * box.width) / 384, box.y + box.height / 2);
+  };
+  return { clickNearby, message, read };
+}
+
+test("Sleeping advances nighttime soil moisture without growing wheat in the dark", async ({ page }) => {
+  const { clickNearby, read } = await campAtNight(page, "sleep");
+  const before = await read();
+  await clickNearby(-16);
+  await expect.poll(async () => (await read()).survival.winterDay).toBe(2);
+  const after = await read();
+  expect(after.survival.plots["755"]).toMatchObject({ water: 0, growth: 7 });
+  expect(after.survival.weather.remainingSec).toBeLessThan(before.survival.weather.remainingSec);
+});
+
+test("Sleeping reports actual health restored and fullness used", async ({ page }) => {
+  const { clickNearby, message, read } = await campAtNight(page, "sleep");
+  await clickNearby(-16);
+  await expect(message).toHaveText("Slept until dawn. Health +2 · Fullness −10.");
+  expect((await read()).hero.hp).toBe(5);
+});
+
+test("A raid explicitly blocks sleep until the raiders are defeated", async ({ page }) => {
+  const { clickNearby, message, read } = await campAtNight(page, "raid");
+  await clickNearby(-16);
+  await expect(message).toHaveText("Raid in progress. Defeat the raiders before sleeping.");
+  expect((await read()).survival.winterDay).toBe(1);
+});
+
+test("The lit campfire tells the player exactly what baking lacks", async ({ page }) => {
+  const { clickNearby, message, read } = await campAtNight(page, "bread");
+  await clickNearby(16);
+  await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Press T for campfire options.");
+  expect((await read()).survival.stock["cailiao-0006"]).toBe(1);
+});

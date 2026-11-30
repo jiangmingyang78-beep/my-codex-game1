@@ -3,6 +3,7 @@ import { campProjectEffects } from "../systems/survival/campProjects.ts";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { animalFeedTime } from "./characterSprites.js";
 import { MAX_HP } from "./config.js";
+import { provisionProblem } from "./provisionEffects.js";
 
 const warmFood = [
   "pineTea",
@@ -50,20 +51,19 @@ export function createFarmCareAndFood(deps, links) {
         hen && insideCamp(home.x, home.y) && campProjectDone("feedingTrough")
           ? campProjectEffects.bonusEggs
           : 0;
-      dropGroundItems(animal, hen ? { egg: 2 + bonus } : { wool: 1 });
+      const eggs = 2 + bonus;
+      dropGroundItems(animal, hen ? { egg: eggs } : { wool: 1 });
       animal.ready = false;
-      links.say(
-        hen
-          ? "Eggs have fallen, near pick."
-          : "The wool has fallen, near to pick it up.",
-        "seal",
-      );
+      const pickup = hen
+        ? `dropped ${eggs} Eggs. Walk near them to pick them up.`
+        : "dropped 1 Wool. Walk near it to pick it up.";
+      links.say(`${name} ${pickup}`, "seal");
       return true;
     }
+    const product = hen ? "Eggs" : "Wool";
+    const readyIn = () => `${product} in ${Math.ceil(animal.feed)} s.`;
     if (animal.feed > 0) {
-      links.say(
-        `${name}We've been fed and we need to make an appointment ${Math.ceil(animal.feed)} s.`,
-      );
+      links.say(`${name} is already fed. ${readyIn()}`);
       return false;
     }
     if (s.wheat <= 0) {
@@ -73,8 +73,13 @@ export function createFarmCareAndFood(deps, links) {
     s.wheat--;
     animal.feed = animalFeedTime[hen ? "hen" : "sheep"];
     sparks(animal.x, animal.y - 5, "#eab399", 8);
-    links.say(`Fed ${name}.`, "heal");
+    links.say(`Fed ${name} 1 Wheat. ${readyIn()}`, "heal");
     return true;
+  }
+
+  function reportProvision(message, phase, tone) {
+    links.say(message, tone);
+    if (phase === "pack") $("packStatus").textContent = message;
   }
 
   function consumeProvision(id) {
@@ -88,15 +93,27 @@ export function createFarmCareAndFood(deps, links) {
     }
     const s = survival.stock;
     const provision = provisions[id];
-    if (!provision || s[id] <= 0) return;
+    if (!provision) return;
+    if ((s[id] ?? 0) <= 0) {
+      reportProvision(`No ${stockLabels[id]} left.`, phase, "denied");
+      return;
+    }
+    const problem = provisionProblem(provision, survival, player);
+    if (problem) {
+      reportProvision(problem, phase, "denied");
+      return;
+    }
+    const before = {
+      hp: player.hp,
+      hunger: survival.hunger,
+      temperature: survival.temperature,
+      shivering: survival.shivering,
+    };
     const healed = provision.health && player.hp < MAX_HP;
     const fed = provision.hunger && survival.hunger < 100;
-    if (!healed && !fed && !provision.warmth) return;
     if (provision.warmth) {
       const until = survival.age + provision.warmth;
-      survival.warmUntil = survival.cozyMode
-        ? Math.max(survival.warmUntil, until)
-        : until;
+      survival.warmUntil = Math.max(survival.warmUntil ?? 0, until);
       applyHotProvision(survival, survival.cozyMode);
     }
     s[id]--;
@@ -106,13 +123,26 @@ export function createFarmCareAndFood(deps, links) {
     }
     if (fed)
       survival.hunger = Math.min(100, survival.hunger + provision.hunger);
-    const message = `${provision.health ? "Used " : "Ate "}${stockLabels[id]}${provision.warmth ? `, Cold resistance ${provision.warmth} s.` : "."}`;
-    links.say(message, "heal");
+    const health = player.hp - before.hp;
+    const fullness = Math.ceil(survival.hunger) - Math.ceil(before.hunger);
+    const warmth =
+      Math.ceil(survival.temperature) - Math.ceil(before.temperature);
+    const effects = [
+      health > 0 && `Health +${health}`,
+      fullness > 0 && `Fullness +${fullness}`,
+      warmth > 0 && `Warmth +${warmth}`,
+      before.shivering && !survival.shivering && "Shivering cleared",
+      provision.warmth &&
+        `Cold resistance ${Math.ceil(survival.warmUntil - survival.age)} s`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const message = `${provision.health ? "Used" : "Ate"} ${stockLabels[id]}.${effects ? ` ${effects}.` : ""}`;
+    reportProvision(message, phase, "heal");
     sparks(player.x, player.y - 2, healed ? "#a6dfba" : "#f0cd93", 8, "magic");
     survivalHud();
     writeSave();
     if (phase === "pack") {
-      $("packStatus").textContent = message;
       paintPack();
       const next =
         $("packStock").querySelector(

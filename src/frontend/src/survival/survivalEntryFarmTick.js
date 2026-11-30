@@ -1,3 +1,4 @@
+import { tickFarmPlot } from "./farmPlotClock.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -14,17 +15,7 @@ const {
 export function createSurvivalEntryFarmTick(run) {
   function updateSurvivalFarms(dt, night, fire) {
     for (const plot of Object.values(run.survival.plots)) {
-      if (run.weatherMods.autoWater) plot.water = Math.max(plot.water, 12);
-      if (!plot.crop || plot.growth >= 24) continue;
-      if (!night && plot.water > 0) {
-        plot.growth = Math.min(
-          24,
-          plot.growth + dt * 1.32 * run.weatherMods.plantGrowthMult,
-        );
-      }
-      if (!run.weatherMods.autoWater) {
-        plot.water = Math.max(0, plot.water - dt * (night ? 0.28 : 1));
-      }
+      tickFarmPlot(plot, dt, night, run.weatherMods);
     }
     for (const [i, a] of run.survival.animals.entries()) {
       run.progressAnimal(a, dt);

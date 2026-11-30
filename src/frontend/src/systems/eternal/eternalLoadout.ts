@@ -100,10 +100,10 @@ export function toggleEquipment(
           "The fighting was unable to unload the items that were already equipped",
       };
     if (rt.pendingPicks <= 0)
-      return { ok: false, message: "No by-elections available" };
+      return { ok: false, message: "No resupply picks available" };
     withHpSync(state, sys, () => setOwned(state, id, true));
     rt.pendingPicks--;
-    return { ok: true, message: `By-election: ${item.name}` };
+    return { ok: true, message: `Resupply equipped: ${item.name}` };
   }
   if (has || rt.loadoutMode === "free") {
     withHpSync(state, sys, () => setOwned(state, id, !has));

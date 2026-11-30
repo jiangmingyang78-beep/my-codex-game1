@@ -3,12 +3,14 @@ import {
   getPlantBySeed,
 } from "../systems/survival/plantSystem.ts";
 import { itemIcon } from "./itemSprites.js";
+import { materialShortfall } from "./materialShortfall.js";
 
 export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
   const {
     $,
     wateringCanId,
     plans,
+    stockLabels,
     getState,
     unlockProblem,
     availablePlanCost,
@@ -142,9 +144,15 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     blueprint.value = ui.chosenPlan;
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
-    $("buildCost").textContent =
-      unlockProblem(plan.tech, plan.metaUnlock) ||
-      `${costLabel(cost)}${stockCanPay(cost) ? "" : "  ·  Not enough"}`;
+    const lock = unlockProblem(plan.tech, plan.metaUnlock);
+    if (lock) {
+      $("buildCost").textContent = lock;
+    } else {
+      const label = costLabel(cost);
+      $("buildCost").textContent = stockCanPay(cost)
+        ? label
+        : `${label}  ·  ${materialShortfall(cost, survival.stock, stockLabels) || "Not enough"}`;
+    }
     syncBlueprintMenu();
   }
 

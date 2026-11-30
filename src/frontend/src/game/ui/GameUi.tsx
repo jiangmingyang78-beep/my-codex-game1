@@ -18,7 +18,9 @@ export function GameUi() {
   const screen = useUi((s) => s.screen);
   const error = useUi((s) => s.error);
   const { largeHud } = usePlayerFeedback();
-  const adventure = useUi((s) => Boolean(s.hud && !s.hud.eternal));
+  const showTouch = useUi((s) =>
+    Boolean(s.hud && s.hud.eternal?.phase !== "prep"),
+  );
   return (
     <div
       className="emberwood-ui game-play-overlay pointer-events-none absolute inset-0 overflow-hidden"
@@ -37,7 +39,7 @@ export function GameUi() {
       ) : (
         <>
           <Hud />
-          {screen === "playing" && adventure && <TouchControls />}
+          {screen === "playing" && showTouch && <TouchControls />}
           {screen === "playing" && <PromptBubble />}
           {screen === "playing" && <EternalOverlay />}
           {import.meta.env.DEV && screen === "playing" && <DevToolbar />}
