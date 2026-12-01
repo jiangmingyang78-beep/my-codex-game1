@@ -1,29 +1,40 @@
-# Antigravity 交接 · P1b 反击系统拆分与无头验证闭环
+# Codex 交接 · P2a 高收益依赖解耦收尾
 
 ## 1. Tool & Changed Files
 
-- Antigravity；基线 `276cb65`；完成 **P1b**（零玩法/数值偏移）。
-- 新增：`systems/combat/riposteTell.ts` (202 行)、`systems/combat/riposteState.ts` (166 行)、`game/dev/testHooks.ts` (47 行)、`tests/e2e/headless-hook.smoke.spec.ts` (58 行)。
-- 修改：`systems/combat/riposte.ts` (637 → 348 行 ⚠≥240，含突刺/击退结算)、`game/createGame.ts` (99 行)、`tests/riposte.test.ts` (389 行 ⚠≥240，+4 确定性单测)、`playwright.config.ts` (62 行)、`package.json` (42 行，新增 `test:smoke`)。
-- 文档：`docs/HANDOFF.md` (35 行)、`docs/AI_HANDOFF.md`。
+- Codex；基线 `68df9f3`（P1b）；本轮未提交。完整路径/行数见 `AI_HANDOFF.md`；行数按物理行计，不计 EOF 的空 split 项。
+- 新增 combat：enemyDamage.ts (55)、enemyThreats.ts (129)、enemyUpdateContext.ts (232)、riposteStrike.ts (125)。
+- 新增 world：regionModifiers.ts (70)、runTerrain.ts (81)；vfx：renderDepth.ts (59)、renderMetrics.ts (8)。
+- 修改 systems：EnemyManager.ts (193)、combat/heroAttack.ts (176)、combat/loot.ts (228)、combat/riposte.ts (236)、combat/riposteElements.ts (122)、movement.ts (278 ⚠≥240，仅改查询导入)。
+- 修改 world：arenaBarrels.ts (128)、regionEffects.ts (92)、runContext.ts (29)、runElements.ts (128)、runLight.ts (158)。
+- 修改渲染：entities/EnemyEntity.ts (86)、game/renderDepth.ts (1)、game/dev/renderMetrics.ts (1)、vfx/particles.js (366 ⚠≥240，仅改导入)。
+- 修改测试（仅迁移查询导入）：arenaBarrels (143)、difficultyContracts (333 ⚠≥240)、elementGrid (250 ⚠≥240)、emberBoons (261 ⚠≥240)、torchRiposte (308 ⚠≥240)。
+- 修改配置：.dependency-cruiser.cjs (79)；文档：AI_HANDOFF.md、HANDOFF.md、DEPENDENCY_TOPOLOGY.md（行数见完整清单）。
 
 ## 2. Verified Items
 
-- `pnpm.cmd typecheck`、`pnpm.cmd check` (441 files)、`pnpm.cmd depcruise` (458 模块 / 1,684 依赖，**0 errors**，62 warnings)、`pnpm.cmd test` (**374/374**，含新增 4 个 `riposte` 边界/ICD/破防/异常输入单测)、`pnpm.cmd build` 全数通过。
-- `dist` 产物扫描：`src/frontend/dist/assets/*.js` 零 `__EMBERWOOD_TEST__` / `installTestHooks` 泄露。
-- `pnpm.cmd test:smoke`（`VITE_EXPOSE_TEST_HOOKS=true`）：**1/1** 通过（8.9s），输出 `.cache/smoke-regression/headless-smoke.png`。
-- Chrome `pnpm.cmd test:e2e`：**92/92** 通过（9.1m，含生产构建下 `__EMBERWOOD_TEST__ === undefined` 校验）。
+- typecheck / fix / check (447 files) / depcruise / test (374/374) / build 全通过；最终顺序按用户门禁执行。
+- depcruise：0 errors；3 条 vfx/entities→game 清零并升级 error；circular 实测 61→38（旧交接写 59），warnings 64→38；466 modules / 1,717 dependencies。
+- EnemyManager / regionEffects 循环路径均归零；runElements 20→5；剩余 Top 3：core/types (15)、buffs (13)、core/gameData (13)。
+- 52 场景 / 18,801 状态与事件快照逐步摘要与改动前完全一致；原 JSON/刷怪实现/数值未改。
+- Chrome test:smoke：1/1，8.0s；Chrome test:e2e：PASS：92 passed (10.9m)。生产包零测试 Hook 字符串；git diff --check 通过。
+- knip：exit 1（既有 70 unused exports / 45 types / 3 unlisted deps / 2 binaries / 4 unresolved imports），0 unused files/packages；未扩大清理。
 
 ## 3. Unverified & Known Risks
 
-- `riposte.ts` 经拆分降至 348 行（仍略超 300 行红线，可将 `lungeForRiposte`/`finishRiposteStrike` 再拆出为 `riposteStrike.ts`）。
-- `pnpm.cmd knip` 因既有 70+ 未用导出与 root/tools 脚本提示返回退出码 1（0 未用文件/依赖）。
+- 未做人工手感/长时间压力/Firefox/WebKit 验证；确定性回放与 Chrome 自动化覆盖不代表穷尽所有运行状态。
+- Windows 首次冒烟通过后 Vite 收尾等待；最终以 E2E_BASE_URL + 受控 Vite 子进程运行同一 pnpm 脚本，未改测试配置。
+- 保留会话开始已有 .github/workflows/check.yml、Emberwood-AI-Source.md、两个 zip 与 output/，未触碰。
 
 ## 4. Locked Interfaces & Constraints
 
-- `riposte.ts` 保留全部既有导出签名（从 `riposteState.ts` 重导出），`WeakMap` 状态约定不变。
-- `VITE_EXPOSE_TEST_HOOKS=true` 仅通过 `createGame.ts` 动态导入挂载只读 `window.__EMBERWOOD_TEST__`。
+- vfx 公开接口/深度数值不变；game 转发同一 RENDER_DEPTH / renderMetrics 单例，勿复制对象。
+- EnemyManager 保留 updateEnemies / hitEnemy / 验证 / 刷怪导出；伤害消费者直连 combat/enemyDamage。
+- 只读查询从 runTerrain / regionModifiers 导入；原 terrains WeakMap 现由 runTerrain 单独拥有。
+- riposte 原导出保留；riposteState 仍是唯一运行时 WeakMap；enemyUpdateContext 每次更新独立，禁止跨帧复用。
+- 本轮 GameScene.ts / save.ts / CombatMotionVfxLayer.ts 与 HEAD 逐字一致，未引入 Fixed Timestep。
 
 ## 5. Next Turn Tasks
 
-- 提交 P1b 后进入 **P2**：拆出 `riposteStrike.ts`（使 `riposte.ts` ≤300 行），并按优先级拆分 `EnemyManager.ts` (555 行)、`GameScene.ts` (424 行) 与削减 `runElements.ts`/`regionEffects.ts` 循环依赖。
+- 停在 P2a，等待用户审阅与提交；不自动推进 P2b。
+- 后续若获授权，优先审查 types / buffs / gameData 的类型与加载校验循环，另起限定范围任务。

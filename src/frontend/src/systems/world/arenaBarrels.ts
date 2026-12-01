@@ -1,10 +1,10 @@
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { hitEnemy } from "../EnemyManager";
 import { safeUnit } from "../combat/combatMath";
 import { PLAYER } from "../combat/ecology";
+import { hitEnemy } from "../combat/enemyDamage";
 import { tileNeighborhood } from "./elementGrid";
-import { baseIceAt, runTerrain } from "./runElements";
+import { baseIceAt, runTerrain } from "./runTerrain";
 import { torchStance } from "./torchStance";
 import { type World, type WorldObject, appearanceChanged } from "./worldTypes";
 

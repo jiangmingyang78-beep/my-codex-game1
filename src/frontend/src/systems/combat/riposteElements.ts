@@ -1,12 +1,12 @@
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { hitEnemy } from "../EnemyManager";
 import { applyBurn, applyChill } from "../buffs";
 import { igniteOilFromRiposte } from "../world/arenaBarrels";
 import { type RiposteElement, tileNeighborhood } from "../world/elementGrid";
-import { baseIceAt } from "../world/runElements";
+import { baseIceAt } from "../world/runTerrain";
 import { interruptBossCombo } from "./bossFsm";
 import { emberBoonModifiers } from "./emberBoons";
+import { hitEnemy } from "./enemyDamage";
 
 export const RIPOSTE_BURST = {
   radiusTiles: 2,

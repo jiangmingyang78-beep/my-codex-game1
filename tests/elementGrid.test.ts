@@ -1,3 +1,4 @@
+import { runTerrain } from "@/systems/world/runTerrain";
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { createRun } from "@/core/run";
@@ -14,7 +15,6 @@ import {
   type ElementTerrain,
 } from "@/systems/world/elementGrid";
 import {
-  runTerrain,
   stepRunEnvironment,
   igniteRunTile,
 } from "@/systems/world/runElements";

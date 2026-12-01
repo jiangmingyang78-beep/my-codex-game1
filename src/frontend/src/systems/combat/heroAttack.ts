@@ -1,7 +1,6 @@
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
-import { hitEnemy } from "../EnemyManager";
 import { applyBurn, attackSpeedMultiplier, restoreTorchFuel } from "../buffs";
 import { countOf } from "../inventory";
 import { ownedStatBonus } from "../itemEffects";
@@ -16,6 +15,7 @@ import {
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { PLAYER } from "./ecology";
 import { emberBoonModifiers } from "./emberBoons";
+import { hitEnemy } from "./enemyDamage";
 import {
   RIPOSTE_CONFIG,
   consumeRiposte,

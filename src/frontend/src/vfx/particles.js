@@ -1,5 +1,5 @@
-import { renderMetrics } from "../game/dev/renderMetrics";
-import { RENDER_DEPTH } from "../game/renderDepth";
+import { renderMetrics } from "./renderMetrics";
+import { RENDER_DEPTH } from "./renderDepth";
 import { createTextureGenerator, registerCanvasTexture } from "./proceduralTextures.js";
 import { drawImpactRings, drawParticleGlows, drawParticles } from "./particleCanvas.js";
 import { PT } from "./particlePresets.js";

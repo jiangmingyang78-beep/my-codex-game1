@@ -37,10 +37,10 @@ module.exports = {
       },
     },
     {
-      name: "warn-vfx-or-entities-to-game",
+      name: "no-vfx-or-entities-to-game",
       comment:
-        "Tracked P1/P2 debt: vfx/ and entities/ should not depend upward on game/.",
-      severity: "warn",
+        "vfx/ and entities/ must not depend upward on game/.",
+      severity: "error",
       from: {
         path: "^src/frontend/src/(vfx|entities)/",
       },

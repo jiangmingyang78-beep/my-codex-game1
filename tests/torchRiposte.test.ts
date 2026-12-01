@@ -14,7 +14,8 @@ import { RIPOSTE_BURST } from "@/systems/combat/riposteElements";
 import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
 import { damageHero, tickSurvival } from "@/systems/survival";
 import { ElementGrid, tileNeighborhood } from "@/systems/world/elementGrid";
-import { runTerrain, stepRunEnvironment } from "@/systems/world/runElements";
+import { runTerrain } from "@/systems/world/runTerrain";
+import { stepRunEnvironment } from "@/systems/world/runElements";
 import { heldTorchRadius, syncRunLight } from "@/systems/world/runLight";
 import {
   TORCH_FLARE,

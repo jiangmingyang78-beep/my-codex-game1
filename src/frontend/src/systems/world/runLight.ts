@@ -7,7 +7,7 @@ import { heroLightRadiusMultiplier } from "../itemEffects";
 import { fieldTorchRadius } from "../survival/weatherSystem";
 import { darknessAt } from "./darkness";
 import { LightGrid, type LightSource } from "./lightGrid";
-import { evaluateRegionModifiers } from "./regionEffects";
+import { evaluateRegionModifiers } from "./regionModifiers";
 import { tickTorchStance, torchProfile } from "./torchStance";
 
 import { obstacleRevision, opaqueAt } from "./collision";

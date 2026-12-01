@@ -26,7 +26,7 @@ import { TENSION_PEAK_SPAWN } from "@/systems/combat/tensionDirector";
 import { hitEnemy } from "@/systems/EnemyManager";
 import { tickBuffs } from "@/systems/buffs";
 import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import { runTerrain } from "@/systems/world/runElements";
+import { runTerrain } from "@/systems/world/runTerrain";
 import {
 	TORCH_FLARE,
 	toggleTorchStance,

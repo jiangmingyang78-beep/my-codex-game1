@@ -1,6 +1,6 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import type { EnemyState, RunState, Systems } from "@/core/types";
-import { RENDER_DEPTH, entityDepthAt } from "@/game/renderDepth";
+import { RENDER_DEPTH, entityDepthAt } from "@/vfx/renderDepth";
 import type Phaser from "phaser";
 import { getAdventureSpecial } from "./adventureSpecialEnemies";
 

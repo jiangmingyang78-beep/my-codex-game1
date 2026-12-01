@@ -5,7 +5,7 @@ import { isPostureBroken } from "./combat/riposte";
 import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";
-import { evaluateRegionModifiers } from "./world/regionEffects";
+import { evaluateRegionModifiers } from "./world/regionModifiers";
 import { runContext } from "./world/runContext";
 import { torchMovementMultiplier } from "./world/torchStance";
 
