@@ -14,6 +14,8 @@
     "test": "node tests/run-unit-tests.mjs",
     "check": "pnpm -r --if-present run check",
     "check:all": "pnpm typecheck && pnpm check && pnpm test && pnpm build",
+    "depcruise": "depcruise src/frontend/src --config .dependency-cruiser.cjs",
+    "knip": "knip",
     "test:e2e": "playwright test",
     "fix": "pnpm -r --if-present run fix",
     "bindgen": "caffeine-bindgen --did-file ./src/backend/dist/backend.did --out-dir ./src/frontend/src --actor-interface-file --force",
@@ -23,17 +25,11 @@
     "map": "pnpm --dir src/frontend exec vite --config ../../tools/map-viewer/vite.config.mjs"
   },
   "devDependencies": {
-    "@dfinity/pic": "^0.23.0",
-    "@icp-sdk/core": "^5.3.0",
     "@playwright/test": "1.58.2",
+    "@swc/core": "^1.16.22",
+    "dependency-cruiser": "^18.9.0",
+    "knip": "^6.49.0",
     "pngjs": "7.0.0",
     "sharp": "^0.35.5"
-  },
-  "pnpm": {
-    "overrides": {
-      "recharts@2>lodash": "^4.18.1",
-      "react-quill-new>lodash-es": "^4.18.1",
-      "quill@2.0.3>lodash-es": "^4.18.1"
-    }
   }
 }

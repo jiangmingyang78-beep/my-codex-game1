@@ -1,3 +1,39 @@
+# Antigravity · 2026-12-01 P0b 模板死代码清扫与全量 E2E 验证
+
+- **任务**：在 P0 门禁基础上执行受控 P0b 清理：删除 53 个不可达模板文件（shadcn UI、ICP `backend.ts`、`use-mobile.tsx`、`lib/utils.ts` 等）与 59 个未使用模板依赖（54 runtime + 5 dev），保留 4 个独立测试脚本清单并在 `knip.json` 妥善配置，保守保留业务模块导出/类型，运行全量门禁与 Playwright 冒烟测试。
+- **基线提交**：`c72eb9e4faf9abfaa9f469206b38cb365632bdf1`（承接本会话 P0 改动）。
+- **本轮改动**：删除 `src/frontend/src/{components/ui/*,components/InternetIdentity.tsx,hooks/use-mobile.tsx,lib/utils.ts,backend.ts,backend.d.ts,declarations/backend.did.*}` 共 53 个文件（-6,248 行）；精简 `src/frontend/package.json`（-58/+1，保留 `@icp-sdk/core` 供 `vite.config.js` `dedupe`）与根目录 `package.json`（移除 `@dfinity/pic`、`@icp-sdk/core` 与废弃 `pnpm.overrides`）；`pnpm.cmd install` 更新 `pnpm-lock.yaml`；更新 `knip.json`（将 `tests/lighting-stress.mjs`、`tests/run-ldtk-test.mjs` 写入 `entry`，`tests/e2e/*.e2e.ts` 写入 `ignore`，`@swc/core` 写入 `ignoreDependencies`）；更新 `docs/DEPENDENCY_TOPOLOGY.md`（补充 `depcruise` 94 条 `warn-circular-runtime` Top 3 枢纽统计）、`docs/HANDOFF.md` 与本文件。
+- **复现步骤**：依次运行 `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd depcruise`、`pnpm.cmd knip`、`pnpm.cmd test`、`pnpm.cmd build` 与 `$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; pnpm.cmd test:e2e`。
+- **验收标准**：无任何业务代码与 4 个独立测试脚本被误删；`typecheck`/`check`/`depcruise`/`test`/`build`/`test:e2e` 全部通过；`knip` 无未用文件与未用依赖；汇总 `warn-circular-runtime` Top 3 枢纽文件。
+- **验证结果**：
+  - `pnpm.cmd typecheck`：PASS
+  - `pnpm.cmd check`：PASS（Biome 435 files）
+  - `pnpm.cmd depcruise`：PASS（452 modules / 1,667 deps，**0 errors**，98 warnings）
+  - `pnpm.cmd knip`：**0** unused files、**0** unused dependencies、**0** unused devDependencies；保留 71 unused exports / 42 unused types（另有 3 unlisted `vite`、2 binaries、4 `verifyKeyboard.browser.js` URL 导入，exit 1）
+  - `pnpm.cmd test`：PASS（370/370）
+  - `pnpm.cmd build`：PASS
+  - `pnpm.cmd test:e2e`（Chrome）：PASS（**91/91**，耗时 9.7m）
+- **待验与下一步**：等待用户确认 4 个独立测试脚本的后续去留（保留手动或并入自动化），以及确认是否进入 **P1**（斩断 `systems/survival.ts -> game/dev/devTools.ts`、打破 `darkness.ts -> @/core` 桶循环依赖、拆分 `riposte.ts` 并接入 `VITE_EXPOSE_TEST_HOOKS`）。
+
+# Antigravity · 2026-12-01 P0 架构门禁与基线盘点
+
+- **任务**：在只读架构审计之后执行 P0（将项目架构铁律合入 `AGENTS.md`，接入 `dependency-cruiser` 单向依赖守护与 `knip` 死代码基线检查，并生成 `docs/DEPENDENCY_TOPOLOGY.md` 拓扑摘要；本轮不删除模板死代码，不改任何游戏运行时逻辑）。
+- **基线提交**：`c72eb9e4faf9abfaa9f469206b38cb365632bdf1`（保留工作区原有未跟踪 `.github/workflows/check.yml`、`Emberwood-AI-Source.md`、两个 ZIP 与 `output/`）。
+- **本轮改动**：修改 `AGENTS.md`（+22/-0）、`package.json`（+5/-0，新增 `depcruise`、`knip` 脚本及 `dependency-cruiser`、`knip`、`@swc/core` 开发依赖）、`pnpm-lock.yaml`；新增 `.dependency-cruiser.cjs`（82 行）、`knip.json`（22 行）、`docs/DEPENDENCY_TOPOLOGY.md`（43 行）；更新 `docs/HANDOFF.md` 与本文件。
+- **复现步骤**：仓库根目录依次执行 `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd depcruise`、`pnpm.cmd test`、`pnpm.cmd build`、`pnpm.cmd knip`。
+- **验收标准**：`depcruise` 正确解析 `typescript@7.0.2` 项目与 `@/` 路径别名（通过 `@swc/core`），`error` 规则 0 违例且精确捕获已知 `warn` 技术债；`typecheck`/`check`/`test`/`build` 全数通过，游戏零回归；`knip` 输出完整死代码基线。
+- **最小差异摘要**：
+  - `.dependency-cruiser.cjs`：硬性阻断 `core/systems` 引入 `phaser`/`react`/`components`/`survival` 或反向导入 `game/`（仅 `systems/survival.ts -> game/dev/devTools.ts` 暂列为 `warn` 豁免），并将 `vfx/entities -> game` 与 `circular` 标为 `warn`。
+  - `knip.json`：配置根工作区测试/工具入口与 `src/frontend` 入口（`main.tsx`、`survival/main.js`、`survivalEntry.tsx`）。
+- **验证结果**：
+  - `pnpm.cmd typecheck`：PASS
+  - `pnpm.cmd check`：PASS（484 files）
+  - `pnpm.cmd depcruise`：PASS（550 modules / 1,850 deps，**0 errors**，98 warnings：1 条 `survival->game`、3 条 `vfx/entities->game`、94 条 `circular`）
+  - `pnpm.cmd test`：PASS（370/370）
+  - `pnpm.cmd build`：PASS（Vite 生产构建 + `copy:env` 成功）
+  - `pnpm.cmd knip`：按预期因未删模板代码退出 1，报出 55 unused files、54 unused deps、5 unused devDeps、71 unused exports、42 unused exported types（仅 1 条 `.css` 提示）。
+- **待验与后续项**：Playwright E2E 本轮未重跑（未改业务源码）；待用户确认模板死代码清理范围（是否保留 `backend.ts` / `@icp-sdk/*`），随后进入 P1（斩断 `survival.ts -> devTools.ts`、拆分 `riposte.ts`、接入 `VITE_EXPOSE_TEST_HOOKS` 冒烟）。
+
 # Codex · 2026-11-30 Batch 7 累计源码合并并提交
 
 - **任务**：用户选择方案 2：合并 `Emberwood-Batch-7-Source.zip` 的累计功能，保留本地确定性雪地变体及已提交的风速扰动，验证后创建英文 Git 提交；不推送。

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "ignore": [
+    "tests/e2e/*.e2e.ts"
+  ],
+  "ignoreDependencies": [
+    "@swc/core"
+  ],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "tests/**/*.test.{ts,js}",
+        "tests/e2e/**/*.spec.ts",
+        "tests/lighting-stress.mjs",
+        "tests/run-ldtk-test.mjs",
+        "tools/**/*.{mjs,cjs,js}"
+      ],
+      "project": [
+        "tests/**/*.{ts,js,mjs}",
+        "tools/**/*.{mjs,cjs,js}"
+      ]
+    },
+    "src/frontend": {
+      "project": [
+        "src/**/*.{ts,tsx,js,jsx,mjs}!"
+      ]
+    }
+  }
+}
