@@ -10,7 +10,6 @@ import {
 import type { getWeatherModifiers } from "./weatherSystem";
 
 export {
-  ALL_PLANT_DEFS,
   canPlantAt,
   createPlantRegistry,
   getFertilizerDef,
@@ -134,7 +133,7 @@ export function chopPlantAt(
   return { plant, action: "felled", drops: rollDrops(def.drops, rng) };
 }
 
-export function harvestPlantAt(
+function harvestPlantAt(
   registry: PlantRegistry,
   tx: number,
   ty: number,
@@ -150,7 +149,7 @@ export function harvestPlantAt(
   return { plant, action: "gathered", drops: rollDrops(def.drops, rng) };
 }
 
-export const HARVEST_CHAIN_RADIUS_TILES = 1.5;
+const HARVEST_CHAIN_RADIUS_TILES = 1.5;
 type WheatPlot = { crop: string | null; growth: number; water: number };
 
 /** Takes only the clicked tile and its immediate radius. Each crop is harvested once. */

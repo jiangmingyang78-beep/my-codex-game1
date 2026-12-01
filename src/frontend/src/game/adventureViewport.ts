@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-export const ADVENTURE_VIEWPORT = { width: 400, height: 225 } as const;
+const ADVENTURE_VIEWPORT = { width: 400, height: 225 } as const;
 
 export function fitAdventureViewport(scale: Phaser.Scale.ScaleManager) {
   const host = scale.parent;

@@ -1,0 +1,56 @@
+name: Game Health Check
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  health:
+    uses: ./.github/workflows/check.yml
+
+  dependencies:
+    name: Comment with changed-file dependencies
+    # Fork and Dependabot PRs receive a read-only token.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check for game source changes
+        id: source
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$(git diff --name-only "$BASE_SHA" HEAD -- src/frontend/src)" ]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: MH4GF/dependency-cruiser-report-action@v2
+        if: steps.source.outputs.changed == 'true'
+        with:
+          package-manager: pnpm
+          config-file: .dependency-cruiser.cjs
+          cruise-script: pnpm exec depcruise src/frontend/src

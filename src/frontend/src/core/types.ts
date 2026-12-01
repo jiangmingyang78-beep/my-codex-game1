@@ -106,7 +106,7 @@ export interface BuffState {
   remainingSec: number;
 }
 
-export interface NightRaid {
+interface NightRaid {
   regionId: string;
   round: number;
   spawnedIds: string[];
@@ -168,7 +168,7 @@ export interface StepInputState {
 }
 
 /** Read-only snapshot supplied by the scene when Arcade physics owns hero movement. */
-export interface StepFrame {
+interface StepFrame {
   hero?: { x: number; y: number };
   contacts?: readonly string[];
 }

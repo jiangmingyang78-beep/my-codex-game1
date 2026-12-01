@@ -1,6 +1,6 @@
 /** and lau Rules of the Eternalland (Eternal Mode) */
 
-export type EternalPhase = "prep" | "combat";
+type EternalPhase = "prep" | "combat";
 export type LoadoutMode = "standard" | "free";
 
 /** In-memory director state, attached to a RunState through a WeakMap (never saved). */

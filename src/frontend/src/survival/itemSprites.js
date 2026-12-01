@@ -2,8 +2,8 @@ import survivalSprites from "../data/survivalSprites.json";
 import { ink, ivory, silver, slate } from "./characterSprites.js";
 import { pixelArt } from "./colorAndPixelArt.js";
 
-export const { itemPatterns, itemTints } = survivalSprites;
-export const itemPalette = {
+const { itemPatterns, itemTints } = survivalSprites;
+const itemPalette = {
   o: ink,
   ...survivalSprites.itemPaletteBase,
   l: silver,

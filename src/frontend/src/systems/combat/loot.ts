@@ -47,7 +47,7 @@ function fixedDropIssued(state: RunState, pickupId: string): boolean {
 }
 
 /** Each entry rolls independently; fixed drops keep the same ID until collected. */
-export function rollDrops(
+function rollDrops(
   state: RunState,
   drops: readonly DropDef[],
   x: number,

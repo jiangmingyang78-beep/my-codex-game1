@@ -5,8 +5,8 @@ import { pixelArt } from "./colorAndPixelArt.js";
 
 export const { ink, deep, shade, slate, silver, ivory } =
   survivalSprites.palette;
-export const { heroCloth, shrineRunes, sealRune, animalFeedTime } =
-  survivalSprites;
+export const { heroCloth, shrineRunes, animalFeedTime } = survivalSprites;
+const { sealRune } = survivalSprites;
 
 export const heroArt = Object.fromEntries(
   Object.entries(heroCloth).map(([material, cloth]) => [

@@ -9,11 +9,6 @@ export * from "./meta";
 export * from "./rng";
 export * from "./run";
 export * from "./save";
-export {
-  RUN_SCHEMA_VERSION,
-  SnapshotError,
-  sanitizeRunState,
-} from "./snapshot";
 export * from "./storage";
 export * from "./systems";
 export * from "./types";

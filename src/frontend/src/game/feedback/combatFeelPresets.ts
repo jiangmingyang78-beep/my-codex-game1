@@ -1,9 +1,9 @@
 import type { ObjectKind } from "@/systems/world/worldTypes";
 import { RENDER_DEPTH } from "../renderDepth";
 
-export type WindupTimerMode = "remaining" | "elapsed";
+type WindupTimerMode = "remaining" | "elapsed";
 
-export interface HitstopPreset {
+interface HitstopPreset {
   heroStrikeMs: number;
   killMs: number;
   heroHurtMs: number;
@@ -15,7 +15,7 @@ export interface ShakeSpec {
   durationMs: number;
 }
 
-export interface ShakePreset {
+interface ShakePreset {
   heroStrike: ShakeSpec;
   kill: ShakeSpec;
   heroHurt: ShakeSpec;
@@ -42,7 +42,7 @@ export interface TelegraphPreset {
   projectileAimAlpha: number;
 }
 
-export interface QolPreset {
+interface QolPreset {
   damagePoolSize: number;
   fontFamily: string;
   fontSize: string;

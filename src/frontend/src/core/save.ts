@@ -15,7 +15,7 @@ import type { StorageLike } from "./storage";
 import { getSystems } from "./systems";
 import type { RunState, Systems } from "./types";
 
-export type LoadStatus =
+type LoadStatus =
   | "empty"
   | "ok"
   | "recovered_backup"

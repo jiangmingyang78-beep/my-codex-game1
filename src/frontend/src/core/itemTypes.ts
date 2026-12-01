@@ -1,6 +1,6 @@
 /** Item and recipe configuration types split from dataTypes.ts to keep files compact. */
 
-export type OwnedStatName =
+type OwnedStatName =
   | "maxHp"
   | "attackDamage"
   | "coldResist"
@@ -69,7 +69,7 @@ export interface ItemDef {
   description: string;
 }
 
-export type RecipeOutput =
+type RecipeOutput =
   | { type: "item"; id: string; count: number }
   | { type: "camp_level"; level: number };
 

@@ -2,7 +2,8 @@ import { loadSurvivalTuning } from "@/systems/survivalTuning";
 
 /** In development Alt+Shift+R rereads spatial rules from the same JSON override in all modes. */
 export async function loadWorldTuning(onChange?: () => void) {
-  const tuning = await loadSurvivalTuning();
+  const url = `${import.meta.env.BASE_URL}survival-balance.json`;
+  const tuning = await loadSurvivalTuning(undefined, url);
   if (import.meta.env.DEV) {
     let generation = 0;
     const refresh = async (event: KeyboardEvent) => {
@@ -15,7 +16,7 @@ export async function loadWorldTuning(onChange?: () => void) {
         return;
       event.preventDefault();
       const current = ++generation;
-      const next = await loadSurvivalTuning();
+      const next = await loadSurvivalTuning(undefined, url);
       if (current !== generation) return;
       for (const key of [
         "brightCost",

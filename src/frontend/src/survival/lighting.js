@@ -7,8 +7,6 @@ import {
   radialInView,
 } from "./lightingPostFx.js";
 
-export { radialInView };
-
 const tileCenter = (pixel) => (Math.floor(pixel / SIZE) + 0.5) * SIZE;
 
 export function createSurvivalLighting({

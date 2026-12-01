@@ -3,8 +3,8 @@ import { point } from "./config.js";
 import { itemArt } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
 
-export const craftDuration = 0.9;
-export const craftFrames = [
+const craftDuration = 0.9;
+const craftFrames = [
   [-7, 7, 0],
   [-4, 4, 0],
   [-1, 1, 1],

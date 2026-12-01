@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [
     "tests/e2e/*.e2e.ts"
   ],
@@ -8,6 +8,11 @@
   ],
   "workspaces": {
     ".": {
+      "ignoreBinaries": ["caffeine-bindgen", "xdg-open"],
+      "ignoreDependencies": ["vite"],
+      "paths": {
+        "/src/*": ["./src/frontend/src/*"]
+      },
       "entry": [
         "tests/**/*.test.{ts,js}",
         "tests/e2e/**/*.spec.ts",
@@ -21,8 +26,9 @@
       ]
     },
     "src/frontend": {
+      "entry": ["src/survival/survival.css"],
       "project": [
-        "src/**/*.{ts,tsx,js,jsx,mjs}!"
+        "src/**/*.{ts,tsx,js,jsx,mjs,css}!"
       ]
     }
   }

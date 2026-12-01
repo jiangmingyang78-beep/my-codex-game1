@@ -1,157 +1,153 @@
-# P2a · 高收益依赖解耦收尾（Codex，2026-12-01）
+# GitHub 工程化护栏与 CI/CD · Codex
 
-- **任务**：清零最后 3 条 vfx/entities→game 反向依赖并升级 error；通过共享只读查询拆解 runElements / regionEffects / EnemyManager 三角循环；按职责拆分 EnemyManager；完成可选 riposteStrike.ts 收口。
-- **基线提交**：`68df9f3baf1ab4739978a9a9fe7a0ede7f05d163`，P1b 已确认提交。
-- **未提交改动**：本轮 8 个新增源码文件、21 个修改源码/测试/配置文件、3 个交接/拓扑文档；下表完整列出。本轮未创建提交。会话开始已有未跟踪 `.github/workflows/check.yml`、`Emberwood-AI-Source.md`、`Emberwood-game-source-19a5270.zip`、`Emberwood-game-source-e5a4532.zip`、`output/`，均未修改。
-- **复现步骤**：在项目根目录依次执行下方命令。若 Windows Playwright 自管 Vite 收尾等待，先启动独立 Vite，将 `E2E_BASE_URL` 指向它，并在脚本结束后关闭该进程；最终回归采用这一方式，测试匹配规则/断言未变。
+- **任务**：修复 Knip，建立依赖告警棘轮，接入 PR 快检、E2E 三分片、Pages 发布及 PR 模板。
+- **基线提交**：`920ca39`，P2a。依赖图起点是 0 errors、38 warnings。
+- **本轮工作区**：新增 PR、E2E、Pages 工作流和校验脚本。将原未跟踪的 Optimization Checks 整合为共享验证工作流 `check.yml`。旧 `ci.yml` 保留完整手动诊断，旧 `deploy.yml` 由 `deploy-pages.yml` 接替。此前的源包、导出文档和 `output/` 保留。
+- **复现步骤**：从仓库根目录运行下列门禁。没有本地 Chrome 路径时，先用 `pnpm exec playwright install chromium` 安装 Playwright Chromium。Ubuntu CI 使用 `--with-deps`。
 
 ```powershell
 pnpm.cmd typecheck
 pnpm.cmd check
-pnpm.cmd depcruise
+pnpm.cmd depcruise:budget
 pnpm.cmd knip
 pnpm.cmd test
 pnpm.cmd build
-$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'
+pnpm.cmd check:production
 pnpm.cmd test:smoke
-pnpm.cmd test:e2e
+pnpm.cmd test:e2e --list --shard=1/3
 ```
 
-- **验收标准**：3 条反向引用为 0 且 error 锁定；三角循环断开；新拆分敌人模块与 riposte 系列均 ≤300 行；刷怪、区域效果、伤害、事件顺序与数值等价；本轮明确禁止的 GameScene.ts / save.ts / CombatMotionVfxLayer.ts 零改动；执行全部指定门禁并如实记录既有 knip 债务。
+- **验收标准**：Knip 无告警且 exit 0，依赖 0 errors 且 warnings ≤预算，三个分片交集为空且覆盖默认 E2E 全集，保留原 LDtk、平衡数据和开发 Adventure 验证。生产两入口齐全，测试 Hook 产物零命中，Pages 子路径两种模式可用。
 
-## 文件清单与职责
+## 工作流与门禁
 
-行数按物理行计；⚠ 标出 ≥240 行文件。较长旧文件仅替换相关导入，未添加功能或顺手拆解。
+- `ci-pr.yml` 在 PR、非 main 分支推送和手动触发时调用 `check.yml`。分组按 PR 号或分支，新的 PR 运行取消同 PR 旧运行。检查顺序为 typecheck、Biome、预算、Knip、单测、build、生产剥离、Chromium 冒烟。截图和失败报告分开上传。
+- Mermaid 依赖图使用 `MH4GF/dependency-cruiser-report-action@v2`，按改动文件聚焦。写 PR 评论权限只给同仓且具备写 token 的报告 job。fork 与 Dependabot PR 跳过评论，其快检照常运行。
+- `ci-e2e.yml` 含三个独立 Chromium 分片，各自保留失败 HTML、截图与 trace。第三分片额外跑原 LDtk、平衡报告及开发版 Adventure 回归。main 推送由 `deploy-pages.yml` 调用本工作流。也可独立手动触发或在每天 07:23 UTC 定时跑。
+- Pages 获取 `configure-pages` 的 `base_path`，传入 `VITE_BASE_PATH`。只有共享检查和 E2E 都成功才进入发布 job。保留 artifact 等待及 main SHA 防陈旧发布逻辑。已验证的 `src/frontend/dist` 由 `deploy-pages@v4` 发布。
+- 各 Node job 沿用 Node 22、锁文件安装和 pnpm 缓存。保留原 `tools/ci-check.sh` 及现有依赖版本。
 
-| 状态 | 路径 | 行数 |
+## Knip 清理与兼容边界
+
+- 删除无调用的 getItem、quickUseItemId、getEnemyTextureDef、isMuted、makePixelHole、grantCrossModeUnlock 及无消费者的转发。仍有文件内调用的函数、常量和类型留在原地，去除外部导出。
+- EnemyManager 的验证函数、riposte 公共类型、VFX impactPresets 通过 `@public` 保留。其他导出继续纳入 Knip 检测。
+- 根工具直接使用前端工作区的 Vite，Knip 的 vite 豁免只作用于根工作区。保留环境提供的 caffeine-bindgen 与 xdg-open。配置 map-viewer 浏览器脚本的 /src 别名与 Survival HTML 样式入口。
+- 子路径预览暴露旧的 `/survival-balance.json` 请求。浏览器入口以 `BASE_URL` 传给可注入的 `loadSurvivalTuning`，保留纯逻辑默认路径、解析与回退。
+
+## 完整文件清单
+
+| 状态 | 文件 | 当前行数 |
 | --- | --- | ---: |
-| 新增 | `src/frontend/src/systems/combat/enemyDamage.ts` | 55 |
-| 新增 | `src/frontend/src/systems/combat/enemyThreats.ts` | 129 |
-| 新增 | `src/frontend/src/systems/combat/enemyUpdateContext.ts` | 232 |
-| 新增 | `src/frontend/src/systems/combat/riposteStrike.ts` | 125 |
-| 新增 | `src/frontend/src/systems/world/regionModifiers.ts` | 70 |
-| 新增 | `src/frontend/src/systems/world/runTerrain.ts` | 81 |
-| 新增 | `src/frontend/src/vfx/renderDepth.ts` | 59 |
-| 新增 | `src/frontend/src/vfx/renderMetrics.ts` | 8 |
-| 修改 | `.dependency-cruiser.cjs` | 79 |
-| 修改 | `src/frontend/src/entities/EnemyEntity.ts` | 86 |
-| 修改 | `src/frontend/src/game/dev/renderMetrics.ts` | 1 |
-| 修改 | `src/frontend/src/game/renderDepth.ts` | 1 |
-| 修改 | `src/frontend/src/systems/EnemyManager.ts` | 193 |
-| 修改 | `src/frontend/src/systems/combat/heroAttack.ts` | 176 |
+| 新增 | `.github/PULL_REQUEST_TEMPLATE.md` | 28 |
+| 整合原未跟踪文件 | `.github/workflows/check.yml` | 85 |
+| 新增 | `.github/workflows/ci-pr.yml` | 56 |
+| 新增 | `.github/workflows/ci-e2e.yml` | 69 |
+| 新增 | `.github/workflows/deploy-pages.yml` | 75 |
+| 新增 | `scripts/check-depcruise-budget.mjs` | 54 |
+| 新增 | `scripts/depcruise-budget.json` | 3 |
+| 新增 | `scripts/check-production-build.mjs` | 18 |
+| 修改 | `.github/workflows/ci.yml` | 38 |
+| 修改 | `knip.json` | 35 |
+| 修改 | `package.json` | 38 |
+| 修改 | `playwright.config.ts` | 63 |
+| 修改 | `src/frontend/src/core/dataTypes.ts` | 300 ⚠ |
+| 修改 | `src/frontend/src/core/gameData.ts` | 100 |
+| 修改 | `src/frontend/src/core/index.ts` | 15 |
+| 修改 | `src/frontend/src/core/itemTypes.ts` | 91 |
+| 修改 | `src/frontend/src/core/meta.ts` | 262 ⚠ |
+| 修改 | `src/frontend/src/core/save.ts` | 444 ⚠ |
+| 修改 | `src/frontend/src/core/snapshot.ts` | 155 |
+| 修改 | `src/frontend/src/core/types.ts` | 209 |
+| 修改 | `src/frontend/src/entities/adventureSpecialEnemies.ts` | 200 |
+| 修改 | `src/frontend/src/entities/enemySeeds.ts` | 306 ⚠ |
+| 修改 | `src/frontend/src/game/adventureViewport.ts` | 39 |
+| 修改 | `src/frontend/src/game/atmosphere/pixelLightMask.ts` | 20 |
+| 修改 | `src/frontend/src/game/audio/sfx.ts` | 295 ⚠ |
+| 修改 | `src/frontend/src/game/dev/devTools.ts` | 214 |
+| 修改 | `src/frontend/src/game/dev/testHooks.ts` | 46 |
+| 修改 | `src/frontend/src/game/dev/worldTuningHotReload.ts` | 39 |
+| 修改 | `src/frontend/src/game/feedback/combatFeelPresets.ts` | 116 |
+| 修改 | `src/frontend/src/game/textures/terrainBasePaint.ts` | 142 |
+| 修改 | `src/frontend/src/game/ui/ToastManager.ts` | 317 ⚠ |
+| 修改 | `src/frontend/src/game/ui/pixelFont.ts` | 35 |
+| 修改 | `src/frontend/src/game/ui/store.ts` | 209 |
+| 修改 | `src/frontend/src/game/ui/toastBridge.ts` | 111 |
+| 修改 | `src/frontend/src/game/ui/toastTheme.ts` | 256 ⚠ |
+| 修改 | `src/frontend/src/game/world/heroAnimations.ts` | 239 |
+| 修改 | `src/frontend/src/shared/metaUnlocks.js` | 81 |
+| 修改 | `src/frontend/src/shared/monsterCatalog.js` | 80 |
+| 修改 | `src/frontend/src/survival/adventureGear.js` | 214 |
+| 修改 | `src/frontend/src/survival/campActivities.js` | 11 |
+| 修改 | `src/frontend/src/survival/campCrafting.js` | 220 |
+| 修改 | `src/frontend/src/survival/campCritterSite.js` | 145 |
+| 修改 | `src/frontend/src/survival/campCrittersActivity.js` | 201 |
+| 修改 | `src/frontend/src/survival/campTechAndCraft.js` | 88 |
+| 修改 | `src/frontend/src/survival/characterSprites.js` | 109 |
+| 修改 | `src/frontend/src/survival/colorAndPixelArt.js` | 184 |
+| 修改 | `src/frontend/src/survival/config.js` | 180 |
+| 修改 | `src/frontend/src/survival/itemSprites.js` | 59 |
+| 修改 | `src/frontend/src/survival/lighting.js` | 173 |
+| 修改 | `src/frontend/src/survival/lightingPostFx.js` | 148 |
+| 修改 | `src/frontend/src/survival/nightVisitors.js` | 160 |
+| 修改 | `src/frontend/src/survival/raidsAndEncounters.js` | 168 |
+| 修改 | `src/frontend/src/survival/terrainSprites.js` | 223 |
+| 修改 | `src/frontend/src/systems/EnemyManager.ts` | 194 |
+| 修改 | `src/frontend/src/systems/campCircle.ts` | 99 |
+| 修改 | `src/frontend/src/systems/combat/bossFsm.ts` | 192 |
 | 修改 | `src/frontend/src/systems/combat/loot.ts` | 228 |
-| 修改 | `src/frontend/src/systems/combat/riposte.ts` | 236 |
-| 修改 | `src/frontend/src/systems/combat/riposteElements.ts` | 122 |
-| 修改 | `src/frontend/src/systems/movement.ts` | 278 ⚠ |
-| 修改 | `src/frontend/src/systems/world/arenaBarrels.ts` | 128 |
-| 修改 | `src/frontend/src/systems/world/regionEffects.ts` | 92 |
-| 修改 | `src/frontend/src/systems/world/runContext.ts` | 29 |
-| 修改 | `src/frontend/src/systems/world/runElements.ts` | 128 |
-| 修改 | `src/frontend/src/systems/world/runLight.ts` | 158 |
-| 修改 | `src/frontend/src/vfx/particles.js` | 366 ⚠ |
-| 修改 | `tests/arenaBarrels.test.ts` | 143 |
-| 修改 | `tests/difficultyContracts.test.ts` | 333 ⚠ |
-| 修改 | `tests/elementGrid.test.ts` | 250 ⚠ |
-| 修改 | `tests/emberBoons.test.ts` | 261 ⚠ |
-| 修改 | `tests/torchRiposte.test.ts` | 308 ⚠ |
-| 修改 | `docs/AI_HANDOFF.md` | 157 |
-| 修改 | `docs/HANDOFF.md` | 40 |
-| 修改 | `docs/DEPENDENCY_TOPOLOGY.md` | 55 |
+| 修改 | `src/frontend/src/systems/combat/riposte.ts` | 237 |
+| 修改 | `src/frontend/src/systems/combat/tensionDirector.ts` | 97 |
+| 修改 | `src/frontend/src/systems/eternal/eternalDirector.ts` | 196 |
+| 修改 | `src/frontend/src/systems/eternal/eternalHud.ts` | 48 |
+| 修改 | `src/frontend/src/systems/eternal/eternalLoadout.ts` | 177 |
+| 修改 | `src/frontend/src/systems/eternal/eternalTypes.ts` | 78 |
+| 修改 | `src/frontend/src/systems/eternal/eternalWorld.ts` | 94 |
+| 修改 | `src/frontend/src/systems/inventory.ts` | 163 |
+| 修改 | `src/frontend/src/systems/movement.ts` | 274 ⚠ |
+| 修改 | `src/frontend/src/systems/survival/campCritterWork.ts` | 195 |
+| 修改 | `src/frontend/src/systems/survival/iceFishing.ts` | 182 |
+| 修改 | `src/frontend/src/systems/survival/plantRegistry.ts` | 101 |
+| 修改 | `src/frontend/src/systems/survival/plantSystem.ts` | 356 ⚠ |
+| 修改 | `src/frontend/src/systems/survival/survivalPasses.ts` | 325 ⚠ |
+| 修改 | `src/frontend/src/systems/survival/survivalWorldGen.ts` | 227 |
+| 修改 | `src/frontend/src/systems/survivalTuning.ts` | 66 |
+| 修改 | `src/frontend/src/systems/world/setPieceStamp.ts` | 162 |
+| 修改 | `src/frontend/src/systems/world/torchStance.ts` | 120 |
+| 修改 | `src/frontend/src/systems/world/worldLayout.ts` | 270 ⚠ |
+| 修改 | `src/frontend/src/vfx/particleSimulation.js` | 158 |
+| 修改 | `src/frontend/vite.config.js` | 65 |
+| 修改 | `docs/HANDOFF.md` | 49 |
+| 修改 | `docs/AI_HANDOFF.md` | 153 |
+| 移除并迁移 | `.github/workflows/deploy.yml` | — |
 
-- EnemyManager 只保留按原顺序迭代敌人/弹体的调度；enemyUpdateContext 持有本次更新的目标、群体统计、移动闭包及复用 hooks；enemyThreats 负责视线/威胁/攻击路由；enemyDamage 原样迁移命中与击杀结算。
-- runTerrain 原样迁移 baseIceAt / runTerrain；WeakMap 仍按 RunState 缓存，内部闭包仍读取当前变化。上下文、战利品、反击、油桶均改为直接查询该模块。
-- regionModifiers 只读取区域/地面/物品状态；movement / runLight 不再导入包含爆炸动作的 regionEffects。灯笼查询与原 countOf 一样使用 inventory[id] ?? 0。爆炸仍同步触发原 hitEnemy，无新事件队列延迟。
-- 深度/指标移至 vfx，game 旧路径转发相同导出单例；particles / EnemyEntity 直连新所有者，vfx API 不变。
-- lungeForRiposte / finishPerfectCounter / finishRiposteStrike 移入拼写正确的 riposteStrike.ts；riposte.ts 原导出全部保留。系列物理行数：riposte 236、riposteStrike 125、riposteState 165、riposteTell 201、riposteElements 122。
-
-## 依赖与架构审查
-
-| 项目 | 改动前实测 | 改动后 |
-| --- | ---: | ---: |
-| vfx/entities→game | 3 warn | **0，error 锁定** |
-| circular | **61** | **38** |
-| 全部 warnings / errors | 64 / 0 | **38 / 0** |
-| modules / dependencies | 458 / 1,678 | 466 / 1,717 |
-| EnemyManager 所在循环路径 | 18 | **0** |
-| regionEffects 所在循环路径 | 19 | **0** |
-| runElements 所在循环路径 | 20 | **5** |
-
-旧交接引用 59 circular / 62 warnings；改动前对 P1b HEAD 运行同一配置实测为 61 / 64。本轮结果为 38，相对实测减少 23，相对历史引用减少 21。未放宽解析器、规则或排除范围。计数是 depcruise 报告路径数，不是独立 SCC 数，也不意味着每条都属于运行时值循环（SWC 图含类型相关边）。
-
-剩余 Top 3 按每文件参与的报告路径排序，同一路径内每文件只计一次：
-
-| 枢纽 | 路径数 | 代表循环 |
-| --- | ---: | --- |
-| core/types.ts | 15 / 38 | types → buffs → types；types → elementGrid / torchStance → types |
-| systems/buffs.ts | 13 / 38 | buffs → gameData → dataTypes → buffs |
-| core/gameData.ts | 13 / 38 | gameData → dataValidator → gameData |
-
-三角关系的可达性检查：runElements→regionEffects 无路径；regionEffects→EnemyManager 无路径。EnemyManager 仍通过命中/掉落/道具依赖环境动作，但该路径不再返回 EnemyManager。剩余环境/战斗内部循环留待另行授权，不在 P2a 扩围。
-
-## 相关源码摘录与最小差异
+## 相关源码摘录
 
 ```diff
-- name: "warn-vfx-or-entities-to-game", severity: "warn"
-+ name: "no-vfx-or-entities-to-game", severity: "error"
-  // from/to patterns unchanged: (vfx|entities)/ -> game/
-- // particles.js -> game/dev/renderMetrics, game/renderDepth
-+ // particles.js -> vfx/renderMetrics, vfx/renderDepth
-- // EnemyEntity.ts -> game/renderDepth
-+ // EnemyEntity.ts -> vfx/renderDepth
-- // movement.ts, runLight.ts -> regionEffects (query + actions)
-+ // movement.ts, runLight.ts -> regionModifiers (query only)
-- // runContext.ts, loot.ts, arenaBarrels.ts, riposteElements.ts -> runElements
-+ // same consumers -> runTerrain
-- // regionEffects.ts, arenaBarrels.ts, heroAttack.ts, riposteElements.ts -> EnemyManager
-+ // same damage consumers -> combat/enemyDamage
++ depcruise:budget = node scripts/check-depcruise-budget.mjs
++ check:production = node scripts/check-production-build.mjs
++ scripts/depcruise-budget.json = { "warnings": 38 }
++ Vite base = process.env.VITE_BASE_PATH || "/"
++ Chromium executablePath is set only when an override is supplied.
++ CI Playwright uses list plus per-target HTML reports.
++ Gated Pages publish after verify and e2e.
 ```
 
-```ts
-// game/renderDepth.ts and game/dev/renderMetrics.ts preserve existing import paths.
-export { RENDER_DEPTH, entityDepthAt } from "@/vfx/renderDepth";
-export { renderMetrics } from "@/vfx/renderMetrics";
+## 已执行测试与结果
 
-// enemyUpdateContext.ts: same lazy hooks, one context per update.
-select(enemy: EnemyState, target: Point, flank: boolean) {
-  currentEnemy = enemy;
-  currentTarget = target;
-  shadowFlank = flank;
-},
-hooksFor(config: EnemyDef) {
-  hooks ??= makeHooks(config);
-  return hooks;
-},
-
-// runTerrain.ts: the existing cache moved, not duplicated.
-const terrains = new WeakMap<RunState, ElementTerrain>();
-export function baseIceAt(sys: Systems, x: number, y: number): boolean;
-export function runTerrain(state: RunState, sys: Systems): ElementTerrain;
-// regionModifiers.ts: side-effect-free evaluation, no inventory actions imported.
-export function evaluateRegionModifiers(state: RunState, sys: Systems): RegionModifiers;
-
-// riposte.ts: existing facade retained; riposteState owns the only runtime WeakMap.
-export { lungeForRiposte, finishPerfectCounter, finishRiposteStrike } from "./riposteStrike";
-```
-
-## 已执行测试、结果与待验证项
-
-| 命令/检查 | 结果 |
+| 检查 | 结果 |
 | --- | --- |
-| 开发快速验证：typecheck / depcruise / test / test:smoke | 全通过（首轮冒烟用例通过后 Vite 收尾等待，关闭本轮服务器后正常 exit 0） |
-| pnpm.cmd typecheck | PASS，exit 0 |
-| pnpm.cmd fix（定型前） | PASS，格式化 13 个相关文件；未改禁区 |
-| pnpm.cmd check | PASS，447 files，exit 0 |
-| pnpm.cmd depcruise | PASS，0 errors / 38 warnings，exit 0 |
-| pnpm.cmd knip | exit 1：70 unused exports、45 types、3 unlisted dependencies、2 binaries、4 unresolved tool imports；0 unused files/dependencies/devDependencies；未新增屏蔽配置 |
-| pnpm.cmd test | PASS，374/374，0 skipped，exit 0 |
-| pnpm.cmd build | PASS，exit 0 |
-| pnpm.cmd test:smoke（Chrome，受控 Vite，E2E_BASE_URL） | PASS，1/1，8.0s，exit 0 |
-| pnpm.cmd test:e2e（Chrome，生产 preview，E2E_BASE_URL） | PASS：92 passed (10.9m) |
-| 重构前后确定性回放 | PASS，52 场景 / 18,801 逐步状态与事件快照的 SHA-256 摘要完全一致 |
-| 生产包测试 Hook 扫描 | PASS，__EMBERWOOD_TEST__ / installTestHooks / uninstallTestHooks 零命中 |
-| 禁区检查 | GameScene.ts / save.ts / CombatMotionVfxLayer.ts 与 HEAD 逐字一致；JSON 数值、刷怪实现、存档结构不变 |
-| git diff --check | PASS |
+| typecheck / fix / check | 通过，Biome 447 files |
+| depcruise / depcruise:budget | 通过，0 errors / 38 warnings |
+| knip | 通过，exit 0，无问题 |
+| test | 374/374 |
+| build / check:production | 默认根路径与 Pages 子路径均通过，无测试 Hook |
+| test:smoke | 内置 Chromium 1/1，最终 6.0 秒 |
+| E2E 分片发现 | 32/30/30，已与未分片的 92 项逐项比对 |
+| LDtk / 平衡数据 | 19/19，0 critical / 0 warning |
+| actionlint / git diff --check | 通过 |
+| 预算正反例 | 等于预算、下调通过，超额、error、上调及非法报告失败 |
+| Pages 生产浏览器预览 | /my-codex-game1/ 两模式可用，36 个资源均带前缀，无 404 或 console/pageerror |
 
-回放探针在任何源码改动前采集基线；覆盖 adventure/eternal 全敌人定义（各 400 次更新）、全部区域（各 200 次更新，含刷怪/退场）、800 步完整输入驱动运行与树脂桶。逐步序列包含 RunState、事件、反击窗口、区域修正。既有油桶/冰面/反击/Boss 单测补充验证状态外 WeakMap 和事件细节。临时探针/基线/原始依赖图/日志保存在本地 .cache/p2a/，不计入提交清单；冒烟截图为 .cache/smoke-regression/headless-smoke.png。
+最初的 Windows 自管 Vite 冒烟用例通过，关闭等待阶段结束后报告也成功写出。最终以 `E2E_BASE_URL` 使用受控 Vite 服务复验，并明确清除 Chrome 路径覆盖。截图与 HTML 位于 `.cache/smoke-regression/headless-smoke.png` 和 `.cache/playwright-report/smoke/index.html`。
 
-待验：未做人工手感、长时间压力及 Firefox/WebKit 回归；当前自动化/回放不能穷尽全部状态。knip 既有债务保持显式可见。本轮停止于 P2a，等待用户审阅与提交，不自动进入其他改造。
+待确认 GitHub 托管 Ubuntu 的实际全量分片、PR 评论和部署上传。Pages 工作流需要仓库 Pages 源设为 GitHub Actions；本轮验证了本地预览。完整 E2E 在本轮做了分片发现校验和 Pages 浏览器实跑，全部 92 项与开发 Adventure 留给托管执行。

@@ -14,8 +14,6 @@ import { ETERNAL, type EternalRunRuntime } from "./eternalTypes";
 
 const MAX_GROUND_LOOT = 40;
 
-export { getEternalRuntime, isEternalRun } from "./eternalRuntime";
-
 /** Attaches a fresh director to the run and hands out the starting supplies. */
 export function initEternalRun(state: RunState, sys: Systems): void {
   createEternalRuntime(state);

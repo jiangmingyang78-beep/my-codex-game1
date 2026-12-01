@@ -3,7 +3,7 @@ import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type Phaser from "phaser";
 
-export interface SpecialHitContext {
+interface SpecialHitContext {
   state: RunState;
   sys: Systems;
   config: EnemyDef;
@@ -12,13 +12,13 @@ export interface SpecialHitContext {
   attackDirY: number;
 }
 
-export interface SpecialHitDecision {
+interface SpecialHitDecision {
   blocked?: boolean;
   damage?: number;
   blockReason?: string;
 }
 
-export interface SpecialUpdateContext {
+interface SpecialUpdateContext {
   state: RunState;
   sys: Systems;
   config: EnemyDef;
@@ -51,7 +51,7 @@ export interface AdventureSpecialBehavior {
 
 const registry = new Map<string, AdventureSpecialBehavior>();
 
-export function registerAdventureSpecial(b: AdventureSpecialBehavior): void {
+function registerAdventureSpecial(b: AdventureSpecialBehavior): void {
   registry.set(b.id, b);
 }
 

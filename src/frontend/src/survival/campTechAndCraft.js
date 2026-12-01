@@ -1,12 +1,8 @@
-import {
-  craftDuration,
-  craftFrames,
-  createCampCrafting,
-} from "./campCrafting.js";
+import { createCampCrafting } from "./campCrafting.js";
 import { createCampPackUi } from "./campPackUi.js";
 import { createCampTechPanel, hearthFixtures } from "./campTechPanel.js";
 
-export { hearthFixtures, craftDuration, craftFrames };
+export { hearthFixtures };
 
 export function createCampTechAndCraft(deps) {
   const { stockLabels, getState, setPhase, clearGameplayInput } = deps;

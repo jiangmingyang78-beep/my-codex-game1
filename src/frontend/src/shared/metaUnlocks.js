@@ -79,32 +79,3 @@ export function readCrossModeUnlocks(storage) {
   }
   return new Set();
 }
-
-/**
- * Adds one receipt to the current document while preserving other modes' progress.
- * @param {string} id
- * @param {import("../core/storage").StorageLike | null} [storage]
- */
-export function grantCrossModeUnlock(id, storage) {
-  if (!definitions.has(id)) return false;
-  try {
-    const target = storage === undefined ? globalThis.localStorage : storage;
-    if (!target) return false;
-    const meta = parseMetaDocument(target.getItem(META_STORAGE_KEY));
-    if (meta && !supportsMetaDocument(meta)) return false;
-    const unlocks = new Set(Array.isArray(meta?.unlocks) ? meta.unlocks : []);
-    if (unlocks.has(id)) return true;
-    unlocks.add(id);
-    target.setItem(
-      META_STORAGE_KEY,
-      JSON.stringify({
-        ...meta,
-        schemaVersion: META_SCHEMA_VERSION,
-        unlocks: [...unlocks],
-      }),
-    );
-    return true;
-  } catch {
-    return false;
-  }
-}

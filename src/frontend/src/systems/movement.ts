@@ -18,11 +18,7 @@ const slideByRun = new WeakMap<RunState, { vx: number; vy: number }>();
  * Unit-length (or shorter analog) movement vector. Diagonals are normalized so
  * moving diagonally is not faster than moving straight.
  */
-export function normalizeMove(
-  moveX: number,
-  moveY: number,
-  out: MoveOut,
-): MoveOut {
+function normalizeMove(moveX: number, moveY: number, out: MoveOut): MoveOut {
   const x = Number.isFinite(moveX) ? moveX : 0;
   const y = Number.isFinite(moveY) ? moveY : 0;
   const len = Math.hypot(x, y);

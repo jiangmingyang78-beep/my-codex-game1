@@ -20,12 +20,14 @@ export function waveSlot(
   return Math.floor(((age - dusk) * count) / length);
 }
 
-export async function loadSurvivalTuning(request?: typeof fetch) {
+export async function loadSurvivalTuning(
+  request?: typeof fetch,
+  url = "/survival-balance.json",
+) {
   try {
-    const response = await (request ?? globalThis.fetch)(
-      "/survival-balance.json",
-      { cache: "no-store" },
-    );
+    const response = await (request ?? globalThis.fetch)(url, {
+      cache: "no-store",
+    });
     if (response.ok)
       return resolveSurvivalTuning(balance.survival, await response.json());
   } catch {

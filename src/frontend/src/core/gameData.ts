@@ -18,7 +18,7 @@ import survivalCatalog from "@/data/survivalCatalog.json";
 import survivalRecipes from "@/data/survivalRecipes.json";
 import survivalRhythm from "@/data/survivalRhythm.json";
 import weather from "@/data/weather.json";
-import type { EnemyDef, GameData, HeroDef, ItemDef } from "./dataTypes";
+import type { EnemyDef, GameData, HeroDef } from "./dataTypes";
 import { validateGameData } from "./dataValidator";
 import { playtestSaveGeneration, scopedSaveKey } from "./playtestSaveScope";
 
@@ -78,12 +78,6 @@ export function loadGameData(): GameData {
 export function loadDataFiles(): typeof dataFiles {
   loadGameData();
   return dataFiles;
-}
-
-export function getItem(data: GameData, itemId: string): ItemDef {
-  const item = data.items.get(itemId);
-  if (!item) throw new Error(`Unknown item ${itemId}`);
-  return item;
 }
 
 export function getEnemy(data: GameData, enemyId: string): EnemyDef {

@@ -1,6 +1,6 @@
 import type { RegionBounds, TILE } from "./worldTypes";
 
-export interface TilePoint {
+interface TilePoint {
   x: number;
   y: number;
 }
@@ -21,7 +21,7 @@ interface NodePlan {
   maxX?: number;
 }
 
-export interface RegionLayout {
+interface RegionLayout {
   bounds: RegionBounds;
   terrain: readonly TerrainRect[];
   trees?: { density: number; maxX: number; denseEdges?: boolean };

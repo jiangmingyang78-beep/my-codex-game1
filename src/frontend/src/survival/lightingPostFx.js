@@ -1,7 +1,7 @@
 import { clamp, rgb } from "./config.js";
 
 export const VIEWPORT_WIDTH = 384;
-export const VIEWPORT_HEIGHT = 224;
+const VIEWPORT_HEIGHT = 224;
 const BLOOM_DOWNSAMPLE = 4;
 const BLOOM_WIDTH = VIEWPORT_WIDTH / BLOOM_DOWNSAMPLE;
 const BLOOM_HEIGHT = VIEWPORT_HEIGHT / BLOOM_DOWNSAMPLE;

@@ -154,7 +154,7 @@ function moveToward(
   context.moveBy(enemy, dx * speed, dy * speed);
 }
 
-export function createLungeSeed(): Seed {
+function createLungeSeed(): Seed {
   return {
     type: "lunge",
     update(enemy, dt, player, context) {
@@ -185,7 +185,7 @@ export function createLungeSeed(): Seed {
   };
 }
 
-export function createStalkMeleeSeed(): Seed {
+function createStalkMeleeSeed(): Seed {
   return {
     type: "stalk_melee",
     update(enemy, dt, player, context) {
@@ -205,7 +205,7 @@ export function createStalkMeleeSeed(): Seed {
   };
 }
 
-export function createRangedTelegraphSeed(): Seed {
+function createRangedTelegraphSeed(): Seed {
   return {
     type: "ranged_telegraph",
     update(enemy, dt, player, context) {
@@ -247,7 +247,7 @@ export function createRangedTelegraphSeed(): Seed {
   };
 }
 
-export function createWardenPhaseSeed(
+function createWardenPhaseSeed(
   subSeedMap: Record<EnemyPhaseStage["seedType"], Seed>,
 ): Seed {
   return {

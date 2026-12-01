@@ -53,7 +53,7 @@ export const mixColor = (a, b, t) => [
 ];
 
 // Unified palette grade: gentle desaturation, cool shadows, warm highlights.
-export function gradeColor(v) {
+function gradeColor(v) {
   const lum = v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11;
   const k = lum / 255;
   let c = mixColor(v, [lum, lum, lum], 0.07);
@@ -61,7 +61,7 @@ export function gradeColor(v) {
   return mixColor(c, WARM_HIGHLIGHT, k * k * 0.06);
 }
 
-export function refineSprite(painter, width, height, outlineMap) {
+function refineSprite(painter, width, height, outlineMap) {
   const data = painter.getImageData(0, 0, width, height);
   const px = data.data;
   const solid = (x, y) =>

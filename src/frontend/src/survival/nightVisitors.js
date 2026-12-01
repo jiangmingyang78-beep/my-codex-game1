@@ -6,7 +6,7 @@ import {
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, distance } from "./config.js";
 
-export const OFFER_REACH = SIZE * 1.75;
+const OFFER_REACH = SIZE * 1.75;
 
 const setIfChanged = (element, key, value) => {
   if (element[key] !== value) element[key] = value;

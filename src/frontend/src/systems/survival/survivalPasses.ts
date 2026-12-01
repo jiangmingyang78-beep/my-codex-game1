@@ -36,12 +36,12 @@ export const FEATURE = {
   forage: 6,
 } as const;
 export const RESERVATION = { none: 0, trail: 1, landmark: 2, camp: 3 } as const;
-export interface Anchor {
+interface Anchor {
   x: number;
   y: number;
   kind: "wood" | "stone" | "coal" | "nest";
 }
-export interface Landmark {
+interface Landmark {
   x: number;
   y: number;
   kind: "camp" | "encounter";

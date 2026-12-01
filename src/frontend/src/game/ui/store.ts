@@ -14,13 +14,13 @@ export type Screen =
   | "result";
 export type ToastTone = "info" | "good" | "warn";
 
-export interface Toast {
+interface Toast {
   id: number;
   text: string;
   tone: ToastTone;
 }
 
-export interface MaterialRow {
+interface MaterialRow {
   itemId: string;
   name: string;
   need: number;
@@ -68,13 +68,13 @@ export interface ResultView {
   eternal?: { newRecord: boolean };
 }
 
-export interface TitleHero {
+interface TitleHero {
   definition: HeroDef;
   unlocked: boolean;
   unlockText: string;
 }
 
-export interface TitleView {
+interface TitleView {
   crossModeUnlockCount: number;
   crossModeUnlockTotal: number;
   worldTagline: string;

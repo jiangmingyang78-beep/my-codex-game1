@@ -9,7 +9,7 @@ import {
  * light/shade: cluster count per tone · radius: cluster size in px · stretch: horizontal
  * elongation · dither: Bayer-dithered seam width (0 = hard edge) · speckle: lone light-pixel chance.
  */
-export const TERRAIN_TILE_STYLE = {
+const TERRAIN_TILE_STYLE = {
   snow: {
     light: 0,
     shade: 1,

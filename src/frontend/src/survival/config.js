@@ -22,7 +22,6 @@ export const FISHING_REACH = SIZE * 2;
 
 export const {
   tileColors,
-  pickupsAt,
   enemySpecs,
   dayStages,
   raidWeakness,

@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { uiStore } from "../ui/store";
 
-export interface EmberwoodTestHook {
+interface EmberwoodTestHook {
   getState: () => {
     screen: ReturnType<typeof uiStore.get>["screen"];
     hud: ReturnType<typeof uiStore.get>["hud"];

@@ -15,9 +15,7 @@ import { raidSpawnPoints } from "../systems/survival/raidSpawn.ts";
 import { raidBudget, raidRules } from "../systems/survival/rhythm.js";
 import { SIZE, point, raidAdvice } from "./config.js";
 import { createEncounters } from "./encounters.js";
-import { MAX_RAID_ICE, createRaidDefense } from "./raidDefense.js";
-
-export { MAX_RAID_ICE };
+import { createRaidDefense } from "./raidDefense.js";
 
 const warningCues = ["", "raidWind", "raidGrowl", "raidClose"];
 const countLivingRaiders = (enemies) => {

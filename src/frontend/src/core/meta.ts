@@ -19,7 +19,6 @@ import {
   recordContractProgress,
 } from "@/systems/combat/difficultyContracts";
 
-export { META_SCHEMA_VERSION };
 const MAX_SETTLED = 20;
 const CONSUMABLE_TYPES = new Set(["food", "medicine", "consumable"]);
 

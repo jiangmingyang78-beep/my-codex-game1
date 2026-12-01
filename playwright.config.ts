@@ -17,6 +17,8 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
+const target = smoke ? "smoke" : development ? "development" : "production";
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -25,12 +27,14 @@ export default defineConfig({
     : development
       ? "adventure-regression.spec.ts"
       : "*.smoke.spec.ts",
-  outputDir: ".cache/ci-playwright/" + (smoke ? "smoke" : development ? "development" : "production") +
+  outputDir: ".cache/ci-playwright/" + target +
     (browserName === "chromium" ? "" : "-" + browserName) +
     storageSuffix + (withoutCache ? "-no-cache" : ""),
   workers: 1,
   timeout: development ? 120_000 : 30_000,
-  reporter: "list",
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never", outputFolder: ".cache/playwright-report/" + target }]]
+    : "list",
   use: {
     browserName,
     baseURL,
@@ -38,7 +42,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: browserName === "chromium" ? {
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      ...(executablePath ? { executablePath } : {}),
       args: [
         "--use-gl=angle",
         "--use-angle=swiftshader",

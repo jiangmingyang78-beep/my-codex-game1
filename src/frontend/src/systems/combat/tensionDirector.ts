@@ -5,7 +5,7 @@ export const TENSION = tuning;
 export const TENSION_PHASES = ["calm", "build", "peak", "relief"] as const;
 export const TENSION_SCOUT_SPAWN = "tension_scout";
 export const TENSION_PEAK_SPAWN = "tension_peak";
-export type TensionPhase = (typeof TENSION_PHASES)[number];
+type TensionPhase = (typeof TENSION_PHASES)[number];
 export type TensionSpawn = "scout" | "peak";
 
 export interface TensionState {

@@ -26,7 +26,6 @@ export type {
   ToastOptions,
   ToastPushInput,
   ToastTheme,
-  ToastType,
 } from "./toastTheme";
 
 const CHANNELS: readonly ToastChannel[] = ["loot", "feedback"];
@@ -316,5 +315,3 @@ export class ToastManager {
     this.scene = null;
   }
 }
-
-export { createCampfireToastManager } from "./toastCampfire";

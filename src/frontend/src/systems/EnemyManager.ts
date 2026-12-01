@@ -19,6 +19,7 @@ import {
 import { skirtLight } from "./combat/skirtLight";
 import { TENSION_SCOUT_SPAWN } from "./combat/tensionDirector";
 export { hitEnemy } from "./combat/enemyDamage";
+/** @public Validation exports retained by the P2a EnemyManager interface. */
 export {
   validateEnemyDrops,
   validateEnemySeeds,

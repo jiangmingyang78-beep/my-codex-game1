@@ -22,7 +22,7 @@ import {
 import { systemsForArena } from "./systems";
 import type { RunState, RunStatus, Systems } from "./types";
 
-export { RUN_SCHEMA_VERSION, SnapshotError } from "./saveMigration";
+export { RUN_SCHEMA_VERSION } from "./saveMigration";
 
 const STATUSES: readonly RunStatus[] = ["playing", "won", "dead", "storm_lost"];
 

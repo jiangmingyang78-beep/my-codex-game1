@@ -209,15 +209,11 @@ export function bindAudioUnlock(): () => void {
   };
 }
 
-export function isMuted(): boolean {
-  return muted;
-}
-
 export function syncMuteState(): void {
   uiStore.set({ muted });
 }
 
-export function setMuted(value: boolean): void {
+function setMuted(value: boolean): void {
   muted = value;
   try {
     getBrowserStorage()?.setItem(MUTE_STORAGE_KEY, value ? "1" : "0");

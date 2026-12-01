@@ -5,7 +5,7 @@ export const BOSS_PHASES = [
   "recover",
   "staggered",
 ] as const;
-export type BossPhase = (typeof BOSS_PHASES)[number];
+type BossPhase = (typeof BOSS_PHASES)[number];
 export const BOSS_TIMING = {
   probeSec: 0.55,
   staggerSec: 3,

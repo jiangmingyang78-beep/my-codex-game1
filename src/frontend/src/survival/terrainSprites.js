@@ -23,12 +23,12 @@ export const makeCanvas = (w, h) => {
   return c;
 };
 
-export const px = (g, color, x, y, w = 1, h = 1) => {
+const px = (g, color, x, y, w = 1, h = 1) => {
   g.fillStyle = color;
   g.fillRect(x, y, w, h);
 };
 
-export const plainPixelArt = (pattern, palette) =>
+const plainPixelArt = (pattern, palette) =>
   pixelArt(pattern, palette, 0, 0, 0, false).image;
 
 export const tone = (color, amt) => toHex(shiftColor(color, amt));

@@ -23,6 +23,7 @@ import {
 } from "./riposteState";
 import { evaluateDashTell } from "./riposteTell";
 
+/** @public Riposte exports retained by the P1b and P2a handoffs. */
 export {
   RIPOSTE_CONFIG,
   consumeRiposte,

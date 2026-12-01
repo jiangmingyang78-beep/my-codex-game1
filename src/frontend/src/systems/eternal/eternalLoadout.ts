@@ -18,7 +18,7 @@ export interface LoadoutResult {
 const isWeapon = (id: string): boolean =>
   (ETERNAL.weaponIds as readonly string[]).includes(id);
 
-export function equipmentItems(sys: Systems): readonly ItemDef[] {
+function equipmentItems(sys: Systems): readonly ItemDef[] {
   return sys.data.itemList.filter((item) => item.type === "equipment");
 }
 

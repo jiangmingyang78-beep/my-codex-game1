@@ -1,40 +1,49 @@
-# Codex 交接 · P2a 高收益依赖解耦收尾
+# Codex 交接 · GitHub CI、E2E 与 Pages 发布
 
 ## 1. Tool & Changed Files
 
-- Codex；基线 `68df9f3`（P1b）；本轮未提交。完整路径/行数见 `AI_HANDOFF.md`；行数按物理行计，不计 EOF 的空 split 项。
-- 新增 combat：enemyDamage.ts (55)、enemyThreats.ts (129)、enemyUpdateContext.ts (232)、riposteStrike.ts (125)。
-- 新增 world：regionModifiers.ts (70)、runTerrain.ts (81)；vfx：renderDepth.ts (59)、renderMetrics.ts (8)。
-- 修改 systems：EnemyManager.ts (193)、combat/heroAttack.ts (176)、combat/loot.ts (228)、combat/riposte.ts (236)、combat/riposteElements.ts (122)、movement.ts (278 ⚠≥240，仅改查询导入)。
-- 修改 world：arenaBarrels.ts (128)、regionEffects.ts (92)、runContext.ts (29)、runElements.ts (128)、runLight.ts (158)。
-- 修改渲染：entities/EnemyEntity.ts (86)、game/renderDepth.ts (1)、game/dev/renderMetrics.ts (1)、vfx/particles.js (366 ⚠≥240，仅改导入)。
-- 修改测试（仅迁移查询导入）：arenaBarrels (143)、difficultyContracts (333 ⚠≥240)、elementGrid (250 ⚠≥240)、emberBoons (261 ⚠≥240)、torchRiposte (308 ⚠≥240)。
-- 修改配置：.dependency-cruiser.cjs (79)；文档：AI_HANDOFF.md、HANDOFF.md、DEPENDENCY_TOPOLOGY.md（行数见完整清单）。
+- Codex，基线 P2a `920ca39`。以下行数标出 ≥240 的文件。源码路径以 `src/frontend/src/` 为根。
+- `.github/PULL_REQUEST_TEMPLATE.md` (28)、`.github/workflows/check.yml` (85)、`.github/workflows/ci-pr.yml` (56)、`.github/workflows/ci-e2e.yml` (69)
+- `.github/workflows/deploy-pages.yml` (75)、`.github/workflows/ci.yml` (38)
+- `scripts/check-depcruise-budget.mjs` (54)、`scripts/depcruise-budget.json` (3)、`scripts/check-production-build.mjs` (18)、`knip.json` (35)
+- `package.json` (38)、`playwright.config.ts` (63)、`src/frontend/vite.config.js` (65)
+- `core/dataTypes.ts` (300 ⚠)、`core/gameData.ts` (100)、`core/index.ts` (15)、`core/itemTypes.ts` (91)
+- `core/meta.ts` (262 ⚠)、`core/save.ts` (444 ⚠)、`core/snapshot.ts` (155)、`core/types.ts` (209)
+- `entities/adventureSpecialEnemies.ts` (200)、`entities/enemySeeds.ts` (306 ⚠)、`game/adventureViewport.ts` (39)、`game/atmosphere/pixelLightMask.ts` (20)
+- `game/audio/sfx.ts` (295 ⚠)、`game/dev/devTools.ts` (214)、`game/dev/testHooks.ts` (46)、`game/dev/worldTuningHotReload.ts` (39)
+- `game/feedback/combatFeelPresets.ts` (116)、`game/textures/terrainBasePaint.ts` (142)、`game/ui/ToastManager.ts` (317 ⚠)、`game/ui/pixelFont.ts` (35)
+- `game/ui/store.ts` (209)、`game/ui/toastBridge.ts` (111)、`game/ui/toastTheme.ts` (256 ⚠)、`game/world/heroAnimations.ts` (239)
+- `shared/metaUnlocks.js` (81)、`shared/monsterCatalog.js` (80)、`survival/adventureGear.js` (214)、`survival/campActivities.js` (11)
+- `survival/campCrafting.js` (220)、`survival/campCritterSite.js` (145)、`survival/campCrittersActivity.js` (201)、`survival/campTechAndCraft.js` (88)
+- `survival/characterSprites.js` (109)、`survival/colorAndPixelArt.js` (184)、`survival/config.js` (180)、`survival/itemSprites.js` (59)
+- `survival/lighting.js` (173)、`survival/lightingPostFx.js` (148)、`survival/nightVisitors.js` (160)、`survival/raidsAndEncounters.js` (168)
+- `survival/terrainSprites.js` (223)、`systems/EnemyManager.ts` (194)、`systems/campCircle.ts` (99)、`systems/combat/bossFsm.ts` (192)
+- `systems/combat/loot.ts` (228)、`systems/combat/riposte.ts` (237)、`systems/combat/tensionDirector.ts` (97)、`systems/eternal/eternalDirector.ts` (196)
+- `systems/eternal/eternalHud.ts` (48)、`systems/eternal/eternalLoadout.ts` (177)、`systems/eternal/eternalTypes.ts` (78)、`systems/eternal/eternalWorld.ts` (94)
+- `systems/inventory.ts` (163)、`systems/movement.ts` (274 ⚠)、`systems/survival/campCritterWork.ts` (195)、`systems/survival/iceFishing.ts` (182)
+- `systems/survival/plantRegistry.ts` (101)、`systems/survival/plantSystem.ts` (356 ⚠)、`systems/survival/survivalPasses.ts` (325 ⚠)、`systems/survival/survivalWorldGen.ts` (227)
+- `systems/survivalTuning.ts` (66)、`systems/world/setPieceStamp.ts` (162)、`systems/world/torchStance.ts` (120)、`systems/world/worldLayout.ts` (270 ⚠)
+- `vfx/particleSimulation.js` (158)
+- 文档 `docs/HANDOFF.md` (49)、`docs/AI_HANDOFF.md` (153)。旧 `.github/workflows/deploy.yml` 由 deploy-pages 替代。
 
 ## 2. Verified Items
 
-- typecheck / fix / check (447 files) / depcruise / test (374/374) / build 全通过；最终顺序按用户门禁执行。
-- depcruise：0 errors；3 条 vfx/entities→game 清零并升级 error；circular 实测 61→38（旧交接写 59），warnings 64→38；466 modules / 1,717 dependencies。
-- EnemyManager / regionEffects 循环路径均归零；runElements 20→5；剩余 Top 3：core/types (15)、buffs (13)、core/gameData (13)。
-- 52 场景 / 18,801 状态与事件快照逐步摘要与改动前完全一致；原 JSON/刷怪实现/数值未改。
-- Chrome test:smoke：1/1，8.0s；Chrome test:e2e：PASS：92 passed (10.9m)。生产包零测试 Hook 字符串；git diff --check 通过。
-- knip：exit 1（既有 70 unused exports / 45 types / 3 unlisted deps / 2 binaries / 4 unresolved imports），0 unused files/packages；未扩大清理。
+- typecheck / fix / check / depcruise / depcruise:budget / knip / test / build / check:production 均 exit 0。447 个 Biome 文件，374/374 单测，依赖 0 errors / 38 warnings。
+- 预算探针验证拒绝超额、错误、上调基线及畸形报告，接受等于预算和下调。actionlint 通过。
+- 内置 Chromium 冒烟 1/1（6.0 秒，含 HTML 和截图）。生产 E2E 分片选中 32/30/30，覆盖 92 项各一次。LDtk 19/19，平衡报告 0 critical / 0 warning。
+- Pages 子路径预览验证 Adventure、Survival 种子 42、36 个前缀资源、生产测试 Hook 缺席及控制台无错误。
 
 ## 3. Unverified & Known Risks
 
-- 未做人工手感/长时间压力/Firefox/WebKit 验证；确定性回放与 Chrome 自动化覆盖不代表穷尽所有运行状态。
-- Windows 首次冒烟通过后 Vite 收尾等待；最终以 E2E_BASE_URL + 受控 Vite 子进程运行同一 pnpm 脚本，未改测试配置。
-- 保留会话开始已有 .github/workflows/check.yml、Emberwood-AI-Source.md、两个 zip 与 output/，未触碰。
+- 本地验证使用 Windows。GitHub 托管 Ubuntu 上的实际分片、PR 评论、Artifact 和 Pages 发布待首次远程运行确认。
+- fork 和 Dependabot PR 仍运行快检，其只读 token 跳过写评论。Windows 自管 Vite 可出现退出等待，最终冒烟用 E2E_BASE_URL 管理服务生命周期。
 
 ## 4. Locked Interfaces & Constraints
 
-- vfx 公开接口/深度数值不变；game 转发同一 RENDER_DEPTH / renderMetrics 单例，勿复制对象。
-- EnemyManager 保留 updateEnemies / hitEnemy / 验证 / 刷怪导出；伤害消费者直连 combat/enemyDamage。
-- 只读查询从 runTerrain / regionModifiers 导入；原 terrains WeakMap 现由 runTerrain 单独拥有。
-- riposte 原导出保留；riposteState 仍是唯一运行时 WeakMap；enemyUpdateContext 每次更新独立，禁止跨帧复用。
-- 本轮 GameScene.ts / save.ts / CombatMotionVfxLayer.ts 与 HEAD 逐字一致，未引入 Fixed Timestep。
+- 依赖预算上限 38，必须为 0 errors。CI 额外与 Git 基线比较，预算只可下调。
+- 保留交接锁定的 EnemyManager 校验、riposte 类型及 VFX preset 公共导出。Knip 仅按符号标记和工具用途豁免。
+- Pages 使用 configure-pages 的 base_path，部署等待快检和 E2E 成功并校验仍是 main 最新提交。日常构建 base 默认 /。
 
 ## 5. Next Turn Tasks
 
-- 停在 P2a，等待用户审阅与提交；不自动推进 P2b。
-- 后续若获授权，优先审查 types / buffs / gameData 的类型与加载校验循环，另起限定范围任务。
+- 首个 GitHub PR 核对门禁和 Mermaid 评论，首个 main 发布核对三个分片、附件及 GitHub Pages 地址。

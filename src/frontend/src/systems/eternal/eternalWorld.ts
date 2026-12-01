@@ -17,7 +17,7 @@ export const ETERNAL_TEXTURE_KEY = "world-ground-eternal";
 const px = (tile: number, size: number): number => (tile + 0.5) * size;
 
 /** 32x32 snow clearing: dense pine border, a shallow cross lane and eight kiting pines. */
-export function generateEternalWorld(data: GameData): World {
+function generateEternalWorld(data: GameData): World {
   const size = data.tileSize;
   const tiles = new Uint8Array(SIZE * SIZE);
   const at = (x: number, y: number): number => y * SIZE + x;
@@ -62,7 +62,7 @@ export function generateEternalWorld(data: GameData): World {
 }
 
 /** Same JSON data, but permanent night, no storm limit, a Lv.3 camp and a 14 enemy cap. */
-export function createEternalData(base: GameData): GameData {
+function createEternalData(base: GameData): GameData {
   const { balance } = base;
   return {
     ...base,

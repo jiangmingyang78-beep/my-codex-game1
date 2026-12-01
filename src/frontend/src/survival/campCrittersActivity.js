@@ -17,14 +17,10 @@ import {
 } from "../systems/survival/campProjects.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import { WORLD_MAX, WORLD_MIN } from "../systems/survival/survivalBiomes.ts";
-import {
-  CRITTER_WORK_TILES,
-  createCampCritterSite,
-} from "./campCritterSite.js";
+import { createCampCritterSite } from "./campCritterSite.js";
 import { SIZE, distance, point } from "./config.js";
 
-export { CRITTER_WORK_TILES };
-export const CRITTER_GIFT_INTERVAL = 45;
+const CRITTER_GIFT_INTERVAL = 45;
 
 const critterBounds = {
   minX: WORLD_MIN * SIZE + 4,

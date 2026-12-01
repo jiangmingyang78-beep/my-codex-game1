@@ -13,7 +13,7 @@ import {
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, distance, point } from "./config.js";
 
-export const CRITTER_WORK_TILES = 7;
+const CRITTER_WORK_TILES = 7;
 
 const routeCellKey = (cell) => `${cell.x},${cell.y}`;
 const fireDropRadius = SIZE * 2;

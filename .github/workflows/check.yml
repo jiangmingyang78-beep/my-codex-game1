@@ -1,0 +1,85 @@
+name: Verify game build
+
+on:
+  workflow_call:
+    inputs:
+      pages-build:
+        type: boolean
+        default: false
+      pages-base:
+        type: string
+        default: /
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Static checks, regression tests, and production smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Biome
+        run: pnpm check
+      - name: Dependency warning ratchet
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = 0000000000000000000000000000000000000000 ]; then
+            BASE_SHA="origin/$DEFAULT_BRANCH"
+          fi
+          pnpm depcruise:budget "$BASE_SHA"
+      - name: Knip
+        run: pnpm knip
+      - name: Unit tests
+        run: pnpm test
+      - name: Build and verify production output
+        env:
+          VITE_BASE_PATH: ${{ inputs.pages-base || '/' }}
+          VITE_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          pnpm build
+          pnpm check:production
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Headless smoke
+        id: smoke
+        run: pnpm test:smoke
+      - name: Upload headless screenshot
+        if: always() && (steps.smoke.outcome == 'success' || steps.smoke.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-smoke-${{ github.run_attempt }}
+          path: .cache/smoke-regression/headless-smoke.png
+          include-hidden-files: true
+          if-no-files-found: ${{ steps.smoke.outcome == 'success' && 'error' || 'ignore' }}
+      - name: Upload failed smoke report
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-failure-${{ github.run_attempt }}
+          path: |
+            .cache/playwright-report/smoke/
+            .cache/ci-playwright/smoke/
+          include-hidden-files: true
+          if-no-files-found: warn
+      - name: Upload verified Pages build
+        if: inputs.pages-build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: src/frontend/dist/

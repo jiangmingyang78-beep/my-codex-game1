@@ -3,6 +3,7 @@ import { createParticlePresets, PT } from "./particlePresets.js";
 
 const glowStops=[[0,1],[.14,.72],[.38,.3],[.68,.08],[1,0]];
 const softStops=[[0,.9],[.45,.5],[.8,.14],[1,0]];
+/** @public Shared VFX preset API. */
 export const impactPresets=Object.freeze({
   strike: {power:.47,color:"#ffe1a3"}, finisher: {power:.67,color:"#ffd18e"},
   boss: {power:.93,color:"#ffd1e0"}, hurt: {power:.72,color:"#ff8581"}

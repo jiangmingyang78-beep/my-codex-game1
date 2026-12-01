@@ -4,7 +4,7 @@ import { createAdventureGearRender } from "./adventureGearRender.js";
 import { createAdventureQuests } from "./adventureQuests.js";
 import { MAX_HP, clamp, point } from "./config.js";
 
-export const { qualities, gearSlots, chestStyles } = gearData;
+const { qualities, gearSlots, chestStyles } = gearData;
 
 export function itemValue(id, val) {
   return id === "guard" || id === "speed" || id === "haste"
