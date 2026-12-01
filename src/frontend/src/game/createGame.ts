@@ -77,11 +77,21 @@ export function createGame(parent: HTMLElement): () => void {
     if (disposed) return;
     game = launchSafely(parent);
     if (game) resize.observe(parent);
+    if (import.meta.env.VITE_EXPOSE_TEST_HOOKS === "true") {
+      void import("./dev/testHooks").then(({ installTestHooks }) => {
+        if (!disposed) installTestHooks(() => game);
+      });
+    }
   });
   return () => {
     disposed = true;
     resize.disconnect();
     unbindAudio();
+    if (import.meta.env.VITE_EXPOSE_TEST_HOOKS === "true") {
+      void import("./dev/testHooks").then(({ uninstallTestHooks }) => {
+        uninstallTestHooks();
+      });
+    }
     game?.destroy(true);
     discardPendingRun();
     uiStore.reset();

@@ -2,7 +2,8 @@ import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const development = process.env.E2E_TARGET === "development";
-const port = development ? 4179 : 4180;
+const smoke = process.env.E2E_TARGET === "smoke";
+const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
 const baseURL = externalURL ?? ("http://127.0.0.1:" + port);
 const vite = "node node_modules/vite/bin/vite.js";
@@ -19,8 +20,12 @@ const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: development ? "adventure-regression.spec.ts" : "*.smoke.spec.ts",
-  outputDir: ".cache/ci-playwright/" + (development ? "development" : "production") +
+  testMatch: smoke
+    ? "headless-hook.smoke.spec.ts"
+    : development
+      ? "adventure-regression.spec.ts"
+      : "*.smoke.spec.ts",
+  outputDir: ".cache/ci-playwright/" + (smoke ? "smoke" : development ? "development" : "production") +
     (browserName === "chromium" ? "" : "-" + browserName) +
     storageSuffix + (withoutCache ? "-no-cache" : ""),
   workers: 1,
@@ -47,7 +52,7 @@ export default defineConfig({
   },
   webServer: externalURL ? undefined : {
     cwd: resolve("src/frontend"),
-    command: vite + (development ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
+    command: vite + (development || smoke ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
     url: baseURL,
     reuseExistingServer: false,
   },

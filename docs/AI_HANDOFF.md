@@ -1,3 +1,20 @@
+# Antigravity · 2026-12-01 P1b 反击系统拆分与无头验证闭环
+
+- **任务**：执行 P1b：将 637 行的 `systems/combat/riposte.ts` 拆分为 `riposteTell.ts` + `riposteState.ts` + `riposte.ts`；补齐 `tests/riposte.test.ts` 确定性边界单测；新增受 `VITE_EXPOSE_TEST_HOOKS=true` 门控的只读测试 Hook 与 `pnpm.cmd test:smoke` 无头冒烟脚本，并核验默认生产构建零泄露。
+- **基线提交**：`276cb65e06b18e5f493a2d936c58e0fcd2d469a1`。
+- **本轮改动**：新增 `systems/combat/riposteTell.ts`（202 行）、`systems/combat/riposteState.ts`（166 行）、`game/dev/testHooks.ts`（47 行）、`tests/e2e/headless-hook.smoke.spec.ts`（58 行）；修改 `systems/combat/riposte.ts`（637 → 348 行）、`game/createGame.ts`（+10 行条件动态导入）、`tests/riposte.test.ts`（+108 行，新增 4 个单测）、`playwright.config.ts`（新增 `smoke` 目标）、`package.json`（新增 `test:smoke`）；更新 `docs/HANDOFF.md` 与本文件。
+- **复现步骤**：依次运行 `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd depcruise`、`pnpm.cmd knip`、`pnpm.cmd test`、`pnpm.cmd build`、`$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'; pnpm.cmd test:smoke` 与 `pnpm.cmd test:e2e`。
+- **验收标准**：`riposte` 判定窗口/数值与重构前 100% 等价；单测 374/374 通过；`dist/assets/*.js` 彻底剥离 `__EMBERWOOD_TEST__`；`test:smoke` 零 console/pageerror 并产出截图；Chrome E2E 92/92 通过。
+- **验证结果**：
+  - `pnpm.cmd typecheck`：PASS；`pnpm.cmd check`：PASS（441 files）
+  - `pnpm.cmd depcruise`：PASS（458 modules / 1,684 deps，**0 errors**，62 warnings）
+  - `pnpm.cmd knip`：0 unused files / deps / devDeps（70+ 既有业务导出保留，exit 1）
+  - `pnpm.cmd test`：PASS（**374/374**，+4 tests）
+  - `pnpm.cmd build`：PASS（`dist/assets/*.js` 扫描 `__EMBERWOOD_TEST__|installTestHooks|uninstallTestHooks` 为 `[]`）
+  - `pnpm.cmd test:smoke`：PASS（**1/1**，8.9s，截图 `.cache/smoke-regression/headless-smoke.png`）
+  - `pnpm.cmd test:e2e`（Chrome）：PASS（**92/92**，9.1m）
+- **待验与下一步**：`riposte.ts` 目前 348 行，可在 P2 初期将 `lungeForRiposte`/`finishRiposteStrike` 拆出为 `riposteStrike.ts` 使其严格 ≤300 行；下一步进入 **P2**（拆分 `EnemyManager.ts`/`GameScene.ts`/`CombatMotionVfxLayer.ts` 并削减剩余 59 条循环依赖）。
+
 # Antigravity · 2026-12-01 P1a 违规依赖切断与桶循环消解
 
 - **任务**：执行 P1a（暂不动 `riposte.ts` 与 `VITE_EXPOSE_TEST_HOOKS`）：切断 `systems/survival.ts -> game/dev/devTools.ts`、剥离 `weatherRenderer.ts` 与 `survivalTuning.ts` 的浏览器 API 耦合、消除 `systems/world/darkness.ts -> @/core` 桶导入并在 `.dependency-cruiser.cjs` 加锁。
