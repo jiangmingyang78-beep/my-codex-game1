@@ -1,4 +1,5 @@
 import { cycleSec, dayAt, phaseAt } from "@/core/clock";
+import { isDevGodMode, toggleDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { ENEMY_RADIUS } from "@/systems/combat/combatMath";
@@ -17,8 +18,6 @@ import { blockedAt } from "@/systems/world/collision";
 import type { SessionOutput } from "../session/RunSession";
 import type { DevCommands } from "../ui/commands";
 
-const godModeByState = new WeakMap<RunState, boolean>();
-
 const DEV_SUPPLIES: Readonly<Record<string, number>> = {
   bandage: 5,
   herb_salve: 5,
@@ -30,18 +29,6 @@ const DEV_SUPPLIES: Readonly<Record<string, number>> = {
   stone: 20,
   charcoal: 10,
 };
-
-export function isDevGodMode(state: RunState): boolean {
-  if (!import.meta.env.DEV) return false;
-  return godModeByState.get(state) ?? false;
-}
-
-export function toggleDevGodMode(state: RunState): boolean {
-  if (!import.meta.env.DEV) return false;
-  const next = !(godModeByState.get(state) ?? false);
-  godModeByState.set(state, next);
-  return next;
-}
 
 export function devGrantAllGear(state: RunState, sys: Systems): void {
   if (!import.meta.env.DEV) return;

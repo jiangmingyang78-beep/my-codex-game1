@@ -1,3 +1,19 @@
+# Antigravity · 2026-12-01 P1a 违规依赖切断与桶循环消解
+
+- **任务**：执行 P1a（暂不动 `riposte.ts` 与 `VITE_EXPOSE_TEST_HOOKS`）：切断 `systems/survival.ts -> game/dev/devTools.ts`、剥离 `weatherRenderer.ts` 与 `survivalTuning.ts` 的浏览器 API 耦合、消除 `systems/world/darkness.ts -> @/core` 桶导入并在 `.dependency-cruiser.cjs` 加锁。
+- **基线提交**：`5124fd93b76f1de677f20aea8ddcdb62886e1590`。
+- **本轮改动**：新增 `core/devFlags.ts`、`game/atmosphere/weatherRenderer.ts`、`game/dev/worldTuningHotReload.ts`；修改 `systems/survival.ts`、`game/dev/devTools.ts`、`systems/survival/weatherRenderer.ts`、`systems/survivalTuning.ts`、`main.tsx`、`survival/survivalEntryImports.js`、`systems/world/darkness.ts`、`.dependency-cruiser.cjs`；更新 `docs/DEPENDENCY_TOPOLOGY.md`、`docs/HANDOFF.md` 与本文件。
+- **复现步骤**：依次运行 `pnpm.cmd typecheck`、`pnpm.cmd check`、`pnpm.cmd depcruise`、`pnpm.cmd knip`、`pnpm.cmd test`、`pnpm.cmd build`、Chrome `pnpm.cmd test:e2e` 及 `node tests/lighting-stress.mjs chromium 0`（对 Vite 4196）。
+- **验收标准**：`systems/` 零 `game/` 导入、零 `core/index.ts` 或 `core/commands.ts` 导入；`weatherRenderer.ts` 与 `survivalTuning.ts` 零浏览器 API；全部门禁、单测、E2E 与光照视觉检查通过。
+- **验证结果**：
+  - `pnpm.cmd typecheck`：PASS；`pnpm.cmd check`：PASS（438 files）
+  - `pnpm.cmd depcruise`：PASS（455 modules / 1,672 deps，**0 errors**，总警告 98 → **60**，`warn-circular-runtime` **94 → 57**）
+  - `pnpm.cmd knip`：**0** unused files / deps / devDeps（unused exports 71 → 70）
+  - `pnpm.cmd test`：PASS（370/370）；`pnpm.cmd build`：PASS
+  - `pnpm.cmd test:e2e`（Chrome）：PASS（**91/91**，9.0m）
+  - `node tests/lighting-stress.mjs chromium 0`：PASS（WebGL1 D3D11 全角色/地形光照响应正常）
+- **待验与下一步**：未跑 `lighting-stress.mjs` 多轮压测与 Firefox/WebKit E2E；待用户确认并提交 P1a 后执行 **P1b**（拆分 `riposte.ts` + 固定种子单测 + `VITE_EXPOSE_TEST_HOOKS` 无头冒烟）。
+
 # Antigravity · 2026-12-01 P0b 模板死代码清扫与全量 E2E 验证
 
 - **任务**：在 P0 门禁基础上执行受控 P0b 清理：删除 53 个不可达模板文件（shadcn UI、ICP `backend.ts`、`use-mobile.tsx`、`lib/utils.ts` 等）与 59 个未使用模板依赖（54 runtime + 5 dev），保留 4 个独立测试脚本清单并在 `knip.json` 妥善配置，保守保留业务模块导出/类型，运行全量门禁与 Playwright 冒烟测试。

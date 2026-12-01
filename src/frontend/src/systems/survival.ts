@@ -1,7 +1,7 @@
+import { isDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { isDevGodMode } from "@/game/dev/devTools";
 import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
 import { difficultyModifiers } from "./combat/difficultyContracts";

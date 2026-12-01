@@ -1,8 +1,10 @@
 import { version } from "../../package.json";
 import { loadDataFiles } from "../core/gameData.ts";
 import { toVfxEvent } from "../core/vfxBridge.ts";
+import { createWeatherRenderer } from "../game/atmosphere/weatherRenderer.ts";
 import { playContextSfx } from "../game/audio/sfx.ts";
 import { SurvivalWind } from "../game/audio/survivalWind.ts";
+import { loadWorldTuning } from "../game/dev/worldTuningHotReload.ts";
 import { breadcrumb, setSnapshotReader } from "../game/diagnostics/report.ts";
 import { JuiceBus } from "../game/feedback/juiceBus.ts";
 import { createSurvivalRainArt } from "../game/textures/survivalRainArt.ts";
@@ -60,7 +62,6 @@ import {
   createSurvivalWorld,
   generateSurvivalTerrain as generateCoreSurvivalTerrain,
 } from "../systems/survival/survivalWorldGen.ts";
-import { createWeatherRenderer } from "../systems/survival/weatherRenderer.ts";
 import {
   createWeatherState,
   deserializeWeather,
@@ -69,10 +70,7 @@ import {
   tickWeather,
 } from "../systems/survival/weatherSystem.ts";
 import { survivalRates } from "../systems/survivalOverrides.js";
-import {
-  SURVIVAL_PRESETS,
-  loadWorldTuning,
-} from "../systems/survivalTuning.ts";
+import { SURVIVAL_PRESETS } from "../systems/survivalTuning.ts";
 import {
   ElementGrid,
   elementalRules,

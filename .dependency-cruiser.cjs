@@ -15,27 +15,25 @@ module.exports = {
     },
     {
       name: "no-core-or-systems-to-game",
-      comment:
-        "core/ and systems/ must not import game/. Tracked P1 debt: systems/survival.ts -> game/dev/devTools.ts.",
+      comment: "core/ and systems/ must not import game/.",
       severity: "error",
       from: {
         path: "^src/frontend/src/(core|systems)/",
-        pathNot: "^src/frontend/src/systems/survival\\.ts$",
       },
       to: {
         path: "^src/frontend/src/game/",
       },
     },
     {
-      name: "warn-legacy-survival-to-game",
+      name: "no-systems-to-core-barrel-or-commands",
       comment:
-        "Tracked P1 debt: sever systems/survival.ts -> game/dev/devTools.ts.",
-      severity: "warn",
+        "systems/ must import core/ submodules directly instead of core/index.ts or core/commands.ts.",
+      severity: "error",
       from: {
-        path: "^src/frontend/src/systems/survival\\.ts$",
+        path: "^src/frontend/src/systems/",
       },
       to: {
-        path: "^src/frontend/src/game/",
+        path: "^src/frontend/src/core/(index\\.ts|commands\\.ts)$",
       },
     },
     {
