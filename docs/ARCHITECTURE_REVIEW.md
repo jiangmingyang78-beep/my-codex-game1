@@ -92,10 +92,14 @@ Unchanged bundle ceilings: total gzip ≤ 2,148,352 B; largest JS gzip ≤ 315,3
 
 Production Chromium passed 5/5 existing cases: Eternal HUD, Eternal end/restart keyboard loadout, simultaneous gameplay saves, checkpoint replacement consent and manual save feedback. The hook-enabled development Rig suite passed 3/3: snow footprint accumulation/fade, Old Mill lamp grounding and winding-up snow-weasel outline. Its first invocation omitted `VITE_EXPOSE_TEST_HOOKS=true` and was stopped after waiting for unavailable hooks; the corrected invocation passed without source changes.
 
+### GitHub CI runner compatibility
+
+PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff9`. The first push/PR CI runs passed static checks, unit tests, build and budgets, then failed installing Chromium: `ubuntu-latest` selected Ubuntu 26.04, which pinned Playwright 1.58.2 does not support. `.github/workflows/check.yml` and `ci-e2e.yml` now pin `ubuntu-24.04`, matching Playwright's installed platform/dependency tables and the existing diagnostics workflow. No dependency version or gate is relaxed. Local YAML parsing checks both browser-install jobs use the supported runner; remote execution results are recorded in the PR.
+
 ## Phase 2 backlog
 
 1. Inventory remaining runtime cycles, separate rule composition from snapshot/data validation and remove edges incrementally before promoting the circular rule to an error. Preserve the warning ratchet.
 2. Split oversized `game/world/EntityViews.ts` and `core/snapshotReaders.ts` by responsibility before adding features. Resolve mixed rule/view ownership in `entities/` without reverse imports.
 3. Add comprehensive schemas for both presentation preset tables, retaining values, exports and centralized render depths.
 4. Turn useful local `.cache/task2-overlays` through `.cache/task5-adapters` parity probes into portable checked-in regressions; local baseline caches are not CI guarantees.
-5. Complete CI, Firefox/WebKit and physical desktop/mobile lifecycle tests; review sound balance, collisions/coordinates/game feel and long-session CPU/GPU/heap behavior. Headless software rendering does not certify hardware performance.
+5. Maintain CI and extend Firefox/WebKit and physical desktop/mobile lifecycle tests; review sound balance, collisions/coordinates/game feel and long-session CPU/GPU/heap behavior. Headless software rendering does not certify hardware performance.

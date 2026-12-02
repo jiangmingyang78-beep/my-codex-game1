@@ -5,6 +5,7 @@
 - Task: audit Tasks 1–5, synchronize architecture documents, run final gates and open `refactor/architecture-v1` → `main`.
 - Intake baseline: `b8588d7` (Task 1 committed), initially on `codex/winter-feedback-and-optimizations`. Existing target branch pointed to the same commit. Tasks 2–5 and handoff edits were uncommitted; they are preserved and included in closeout.
 - Source extractions are now committed as `6dcf522`; architecture review and both handoff documents are committed separately during closeout. No game source was rewritten by the closing checks.
+- Documentation sync: `5f9dff9`; final PR: https://github.com/jiangmingyang78-beep/my-codex-game1/pull/5. Its initial CI exposed unsupported Ubuntu 26.04 browser installation; closeout additionally pins the two browser-install workflows to Ubuntu 24.04 without updating Playwright or relaxing gates.
 - Intake changed sources: `core/schemas/emberBoons.ts`, `core/snapshotReaders.ts`, both enemy modules, `GameSceneView.ts`, `RunSession.ts`, `EntityViews.ts`, three combat modules and `tests/e2e/snow-trails-lamp.visual.spec.ts`. New files: `core/combatConstants.ts`, both rigs, the three adapter modules and `game/world/specialEnemyOverlays.ts`. Four preset files appeared modified from line endings without a content diff.
 - Local main `2dee553` is 16 commits ahead of fetched remote main `54471af`. `main..b8588d7` contains four commits: guards (`25e772f`), winter/optimization integration (`bda26a7`), dual-device Phase 1 (`2001b42`) and JSON presets (`b8588d7`). Intake local-main diff: 147 files / +5,349 / −596. GitHub's PR includes the earlier 16 commits too; do not confuse its wider scope with source replacement.
 - Source paths below are relative to `src/frontend/src/` unless rooted at repository level.
@@ -75,8 +76,12 @@ Production Chromium 5/5: Eternal HUD, Eternal end/restart keyboard loadout, simu
 
 Browser reproduction uses local Chrome via `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe`. Production: `pnpm exec playwright test eternal-hud.smoke.spec.ts eternal-loadout-keyboard.smoke.spec.ts save-feedback.smoke.spec.ts portable-save.smoke.spec.ts --grep 'Eternal HUD|Ending and restarting|checkpoints require|Manual save|simultaneous gameplay saves'`. Visual: set `E2E_TARGET=snow-night` and `VITE_EXPOSE_TEST_HOOKS=true`, then run `pnpm exec playwright test snow-trails-lamp.visual.spec.ts`. Unset both variables before production builds/tests.
 
+### GitHub CI compatibility fix
+
+Initial push run `46853400288` and PR run `46853415546` passed static/unit/build/budget gates but failed at Chromium installation because `ubuntu-latest` resolved to unsupported Ubuntu 26.04. Set `runs-on: ubuntu-24.04` in `.github/workflows/check.yml` and `.github/workflows/ci-e2e.yml`, consistent with the installed Playwright 1.58.2 platform/dependency tables and existing `.github/workflows/ci.yml`. YAML structure and browser-job runner selection are validated locally; final remote results appear on PR #5. The dependency-report job already passed.
+
 ## Still to verify / Phase 2
 
 - Remaining runtime cycles; oversized `EntityViews.ts` / `snapshotReaders.ts`; mixed entities rule/view ownership; full preset schemas.
 - Local `.cache/task2-overlays` through `.cache/task5-adapters` parity probes need portable checked-in coverage.
-- CI, Firefox/WebKit, physical desktop/mobile lifecycle, sound balance, collisions/game feel and long-session CPU/GPU/heap checks remain independent work. `test:smoke` runs one hook-enabled development smoke, not the full production or visual suite.
+- Remote CI results are recorded on PR #5. Firefox/WebKit, physical desktop/mobile lifecycle, sound balance, collisions/game feel and long-session CPU/GPU/heap checks remain independent work. `test:smoke` runs one hook-enabled development smoke, not the full production or visual suite.

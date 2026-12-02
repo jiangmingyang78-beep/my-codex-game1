@@ -10,7 +10,8 @@
 - game/world：`EntityViews.ts` (342L，WARNING ≥240L)、`specialEnemyOverlays.ts` (40L)。
 - systems/combat：`bossFsm.ts` (190L)、`emberBoons.ts` (107L)、`tensionDirector.ts` (100L)。
 - tests：`tests/e2e/snow-trails-lamp.visual.spec.ts` (272L，WARNING ≥240L)。
-- 文档：`docs/ARCHITECTURE_REVIEW.md` (101L)、`docs/AI_HANDOFF.md` (82L)、`docs/HANDOFF.md` (34L)。
+- 文档：`docs/ARCHITECTURE_REVIEW.md` (105L)、`docs/AI_HANDOFF.md` (87L)、`docs/HANDOFF.md` (36L)。
+- CI 修复：`.github/workflows/check.yml` (113L)、`.github/workflows/ci-e2e.yml` (70L)；浏览器安装任务固定 Ubuntu 24.04，匹配 Playwright 1.58.2。
 
 ## 2. Verified Items
 - 指定八项门禁按顺序连续通过：typecheck、check、validate:data、check:hygiene、knip、test、build、test:smoke；fix 无改动。
@@ -18,9 +19,10 @@
 - Dependency Cruiser：0 errors，38/38 warnings；507 modules / 1,836 dependencies。依赖、包体与 hygiene 预算均未提高。
 - gzip 总计 2,147,864 B，最大 JS 315,223 B；生产双入口存在且无测试钩子。数据 20 表 + override + 18 辅助 JSON；hygiene 22 个既有超长文件、14 个空 catch。
 - 初次受限 smoke 等待 FPS 超时，完整浏览器权限下原样重跑及完整门禁通过。视觉初次漏设钩子，纠正环境后通过。日志在忽略的 `.cache/architecture-closeout/`。
+- PR #5 首次 CI 的静态/单测/构建/预算通过，但 Chromium 安装因 ubuntu-latest 升至 26.04 失败；已修复 runner，YAML 解析及 typecheck/fix/build 复验通过，远端结果以 PR 为准。
 
 ## 3. Unverified & Known Risks
-- GitHub CI、Firefox/WebKit、真机、长时间 CPU/GPU/heap、音量与碰撞/手感仍待独立验收；本轮没有人工完整通关。
+- Firefox/WebKit、真机、长时间 CPU/GPU/heap、音量与碰撞/手感仍待独立验收；本轮没有人工完整通关。远端 CI 状态见 https://github.com/jiangmingyang78-beep/my-codex-game1/pull/5 。
 - 本地 main `2dee553` 比远端 main `54471af` 领先 16 提交；最终 PR 包含这部分既有 Survival/冬季/CI 变更，详见架构审查。
 - Knip 有一个非阻断 redundant-entry 提示。历史 334 条场景 parity 未重跑；本地缓存脚本不等于 CI 回归。
 
