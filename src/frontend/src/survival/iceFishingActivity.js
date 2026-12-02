@@ -111,7 +111,7 @@ export function createIceFishingActivity(deps) {
   function paintFishingAction() {
     const button = $("iceFishingAction");
     const spot = nearIceFishingSpot();
-    button.hidden = !spot;
+    if (button.hidden === Boolean(spot)) button.hidden = !spot;
     if (!spot) return;
     const state = spot === fishingSpot ? fishing.phase : "idle";
     if (button.dataset.phase === state) return;

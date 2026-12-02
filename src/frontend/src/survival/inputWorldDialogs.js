@@ -96,7 +96,7 @@ export function bindInputWorldDialogs(deps) {
   function enterWorld(id, preset = SURVIVAL_PRESETS.standard) {
     if (getState().phase !== "worlds" || !validWorldId(id)) return;
     $("worldDialog").close();
-    changeMode("survival", id, preset);
+    if (writeSave(true)) changeMode("survival", id, preset);
   }
   $("loadWorld").addEventListener("click", () =>
     enterWorld($("savedWorlds").value),

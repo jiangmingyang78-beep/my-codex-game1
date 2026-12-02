@@ -64,7 +64,7 @@ export function createNightVisitors({
   function paintVisitorOffer() {
     const guest = nearNightVisitor();
     const button = $("visitorOffer");
-    button.hidden = !guest;
+    setIfChanged(button, "hidden", !guest);
     if (!guest) return;
     const item = guestOffering();
     const label = item
@@ -113,7 +113,7 @@ export function createNightVisitors({
   function updatePeacefulVisitors(night, fire) {
     const { survival, dailyClock } = getState();
     if (!survival.peacefulNight || !night) {
-      $("visitorOffer").hidden = true;
+      setIfChanged($("visitorOffer"), "hidden", true);
       return;
     }
     const day = dailyClock.day;

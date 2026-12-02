@@ -127,3 +127,23 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
     before.run.survival.stock["cailiao-0001"] - 1,
   );
 });
+
+test("The pack names the selected quick slot and confirms assignment and clearing", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-ocid="title.survival_button"]').tap();
+  await page.locator("#openWorld").tap();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").tap();
+  await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
+  await page.locator("#openPack").tap();
+  await page.locator('#packQuickSlots [data-quick-slot="4"]').tap();
+  await expect(page.locator("#packQuickLabel")).toHaveText("Slot 5");
+  const select = page.locator("#packQuickItem");
+  const label = await select.locator("option").filter({ hasText: "Watering Can" }).innerText();
+  await select.selectOption({ label });
+  await expect(page.locator("#packStatus")).toHaveText("Slot 5 · Watering Can");
+  await select.selectOption("");
+  await expect(page.locator("#packStatus")).toHaveText("Cleared slot 5.");
+  await page.locator("#closePack").tap();
+  await expect(page.locator('#quickSlots [data-quick-slot="4"]')).toHaveAccessibleName(/^5 .* Space$/);
+});
