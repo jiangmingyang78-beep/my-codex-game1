@@ -30,7 +30,7 @@ export function HeroPortrait({ hero, unlocked }: HeroPortraitProps) {
 
   return (
     <img
-      src={`${import.meta.env.BASE_URL}assets/portraits/${hero.id}.png`}
+      src={`${import.meta.env.BASE_URL}assets/portraits/${hero.id}.webp`}
       className={`${frame} object-cover object-center [image-rendering:auto]`}
       alt={hero.id}
       draggable={false}

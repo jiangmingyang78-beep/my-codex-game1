@@ -1,6 +1,6 @@
 /**
  * Resize the original hero portraits in assets/portraits-backup/ to 512×512
- * Lanczos PNGs in src/frontend/public/assets/portraits/.
+ * Lanczos lossless WebP files in src/frontend/public/assets/portraits/.
  * Run with node tools/process-hero-portraits.mjs.
  */
 import fs from "node:fs";
@@ -45,18 +45,18 @@ for (const heroId of HERO_IDS) {
     pipeline = pipeline.extract({ left, top, width: side, height: side });
   }
 
-  const outPath = path.join(outDir, `${heroId}.png`);
+  const outPath = path.join(outDir, `${heroId}.webp`);
   await pipeline
     .resize(TARGET_SIZE, TARGET_SIZE, {
       kernel: sharp.kernel.lanczos3,
       fastShrinkOnLoad: false,
     })
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .webp({ lossless: true, effort: 6 })
     .toFile(outPath);
 
   const outMeta = await sharp(outPath).metadata();
   const bytes = fs.statSync(outPath).size;
   console.log(
-    `${heroId}.png: ${w}x${h} -> ${outMeta.width}x${outMeta.height} (${outMeta.format}, ${bytes} bytes)`,
+    `${heroId}.webp: ${w}x${h} -> ${outMeta.width}x${outMeta.height} (${outMeta.format}, ${bytes} bytes)`,
   );
 }
