@@ -167,16 +167,34 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     $("blueprintBtn").setAttribute("aria-expanded", "false");
   }
 
+  let shownMaterial;
+  let shownPlan;
+
   function syncBlueprintMenu() {
     const select = $("blueprint");
     const list = $("blueprintList");
-    $("blueprintBtn").textContent =
-      select.selectedOptions[0]?.textContent ?? "";
-    list.innerHTML = Array.from(
-      select.options,
-      (option) =>
-        `<li role="option" data-plan="${option.value}" aria-selected="${option.value === select.value}">${option.textContent}</li>`,
-    ).join("");
+    const plan = select.value;
+    const material = select.dataset.material;
+    if (material !== shownMaterial) {
+      list.innerHTML = Array.from(
+        select.options,
+        (option) =>
+          `<li role="option" tabindex="-1" data-plan="${option.value}" aria-selected="${option.value === plan}">${option.textContent}</li>`,
+      ).join("");
+    } else if (plan !== shownPlan) {
+      list
+        .querySelector('[aria-selected="true"]')
+        ?.setAttribute("aria-selected", "false");
+      list
+        .querySelector(`[data-plan="${plan}"]`)
+        ?.setAttribute("aria-selected", "true");
+    }
+    if (material !== shownMaterial || plan !== shownPlan) {
+      $("blueprintBtn").textContent =
+        select.selectedOptions[0]?.textContent ?? "";
+      shownMaterial = material;
+      shownPlan = plan;
+    }
   }
 
   return {

@@ -1,5 +1,13 @@
 import { itemIcon } from "./itemSprites.js";
 
+function sameItems(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
   const {
     $,
@@ -12,60 +20,105 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     ecologyBiome,
     habitatSummary,
   } = deps;
-  let survivalUI = "";
-  let stockUI = "";
+  let stockIds;
+  let previous = null;
+  let stockCounts = null;
+  let shownStock = [];
   let ecologyUI;
   let technologyUI = -1;
+
+  function changedStock(stock) {
+    if (stockCounts === null) return true;
+    for (const id of stockIds) {
+      if (stock[id] !== stockCounts[id]) return true;
+    }
+    return false;
+  }
+
+  function syncStock(stock) {
+    const list = $("stock");
+    const shown = stockIds.filter((id) => basicStock[id] > 0 || stock[id] > 0);
+    if (!sameItems(shownStock, shown)) {
+      list.innerHTML = shown
+        .map(
+          (id) =>
+            `<div class="stock-item"><span class="stock-label">${itemIcon(id)}${stockLabels[id]}</span><b>${stock[id]}</b></div>`,
+        )
+        .join("");
+      shownStock = shown;
+    } else {
+      for (let i = 0; i < shownStock.length; i++) {
+        const id = shownStock[i];
+        if (stock[id] !== stockCounts?.[id])
+          list.children[i].lastElementChild.textContent = String(stock[id]);
+      }
+    }
+    stockCounts ??= {};
+    for (const id of stockIds) stockCounts[id] = stock[id];
+  }
+
   function survivalHud() {
     const { mode, survival, player } = getState();
     if (mode !== "survival" || !survival) return;
-    const s = survival.stock;
+    stockIds ??= Object.keys(stockLabels);
+    const { stock, cozyMode, quickbar, research } = survival;
     const day = Math.floor(survival.age / DAY_SECONDS) + 1;
     const hunger = Math.ceil(survival.hunger);
     const { x, y } = worldCell(player);
     const biome = ecologyBiome(x, y);
     const warm = Math.ceil(survival.temperature);
-    const shiver = survival.cozyMode && survival.shivering;
-    const signature = JSON.stringify([
+    const shiver = cozyMode && survival.shivering;
+    const { activeQuickSlot, chosenPlan } = ui;
+    const stockChanged = changedStock(stock);
+    if (
+      !stockChanged &&
+      previous !== null &&
+      previous.day === day &&
+      previous.hunger === hunger &&
+      previous.warm === warm &&
+      previous.shiver === shiver &&
+      previous.cozyMode === cozyMode &&
+      previous.activeQuickSlot === activeQuickSlot &&
+      previous.chosenPlan === chosenPlan &&
+      previous.biomeName === biome.name &&
+      sameItems(previous.quickbar, quickbar) &&
+      sameItems(previous.research, research)
+    )
+      return;
+
+    if (previous?.day !== day) $("survivalDay").textContent = `Day ${day}`;
+    if (previous?.hunger !== hunger) {
+      $("hunger").value = hunger;
+      $("hungerValue").textContent = `${hunger}%`;
+    }
+    if (previous?.cozyMode !== cozyMode) {
+      $("gameMode").textContent = cozyMode ? "Cozy Hearth" : "Survival";
+      $("temperatureLine").hidden = !cozyMode;
+    }
+    if (previous?.warm !== warm) {
+      $("temperature").value = warm;
+      $("temperatureValue").textContent = `${warm}%`;
+    }
+    if (previous?.shiver !== shiver) $("shiverStatus").hidden = !shiver;
+    previous = {
       day,
       hunger,
       warm,
       shiver,
-      survival.cozyMode,
-      s,
-      ui.activeQuickSlot,
-      survival.quickbar,
-      ui.chosenPlan,
-      biome.name,
-      survival.research,
-    ]);
-    if (survivalUI === signature) return;
-    survivalUI = signature;
-    $("survivalDay").textContent = `Day ${day}`;
-    $("hunger").value = hunger;
-    $("hungerValue").textContent = `${hunger}%`;
-    $("gameMode").textContent = survival.cozyMode ? "Cozy Hearth" : "Survival";
-    $("temperatureLine").hidden = !survival.cozyMode;
-    $("temperature").value = warm;
-    $("temperatureValue").textContent = `${warm}%`;
-    $("shiverStatus").hidden = !shiver;
-    const stockSignature = JSON.stringify(s);
-    if (stockUI !== stockSignature) {
-      stockUI = stockSignature;
-      $("stock").innerHTML = Object.entries(stockLabels)
-        .filter(([id]) => basicStock[id] > 0 || s[id] > 0)
-        .map(
-          ([id, name]) =>
-            `<div class="stock-item"><span class="stock-label">${itemIcon(id)}${name}</span><b>${s[id]}</b></div>`,
-        )
-        .join("");
-    }
+      cozyMode,
+      activeQuickSlot,
+      chosenPlan,
+      biomeName: biome.name,
+      quickbar: quickbar.slice(),
+      research: research.slice(),
+    };
+    if (stockChanged) syncStock(stock);
     if (ecologyUI !== biome) {
       $("localEcology").textContent =
         `${biome.name} · ${habitatSummary(biome)}`;
       ecologyUI = biome;
     }
-    const learned = survival.research.length;
+    const learned = research.length;
     if (technologyUI !== learned) {
       $("openTech").innerHTML =
         `<kbd>T</kbd> Technology tree ${learned} / ${Object.keys(technologies).length}`;
@@ -74,7 +127,7 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     paintQuickbar();
   }
   function clearSurvivalUiCache() {
-    survivalUI = "";
+    previous = null;
     ecologyUI = undefined;
     technologyUI = -1;
   }

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import type { RecipeRow } from "./store";
@@ -12,6 +13,7 @@ export function RecipeCard({
   row,
   onView,
 }: { row: RecipeRow; onView: (id: string) => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
   if (!row.unlocked)
     return (
       <li className="pixel-panel-flat border-dashed p-3 text-muted-foreground">
@@ -26,14 +28,21 @@ export function RecipeCard({
   return (
     <li className="pixel-panel-flat flex flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-pixel text-sm font-bold text-ember-glow">
+        <h3
+          ref={heading}
+          tabIndex={-1}
+          className="font-pixel text-sm font-bold text-ember-glow"
+        >
           {row.name}{" "}
           {row.unread && (
             <button
               type="button"
               aria-label={`View new recipe: ${row.name}`}
               className="border border-ember px-1 text-xs text-ember [@media(pointer:coarse)]:min-h-11"
-              onClick={() => onView(row.id)}
+              onClick={() => {
+                heading.current?.focus({ preventScroll: true });
+                onView(row.id);
+              }}
             >
               New · View
             </button>

@@ -21,6 +21,79 @@ for (const [name, check] of Object.entries(checks)) {
 
 ---
 
+# Emberwood 交接：生存 HUD 与小地图减少重复工作
+
+## 任务与基线
+
+- 2026-12-02（UTC−05:00）第 6 批，当日累计 24/40；基线 `7d360ab`，保留此前交付和独立工作轮的数据校验改动（不计入 24/40）。本批只修改两份游戏源码和一份回归测试，未提交或推送。
+- Windows 隔离的生产构建，从标题进入 Survival、创建 Seed 52 测试世界。以下无修改游戏平衡、存档格式和 VFX。
+
+## 四项优化与复现
+
+1. **小地图静止不重写坐标。** 旧版在 28 帧采样内替换坐标文本节点；新版原节点不变，正常按方向键走动后坐标仍更新。
+2. **切快栏不重写未变的 HUD 状态。** 交替按 2 / 1，旧版替换未变的 Day 文本，新版 Day 和模式文本两个原节点均保留。饱食、保暖及安逸模式保持逐值更新。
+3. **帧循环不再序列化整个 HUD 签名。** 24 个浏览器帧，旧版匹配完整状态/库存的 JSON 签名调用 24 次，新版 0 次。数值、库存和快栏／科技数组做浅比较，存档序列化不变。
+4. **库存数量变化时保留原行。** 测试通过正常 F 吃掉一个面包，数量减 1；旧版面包／木材行随列表重建，新版只更新数量节点。出现或消失一种物品时仍按原顺序重建列表。
+
+## 改动、验收与边界
+
+- `src/frontend/src/survival/minimapTerrain.js` 178 行、`src/frontend/src/survival/survivalStatusHud.js` 135 行；新增 `tests/e2e/survival-hud-work.smoke.spec.ts` 146 行。
+- 最小改动：相同坐标和状态短路；库存标签和顺序不变；列表成员稳定时只写变动计数。四条旧版断言均复现；新版新增 4/4 和邻近 14/14 Chrome 回归通过。
+- Windows 门禁：fix、typecheck、check、depcruise、validate:data、check:hygiene、test 423/423、build、check:production、check:bundle；Node 核对上述代码文件都 <240 行。gzip 1,900,833 B，最大 JS 315,223 B。
+- 测量为浏览器实际调用数与节点身份，不换算为 FPS 或整机功耗。未测长时间游玩、真机或 Firefox/WebKit。
+- 参考 [React 最小 DOM 提交](https://react.dev/learn/render-and-commit)、[React 的宿主 DOM 实现](https://github.com/react/react/blob/main/packages/react-dom-bindings/src/client/ReactDOMComponent.js)、[Godot CanvasItem 重绘](https://github.com/godotengine/godot/blob/master/doc/classes/CanvasItem.xml)。未增加第三方依赖。
+
+---
+
+# Emberwood 交接：暂停、导入、新配方和永恒触屏
+
+## 任务与基线
+
+- 2026-12-02（UTC−05:00）第 5 批，当日累计 20/40。主工作树基线 `7d360ab`，保留已验收的标题季节、Survival 建造／背包和独立营火改动；独立工具的启动边界工作不计入本批。
+- Windows 隔离生产构建，从标题和真实游戏入口操作。四项均有旧版问题复现。不改游戏数值、存档格式、Phaser 或 VFX；未提交 Git、未推送。
+
+## 四项改进与验收
+
+1. **暂停菜单接管键盘。** Adventure 暂停后焦点落在 Resume，底层 HUD 不接受焦点，Esc 关闭暂停并回到游戏。保留原有鼠标、触屏和暂停存档路径。
+2. **导入审阅先聚焦 Cancel。** 从 Adventure 标题选文件，打开审阅时焦点默认取消；Enter 取消后焦点回到 Import Save，未写入存档。显式导入与覆盖规则不变。
+3. **永恒模式可设置触屏布局。** 暂停 → Controls → Movement side 可把方向键移至右侧，Off 可隐藏触屏控件。Chrome 390×844 模拟触屏实际验证右移超过 100 CSS px，偏好重载后保留。Adventure 的世界提示说明不出现在永恒模式。
+4. **阅读新配方不丢失焦点。** 未筛选时用 Enter 点新配方的 View，入口消失后焦点留在该配方标题；保留“仅显示新配方”筛选下的原有焦点回退。读配方不自动制作。
+
+## 变更与证据
+
+- `src/frontend/src/game/ui/`：`PauseMenu.tsx` 88 行、`PlayControls.tsx` 77 行、`PortableSaveControls.tsx` 212 行、`RecipeCard.tsx` 93 行。
+- `tests/e2e/adventure-menu-keyboard.smoke.spec.ts` 77 行，`tests/e2e/crafting-filters.smoke.spec.ts` 167 行（保留既有用例，只补一个配方回归）。
+- 最小改动为原生暂停 `dialog.showModal()`、显式取消时的焦点恢复、共用触屏偏好 UI、给新配方标题可编程焦点。四条新 Chrome 用例通过，另有 16 条相邻回归通过；组合构建 20/20。另在此前同样的 Adventure 源码构建通过真实存档导出与导入往返回归。
+- Windows 顺序跑过 fix、typecheck、check、depcruise、validate:data、check:hygiene、402 项单测（无失败）、build、check:production、check:bundle。Node 验证所改 TS/TSX 均 <240 行；gzip 1,900,537 B，最大 JS 315,223 B。
+- 尚未验证真机触屏、Firefox/WebKit 或屏幕阅读器。参考 [Godot 对话框焦点](https://github.com/godotengine/godot/blob/master/scene/gui/dialogs.cpp)、[Godot 键盘焦点指南](https://docs.godotengine.org/en/stable/tutorials/ui/gui_navigation.html) 、[W3C 模态对话框](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)和 [Luanti 触屏选项](https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt)，未加入外部依赖。
+
+---
+
+# Emberwood 交接：Survival 启动类型契约（P2）
+
+任务：输入绑定前保证主 canvas、营地位置和距离查询就绪，并保留 `clearRaidPaths` 的延迟读取。基线 `7d360ab`，叠加原有未提交的 Batch 03／04、P1、交接文档及四份本地 context 文件。本轮只调整启动契约，未提交或推送。
+
+复现与验收：
+
+- 从标题打开 Survival，确认世界进入后可打开营地面板、添柴、保存和重载。临时提前启动时，初始装配应缺少三个输入依赖，农务装配前应只缺距离查询。
+- 在开发版打开 Survival，替换当前运行对象的 `clearRaidPaths`，然后按 Alt+Shift+R。换成另一实现后再按一次，应各调用当时的实现一次。临时移除 `#game` 时应在绑定输入前报明确错误。
+
+最小源码摘录：
+
+```js
+loadWorldTuning(() => assembly.clearRaidPaths());
+const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
+// Other services wire into the same object before farming.
+const run = Object.assign(state, wireSurvivalFarming(state));
+launchSurvivalEntry(run);
+```
+
+`SurvivalEntryAssembly` 不含 canvas、营地坐标和距离查询。状态初始化返回前两项，农务装配返回距离查询。输入绑定要求 canvas 与 P1 的 `CampReach`。其余旧服务仍使用现有装配顺序。保留 `clearRaidPaths` 的占位与活动模块替换，两个 `Object.assign` 都扩充同一对象。
+
+验证：提前启动的两处探针分别得到 TS2739 与 TS2741，恢复后 `pnpm typecheck` 通过。开发版 Chrome 确认绑定前依赖就绪、缺 canvas 的错误以及两次热重载分别命中当前实现。生产版 Chrome 回归覆盖添柴和世界存档切换。Biome、fix、依赖图、数据、hygiene、全量单测 402/402、build、生产入口和包体预算通过。既有流场计时断言首次波动，隔离重跑全部通过，阈值未改。尚未在其他浏览器或真机验证。
+
+---
+
 # Emberwood 交接：Survival 启动类型契约（P2）
 
 任务：输入绑定前保证主 canvas、营地位置和距离查询就绪，并保留 `clearRaidPaths` 的延迟读取。基线 `7d360ab`，叠加原有未提交的 Batch 03／04、P1、交接文档及四份本地 context 文件。本轮只调整启动契约，未提交或推送。
@@ -66,6 +139,58 @@ campReach: {
 `inputBindings.js` 要求提供完整的 `CampReach`，并将其原样交给 `inputCampPanels.js`。燃料、库存和保存仍走现有通路。现有输入单测夹具增加该必需参数，存档格式、燃料规则和 VFX 接口保持原样。
 
 验证：Chrome 无头生产构建覆盖四种添柴场景和五项相邻营火回归。暂时移除 `canReachCell` 时，`pnpm typecheck` 在启动器返回 TS2741，恢复后通过。typecheck、fix、Biome、依赖图、数据、hygiene、全量单测 402/402、build、生产入口和包体预算均通过。SWC 相关门禁在 Windows 普通账户下运行，既有流场计时断言在并行验收期间曾失败，单独运行全套后通过，未改阈值。尚未在其他浏览器或真实设备上验证。
+
+---
+
+# Emberwood 交接：生存建造和背包键盘操作
+
+## 任务与基线
+
+- 2026-12-02（UTC−05:00）第 4 批，累计 16/40。基线 `7d360ab` + 未提交的 Batch 03 季节预览、回归用例和交接文档；保留用户工作区与现有 task context 文件。
+- Windows 临时副本从实际游戏首页进入 Seed 52 复现。只调整界面输入、DOM 更新和焦点；不改配方、库存结算、存档格式或 VFX。未提交、未推送。
+
+## 四项改进与复现
+
+1. **蓝图键盘可操作。** 持有 Wood 后聚焦蓝图按钮，Space/Enter 或上下方向键打开；上下键循环，Home/End 跳首尾，Enter/Space 确认。Escape 不选中即关闭，焦点回按钮，不触发暂停；原点击和触屏路线保留。
+2. **切换蓝图不重建选项。** 旧版选中床时替换全部 11 个选项节点，新版保留节点，仅更新原选项、现选项与按钮文字；换材料仍按原顺序生成该材料的蓝图。未将节点差异换算为 FPS。
+3. **制作完成不抢焦点。** 在背包制作 Seeds，制作中转到物品选择框，完成仍保留焦点；焦点没离开关闭按钮时继续原有的配方返回规则。
+4. **吃完一类补给后可继续键盘使用其他补给。** 吃掉最后一份莓果恢复至满饱食，跳过不可用的面包并将焦点放到仍可用的绷带，Enter 正常使用。优先保持原补给的焦点，无可用补给才回关闭按钮。
+
+## 改动、验收与边界
+
+- `inputQuickSlots.js` 153 行、`hudQuickbar.js` 212 行、`inputKeyboard.js` 136 行、`campCrafting.js` 223 行、`farmCareAndFood.js` 192 行、`survival.css` 仅补充蓝图焦点样式；以上位于 `src/frontend/src/survival/`。
+- `tests/e2e/survival-keyboard-feedback.smoke.spec.ts` 121 行。旧生产构建 4 个断言均能复现失败；新生产构建新增 4/4、邻近触屏快栏、制作及补给回归 11/11。
+- Windows 门禁：fix、typecheck、check、depcruise、validate:data、check:hygiene、test（402/402）、build、check:production、check:bundle；Node 核对改动 JS/TS 均 <240 行。包体 gzip 1,900,269 B，最大 JS 315,223 B。
+- 最小改动：蓝图列表仅按材料重建，选择变化只设 `aria-selected`；焦点恢复遵守当前焦点和可用品条件。尚未用真机触屏、Firefox/WebKit 或屏幕阅读器手测。
+- 参考：[Godot PopupMenu](https://github.com/godotengine/godot/blob/master/scene/gui/popup_menu.cpp) 与 [Godot 键盘焦点指南](https://docs.godotengine.org/en/stable/tutorials/ui/gui_navigation.html)；[Luanti 表单焦点](https://github.com/luanti-org/luanti/blob/master/src/gui/guiFormSpecMenu.cpp)。借鉴界面焦点管理，未复制代码或增加依赖。
+
+---
+
+# Emberwood 交接：无损肖像和标题季节预览
+
+## 任务与基线
+
+- 2026-12-02（UTC−05:00）第 3 批；当日累计 12/40。分支 `refactor/architecture-v1`，联测基线 `41facbb` 加 Batch 02，合入时本地基线已推进到 `7d360ab`。无损肖像已由独立工作轮提交为 `8dc819e`；本轮没有提交或推送新增的标题预览改动。
+- Windows 临时快照通过验证，再按哈希合入本地。保留 Phaser 3.90.0、渲染内容、存档、VFX、平衡数值与包体阈值。
+
+## 四项独立改进
+
+1. **角色肖像无损瘦身。** 五张 Adventure 标题肖像改为 512×512 无损 WebP。原始 JPEG 保留，生成器沿用原裁切和 Lanczos 缩放。解码后全部 5,242,880 个 RGBA 通道值一致；Chrome 确认五张肖像均以 `image/webp` 加载，尺寸和角色对应关系不变。
+2. **预览滚出视口即停画。** 390×180 视口，旧版滚出屏幕后 18 个浏览器帧仍有 6,910 次 `fillRect` 调用，新版为 0。滚回后继续；季节时间与场景内容保持原规则。没有把绘图调用数换算为 FPS 或电量。
+3. **系统“减少动态效果”立即生效。** 旧版打开标题后再切系统偏好，18 帧仍有 6,966 次采样绘制调用。新版停止自动绘制，仍可点击切换季节；取消偏好后恢复，不用刷新。
+4. **四季切换支持键盘。** 左右方向键在四季间循环，Home/End 跳到首尾，焦点和选中状态同步；鼠标与触屏原按钮行为不变。
+
+## 文件与验证
+
+- `HeroPortrait.tsx` 40 行，`tools/process-hero-portraits.mjs` 62 行，替换 5 张发布肖像，新增 `title-lossless-portraits.smoke.spec.ts`（23 行）。
+- `SeasonsDiorama.tsx` 197 行，新增 `title-seasons-interaction.smoke.spec.ts`（69 行）；不改场景绘制函数、季节速度或配色。
+- Chrome 4/4 新用例通过，Adventure/Eternal 相邻回归 8/8；旧版三个季节用例均可复现。Windows 隔离完整门禁通过，单测 402/402，生产包体检查通过。一次既有流场计时测试受运行环境波动影响，原样重跑全套通过，未改阈值。
+- 肖像单项减少 248,808 B（gzip 计）；本批最终总 gzip 2,148,337 → 1,899,856 B，净减少 248,481 B，可用余量 248,496 B。阈值未提高。
+- 开源参考：[Godot 无损纹理导入](https://github.com/godotengine/godot/blob/master/editor/import/resource_importer_texture.cpp)、[Godot 可见性通知](https://github.com/godotengine/godot/blob/master/scene/2d/visible_on_screen_notifier_2d.cpp)；键盘操作参考 [W3C Tabs Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)。
+
+## 尚未验证
+
+没有测试物理手机、不同浏览器、屏幕阅读器或长时间运行中的耗电。
 
 ---
 

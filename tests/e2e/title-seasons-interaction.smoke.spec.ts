@@ -1,0 +1,69 @@
+import { type Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+const container = '[aria-label="The four-season shades of survival pattern are changing from weather to weather"]';
+
+async function startDrawProbe(page: Page) {
+  await page.addInitScript((selector) => {
+    const nativeFill = CanvasRenderingContext2D.prototype.fillRect;
+    let draws = 0;
+    Reflect.set(window, "dioramaDraws", () => draws);
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (this.canvas.closest(selector)) draws++;
+      nativeFill.apply(this, args);
+    };
+  }, container);
+  await page.goto("/");
+  const canvas = page.locator(container + " canvas");
+  const sample = () => page.evaluate(async () => {
+    const read = Reflect.get(window, "dioramaDraws") as () => number;
+    const start = read();
+    for (let i = 0; i < 18; i++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    return read() - start;
+  });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(sample).toBeGreaterThan(0);
+  return { canvas, sample };
+}
+
+test("The title diorama does not paint while scrolled fully off screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 180 });
+  const { canvas, sample } = await startDrawProbe(page);
+  await canvas.evaluate((node) => {
+    const scroller = node.closest(".overflow-y-auto");
+    if (!scroller) throw Error("Title scroller missing");
+    scroller.scrollTop = scroller.scrollHeight;
+  });
+  await expect.poll(async () => (await canvas.boundingBox())?.y ?? 999).toBeLessThan(-124);
+  await expect.poll(sample).toBe(0);
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(sample).toBeGreaterThan(0);
+});
+
+test("The title diorama reacts to reduced-motion changes without reloading", async ({ page }) => {
+  const { sample } = await startDrawProbe(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(sample).toBe(0);
+  await page.getByRole("tab", { name: "Winter" }).click();
+  await expect(page.getByRole("tab", { name: "Winter" })).toHaveAttribute("aria-selected", "true");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(sample).toBeGreaterThan(0);
+});
+
+test("Season tabs support arrows and Home/End without a mouse", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const spring = page.getByRole("tab", { name: "Spring" });
+  const winter = page.getByRole("tab", { name: "Winter" });
+  await spring.focus();
+  await spring.press("ArrowLeft");
+  await expect(winter).toBeFocused();
+  await expect(winter).toHaveAttribute("aria-selected", "true");
+  await winter.press("Home");
+  await expect(spring).toBeFocused();
+  await expect(spring).toHaveAttribute("aria-selected", "true");
+  await spring.press("End");
+  await expect(winter).toBeFocused();
+});

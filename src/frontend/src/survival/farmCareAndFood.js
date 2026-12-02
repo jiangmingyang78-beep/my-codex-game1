@@ -147,7 +147,9 @@ export function createFarmCareAndFood(deps, links) {
       const next =
         $("packStock").querySelector(
           `[data-use="${id}"][aria-disabled="false"]`,
-        ) ?? $("closePack");
+        ) ??
+        $("packStock").querySelector('[data-use][aria-disabled="false"]') ??
+        $("closePack");
       next.focus();
     }
   }
