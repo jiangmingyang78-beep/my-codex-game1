@@ -39,6 +39,10 @@ I have a deep love for video games—they have given me the courage to face life
   - Survival adds ice fishing, camp critter work, and campfire events.
   - Refines terrain and hero lighting, adds touch controls and an Adventure field journal, and improves save recovery and display and sound settings.
 
+## Four Omens
+
+[Four Omens 2.1.0](mods/four-omens/BUILD_AND_TEST.md) is a standalone Stardew Valley SMAPI mod in `mods/four-omens`. Its build and verification use .NET and Python.
+
 ## Run Locally
 
 Use Node.js 22.12+ or Node.js 24 and the project’s pinned pnpm version, 10.26.1. Run these commands from the repository root.

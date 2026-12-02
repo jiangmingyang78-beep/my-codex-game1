@@ -1,0 +1,17 @@
+{
+  "Author": "Four Omens",
+  "Version": "2.1.0",
+  "MinimumApiVersion": "4.0.0",
+  "Name": "天人感应·四象古仪",
+  "Description": "四座古仪与每日占验。",
+  "UniqueID": "ChineseDivination.FourOmens",
+  "EntryDll": "ChineseDivination.dll",
+  "Dependencies": [
+    {
+      "UniqueID": "Pathoschild.ContentPatcher",
+      "MinimumVersion": "2.9.0",
+      "IsRequired": false
+    }
+  ],
+  "UpdateKeys": []
+}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>2.1.0</Version>
+    <EnableHarmony>false</EnableHarmony>
+    <AssemblyName>ChineseDivination</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
+    <None Update="manifest.json;i18n/**/*.json;assets/**/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <ContentPacks Include="../[CP] ChineseDivination" Version="$(Version)" IgnoreModFilePatterns="^tools/" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,77 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.cloudyskies/WeatherData",
+      "When": {
+        "HasMod": "leclair.cloudyskies"
+      },
+      "Entries": {
+        "ChineseDivination.FourOmens_AutumnMist": {
+          "Id": "ChineseDivination.FourOmens_AutumnMist",
+          "DisplayName": "{{i18n: weather.mist}}",
+          "Layers": [
+            {
+              "Id": "ChineseDivination.FourOmens_MistVeil",
+              "Type": "Color",
+              "Mode": "Normal",
+              "Color": "LightSteelBlue",
+              "Opacity": 0.095,
+              "TargetMapType": "Outdoors",
+              "Condition": "LOCATION_NAME Here Farm, ChineseDivination.FourOmens_OMEN_ACTIVE CloudQi, ChineseDivination.FourOmens_FACILITY_LEVEL CloudQi 1"
+            }
+          ],
+          "IconTexture": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSource": {
+            "X": 0,
+            "Y": 0
+          },
+          "UseNightTiles": false,
+          "Effects": [],
+          "Lighting": [
+            {
+              "Id": "Dawn",
+              "TimeOfDay": 600,
+              "LightingTint": "LightSteelBlue",
+              "LightingTintOpacity": 0.08,
+              "PostLightingTint": "Lavender",
+              "PostLightingTintOpacity": 0.04
+            },
+            {
+              "Id": "Evening",
+              "TimeOfDay": 1800,
+              "LightingTint": "SlateBlue",
+              "LightingTintOpacity": 0.12,
+              "PostLightingTint": "LightSteelBlue",
+              "PostLightingTintOpacity": 0.06
+            }
+          ]
+        }
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Data/LocationContexts",
+      "TargetField": [
+        "Default",
+        "WeatherConditions"
+      ],
+      "When": {
+        "HasMod": "leclair.cloudyskies"
+      },
+      "Entries": {
+        "ChineseDivination.FourOmens_AutumnMist": {
+          "Id": "ChineseDivination.FourOmens_AutumnMist",
+          "Weather": "ChineseDivination.FourOmens_AutumnMist",
+          "Condition": "SEASON fall, ChineseDivination.FourOmens_FACILITY_LEVEL CloudQi 1, RANDOM 0.08"
+        }
+      },
+      "MoveEntries": [
+        {
+          "ID": "ChineseDivination.FourOmens_AutumnMist",
+          "ToPosition": "Top"
+        }
+      ]
+    }
+  ]
+}

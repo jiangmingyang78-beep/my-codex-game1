@@ -1,0 +1,292 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.1": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.1}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.1",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.2": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.2}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.2",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.7": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.7}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.7",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.8": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.8}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.8",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.3": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.3}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.3",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.4": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.4}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.4",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.5": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.5}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.5",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_LeyLine.6": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.LeyLine.6}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "LeyLine.6",
+        "ChineseDivination.FourOmens/FacilityLevel: LeyLine": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    }
+  ]
+}

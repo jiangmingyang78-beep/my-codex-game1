@@ -1,0 +1,141 @@
+{
+  "Format": "2.9.0",
+  "Changes": [
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Seismoscope1",
+      "FromFile": "assets/Seismoscope1.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Seismoscope2",
+      "FromFile": "assets/Seismoscope2.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Seismoscope3",
+      "FromFile": "assets/Seismoscope3.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/WindCrow1",
+      "FromFile": "assets/WindCrow1.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/WindCrow2",
+      "FromFile": "assets/WindCrow2.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/WindCrow3",
+      "FromFile": "assets/WindCrow3.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Sundial1",
+      "FromFile": "assets/Sundial1.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Sundial2",
+      "FromFile": "assets/Sundial2.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Sundial3",
+      "FromFile": "assets/Sundial3.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Armillary1",
+      "FromFile": "assets/Armillary1.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Armillary2",
+      "FromFile": "assets/Armillary2.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/Armillary3",
+      "FromFile": "assets/Armillary3.png"
+    },
+    {
+      "Action": "Load",
+      "Target": "Mods/ChineseDivination.FourOmens/OmenIcon",
+      "FromFile": "assets/OmenIcon.png"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/Seismoscope.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/WindCrow.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/Sundial.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/Armillary.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/village.json"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Data/AudioChanges",
+      "Entries": {
+        "ChineseDivination.FourOmens_BronzeBead": {
+          "ID": "ChineseDivination.FourOmens_BronzeBead",
+          "Category": "Sound",
+          "FilePaths": [
+            "{{AbsoluteFilePath: assets/audio/BronzeBead.wav}}"
+          ]
+        },
+        "ChineseDivination.FourOmens_DiviningChime": {
+          "ID": "ChineseDivination.FourOmens_DiviningChime",
+          "Category": "Sound",
+          "FilePaths": [
+            "{{AbsoluteFilePath: assets/audio/DiviningChime.wav}}"
+          ]
+        },
+        "ChineseDivination.FourOmens_FourInAccord": {
+          "ID": "ChineseDivination.FourOmens_FourInAccord",
+          "Category": "Sound",
+          "FilePaths": [
+            "{{AbsoluteFilePath: assets/audio/FourInAccord.wav}}"
+          ]
+        }
+      }
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/weather.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/festival-notice.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/notices-LeyLine.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/notices-CloudQi.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/notices-Celestial.json"
+    },
+    {
+      "Action": "Include",
+      "FromFile": "data/notices-Starlight.json"
+    }
+  ]
+}

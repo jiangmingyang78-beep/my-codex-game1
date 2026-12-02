@@ -1,3 +1,23 @@
+# Four Omens 2.1.0 子项目导入
+
+**任务**　将 `FourOmens-2.1.0-CompleteSource.zip` 作为 Emberwood 仓库中的独立子项目导入，修复集成问题，验证后提交。
+
+**基线**　`refactor/architecture-v1` 上的 `d12a99565d0a29e1a3351d5fa55e0bc429a21683`。开始时没有已跟踪或暂存的修改，工作区已有 `task6-context.md` 至 `task9-context.md` 四份未跟踪文件。此次提交范围为模组、模组工作流、README 和交接文档。
+
+**复现**　进入 `mods/four-omens`，安装 Python Pillow 后运行 `python .github/scripts/check_project.py`。需要验证完整 DLL 时，在安装了《星露谷物语》1.6.15+ 和 SMAPI 4.4.0+ 的机器上运行 `dotnet build "[C#] ChineseDivination/ChineseDivination.csproj" -c Release "-p:GamePath=<游戏目录>" -p:EnableModDeploy=false -p:EnableModZip=true`。浏览器项目的门禁从仓库根目录执行。
+
+**验收**　源码包的 C# 核心、Content Patcher 内容包、素材与双语文件可从同一子目录定位。GitHub Actions 在模组变更时校验资源，保留按需发布构建。两条 Emberwood 生产入口构建成功。模组包内应有两个清单、`ChineseDivination.dll` 和各自的数据及素材，游戏内验收见[模组构建说明](../mods/four-omens/BUILD_AND_TEST.md)。
+
+## 架构检查
+
+- 模组以 C# 核心和 Content Patcher 内容包为边界，独立构建由根工作流触发。Emberwood 的 pnpm 工作区和生产输出仍只包含浏览器项目。
+- `OmenSession` 组织事件和 UI，`MultiplayerSyncService` 由主机发布递增的快照修订号。C# 核心与内容包保持原有 ID 和 2.1.0 版本，更新地址由 `FOUR_OMENS_UPDATE_REPOSITORY` 显式配置。
+- Content Patcher 2.9.0 对应的 SMAPI 运行要求是 4.4.0+，已同步到内容包清单。[Content Patcher 官方发行说明](https://github.com/Pathoschild/StardewMods/blob/develop/ContentPatcher/docs/release-notes.md#290)
+
+此前的 Emberwood 交接记录保留如下。本次的改动摘要和验证见文末。
+
+---
+
 # 合并生存源码与植物修复
 
 **任务与基线**　把 `Emberwood-survival-source-plan-plant-fix.zip` 合并到 `25c957f`。压缩包的共同基线是 `d996e16`。开始时游戏源码和暂存区干净，工作区已有四份本地 context 文档。本次纳入奇遇、野炊、商队、三种群系、固定开局营地、区块流送及植物保留修复。用共同基线合并制作和食物护理，保留已有键盘焦点行为。
@@ -562,3 +582,17 @@ Each of the six entry functions accepts `SurvivalRunContext` through JSDoc. The 
 **浏览器回归**　最终生产构建的 26 项 Chrome 测试全部通过，覆盖跨块种植、正式版存档、群系、风物调查、野炊、商队、耕作、添柴、键盘焦点、HUD 更新和存档失败时的世界切换。
 
 **待验证**　真机触屏、Firefox/WebKit 和长途探索时的帧耗时。先前已经写丢的植物需要从未受影响的备份恢复。
+
+---
+
+## Four Omens 源码与验证结果
+
+- 附件 69 项文件全部核对。66 项与附件字节一致，调整的是工作流、模组构建说明和 Content Patcher 清单。模组内新增 `.gitignore`，忽略 `bin`、`obj`、Python 缓存和发行 ZIP。
+- `.github/workflows/four-omens.yml` 的 `defaults.run.working-directory` 为 `mods/four-omens`，制品路径使用仓库根目录相对路径。两份清单在 `FOUR_OMENS_UPDATE_REPOSITORY` 有值时才写入更新地址。
+- `[CP] ChineseDivination/manifest.json` 将 `"MinimumApiVersion": "4.0.0"` 更新为 `"MinimumApiVersion": "4.4.0"`。`[C#] ChineseDivination/ChineseDivination.csproj` 针对 `net6.0`，使用 `Pathoschild.Stardew.ModBuildConfig` 4.4.0。
+
+**模组验证**　20 份 JSON 与 59 条补丁通过校验，重生成的 13 张 PNG 与原素材像素一致。工作流 YAML、两份清单的 ZIP 路径和显式更新地址通过本地验证。Roslyn 使用 C# 10 解析 28 个源文件，独立检查通过 32 条占验、6 条共鸣和快照修订顺序。此检查只编译了可独立运行的模型与数据代码。
+
+**Emberwood 验证**　`pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`、`pnpm check:production`、`pnpm knip` 通过。全量单测 437/437，依赖检查 526 个模块、1,908 条依赖，零违规。依赖检查和全量单测在普通 Windows 账户下通过，隔离账户无法加载 SWC 原生缓存。
+
+**待验证**　NuGet 已还原成功。ModBuildConfig 找不到受支持的游戏安装，完整 DLL 编译与发行 ZIP 仍待验证。之后按模组构建说明验收单人建造、仪式、存档、双客户端同步和第三方内容包。GitHub Actions 和此次 Emberwood 浏览器交互尚未运行。

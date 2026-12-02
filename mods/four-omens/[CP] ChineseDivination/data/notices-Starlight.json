@@ -1,0 +1,292 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.1": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.1}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.1",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.2": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.2}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.2",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.7": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.7}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.7",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.8": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.8}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.8",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.3": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.3}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.3",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.4": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.4}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.4",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.5": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.5}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.5",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Starlight.6": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Starlight.6}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Starlight.6",
+        "ChineseDivination.FourOmens/FacilityLevel: Starlight": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    }
+  ]
+}

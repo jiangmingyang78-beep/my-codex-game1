@@ -1,0 +1,258 @@
+[
+  {
+    "Id": "LeyLine.1", "Domain": "LeyLine", "MinLevel": 1, "Auspicious": true,
+    "Name": "水止", "Tags": ["Mining"],
+    "Quote": "界水則止", "Source": "《葬书·内篇》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/葬書/內篇",
+    "Reading": "溪流收束，循水可寻宝穴。",
+    "Buffs": {"MiningLevel": 2}, "World": {"Spots": 2}
+  },
+  {
+    "Id": "LeyLine.2", "Domain": "LeyLine", "MinLevel": 1, "Auspicious": false,
+    "Name": "风散", "Tags": ["Mining", "Combat", "Foraging"],
+    "Quote": "氣乘風則散", "Source": "《葬书·内篇》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/葬書/內篇",
+    "Reading": "风松土散，踏碎石时脚步慢了，露出的石缝里却能辨出野物与遗痕。",
+    "Buffs": {"Speed": -1, "MiningLevel": 1, "ForagingLevel": 1}, "World": {"Spots": 1}
+  },
+  {
+    "Id": "LeyLine.7", "Domain": "LeyLine", "MinLevel": 1, "Auspicious": true,
+    "Name": "泉脉", "Tags": ["Fishing"],
+    "Quote": "得水為上", "Source": "《葬书·内篇》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/葬書/內篇",
+    "Reading": "顺泉循脉，钓线格外平稳。",
+    "Buffs": {"FishingLevel": 2}, "World": {}
+  },
+  {
+    "Id": "LeyLine.8", "Domain": "LeyLine", "MinLevel": 1, "Auspicious": false,
+    "Name": "炉鸣", "Tags": ["Mining", "Smelting"],
+    "Quote": "大率龍行自有真", "Source": "《撼龙经·统论》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/撼龍經",
+    "Reading": "矿炉鸣动耗神，农场中已有炉料提前受火。",
+    "Buffs": {"LuckLevel": -1, "MiningLevel": 1}, "World": {"FurnaceMinutes": 30}
+  },
+  {
+    "Id": "LeyLine.3", "Domain": "LeyLine", "MinLevel": 2, "Auspicious": true,
+    "Name": "山骨", "Tags": ["Mining"],
+    "Quote": "須彌山是天地骨", "Source": "《撼龙经·统论》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/撼龍經",
+    "Reading": "石脊坚直，采矿时更能辨认矿纹。",
+    "Buffs": {"MiningLevel": 3, "Defense": 1}, "World": {}
+  },
+  {
+    "Id": "LeyLine.4", "Domain": "LeyLine", "MinLevel": 2, "Auspicious": false,
+    "Name": "断脊", "Tags": ["Mining", "Combat"],
+    "Quote": "星峰磊落是龍身", "Source": "《撼龙经·统论》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/撼龍經",
+    "Reading": "碎峰露锋，采矿有利，护甲吃紧。",
+    "Buffs": {"Defense": -2, "MiningLevel": 2}, "World": {}
+  },
+  {
+    "Id": "LeyLine.5", "Domain": "LeyLine", "MinLevel": 3, "Auspicious": true,
+    "Name": "镇岳", "Tags": ["Mining"],
+    "Quote": "中鎮天地為巨物", "Source": "《撼龙经·统论》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/撼龍經",
+    "Reading": "山根稳固，深穴显露。",
+    "Buffs": {"Defense": 3, "MiningLevel": 2}, "World": {"Spots": 4}
+  },
+  {
+    "Id": "LeyLine.6", "Domain": "LeyLine", "MinLevel": 3, "Auspicious": false,
+    "Name": "龙翻", "Tags": ["Mining", "Combat"],
+    "Quote": "藏風次之", "Source": "《葬书·内篇》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/葬書/內篇",
+    "Reading": "震动破甲，也翻出深埋的宝穴。",
+    "Buffs": {"Defense": -4, "Attack": 3}, "World": {"Spots": 4}
+  },
+  {
+    "Id": "CloudQi.1", "Domain": "CloudQi", "MinLevel": 1, "Auspicious": true,
+    "Name": "卿云", "Tags": ["Watering", "Farming"],
+    "Quote": "若煙非煙", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "云气润田，露天耕地受泽。",
+    "Buffs": {"FarmingLevel": 2}, "World": {"Water": true}
+  },
+  {
+    "Id": "CloudQi.2", "Domain": "CloudQi", "MinLevel": 1, "Auspicious": false,
+    "Name": "乱穰", "Tags": ["Smelting", "Combat"],
+    "Quote": "雲氣如亂穰", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "逆风行路甚难，借风出手却更有劲；农场中正燃的熔炉也被阵风催旺。",
+    "Buffs": {"Speed": -1, "Attack": 1}, "World": {"FurnaceMinutes": 20}
+  },
+  {
+    "Id": "CloudQi.7", "Domain": "CloudQi", "MinLevel": 1, "Auspicious": true,
+    "Name": "舟风", "Tags": ["Fishing", "Smelting"],
+    "Quote": "海旁蜄氣象樓臺", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "海旁云楼引潮，岸边鱼群聚拢；一缕顺风入炉，也催快了正在冶炼的炉料。",
+    "Buffs": {"FishingLevel": 2}, "World": {"FurnaceMinutes": 15}
+  },
+  {
+    "Id": "CloudQi.8", "Domain": "CloudQi", "MinLevel": 1, "Auspicious": false,
+    "Name": "风折", "Tags": ["Exploration", "Foraging"],
+    "Quote": "大風將至", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "逆风入林，脚步迟缓，采集时却更易辨物。",
+    "Buffs": {"Speed": -1, "ForagingLevel": 2}, "World": {}
+  },
+  {
+    "Id": "CloudQi.3", "Domain": "CloudQi", "MinLevel": 2, "Auspicious": true,
+    "Name": "盖雨", "Tags": ["Watering", "Foraging"],
+    "Quote": "有暈氣如車蓋", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "雨气成盖，田润草丰。",
+    "Buffs": {"FarmingLevel": 2}, "World": {"Water": true, "Hay": 12}
+  },
+  {
+    "Id": "CloudQi.4", "Domain": "CloudQi", "MinLevel": 2, "Auspicious": false,
+    "Name": "苍云", "Tags": ["Foraging"],
+    "Quote": "蒼雲氣入北斗", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "风力压身，趁风可多收牧草。",
+    "Buffs": {"Defense": -2}, "World": {"Hay": 15}
+  },
+  {
+    "Id": "CloudQi.5", "Domain": "CloudQi", "MinLevel": 3, "Auspicious": true,
+    "Name": "润云", "Tags": ["Farming", "Watering"],
+    "Quote": "雲甚厚而潤大", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "湿云护田，部分作物提前成熟。",
+    "Buffs": {"FarmingLevel": 3}, "World": {"MatureFraction": 0.16, "Water": true}
+  },
+  {
+    "Id": "CloudQi.6", "Domain": "CloudQi", "MinLevel": 3, "Auspicious": false,
+    "Name": "蛟气", "Tags": ["Watering", "Fishing"],
+    "Quote": "必有風雨", "Source": "《开元占经》卷九十四",
+    "SourceUrl": "https://ctext.org/wiki.pl?chapter=818073&if=gb",
+    "Reading": "疾风阻步，露水灌畦，塘口鱼群汇聚。",
+    "Buffs": {"Speed": -2, "FishingLevel": 4}, "World": {"Water": true}
+  },
+  {
+    "Id": "Celestial.1", "Domain": "Celestial", "MinLevel": 1, "Auspicious": true,
+    "Name": "授时", "Tags": ["Farming"],
+    "Quote": "敬授人時", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "表影合时，田间劳作顺手。",
+    "Buffs": {"FarmingLevel": 2}, "World": {}
+  },
+  {
+    "Id": "Celestial.2", "Domain": "Celestial", "MinLevel": 1, "Auspicious": false,
+    "Name": "影斜", "Tags": ["Combat"],
+    "Quote": "臣陵其君", "Source": "《乙巳占》卷一·日蚀占",
+    "SourceUrl": "https://www.shidianguji.com/zh/book/CADAL01024349/chapter/1lab22dmlorw3",
+    "Reading": "影线分岔，运势走低，挥击有力。",
+    "Buffs": {"LuckLevel": -2, "Attack": 1}, "World": {}
+  },
+  {
+    "Id": "Celestial.7", "Domain": "Celestial", "MinLevel": 1, "Auspicious": true,
+    "Name": "温炉", "Tags": ["Smelting", "Mining"],
+    "Quote": "日行南陸而炎暑", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "表影指正，农场中在炼的金属受火更匀。",
+    "Buffs": {"MiningLevel": 1}, "World": {"FurnaceMinutes": 40}
+  },
+  {
+    "Id": "Celestial.8", "Domain": "Celestial", "MinLevel": 1, "Auspicious": false,
+    "Name": "薄照", "Tags": ["Farming"],
+    "Quote": "日暈晝昏", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "日光被掩，视野压低，作物借余温加速成熟。",
+    "Buffs": {"LuckLevel": -1}, "World": {"MatureFraction": 0.06}
+  },
+  {
+    "Id": "Celestial.3", "Domain": "Celestial", "MinLevel": 2, "Auspicious": true,
+    "Name": "通时", "Tags": ["Farming"],
+    "Quote": "變通莫大於四時", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "物候先行，一部分庄稼提前收熟。",
+    "Buffs": {"FarmingLevel": 2}, "World": {"MatureFraction": 0.1}
+  },
+  {
+    "Id": "Celestial.4", "Domain": "Celestial", "MinLevel": 2, "Auspicious": false,
+    "Name": "藏晦", "Tags": ["Foraging"],
+    "Quote": "幽潛之狀不藏", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "暗影渐长，行动受阻，牧草先收入仓。",
+    "Buffs": {"Speed": -1}, "World": {"Hay": 15}
+  },
+  {
+    "Id": "Celestial.5", "Domain": "Celestial", "MinLevel": 3, "Auspicious": true,
+    "Name": "日月", "Tags": ["Farming"],
+    "Quote": "天地符觀", "Source": "《乙巳占·序》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/乙巳占",
+    "Reading": "表影中正，田中作物结实。",
+    "Buffs": {"LuckLevel": 3, "FarmingLevel": 2}, "World": {"MatureFraction": 0.22}
+  },
+  {
+    "Id": "Celestial.6", "Domain": "Celestial", "MinLevel": 3, "Auspicious": false,
+    "Name": "日薄", "Tags": ["Farming", "Combat"],
+    "Quote": "陰盛侵陽", "Source": "《乙巳占》卷一·日蚀占",
+    "SourceUrl": "https://www.shidianguji.com/zh/book/CADAL01024349/chapter/1lab22dmlorw3",
+    "Reading": "强光刺眼损及防守，日照也令作物早熟。",
+    "Buffs": {"Defense": -4}, "World": {"MatureFraction": 0.24}
+  },
+  {
+    "Id": "Starlight.1", "Domain": "Starlight", "MinLevel": 1, "Auspicious": true,
+    "Name": "斗柄", "Tags": ["Exploration", "Foraging"],
+    "Quote": "斗為帝車", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "循斗辨向，搜寻林中野物时格外顺手。",
+    "Buffs": {"LuckLevel": 2, "ForagingLevel": 1}, "World": {}
+  },
+  {
+    "Id": "Starlight.2", "Domain": "Starlight", "MinLevel": 1, "Auspicious": false,
+    "Name": "魁影", "Tags": ["Mining"],
+    "Quote": "魁枕參首", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "星影横斜，气运低落，仍可察矿。",
+    "Buffs": {"LuckLevel": -2, "MiningLevel": 1}, "World": {"MineReport": true}
+  },
+  {
+    "Id": "Starlight.7", "Domain": "Starlight", "MinLevel": 1, "Auspicious": true,
+    "Name": "斗巡", "Tags": ["Mining"],
+    "Quote": "運於中央", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "循斗巡山，辨矿之术精进。",
+    "Buffs": {"MiningLevel": 2}, "World": {"MineReport": true}
+  },
+  {
+    "Id": "Starlight.8", "Domain": "Starlight", "MinLevel": 1, "Auspicious": false,
+    "Name": "星寒", "Tags": ["Fishing"],
+    "Quote": "旗中四星天市", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "星光寒峭，防守受损，夜钓反而有利。",
+    "Buffs": {"Defense": -1, "FishingLevel": 2}, "World": {}
+  },
+  {
+    "Id": "Starlight.3", "Domain": "Starlight", "MinLevel": 2, "Auspicious": true,
+    "Name": "玉衡", "Tags": ["Mining", "Combat"],
+    "Quote": "衡殷南斗", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "星衡在南，便于判断矿层。",
+    "Buffs": {"MiningLevel": 3, "Attack": 1}, "World": {"MineReport": true}
+  },
+  {
+    "Id": "Starlight.4", "Domain": "Starlight", "MinLevel": 2, "Auspicious": false,
+    "Name": "失次", "Tags": ["Combat"],
+    "Quote": "不相類者治亂", "Source": "《开元占经·北斗星占》",
+    "SourceUrl": "https://www.shidianguji.com/zh/mid-page/7592369400607588361",
+    "Reading": "星色参差，护身不足，反击更猛。",
+    "Buffs": {"Defense": -2, "Attack": 2}, "World": {}
+  },
+  {
+    "Id": "Starlight.5", "Domain": "Starlight", "MinLevel": 3, "Auspicious": true,
+    "Name": "润斗", "Tags": ["Fishing"],
+    "Quote": "明大潤澤相類", "Source": "《开元占经·北斗星占》",
+    "SourceUrl": "https://www.shidianguji.com/zh/mid-page/7592369400607588361",
+    "Reading": "斗光莹润，诸事易成。",
+    "Buffs": {"LuckLevel": 3, "FishingLevel": 2}, "World": {}
+  },
+  {
+    "Id": "Starlight.6", "Domain": "Starlight", "MinLevel": 3, "Auspicious": false,
+    "Name": "斗乱", "Tags": ["Mining", "Combat"],
+    "Quote": "其虚則秏", "Source": "《史记·天官书》",
+    "SourceUrl": "https://zh.wikisource.org/wiki/史記/卷027",
+    "Reading": "星序失衡，失运之际矿中锋芒更盛。",
+    "Buffs": {"LuckLevel": -4, "Attack": 4}, "World": {"MineReport": true}
+  }
+]

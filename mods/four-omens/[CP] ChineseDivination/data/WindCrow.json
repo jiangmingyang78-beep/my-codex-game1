@@ -1,0 +1,103 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Data/Buildings",
+      "Entries": {
+        "Divination.WindCrow.Lv1": {
+          "BuildCondition": "BUILDINGS_CONSTRUCTED All Divination.WindCrow.Lv1 0 0 true, BUILDINGS_CONSTRUCTED All Divination.WindCrow.Lv2 0 0 true, BUILDINGS_CONSTRUCTED All Divination.WindCrow.Lv3 0 0 true",
+          "Name": "{{i18n: building.Divination.WindCrow.Lv1.name}}",
+          "Description": "{{i18n: building.CloudQi.description}}",
+          "Texture": "Mods/ChineseDivination.FourOmens/WindCrow1",
+          "Builder": "Robin",
+          "BuildCost": 3000,
+          "BuildDays": 1,
+          "MagicalConstruction": false,
+          "BuildMaterials": [
+            {
+              "ItemId": "(O)390",
+              "Amount": 40
+            },
+            {
+              "ItemId": "(O)334",
+              "Amount": 3
+            }
+          ],
+          "Size": {
+            "X": 2,
+            "Y": 2
+          },
+          "SourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 32,
+            "Height": 48
+          },
+          "DefaultAction": "ChineseDivination.FourOmens.Read"
+        },
+        "Divination.WindCrow.Lv2": {
+          "Name": "{{i18n: building.Divination.WindCrow.Lv2.name}}",
+          "Description": "{{i18n: building.CloudQi.description}}",
+          "Texture": "Mods/ChineseDivination.FourOmens/WindCrow2",
+          "Builder": "Robin",
+          "BuildCost": 12000,
+          "BuildDays": 2,
+          "MagicalConstruction": false,
+          "BuildMaterials": [
+            {
+              "ItemId": "(O)390",
+              "Amount": 80
+            },
+            {
+              "ItemId": "(O)335",
+              "Amount": 5
+            }
+          ],
+          "Size": {
+            "X": 2,
+            "Y": 2
+          },
+          "SourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 32,
+            "Height": 48
+          },
+          "DefaultAction": "ChineseDivination.FourOmens.Read",
+          "BuildingToUpgrade": "Divination.WindCrow.Lv1"
+        },
+        "Divination.WindCrow.Lv3": {
+          "Name": "{{i18n: building.Divination.WindCrow.Lv3.name}}",
+          "Description": "{{i18n: building.CloudQi.description}}",
+          "Texture": "Mods/ChineseDivination.FourOmens/WindCrow3",
+          "Builder": "Wizard",
+          "BuildCost": 40000,
+          "BuildDays": 0,
+          "MagicalConstruction": true,
+          "BuildMaterials": [
+            {
+              "ItemId": "(O)390",
+              "Amount": 120
+            },
+            {
+              "ItemId": "(O)337",
+              "Amount": 3
+            }
+          ],
+          "Size": {
+            "X": 2,
+            "Y": 2
+          },
+          "SourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 32,
+            "Height": 48
+          },
+          "DefaultAction": "ChineseDivination.FourOmens.Read",
+          "BuildingToUpgrade": "Divination.WindCrow.Lv2"
+        }
+      }
+    }
+  ]
+}

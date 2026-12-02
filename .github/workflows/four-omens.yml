@@ -1,0 +1,99 @@
+name: Four Omens
+on:
+  push:
+    paths: ['mods/four-omens/**', '.github/workflows/four-omens.yml']
+  pull_request:
+    paths: ['mods/four-omens/**', '.github/workflows/four-omens.yml']
+  workflow_dispatch:
+    inputs:
+      compile:
+        description: Compile on the runner with Stardew Valley and SMAPI installed
+        type: boolean
+        default: false
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mods/four-omens
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - name: Validate source, referenced assets and translations
+        run: python .github/scripts/check_project.py
+      - name: Check that sprites can be rebuilt
+        run: |
+          python "[CP] ChineseDivination/tools/generate_placeholder_sprites.py"
+          python .github/scripts/check_project.py
+      - name: Set update keys for a dedicated Four Omens release repository
+        if: vars.FOUR_OMENS_UPDATE_REPOSITORY != ''
+        env:
+          UPDATE_REPOSITORY: ${{ vars.FOUR_OMENS_UPDATE_REPOSITORY }}
+        run: python .github/scripts/check_project.py --stamp-repository "$UPDATE_REPOSITORY"
+      - name: Bundle manifests with their mod folder names
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("FourOmens-manifests.zip", "w") as archive:
+              for path in Path(".").glob("*/manifest.json"):
+                  archive.write(path)
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FourOmens-manifests
+          path: mods/four-omens/FourOmens-manifests.zip
+          if-no-files-found: error
+
+  build:
+    needs: validate
+    # A hosted runner has no game assemblies. Enable this job only on a trusted checkout.
+    if: github.event_name == 'workflow_dispatch' && inputs.compile && github.ref_name == github.event.repository.default_branch
+    runs-on: [self-hosted, stardew]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - name: Set update keys for a dedicated Four Omens release repository
+        if: vars.FOUR_OMENS_UPDATE_REPOSITORY != ''
+        shell: bash
+        env:
+          UPDATE_REPOSITORY: ${{ vars.FOUR_OMENS_UPDATE_REPOSITORY }}
+        run: python .github/scripts/check_project.py --stamp-repository "$UPDATE_REPOSITORY"
+      - name: Build with the locally installed game and SMAPI
+        shell: bash
+        env:
+          GAME_PATH: ${{ vars.STARDEW_GAME_PATH }}
+        run: |
+          test -n "$GAME_PATH" || { echo "Set STARDEW_GAME_PATH to the installed game directory."; exit 1; }
+          dotnet build "[C#] ChineseDivination/ChineseDivination.csproj" --configuration Release -p:GamePath="$GAME_PATH" -p:EnableModDeploy=false -p:EnableModZip=true
+      - name: Collect the ModBuildConfig release zip
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from shutil import copyfile
+          files = list(Path("[C#] ChineseDivination/bin").rglob("*.zip"))
+          if len(files) != 1:
+              raise SystemExit(f"Expected one release zip, found {len(files)}")
+          copyfile(files[0], "FourOmens-release.zip")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FourOmens-release
+          path: mods/four-omens/FourOmens-release.zip
+          if-no-files-found: error

@@ -1,25 +1,35 @@
-# 生存源码合并与植物修复交接
+# Four Omens 2.1.0 导入交接
 
-**1. 工具与文件**　Codex。当前基线为 `25c957f`，源码包基线为 `d996e16`。括号内为行数，⚠ 标记达到 240 行的文件。
+## 1. 工具与文件
 
-- 项目根目录：生存模式修改建议.md (30)、knip.json (34)
-- docs：AI_HANDOFF.md (564⚠)、LDTK_MAP_GUIDE.md (81)、HANDOFF.md (25)
-- scripts/data-validation：auxiliary.ts (91)
-- src/frontend：survival.html (173)
-- src/frontend/src/core：survivalDataValidator.ts (206)
-- src/frontend/src/core/schemas：encounterPieces.ts (153)、survival.ts (237)
-- src/frontend/src/data：encounters.json (1073⚠)、survivalCampProjects.json (207)、survivalCatalog.json (224)、survivalEcologyArt.json (149)、survivalFrontier.json (66)、survivalRecipes.json (164)、survivalSprites.json (301⚠)、survivalTerrain.json (52)
-- src/frontend/src/game/textures：encounterProps.ts (192)
-- src/frontend/src/survival：campCrafting.js (236)、campTechPanel.js (146)、config.js (178)、ecologyPlantSeeding.js (190)、ecologyQueries.js (91)、ecologyWildlife.js (236)、encounters.js (152)、farmCareAndFood.js (196)、farmPlacement.js (108)、frontierWildlife.js (67)、inputBindings.js (102)、inputCampPanels.js (86)、rendererTerrain.js (231)、save.js (212)、saveCodec.js (204)、supplyBoard.js (70)、survivalEntryEcology.js (84)、survivalEntryFrame.js (93)、survivalEntryImports.js (200)、survivalEntryLaunch.js (170)、survivalEntryModes.js (154)、survivalEntryPlayer.js (218)、survivalEntryProjects.js (78)、survivalEntryTick.js (223)、survivalRunContext.d.ts (492⚠)、worldMap.js (227)
-- src/frontend/src/systems/survival：encounterPlan.ts (286⚠)、frontierEcology.ts (43)、landmarks.ts (135)、plantGrowth.ts (96)、plantSystem.ts (276⚠)、supplyRoutes.ts (58)、survivalBiomes.ts (264⚠)、survivalChunkStream.ts (138)、survivalClimatePass.ts (126)、survivalNoise.ts (161)、survivalPasses.ts (284⚠)、survivalWorldGen.ts (251⚠)
-- src/frontend/src/systems/world：setPieceStamp.ts (163)
-- tests：encounterPieces.test.ts (243⚠)、frontierEcology.test.ts (67)、supplyRoutes.test.ts (35)、survivalBatch2.test.js (149)、survivalBatch3.test.js (151)、survivalBatch5e.test.js (105)、survivalChunkStream.test.ts (167)、survivalWorldGen.test.ts (388⚠)
-- tests/e2e：survival-caravans.smoke.spec.ts (77)、survival-chunk-stream.smoke.spec.ts (75)、survival-encounter-expansion.smoke.spec.ts (74)、survival-field-kitchen.smoke.spec.ts (103)、survival-frontier.smoke.spec.ts (120)
+Codex。基线 `d12a995`，导入 `FourOmens-2.1.0-CompleteSource.zip` 至 `mods/four-omens`。括号内为行数，⚠ 表示达到 240 行。
 
-**2. 已验证**　类型、Biome、依赖、JSON 数据、卫生、Knip、生产双入口和包体预算通过。437 项单测通过。Chrome 生产回归通过 26/26，覆盖植物跨块和正式版存档重载。
+- 仓库根目录：`README.md` (97)、`.github/workflows/four-omens.yml` (99)、`docs/AI_HANDOFF.md` (598⚠)、`docs/HANDOFF.md` (35)。
+- 模组根目录：`.gitignore` (5)、`BUILD_AND_TEST.md` (95)、`.github/scripts/check_project.py` (136)。
+- `[C#] ChineseDivination`：`ChineseDivination.csproj` (15)、`manifest.json` (17)、`ModConfig.cs` (83)、`ModEntry.cs` (87)。
+- C# `assets` 与 `i18n`：`omens.json` (258⚠)、`synergies.json` (108)、`default.json` (99)、`en.json` (99)。
+- C# `Integrations`：`ConfigMenu.cs` (45)、`ContentTokens.cs` (65)、`GameQueries.cs` (32)、`IContentPatcherAPI.cs` (9)、`IGenericModConfigMenuApi.cs` (20)。
+- C# `Models`：`ActiveDomainState.cs` (49)、`AlmanacRecord.cs` (61)、`OmenDefinition.cs` (43)、`SyncPackets.cs` (70)、`SynergyDefinition.cs` (24)。
+- C# `Services`：`AmbientRenderer.cs` (84)、`DataRepository.cs` (81)、`EffectEngine.cs` (122)、`FacilityService.cs` (125)、`FengshuiEvaluator.cs` (97)、`MultiplayerSyncService.cs` (182)、`OmenScheduler.cs` (173)、`OmenSession.cs` (200)、`RitualLedger.cs` (33)、`SynergyGameplay.cs` (70)、`SynergyService.cs` (32)、`VillageEvents.cs` (79)、`WorldEffectsRunner.cs` (81)。
+- C# `UI`：`DivinationScrollMenu.cs` (256⚠)、`ScrollContent.cs` (116)、`ScrollPresenter.cs` (36)。
+- `[CP] ChineseDivination`：`content.json` (141)、`manifest.json` (20)、`i18n/default.json` (61)、`i18n/en.json` (61)、`tools/generate_placeholder_sprites.py` (76)。
+- CP `data`：`Armillary.json` (103)、`Seismoscope.json` (103)、`Sundial.json` (103)、`WindCrow.json` (103)、`festival-notice.json` (39)、`notices-Celestial.json` (292⚠)、`notices-CloudQi.json` (292⚠)、`notices-LeyLine.json` (292⚠)、`notices-Starlight.json` (292⚠)、`village.json` (74)、`weather.json` (77)。
+- CP 二进制素材：四种古仪各三张 PNG、`OmenIcon.png`、`BronzeBead.wav`、`DiviningChime.wav`、`FourInAccord.wav`。
 
-**3. 未验证**　真机触屏、Firefox/WebKit、长途探索帧时间和人工完整通关。旧存档中已经丢失的植物需要从未受影响的备份恢复。
+## 2. 已验证
 
-**4. 接口与约束**　保留 Phaser 3.90.0 和 VFX 公开接口。新区块用 getChunk 即时读取，peekChunk 仅查驻留数据。存档版本保持 v8，新地图使用第 5 代。正式版旧世界按已记录的代数加载。
+Emberwood 的类型、Biome、依赖、数据、卫生、单测 437/437、生产双入口与 Knip 均通过。
 
-**5. 下一步**　量化远距离探索帧时间。后续地图与桥梁远征参见[设计建议](../生存模式修改建议.md)。复现、改动和测试详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+Four Omens 的 20 份 JSON、59 条补丁与 28 个 C# 文件的语法通过验证。重生成的 13 张 PNG 与原图像素一致。模组数据层验证了 32 条占验、6 条共鸣。工作流 YAML 与清单打包在本地通过。
+
+## 3. 未验证与风险
+
+NuGet 还原成功，ModBuildConfig 找不到游戏安装。完整 DLL、发行 ZIP、游戏内单人与联机验收，以及远端 GitHub Actions 仍待验证。
+
+## 4. 接口与约束
+
+Four Omens 保留核心与内容包 ID、2.1.0 版本和修订协议。内容包使用 Content Patcher 2.9.0+ 和 SMAPI 4.4.0+。需要添加更新地址时显式设置 `FOUR_OMENS_UPDATE_REPOSITORY`。Emberwood 延续 Phaser 3.90.0、现有 VFX 接口与存档约定。
+
+## 5. 下一步
+
+在有游戏和 SMAPI 的机器上构建发行 ZIP，再按[模组验收说明](../mods/four-omens/BUILD_AND_TEST.md)测试建造与双客户端。导入依据、复现方法与验证细节见 [AI_HANDOFF.md](AI_HANDOFF.md)。

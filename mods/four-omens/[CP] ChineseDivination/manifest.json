@@ -1,0 +1,20 @@
+{
+  "Author": "Four Omens",
+  "Version": "2.1.0",
+  "MinimumApiVersion": "4.4.0",
+  "Name": "四象古仪·营造",
+  "Description": "四仪建造与升级。",
+  "UniqueID": "ChineseDivination.FourOmens.Buildings",
+  "ContentPackFor": {
+    "UniqueID": "Pathoschild.ContentPatcher",
+    "MinimumVersion": "2.9.0"
+  },
+  "Dependencies": [
+    {
+      "UniqueID": "ChineseDivination.FourOmens",
+      "IsRequired": true,
+      "MinimumVersion": "2.1.0"
+    }
+  ],
+  "UpdateKeys": []
+}

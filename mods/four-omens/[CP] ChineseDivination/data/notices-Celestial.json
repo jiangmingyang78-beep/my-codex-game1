@@ -1,0 +1,292 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.1": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.1}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.1",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.2": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.2}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.2",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.7": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.7}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.7",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.8": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.8}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.8",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.3": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.3}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.3",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.4": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.4}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.4",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.5": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.5}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.5",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_Celestial.6": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.Celestial.6}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "Celestial.6",
+        "ChineseDivination.FourOmens/FacilityLevel: Celestial": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.1": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.1}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.1",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.2": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.2}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.2",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.7": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.7}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.7",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.8": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.8}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.8",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.3": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.3}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.3",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.4": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.4}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.4",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.5": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.5}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.5",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    },
+    {
+      "Action": "EditData",
+      "Target": "Mods/leclair.almanac/ExtraLocalNotices",
+      "Entries": {
+        "ChineseDivination.FourOmens_CloudQi.6": {
+          "Period": "Season",
+          "Ranges": [
+            {
+              "Start": "{{Day}}",
+              "End": "{{Day}}"
+            }
+          ],
+          "ValidSeasons": [
+            "{{Season}}"
+          ],
+          "ValidYears": [
+            "{{Year}}"
+          ],
+          "Description": "{{i18n: notice.CloudQi.6}}",
+          "IconType": "Texture",
+          "IconPath": "Mods/ChineseDivination.FourOmens/OmenIcon",
+          "IconSourceRect": {
+            "X": 0,
+            "Y": 0,
+            "Width": 16,
+            "Height": 16
+          }
+        }
+      },
+      "When": {
+        "HasMod": "leclair.almanac",
+        "ChineseDivination.FourOmens/ActiveOmens": "CloudQi.6",
+        "ChineseDivination.FourOmens/FacilityLevel: CloudQi": "1, 2, 3"
+      },
+      "Update": "OnTimeChange, OnLocationChange"
+    }
+  ]
+}

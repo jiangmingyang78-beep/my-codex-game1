@@ -1,0 +1,74 @@
+{
+  "Changes": [
+    {
+      "Action": "EditData",
+      "Target": "Characters/Dialogue/Wizard",
+      "Entries": {
+        "Divination_FourOmensFestival": "{{i18n: dialogue.Wizard.0}}",
+        "Divination_RareOmen": "{{i18n: dialogue.Wizard.1}}"
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Characters/Dialogue/Linus",
+      "Entries": {
+        "Divination_FourOmensFestival": "{{i18n: dialogue.Linus.0}}",
+        "Divination_RareOmen": "{{i18n: dialogue.Linus.1}}"
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Characters/Dialogue/Demetrius",
+      "Entries": {
+        "Divination_FourOmensFestival": "{{i18n: dialogue.Demetrius.0}}",
+        "Divination_RareOmen": "{{i18n: dialogue.Demetrius.1}}"
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Characters/Dialogue/Willy",
+      "Entries": {
+        "Divination_FourOmensFestival": "{{i18n: dialogue.Willy.0}}",
+        "Divination_RareOmen": "{{i18n: dialogue.Willy.1}}"
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Data/mail",
+      "Entries": {
+        "Divination.WizardAllFourMail": "{{i18n: mail.wizard}}"
+      }
+    },
+    {
+      "Action": "EditData",
+      "Target": "Data/TriggerActions",
+      "Entries": {
+        "ChineseDivination.FourOmens_TopicFestivalAllFour": {
+          "Id": "ChineseDivination.FourOmens_TopicFestivalAllFour",
+          "Trigger": "ChineseDivination.FourOmens_OnFestivalAllFour",
+          "MarkActionApplied": false,
+          "Actions": [
+            "AddConversationTopic Divination_FourOmensFestival 1"
+          ]
+        },
+        "ChineseDivination.FourOmens_TopicRareOmen": {
+          "Id": "ChineseDivination.FourOmens_TopicRareOmen",
+          "Trigger": "ChineseDivination.FourOmens_OnRareOmen",
+          "MarkActionApplied": false,
+          "Actions": [
+            "AddConversationTopic Divination_RareOmen 1"
+          ]
+        },
+        "ChineseDivination.FourOmens_WizardLetter": {
+          "Id": "ChineseDivination.FourOmens_WizardLetter",
+          "Trigger": "ChineseDivination.FourOmens_OnAllFourBuilt",
+          "Condition": "!PLAYER_HAS_MAIL Current Divination.WizardAllFourMail",
+          "MarkActionApplied": true,
+          "Actions": [
+            "AddMail Current Divination.WizardAllFourMail Tomorrow"
+          ]
+        }
+      }
+    }
+  ]
+}

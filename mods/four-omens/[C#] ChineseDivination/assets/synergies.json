@@ -1,0 +1,108 @@
+[
+  {
+    "Id": "HeavenEarth",
+    "Name": "天地交泰",
+    "Description": "灵土宝穴多两处，采集与幸运各增一点。",
+    "RequiredSigns": {
+      "Celestial": "Auspicious",
+      "LeyLine": "Auspicious"
+    },
+    "Buffs": {
+      "ForagingLevel": 1,
+      "LuckLevel": 1
+    },
+    "World": {
+      "Spots": 2
+    },
+    "Mechanics": {}
+  },
+  {
+    "Id": "WindFire",
+    "Name": "风火相煽",
+    "Description": "工具耗力增加四分之一，采矿与攻击各增三点。",
+    "RequiredSigns": {
+      "CloudQi": "Inauspicious",
+      "Celestial": "Inauspicious"
+    },
+    "Buffs": {
+      "MiningLevel": 3,
+      "Attack": 3
+    },
+    "World": {},
+    "Mechanics": {
+      "ToolStaminaCostMultiplier": 1.25
+    }
+  },
+  {
+    "Id": "StarVein",
+    "Name": "星河引脉",
+    "Description": "一成未熟作物提前结实，农场多两处可挖宝穴。",
+    "RequiredSigns": {
+      "Starlight": "Auspicious",
+      "LeyLine": "Auspicious"
+    },
+    "Buffs": {
+      "MiningLevel": 1
+    },
+    "World": {
+      "MatureFraction": 0.1,
+      "Spots": 2
+    },
+    "Mechanics": {}
+  },
+  {
+    "Id": "VeiledStars",
+    "Name": "阴霾蔽星",
+    "Description": "防御降低两点，战斗等级提高三点；矿中击败暗影怪有一半机会额外掉落虚空精华。",
+    "RequiredSigns": {
+      "CloudQi": "Inauspicious",
+      "Starlight": "Inauspicious"
+    },
+    "Buffs": {
+      "Defense": -2,
+      "CombatLevel": 3
+    },
+    "World": {},
+    "Mechanics": {
+      "MineShadowDropChance": 0.5,
+      "MineShadowDropItem": "(O)769",
+      "MineShadowDropCount": 1
+    }
+  },
+  {
+    "Id": "FourBlessings",
+    "Name": "节日·四灵拱瑞",
+    "Description": "佳节四吉，耕种、采矿、钓鱼、觅食与幸运各增两点。",
+    "RequiredSigns": {},
+    "FestivalOnly": true,
+    "RequiredActiveCount": 4,
+    "MinAuspicious": 4,
+    "Buffs": {
+      "FarmingLevel": 2,
+      "MiningLevel": 2,
+      "FishingLevel": 2,
+      "ForagingLevel": 2,
+      "LuckLevel": 2
+    },
+    "World": {},
+    "Mechanics": {}
+  },
+  {
+    "Id": "Reversal",
+    "Name": "节日·否极泰来",
+    "Description": "佳节凶象交集，防御降低三点，工具耗力增加三成，幸运与攻击各增五点。",
+    "RequiredSigns": {},
+    "FestivalOnly": true,
+    "RequiredActiveCount": 4,
+    "MinInauspicious": 3,
+    "Buffs": {
+      "Defense": -3,
+      "LuckLevel": 5,
+      "Attack": 5
+    },
+    "World": {},
+    "Mechanics": {
+      "ToolStaminaCostMultiplier": 1.3
+    }
+  }
+]
