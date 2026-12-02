@@ -66,6 +66,8 @@ export function launchSurvivalEntry(run) {
     researchTechnology: (key) => run.researchTechnology(key),
     /** @type {typeof run.contributeCampProject} */
     contributeCampProject: (id) => run.contributeCampProject(id),
+    /** @param {string} route @param {number} day */
+    deliverSupplyOrder: (route, day) => run.deliverSupplyOrder(route, day),
     openGear: () => run.openGear(),
     /** @type {typeof run.equipItem} */
     equipItem: (id) => run.equipItem(id),

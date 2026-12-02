@@ -1,6 +1,9 @@
+import frontier from "@/data/survivalFrontier.json";
+
 export const SURVIVAL_WIDTH = 50;
 export const SURVIVAL_HEIGHT = 32;
 export const SURVIVAL_TILE_SIZE = 16;
+export const CURRENT_SURVIVAL_GENERATION = 5;
 export const COAL_VEIN = 8;
 
 export const CHUNK_SIZE = 16;
@@ -9,6 +12,22 @@ export const WORLD_MAX = 2048;
 export const CHUNK_RADIUS = 2;
 
 export const SURVIVAL_CAMP = { x: 6, y: 16 } as const;
+
+export const STARTER_CAMP_BOUNDS = {
+  left: 2,
+  top: 11,
+  right: 16,
+  bottom: 22,
+} as const;
+export const STARTER_BERRIES = [
+  { x: 5, y: 15 },
+  { x: 8, y: 19 },
+] as const;
+
+export function insideStarterCamp(x: number, y: number) {
+  const { left, top, right, bottom } = STARTER_CAMP_BOUNDS;
+  return x >= left && x <= right && y >= top && y <= bottom;
+}
 
 export const INITIAL_CLASSIC_TREES: readonly (readonly [number, number])[] = [
   [3, 13],
@@ -175,8 +194,10 @@ export const SURVIVAL_BIOMES: readonly SurvivalBiome[] = [
     animal: "beetle",
     veins: ["iron", "frostOre"],
   },
+  ...frontier,
 ];
 
+export const FIRST_FRONTIER_BIOME = 9;
 export const NATURAL_FLORA: readonly (readonly string[])[] = [
   ["frost_pine", "snow_berry_bush", "tundra_grass"],
   ["ember_birch", "frost_herb_cluster", "snow_berry_bush"],
@@ -187,6 +208,7 @@ export const NATURAL_FLORA: readonly (readonly string[])[] = [
   ["charred_ancient"],
   ["snow_berry_bush", "tundra_grass", "ember_birch"],
   ["glow_cap", "frost_herb_cluster", "mire_reed"],
+  ...frontier.map((biome) => biome.flora),
 ];
 
 export const inOriginalMap = (x: number, y: number): boolean =>

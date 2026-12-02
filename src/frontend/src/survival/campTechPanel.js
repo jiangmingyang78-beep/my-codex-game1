@@ -4,6 +4,7 @@ import {
   hearthFixtures,
 } from "./campProjectsPanel.js";
 import { INTERACT_REACH, distance } from "./config.js";
+import { createSupplyBoard } from "./supplyBoard.js";
 import { tilePoint } from "./worldMap.js";
 
 export { hearthFixtures };
@@ -52,6 +53,7 @@ export function createCampTechPanel(deps) {
     return stockCanPay(tech.cost) ? "" : "Insufficient material";
   }
 
+  const board = createSupplyBoard(deps, saveAndRefreshTech);
   let projects;
   function paintTechTree() {
     const { survival } = getState();
@@ -74,6 +76,7 @@ export function createCampTechPanel(deps) {
     $("techTree").innerHTML =
       `${node("workshop")}${techArrow}<div class="tech-branches">${branches}</div>`;
     projects.paintCampProjects(nearDesk);
+    board.paint();
   }
 
   function saveAndRefreshTech() {
@@ -134,6 +137,7 @@ export function createCampTechPanel(deps) {
     nearResearchDesk,
     techProblem,
     ...projects,
+    deliverSupplyOrder: board.deliver,
     paintTechTree,
     openTechTree,
     closeTechTree,

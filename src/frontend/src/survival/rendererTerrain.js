@@ -1,7 +1,9 @@
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import {
   COAL_VEIN,
   SURVIVAL_BIOMES as biomes,
   survivalCellKey as cellKey,
+  insideStarterCamp,
   solidSurvivalTerrain as solidTerrain,
 } from "../systems/survival/survivalBiomes.ts";
 import { seededValue } from "../systems/survival/survivalNoise.ts";
@@ -154,7 +156,8 @@ export function createRendererTerrain(deps, links) {
       }
       if (type === 6 || type === COAL_VEIN) {
         const material = rockMaterial(tx, ty, type, biome);
-        const rockVariant = seededValue(survival?.seed ?? 0, tx, ty, 104);
+        const rockSeed = insideStarterCamp(tx, ty) ? 0 : (survival?.seed ?? 0);
+        const rockVariant = seededValue(rockSeed, tx, ty, 104);
         const hits = naturalHits.get(cellKey(tx, ty)) ?? 0;
         ctx.drawImage(rockArt.frame(material, rockVariant, hits), x, y);
       } else if (type === 7 && (!biome || seededWorld)) {
@@ -176,6 +179,17 @@ export function createRendererTerrain(deps, links) {
           links.rect("#e0a59e", x + 4, y + 5, 2, 2);
           links.rect("#dfc481", x + 11, y + 10, 2, 2);
           links.rect("#fff0e0", x + 4, y + 5, 1, 1);
+        }
+        const habitat = frontierHabitat(biomes.indexOf(biome));
+        if (habitat && type === biome.floor && r > 0.63) {
+          links.rect(habitat.accent, x + 5, y + 9, 1, 1);
+          links.rect(
+            habitat.accent,
+            x + 9,
+            y + 6,
+            habitat.activity === "clearDay" ? 3 : 1,
+            1,
+          );
         }
         if (type === 0 && (r > 0.25 || mode === "survival")) {
           trees.push([x, y, r, biome]);

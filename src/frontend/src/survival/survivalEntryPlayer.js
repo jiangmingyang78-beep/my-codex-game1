@@ -1,3 +1,4 @@
+import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { winterMovementMultiplier, supportsSnowFootprint, SIZE, distance, PT } =
@@ -42,7 +43,11 @@ export function createSurvivalEntryPlayer(run) {
         Math.floor(run.player.x / SIZE),
         Math.floor(run.player.y / SIZE),
       );
-      const walk = surface?.walkSpeedMultiplier ?? 1;
+      const flooded =
+        surface?.biomeId === FIRST_FRONTIER_BIOME &&
+        surface.material === "mud" &&
+        run.weatherMods.autoWater;
+      const walk = (surface?.walkSpeedMultiplier ?? 1) * (flooded ? 0.8 : 1);
       const speed =
         baseSpeed *
         run.weatherMods.moveSpeedMult *

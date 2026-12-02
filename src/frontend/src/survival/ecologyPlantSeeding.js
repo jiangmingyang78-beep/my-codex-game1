@@ -9,6 +9,8 @@ import {
 import {
   CHUNK_RADIUS,
   CHUNK_SIZE,
+  WORLD_MAX,
+  WORLD_MIN,
   SURVIVAL_BIOMES as biomes,
   survivalCellKey as cellKey,
   insideSurvivalCamp as insideCamp,
@@ -18,6 +20,19 @@ import {
 import { seededValue } from "../systems/survival/survivalNoise.ts";
 import { FEATURE } from "../systems/survival/survivalPasses.ts";
 import { SIZE, point } from "./config.js";
+
+const neighbors = [
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+const inWorld = (x, y) =>
+  x * CHUNK_SIZE >= WORLD_MIN &&
+  x * CHUNK_SIZE < WORLD_MAX &&
+  y * CHUNK_SIZE >= WORLD_MIN &&
+  y * CHUNK_SIZE < WORLD_MAX;
 
 export function createEcologyPlantSeeding(
   deps,
@@ -36,6 +51,7 @@ export function createEcologyPlantSeeding(
     getSurvivalTerrainTag,
   } = deps;
   let activePlantChunk = null;
+  let terrainRevision = -1;
   const seededPlantChunks = new Set();
 
   function canMatureSurvivalPlant(plant) {
@@ -52,11 +68,14 @@ export function createEcologyPlantSeeding(
   function seedPlantChunk(cx, cy) {
     const { survival, seededWorld, plantRegistry, survivalRoads } = getState();
     const seed = survival.seed ?? 0;
+    const chunk = seededWorld?.peekChunk(cx, cy);
+    if (seededWorld && !chunk) return;
     for (let y = cy * CHUNK_SIZE; y < (cy + 1) * CHUNK_SIZE; y++) {
       for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x++) {
         if (!validCell(x, y)) continue;
-        if (seededWorld) {
-          if (seededWorld.getTileMeta(x, y).feature !== FEATURE.flora) continue;
+        if (chunk) {
+          const i = (y - cy * CHUNK_SIZE) * CHUNK_SIZE + x - cx * CHUNK_SIZE;
+          if (chunk.features[i] !== FEATURE.flora) continue;
         } else if (
           x === camp.x ||
           y === camp.y ||
@@ -105,35 +124,51 @@ export function createEcologyPlantSeeding(
   }
 
   function seedNearbyPlants() {
-    const { player, plantRegistry } = getState();
+    const { player, plantRegistry, seededWorld } = getState();
     const cx = Math.floor(player.x / (SIZE * CHUNK_SIZE));
     const cy = Math.floor(player.y / (SIZE * CHUNK_SIZE));
     const key = tileKey(cx, cy);
-    if (key === activePlantChunk) return;
+    const moved = key !== activePlantChunk;
+    const revision = seededWorld?.chunkRevision() ?? 0;
+    if (!moved && revision === terrainRevision) return;
     activePlantChunk = key;
+    terrainRevision = revision;
     const far = (x, y) =>
       Math.abs(x - cx) > CHUNK_RADIUS || Math.abs(y - cy) > CHUNK_RADIUS;
-    for (const chunk of seededPlantChunks) {
-      if (far(...chunk.split(",").map(Number))) seededPlantChunks.delete(chunk);
-    }
-    for (const plant of plantRegistry.values()) {
-      if (
-        isPristineWildPlant(plant) &&
-        far(
-          Math.floor(plant.tx / CHUNK_SIZE),
-          Math.floor(plant.ty / CHUNK_SIZE),
-        )
-      ) {
-        if (isPlantSolidAt(plantRegistry, plant.tx, plant.ty)) {
-          incrementObstacleVersion();
+    if (moved) {
+      for (const chunk of seededPlantChunks) {
+        if (far(...chunk.split(",").map(Number)))
+          seededPlantChunks.delete(chunk);
+      }
+      for (const plant of plantRegistry.values()) {
+        if (
+          isPristineWildPlant(plant) &&
+          far(
+            Math.floor(plant.tx / CHUNK_SIZE),
+            Math.floor(plant.ty / CHUNK_SIZE),
+          )
+        ) {
+          if (isPlantSolidAt(plantRegistry, plant.tx, plant.ty)) {
+            incrementObstacleVersion();
+          }
+          plantRegistry.delete(plant.key);
         }
       }
-      plantRegistry.delete(plant.key);
     }
     for (let y = cy - CHUNK_RADIUS; y <= cy + CHUNK_RADIUS; y++) {
       for (let x = cx - CHUNK_RADIUS; x <= cx + CHUNK_RADIUS; x++) {
         const chunk = tileKey(x, y);
         if (seededPlantChunks.has(chunk)) continue;
+        if (!inWorld(x, y)) continue;
+        // Shore checks can read across one edge. Wait for that chunk too.
+        if (
+          seededWorld &&
+          neighbors.some(
+            ([dx, dy]) =>
+              inWorld(x + dx, y + dy) && !seededWorld.peekChunk(x + dx, y + dy),
+          )
+        )
+          continue;
         seededPlantChunks.add(chunk);
         seedPlantChunk(x, y);
       }
@@ -142,6 +177,7 @@ export function createEcologyPlantSeeding(
 
   function resetPlants() {
     activePlantChunk = null;
+    terrainRevision = -1;
     seededPlantChunks.clear();
   }
 

@@ -65,6 +65,10 @@ test("5E keeps a side-effect-only main entry and the frame phase/order contract"
     $: () => ({ open: true }),
     advanceCraft: (dt) => calls.push(["craft", dt]),
     draw: () => calls.push(["draw"]),
+    player: { x: -17, y: 72, dx: -1, dy: 0 },
+    seededWorld: {
+      advanceChunkStream: (x, y, dx, dy) => calls.push(["prefetch", x, y, dx, dy]),
+    },
   };
   const { frame } = frameModule.createSurvivalEntryFrame(run);
   frame(1100);
@@ -77,6 +81,7 @@ test("5E keeps a side-effect-only main entry and the frame phase/order contract"
     ["views", 35, true],
     ["wind", "ctx", "mix", 0],
     ["draw"],
+    ["prefetch", -2, 4, -1, 0],
     ["queue", frame],
   ]);
   calls.length = 0;

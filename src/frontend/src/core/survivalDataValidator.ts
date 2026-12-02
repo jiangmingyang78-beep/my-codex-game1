@@ -18,6 +18,7 @@ type SurvivalFiles = Pick<
   | "plants"
   | "survivalCampProjects"
   | "survivalCatalog"
+  | "encounters"
   | "iceFishingLoot"
   | "survivalRecipes"
   | "survivalRhythm"
@@ -108,6 +109,20 @@ export function validateSurvivalReferences(
       "survivalRhythm.json.raid.jitterDays",
       "must be less than intervalDays",
     );
+  const routes = files.survivalCampProjects.supplyRoutes;
+  index(routes, (r) => r.id, "survivalCampProjects.json.supplyRoutes");
+  routes.forEach((route, i) =>
+    route.tiers.forEach((tier, t) =>
+      tier.forEach((order, o) => {
+        const path = `survivalCampProjects.json.supplyRoutes[${i}].tiers[${t}][${o}]`;
+        for (const key of ["cost", "reward"] as const) {
+          if (!Object.keys(order[key]).length)
+            invalid(`${path}.${key}`, "expected materials");
+          keys(stock, order[key], `${path}.${key}`);
+        }
+      }),
+    ),
+  );
   const projectIds = new Set(Object.keys(files.survivalCampProjects.projects));
   keys(
     stock,
@@ -151,10 +166,16 @@ export function validateSurvivalReferences(
   }
   const unlocks = index(files.metaUnlocks, (r) => r.id, "metaUnlocks.json");
   const survivalRecipes = new Set(Object.keys(files.survivalRecipes));
+  const sites = new Set(files.encounters.setPieces.map((p) => p.id));
   for (const [id, recipe] of Object.entries(files.survivalRecipes)) {
     const path = `survivalRecipes.json.${id}`;
     reference(stock, id, path);
     keys(stock, recipe.cost, `${path}.cost`);
+    if ("learnAt" in recipe) {
+      reference(sites, recipe.learnAt, `${path}.learnAt`);
+      if (!("tech" in recipe))
+        invalid(`${path}.tech`, "expected alternate research unlock");
+    }
     if ("tech" in recipe) reference(technologies, recipe.tech, `${path}.tech`);
     if ("project" in recipe)
       reference(projectIds, recipe.project, `${path}.project`);

@@ -56,6 +56,11 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
       writeSave();
     }
   });
+  $("supplyOrders").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-route]");
+    if (button)
+      deps.deliverSupplyOrder(button.dataset.route, Number(button.dataset.day));
+  });
   $("campProjectList").addEventListener("click", (event) => {
     const id = event.target.closest("button[data-donate]")?.dataset.donate;
     if (id) contributeCampProject(id);

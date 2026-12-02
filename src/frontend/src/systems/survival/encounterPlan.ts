@@ -10,10 +10,11 @@ import {
 import { encounterTemplates, resolveEncounter } from "./encounterCatalog";
 import {
   CHUNK_SIZE,
+  CURRENT_SURVIVAL_GENERATION,
   SURVIVAL_CAMP,
-  climateBiome,
   solidSurvivalTerrain,
 } from "./survivalBiomes";
+import { classifySurvivalBiome } from "./survivalClimatePass";
 import { chunkHash, sampleClimate, seededValue } from "./survivalNoise";
 
 const SIDE = CHUNK_SIZE * 2;
@@ -38,7 +39,30 @@ export interface PlacedEncounter {
   entities: StampEntity[];
 }
 type RoadChunk = { terrain: Uint8Array; reserved: Uint8Array };
-type RoadReader = (seed: number, cx: number, cy: number) => RoadChunk;
+type RoadReader = (
+  seed: number,
+  cx: number,
+  cy: number,
+  generation: number,
+) => RoadChunk;
+
+export function createEncounterPlanner(read: RoadReader) {
+  const plans = new Map<string, PlacedEncounter[]>();
+  return (seed: number, generation = CURRENT_SURVIVAL_GENERATION) => {
+    const key = `${seed}:${generation}`;
+    let plan = plans.get(key);
+    if (!plan) {
+      const templates = encounterTemplates.filter(
+        (piece) => (piece.introducedIn ?? 3) <= generation,
+      );
+      plan = planEncounters(seed, read, templates, generation);
+      if (plans.size >= 4) plans.delete(plans.keys().next().value!);
+      plans.set(key, plan);
+    }
+    return plan;
+  };
+}
+
 const solidPlants = new Set(
   plantData.plants.filter((p) => p.solid).map((p) => p.id),
 );
@@ -101,6 +125,7 @@ function place(
   hy: number,
   template: EncounterSetPieceSchema,
   read: RoadReader,
+  generation: number,
 ): PlacedEncounter | null {
   const grid: StampGrid = {
     width: SIDE,
@@ -113,7 +138,7 @@ function place(
   };
   for (let cy = 0; cy < 2; cy++)
     for (let cx = 0; cx < 2; cx++) {
-      const c = read(seed, 2 * dx + cx, 2 * dy + cy);
+      const c = read(seed, 2 * dx + cx, 2 * dy + cy, generation);
       for (let i = 0; i < c.terrain.length; i++) {
         const j =
           (cy * CHUNK_SIZE + Math.floor(i / CHUNK_SIZE)) * SIDE +
@@ -152,7 +177,12 @@ function place(
       const c = sampleClimate(seed, wx, wy, SURVIVAL_CAMP);
       if (
         !piece.allowedBiomes.includes(
-          climateBiome(c.elevation, c.temperature, c.moisture),
+          classifySurvivalBiome(
+            generation,
+            c.elevation,
+            c.temperature,
+            c.moisture,
+          ),
         ) ||
         Math.hypot(wx - SURVIVAL_CAMP.x, wy - SURVIVAL_CAMP.y) <
           piece.minDistanceFromCamp
@@ -188,6 +218,7 @@ export function planEncounters(
   seed: number,
   read: RoadReader,
   templates = encounterTemplates,
+  generation = CURRENT_SURVIVAL_GENERATION,
 ) {
   const placed: PlacedEncounter[] = [];
   const counts = new Map<string, number>();
@@ -209,7 +240,12 @@ export function planEncounters(
     const x = dx * SIDE + hx;
     const y = dy * SIDE + hy;
     const c = sampleClimate(seed, x, y, SURVIVAL_CAMP);
-    const biome = climateBiome(c.elevation, c.temperature, c.moisture);
+    const biome = classifySurvivalBiome(
+      generation,
+      c.elevation,
+      c.temperature,
+      c.moisture,
+    );
     const options = templates.filter(
       (t) =>
         (counts.get(t.id) ?? 0) < t.maxCountPerWorld &&
@@ -230,7 +266,7 @@ export function planEncounters(
         return roll < 0;
       });
       const [choice] = options.splice(idx < 0 ? options.length - 1 : idx, 1);
-      const p = place(seed, dx, dy, hx, hy, choice, read);
+      const p = place(seed, dx, dy, hx, hy, choice, read, generation);
       if (!p) continue;
       placed.push(p);
       counts.set(choice.id, (counts.get(choice.id) ?? 0) + 1);

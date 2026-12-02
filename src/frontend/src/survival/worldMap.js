@@ -1,5 +1,6 @@
 import { survivalFireNodes } from "../game/world/CampFires.ts";
 import { hearthRadiusPx } from "../systems/survival/campProjects.ts";
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import { getOrCreateSurvivalChunk } from "../systems/survival/legacySurvivalGen.ts";
 import {
   CHUNK_RADIUS,
@@ -83,7 +84,8 @@ export function createWorldMap({
 
   function unloadDistantChunks() {
     if (!isSurvival) return;
-    const { player } = getState();
+    const { player, seededWorld } = getState();
+    if (seededWorld) return;
     const x = Math.floor(player.x / chunkSpan);
     const y = Math.floor(player.y / chunkSpan);
     if (activeChunk?.x === x && activeChunk.y === y) return;
@@ -128,6 +130,9 @@ export function createWorldMap({
     if (!ecologyTiles.includes(tile)) return null;
     if (survival.plots[cellKey(tx, ty)]) return "farmland";
     const biome = ecologyBiome(tx, ty);
+    const habitat = frontierHabitat(biomes.indexOf(biome));
+    if (habitat)
+      return habitat.ground === "swamp" && !nearWater ? "soil" : habitat.ground;
     if (biome === biomes[2]) return "swamp";
     if (biome === biomes[8]) return nearWater ? "swamp" : "soil";
     if (nearWater) return "shore";

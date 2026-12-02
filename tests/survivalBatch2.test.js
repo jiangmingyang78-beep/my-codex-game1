@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { playtestSaveGeneration } from "@/core/playtestSaveScope";
 import configData from "@/data/survivalConfig.json";
 import {
-  LEGACY_STAGE_SECONDS,
-  STAGE_SECONDS,
   dayStages,
   easeInOut,
   easeOut,
@@ -78,7 +75,7 @@ test("lightingPostFx handles viewport bounds, halo cache eviction, and postProce
   }
 });
 
-test("saveCodec normalizes quickbar, round-trips save IDs, and hydrates legacy v1 saves", () => {
+test("saveCodec normalizes quickbar, round-trips save IDs, and accepts only current seeded saves", () => {
   const catalog = [
     ["stock", "wood", "s:wood"],
     ["stock", "stone", "s:stone"],
@@ -120,24 +117,33 @@ test("saveCodec normalizes quickbar, round-trips save IDs, and hydrates legacy v
   assert.deepEqual(decoded.builds, sample.builds);
   assert.deepEqual(decoded.groundItems, sample.groundItems);
 
-  if (playtestSaveGeneration === null) {
-    const legacy = {
-      version: 1,
-      hero: { x: 100, y: 100, hp: 6, dx: 0, dy: 0 },
-      survival: {
-        age: 10,
-        stock: { wood: 2 },
-        animals: [{ kind: "hen" }],
-        plots: { "2,2": { planted: true } },
-        landmarks: [],
-        campProjects: {},
-      },
-    };
-    const hydrated = codec.hydrateLoadedSave(legacy);
-    assert.equal(hydrated.version, 8);
-    assert.equal(hydrated.survival.age, 10 * (STAGE_SECONDS / LEGACY_STAGE_SECONDS));
-    assert.equal(hydrated.survival.animals[0].kind, "c:hen");
-    assert.equal(hydrated.survival.plots["2,2"].crop, "cr:wheat");
-    assert.equal("planted" in hydrated.survival.plots["2,2"], false);
-  }
+  const current = {
+    version: 8,
+    hero: { x: 100, y: 100, hp: 6 },
+    survival: { ...codec.convertSurvivalSave(sample, true), seed: 42, age: 10, generationVersion: 5 },
+  };
+  assert.deepEqual(codec.hydrateLoadedSave(structuredClone(current)).survival.stock,
+    { wood: 5, stone: 2, seed: 0 });
+  assert.equal(codec.hydrateLoadedSave({ ...current, version: 1 }), null);
+  assert.equal(codec.hydrateLoadedSave({ ...current, survival: { ...current.survival, generationVersion: 4 } }), null);
+
+  const release = codec.hydrateLoadedSave({
+    version: 1,
+    hero: current.hero,
+    survival: {
+      age: 10,
+      stock: { wood: 2 },
+      animals: [{ kind: "hen" }],
+      plots: { "2,2": { planted: true } },
+    },
+  });
+  assert.equal(release.version, 8);
+  assert.equal(release.survival.seed, null);
+  assert.equal(release.survival.generationVersion, 1);
+  assert.equal(release.survival.age, 20);
+  assert.equal(release.survival.animals[0].kind, "c:hen");
+  assert.deepEqual(release.survival.plots["2,2"], {
+    contentId: "s:plot",
+    crop: "cr:wheat",
+  });
 });

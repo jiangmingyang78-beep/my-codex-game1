@@ -10,6 +10,10 @@ const warmFood = [
   "hotBerrySoup",
   "roastSweetPotato",
   "roastIcefish",
+  "grainPorridge",
+  "icefishChowder",
+  "surveyGriddlecake",
+  "winterleafInfusion",
 ];
 const shiveringFood = [...warmFood, "driedHerb"];
 const hungerFood = [

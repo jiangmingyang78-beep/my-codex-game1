@@ -95,6 +95,34 @@
     "camp": true,
     "provision": { "hunger": 32, "warmth": 20 }
   },
+  "grainPorridge": {
+    "cost": { "wheat": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 18, "warmth": 18 }
+  },
+  "icefishChowder": {
+    "cost": { "glowIcefish": 1, "herb": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 40, "warmth": 40 }
+  },
+  "surveyGriddlecake": {
+    "cost": { "berry": 2, "wheat": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 38, "warmth": 25 },
+    "tech": "foraging",
+    "learnAt": "abandoned_survey_camp"
+  },
+  "winterleafInfusion": {
+    "cost": { "herb": 1, "honey": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 14, "warmth": 75 },
+    "tech": "herbalism",
+    "learnAt": "winterleaf_shelter"
+  },
   "trailBoots": {
     "tech": "trailgear",
     "cost": {

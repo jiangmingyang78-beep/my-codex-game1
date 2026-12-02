@@ -1,55 +1,25 @@
-# 辅助 JSON 构建门禁交接（P3）
+# 生存源码合并与植物修复交接
 
-1. **工具与文件**　Codex，基线 `7d360ab` 加原有未提交改动。`scripts/validate-data.mjs`（96 行）；`scripts/data-validation/` 下的 `art.ts`（179）、`auxiliary.ts`（78）、`checks.ts`（84）、`feedback.ts`（124）、`gameplay.ts`（263，≥240）、`particles.ts`（132）、`survival-art.ts`（250，≥240）、`world.ts`（47）；`tests/auxiliaryData.test.js`（163）、`tools/map-viewer/types.ts`（100）；两份交接文档。
-2. **已验证**　21 张辅助表语义检查通过。CLI 拒绝 11 个坏样例，原 JSON 逐字节恢复。专项 21/21、全量 423/423，类型、静态、依赖、数据、hygiene、构建、生产入口与包体预算均通过。
-3. **待验证**　本轮未另跑浏览器套件。新增字段和表按读取方式扩展校验。
-4. **接口约束**　校验留在构建门禁，沿用生产 JSON、v8 存档和 VFX 接口。新增错误应带文件名和字段路径。
-5. **下一步**　随辅助表内容变化补相应规则和失败样例。详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+**1. 工具与文件**　Codex。当前基线为 `25c957f`，源码包基线为 `d996e16`。括号内为行数，⚠ 标记达到 240 行的文件。
 
----
+- 项目根目录：生存模式修改建议.md (30)、knip.json (34)
+- docs：AI_HANDOFF.md (564⚠)、LDTK_MAP_GUIDE.md (81)、HANDOFF.md (25)
+- scripts/data-validation：auxiliary.ts (91)
+- src/frontend：survival.html (173)
+- src/frontend/src/core：survivalDataValidator.ts (206)
+- src/frontend/src/core/schemas：encounterPieces.ts (153)、survival.ts (237)
+- src/frontend/src/data：encounters.json (1073⚠)、survivalCampProjects.json (207)、survivalCatalog.json (224)、survivalEcologyArt.json (149)、survivalFrontier.json (66)、survivalRecipes.json (164)、survivalSprites.json (301⚠)、survivalTerrain.json (52)
+- src/frontend/src/game/textures：encounterProps.ts (192)
+- src/frontend/src/survival：campCrafting.js (236)、campTechPanel.js (146)、config.js (178)、ecologyPlantSeeding.js (190)、ecologyQueries.js (91)、ecologyWildlife.js (236)、encounters.js (152)、farmCareAndFood.js (196)、farmPlacement.js (108)、frontierWildlife.js (67)、inputBindings.js (102)、inputCampPanels.js (86)、rendererTerrain.js (231)、save.js (212)、saveCodec.js (204)、supplyBoard.js (70)、survivalEntryEcology.js (84)、survivalEntryFrame.js (93)、survivalEntryImports.js (200)、survivalEntryLaunch.js (170)、survivalEntryModes.js (154)、survivalEntryPlayer.js (218)、survivalEntryProjects.js (78)、survivalEntryTick.js (223)、survivalRunContext.d.ts (492⚠)、worldMap.js (227)
+- src/frontend/src/systems/survival：encounterPlan.ts (286⚠)、frontierEcology.ts (43)、landmarks.ts (135)、plantGrowth.ts (96)、plantSystem.ts (276⚠)、supplyRoutes.ts (58)、survivalBiomes.ts (264⚠)、survivalChunkStream.ts (138)、survivalClimatePass.ts (126)、survivalNoise.ts (161)、survivalPasses.ts (284⚠)、survivalWorldGen.ts (251⚠)
+- src/frontend/src/systems/world：setPieceStamp.ts (163)
+- tests：encounterPieces.test.ts (243⚠)、frontierEcology.test.ts (67)、supplyRoutes.test.ts (35)、survivalBatch2.test.js (149)、survivalBatch3.test.js (151)、survivalBatch5e.test.js (105)、survivalChunkStream.test.ts (167)、survivalWorldGen.test.ts (388⚠)
+- tests/e2e：survival-caravans.smoke.spec.ts (77)、survival-chunk-stream.smoke.spec.ts (75)、survival-encounter-expansion.smoke.spec.ts (74)、survival-field-kitchen.smoke.spec.ts (103)、survival-frontier.smoke.spec.ts (120)
 
-# Emberwood 第 6 批：生存 HUD 性能
+**2. 已验证**　类型、Biome、依赖、JSON 数据、卫生、Knip、生产双入口和包体预算通过。437 项单测通过。Chrome 生产回归通过 26/26，覆盖植物跨块和正式版存档重载。
 
-- 2026-12-02（UTC−05:00）已验收 24/40；未提交或推送。
-- `minimapTerrain.js` 178 行、`survivalStatusHud.js` 135 行、`survival-hud-work.smoke.spec.ts` 146 行。
-- 不再重写静止坐标或稳定状态；每 24 帧的大 HUD JSON 签名 24→0；只改库存数字时保留原行。
-- 423 项单测、4 项新 Chrome 验收和 14 项邻近回归通过。存档、界面文案、Phaser 与 VFX 约定不变；真机和长时间游玩尚未测试。
-- 后续从实际游戏入口挑可复现的问题，详情见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+**3. 未验证**　真机触屏、Firefox/WebKit、长途探索帧时间和人工完整通关。旧存档中已经丢失的植物需要从未受影响的备份恢复。
 
----
+**4. 接口与约束**　保留 Phaser 3.90.0 和 VFX 公开接口。新区块用 getChunk 即时读取，peekChunk 仅查驻留数据。存档版本保持 v8，新地图使用第 5 代。正式版旧世界按已记录的代数加载。
 
-# Emberwood 第 5 批：游戏菜单、存档与触屏
-
-- 截至 2026-12-02（UTC−05:00）已验收 20/40；本批未提交或推送。
-- `PauseMenu.tsx` 88 行、`PlayControls.tsx` 77 行、`PortableSaveControls.tsx` 212 行、`RecipeCard.tsx` 93 行。菜单回归 77 行，配方回归文件 167 行。
-- 暂停隔离底层键盘焦点；导入可直接取消；永恒触屏布局可调且保存；查看新配方后留在该配方。
-- 402 项单测、4 项新 Chrome 验收和 16 项相邻回归通过。保留 Phaser、VFX 与存档兼容；真机、其他浏览器和屏幕阅读器未测。
-- 下轮继续通过生产游戏入口复现再修改，别重复计入本批。详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
-
----
-
-# Survival 启动类型契约交接
-
-1. **工具与文件**　Codex，基线 `7d360ab` 加原有未提交改动。Survival 下的 `main.js`（60 行）、`survivalEntryStages.d.ts`（15 行）、`survivalEntryState.js`（136 行）、`survivalEntryWorld.js`（154 行）、`survivalEntryCombat.js`（132 行）、`survivalEntryFarming.js`（206 行）、`farmingAndActions.js`（193 行）、`farmCoordinates.js`（105 行）、`inputBindings.js`（101 行）。另更新两份交接文档。
-
-2. **已验证**　提前启动被类型检查拒绝。开发版 Chrome 验证主 canvas 和营地查询在绑定前就绪、缺 canvas 明确报错、两次热重载各调用当前的清路回调。生产版添柴和世界切换回归通过。全部门禁通过，单测 402/402。
-
-3. **待验证**　其他浏览器和真机。既有流场计时用例首次波动，隔离重跑通过。
-
-4. **接口约束**　必须先装配 canvas、营地坐标和距离查询再绑定输入。所有阶段扩充同一个运行对象。热重载须在调用时读取 `clearRaidPaths`。保留 P1 的 `CampReach`、添柴规则、v8 存档及 VFX 接口。
-
-5. **下一步**　P3 已完成，见本文件顶部。P1 的添柴实现与验收记录见 [AI_HANDOFF.md](AI_HANDOFF.md)。
-
----
-
-# Emberwood 第 4 批：建造与背包交接
-
-- 2026-12-02（UTC−05:00）已验收 16/40。基线 `7d360ab` + 原有 Batch 03 未提交改动。本轮未提交、未推送。
-- `src/frontend/src/survival/`：`inputQuickSlots.js` 153 行、`hudQuickbar.js` 212 行、`inputKeyboard.js` 136 行、`campCrafting.js` 223 行、`farmCareAndFood.js` 192 行、`survival.css` 仅新增焦点样式。
-- `tests/e2e/survival-keyboard-feedback.smoke.spec.ts` 121 行。蓝图增加键盘路径，切换时保留全部选项节点；制作完成不抢焦点，使用补给后留在可用条目。
-- Windows 全部门禁通过。402/402 单测、4/4 新 Chrome 验收和 11/11 邻近回归通过。保留存档、配方与 Phaser/VFX 接口。
-- 尚待真机触屏、Firefox/WebKit、屏幕阅读器验证。下一批先复现正常游戏操作中的问题再改；不要计入已做过的背包/蓝图路径。
-
----
-
-更早的肖像、Survival 归档验收见 AI_HANDOFF.md。四份 context 文件仅保留本地。
+**5. 下一步**　量化远距离探索帧时间。后续地图与桥梁远征参见[设计建议](../生存模式修改建议.md)。复现、改动和测试详见 [AI_HANDOFF.md](AI_HANDOFF.md)。

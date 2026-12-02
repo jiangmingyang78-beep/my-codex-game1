@@ -136,6 +136,7 @@ export const survivalSchemas = {
       project: optional(string),
       unique: optional(boolean),
       metaUnlock: optional(string),
+      learnAt: optional(string),
       provision: optional(shape({ hunger: count, warmth: positive })),
     }),
   ),
@@ -205,6 +206,18 @@ export const survivalSchemas = {
       herbWarmthSec: positive,
       herbHealing: positive,
     }),
+    supplyRoutes: list(
+      shape({
+        ...named,
+        tiers: list(
+          list(shape({ name: string, cost: stock, reward: stock }), 1),
+          3,
+          3,
+        ),
+      }),
+      2,
+      2,
+    ),
     wellAutoRefillTiles: positive,
     restHungerSaved: natural,
     bonusEggs: natural,

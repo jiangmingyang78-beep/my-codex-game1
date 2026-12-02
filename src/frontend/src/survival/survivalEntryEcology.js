@@ -1,3 +1,4 @@
+import { winterPhase } from "../systems/survival/rhythm.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { createEcologyAndWildlife } = entryImports;
@@ -52,6 +53,11 @@ export function wireSurvivalEcology(run, oreSheet) {
       survivalBaseTerrain: run.survivalBaseTerrain,
       survivalRoads: run.survivalRoads,
       tick: run.tick,
+      weatherMods: run.weatherMods,
+      phaseOfDay: winterPhase(
+        run.dailyClock,
+        run.survival.age % run.DAY_SECONDS,
+      ),
     }),
     incrementObstacleVersion: () => {
       run.obstacleVersion++;

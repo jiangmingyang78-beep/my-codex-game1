@@ -102,6 +102,28 @@
       "time": 22,
       "art": "..l..l.. ...ee... b.bbbb.b .bbaabb. b.bbbb.b .bbaabb. ..b..b..",
       "color": "#a78bbb"
+    },
+    "reedFrog": {
+      "food": "reed",
+      "time": 16,
+      "color": "#69bc84",
+      "art": "..e..e.. .bb..bb. .blbblb. bbaaaabb .blbblb. lb....bl",
+      "yield": "slime"
+    },
+    "lanternMoth": {
+      "food": "glowcap",
+      "time": 21,
+      "color": "#84d9cd",
+      "hover": true,
+      "art": "l.....l. bbl.lbb. blbeaab. .bbabbl. .l.a.l.. ...b....",
+      "yield": "fiber"
+    },
+    "glassGoat": {
+      "food": "rockBloom",
+      "time": 24,
+      "color": "#d2aab4",
+      "art": "...l.l.. ....ll.. .bl.bbb. bbbbbbe. baalbbb. .bbbbbb. .b..bl.. .l..l...",
+      "yield": "wool"
     }
   },
   "vein": {
