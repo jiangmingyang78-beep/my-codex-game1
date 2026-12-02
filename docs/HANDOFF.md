@@ -1,23 +1,34 @@
-# Codex 交接 · Task 1 游戏预设转 JSON
+# Codex 交接 · Architecture v1 收尾
 
 ## 1. Tool & Changed Files
-- Codex。基线 `2001b42`，初始工作区干净。Task 1 从 `refactor/architecture-v1` 合并入 `codex/winter-feedback-and-optimizations`。
-- `src/frontend/src/data/combatFeelPresets.json` (61L)，`src/frontend/src/data/atmospherePresets.json` (45L)
-- `src/frontend/src/game/feedback/combatFeelPresets.ts` (91L)，`src/frontend/src/game/atmosphere/atmospherePresets.ts` (28L)
-- `tests/e2e/feedback-comfort.smoke.spec.ts` (84L)，`docs/AI_HANDOFF.md` (55L)，`docs/HANDOFF.md` (23L)
+- Codex，2026-12-02。分支 `refactor/architecture-v1`；接手基线 `b8588d7`。已保留并提交 Task 2–5 为 `6dcf522`，本轮未改写游戏源码。
+- 路径除 docs/tests 外，均相对 `src/frontend/src/`；以下为本次纳入提交的累计文件及当前行数。
+- core：`combatConstants.ts` (34L)、`schemas/emberBoons.ts` (43L)、`snapshotReaders.ts` (339L，WARNING ≥240L)。
+- entities：`EnemyEntity.ts` (104L)、`adventureSpecialEnemies.ts` (179L)。
+- game/scenes：`AtmosphereRig.ts` (114L)、`CombatPresentationRig.ts` (91L)、`GameSceneView.ts` (168L)。
+- game/session：`RunSession.ts` (196L)、`adventureModeAdapter.ts` (63L)、`eternalModeAdapter.ts` (28L)、`runModeAdapter.ts` (54L)。
+- game/world：`EntityViews.ts` (342L，WARNING ≥240L)、`specialEnemyOverlays.ts` (40L)。
+- systems/combat：`bossFsm.ts` (190L)、`emberBoons.ts` (107L)、`tensionDirector.ts` (100L)。
+- tests：`tests/e2e/snow-trails-lamp.visual.spec.ts` (272L，WARNING ≥240L)。
+- 文档：`docs/ARCHITECTURE_REVIEW.md` (101L)、`docs/AI_HANDOFF.md` (82L)、`docs/HANDOFF.md` (34L)。
 
 ## 2. Verified Items
-- `fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`knip`、`test`、`build`、`check:bundle 2001b42` 和 `check:production` 通过。387/387 单测，38 条既有依赖警告。
-- Vite SSR 深比较两组完整导出，战斗 42 项、氛围 32 项完全一致，含 6 个渲染层级。
-- 生产反馈冒烟 5/5，开发视觉回归 4/4。覆盖受伤震动和闪白、短斩、足迹、矿道灯和蓄力描边。
+- 指定八项门禁按顺序连续通过：typecheck、check、validate:data、check:hygiene、knip、test、build、test:smoke；fix 无改动。
+- 单测 387/387；开发 headless smoke 1/1；生产 Chromium 模式/保存回归 5/5；开发脚印/灯光/敌人预警视觉回归 3/3。
+- Dependency Cruiser：0 errors，38/38 warnings；507 modules / 1,836 dependencies。依赖、包体与 hygiene 预算均未提高。
+- gzip 总计 2,147,864 B，最大 JS 315,223 B；生产双入口存在且无测试钩子。数据 20 表 + override + 18 辅助 JSON；hygiene 22 个既有超长文件、14 个空 catch。
+- 初次受限 smoke 等待 FPS 超时，完整浏览器权限下原样重跑及完整门禁通过。视觉初次漏设钩子，纠正环境后通过。日志在忽略的 `.cache/architecture-closeout/`。
 
 ## 3. Unverified & Known Risks
-- 浏览器验证使用本机 Chromium，GitHub CI 待首次运行。本次不重测上一阶段已记录的真机风险，见 `docs/DUAL_DEVICE_PHASE1.md`。
+- GitHub CI、Firefox/WebKit、真机、长时间 CPU/GPU/heap、音量与碰撞/手感仍待独立验收；本轮没有人工完整通关。
+- 本地 main `2dee553` 比远端 main `54471af` 领先 16 提交；最终 PR 包含这部分既有 Survival/冬季/CI 变更，详见架构审查。
+- Knip 有一个非阻断 redundant-entry 提示。历史 334 条场景 parity 未重跑；本地缓存脚本不等于 CI 回归。
 
 ## 4. Locked Interfaces & Constraints
-- `COMBAT_FEEL_PRESETS`、`ATMOSPHERE_PRESETS` 及公开 TS 类型保持兼容。JSON 提供静态值，`RENDER_DEPTH` 提供共享深度。保留 `windupTimerMode` 的联合类型检查。
-- 生产闪白探针以英雄纹理标识识别目标，在 Continue 前安装。压缩后的类名不可用作定位依据。
+- `GameSceneView` 保持 Rig 分阶段创建、逐项 cleanup、帧调用顺序及 GameScene 使用的表现层属性；DEV 研究与模式/减弱动态效果条件保持。
+- Adventure 适配器每局独立保存 revision，并通过既有锁保存/清档；Eternal 不操作 Adventure 槽；RunSession 保持共享 meta 先结算写入、再清档。
+- `StartMode` 继续从 RunSession 重导出；core 常量零导入且旧 combat 导出兼容；特殊敌人规则与图层分离；VFX、存档与 Eternal WeakMap 约定不变。
 
 ## 5. Next Turn Tasks
-- 后续任务从当前分支上下文接续。仅在任务明确要求时调整数值或渲染层序。
-- GitHub CI 运行后确认依赖和包体门禁。完整复现见 `docs/AI_HANDOFF.md`。
+- 审阅并跟踪最终 PR 的 CI；完成真机/跨浏览器与人工 MVP 清单验收。
+- Phase 2：逐步消除剩余运行时循环、拆分 EntityViews/snapshotReaders、补齐 preset schemas 与可移植 parity 测试；不得放宽门禁。
