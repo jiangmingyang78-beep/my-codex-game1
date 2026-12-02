@@ -122,3 +122,113 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] The production build displayed seven raiders and the T4 aura at 390 px without horizontal page overflow. Offline audio rendering covered dusk and all three raid cues, which increased in RMS amplitude.
 - [x] From a fresh seed 42 save, used ordinary keyboard and mouse play to gather, craft, and defend. Both T4 facilities were complete by day 4. The balance report records overnight fuel use and the first return-to-camp warning.
 - [ ] Check that phone speakers distinguish wind howls and low growls during play.
+
+## Eternal loadout keyboard follow-up
+
+- [x] Switch Standard allowance / Free selection and use Select all / Clear with Enter; focus remains on the action.
+- [x] Select gear with Space and navigate with Tab; arrows and quick-use keys inside the panel do not control the hero.
+- [x] Escape pauses preparation; Resume restores loadout focus.
+- [x] Earn a resupply pick in combat, open it with Enter, and close it with Escape or Close; focus returns to its trigger and combat time continues.
+- [x] Claim the final pick with Space; exactly one item is equipped, the panel closes, and Pause receives focus without an attack.
+- [x] Open resupply while holding movement, release inside it, then close it; movement stays stopped until a new gameplay press.
+- [x] Accumulate two picks and claim both with Space / Tab; navigation stays with the remaining gear until the last pick closes the panel.
+- [x] End the Eternal run and restart with Enter; the new loadout takes focus and supports Space selection.
+- [ ] Verify these interactions on physical touch devices and in Firefox / Safari.
+
+## Survival provision follow-up
+
+- [x] Use a Bandage when missing one Health; consume one, report Health +1, and retain the result after reloading.
+- [x] Eat near full Fullness; report the displayed gain to the cap rather than the item's nominal restoration.
+- [x] Eat shorter-duration hot food while a longer cold resistance is active; keep the longer expiry through save/reload.
+- [x] At full Health with sufficient warmth, reject redundant warm medicine; backpack availability and the refusal reason agree and stock stays unchanged.
+- [x] Unit tests confirm Cozy hot food still clears shivering, raises low temperature, and applies its existing minimum Fullness recovery when needed.
+- [x] Use an empty provision quick slot; explain the shortage without changing Health or saved stock.
+- [ ] Repeat on physical mobile devices and Firefox / Safari.
+
+## Adventure authored snow follow-up
+
+- [x] Load the original 16x16 snow PNG through the existing Adventure terrain entry; decoded baked diffuse pixels match the asset.
+- [x] Generate non-flat 16x16 snow normals only for WebGL Light2D; remove temporary loader inputs after baking.
+- [x] Capture baseline and updated day/night/torch-out scenes at seed 42, hero (456, 600), fixed camera and frozen core time; let visual transitions settle.
+- [x] Verify brighter daytime snow and brighter, warmer torch-lit snow than the extinguished sample in WebGL, `?light2d=0` and forced Canvas.
+- [x] Return a deliberate 404 for the snow PNG; retain playable procedural snow and its normal bake.
+- [x] Confirm the master, public asset and production output have identical SHA-256 hashes; production new-game and reload-to-title smoke tests pass (2/2).
+- [x] Reduce large-area repetition with four deterministic snow frames (original, two interior offsets, quiet interior), preserving the source border and palette; inspect fixed-seed day/night comparison.
+- [x] Verify every atlas diffuse/normal frame, all 7,327 snow-based placements and actual reload stability at seed 42 across WebGL, lighting-disabled, forced Canvas and PNG-missing fallback; each unlit/Canvas bake checks 5,207 exact snow crops.
+- [x] Run the full unit suite (366/366), typecheck/fix/build, and production Adventure start/reload plus Eternal HUD smoke tests (3/3).
+- [ ] Review variants on physical mobile devices, Firefox / Safari and long sessions / low-end GPUs.
+
+## Batch 7 merge verification (baseline 91210b1)
+
+- [x] Merge cumulative ZIP changes without replacing local snow atlas/loading, HEAD wind drift, backend, dependencies or unrelated untracked files.
+- [x] Run typecheck/fix/build and all 370 unit tests, including actual trail-snow save/load, older-save default, decay and unchanged terrain IDs.
+- [x] Reverify WebGL, Light2D-off, Canvas and missing-PNG terrain paths with native 400x225 viewport: day/night/unlit warmth, atlas normals, 7,327 stable selections and 5,207 exact crops per unlit/Canvas path.
+- [x] Production viewport tests cover 800x450, 1200x675, 1001x613, 320x220, centering, 2x DPR, reduced motion and restoring title/Eternal sizing.
+- [x] Browser feature probes confirm saved coverage drives trail alpha, both stance pulses paint/expire, one normal slash highlight (none under reduced motion), riposte suppression and legacy slash API compatibility.
+- [x] Check actual parallax-snow layer uploads below entities, two snow groups and identical RNG counts/simulated positions with and without parallax. Reduced motion keeps the existing no-ambient policy.
+- [x] Decode the quarry sheet and draw distinct chest open/closed art; distribute DawnLike credits and license reference.
+- [ ] Replay seed-52 quarry mining, chest reward/open/reload persistence, live F/G input and real hit-stop/riposte timing in-game; current probes exercise rendering methods and existing production workflows, not all new gameplay paths.
+- [ ] Visually review narrow-screen toast overlap, long storms/quality adaptation, snow/ice seams and physical mobile/Firefox/Safari rendering.
+
+## Batch 12–13 merge verification (baseline 4374726)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, the full unit suite (378/378), and production build verification.
+- [x] Start Adventure, reload to title, create a seeded Survival world and open Eternal in the production build.
+- [x] Craft from the Survival pack, check missing ingredients and verify blueprint requirements.
+- [x] Gather in two Adventure regions, fight night raids, resume the imported checkpoint after reload, verify its backup after saving, and finish the Adventure run.
+- [x] Verify snow transitions, the camp pine under moonlight and torchlight, cottage occlusion, and the Ice Ram tell.
+- [x] Trigger an ice riposte and verify pool recycling, result cleanup and scene shutdown.
+- [x] Verify night blizzard lightning, persisted reduced motion, and weather and enemy tells with screen shake off.
+- [x] Walk from snow to bare stone, verify decoded footstep playback and mute, and measure Canvas particle reuse under mining and combat load.
+- [ ] Listen to footstep levels on physical devices and assess the quarry mock-up in a playable map if adopted.
+
+## Batch 14–15 merge verification (baseline 6d1c0aa)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, 378 unit tests, and production build verification.
+- [x] Start and reload Adventure, create a seeded Survival world, and verify blizzard settings in production Chromium.
+- [x] Verify two-second Survival fog blending alongside the original weather modifiers.
+- [x] Compare the Adventure torch bands and ice lance outlines at fixed camera positions. Check that the 50 ms pose hold preserves counter damage, simulation time, snow and floating damage text.
+- [ ] Compare the feel of consecutive counterattacks with a 50 ms pose hold on a physical device. Review the quarry and snow edge previews in a playable map if adopted.
+
+## Batch 16–17 merge verification (baseline 6d1c0aa plus Batch 14–15)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, 378 unit tests, and the production build and entry point checks.
+- [x] Pass all 16 winter Chromium cases and eight production smoke cases.
+- [x] Verify snow covers footprint pixels in world coordinates while clear weather fades the tracks. Check native lamp placement and the single-target weasel outline.
+- [x] Trigger ice fishing on ice and in rain. Verify the splash and reduced-motion frame, and test pine wind crossfade, shelter and mute in the development build.
+- [x] Record fresh calm and raid Chromium traces and verify the sample boundaries and named render scopes in both JSON files.
+- [ ] Listen to the pine wind blend on a real speaker and headset, and review the snow weasel outline under low light.
+
+## Batch 18–21 merge verification (baseline 25e772f)
+
+- [x] Preserve existing CI/data/hygiene gates, Windows clock margins and the Adventure checkpoint regression fix when merging the cumulative archive.
+- [x] Pass the ordered local gates, 383 unit tests, Knip, the 38-warning dependency budget, production build and production entry-point checks. No baseline is relaxed.
+- [x] Pass all 24 winter Chromium cases and 10 production smoke/viewport cases, with clean process exits and no skips or retries.
+- [x] Verify the mine gate sign in daylight/torchlight and the return flag from both branches; inspect native screenshots.
+- [x] Verify the short-slash sprite pivot, frame and unchanged damage on snow and dark rock; check wet-mud recovery and burn-marker expiry.
+- [x] Verify low fog stays in world coordinates below enemy tells, and Wisp edge cues survive mute and disappear on cancellation or expiry.
+- [x] Verify opt-in mining vibration only at vein completion, disabled behavior without the API, activation gating and session-only preferences with blocked storage.
+- [x] Re-record cache on/off across still, shore and mining scenes: every sampled RGBA hash matches, all mining runs remove the vein, and total image calls fall by 54–69% on this desktop.
+- [ ] Check actual vibration timing/strength on Android Chrome, physical mobile performance and the dim return flag near the torch edge. Long-session play, touch, Firefox/Safari and hardware GPU coverage remain open.
+
+## Optimization 161–200 and Snow/Bow verification
+
+- [x] Review official Phaser 3.90 GitHub implementations and React memo guidance; adopt 38 applicable candidates and retain the current owners and APIs instead of restoring retired rendering paths.
+- [x] Preserve the prior 57-file Batch 18–21 working tree, CI/hygiene/data gates, balance JSON, dependency versions, release migrations and development save generation.
+- [x] Pass ordered gates and all 384 unit tests, Knip, production checks and the unchanged dependency budget of 0 errors / 38 warnings.
+- [x] Compare 14 AI paths against the actual pre-merge snapshot: collision order, movement, hits, spawn locations, heat and elemental state all agree.
+- [x] Compare native Canvas pixels across minimap, terrain, weather, water, canopies, foliage, rain, particles, stakes, shadows and structures; include cache saturation, pool reuse, RNG and callback checks.
+- [x] Verify current winter features in 24 browser scenarios; verify a real short PCM bow clip, mute and audio-buffer reuse in another browser scenario.
+- [x] Complete both development Adventure regressions through victory, including save scope, shield block, gathering and raids.
+- [x] Verify HUD input after settings/focus restoration, workshop prerequisites, donation, Eternal quotas, icon cooldown, touch construction, map filtering and save restoration in production Chromium.
+- [ ] Verify bow sound balance on speakers/headphones and real-device frame timing, Android vibration, Firefox/WebKit and long sessions. Local operation counts do not establish an overall FPS improvement.
+
+## Dual-device phase 1 (Codex, 2026-12-02)
+- [x] Keep Phaser logical canvas pixels on DPR 3, pixelated CSS scaling, 100dvh viewport and canvas touch/selection/callout protection.
+- [x] Verify 16ms normal / 500ms stalled Phaser step inputs become 16ms / 50ms; preserve existing Survival 35ms limit.
+- [x] Verify real WebGL loss/restore, nonblack restored image, overlapping background reasons, audio suspension/resume, Survival BFCache return and no-WebGL Canvas Continue.
+- [x] Add delayed AudioContext resume regression coverage, including suspension of pending browser unlocks.
+- [x] Pass ordered static/unit/build/budget gates and desktop/mobile Chromium smoke; publish 4x CPU draw-FPS/JS-heap reports in CI.
+- [x] Verify vendor cache isolation and production hook absence. Budget baseline uses fixed KiB ceilings and cannot rise relative to the Git base.
+- [ ] Run the new workflow on GitHub and measure real phones/Safari, network caching and long-session memory. Emulation wall time varies around the 20-second target.
+- Measurements and reproduction: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).

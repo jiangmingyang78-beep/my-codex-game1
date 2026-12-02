@@ -5,17 +5,21 @@ import {
   particleBudget,
   toVfxEvent,
 } from "@/core";
+import { createRng } from "@/core/rng";
 import { TILE } from "@/systems";
+import { getWeatherDef } from "@/systems/survival/weatherSystem";
 import type { LightGrid } from "@/systems/world/lightGrid";
 import { syncRunLight } from "@/systems/world/runLight";
 import { createEffects } from "@/vfx/particles";
 import type Phaser from "phaser";
 import { renderMetrics } from "../dev/renderMetrics";
+import { installSnowGpuTimer } from "../dev/snowGpuTimer";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { CampFires, type Effects } from "./CampFires";
 import { NightOverlay } from "./NightOverlay";
 import { SnowClockArt } from "./SnowClockArt";
+import { TrailSnowView } from "./TrailSnowView";
 import { WorldView } from "./WorldView";
 
 /** vfx biome index for snow: drives the falling-flake ambience. -1 means no ambience. */
@@ -34,6 +38,8 @@ export class Scenery {
   private readonly view: WorldView;
   private readonly fires: CampFires;
   private readonly snowClock: SnowClockArt | null;
+  private readonly trailSnow: TrailSnowView | null;
+  private snowing = true;
 
   constructor(
     scene: Phaser.Scene,
@@ -66,12 +72,21 @@ export class Scenery {
         renderMetrics.cpuMs = performance.now() - start;
       };
       scene.game.events.on("prerender", begin).on("postrender", end);
+      if (
+        showSnowClock &&
+        new URLSearchParams(window.location.search).get("snowGpu") === "1"
+      )
+        installSnowGpuTimer(scene);
       scene.events.once("shutdown", () => {
         for (const pipeline of pipelines)
           pipeline.off("pipelinebeforeflush", countBatch);
         scene.game.events.off("prerender", begin).off("postrender", end);
       });
     }
+    const snowQa =
+      import.meta.env.DEV && showSnowClock
+        ? new URLSearchParams(window.location.search).get("snowQa")
+        : null;
     const { world, data } = sys;
     const reduced = prefersReducedMotion();
     this.view = new WorldView(scene, sys, gen);
@@ -81,10 +96,19 @@ export class Scenery {
       reducedMotion: reduced,
       textureGenerator: gen,
       tileSize: data.tileSize,
+      snowParallax: showSnowClock,
+      ...(snowQa === "on" || snowQa === "off"
+        ? {
+            drawParallaxSnow: () =>
+              scene.registry.get("snowQaDraw") ?? snowQa === "on",
+            random: createRng(1011),
+          }
+        : {}),
       bodyDepth: RENDER_DEPTH.combatParticles,
       glowDepth: RENDER_DEPTH.combatGlow,
       lightStrength: (): number => 0, // NightOverlay and the atmosphere layer paint the authoritative grid.
       ambientAt: (tx: number, ty: number) => {
+        if (!this.snowing) return -1;
         const tile = world.tiles[ty * world.widthTiles + tx];
         return tx >= 0 &&
           ty >= 0 &&
@@ -103,6 +127,7 @@ export class Scenery {
     this.snowClock = showSnowClock
       ? new SnowClockArt(scene, world, data.balance.clock)
       : null;
+    this.trailSnow = showSnowClock ? new TrailSnowView(scene, world) : null;
   }
 
   update(
@@ -115,6 +140,10 @@ export class Scenery {
     this.overlay.grid = light ?? syncRunLight(state, this.sys);
     this.view.sync(state);
     this.snowClock?.sync(state.elapsedSec);
+    if (this.trailSnow) {
+      this.trailSnow.sync(state.trailSnow);
+      this.snowing = (getWeatherDef(state.weather.weatherId).snowfall ?? 0) > 0;
+    }
     this.fires.sync(state);
     this.fx.update(sec);
   }
@@ -132,6 +161,7 @@ export class Scenery {
   }
 
   destroy(): void {
+    this.trailSnow?.destroy();
     this.snowClock?.destroy();
     this.view.destroy();
     this.overlay.destroy();

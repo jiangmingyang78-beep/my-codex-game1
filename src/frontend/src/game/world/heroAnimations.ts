@@ -3,22 +3,16 @@ import Phaser from "phaser";
 import { registerHeroLighting } from "../textures/heroLighting";
 import { TEX, diffuseWithNormal, originOf } from "../textures/registerTextures";
 
-export type HeroAnimName =
-  | "idle"
-  | "walk"
-  | "attack"
-  | "dash"
-  | "hurt"
-  | "dead";
+type HeroAnimName = "idle" | "walk" | "attack" | "dash" | "hurt" | "dead";
 
-export interface HeroAnimRange {
+interface HeroAnimRange {
   start: number;
   end: number;
   frameRate: number;
   repeat: number;
 }
 
-export interface HeroSpriteSpec {
+interface HeroSpriteSpec {
   file: string;
   normalFile?: string;
   emissiveFile?: string;

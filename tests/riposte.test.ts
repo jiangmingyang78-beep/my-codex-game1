@@ -6,8 +6,13 @@ import { stepCombat } from "@/systems/combat/combat";
 import { currentWeapon, heroAttack } from "@/systems/combat/heroAttack";
 import {
   RIPOSTE_CONFIG,
+  consumeRiposte,
   getRiposteState,
+  isPostureBroken,
+  postureDamageMultiplier,
   tickRiposte,
+  tryArmRiposteOnDash,
+  tryArmRiposteOnMitigate,
 } from "@/systems/combat/riposte";
 import { getDashCooldownState, moveHero } from "@/systems/movement";
 import { damageHero, resetBucklerCooldown } from "@/systems/survival";
@@ -278,4 +283,107 @@ test("Ember Jamee.. over....was not automatically expired and the next attack re
     false,
   );
   assert.ok(events.some((e) => e.type === EVT.swing));
+});
+
+test("riposte telegraphCommitSec exact boundary vs just past", () => {
+  const sys = getTestSystems();
+  const atBoundary = createTestRun({ systems: sys, hero: { hunger: 80 } });
+  addTestEnemy(atBoundary, sys, "snow_weasel", {
+    x: atBoundary.hero.x + 24,
+    y: atBoundary.hero.y,
+    phase: "windup",
+    phaseSec: RIPOSTE_CONFIG.telegraphCommitSec,
+    dirX: -1,
+    dirY: 0,
+  });
+  assert.equal(tryArmRiposteOnDash(atBoundary, sys, []), true);
+  assert.equal(getRiposteState(atBoundary).armed, true);
+
+  const pastBoundary = createTestRun({ systems: sys, hero: { hunger: 80 } });
+  addTestEnemy(pastBoundary, sys, "snow_weasel", {
+    x: pastBoundary.hero.x + 24,
+    y: pastBoundary.hero.y,
+    phase: "windup",
+    phaseSec: RIPOSTE_CONFIG.telegraphCommitSec + 0.001,
+    dirX: -1,
+    dirY: 0,
+  });
+  assert.equal(tryArmRiposteOnDash(pastBoundary, sys, []), false);
+  assert.equal(getRiposteState(pastBoundary).armed, false);
+});
+
+test("riposte ICD blocks consecutive mitigates until elapsed and consumeRiposte returns null when unarmed", () => {
+  const sys = getTestSystems();
+  const state = createTestRun({ systems: sys, hero: { hunger: 80 } });
+  const events: GameEvent[] = [];
+
+  assert.equal(consumeRiposte(state), null);
+  assert.equal(
+    tryArmRiposteOnMitigate(state, "buckler_block", events, { x: 10, y: 10 }, sys),
+    true,
+  );
+  assert.ok(consumeRiposte(state));
+  assert.equal(
+    tryArmRiposteOnMitigate(state, "buckler_block", events, { x: 10, y: 10 }, sys),
+    false,
+  );
+
+  tickRiposte(state, RIPOSTE_CONFIG.icdSec + 0.01, sys, events);
+  assert.equal(
+    tryArmRiposteOnMitigate(state, "buckler_block", events, { x: 10, y: 10 }, sys),
+    true,
+  );
+});
+
+test("riposte posture break blocks re-arming and multiplies damage until recovered", () => {
+  const sys = getTestSystems();
+  const state = createTestRun({ systems: sys, hero: { hunger: 80 } });
+  const events: GameEvent[] = [];
+
+  addTestEnemy(state, sys, "snow_weasel", {
+    x: state.hero.x + 24,
+    y: state.hero.y,
+    phase: "windup",
+    phaseSec: RIPOSTE_CONFIG.telegraphCommitSec + 0.2,
+    dirX: -1,
+    dirY: 0,
+  });
+  assert.equal(tryArmRiposteOnDash(state, sys, events), false);
+  assert.ok(getRiposteState(state).attemptSec > 0);
+
+  tickRiposte(state, RIPOSTE_CONFIG.activeDefenseSec + 0.01, sys, events);
+  assert.equal(isPostureBroken(state), true);
+  assert.equal(postureDamageMultiplier(state), RIPOSTE_CONFIG.postureDamageMult);
+  assert.ok(events.some((e) => e.type === EVT.postureBroken));
+  assert.equal(
+    tryArmRiposteOnMitigate(state, "buckler_block", events, { x: 10, y: 10 }, sys),
+    false,
+  );
+  assert.equal(tryArmRiposteOnDash(state, sys, events), false);
+
+  tickRiposte(state, RIPOSTE_CONFIG.postureBrokenSec + 0.01, sys, events);
+  assert.equal(isPostureBroken(state), false);
+  assert.equal(postureDamageMultiplier(state), 1);
+});
+
+test("riposte handles abnormal tick durations and missing enemy ids safely", () => {
+  const sys = getTestSystems();
+  const state = createTestRun({ systems: sys, hero: { hunger: 80 } });
+  const events: GameEvent[] = [];
+
+  assert.equal(
+    tryArmRiposteOnMitigate(
+      state,
+      "dash_iframe",
+      events,
+      { x: Number.NaN, y: 0, enemyId: "nonexistent_enemy" },
+      sys,
+    ),
+    true,
+  );
+  const before = getRiposteState(state).armedSec;
+  tickRiposte(state, Number.NaN, sys, events);
+  tickRiposte(state, -5, sys, events);
+  tickRiposte(state, 0, sys, events);
+  assert.equal(getRiposteState(state).armedSec, before);
 });

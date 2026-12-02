@@ -1,0 +1,27 @@
+{
+  "size": 12,
+  "palette": {
+    "o": "#181c2b",
+    "d": "#4a5568",
+    "i": "#69788c",
+    "b": "#9fb3c8",
+    "H": "#e2eef8",
+    "r": "#ce5141",
+    "R": "#ff8c38",
+    "G": "#ffd166",
+    "w": "#6b4730",
+    "f": "#c9b393",
+    "c": "#56c4e8"
+  },
+  "patterns": {
+    "iron_buckler": "\n............\n....oooo....\n..ooHHbioo..\n..oHbiiiio..\n.oHboiioido.\n.obiiHbiido.\n.obibHiiodo.\n.odoiiboodo.\n..oddiiido..\n..ooddddoo..\n....oooo....\n............\n",
+    "iron_armor": "\n............\n..ooo..ooo..\n.oHbiooibio.\noHbiHbbibido\nododHbiidodo\n.o.oibbid.o.\n...oHiiido..\n...oibido...\n...odiiido..\n...oidoido..\n....oooo....\n............\n",
+    "iron_helm": "\n............\n....oooo....\n..ooHbbioo..\n..oHbbbbio..\n.oHbbiiiido.\n.oboooooido.\n.obiioiiido.\n.obiioiidoo.\n..oiioiido..\n..oddoiddo..\n...oo.ooo...\n............\n",
+    "iron_boots": "\n............\n........ooo.\n.....ooofffo\n....offfbbdo\n....obidbdo.\n....obidbdo.\n..ooobidbdo.\n.oHbbiiido..\noHbbiidddo..\nobdddddddo..\n.oooooooo...\n............\n",
+    "iron_spear": "\n..........o.\n.........oHo\n.......ooHbo\n......oHbbdo\n......obddo.\n.....owo....\n....owo.....\n...owo......\n..owo.......\n.owo........\nowo.........\n.o..........\n",
+    "iron_blade": "\n............\n........oo..\n.......oHro.\n......oibrro\n.....oibdro.\n....oibidro.\n....oiddro..\n...obooo....\n..owowo.....\n.owoo.......\n.oo.........\n............\n",
+    "fur_cloak": "\n............\n....oooo....\n...offffo...\n..offooffo..\n..ofwffwfo..\n.owwwfwwwwo.\n.owwfwfwwdo.\n.owwfwfwwdo.\nowwfwwfwwwdo\nowffwwwwfwdo\n.oooooooooo.\n............\n",
+    "lantern": "\n............\n.....oo.....\n....oHio....\n...ooiooo...\n..oHbbbbio..\n...obdiio...\n...oboRio...\n...oboGio...\n...obGRio...\n...oHbiio...\n..oibidddo..\n...oooooo...\n",
+    "ember_lantern": "\n.....oo.....\n....oHbo....\n...oHooio...\n..oHbcibio..\n.ooHbbbbioo.\n.obodRdobdo.\n.oboRGRobdo.\n.oboGHRobdo.\n.oboRGRobdo.\n..oHbcibio..\n.ooHbiiioo..\n...oooooo...\n"
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "palette": {
+    "ink": "#202331",
+    "deep": "#303847",
+    "shade": "#445560",
+    "slate": "#687780",
+    "silver": "#9daeb0",
+    "ivory": "#e9dac0"
+  },
+  "heroPatterns": {
+    "front": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..okmmkmko... ..omfffffo... ..ofesefso... ..oosssfoo... .oabcannoo... .obbcdaabdo.. oabccdabbado. oabcccaabado. ofobcbbadofo. .oobbggbboo.. ...oddado.... ...oooooo....",
+    "back": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..ohmmmkko... ..ohmmmkko... ..okmmkkoo... ..okmkkkoo... .oabmbbado... .obmccbbado.. oabccacbbado. oabcbcabbado. ofobbcaadofo. .oobbggbboo.. ...oddado.... ...oooooo....",
+    "side": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..okmmmkkoo.. ..okmmfsffo.. ..oomfsefso.. ...omkffoo... ..oabmddo.... .oabccbbdo... .oabccabdo... .obbcadfso... .obcaddfoo... .oabbbggdo... ..odddado.... ..ooooooo...."
+  },
+  "heroCloth": {
+    "cloak": {
+      "a": "#367373",
+      "b": "#4f9b8c",
+      "c": "#68b2a0",
+      "d": "#2d525b"
+    },
+    "leather": {
+      "a": "#835c44",
+      "b": "#a57550",
+      "c": "#bf8c5d",
+      "d": "#563e43"
+    },
+    "mail": {
+      "a": "#566b78",
+      "b": "#758b94",
+      "c": "#a0b6b7",
+      "d": "#384b60"
+    },
+    "hurt": {
+      "a": "#a75f64",
+      "b": "#e49189",
+      "c": "#ffd0bb",
+      "d": "#764754"
+    }
+  },
+  "enemyPatterns": {
+    "scout": ".......H..... ..H...HMO.... ..oMMHHMO.... .oMHMMMDDO... .oMMHMMDDO... oMDDEODEDOO.. oMODDODDMDO.. oMDMMDMMDDo.. .oDMMDDDDO... .ooDODDDOo... ..oo..oo.....",
+    "moss": ".......H.......H. .....HHM.....HH.. ..H..HMH...HMM... .HMMHDMMHHHMMo... .oMHDDMHMHHMDoo.. oHMDMMDHMMDDMMHo. oDMMDMOOMDMMDDMo. .oDMOEOOOOOEoDDO. .oMMOEOODOOEoMDO. oHMMMDMDDDDMMDMo. oDDMMDMDMMDDDDDoo oDDDHDDDDDMDMDDOo .ooMDDDMMDDDDoo.. ..oDOoooodDOO.... ..ooo.....ooo....",
+    "stone": "..HH........H.... .HMMO......HMO... .HMMDO....HMDO... .oMMHMMMMHMDDO... oHMDMHHHMMDDDMo.. oHMMDDMMDDMMDMMo. oMDDOEDOOEDDMHDo. oDMDOEOOOEODDDDo. .oDOOMDDMMOOODOo. oHMMDDMMMDDHMMDO. oMMDMDOODMDMMDDOo oDDDDOO.OMDDDDDOo .ooDMMDDMDDMDOoo. ..oMDOOooMDOO.... ..oooo...oooo....",
+    "frost": ".....H.....H..... ..H..HM...HMO..H. ..HM.HMO.HMMO.HM. .HMMDHMHHMMDDHMDo oMHMDMMHMMMDDMDo. oDHMMMHHHMMMDMO.. .oMMODEOOEDOMMo.. .oDMMDEOOEDMMDO.. oHMDDDMDDMDDMHMo. oHMMDMHMMDMMHMMo. .oMMDOHMDDODMDO.. ..oMMOOODDOODO... ...oMMDDDDMDO.... ....oDOooDOO..... ....ooo..ooo.....",
+    "keeper": "..H..............H... ..HMH..........HMM... ...HMMH......HMMMDO.. ...oMMMDHHHHHHMDDO... ....oHMMHHEHMMDDO.... ...oHMMHHMEMHMDDDo... ..oMMHMMOOEOOMMDDDo.. ..oMMDMOEOOOEOMDDDo.. .HMMMDMOEOOOEODMMMDo. oMHMMMDMDDDDDDMMMMDDo oMDDMDDDDDHMDDMDDDMDo .oDDDMMMDDHMDDMMDDOO. ..oDMMHMDHEHMDDMMOO.. ..oDDMMDHMEMHMDMDO... ...oDMDMMMMMDDMDO.... ...oMDDDDDDDDDDOo.... ...oDMDOoooMDDDOo.... ...oooo....ooooo.....",
+    "batUp": "oH...........Ho oHM.........MHo .oHM..o.o..MHo. .oMMMoHoHooMDo. .oMMDHMDMMDDDo. ..oODMEOEMDOo.. ....oOMMDOo.... .....oDDOo..... ......ooo......",
+    "batDown": "......o.o...... .....oHoHo..... ...ooHMDMMoo... .oHMHMEOEMDMoo. oHMMDDMMDDDMMDo oMMDOoMDDOOODDo oMO...ooo...ODo oo...........oo"
+  },
+  "enemyColors": {
+    "scout": ["#c9cc85", "#9ca460", "#666c48", "#3b483d", "#ffe0a0"],
+    "moss": ["#aacc85", "#78a670", "#466d58", "#324643", "#e6dd9c"],
+    "stone": ["#efb08a", "#bd7f64", "#8e5c53", "#573d49", "#ffe0a0"],
+    "frost": ["#bbe3de", "#7ab9ce", "#4c7c9b", "#364762", "#eef1bf"],
+    "keeper": ["#e4a0ae", "#bd7393", "#804d71", "#503754", "#ffd5a2"],
+    "batUp": ["#b2a0d2", "#8c78af", "#5d4d80", "#392f55", "#f6bf92"],
+    "batDown": ["#b2a0d2", "#8c78af", "#5d4d80", "#392f55", "#f6bf92"]
+  },
+  "pedestalPattern": ".....ohhho..... ....ohhhhho.... ...ohhllssso... ...osoooooso... ...oloo.ooso... ...olo...oso... ...olo...oso... ...olo...oso... ...oloooooso... ...olllsssso... ..osslslsssdo.. .odlssdslsdddo. ohlllhhllslsddo olssslsldsdsddo oddddsdddddsdoo .ooooooooooooo.",
+  "shrineRunes": {
+    "vigor": ".r.r. rrrrr rrrrr .rrr. ..r..",
+    "might": "...rr ..rrr rrrr. .rr.. r.r..",
+    "ward": "rrrrr r...r r...r .r.r. ..r..",
+    "wind": ".rrr. r...r .rrr. ...r. rrr.."
+  },
+  "sealRune": ".rrr. rr.rr r...r rr.rr .rrr.",
+  "animalFeedTime": {
+    "hen": 17,
+    "sheep": 23
+  },
+  "itemPatterns": {
+    "worn": ".........oo. ........osl. .......osl.. ......osl... .....osl.... ..o.osl..... ..ogolo..... ...oggo..... ..ogbo...... ogbo........ ogo.........",
+    "sword": "........oooo .......olhso ......olhsso .....olhsso. ....olhsso.. .o.olhsso... .ogohsso.... ..ogggoo.... ..ogbogo.... .ogbo....... ogbo........ ooo.........",
+    "dagger": ".........oo. ........olho .......olho. .....ooslo.. ....olhso... ..o.oshso... ..ogoso..... ...oggo..... .oogbo...... .ggbo....... .ooo........",
+    "spear": ".........ooo ........olso .......olhso .......oshso ......ogsso. .....ogsoo.. ....ogbo.... ...ogbo..... ..ogbo...... .ogbo....... ogbo........ ooo.........",
+    "axe": ".......ooo.. .....oolhso. ....ollhhso. .....osssso. ......ogsoo. .....ogbo... ....ogbo.... ...ogbo..... ..ogbo...... .ogbo....... .ooo........",
+    "bow": ".....oooo... ....ogbbbo.. ...ogbo..obo ..ogbo...ox. .ogbo....x.. .ogbo...x... .ogbo...x... ..ogo..x.... ..ogbox..... ...ogxo..... ....oo......",
+    "leather": "...o..o..... .oogoooboo.. osssggbbbbo. oggogggobbbo .ooogbbboo.. ...ogxbo.... ...ogbbo.... ..obggbbo... ..ogggbbo... ...ooooo....",
+    "mail": "...o..o..... .oosooosoo.. olhlsslssso. olsollsolsso .oooslssoo.. ...olsso.... ...osbso.... ..olsslso... ..oslslso... ...ooooo....",
+    "runner": "..ooo.ooo... .ogboogbo... .ogboogbo... .oxboogbo... .ogbooxboo.. .ogboogbbo.. ogggbogggbo. ogbbbogbbbo. .ooooooooo..",
+    "swift": "..ooo.ooo... .osloolso... .olsoolsso.. .olsoolso... .ogsoogsoo.. .olsoolsso.. olllsoollso. ossssoossso. .ooooooooo..",
+    "ember": "...ooooo.... ..ogbbbo.... ..ob...bo... ...o...o.... ....ogo..... ...ogxgo.... ..ograrbo... ..oraxrbo... ...obrbo.... ....ooo.....",
+    "heart": "...ooooo.... ..ogbbbo.... ..ob...bo... ...o...o.... ...oaoao.... ..oaxaxao... ..oaacaco... ...oacoo.... ....ooo.....",
+    "wood": "...ooooo... ..obbgggo.. .obgbgoggo. obbgbooogo. ogbgogxbgo. .ooogbgbgo. oggbobgbo.. ogxgbooo... .obbbo..... ..ooo......",
+    "stone": "....oooo.... ...osllso... ..oslhhsso.. .oslhlslsso. oslslsosssso osslossossso .ossossssoo. ..oooooooo..",
+    "coal": "....oooo.... ...ollloo... ..olhllsso.. .olslslsso.. .oslssoosso. osssooosssso .osssosssoo. ..oooooooo..",
+    "seed": "......oo.... .....oggo... ...ooggo.... ..oggooo.... .ogboo.ogo.. .oboo.ogxgo. ..oo.ogbgo.. .....oboo...",
+    "water": ".....oo..... ....ohso.... ...olhsso... ..olhhlsso.. ..ohhlssso.. .olhlsslsso. .olslsslsso. ..osssosso.. ...oooooo...",
+    "wheat": ".......oo... ....oogxo... ....ogxgo... ..o.oggo.... .ogoogoggo.. .ogogoggo... ..ogoggo.... ...ogoo..... ..ogo....... .ogo........ .oo.........",
+    "egg": "....oooo.... ...ohhlso... ..ohhhhlso.. ..oxhhhloo.. .ohhhhlssso. .ohhhlsslso. .olllsslsoo. ..osssssoo.. ...ooooo....",
+    "bread": "....ooooo... ..oogxgxgo.. .ogxgxghggo. ogxgxghghgbo ogxghgbghbbo .oggbgbgbbo. ..obbbbooo.. ...oooo.....",
+    "wool": "....oooo.... ..oolhhloo.. .olhhlhhlso. olhhllhlssoo olhlsllllsso .oslsllssoo. .oososssoo.. ...ooooo....",
+    "heal": ".oo..oo. orroorro oarsaaro .oarrao. ..orro.. ...oo...",
+    "bandage": "......ooo... ....ooslho.. ...oslhlhho. ..oshgglhho. .oshghgloo.. oshlggho.... olhlhso..... .olhso...... ..ooo.......",
+    "boiled": "....oooo.... ...ohhhso... ..ohhhhhoo.. ..ohggghso.. .ohgxxxghso. .ohgxxgghso. .olhggghsoo. ..osssssoo.. ...ooooo...."
+  },
+  "itemPaletteBase": {
+    "b": "#775344",
+    "g": "#bd8d5d",
+    "x": "#ffe4a5",
+    "r": "#b35e61",
+    "a": "#e99b85",
+    "c": "#4e9985"
+  },
+  "itemTints": {
+    "dagger": {
+      "l": "#a8d5ba",
+      "h": "#dbebc8",
+      "s": "#5c898a"
+    },
+    "spear": {
+      "l": "#8fbac9",
+      "h": "#cae4d2",
+      "s": "#567388"
+    },
+    "bow": {
+      "x": "#c5b9a0"
+    },
+    "leather": {
+      "s": "#b57b52"
+    },
+    "swift": {
+      "s": "#5b8292",
+      "l": "#a2c4c9"
+    },
+    "ember": {
+      "a": "#ee9270",
+      "r": "#b75964"
+    },
+    "heart": {
+      "a": "#a4d3a1",
+      "x": "#dcf0ba"
+    },
+    "coal": {
+      "l": "#64747f",
+      "h": "#8b9ba0",
+      "s": "#404c59"
+    },
+    "water": {
+      "h": "#c4e4d7",
+      "l": "#80c4cf",
+      "s": "#4585aa"
+    },
+    "wheat": {
+      "g": "#d3a656",
+      "b": "#987744"
+    },
+    "egg": {
+      "l": "#d9b28d",
+      "s": "#aa8777",
+      "x": "#fff1d1"
+    },
+    "bread": {
+      "g": "#d6995b",
+      "b": "#996047",
+      "h": "#a66a48"
+    },
+    "wool": {
+      "l": "#e4c7ba",
+      "s": "#af9293"
+    },
+    "heal": {
+      "r": "#bb5e72",
+      "a": "#f0928d",
+      "s": "#ffd0b7"
+    },
+    "bandage": {
+      "g": "#ad6862",
+      "l": "#bdb2a1",
+      "s": "#8b8180"
+    },
+    "boiled": {
+      "g": "#d4924e",
+      "x": "#ffd47e",
+      "l": "#d2ac85",
+      "s": "#9a7565"
+    }
+  },
+  "fishIcon": "......bl.... ..o..blloo.. .oblobllldo. .olhhllolllo ..ollhhlllo. ...oooloo...",
+  "specialItems": [
+    [
+      "glowIcefish",
+      "fishIcon",
+      {
+        "b": "#5896bb",
+        "l": "#88e1e9",
+        "h": "#e3ffe9",
+        "d": "#386785"
+      }
+    ],
+    [
+      "roastIcefish",
+      "fishIcon",
+      {
+        "b": "#a95d46",
+        "l": "#f0ad6e",
+        "h": "#ffd591",
+        "d": "#b77b51"
+      }
+    ],
+    [
+      "oldCopperBell",
+      "....oo.... ...ollo... ..olddlo.. ..oldblo.. .olbddblo. olldddbllo .ooooooo.. ....oo....",
+      {
+        "b": "#a0664e",
+        "l": "#e6a27b",
+        "d": "#b47c56"
+      }
+    ],
+    [
+      "oldPocketWatch",
+      "....oo.... ...ollo... ...oooo... ..olohlo.. .olhhhhlo. .olhboolo. .olhhhblo. ..ollllo.. ...oooo...",
+      {
+        "b": "#6a5851",
+        "l": "#d8b87b",
+        "h": "#eee2be"
+      }
+    ],
+    [
+      "driftBottle",
+      "....o..... ...oboo... ...olho... ...olho... ..olhhlo.. .olbddhlo. .olbbbhlo. ..ooooo...",
+      {
+        "b": "#d3b685",
+        "l": "#77b6b1",
+        "h": "#addcd2",
+        "d": "#e0c695"
+      }
+    ]
+  ],
+  "handItem": {
+    "pattern": "..oo.o.. .ohhoho. ohahahho ohahhhho .oahhhho .oahhho. ..oooo..",
+    "palette": {
+      "h": "#dba27d",
+      "a": "#b57960"
+    }
+  },
+  "ecologyItemArt": {
+    "berry": ["egg", "#de6b8b"],
+    "herb": ["wheat", "#92c9ae"],
+    "reed": ["wheat", "#d9ba75"],
+    "rockBloom": ["wheat", "#e99b87"],
+    "frostBerry": ["egg", "#9fb7ee"],
+    "pinecone": ["egg", "#b0885c"],
+    "sandFruit": ["egg", "#f3ae63"],
+    "nectar": ["water", "#e1b968"],
+    "glowcap": ["bread", "#88e1c4"],
+    "fur": ["wool", "#cf9d76"],
+    "antler": ["spear", "#d2b296"],
+    "slime": ["water", "#8cce82"],
+    "shell": ["stone", "#9b86bf"],
+    "honey": ["water", "#f1b355"],
+    "rope": ["bandage", "#dcb882"],
+    "pineNeedles": ["wheat", "#9fba87"],
+    "sweetPotato": ["egg", "#ba7761"],
+    "pineTea": ["water", "#bcb879"],
+    "roastSweetPotato": ["egg", "#edb07e"],
+    "hotBerrySoup": ["water", "#cf7591"],
+    "trailmix": ["bread", "#d3a069"],
+    "salve": ["bandage", "#9bc797"],
+    "tonic": ["water", "#86cbe9"],
+    "copperPick": ["axe", "#d69465"],
+    "trailBoots": ["runner", "#ccb77a"],
+    "ironEdge": ["sword", "#b2d9f4"],
+    "emberBlade": ["sword", "#ff8a4c"],
+    "fiber": ["wheat", "#d4b784"],
+    "resin": ["water", "#efa654"],
+    "charBlock": ["coal", "#956951"],
+    "driedHerb": ["wheat", "#a3ba83"],
+    "ember_dust": ["coal", "#ff9060"],
+    "pine_cone": ["egg", "#b39dad"],
+    "birch_sapling": ["wheat", "#dbba94"],
+    "ember_acorn": ["egg", "#f98d50"],
+    "berry_cutting": ["wheat", "#df98b5"],
+    "grass_tuft": ["wheat", "#a8c090"],
+    "herb_seed": ["egg", "#a9d8bc"],
+    "reed_root": ["wheat", "#cfac74"],
+    "spore_cap": ["egg", "#8ce0f1"],
+    "ash_compost": ["coal", "#b49baf"],
+    "ember_mulch": ["coal", "#ffc077"]
+  }
+}

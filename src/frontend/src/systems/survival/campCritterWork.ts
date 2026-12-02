@@ -9,7 +9,7 @@ export type WorkCrop = {
   at: Point;
   kind: "plot" | "plant";
 };
-export type WorkPile = {
+type WorkPile = {
   id: string;
   at: Point;
   items: Record<string, number>;

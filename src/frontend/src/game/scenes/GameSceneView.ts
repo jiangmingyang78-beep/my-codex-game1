@@ -1,0 +1,168 @@
+import type { GameEvent } from "@/core/types";
+import Phaser from "phaser";
+import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
+import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
+import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
+import { REGISTRY } from "../config";
+import { SnowTorchStudy } from "../dev/SnowTorchStudy";
+import { StrikePoseStudy } from "../dev/StrikePoseStudy";
+import type { CombatFeelController } from "../feedback/CombatFeelController";
+import type { JuiceBus } from "../feedback/juiceBus";
+import { InputController } from "../input/InputController";
+import type { RunSession } from "../session/RunSession";
+import { lockNearestFilter } from "../textures/pixelFilter";
+import type { TextureGenerator } from "../textures/registerTextures";
+import { currentPrompt, publishPrompt } from "../ui/uiSync";
+import { EntityViews } from "../world/EntityViews";
+import { addMineRouteMarkers } from "../world/MineRouteMarkers";
+import { addOldMillLamp } from "../world/OldMillLamp";
+import { Scenery, prefersReducedMotion } from "../world/Scenery";
+import { addWinterCottage } from "../world/WinterCottage";
+import { configureCamera } from "../world/cameraRig";
+import { darknessAt } from "../world/darkness";
+import { AtmosphereRig } from "./AtmosphereRig";
+import { CombatPresentationRig } from "./CombatPresentationRig";
+import type { PlayScreen } from "./bindSceneCommands";
+
+/** Assembles the Phaser view and synchronizes it from the current run. */
+export class GameSceneView {
+  readonly scenery: Scenery;
+  readonly entities: EntityViews;
+  readonly keys: InputController;
+  readonly combatFeel: CombatFeelController;
+  readonly juice: JuiceBus;
+  readonly combatMotion: CombatMotionVfxLayer;
+  readonly torchStancePulse: TorchStancePulse;
+  readonly iceImpacts: IceImpactLayer;
+  private readonly atmosphere: AtmosphereRig;
+  private readonly combat: CombatPresentationRig;
+  private readonly poseStudy?: StrikePoseStudy;
+  private readonly snowTorchStudy?: SnowTorchStudy;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly session: RunSession,
+    onCleanup: (cleanup: () => void) => void,
+  ) {
+    const { state, sys, eternal } = session;
+    const gen = scene.registry.get(
+      REGISTRY.textureGenerator,
+    ) as TextureGenerator;
+    const reducedMotion = prefersReducedMotion();
+    this.atmosphere = new AtmosphereRig(
+      scene,
+      reducedMotion,
+      eternal,
+      onCleanup,
+    );
+    const playerTorchEnabled = this.atmosphere.createPlayerTorch();
+
+    this.scenery = new Scenery(scene, sys, gen, state, !eternal);
+    onCleanup(() => this.scenery.destroy());
+    if (!eternal) {
+      addOldMillLamp(scene, sys.world);
+      addMineRouteMarkers(scene, sys.world);
+    }
+    this.entities = new EntityViews(
+      scene,
+      sys,
+      gen,
+      state.heroId,
+      playerTorchEnabled,
+      eternal ? undefined : addWinterCottage(scene, sys.world),
+    );
+    this.combat = new CombatPresentationRig(
+      scene,
+      reducedMotion,
+      eternal,
+      onCleanup,
+    );
+    this.combat.createTelegraph();
+    this.torchStancePulse = this.atmosphere.createTorchEffects();
+    const { combatMotion, iceImpacts } = this.combat.createMotionEffects();
+    this.combatMotion = combatMotion;
+    this.iceImpacts = iceImpacts;
+    this.atmosphere.createWeatherEffects();
+    this.combatFeel = this.combat.createFeel(this.entities.hero);
+    if (import.meta.env.DEV && !eternal) {
+      const query = new URLSearchParams(window.location.search);
+      if (!reducedMotion && query.get("poseStudy") === "50") {
+        const study = new StrikePoseStudy();
+        this.poseStudy = study;
+        onCleanup(() => study.release());
+      }
+      if (query.get("snowTorchStudy") === "bands") {
+        const study = new SnowTorchStudy(scene);
+        this.snowTorchStudy = study;
+        onCleanup(() => study.destroy());
+      }
+    }
+    this.juice = this.combat.createJuice(this.scenery.fx.emit);
+    this.keys = new InputController(scene);
+    onCleanup(lockNearestFilter(scene));
+    onCleanup(
+      configureCamera(scene, sys, this.entities.hero, eternal ? undefined : 1),
+    );
+  }
+
+  processCombatEvents(events: readonly GameEvent[]): void {
+    this.combat.processEvents(events);
+    this.poseStudy?.observe(events);
+  }
+
+  render(
+    screen: PlayScreen,
+    timeSec: number,
+    sec: number,
+    deltaMs: number,
+  ): void {
+    const { state, sys } = this.session;
+    const darkness = darknessAt(state.elapsedSec, sys.data.balance.clock);
+    const timeMs = timeSec * 1000;
+    this.entities.sync(state, timeSec, this.poseStudy?.beforeSync(timeMs));
+    this.poseStudy?.afterSync(timeMs, this.entities);
+    const visibleLight = this.atmosphere.syncTorchlight(
+      state,
+      sys,
+      sec,
+      timeSec,
+    );
+    this.combat.syncRiposteAura(state, timeSec);
+    this.combat.syncDashAfterimage(
+      state,
+      screen === "playing" && this.session.playing ? this.entities.hero : null,
+      deltaMs,
+    );
+    this.atmosphere.syncFootprints(state, sys, sec);
+    this.combat.syncTelegraphs(state, sys, timeSec);
+    this.atmosphere.updateStancePulse(sec);
+    this.combat.updateIceImpacts(sec);
+    this.atmosphere.syncLightning(
+      state,
+      screen === "playing" && this.session.playing,
+    );
+    const target = this.combat.syncHudOverlays(state, sys, timeSec);
+    this.scenery.update(state, sec, darkness, visibleLight);
+    this.atmosphere.syncPlayerTorch(
+      state,
+      sys,
+      this.entities,
+      this.scenery.overlay,
+      darkness,
+      timeSec,
+    );
+    if (import.meta.env.DEV && this.snowTorchStudy && visibleLight) {
+      const maxLight = sys.data.balance.stats.light.max;
+      const fuel = Phaser.Math.Clamp(state.hero.light / maxLight, 0, 1);
+      this.snowTorchStudy.sync(
+        sys.world,
+        visibleLight,
+        this.entities.torchOrigin,
+        darkness,
+        fuel,
+      );
+    }
+    if (screen === "playing")
+      publishPrompt(currentPrompt(state, sys, this.scene.cameras.main, target));
+  }
+}

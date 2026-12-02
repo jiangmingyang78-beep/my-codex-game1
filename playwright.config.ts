@@ -1,8 +1,12 @@
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const development = process.env.E2E_TARGET === "development";
-const port = development ? 4179 : 4180;
+const snowNight = process.env.E2E_TARGET === "snow-night";
+const development = snowNight || process.env.E2E_TARGET === "development";
+const smoke = process.env.E2E_TARGET === "smoke";
+const mobile = process.env.E2E_TARGET === "mobile";
+const stability = process.env.E2E_TARGET === "stability";
+const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
 const baseURL = externalURL ?? ("http://127.0.0.1:" + port);
 const vite = "node node_modules/vite/bin/vite.js";
@@ -16,16 +20,44 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
+const target = snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: development ? "adventure-regression.spec.ts" : "*.smoke.spec.ts",
-  outputDir: ".cache/ci-playwright/" + (development ? "development" : "production") +
+  testMatch: snowNight
+    ? [
+        "snow-night.visual.spec.ts",
+        "winter-feedback.visual.spec.ts",
+        "survival-feedback.visual.spec.ts",
+        "snow-studies.visual.spec.ts",
+        "blizzard-fog.visual.spec.ts",
+        "snow-trails-lamp.visual.spec.ts",
+        "survival-winter-details.visual.spec.ts",
+        "survival-materials.visual.spec.ts",
+        "short-slash.visual.spec.ts",
+        "navigation-feedback.visual.spec.ts",
+        "mine-route.visual.spec.ts",
+        "mining-haptics.visual.spec.ts",
+        "snow-bow.visual.spec.ts",
+      ]
+    : stability
+    ? "runtime-recovery.smoke.spec.ts"
+    : mobile
+    ? "mobile-runtime.smoke.spec.ts"
+    : smoke
+    ? ["headless-hook.smoke.spec.ts", "game-bridge.lifecycle.spec.ts"]
+    : development
+      ? "adventure-regression.spec.ts"
+      : "*.smoke.spec.ts",
+  outputDir: ".cache/ci-playwright/" + target +
     (browserName === "chromium" ? "" : "-" + browserName) +
     storageSuffix + (withoutCache ? "-no-cache" : ""),
   workers: 1,
   timeout: development ? 120_000 : 30_000,
-  reporter: "list",
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never", outputFolder: ".cache/playwright-report/" + target }]]
+    : "list",
   use: {
     browserName,
     baseURL,
@@ -33,7 +65,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     launchOptions: browserName === "chromium" ? {
-      executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+      ...(executablePath ? { executablePath } : {}),
       args: [
         "--use-gl=angle",
         "--use-angle=swiftshader",
@@ -47,7 +79,7 @@ export default defineConfig({
   },
   webServer: externalURL ? undefined : {
     cwd: resolve("src/frontend"),
-    command: vite + (development ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
+    command: vite + (development || smoke ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
     url: baseURL,
     reuseExistingServer: false,
   },

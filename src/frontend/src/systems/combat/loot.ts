@@ -6,7 +6,7 @@ import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem, canAdd } from "../inventory";
 import { countBeaconSeals } from "../world/beacon";
-import { runTerrain } from "../world/runElements";
+import { runTerrain } from "../world/runTerrain";
 import { rewardAdventureBoon } from "./adventureBoonRewards";
 import { difficultyModifiers } from "./difficultyContracts";
 import { enemyPool } from "./spawnPopulation";
@@ -47,7 +47,7 @@ function fixedDropIssued(state: RunState, pickupId: string): boolean {
 }
 
 /** Each entry rolls independently; fixed drops keep the same ID until collected. */
-export function rollDrops(
+function rollDrops(
   state: RunState,
   drops: readonly DropDef[],
   x: number,

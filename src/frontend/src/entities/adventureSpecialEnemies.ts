@@ -1,9 +1,9 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { ADVENTURE_SPECIAL_IDS } from "@/core/specialEnemyIds";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
-import type Phaser from "phaser";
 
-export interface SpecialHitContext {
+interface SpecialHitContext {
   state: RunState;
   sys: Systems;
   config: EnemyDef;
@@ -12,13 +12,13 @@ export interface SpecialHitContext {
   attackDirY: number;
 }
 
-export interface SpecialHitDecision {
+interface SpecialHitDecision {
   blocked?: boolean;
   damage?: number;
   blockReason?: string;
 }
 
-export interface SpecialUpdateContext {
+interface SpecialUpdateContext {
   state: RunState;
   sys: Systems;
   config: EnemyDef;
@@ -42,16 +42,15 @@ export interface AdventureSpecialBehavior {
     sys: Systems,
     events: GameEvent[],
   ): void;
-  renderOverlay?(
-    graphics: Phaser.GameObjects.Graphics,
-    enemy: EnemyState,
-    tileSize: number,
-  ): void;
 }
 
 const registry = new Map<string, AdventureSpecialBehavior>();
 
-export function registerAdventureSpecial(b: AdventureSpecialBehavior): void {
+type RegisteredSpecial = AdventureSpecialBehavior & {
+  id: (typeof ADVENTURE_SPECIAL_IDS)[number];
+};
+
+function registerAdventureSpecial(b: RegisteredSpecial): void {
   registry.set(b.id, b);
 }
 
@@ -64,8 +63,9 @@ export function getAdventureSpecial(
   );
 }
 
+/** @public Registry listing retained for existing special-enemy consumers. */
 export function listAdventureSpecialIds(): string[] {
-  return [...registry.keys()];
+  return [...ADVENTURE_SPECIAL_IDS];
 }
 
 registerAdventureSpecial({
@@ -90,14 +90,6 @@ registerAdventureSpecial({
       return { blocked: true, damage: 0, blockReason: msg };
     }
     return { damage: incomingDamage };
-  },
-  renderOverlay(g, enemy, tileSize) {
-    const up = enemy.phase === "idle" || enemy.phase === "chase";
-    const angle = Math.atan2(enemy.dirY || 0, enemy.dirX || 1);
-    g.lineStyle(2, up ? 0xffe4a8 : 0x8b786c, up ? 0.95 : 0.45);
-    g.beginPath();
-    g.arc(enemy.x, enemy.y, tileSize * 0.65, angle - 0.7, angle + 0.7);
-    g.strokePath();
   },
 });
 
@@ -179,16 +171,9 @@ registerAdventureSpecial({
     }
     return { damage: incomingDamage };
   },
-  renderOverlay(g, enemy, tileSize) {
-    g.lineStyle(1, 0x7ce8ff, 0.7).strokeCircle(
-      enemy.x,
-      enemy.y,
-      tileSize * 0.55,
-    );
-  },
 });
 
-const coalDrainBehavior: AdventureSpecialBehavior = {
+const coalDrainBehavior: RegisteredSpecial = {
   id: "coal_drain",
   onUpdate(_enemy, { state, dt, distance }) {
     if (distance <= 24 && !state.hero.inFire) {

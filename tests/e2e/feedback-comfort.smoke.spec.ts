@@ -14,7 +14,7 @@ for (const enabled of [true, false]) {
     await page.addInitScript(({ key, enabled }) => {
       localStorage.setItem(key, JSON.stringify({shake: enabled, heroFlashes: enabled}));
     }, { key: prefKey, enabled });
-    await restore(page, { hero: { hunger: 0, hungerDamageSec: 18.9, hp: 6 } });
+    await restore(page, { hero: { hunger: 0, hungerDamageSec: 18.9, hp: 6 } }, false);
     await page.evaluate(() => {
       // Phaser is explicitly exposed by its browser entrypoint. Spy on the real renderer calls.
       const phaser = Reflect.get(window, "Phaser");
@@ -28,11 +28,13 @@ for (const enabled of [true, false]) {
         counts.shakes++;
         return shake.apply(this, args);
       };
-      sprite.setTintFill = function (...args: unknown[]) {
-        if (args[0] === 0xffffff && new Error().stack?.includes("EntityViews.syncHero")) counts.flashes++;
+      sprite.setTintFill = function (this: { texture: { key: string } }, ...args: unknown[]) {
+        const { key } = this.texture;
+        if (args[0] === 0xffffff && (key.startsWith("hero_sheet:") || key.startsWith("hero:"))) counts.flashes++;
         return flash.apply(this, args);
       };
     });
+    await button(page, "Continue Game").click();
     await expect(page.locator("[data-hud-stat-label]").filter({hasText: "Health"})).toContainText("Health 5", { timeout: 12_000 });
     const counts = await page.evaluate(() => Reflect.get(window, "testFeedbackCalls"));
     expect(counts.shakes > 0).toBe(enabled);

@@ -48,6 +48,14 @@ export class CombatInputBuffer {
     this.prevInteract = i;
   }
 
+  get hasPendingDash(): boolean {
+    return this.dashLeftMs > 0;
+  }
+
+  get hasPendingInteract(): boolean {
+    return this.interactLeftMs > 0;
+  }
+
   resolve(
     raw: StepInputState,
     availability: ActionAvailability,

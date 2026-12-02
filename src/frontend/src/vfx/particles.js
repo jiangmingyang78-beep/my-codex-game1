@@ -1,5 +1,5 @@
-import { renderMetrics } from "../game/dev/renderMetrics";
-import { RENDER_DEPTH } from "../game/renderDepth";
+import { renderMetrics } from "./renderMetrics";
+import { RENDER_DEPTH } from "./renderDepth";
 import { createTextureGenerator, registerCanvasTexture } from "./proceduralTextures.js";
 import { drawImpactRings, drawParticleGlows, drawParticles } from "./particleCanvas.js";
 import { PT } from "./particlePresets.js";
@@ -64,12 +64,25 @@ function drawCombat(context, combat) {
 }
 
 // Cull before painting and keep the combat backing texture in stable size buckets.
-function collectVisibleEffects(view, particles, rings, combat, ambient) {
+function collectVisibleEffects(view, particles, rings, combat, ambient, farSnow, nearSnow) {
   combat.particles.length = combat.rings.length = ambient.length = 0;
+  farSnow.length = nearSnow.length = 0;
+  const viewCenterX = view.x + view.width / 2;
+  const viewCenterY = view.y + view.height / 2;
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   const viewRight = view.x + view.width, viewBottom = view.y + view.height;
   for (const p of particles) {
     const y = p.y - p.z;
+    if (p.snowDepth) {
+      const far = p.snowDepth === 1;
+      // Cancel part of the camera travel for distant snow without moving the simulated particle.
+      const offset = far ? .38 : .10;
+      p.snowDrawX = p.x + (viewCenterX - p.snowOriginX) * offset;
+      p.snowDrawY = y + (viewCenterY - p.snowOriginY) * offset;
+      if (visible(view, p.snowDrawX, p.snowDrawY, 2))
+        (far ? farSnow : nearSnow).push(p);
+      continue;
+    }
     const ground = p.type === PT.debris || p.type === PT.ripple ? Math.abs(p.z) : 0;
     const tail = .1 * Math.max(Math.abs(p.dx), Math.abs(p.dy - p.dz), Math.abs(p.dz));
     const margin = Math.max(6, 3 * Math.max(p.s0, p.s1), tail) + ground + 3;
@@ -121,13 +134,16 @@ export function createEffects(scene, {
   glowDepth = bodyDepth + (RENDER_DEPTH.combatGlow - RENDER_DEPTH.combatParticles),
   tileSize = 16,
   ambientAt,
+  snowParallax = false,
+  drawParallaxSnow = () => true,
   isDark = () => false,
   lightStrength = () => 1,
   random = Math.random
 } = {}) {
   if (!Number.isInteger(maxParticles) || maxParticles < 1) throw new RangeError("Invalid particle limit.");
   if (!Number.isFinite(tileSize) || tileSize <= 0) throw new RangeError("Tile size must be positive.");
-  const simulation = createParticleSimulation({ maxParticles: reducedMotion ? Math.min(30, maxParticles) : maxParticles, random });
+  const parallaxSnow = snowParallax && !reducedMotion;
+  const simulation = createParticleSimulation({ maxParticles: reducedMotion ? Math.min(30, maxParticles) : maxParticles, random, snowParallax: parallaxSnow });
   const namespace = `emberwood-vfx-${++instanceId}`;
   const body = createLayer(scene, `${namespace}:body`, bodyDepth, false);
   const glow = createLayer(scene, `${namespace}:glow`, glowDepth, true);
@@ -135,12 +151,22 @@ export function createEffects(scene, {
   const ambience = createLayer(scene, `${namespace}:ambience`, RENDER_DEPTH.ambientParticles, false);
   const ambienceGlow = createLayer(scene, `${namespace}:ambience-glow`, RENDER_DEPTH.ambientGlow, true);
   const layers = [body, glow, fireLight, ambience, ambienceGlow];
+  const snow = parallaxSnow
+    ? createLayer(scene, `${namespace}:snow`, RENDER_DEPTH.fallingSnow, false)
+    : null;
+  if (snow) layers.push(snow);
   const layerImages = layers.map(layer => layer.image);
   const combat = { view: { x: 0, y: 0, width: 1, height: 1 }, particles: [], rings: [] };
   const ambientParticles = [];
+  const farSnow = [], nearSnow = [];
+  const drawSnow = context => {
+    drawParticles(context, farSnow);
+    drawParticles(context, nearSnow);
+  };
   const webgl = Boolean(scene.sys.game.renderer.gl);
   const camps = new Set(), flameSets = new Map(), flameKeys = [];
   let view = viewBounds(camera), tick = 0, destroyed = false, dirty = true;
+  let snowWasEnabled = false;
   const markDirty = () => { dirty = true; };
   for (const other of scene.cameras.cameras) {
     if (other !== camera) other.ignore(layerImages);
@@ -300,16 +326,19 @@ export function createEffects(scene, {
 
   function render() {
     const next = viewBounds(camera);
-    if (!dirty && next.x === view.x && next.y === view.y && next.width === view.width && next.height === view.height) return;
+    const snowEnabled = snow !== null && drawParallaxSnow();
+    if (!dirty && snowEnabled === snowWasEnabled && next.x === view.x && next.y === view.y && next.width === view.width && next.height === view.height) return;
+    snowWasEnabled = snowEnabled;
     view = next;
     dirty = false;
     const { particles, rings } = simulation;
     const strength=clamp(lightStrength(),0,1);
     const litCamps = strength>0 && [...camps].filter(camp => camp.active && visible(view, camp.x, camp.y, camp.radius));
-    const hasCombat = collectVisibleEffects(view, particles, rings, combat, ambientParticles);
+    const hasCombat = collectVisibleEffects(view, particles, rings, combat, ambientParticles, farSnow, nearSnow);
     paintLayer(body, combat.view, hasCombat, webgl, drawCombat, combat);
     paintLayer(glow, combat.view, hasCombat && combat.particles.some(particle => particle.glow > 0), webgl, drawParticleGlows, combat.particles);
     paintLayer(fireLight, view, litCamps && litCamps.length > 0, webgl, drawCampHalos, litCamps, strength);
+    if (snow) paintLayer(snow, view, snowEnabled && farSnow.length + nearSnow.length > 0, webgl, drawSnow);
     paintLayer(ambience, view, ambientParticles.length > 0, webgl, drawParticles, ambientParticles);
     paintLayer(ambienceGlow, view, ambientParticles.some(particle => particle.glow > 0), webgl, drawParticleGlows, ambientParticles);
   }
@@ -331,6 +360,7 @@ export function createEffects(scene, {
     flameSets.clear();
     simulation.clear();
     combat.particles.length = combat.rings.length = ambientParticles.length = 0;
+    farSnow.length = nearSnow.length = 0;
   }
 
   camera.on(CAMERA_PRE_RENDER, render);

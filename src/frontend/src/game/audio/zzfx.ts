@@ -34,6 +34,11 @@ export function runningAudioContext(): AudioContext | undefined {
   return context?.state === "running" ? context : undefined;
 }
 
+/** Includes suspended/pending contexts so lifecycle guards can observe delayed unlocks. */
+export function lifecycleAudioContext(): AudioContext | undefined {
+  return context;
+}
+
 /** Mix short swept voices into one PCM clip with a plucked envelope. */
 function renderVoice(samples: Float32Array, voice: ZzfxVoice): void {
   const { frequency, duration, gain, wave = "sine", sweep = 0 } = voice;

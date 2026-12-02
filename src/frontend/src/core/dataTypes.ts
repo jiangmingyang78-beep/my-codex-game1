@@ -2,13 +2,7 @@
 
 import type { ItemDef, RecipeDef } from "./itemTypes";
 
-export type {
-  ItemDef,
-  ItemEffect,
-  OwnedStatName,
-  RecipeDef,
-  RecipeOutput,
-} from "./itemTypes";
+export type { ItemDef, ItemEffect, RecipeDef } from "./itemTypes";
 
 export interface AttackMove {
   type: "lunge" | "projectile" | "charge" | "sweep";
@@ -90,12 +84,12 @@ export interface EncounterRewardDef {
   drops: DropDef[];
 }
 
-export interface SpawnDef {
+interface SpawnDef {
   spawnId: string;
   enemyId: string;
 }
 
-export type RegionEnvironmentRule =
+type RegionEnvironmentRule =
   | { type: "slippery_ice"; drag: number }
   | {
       type: "dense_fog_bog";
@@ -116,7 +110,7 @@ export type RegionEnvironmentRule =
   | { type: "explosive_barrels"; blastRadiusTiles: number; blastDamage: number }
   | { type: "mirror_darkroom"; requiredLamps: number };
 
-export interface StoryPropDef {
+interface StoryPropDef {
   id: string;
   tileX: number;
   tileY: number;
@@ -127,7 +121,7 @@ export interface StoryPropDef {
   rewardItem?: { itemId: string; count: number; pickupId: string };
 }
 
-export interface RegionDef {
+interface RegionDef {
   id: string;
   name: string;
   act?: number;
@@ -158,7 +152,7 @@ export interface RegionsFile {
   dawnRenewal: { renewableItemIds: string[] };
 }
 
-export interface StatDef {
+interface StatDef {
   initial: number;
   max: number;
 }

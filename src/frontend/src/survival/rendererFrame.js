@@ -1,0 +1,109 @@
+import { WORLD_MAX, WORLD_MIN } from "../systems/survival/survivalBiomes.ts";
+import { createBasinFogArt } from "./basinFogArt.js";
+import { HEIGHT, SIZE, WIDTH, clamp, tileColors } from "./config.js";
+
+export function createRendererFrame(deps, actionState, links) {
+  const {
+    ctx,
+    getState,
+    unloadDistantChunks,
+    applyLighting,
+    postProcess,
+    drawParticles,
+    getTerrainHelpers,
+  } = deps;
+  const basinFog = createBasinFogArt(ctx, deps.terrainTile, deps.biomeAt);
+  function draw() {
+    const state = getState();
+    const {
+      mode,
+      phase,
+      survival,
+      player,
+      enemies,
+      drops,
+      camera,
+      tick,
+      clock,
+      flash,
+      frameDt,
+      trauma,
+      impulseX,
+      impulseY,
+      shakeEnabled,
+      reducedMotion,
+      snowTracks,
+      weatherMods,
+      elementMarks,
+    } = state;
+    const { flame } = getTerrainHelpers();
+    unloadDistantChunks();
+    const shaking = shakeEnabled ? trauma * trauma : 0;
+    const min = mode === "survival" ? WORLD_MIN * SIZE : 0;
+    const right = (mode === "survival" ? WORLD_MAX : WIDTH) * SIZE;
+    const bottom = (mode === "survival" ? WORLD_MAX : HEIGHT) * SIZE;
+    const camTX = clamp(player.x - 192, min, right - 384);
+    const camTY = clamp(player.y - 112, min, bottom - 224);
+    if (
+      actionState.camSX === null ||
+      Math.abs(camTX - actionState.camSX) > 110 ||
+      Math.abs(camTY - actionState.camSY) > 110
+    ) {
+      actionState.camSX = camTX;
+      actionState.camSY = camTY;
+    } else {
+      const follow = 1 - Math.exp(-frameDt * 10);
+      actionState.camSX += (camTX - actionState.camSX) * follow;
+      actionState.camSY += (camTY - actionState.camSY) * follow;
+    }
+    camera.x = Math.round(
+      actionState.camSX +
+        (shakeEnabled ? impulseX : 0) +
+        Math.sin(tick * 61) * 6.5 * shaking,
+    );
+    camera.y = Math.round(
+      actionState.camSY +
+        (shakeEnabled ? impulseY : 0) +
+        Math.sin(tick * 47 + 1.2) * 5 * shaking,
+    );
+    links.rect(tileColors[0], 0, 0, 384, 224);
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    links.tiles();
+    links.drawWorldScenery(
+      survival,
+      mode,
+      phase,
+      tick,
+      reducedMotion,
+      frameDt,
+      snowTracks,
+      elementMarks,
+      flame,
+    );
+    if (survival && deps.basinFogEnabled !== false) basinFog(state);
+    links.drawFrameActors(drops, enemies, mode, survival, player, tick);
+    ctx.restore();
+    applyLighting();
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+    links.drawImpactRings();
+    drawParticles(true);
+    ctx.restore();
+    postProcess();
+    links.drawScreenEffects(
+      weatherMods,
+      phase,
+      frameDt,
+      reducedMotion,
+      survival,
+      camera,
+      mode,
+      flash,
+      clock,
+      enemies,
+    );
+  }
+
+  return { draw };
+}

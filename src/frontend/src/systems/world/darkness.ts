@@ -1,4 +1,4 @@
-import type { BalanceData } from "@/core";
+import type { BalanceData } from "@/core/dataTypes";
 
 export const DUSK_SEC = 60;
 export const DAWN_SEC = 30;

@@ -1,0 +1,190 @@
+import { useHotProvision as applyHotProvision } from "../systems/survival.ts";
+import { campProjectEffects } from "../systems/survival/campProjects.ts";
+import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
+import { animalFeedTime } from "./characterSprites.js";
+import { MAX_HP } from "./config.js";
+import { provisionProblem } from "./provisionEffects.js";
+
+const warmFood = [
+  "pineTea",
+  "hotBerrySoup",
+  "roastSweetPotato",
+  "roastIcefish",
+];
+const shiveringFood = [...warmFood, "driedHerb"];
+const hungerFood = [
+  "egg",
+  "bread",
+  "boiled",
+  "berry",
+  "frostBerry",
+  "sandFruit",
+  "honey",
+  "trailmix",
+  ...warmFood,
+];
+export function createFarmCareAndFood(deps, links) {
+  const {
+    $,
+    contentById,
+    henId,
+    stockLabels,
+    provisions,
+    getState,
+    renderHud,
+    survivalHud,
+    paintPack,
+    writeSave,
+    sparks,
+    campProjectDone,
+    dropGroundItems,
+    getCraftJob,
+  } = deps;
+  function careFor(animal) {
+    const { survival } = getState();
+    const s = survival.stock;
+    const name = contentById.get(animal.kind).name;
+    const hen = animal.kind === henId;
+    if (animal.ready) {
+      const home = links.worldCell(animal.home);
+      const bonus =
+        hen && insideCamp(home.x, home.y) && campProjectDone("feedingTrough")
+          ? campProjectEffects.bonusEggs
+          : 0;
+      const eggs = 2 + bonus;
+      dropGroundItems(animal, hen ? { egg: eggs } : { wool: 1 });
+      animal.ready = false;
+      const pickup = hen
+        ? `dropped ${eggs} Eggs. Walk near them to pick them up.`
+        : "dropped 1 Wool. Walk near it to pick it up.";
+      links.say(`${name} ${pickup}`, "seal");
+      return true;
+    }
+    const product = hen ? "Eggs" : "Wool";
+    const readyIn = () => `${product} in ${Math.ceil(animal.feed)} s.`;
+    if (animal.feed > 0) {
+      links.say(`${name} is already fed. ${readyIn()}`);
+      return false;
+    }
+    if (s.wheat <= 0) {
+      links.say(`You need Wheat to feed ${name}.`, "denied");
+      return false;
+    }
+    s.wheat--;
+    animal.feed = animalFeedTime[hen ? "hen" : "sheep"];
+    sparks(animal.x, animal.y - 5, "#eab399", 8);
+    links.say(`Fed ${name} 1 Wheat. ${readyIn()}`, "heal");
+    return true;
+  }
+
+  function reportProvision(message, phase, tone) {
+    links.say(message, tone);
+    if (phase === "pack") $("packStatus").textContent = message;
+  }
+
+  function consumeProvision(id) {
+    const { mode, phase, survival, player } = getState();
+    if (
+      mode !== "survival" ||
+      getCraftJob() ||
+      (phase !== "play" && phase !== "pack")
+    ) {
+      return;
+    }
+    const s = survival.stock;
+    const provision = provisions[id];
+    if (!provision) return;
+    if ((s[id] ?? 0) <= 0) {
+      reportProvision(`No ${stockLabels[id]} left.`, phase, "denied");
+      return;
+    }
+    const problem = provisionProblem(provision, survival, player);
+    if (problem) {
+      reportProvision(problem, phase, "denied");
+      return;
+    }
+    const before = {
+      hp: player.hp,
+      hunger: survival.hunger,
+      temperature: survival.temperature,
+      shivering: survival.shivering,
+    };
+    const healed = provision.health && player.hp < MAX_HP;
+    const fed = provision.hunger && survival.hunger < 100;
+    if (provision.warmth) {
+      const until = survival.age + provision.warmth;
+      survival.warmUntil = Math.max(survival.warmUntil ?? 0, until);
+      applyHotProvision(survival, survival.cozyMode);
+    }
+    s[id]--;
+    if (healed) {
+      player.hp = Math.min(MAX_HP, player.hp + provision.health);
+      renderHud();
+    }
+    if (fed)
+      survival.hunger = Math.min(100, survival.hunger + provision.hunger);
+    const health = player.hp - before.hp;
+    const fullness = Math.ceil(survival.hunger) - Math.ceil(before.hunger);
+    const warmth =
+      Math.ceil(survival.temperature) - Math.ceil(before.temperature);
+    const effects = [
+      health > 0 && `Health +${health}`,
+      fullness > 0 && `Fullness +${fullness}`,
+      warmth > 0 && `Warmth +${warmth}`,
+      before.shivering && !survival.shivering && "Shivering cleared",
+      provision.warmth &&
+        `Cold resistance ${Math.ceil(survival.warmUntil - survival.age)} s`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const message = `${provision.health ? "Used" : "Ate"} ${stockLabels[id]}.${effects ? ` ${effects}.` : ""}`;
+    reportProvision(message, phase, "heal");
+    sparks(player.x, player.y - 2, healed ? "#a6dfba" : "#f0cd93", 8, "magic");
+    survivalHud();
+    writeSave();
+    if (phase === "pack") {
+      paintPack();
+      const next =
+        $("packStock").querySelector(
+          `[data-use="${id}"][aria-disabled="false"]`,
+        ) ?? $("closePack");
+      next.focus();
+    }
+  }
+
+  function eat() {
+    const { mode, phase, survival } = getState();
+    if (mode !== "survival" || phase !== "play" || getCraftJob()) return;
+    if (survival.cozyMode && survival.shivering) {
+      const hot = shiveringFood.find((id) => survival.stock[id] > 0);
+      if (hot) {
+        consumeProvision(hot);
+        return;
+      }
+      if (survival.hunger >= 100) {
+        links.say("Rest by a lit campfire or find something hot.");
+        return;
+      }
+    }
+    if (survival.hunger >= 100) {
+      links.say("You're not hungry now.");
+      return;
+    }
+    const food = hungerFood.find((id) => survival.stock[id] > 0);
+    if (food) consumeProvision(food);
+    else {
+      links.say(
+        "No food. You can collect eggs or bake bread with wheat on a bonfire.",
+        "denied",
+      );
+    }
+  }
+
+  function progressAnimal(a, dt) {
+    if (a.feed <= 0) return;
+    a.feed = Math.max(0, a.feed - dt);
+    if (a.feed === 0) a.ready = true;
+  }
+
+  return { careFor, consumeProvision, eat, progressAnimal };
+}

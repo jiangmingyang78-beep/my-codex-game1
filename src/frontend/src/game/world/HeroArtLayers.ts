@@ -45,6 +45,7 @@ export class HeroArtLayers {
     private readonly scene: Phaser.Scene,
     private readonly hero: Phaser.GameObjects.Sprite,
     private readonly trackTorch: boolean,
+    private readonly flameDepth?: (hero: Phaser.GameObjects.Sprite) => number,
   ) {}
 
   private bindEmissive(key: string | null, torchFlame: boolean): void {
@@ -79,6 +80,10 @@ export class HeroArtLayers {
       .setAlpha(hero.alpha)
       .setVisible(hero.visible && (!torchFlame || burning));
 
+    if (this.emissive && this.flameDepth) {
+      const depth = this.flameDepth(hero);
+      if (this.emissive.depth !== depth) this.emissive.setDepth(depth);
+    }
     if (!this.trackTorch) return;
     const anchor = this.anchors.get(String(frame));
     const x = anchor

@@ -1,8 +1,8 @@
-import { resolveEncounter } from "@/systems/survival/encounterCatalog";
 import type {
   EncounterSetPieceSchema,
   StampableSetPiece,
 } from "@/systems/world/setPieceStamp";
+import { resolveEncounter } from "../encounterResolve";
 import {
   boolean,
   count,
@@ -33,6 +33,7 @@ const stampFields = {
         "snare",
         "kiln",
         "sled",
+        "ice_chest",
         "lantern",
         "monolith",
         "spring",

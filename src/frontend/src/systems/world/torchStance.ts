@@ -6,7 +6,7 @@ import { isEternalRun } from "../eternal/eternalRuntime";
 export type TorchStance = "normal" | "flare" | "dim";
 export type TorchStanceKey = Exclude<TorchStance, "normal">;
 
-export const TORCH_STANCE = {
+const TORCH_STANCE = {
   normal: { radius: 1, warmth: 1, perception: 1, nightDrain: 1 },
   flare: { radius: 1.5, warmth: 1.45, perception: 1.4, nightDrain: 1 },
   dim: { radius: 0.6, warmth: 0.55, perception: 0.5, nightDrain: 0.5 },

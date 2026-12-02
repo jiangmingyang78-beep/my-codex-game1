@@ -106,7 +106,7 @@ export interface BuffState {
   remainingSec: number;
 }
 
-export interface NightRaid {
+interface NightRaid {
   regionId: string;
   round: number;
   spawnedIds: string[];
@@ -115,6 +115,7 @@ export interface NightRaid {
 export interface RunState {
   elements: import("../systems/world/elementGrid").ElementGrid;
   weather: import("../systems/survival/weatherSystem").WeatherState;
+  trailSnow: number;
   schemaVersion: number;
   runId: string;
   seed: number;
@@ -167,7 +168,7 @@ export interface StepInputState {
 }
 
 /** Read-only snapshot supplied by the scene when Arcade physics owns hero movement. */
-export interface StepFrame {
+interface StepFrame {
   hero?: { x: number; y: number };
   contacts?: readonly string[];
 }

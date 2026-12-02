@@ -5,58 +5,27 @@ import {
 } from "@/systems/world/dualGrid";
 import Phaser from "phaser";
 import { light2DEnabled } from "./registerTextures";
+import { registerSnowVariantTexture } from "./snowVariantTextures";
+import { paintTerrainBase } from "./terrainBasePaint";
 import { bakeTerrainBaseNormals } from "./terrainNormalMath.mjs";
 import {
   TERRAIN_TILE_SIZE as SIZE,
-  TERRAIN_TILE_PALETTE,
   bevelTerrainNormal,
   drawTerrainEmbers,
   isTerrainMaskPixel,
   terrainRim,
+  terrainRimColor,
 } from "./terrainTileArt";
 
 export const TERRAIN_TEXTURE = {
   snow: "terrain-snow",
+  snowVariants: "terrain-snow-variants",
   transitions: "terrain-transitions",
   embers: "terrain-embers",
 } as const;
 
 type TileSource = HTMLCanvasElement | HTMLImageElement;
 export type TerrainBaseSources = Partial<Record<DualSurface, TileSource>>;
-
-const DETAILS = {
-  snow: [
-    [4, 3, 3],
-    [10, 7, 2],
-    [3, 12, 2],
-    [11, 13, 3],
-  ],
-  scorched: [
-    [3, 4, 3],
-    [5, 5, 2],
-    [6, 6, 2],
-    [11, 6, 2],
-    [10, 7, 2],
-    [6, 11, 2],
-    [5, 12, 2],
-    [7, 13, 3],
-  ],
-  water: [
-    [3, 4, 5],
-    [9, 7, 5],
-    [5, 10, 6],
-    [2, 13, 3],
-  ],
-  ice: [
-    [3, 3, 2],
-    [4, 4, 2],
-    [5, 5, 2],
-    [6, 6, 2],
-    [10, 9, 2],
-    [11, 10, 2],
-    [12, 11, 2],
-  ],
-} satisfies Record<DualSurface, number[][]>;
 
 function canvas2d(width: number, height: number) {
   const canvas = document.createElement("canvas");
@@ -87,11 +56,9 @@ function makeBase(
       throw new Error(`Terrain base ${surface} must be ${SIZE}×${SIZE} px.`);
     ctx.drawImage(source, 0, 0);
   } else {
-    const palette = TERRAIN_TILE_PALETTE[surface];
-    ctx.fillStyle = palette.base;
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.fillStyle = palette.detail;
-    for (const [x, y, width] of DETAILS[surface]) ctx.fillRect(x, y, width, 1);
+    const image = ctx.createImageData(SIZE, SIZE);
+    image.data.set(paintTerrainBase(surface));
+    ctx.putImageData(image, 0, 0);
   }
   const pixels = ctx.getImageData(0, 0, SIZE, SIZE).data;
   if (!isOpaque(pixels))
@@ -140,7 +107,6 @@ export function registerTerrainTextures(
     const normal = lit
       ? baseNormal(surface, pixels, normalSources[surface])
       : null;
-    const rgb = Number.parseInt(TERRAIN_TILE_PALETTE[surface].rim.slice(1), 16);
     masks.forEach((mask, frame) => {
       const image = atlas.ctx.createImageData(SIZE, SIZE);
       const normalImage = normalAtlas?.ctx.createImageData(SIZE, SIZE);
@@ -148,13 +114,10 @@ export function registerTerrainTextures(
         if (!mask[i]) continue;
         const p = i * 4;
         const rim = terrainRim(mask, i);
-        if (rim) {
-          image.data[p] = rgb >> 16;
-          image.data[p + 1] = (rgb >> 8) & 255;
-          image.data[p + 2] = rgb & 255;
-        } else {
-          image.data.set(pixels.subarray(p, p + 3), p);
-        }
+        image.data.set(
+          rim ? terrainRimColor(surface, rim) : pixels.subarray(p, p + 3),
+          p,
+        );
         image.data[p + 3] = mask[i];
         if (normal && normalImage) {
           normalImage.data.set(normal.subarray(p, p + 3), p);
@@ -183,14 +146,23 @@ export function registerTerrainTextures(
   }
   const nearest = Phaser.Textures.FilterMode.NEAREST;
   const snowTexture = textures.addCanvas(TERRAIN_TEXTURE.snow, snow.canvas);
+  const snowNormal = lit
+    ? baseNormal("snow", snow.pixels, normalSources.snow)
+    : null;
   if (lit && snowTexture) {
     const { canvas, ctx } = canvas2d(SIZE, SIZE);
     const image = ctx.createImageData(SIZE, SIZE);
-    image.data.set(baseNormal("snow", snow.pixels, normalSources.snow));
+    if (snowNormal) image.data.set(snowNormal);
     ctx.putImageData(image, 0, 0);
     snowTexture.setDataSource(canvas);
   }
   snowTexture?.setFilter(nearest);
+  registerSnowVariantTexture(
+    scene,
+    TERRAIN_TEXTURE.snowVariants,
+    snow.pixels,
+    snowNormal,
+  );
   for (const [key, canvas, normal] of [
     [TERRAIN_TEXTURE.transitions, atlas.canvas, normalAtlas?.canvas],
     [TERRAIN_TEXTURE.embers, embers.canvas],

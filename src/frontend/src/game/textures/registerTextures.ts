@@ -1,5 +1,10 @@
 import { loadGameData } from "@/core/gameData";
 import {
+  OUTLINE_ENEMY,
+  OUTLINE_TEXTURE,
+  makeSnowWeaselOutline,
+} from "@/entities/snowWeaselOutline";
+import {
   type createTextureGenerator,
   registerCanvasTexture,
 } from "@/vfx/proceduralTextures";
@@ -158,6 +163,15 @@ export function registerGameTextures(
   for (const def of ALL_ENEMY_TEXTURES) {
     const art = gen.generate(def);
     register(scene, def.key, art.canvas, art.anchorX, art.anchorY);
+    if (def.key === TEX.enemy(OUTLINE_ENEMY)) {
+      register(
+        scene,
+        OUTLINE_TEXTURE,
+        makeSnowWeaselOutline(art.canvas),
+        art.anchorX + 1,
+        art.anchorY + 1,
+      );
+    }
   }
   for (let v = 0; v < TREE_VARIANTS; v++) {
     register(

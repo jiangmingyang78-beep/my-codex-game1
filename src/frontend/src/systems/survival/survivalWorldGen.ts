@@ -36,7 +36,7 @@ export interface GeneratedSurvivalTerrain {
   sites: SurvivalSite[];
 }
 
-export function fillTileRect(
+function fillTileRect(
   grid: number[][],
   x0: number,
   y0: number,

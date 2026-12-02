@@ -12,6 +12,7 @@ export function makeEvent(
 /** Stable event type names consumed by the scene, HUD, audio and VFX. */
 export const EVT = {
   hit: "combat.hit",
+  iceImpact: "combat.ice_impact",
   blocked: "combat.blocked",
   arenaBlast: "arena.oil_blast",
   enemyAoeDetonated: "enemy.aoe_detonated",

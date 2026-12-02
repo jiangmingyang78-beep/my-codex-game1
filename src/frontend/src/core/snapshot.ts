@@ -22,7 +22,7 @@ import {
 import { systemsForArena } from "./systems";
 import type { RunState, RunStatus, Systems } from "./types";
 
-export { RUN_SCHEMA_VERSION, SnapshotError } from "./saveMigration";
+export { RUN_SCHEMA_VERSION } from "./saveMigration";
 
 const STATUSES: readonly RunStatus[] = ["playing", "won", "dead", "storm_lost"];
 
@@ -108,6 +108,10 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
       Number(r.seed),
     ),
     weather: deserializeWeather(r.weather, Number(r.seed)),
+    trailSnow:
+      typeof r.trailSnow === "number" && Number.isFinite(r.trailSnow)
+        ? Math.max(0, Math.min(1, r.trailSnow))
+        : 0,
     schemaVersion: RUN_SCHEMA_VERSION,
     runId: str(r.runId, "run_id"),
     seed: int(r.seed, "seed", 0, 4294967295),

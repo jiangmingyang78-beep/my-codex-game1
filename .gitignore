@@ -7,3 +7,7 @@ dist/
 .cache/
 .icp/
 /deployed/
+/output/
+*.log
+/Emberwood-game-source-*.zip
+/Emberwood-AI-Source.md

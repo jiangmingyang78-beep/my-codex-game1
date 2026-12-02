@@ -3,7 +3,7 @@ import type { RunState, Systems } from "@/core/types";
 type Point = { x: number; y: number };
 export type FireCircle = Point & { radius: number };
 
-export const CAMP_ENTRY_COOLDOWN_SEC = 10;
+const CAMP_ENTRY_COOLDOWN_SEC = 10;
 
 export function insideFireCircle(at: Point, circle: FireCircle): boolean {
   return (

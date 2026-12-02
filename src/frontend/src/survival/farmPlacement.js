@@ -1,0 +1,106 @@
+import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
+import { point } from "./config.js";
+
+const solidBuildKinds = new Set([
+  "wall",
+  "fence",
+  "coop",
+  "researchDesk",
+  "brazier",
+  "emberBrazier",
+  "miniBeacon",
+]);
+const buildableTiles = [1, 2, 3, 4, 7];
+export function createFarmPlacement(deps, actionState, links) {
+  const {
+    getSurvivalCamp,
+    getWell,
+    plans,
+    getState,
+    terrainTile,
+    biomeAt,
+    stockCanPay,
+    availablePlanCost,
+    unlockProblem,
+    iceFishingSpotAt,
+    cultivatedAt,
+    getWildlife,
+    getChosenPlan,
+  } = deps;
+  function onGrass(tile) {
+    return tile === 1 || tile === 2 || tile === 4;
+  }
+
+  function farmable(x, y) {
+    return onGrass(terrainTile(x, y)) && (biomeAt(x, y)?.fertile ?? true);
+  }
+
+  function buildingBlocks(x, y) {
+    const { survival } = getState();
+    const id = cellKey(x, y);
+    const b = survival?.builds[id];
+    return b === "gate" ? !survival.open[id] : solidBuildKinds.has(b);
+  }
+
+  function featureAt(cell) {
+    const { seededWorld } = getState();
+    return Boolean(
+      links.sameTile(cell, getSurvivalCamp()) ||
+        links.sameTile(cell, getWell()) ||
+        iceFishingSpotAt(cell) ||
+        seededWorld?.encounters.some((site) =>
+          site.props.some((p) => links.sameTile(cell, p)),
+        ),
+    );
+  }
+
+  function cellOverlaps(entity, at) {
+    return Math.abs(entity.x - at.x) < 12 && Math.abs(entity.y - at.y) < 12;
+  }
+
+  function checkBuildPlacement(cell, type, material) {
+    const { survival, player, enemies } = getState();
+    const plan = plans[getChosenPlan()];
+    const locked = unlockProblem(plan.tech, plan.metaUnlock);
+    if (locked) return { problem: locked };
+    const { x, y } = cell;
+    const id = cellKey(x, y);
+    const at = point(x, y);
+    if (
+      !buildableTiles.includes(type) ||
+      survival.plots[id] ||
+      survival.builds[id] ||
+      cultivatedAt(x, y) ||
+      featureAt(cell) ||
+      getWildlife().some((animal) => animal.id === id) ||
+      cellOverlaps(player, at) ||
+      survival.animals.some((animal) => cellOverlaps(animal, at)) ||
+      enemies.some((enemy) => enemy.hp > 0 && cellOverlaps(enemy, at))
+    ) {
+      return { problem: "Select an unoccupied empty space." };
+    }
+    const cost = availablePlanCost(plan, material);
+    if (!cost || !stockCanPay(cost)) {
+      return {
+        problem:
+          "Insufficient materials or formulations do not match hand-held materials.",
+      };
+    }
+    return { cost };
+  }
+
+  function fenceNeighbors(tx, ty, useCache = true) {
+    const { survival } = getState();
+    return actionState.fenceMasks.get(survival.builds, tx, ty, useCache);
+  }
+
+  return {
+    onGrass,
+    farmable,
+    buildingBlocks,
+    featureAt,
+    cellOverlaps,
+    checkBuildPlacement,
+    fenceNeighbors,
+  };
+}

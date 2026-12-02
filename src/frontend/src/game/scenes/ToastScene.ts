@@ -60,9 +60,9 @@ export class ToastScene extends Phaser.Scene {
     lootY: number;
     feedbackOffsetY: number;
   } {
-    const viewW = this.scale.width;
     const viewH = this.scale.height;
-    const compact = viewW < 640;
+    const { displayScale, canvasBounds } = this.scale;
+    const compact = canvasBounds.width < 640;
 
     // Avoid the upper left corner blood bar/saturated/burn panel and target bar, leaving at least 16 px vertical safety spacing
     let lootY = compact ? 200 : 216;
@@ -71,7 +71,9 @@ export class ToastScene extends Phaser.Scene {
         .querySelector("[data-hud-top-left]")
         ?.getBoundingClientRect();
       if (box && box.bottom > 0) {
-        lootY = Math.ceil((box.bottom + 16) / 4) * 4;
+        const canvasTop = canvasBounds.y - window.scrollY;
+        const inset = (box.bottom + 16 - canvasTop) * displayScale.y;
+        lootY = Math.max(8, Math.ceil(inset / 4) * 4);
       }
     }
 
@@ -86,7 +88,12 @@ export class ToastScene extends Phaser.Scene {
     }
 
     // Allow 84px for the desktop quick bar or 76px on narrow screens, plus 20px of clearance.
-    const feedbackOffsetY = compact ? 96 : 104;
+    const canvasBottom = canvasBounds.y + canvasBounds.height - window.scrollY;
+    const reservedBottom = window.innerHeight - (compact ? 96 : 104);
+    const feedbackOffsetY = Math.max(
+      8,
+      (canvasBottom - reservedBottom) * displayScale.y,
+    );
     return { lootX, lootY, feedbackOffsetY };
   }
 

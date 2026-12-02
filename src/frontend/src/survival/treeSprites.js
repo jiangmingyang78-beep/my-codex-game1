@@ -1,0 +1,156 @@
+import terrainData from "../data/survivalTerrain.json";
+import { createSurvivalTreePainter } from "../game/textures/survivalTreeArt.ts";
+import { SURVIVAL_BIOMES as biomes } from "../systems/survival/survivalBiomes.ts";
+import { SIZE, clamp, hash } from "./config.js";
+
+const {
+  bayer,
+  treeOrigin: [TREE_OX, TREE_OY],
+  treePalettes,
+  canopyLayers,
+  barkPalette,
+  barkRects,
+} = terrainData;
+
+export function createTreeSprites({
+  ctx,
+  texCache,
+  cached,
+  makeCanvas,
+  px,
+  plainPixelArt,
+  windAt,
+  getFoliage,
+}) {
+  const paintNativeTree = createSurvivalTreePainter(plainPixelArt);
+
+  function paintCanopy(g, shape, baseX, baseY, rx, ry, ramp, seed, biomeIdx) {
+    const cx = baseX + TREE_OX;
+    const cy = baseY + TREE_OY;
+    const triangle = shape === "tri";
+    const minX = Math.floor(cx - rx - 1);
+    const maxX = Math.ceil(cx + rx + 1);
+    for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) {
+      const dy = (y + 0.5 - cy) / ry;
+      let half = rx;
+      let taper = 1;
+      if (triangle) {
+        const v = (y + 0.5 - (cy - ry)) / (2 * ry);
+        if (v < 0 || v > 1) continue;
+        half = Math.max(0.8, rx * (0.12 + v * 0.88));
+        taper = 1 + 0.08 * Math.sin(y * 2.3 + seed);
+      }
+      for (let x = minX; x <= maxX; x++) {
+        const dx = (x + 0.5 - cx) / half;
+        let d;
+        if (triangle) {
+          d = Math.max(Math.abs(dx), Math.abs(dy) * 0.96) / taper;
+        } else {
+          const ang = Math.atan2(dy, dx);
+          const lump =
+            1 +
+            0.13 * Math.sin(ang * 3 + seed) +
+            0.08 * Math.sin(ang * 5 + seed * 2.3);
+          d = Math.hypot(dx, dy) / lump;
+        }
+        if (d > 1) continue;
+        const lit = -dx * 0.5 - dy * 0.78;
+        const t =
+          0.5 +
+          lit * 0.52 -
+          d * d * 0.28 +
+          (hash(x, y, seed | 0) - 0.5) * 0.2 +
+          (bayer[y & 3][x & 3] / 16 - 0.5) * 0.15;
+        let idx = Math.max(0, Math.min(4, Math.floor(t * 5)));
+        if (d > 0.86 && lit < 0.12) idx = Math.min(idx, 0);
+        else if (d > 0.9) idx = Math.min(idx, 1);
+        let color = ramp[idx];
+        if (biomeIdx === 7 && idx >= 2 && hash(x, y, seed + 11) > 0.95) {
+          color = hash(x, y, seed + 2) > 0.5 ? "#f0a6b8" : "#f4d27a";
+        }
+        px(g, color, x, y);
+      }
+    }
+    const n = shape === "tri" ? 4 : 6;
+    for (let k = 0; k < n; k++) {
+      const a = hash(seed, k, 3) * 6.283;
+      const r = hash(seed, k, 4) * 0.55;
+      const hx = Math.round(cx + Math.cos(a) * rx * r - rx * 0.15);
+      const hy = Math.round(cy + Math.sin(a) * ry * r - ry * 0.25);
+      px(g, ramp[4], hx, hy, 2, 1);
+      px(g, ramp[3], hx - 1, hy + 1, 2, 1);
+    }
+  }
+
+  const treeSprite = (biomeIdx, variant) =>
+    cached(texCache, `tr|${biomeIdx}|${variant}`, () => {
+      const W = 26;
+      const H = 30;
+      const ramp = treePalettes[biomeIdx] ?? treePalettes[1];
+      const seed = variant * 13 + biomeIdx * 101;
+      const trunk = makeCanvas(W, H);
+      const g0 = trunk.getContext("2d");
+      g0.fillStyle = "rgba(8,24,24,.55)";
+      for (let i = 0; i < 3; i++) {
+        g0.fillRect(TREE_OX + 3 + i, TREE_OY + 11 + i, 10 - i * 2, 1);
+      }
+      g0.fillRect(TREE_OX + 2, TREE_OY + 12, 12, 2);
+      for (const [ci, dx, dy, w, h] of barkRects) {
+        px(g0, barkPalette[ci], TREE_OX + dx, TREE_OY + dy, w, h);
+      }
+      const layers = [makeCanvas(W, H), makeCanvas(W, H), makeCanvas(W, H)];
+      const gs = layers.map((l) => l.getContext("2d"));
+      if (!paintNativeTree(biomeIdx, variant, [g0, ...gs])) {
+        const jitter = variant % 2 ? 0.4 : -0.4;
+        const spec = canopyLayers[biomeIdx === 5 ? "tri" : "ell"];
+        for (let i = 0; i < spec.length; i++) {
+          const [shape, bx, by, jitMode, rx, ry] = spec[i];
+          paintCanopy(
+            gs[i],
+            shape,
+            bx + (jitMode === 2 ? jitter : 0),
+            by + (jitMode === 1 ? jitter : 0),
+            rx,
+            ry,
+            ramp,
+            seed + i + 1,
+            biomeIdx,
+          );
+        }
+      }
+      return { trunk, layers };
+    });
+
+  function drawTree(x, y, _r, biomeIdx, tx, ty) {
+    const s = treeSprite(
+      biomeIdx < 0 ? 1 : biomeIdx,
+      Math.floor(hash(tx, ty, 31) * 4) & 3,
+    );
+    const f = getFoliage(tx, ty);
+    const sway = windAt(x, y) * 0.9 + (f ? f.x * 0.55 : 0);
+    const ox = x - TREE_OX;
+    const oy = y - TREE_OY;
+    ctx.drawImage(s.trunk, ox, oy);
+    ctx.drawImage(s.layers[0], ox + Math.round(clamp(sway * 0.4, -2, 2)), oy);
+    ctx.drawImage(s.layers[1], ox + Math.round(clamp(sway * 0.8, -3, 3)), oy);
+    ctx.drawImage(
+      s.layers[2],
+      ox + Math.round(clamp(sway * 1.35, -4, 4)),
+      oy + (Math.abs(sway) > 2.2 ? 1 : 0),
+    );
+  }
+
+  return {
+    treeSprite,
+    drawTree,
+    tree: (x, y, h, biome) =>
+      drawTree(
+        x,
+        y,
+        h,
+        biomes.indexOf(biome),
+        Math.floor(x / SIZE),
+        Math.floor(y / SIZE),
+      ),
+  };
+}

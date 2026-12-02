@@ -1,12 +1,13 @@
+import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { hitEnemy } from "../EnemyManager";
 import { applyBurn, applyChill } from "../buffs";
 import { igniteOilFromRiposte } from "../world/arenaBarrels";
 import { type RiposteElement, tileNeighborhood } from "../world/elementGrid";
-import { baseIceAt } from "../world/runElements";
+import { baseIceAt } from "../world/runTerrain";
 import { interruptBossCombo } from "./bossFsm";
 import { emberBoonModifiers } from "./emberBoons";
+import { hitEnemy } from "./enemyDamage";
 
 export const RIPOSTE_BURST = {
   radiusTiles: 2,
@@ -77,7 +78,8 @@ export function burstRiposteElements(
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
 
     if (surfaces.has("ice")) {
-      hitEnemy(state, sys, enemy, ice.damage, events);
+      if (hitEnemy(state, sys, enemy, ice.damage, events))
+        events.push(makeEvent(EVT.iceImpact, enemy.x, enemy.y));
       if (!state.enemiesById[enemy.id]) continue;
       applyChill(
         enemy,

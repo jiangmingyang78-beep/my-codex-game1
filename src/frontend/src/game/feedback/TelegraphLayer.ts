@@ -65,7 +65,7 @@ function resolveTelegraphMove(
 }
 
 export class TelegraphLayer {
-  private readonly opts: TelegraphPreset;
+  private readonly opts: TelegraphPreset & { iceRamLane?: boolean };
   private drawing: TelegraphDrawing | null;
   private readonly move = new SeedAttackView();
   private readonly commits: {
@@ -83,7 +83,7 @@ export class TelegraphLayer {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    options: Partial<TelegraphPreset> = {},
+    options: Partial<TelegraphPreset> & { iceRamLane?: boolean } = {},
   ) {
     this.opts = { ...COMBAT_FEEL_PRESETS.telegraph, ...options };
     this.drawing = new TelegraphDrawing(scene, this.opts);
@@ -254,6 +254,14 @@ export class TelegraphLayer {
     const hasDirection = magnitude > 1e-6 && Number.isFinite(magnitude);
     const ux = hasDirection ? enemy.dirX / magnitude : DEFAULT_DIRECTION.x;
     const uy = hasDirection ? enemy.dirY / magnitude : DEFAULT_DIRECTION.y;
+    if (
+      this.opts.iceRamLane &&
+      move.kind === "charge" &&
+      enemy.enemyId === "ice_ram"
+    ) {
+      drawing.iceRamLane(ox, oy, ux, uy, reach, progress, committing);
+      return;
+    }
     if (move.kind === "charge" || move.kind === "lunge") {
       drawing.linear(ox, oy, ux, uy, reach, progress, committing, perfect);
       return;

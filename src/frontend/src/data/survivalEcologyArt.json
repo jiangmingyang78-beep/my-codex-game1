@@ -1,0 +1,127 @@
+{
+  "wildPlant": {
+    "berry": {
+      "art": ".cc.cc.. cclcclc. ccclccc. .ccbcc.. ..b.b... .ccc.c..",
+      "color": "#e97a95"
+    },
+    "herb": {
+      "art": ".l...l.. .cl.lc.. ..clc... .lccc.l. .cccclc. ..cbcc..",
+      "color": "#c0deba"
+    },
+    "reed": {
+      "art": ".l...l.. .l.l.l.. .c.l.c.. .c.c.cc. cccc.c.. .cccccc.",
+      "color": "#dab97e"
+    },
+    "rockBloom": {
+      "art": "..l.l... .lclcl.. ..lll... ...b.... .ccbcc.. ..ccc...",
+      "color": "#efa88e"
+    },
+    "frostBerry": {
+      "art": "..l..l.. .clccl.. cccclcc. .clcccl. ..cbbc.. .ccccc..",
+      "color": "#b2c5fa"
+    },
+    "pinecone": {
+      "art": "...c.... ..ccc... .ccccc.. ..ccl... .cccccc. cccclcc. ...b.... ..cbc...",
+      "color": "#c49e75"
+    },
+    "sandFruit": {
+      "art": ".l....l. .cl..cl. .ccccc.. ..bcb... .ccbcc.. ...b....",
+      "color": "#f5b771"
+    },
+    "nectar": {
+      "art": "...l.... ..lcl... .lclcl.. ..lll... ...c.... .ccccc.. ..ccc...",
+      "color": "#f7d275"
+    },
+    "glowcap": {
+      "art": "..lll... .lclcl.. lllclll. ccccccc. ..bb.... ..bb.... .bbbb...",
+      "color": "#83ead0"
+    }
+  },
+  "creature": {
+    "hare": {
+      "food": "berry",
+      "yield": "fur",
+      "time": 21,
+      "art": ".....b.b ....bb.b ...bbbb. .bbbbe bbbbbb .babb. .b..b.",
+      "color": "#bca584"
+    },
+    "deer": {
+      "food": "herb",
+      "yield": "antler",
+      "time": 31,
+      "art": ".......l.l. ......ll.l. .......lbb. .......bbe. .bbbb.bbbb. .babbbbbb.. .bbbbbb.... ..b..b..... ..b..b.....",
+      "color": "#b5805a"
+    },
+    "frog": {
+      "food": "reed",
+      "yield": "slime",
+      "time": 18,
+      "art": "..e..e.. .bb..bb. .bbbbbb. bbaaaabb .bbbbbb. bb....bb",
+      "color": "#77a769"
+    },
+    "goat": {
+      "food": "rockBloom",
+      "yield": "wool",
+      "time": 24,
+      "art": ".....l.. .....ll. .bb.bbb. bbbbbbe. baaabbb. .bbbbbb. .b..bl.. .b..b...",
+      "color": "#b9a691"
+    },
+    "fox": {
+      "food": "frostBerry",
+      "alternateFood": "glowIcefish",
+      "yield": "fur",
+      "time": 24,
+      "art": "........b.b l.......bbb llbbbb.bbeb .lbbabbbbb. ..lllll.... ...b..b....",
+      "color": "#d9e4ed"
+    },
+    "squirrel": {
+      "food": "pinecone",
+      "yield": "seed",
+      "time": 17,
+      "art": ".bbb.... bbbl..b. bbb..be. .bb.bbb. ..bbbb.. ...abb.. ...b.b..",
+      "color": "#c47751"
+    },
+    "lizard": {
+      "food": "sandFruit",
+      "yield": "shell",
+      "time": 21,
+      "art": ".........b. b........be .bb.bbbbbbb ..bbbbabbb. ....b...b.. ...b.....b.",
+      "color": "#c0a16d"
+    },
+    "bee": {
+      "food": "nectar",
+      "yield": "honey",
+      "time": 23,
+      "art": ".l.l... .llll.. .lbbbe. .babbb. ..bbb.. ...b...",
+      "color": "#e4b351",
+      "hover": true
+    },
+    "beetle": {
+      "food": "glowcap",
+      "yield": "shell",
+      "time": 22,
+      "art": "..l..l.. ...ee... b.bbbb.b .bbaabb. b.bbbb.b .bbaabb. ..b..b..",
+      "color": "#a78bbb"
+    }
+  },
+  "vein": {
+    "quartz": {
+      "color": "#d2bddf"
+    },
+    "copper": {
+      "color": "#e28f65"
+    },
+    "clay": {
+      "color": "#bd806b"
+    },
+    "iron": {
+      "color": "#aebbc6"
+    },
+    "frostOre": {
+      "color": "#8ce0f1"
+    },
+    "salt": {
+      "color": "#f0c5ab"
+    }
+  }
+}

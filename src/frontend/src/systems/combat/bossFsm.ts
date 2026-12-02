@@ -1,11 +1,9 @@
-export const BOSS_PHASES = [
-  "probe",
-  "windup",
-  "combo",
-  "recover",
-  "staggered",
-] as const;
-export type BossPhase = (typeof BOSS_PHASES)[number];
+import type { BOSS_PHASES } from "@/core/combatConstants";
+
+/** @public Constants retained at the original combat module path. */
+export { BOSS_PHASES } from "@/core/combatConstants";
+
+type BossPhase = (typeof BOSS_PHASES)[number];
 export const BOSS_TIMING = {
   probeSec: 0.55,
   staggerSec: 3,

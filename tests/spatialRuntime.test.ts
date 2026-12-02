@@ -314,3 +314,35 @@ it("High fire risk bypasses, peer player mobile life buffers, and the barrier ve
 	world.steer(enemy, -1, 0, out);
 	assert.ok(Math.abs(out.y) > 0);
 });
+
+it("Snow parallax reuses the original particle budget and simulation", () => {
+	const run = (snowParallax: boolean) => {
+		let seed = 52;
+		const simulation = createParticleSimulation({
+			maxParticles: 120,
+			snowParallax,
+			random: () => {
+				seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+				return seed / 2 ** 32;
+			},
+		});
+		const counts: number[] = [];
+		for (let frame = 0; frame < 240; frame++) {
+			simulation.update(1 / 60, {
+				view: { x: frame / 2, y: 12, width: 400, height: 225 },
+				ambientAt: () => 4,
+			});
+			counts.push(simulation.particles.length);
+		}
+		return { counts, particles: simulation.particles };
+	};
+	const baseline = run(false);
+	const parallax = run(true);
+	assert.deepEqual(parallax.counts, baseline.counts);
+	assert.deepEqual(
+		parallax.particles.map(({ x, y, z, life }) => [x, y, z, life]),
+		baseline.particles.map(({ x, y, z, life }) => [x, y, z, life]),
+	);
+	assert.deepEqual(new Set(parallax.particles.map((p) => p.snowDepth)), new Set([1, 2]));
+	assert.ok(parallax.particles.every((p) => p.glow === 0));
+});

@@ -20,8 +20,32 @@
 ## Verified Commands
 
 - **typecheck**: `pnpm typecheck`
+- **check**: `pnpm check`
 - **fix**: `pnpm fix`
+- **test**: `pnpm test`
 - **build**: `pnpm build`
+- **depcruise**: `pnpm depcruise`
+- **knip**: `pnpm knip`
+- **validate:data**: `pnpm validate:data`
+- **check:hygiene**: `pnpm check:hygiene`
+
+## Architecture Guardrails (项目架构铁律)
+
+### 目录边界（硬约束）
+- `src/frontend/src/core/` & `src/frontend/src/systems/`：纯模拟内核与规则系统。**严禁**导入 Phaser、React、`game/`、`components/`、DOM 或 `window`（既有技术债由 `.dependency-cruiser.cjs` 显式追踪，严禁新增违例）。核心逻辑必须支持注入 Seeded RNG 并可在 Node 下跑通单测。
+- `src/frontend/src/data/`（及 `core/schemas/`）：静态配置与 Schema 校验。新增敌人/道具/地形变体优先扩展 JSON 数据表，禁止复制粘贴逻辑类。
+- `src/frontend/src/game/`（`scenes/`、渲染层、UI）：薄渲染壳。只负责将玩家输入转为 Command 并读取状态快照渲染，禁止在 Scene 中写入核心战斗/规则结算公式。
+
+### 编码红线
+1. **单向依赖**：仅允许 `game -> core/systems -> data`，严禁反向依赖与新增跨系统循环引用（保留既有 `vfx/` 公开接口约定）。
+2. **拒绝防御性膨胀**：禁止用层层判空或吞异常的空 `catch` 掩盖状态错误；通过 TypeScript 严格类型与单一状态所有权保证正确性。
+3. **无死代码原则**：重构替换旧逻辑时同步删除旧代码、未用导出及无效注释（除 `HANDOFF.md` 明确锁定的兼容接口外不留冗余补丁）。
+4. **文件体积控制**：单文件超过 300 行时先规划职责拆分，再新增功能。
+
+### 提交前必过门禁
+任何代码修改完成后，必须依次通过以下检查：
+- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`
+- 涉及死代码清理时运行 `pnpm knip`；涉及渲染/交互改动时运行对应 Playwright 无头冒烟测试。
 
 ## Learnings
 

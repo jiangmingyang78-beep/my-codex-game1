@@ -97,6 +97,7 @@ export function createParticlePresets({spawn,random}) {
     let p=null;
     if(bi===4){
       p=spawn(PT.flake,x,y,rr(60,110),rr(-6,6),rr(-2,3),-rr(8,16),rr(5,9),"#ffffff","#bcd2e0",random()<.3?2:1,1,0,.2);
+      p.snowDepth=roll<.64?1:2;
     }else if(bi===6||bi===3){
       if(roll<.5)p=spawn(PT.streak,x,y,rr(4,40),rr(30,52),rr(-4,8),0,rr(2,3.5),bi===6?"#d9b27a":"#a89e94",bi===6?"#a47b4e":"#6c655e",1,1,0,0);
       else p=spawn(PT.flake,x,y,rr(10,60),rr(2,10),rr(-2,2),-rr(1,5),rr(4,7),bi===3?"#8e8780":"#d1a574","#59514a",1,1,0,.3);

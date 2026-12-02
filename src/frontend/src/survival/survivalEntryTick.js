@@ -1,0 +1,189 @@
+import { entryImports } from "./survivalEntryImports.js";
+
+const {
+  insideFireCircle,
+  shouldDespawn,
+  spawnRadii,
+  tickWinterNeeds,
+  tickHearth,
+  tickPlants,
+  winter,
+  winterPhase,
+  getWeatherModifiers,
+  tickWeather,
+  SIZE,
+  distance,
+} = entryImports;
+
+function nearHeatSource(player, sources) {
+  for (const source of sources) {
+    const { radius } = source;
+    if (
+      Math.abs(player.x - source.x) > radius ||
+      Math.abs(player.y - source.y) > radius
+    )
+      continue;
+    if (distance(player, source) <= radius) return true;
+  }
+  return false;
+}
+
+export function createSurvivalEntryTick(run) {
+  function updateSurvival(dt) {
+    run.observeEncounters();
+    if (run.phase !== "play") return;
+    const previous = run.survival.age % run.DAY_SECONDS;
+    const lastSecond = Math.floor(run.survival.age);
+    run.survival.age += dt;
+    if (Math.floor(run.survival.age) !== lastSecond) {
+      const radius = spawnRadii(run.tuning, SIZE, run.spawnView()).despawn;
+      run.enemies = run.enemies.filter((e) => {
+        if (e.hp > 0 && !shouldDespawn(e, run.player, radius)) return true;
+        run.nightMobPool.release(e);
+        return false;
+      });
+      run.setWildlife(
+        run.getWildlife().filter((a) => !shouldDespawn(a, run.player, radius)),
+      );
+    }
+    const weatherEvent = tickWeather(
+      run.weatherState,
+      dt,
+      Math.floor(run.survival.age / run.DAY_SECONDS) + 1,
+    );
+    run.weatherMods = getWeatherModifiers(run.weatherState);
+    const newSecond = lastSecond !== Math.floor(run.survival.age);
+    if (
+      newSecond &&
+      run.dailyClock.day === Math.floor(run.survival.age / run.DAY_SECONDS) + 1
+    ) {
+      run.refreshRaidIce();
+    }
+    run.survivalElementStep(
+      dt,
+      newSecond && run.weatherMods.weatherId === "blizzard",
+    );
+    if (run.phase !== "play") return;
+    if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
+    tickPlants(
+      run.plantRegistry,
+      dt,
+      run.weatherMods,
+      run.survivalHeatSources(),
+      SIZE,
+      run.canMatureSurvivalPlant,
+    );
+    run.updateWildlife();
+    run.dayTime = run.survival.age % run.DAY_SECONDS;
+    if (
+      run.dailyClock.day !==
+      Math.floor(run.survival.age / run.DAY_SECONDS) + 1
+    ) {
+      const reward = run.beginWinterDay();
+      run.announceWinter(
+        reward ||
+          (run.survival.peacefulNight
+            ? "Dawn. The night visitors have gone home."
+            : "Dawn is here, Nightwalkers return to the woods."),
+      );
+      run.writeSave();
+    }
+    const night = winterPhase(run.dailyClock, run.dayTime) === "night";
+    if (
+      previous < run.dailyClock.duskStart &&
+      run.dayTime >= run.dailyClock.duskStart
+    ) {
+      run.announceWinter(
+        "And the sky is darkening, and the day is returning to the camp to fill the wood.",
+        "dusk",
+      );
+    }
+    const wasLit = run.survival.fuel > 0;
+    tickHearth(
+      run.survival,
+      dt,
+      run.weatherMods.fireDrainMult,
+      run.tuning.fuelConsumptionMultiplier,
+      night,
+    );
+    if (wasLit !== run.survival.fuel > 0) run.invalidateHeatSources();
+    run.updateCampShelter(dt, night);
+    run.updateCampCritters(dt);
+    run.updateTime();
+    run.tickRaid();
+    if (weatherEvent)
+      run.say(`The weather turns into something: ${weatherEvent.name}`);
+    let coldRate = 0;
+    if (
+      (night || run.weatherMods.blizzard) &&
+      run.survival.warmUntil <= run.survival.age &&
+      !nearHeatSource(run.player, run.survivalHeatSources())
+    ) {
+      const cold =
+        (night ? winter.exposedNightHunger : 0) +
+        (run.weatherMods.blizzard
+          ? run.survival.cozyMode
+            ? Math.max(0.45, run.tuning.coldHungerPerSecond)
+            : run.tuning.coldHungerPerSecond
+          : 0);
+      coldRate =
+        cold *
+        run.dailyClock.cold *
+        (run.elementGrid.at(
+          Math.floor(run.player.x / SIZE),
+          Math.floor(run.player.y / SIZE),
+        )?.scorched
+          ? 0.65
+          : 1);
+    }
+    const fire = run.mainCampCircle();
+    const wasShivering = run.survival.shivering;
+    const starving = tickWinterNeeds(run.survival, dt, {
+      cozyMode: run.survival.cozyMode,
+      foodRate: run.player.moving
+        ? run.rates.movingHungerPerSec
+        : run.rates.idleHungerPerSec,
+      coldRate,
+      atHearth: insideFireCircle(run.player, fire),
+    });
+    if (run.survival.cozyMode && wasShivering !== run.survival.shivering) {
+      run.setMessage(
+        run.survival.shivering
+          ? "You're shivering. Find a lit campfire or something hot."
+          : "The warmth has stopped the shivering.",
+      );
+      run.writeSave();
+    }
+    if (starving && run.player.hurt === 0) {
+      run.player.hp--;
+      run.player.hurt = 3;
+      run.flash = 0.22;
+      run.renderHud();
+      run.sound("hurt");
+      if (run.player.hp <= 0) {
+        run.finish(false);
+        return;
+      }
+    }
+    if (
+      night &&
+      run.player.hp < run.maxHealth() &&
+      run.nearbyStructure("emberBrazier", 4)
+    ) {
+      run.emberBrazierTime += dt;
+      if (run.emberBrazierTime >= 8) {
+        run.emberBrazierTime -= 8;
+        run.player.hp = Math.min(run.maxHealth(), run.player.hp + 1);
+        run.renderHud();
+        run.say(
+          "The warmth of the flame-throwing altar restored one point of life.",
+          "heal",
+        );
+        run.sparks(run.player.x, run.player.y - 4, "#ffd394", 8, "ember");
+      }
+    } else run.emberBrazierTime = 0;
+    run.updateSurvivalFarms(dt, night, fire);
+  }
+
+  return { updateSurvival };
+}

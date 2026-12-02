@@ -26,7 +26,7 @@ import { TENSION_PEAK_SPAWN } from "@/systems/combat/tensionDirector";
 import { hitEnemy } from "@/systems/EnemyManager";
 import { tickBuffs } from "@/systems/buffs";
 import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import { runTerrain } from "@/systems/world/runElements";
+import { runTerrain } from "@/systems/world/runTerrain";
 import {
 	TORCH_FLARE,
 	toggleTorchStance,
@@ -190,6 +190,10 @@ test("Ice radius and scorched force stack separately in a mixed Riposte", () => 
 	assert.ok(onEdge.knockbackVx! < RIPOSTE_BURST.scorched.knockbackSpeed);
 	assert.equal(onEdge.thermal?.burnUntil, 0);
 	assert.equal(outside.hp, 30);
+	assert.deepEqual(
+		events.filter((event) => event.type === EVT.iceImpact).map(({ x, y }) => [x, y]),
+		[[near.x, near.y], [onEdge.x, onEdge.y]],
+	);
 });
 
 test("elite and peak rewards freeze the next step, deduplicate a shared trigger and persist the queue", () => {

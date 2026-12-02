@@ -51,7 +51,14 @@ export function drawEncounterProp(
   interactive: boolean,
   spent: boolean,
 ) {
-  const rows = art[kind];
+  if (kind === "ice_chest") {
+    const frame = spent ? iceChest.open : iceChest.closed;
+    if (frame?.complete && frame.naturalWidth === 16) {
+      ctx.drawImage(frame, x - 8, y - 12);
+      return;
+    }
+  }
+  const rows = art[kind === "ice_chest" ? "sled" : kind];
   if (!rows) return;
   const scale = interactive ? 2 : 1;
   const palette: Record<string, string> = {
@@ -72,3 +79,17 @@ export function drawEncounterProp(
       );
     }
 }
+import iceChestClosed from "./assets/ice-chest-closed.png";
+import iceChestOpen from "./assets/ice-chest-open.png";
+
+function loadChestFrame(src: string): HTMLImageElement | undefined {
+  if (typeof Image !== "function") return;
+  const frame = new Image();
+  frame.src = src;
+  return frame;
+}
+
+const iceChest = {
+  closed: loadChestFrame(iceChestClosed),
+  open: loadChestFrame(iceChestOpen),
+};

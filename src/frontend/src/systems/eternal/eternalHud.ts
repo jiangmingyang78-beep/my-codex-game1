@@ -4,7 +4,7 @@ import { getEternalRuntime } from "./eternalRuntime";
 import { eternalHpMultiplier } from "./eternalSpawn";
 import type { EternalHud } from "./eternalTypes";
 
-export function formatClock(sec: number): string {
+function formatClock(sec: number): string {
   const total = Math.max(0, Math.floor(sec));
   const m = Math.floor(total / 60);
   return `${String(m).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
@@ -32,13 +32,15 @@ export function buildEternalHud(
     bossWave: rt.bossWaveCount,
     loadoutMode: rt.loadoutMode,
     pendingPicks: rt.pendingPicks,
-    clockText: `Eternal trial... survival ${formatClock(rt.combatElapsedSec)}  ·  Sniping ${rt.kills}`,
+    clockText: prep
+      ? "Preparing"
+      : `Survived ${formatClock(rt.combatElapsedSec)}  ·  Defeated ${rt.kills}`,
     threatText: prep
-      ? "The black fog is gathering"
-      : `Threat ${tier} The blood of the monster is ×${hpScale.toFixed(2)}`,
+      ? "The fog is gathering"
+      : `Threat ${tier}: enemy HP ×${hpScale.toFixed(2)}`,
     objective: prep
-      ? `Preparation phase: Self-selected equipment ${prepLeft}s`
-      : `Hold on to the rest of the body... the chief's countdown ${formatClock(bossIn)}`,
+      ? `Choose your gear before combat (${prepLeft}s left).`
+      : `Next boss wave in ${formatClock(Math.ceil(bossIn))}`,
     options: loadoutOptions(state, sys),
     weaponQuota: quotas.weapon,
     gearQuota: quotas.gear,

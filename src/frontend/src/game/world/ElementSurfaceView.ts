@@ -8,6 +8,7 @@ import {
 import { TILE, type World } from "@/systems/world/worldTypes";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
+import { snowVariantAt } from "../textures/snowVariants";
 import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
 import { TERRAIN_TILE_SIZE, isSnowBaseTile } from "../textures/terrainTileArt";
 import { ElementMarks } from "./ElementMarks";
@@ -62,8 +63,8 @@ export class ElementSurfaceView {
     let snow: Phaser.Tilemaps.TilemapLayer | null = null;
     if (separateSnow) {
       const snowTileset = this.map.addTilesetImage(
-        TERRAIN_TEXTURE.snow,
-        TERRAIN_TEXTURE.snow,
+        TERRAIN_TEXTURE.snowVariants,
+        TERRAIN_TEXTURE.snowVariants,
         TERRAIN_TILE_SIZE,
         TERRAIN_TILE_SIZE,
         0,
@@ -81,7 +82,13 @@ export class ElementSurfaceView {
     world.tiles.forEach((tile, i) => {
       const x = i % widthTiles;
       const y = Math.floor(i / widthTiles);
-      if (snow && isSnowBaseTile(tile)) snow.putTileAt(snowIndex, x, y, false);
+      if (snow && isSnowBaseTile(tile))
+        snow.putTileAt(
+          snowIndex + snowVariantAt(x, y, world.arena?.seed),
+          x,
+          y,
+          false,
+        );
       if (tile === TILE.ice) this.invalidate(x, y);
     });
     this.flush();

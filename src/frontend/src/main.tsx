@@ -22,7 +22,7 @@ breadcrumb("The entrance to adventure with eternal night");
 try {
   const { default: App } = await import("./App");
   const { loadGameData } = await import("./core/gameData");
-  const { loadWorldTuning } = await import("./systems/survivalTuning");
+  const { loadWorldTuning } = await import("./game/dev/worldTuningHotReload");
   loadGameData().balance.survival = await loadWorldTuning();
   if (!failed)
     root.render(

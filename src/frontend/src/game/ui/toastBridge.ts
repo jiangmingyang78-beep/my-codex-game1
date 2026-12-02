@@ -12,7 +12,7 @@ let activeTextures: Phaser.Textures.TextureManager | null = null;
 const pending: QueuedCall[] = [];
 
 /** Priority matches the existing program-based texture (take point texture - > ground fall texture) which returns when not available to / / / triggers a silent retreat. / / / / ///. */
-export function resolveItemIconKey(
+function resolveItemIconKey(
   itemId: string,
   textures: Phaser.Textures.TextureManager | null,
 ): string | null {

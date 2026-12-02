@@ -31,6 +31,9 @@ for (const [id, spec] of Object.entries(heroSprites)) {
       for (let x = 0; x < SHEET; x++) {
         const p = (y * SHEET + x) * 4;
         const alpha = body[p + 3];
+        if (id === "lin_tinder") {
+          assert.ok(alpha === 0 || alpha === 255, `partial body alpha at ${x},${y}`);
+        }
         assert.equal(normals[p + 3], alpha, `normal alpha at ${x},${y}`);
         if (alpha) {
           const frame = Math.floor(y / SIZE) * 4 + Math.floor(x / SIZE);

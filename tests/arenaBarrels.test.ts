@@ -8,8 +8,8 @@ import { presentEvents } from "@/game/session/eventFeedback";
 import { heroAttack } from "@/systems/combat/heroAttack";
 import { burstRiposteElements } from "@/systems/combat/riposteElements";
 import { OIL_BLAST, detonateOilBarrel } from "@/systems/world/arenaBarrels";
-import { evaluateRegionModifiers } from "@/systems/world/regionEffects";
-import { runTerrain } from "@/systems/world/runElements";
+import { evaluateRegionModifiers } from "@/systems/world/regionModifiers";
+import { runTerrain } from "@/systems/world/runTerrain";
 import { TILE, type WorldObject } from "@/systems/world/worldTypes";
 import {
 	addTestEnemy,

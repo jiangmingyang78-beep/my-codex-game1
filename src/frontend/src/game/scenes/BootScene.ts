@@ -1,6 +1,7 @@
 import { DUAL_OVERLAYS, type DualSurface } from "@/systems/world/dualGrid";
 import { createTextureGenerator } from "@/vfx/proceduralTextures";
 import Phaser from "phaser";
+import { preloadShortSlash } from "../atmosphere/ShortSlashSprite";
 import { REGISTRY, SCENE } from "../config";
 import { breadcrumb } from "../diagnostics/report";
 import {
@@ -12,9 +13,15 @@ import {
   registerTerrainTextures,
 } from "../textures/terrainTextures";
 
+import { preloadMineRouteMarkers } from "../world/MineRouteMarkers";
+import { preloadOldMillLamp } from "../world/OldMillLamp";
+import { preloadWinterCottage } from "../world/WinterCottage";
+
 const TERRAIN_FILES: Partial<
   Record<DualSurface, { diffuse: string; normal?: string }>
-> = {};
+> = {
+  snow: { diffuse: "snow.png" },
+};
 const SURFACES = ["snow", ...DUAL_OVERLAYS] as const;
 const inputKey = (surface: DualSurface, kind: "diffuse" | "normal") =>
   `terrain-input:${surface}:${kind}`;
@@ -26,6 +33,10 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadWinterCottage(this);
+    preloadOldMillLamp(this);
+    preloadMineRouteMarkers(this);
+    preloadShortSlash(this);
     const base = `${import.meta.env.BASE_URL}assets/tiles/`;
     const lit = light2DEnabled(this);
     for (const surface of SURFACES) {

@@ -12,13 +12,13 @@ import type {
 import { discoverRecipes } from "@/systems/recipeBook";
 import { setNightLightBuff } from "./buffs";
 import { heroMaxHp } from "./itemEffects";
-import { igniteRunTile } from "./world/runElements";
+import { igniteRunTile } from "./world/runIgnition";
 
 export function countOf(inventory: Inventory, itemId: string): number {
   return inventory[itemId] ?? 0;
 }
 
-export function stackLimit(data: GameData, itemId: string): number {
+function stackLimit(data: GameData, itemId: string): number {
   return data.items.get(itemId)?.maxStack ?? 0;
 }
 
@@ -96,11 +96,6 @@ export function pickUp(
   ];
   discoverRecipes(state, sys, events);
   return { ok: true, events };
-}
-
-/** Quick-use slot (1-based) to item id from balance.hero.quickUseItemIds. */
-export function quickUseItemId(data: GameData, slot: number): string | null {
-  return data.balance.hero.quickUseItemIds[slot - 1] ?? null;
 }
 
 /** Consumes one usable item after validating its effects and inventory count. */

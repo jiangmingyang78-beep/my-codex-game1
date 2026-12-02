@@ -1,28 +1,22 @@
 import { summarizeRunSnapshot } from "@/core/snapshot";
+import { defaultGameBridge } from "../bridge/gameBridge";
 import { breadcrumb, captureDiagnostic } from "../diagnostics/report";
 import { uiStore } from "../ui/store";
 import { RunSession, type StartMode } from "./RunSession";
 
-/** A run created by the React UI that the Phaser game scene has not attached to yet. */
-let pending: RunSession | null = null;
-const SCENE_ATTACH_TIMEOUT_MS = 5000;
-let attachTimer: ReturnType<typeof setTimeout> | null = null;
+const runs = defaultGameBridge.createRunHandoff<RunSession>();
 
 export function hasPendingRun(): boolean {
-  return pending !== null;
+  return runs.current !== null;
 }
 
 /** Hands the pending run to the game scene (once). */
 export function takePendingRun(): RunSession | null {
-  const run = pending;
-  discardPendingRun();
-  return run;
+  return runs.take();
 }
 
 export function discardPendingRun(): void {
-  if (attachTimer !== null) clearTimeout(attachTimer);
-  attachTimer = null;
-  pending = null;
+  runs.discard();
 }
 
 /** Prepares the run. GameScene shows the gameplay UI once its input and rendering are ready. */
@@ -30,7 +24,11 @@ export function beginRun(
   mode: StartMode,
   difficultyContractIds?: readonly string[],
 ): void {
-  if (pending || uiStore.get().screen !== "title" || uiStore.get().error)
+  if (
+    hasPendingRun() ||
+    uiStore.get().screen !== "title" ||
+    uiStore.get().error
+  )
     return;
   try {
     breadcrumb(`Start the game ${mode}`);
@@ -39,18 +37,18 @@ export function beginRun(
       ({ definition }) => definition.id === title.selectedHeroId,
     );
     if (mode !== "continue" && selected && !selected.unlocked) return;
-    pending = new RunSession(
+    const run = new RunSession(
       mode,
       selected?.definition.id,
       title.savedAt,
       difficultyContractIds,
     );
-    uiStore.set({ screen: "playing" });
-    attachTimer = setTimeout(() => {
+    runs.stage(run, () => {
       reportFailure(
         "The game image is not started. Please return to the title and try again.",
       );
-    }, SCENE_ATTACH_TIMEOUT_MS);
+    });
+    uiStore.set({ screen: "playing" });
   } catch (error) {
     console.error(error);
     reportFailure(
@@ -62,6 +60,7 @@ export function beginRun(
 
 /** Shows the error screen with a return-to-title button. */
 export function reportFailure(message: string, error?: unknown): void {
+  const pending = runs.current;
   const report = captureDiagnostic(
     message,
     error,
@@ -74,16 +73,8 @@ export function reportFailure(message: string, error?: unknown): void {
 /** Drops any run and shows the title menu again. */
 export function returnToTitle(): void {
   discardPendingRun();
-  uiStore.set({
-    screen: "title",
-    hud: null,
-    prompt: null,
-    nearCamp: false,
-    craft: null,
-    journal: null,
-    boonOffer: null,
-    result: null,
-    toasts: [],
-    error: null,
-  });
+  defaultGameBridge.clearGameCommands();
+  const { screen } = uiStore.get();
+  if (screen !== "title") breadcrumb(`Interface ${screen} → title`);
+  uiStore.reset();
 }

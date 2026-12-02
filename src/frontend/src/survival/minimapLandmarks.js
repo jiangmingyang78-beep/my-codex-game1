@@ -1,0 +1,100 @@
+import { drawSurvivalMapMark } from "../game/ui/survivalLandmarkMap.ts";
+import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import {
+  CAMP_LANDMARK,
+  landmarkBearing,
+  landmarkId,
+  landmarkKinds,
+} from "../systems/survival/landmarks.ts";
+import { SIZE } from "./config.js";
+
+export function createMinimapLandmarks(deps, campMapMark, drawMini) {
+  const { $, mini, getState, writeSave } = deps;
+
+  function encounterMarks() {
+    const { survival, seededWorld } = getState();
+    return (seededWorld?.encounters ?? []).filter((site) =>
+      survival.encounterProgress.discovered.includes(site.id),
+    );
+  }
+
+  function landmarkRemovalDisabled(survival, id) {
+    return (
+      id === CAMP_LANDMARK || survival.encounterProgress.discovered.includes(id)
+    );
+  }
+
+  function paintLandmarkControls() {
+    const { survival } = getState();
+    const select = $("landmarkTarget");
+    select.replaceChildren(
+      new Option("Campfire Camp", CAMP_LANDMARK),
+      ...survival.landmarks.map(
+        (mark) =>
+          new Option(
+            `${landmarkKinds[mark.kind].name} · ${mark.x}, ${mark.y}`,
+            landmarkId(mark),
+          ),
+      ),
+      ...encounterMarks().map(
+        (site) =>
+          new Option(
+            `${encounterById.get(site.templateId).name} · ${site.x}, ${site.y}`,
+            site.id,
+          ),
+      ),
+    );
+    select.value = survival.landmarkTarget;
+    $("removeLandmark").disabled = landmarkRemovalDisabled(
+      survival,
+      survival.landmarkTarget,
+    );
+  }
+
+  function drawLandmarks(left, top, position) {
+    const { survival, player } = getState();
+    const origin = { x: left, y: top };
+    const playerDot = {
+      x: (player.x / SIZE - left) * 3,
+      y: (player.y / SIZE - top) * 3,
+    };
+    let target = campMapMark;
+    for (const site of encounterMarks()) {
+      const mark = {
+        kind: "encounter",
+        templateId: site.templateId,
+        x: site.x,
+        y: site.y,
+      };
+      if (site.id === survival.landmarkTarget) target = mark;
+      else drawSurvivalMapMark(mini, mark, origin, playerDot, false);
+    }
+    for (const mark of survival.landmarks) {
+      if (landmarkId(mark) === survival.landmarkTarget) target = mark;
+      else drawSurvivalMapMark(mini, mark, origin, playerDot, false);
+    }
+    if (target !== campMapMark) {
+      drawSurvivalMapMark(mini, campMapMark, origin, playerDot, false);
+    }
+    drawSurvivalMapMark(mini, target, origin, playerDot, true);
+    const { distance, direction } = landmarkBearing(position, target);
+    const label = distance ? `${direction} · ${distance} tiles` : "Arrival";
+    const bearing = $("landmarkBearing");
+    if (bearing.textContent !== label) bearing.textContent = label;
+  }
+
+  function saveLandmarkTarget(id) {
+    const { survival } = getState();
+    survival.landmarkTarget = id;
+    $("removeLandmark").disabled = landmarkRemovalDisabled(survival, id);
+    drawMini();
+    writeSave();
+  }
+
+  return {
+    encounterMarks,
+    paintLandmarkControls,
+    drawLandmarks,
+    saveLandmarkTarget,
+  };
+}

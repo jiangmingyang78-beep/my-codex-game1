@@ -17,8 +17,8 @@
     "dark": "#40333e",
     "light": "#ffcf88",
     "forms": [
-      ".........rrrr.. ......rrrhbbss. ....rrrhbbrrss. ..rrrhbbrrrhbsd .rrhbbrrrhbbssd rrbbrssrhbbsssd rbsssrhbbrsssd. .ssshbbrssssd.. ..dddddddddd...",
-      "...rrrr........ ..rrhhbrrrr.... .rrbbrrrhhbrr.. rrbbrrhbbrsrrs. rbbrrbbrrrshbsd rsrrbbrrshbbssd .ssbbsshbbrsssd ..rssbbbrssssd. ...dddddddddd.."
+      "................ ........hhh..... .....hhhhlrr.... ....hllhjjrs.... ...hhrrjjibrs... ..hlhrjjibhrhs.. ..hhribmsrhhhs.. .hrrjjibrrhrrsd. .rrjjibrhrrrssd. .ssbmrrrssssdsd. ..dssssssdsddd.. ...dddddddddd...",
+      "................ .....hhh........ ....rrlhhhh..... ....srjjhllh.... ...srbijjrrhh... ..shrhbijjrhlh.. ..shhhrsmbirhh.. .dsrrhrrbijjrrh. .dssrrrhrbijjrr. .dsdssssrrrmbss. ..dddsdssssssd.. ...dddddddddd..."
     ]
   },
   "clay": {
@@ -39,8 +39,8 @@
     "dark": "#333646",
     "light": "#e0e6de",
     "forms": [
-      ".....hhhhrr.... ....hbbbbrss... ...hbbbbrsssd.. ..rbbbrssrsssd. .rrrssssrhbrsd. .rssdddrhbbrsd. ..ssddrbbbrssd. ...rrhbbrssss.. ...ssrrrsssdd.. ....ddddddd....",
-      "...hhhrr....... ..hbbbrss...... .rbbbrssddhhh.. .rrrsssdrhbbbs. .ssdddrhbbbbrsd ..ddrhbbbbrrssd ...rbbrssrssssd ..rrrsssddsssd. ..sssssddddd... ...dddd........"
+      "................ ........hhh..... .....hhhhlrr.... ....hllhrrrs.... ...hijrrsrrrs... ..hljimrsshrhs.. ..hhrjmsjrhhhs.. .hrrrbmijrhrrsd. .rrssrimjbrrssd. .ssssrrmmsssdsd. ..dssssssdsddd.. ...dddddddddd...",
+      "................ .....hhh........ ....rrlhhhh..... ....srrrhllh.... ...srrrsrrjih... ..shrhssrmijlh.. ..shhhrjsmjrhh.. .dsrrhrjimbrrrh. .dssrrbjmirssrr. .dsdsssmmrrssss. ..dddsdssssssd.. ...dddddddddd..."
     ]
   },
   "frostOre": {

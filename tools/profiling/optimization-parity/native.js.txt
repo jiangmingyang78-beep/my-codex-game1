@@ -1,0 +1,167 @@
+// Browser differential fixture; loaded by verify-render-parity.mjs.
+import { createSurvivalWorld } from "/src/systems/survival/survivalWorldGen.ts";
+import { SURVIVAL_BIOMES, WORLD_MIN, WORLD_MAX, COAL_VEIN, survivalCellKey } from "/src/systems/survival/survivalBiomes.ts";
+import { createEcologyQueries } from "/src/survival/ecologyQueries.js";
+import { createMinimapTerrain as miniA } from "/__optimization_reference/survival/minimapTerrain.js";
+import { createMinimapTerrain as miniB } from "/src/survival/minimapTerrain.js";
+import { createRendererTerrain as worldA } from "/__optimization_reference/survival/rendererTerrain.js";
+import { createRendererTerrain as worldB } from "/src/survival/rendererTerrain.js";
+import { createTerrainSprites, makeCanvas } from "/src/survival/terrainSprites.js";
+import { createLightingPostFx } from "/src/survival/lightingPostFx.js";
+import { pixelArt } from "/src/survival/colorAndPixelArt.js";
+import { createSurvivalRockArt } from "/src/game/textures/survivalRockArt.ts";
+import { WIDTH, HEIGHT, SIZE } from "/src/survival/config.js";
+import art from "/src/data/survivalEcologyArt.json";
+
+const px=(g,c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+function eq(a,b,label) {
+  if(JSON.stringify(a)!==JSON.stringify(b)) throw new Error(label+" mismatch");
+}
+function samePixels(a,b,label) {
+  const ac=a.getImageData(0,0,a.canvas.width,a.canvas.height).data;
+  const bc=b.getImageData(0,0,b.canvas.width,b.canvas.height).data;
+  for(let i=0;i<ac.length;i++) if(ac[i]!==bc[i]) throw new Error(label+" unequal RGBA at "+i);
+  return ac.length;
+}
+function environment(seed, center) {
+  const seededWorld=createSurvivalWorld(seed);
+  const camp={x:6,y:16};
+  const well={x:10,y:12};
+  const survival={seed,builds:{[survivalCellKey(center.x,center.y)]:"torch"},
+    plots:{[survivalCellKey(center.x+1,center.y)]:{crop:null}},
+    wildPlantTimers:{},age:10};
+  const state={mode:"survival",survival,seededWorld,plantRegistry:new Map(),lit:new Set(),
+    camera:{x:0,y:0},tick:0,player:{x:0,y:0}};
+  const metrics={terrain:0,biome:0,water:0,coal:0,tree:0,veins:0,shadows:0};
+  const trace=[];
+  let observe=true, keepCalls=false;
+  const containsTile=(x,y)=>x>=WORLD_MIN&&y>=WORLD_MIN&&x<WORLD_MAX&&y<WORLD_MAX;
+  const terrainTile=(x,y)=>{
+    const tile=seededWorld.getTileMeta(x,y).tile;
+    if(observe) {
+      metrics.terrain++;
+      if(tile===5)metrics.water++;
+      if(tile===COAL_VEIN)metrics.coal++;
+      if(tile===0)metrics.tree++;
+      if(keepCalls) trace.push("t",x,y,tile);
+    }
+    return tile;
+  };
+  const biomeAt=(x,y)=>{
+    if(observe) {
+      metrics.biome++;
+      if(keepCalls) trace.push("b",x,y);
+    }
+    return SURVIVAL_BIOMES[seededWorld.getTileMeta(x,y).biomeId];
+  };
+  const getState=()=>state;
+  const deps={$:()=>({}),camp,getWell:()=>well,altars:[],gate:{},
+    oreTypes:art.vein, getState, worldCell:p=>({x:Math.floor(p.x/SIZE),y:Math.floor(p.y/SIZE)}),
+    terrainTile,biomeAt,containsTile, paintNightForecast(){},adventureMini(){},getFishingSpots:()=>[{x:center.x-1,y:center.y}]};
+  const ecology=createEcologyQueries(deps,{wildPlants:art.wildPlant,wildSpecies:art.creature,oreTypes:art.vein});
+  const veinAt=(...args)=>{
+    if(observe)metrics.veins++;
+    return ecology.veinAt(...args);
+  };
+  Object.assign(deps,{veinAt});
+  return {state,deps,ecology,metrics,trace,setObserve(v){observe=v;},enableTrace(){keepCalls=true;}};
+}
+function framesFrom(seed) {
+  const seeded=createSurvivalWorld(seed);
+  const found=new Map([[99,{x:6,y:16}]]);
+  for(let range=16;range<=112&&found.size<5;range+=16) {
+    for(let y=-range;y<=range;y+=3) for(let x=-range;x<=range;x+=3) {
+      const tile=seeded.getTileMeta(x,y).tile;
+      if([0,5,6,8].includes(tile)&&!found.has(tile)) found.set(tile,{x,y});
+    }
+  }
+  return [...found.values()];
+}
+function mini(factory,seed,center) {
+  const e=environment(seed,center);
+  const context=makeCanvas(WIDTH*3,HEIGHT*3).getContext("2d");
+  const layer=makeCanvas(WIDTH*3,HEIGHT*3);
+  const api=factory({...e.deps,mini:context},layer,layer.getContext("2d"),()=>{});
+  return {...e,context,api,paint(dx,dy,ore,reset) {
+    if(reset)api.invalidateMiniLayer();
+    api.setSelectedOre(ore);
+    e.state.player.x=(center.x+dx+0.5)*SIZE;
+    e.state.player.y=(center.y+dy+0.5)*SIZE;
+    api.drawMini();
+  }};
+}
+const plantArt=Object.fromEntries(Object.entries(art.wildPlant).map(([key,plant])=>
+  [key,pixelArt(plant.art,{b:"#604b40",c:"#5a8953",l:plant.color},4,5,0,"pad")]));
+const rockArt=createSurvivalRockArt(art.vein,pixelArt,makeCanvas);
+function terrain(factory,seed,center) {
+  const e=environment(seed,center);
+  e.state.weatherMods={particleKind:"none"}; e.state.phase="play";e.state.frameDt=0;
+  const canvas=makeCanvas(384,224),ctx=canvas.getContext("2d");
+  ctx.imageSmoothingEnabled=false;
+  const getLighting=()=>({sx:6,sy:4,shade:0.52});
+  const lighting=createLightingPostFx({canvas,ctx,getLighting});
+  const windAt=(x,y)=>Math.sin((x+y)*0.1)*1.1;
+  const iceFishingSpotAt=()=>false; // no active fishing in targeted tree-shadow fixture
+  const spriteKit=createTerrainSprites({...e.deps,ctx,windAt,iceFishingSpotAt,getTick:()=>e.state.tick});
+  const deps={...e.deps,ctx,plantArt,rockArt,getTerrainHelpers:()=>spriteKit,
+    castShadow(...args){ e.metrics.shadows++;e.trace.push("shadow",...args);lighting.castShadow(...args); },
+    windAt,iceFishingSpotAt,rockMaterial:e.ecology.rockMaterial,wildPlantAt:e.ecology.wildPlantAt,getNaturalHits:()=>new Map()};
+  const links={
+    rect:(color,x,y,w,h)=>px(ctx,color,Math.round(x),Math.round(y),w,h),
+    sprite:(art,x,y)=>ctx.drawImage(art.image,Math.round(x)-art.anchorX,Math.round(y)-art.anchorY),
+  };
+  const api=factory(deps,links);
+  e.enableTrace();
+  return {...e,ctx,paint(dx,dy,t) {
+    const c=e.state.camera;
+    c.x=(center.x+dx)*SIZE-192;
+    c.y=(center.y+dy)*SIZE-112;
+    e.state.tick=t;
+    ctx.clearRect(0,0,384,224);
+    ctx.save();
+    ctx.translate(-c.x,-c.y);
+    api.tiles();
+    ctx.restore();
+  }};
+}
+
+try {
+  const miniOperations={before:0,after:0,water:0,coal:0,veins:0,terrain:0};
+  const terrainOperations={observed:0,reads:0,trees:0,shadows:0};
+  let miniFrames=0,terrainFrames=0,rgbaBytes=0,contexts=0;
+  for(const seed of [52,2048,3771]) {
+    for(const center of framesFrom(seed)) {
+      contexts++;
+      const a=mini(miniA,seed,center),b=mini(miniB,seed,center);
+      const ore=Object.keys(art.vein).find(x=>x!=="coal");
+      const steps=[[0,0,"",true],[1,0,"",false],[0,1,"",false],[0,0,"coal",true],[-1,1,"coal",false],[0,0,ore,true], [WIDTH+1,HEIGHT+1,ore,false]];
+      for(const args of steps) {
+        a.paint(...args);b.paint(...args);
+        rgbaBytes+=samePixels(a.context,b.context,"minimap");
+        miniFrames++;
+      }
+      const {biome, ...fixedA}=a.metrics;
+      const {biome:after, ...fixedB}=b.metrics;
+      eq(fixedA,fixedB,"minimap side effects");
+      if(biome-after!==fixedA.water+fixedA.coal) throw new Error("unexpected biome skip count");
+      miniOperations.before+=biome;miniOperations.after+=after;
+      for(const k of ["water","coal","veins","terrain"])miniOperations[k]+=fixedA[k];
+      const c=terrain(worldA,seed,center),d=terrain(worldB,seed,center);
+      for(const [dx,dy,t] of [[0,0,0.1],[1,1,0.56],[-2,2,1]]) {
+        c.paint(dx,dy,t);d.paint(dx,dy,t);
+        rgbaBytes+=samePixels(c.ctx,d.ctx,"terrain");
+        terrainFrames++;
+      }
+      eq(c.trace,d.trace,"terrain ordered reads+shadows");
+      eq(c.metrics,d.metrics,"terrain operation counts");
+      terrainOperations.observed+=c.trace.length;
+      terrainOperations.reads+=c.metrics.terrain;
+      terrainOperations.trees+=c.metrics.tree;
+      terrainOperations.shadows+=c.metrics.shadows;
+    }
+  }
+  if(!miniOperations.water||!miniOperations.coal||!miniOperations.veins||!terrainOperations.shadows) throw new Error("fixture missed hot branches");
+  window.emberwoodProbeResult={ok:true,contexts,miniFrames,terrainFrames,rgbaBytes,miniOperations,terrainOperations};
+} catch(err) {
+  window.emberwoodProbeResult={ok:false,error:String(err)};
+}

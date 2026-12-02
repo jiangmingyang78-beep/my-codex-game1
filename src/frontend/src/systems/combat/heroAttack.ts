@@ -1,7 +1,6 @@
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
-import { hitEnemy } from "../EnemyManager";
 import { applyBurn, attackSpeedMultiplier, restoreTorchFuel } from "../buffs";
 import { countOf } from "../inventory";
 import { ownedStatBonus } from "../itemEffects";
@@ -16,6 +15,7 @@ import {
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { PLAYER } from "./ecology";
 import { emberBoonModifiers } from "./emberBoons";
+import { hitEnemy } from "./enemyDamage";
 import {
   RIPOSTE_CONFIG,
   consumeRiposte,
@@ -41,7 +41,8 @@ export function currentWeapon(state: RunState, sys: Systems): Weapon {
     cooldownSec: h.attackCooldownSec / attackSpeedMultiplier(state),
   };
   for (const item of sys.data.itemList) {
-    if (countOf(state.inventory, item.id) <= 0) continue;
+    if (item.effects.length === 0 || countOf(state.inventory, item.id) <= 0)
+      continue;
     for (const e of item.effects) {
       if (e.trigger === "owned" && e.type === "set_combat_stat") {
         if (e.stat === "attackDamage") w.damage = e.value;

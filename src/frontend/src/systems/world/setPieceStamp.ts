@@ -14,8 +14,8 @@ export interface StampEntity extends Point {
   kind: string;
   ref: string;
 }
-export type LootEntry = { itemId: string; count: number; probability: number };
-export type TriggerEvent = { kind: string; message: string };
+type LootEntry = { itemId: string; count: number; probability: number };
+type TriggerEvent = { kind: string; message: string };
 export interface StampTrigger extends Point {
   event: TriggerEvent;
   loot: LootEntry[];

@@ -1,9 +1,10 @@
+import combatFeelPresetsData from "@/data/combatFeelPresets.json";
 import type { ObjectKind } from "@/systems/world/worldTypes";
 import { RENDER_DEPTH } from "../renderDepth";
 
-export type WindupTimerMode = "remaining" | "elapsed";
+type WindupTimerMode = "remaining" | "elapsed";
 
-export interface HitstopPreset {
+interface HitstopPreset {
   heroStrikeMs: number;
   killMs: number;
   heroHurtMs: number;
@@ -15,7 +16,7 @@ export interface ShakeSpec {
   durationMs: number;
 }
 
-export interface ShakePreset {
+interface ShakePreset {
   heroStrike: ShakeSpec;
   kill: ShakeSpec;
   heroHurt: ShakeSpec;
@@ -42,7 +43,7 @@ export interface TelegraphPreset {
   projectileAimAlpha: number;
 }
 
-export interface QolPreset {
+interface QolPreset {
   damagePoolSize: number;
   fontFamily: string;
   fontSize: string;
@@ -62,55 +63,29 @@ export interface CombatFeelPresets {
   qol: QolPreset;
 }
 
+const { telegraph, qol, ...presets } = combatFeelPresetsData;
+const { windupTimerMode, ...telegraphStyle } = telegraph;
+
+if (windupTimerMode !== "remaining" && windupTimerMode !== "elapsed") {
+  throw new Error("Invalid windupTimerMode in combatFeelPresets.json");
+}
+
 export const COMBAT_FEEL_PRESETS: CombatFeelPresets = {
-  hitstop: {
-    heroStrikeMs: 32,
-    killMs: 55,
-    heroHurtMs: 65,
-    globalCooldownMs: 120,
-  },
-  shake: {
-    heroStrike: { intensity: 0.0022, durationMs: 65 },
-    kill: { intensity: 0.0042, durationMs: 95 },
-    heroHurt: { intensity: 0.0065, durationMs: 130 },
-    blast: { intensity: 0.008, durationMs: 170 },
-  },
-  inputBuffer: {
-    attackMs: 140,
-    dashMs: 140,
-    interactMs: 110,
-  },
+  ...presets,
   telegraph: {
-    windupTimerMode: "remaining",
+    windupTimerMode,
     groundDepth: RENDER_DEPTH.telegraph,
-    fillColor: 0xc92a2a,
-    outlineColor: 0x48172a,
-    borderColor: 0xff2a4b,
-    commitFlashColor: 0xffffff,
-    commitWindowSec: 0.1,
-    fillAlpha: 0.24,
-    progressAlpha: 0.44,
-    lineWidthPx: 26,
-    projectileAimAlpha: 0.7,
+    ...telegraphStyle,
   },
   qol: {
-    damagePoolSize: 28,
-    fontFamily: '"PixelZH", monospace',
-    fontSize: "16px",
+    damagePoolSize: qol.damagePoolSize,
+    fontFamily: qol.fontFamily,
+    fontSize: qol.fontSize,
     interactDepth: RENDER_DEPTH.interact,
-    interactColors: {
-      campfire: 0xffd166,
-      gate: 0xffd166,
-      beacon: 0xffd166,
-      node: 0x7fe7ff,
-      explosive_barrel: 0xff8c1a,
-      story_prop: 0xa5c8ff,
-      relay_socket: 0x9be7ff,
-      mirror_lamp: 0xfff3b0,
-    },
-    interactDefaultColor: 0xffffff,
+    interactColors: qol.interactColors,
+    interactDefaultColor: qol.interactDefaultColor,
     bossPointerDepth: RENDER_DEPTH.bossPointer,
-    bossPointerColor: 0xff5a5a,
-    bossPointerMarginPx: 22,
+    bossPointerColor: qol.bossPointerColor,
+    bossPointerMarginPx: qol.bossPointerMarginPx,
   },
 };

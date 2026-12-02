@@ -1,11 +1,11 @@
 import { getHero } from "@/core/gameData";
 import type { RunState, StepInputState, Systems } from "@/core/types";
 import { chillSpeed } from "./buffs";
-import { isPostureBroken } from "./combat/riposte";
+import { isPostureBroken } from "./combat/riposteState";
 import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";
-import { evaluateRegionModifiers } from "./world/regionEffects";
+import { evaluateRegionModifiers } from "./world/regionModifiers";
 import { runContext } from "./world/runContext";
 import { torchMovementMultiplier } from "./world/torchStance";
 
@@ -18,14 +18,10 @@ const slideByRun = new WeakMap<RunState, { vx: number; vy: number }>();
  * Unit-length (or shorter analog) movement vector. Diagonals are normalized so
  * moving diagonally is not faster than moving straight.
  */
-export function normalizeMove(
-  moveX: number,
-  moveY: number,
-  out: MoveOut,
-): MoveOut {
+function normalizeMove(moveX: number, moveY: number, out: MoveOut): MoveOut {
   const x = Number.isFinite(moveX) ? moveX : 0;
   const y = Number.isFinite(moveY) ? moveY : 0;
-  const len = Math.hypot(x, y);
+  const len = x === 0 && y === 0 ? 0 : Math.hypot(x, y);
   if (len > 1) {
     out.x = x / len;
     out.y = y / len;
@@ -180,7 +176,7 @@ export function moveHero(
 ): void {
   const { hero } = state;
   const v = normalizeMove(input.moveX, input.moveY, dirScratch);
-  const len = Math.hypot(v.x, v.y);
+  const len = v.x === 0 && v.y === 0 ? 0 : Math.hypot(v.x, v.y);
   if (len > 0) {
     hero.facingX = v.x / len;
     hero.facingY = v.y / len;

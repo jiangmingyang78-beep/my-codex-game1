@@ -2,7 +2,7 @@ import {
   BOON_MODIFIER_KEYS,
   BOON_OFFER_SIZE,
   BOON_WEIGHTS,
-} from "@/systems/combat/emberBoons";
+} from "../combatConstants";
 import {
   count,
   invalid,

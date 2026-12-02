@@ -3,12 +3,13 @@ import { createParticlePresets, PT } from "./particlePresets.js";
 
 const glowStops=[[0,1],[.14,.72],[.38,.3],[.68,.08],[1,0]];
 const softStops=[[0,.9],[.45,.5],[.8,.14],[1,0]];
+/** @public Shared VFX preset API. */
 export const impactPresets=Object.freeze({
   strike: {power:.47,color:"#ffe1a3"}, finisher: {power:.67,color:"#ffd18e"},
   boss: {power:.93,color:"#ffd1e0"}, hurt: {power:.72,color:"#ff8581"}
 });
 
-export function createParticleSimulation({maxParticles=120,random=Math.random,createCanvas=createBrowserCanvas}={}) {
+export function createParticleSimulation({maxParticles=120,random=Math.random,createCanvas=createBrowserCanvas,snowParallax=false}={}) {
   if(!Number.isInteger(maxParticles)||maxParticles<1)throw new RangeError("maxParticles must be a positive integer.");
   const particles=[],rings=[],particleFree=Array.from({length:maxParticles},()=>({}));
   const freeRings=Array.from({length:maxParticles},()=>({x:0,y:0,color:"",age:0,power:0}));
@@ -37,7 +38,7 @@ export function createParticleSimulation({maxParticles=120,random=Math.random,cr
       p=particles[best];if(p.amb)ambientCount--;
     }else{p=particleFree.pop()||{};particles.push(p);}
     p.type=type;p.x=x;p.y=y;p.z=z;p.dx=dx;p.dy=dy;p.dz=dz;p.life=life;p.dur=life;
-    p.s0=s0;p.s1=s1;p.grav=grav;p.drag=drag;p.bounce=bounce;p.glow=glow;p.amb=0;
+    p.s0=s0;p.s1=s1;p.grav=grav;p.drag=drag;p.bounce=bounce;p.glow=glow;p.amb=0;p.snowDepth=0;
     p.ramp=colorRamp(c0,c1);p.gs=glow>0||type===PT.smoke||type===PT.puff||type===PT.spore?
       (type===PT.smoke||type===PT.puff?softSprite(c0):glowSprite(c0)):null;
     p.seed=random()*6.283;p.rot=random()*4;
@@ -134,7 +135,15 @@ export function createParticleSimulation({maxParticles=120,random=Math.random,cr
       ambientAcc--;
       if(ambientCount>=ambientLimit)continue;
       const p=ambientParticle(view,ambientAt,dark,tileSize);
-      if(p){p.amb=1;ambientCount++;}
+      if(!p)continue;
+      if(snowParallax && p.snowDepth){
+        p.snowOriginX=view.x+view.width/2;
+        p.snowOriginY=view.y+view.height/2;
+      }else{
+        p.snowDepth=0;
+      }
+      p.amb=1;
+      ambientCount++;
     }
   }
 

@@ -1,0 +1,12 @@
+DawnLike ice chest artwork
+
+DragonDePlatino and DawnBringer created the DawnLike artwork. Tommy Ettinger
+published the individual 16×16 sprites in DawnLikeAtlas.
+
+Source: https://github.com/tommyettinger/DawnLikeAtlas/tree/b5898187c2253d9213e4ae02d7228e81cdace302
+Files: renamed/closed ice chest.png and renamed/open ice chest.png
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The two PNGs were renamed when added to Emberwood. Their pixels are unchanged.
+In-game colors vary with the game's scene lighting.

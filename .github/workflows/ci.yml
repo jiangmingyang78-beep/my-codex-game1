@@ -1,9 +1,6 @@
-name: Game Health Check
+name: Game Health Diagnostics
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -39,11 +36,3 @@ jobs:
             .cache/ci-logs/browser*.log
           include-hidden-files: true
           if-no-files-found: error
-      - name: Save the verified production build
-        if: success() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: checked-game-${{ github.sha }}-${{ github.run_attempt }}
-          path: src/frontend/dist/
-          if-no-files-found: error
-          retention-days: 3

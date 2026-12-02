@@ -18,7 +18,7 @@ export interface LoadoutResult {
 const isWeapon = (id: string): boolean =>
   (ETERNAL.weaponIds as readonly string[]).includes(id);
 
-export function equipmentItems(sys: Systems): readonly ItemDef[] {
+function equipmentItems(sys: Systems): readonly ItemDef[] {
   return sys.data.itemList.filter((item) => item.type === "equipment");
 }
 
@@ -36,15 +36,16 @@ export function loadoutQuotas(
   state: RunState,
   sys: Systems,
 ): { weapon: EternalQuota; gear: EternalQuota } {
+  let weapons = 0;
+  let gear = 0;
+  for (const item of sys.data.itemList) {
+    if (item?.type !== "equipment" || !owned(state, item.id)) continue;
+    if (isWeapon(item.id)) weapons++;
+    else gear++;
+  }
   return {
-    weapon: {
-      used: ownedIds(state, sys, true).length,
-      max: ETERNAL.quotaWeapon,
-    },
-    gear: {
-      used: ownedIds(state, sys, false).length,
-      max: ETERNAL.quotaGear,
-    },
+    weapon: { used: weapons, max: ETERNAL.quotaWeapon },
+    gear: { used: gear, max: ETERNAL.quotaGear },
   };
 }
 
@@ -100,10 +101,10 @@ export function toggleEquipment(
           "The fighting was unable to unload the items that were already equipped",
       };
     if (rt.pendingPicks <= 0)
-      return { ok: false, message: "No by-elections available" };
+      return { ok: false, message: "No resupply picks available" };
     withHpSync(state, sys, () => setOwned(state, id, true));
     rt.pendingPicks--;
-    return { ok: true, message: `By-election: ${item.name}` };
+    return { ok: true, message: `Resupply equipped: ${item.name}` };
   }
   if (has || rt.loadoutMode === "free") {
     withHpSync(state, sys, () => setOwned(state, id, !has));

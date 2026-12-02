@@ -24,6 +24,7 @@ function blockedReason(
   state: RunState,
   sys: Systems,
   recipe: RecipeDef,
+  campLevelCap: number,
 ): string | null {
   if (state.campLevel < recipe.minCampLevel) {
     return reasonMessage("camp_level_too_low", { need: recipe.minCampLevel });
@@ -39,9 +40,7 @@ function blockedReason(
   }
   const out = recipe.output;
   if (out.type === "camp_level") {
-    return out.level > maxCampLevel(sys)
-      ? reasonMessage("camp_level_max")
-      : null;
+    return out.level > campLevelCap ? reasonMessage("camp_level_max") : null;
   }
   if (
     recipe.constraints?.uniqueOutput &&
@@ -78,7 +77,12 @@ function categoryFor(sys: Systems, recipe: RecipeDef): RecipeCategory {
   return "camp";
 }
 
-function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
+function rowFor(
+  state: RunState,
+  sys: Systems,
+  recipe: RecipeDef,
+  campLevelCap: number,
+): RecipeRow {
   const out = recipe.output;
   const gaps = recipeShortfall(state, sys, recipe.id);
   const description =
@@ -114,7 +118,7 @@ function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
         ? `Camp fire lv${state.campLevel} → Lv.${out.level}`
         : null,
     minCampLevel: recipe.minCampLevel,
-    blockedReason: blockedReason(state, sys, recipe),
+    blockedReason: blockedReason(state, sys, recipe, campLevelCap),
     shortfallText:
       gaps.length > 0
         ? `Missing ${gaps.map((g) => `${itemName(sys.data, g.itemId)} ×${g.missing}`).join(", ")}`
@@ -124,16 +128,15 @@ function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
 
 /** Read-only recipe list for the camp panel, rebuilt after every craft. */
 export function buildCraftView(state: RunState, sys: Systems): CraftView {
+  const campLevelCap = maxCampLevel(sys);
+  // Stable sort preserves the definition order of recipes with the same level.
   const rows = sys.data.recipeList
-    .map((recipe, index) => ({ recipe, index }))
-    .sort(
-      (a, b) =>
-        a.recipe.minCampLevel - b.recipe.minCampLevel || a.index - b.index,
-    )
-    .map(({ recipe }) => rowFor(state, sys, recipe));
+    .slice()
+    .sort((a, b) => a.minCampLevel - b.minCampLevel)
+    .map((recipe) => rowFor(state, sys, recipe, campLevelCap));
   return {
     campLevel: state.campLevel,
-    maxCampLevel: maxCampLevel(sys),
+    maxCampLevel: campLevelCap,
     rows,
     relayKits: countOf(state.inventory, "relay_kit"),
     unlitRelays: unlitRelaySlots(state, sys),

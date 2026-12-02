@@ -1,6 +1,12 @@
 import { MILL_BUILDING, TILE, type World } from "@/systems";
 import { ETERNAL_TEXTURE_KEY } from "@/systems/eternal/eternalWorld";
-import { TERRAIN_TILE_PALETTE, isSnowBaseTile } from "./terrainTileArt";
+import { SNOW_VARIANT_COUNT, snowVariantAt } from "./snowVariants";
+import {
+  TERRAIN_TILE_PALETTE,
+  TERRAIN_TILE_SIZE,
+  isSnowBaseTile,
+} from "./terrainTileArt";
+import { createTrailTransitionArt } from "./trailTransitionArt";
 
 /** The subset of the vfx texture generator the world bake needs. */
 export interface TileArt {
@@ -88,6 +94,13 @@ function joinsWinterTrail(world: World, x: number, y: number): boolean {
   return next === TILE.path || next === TILE.door;
 }
 
+function bordersSnow(world: World, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= world.widthTiles || y >= world.heightTiles)
+    return false;
+  const tile = world.tiles[y * world.widthTiles + x];
+  return tile === TILE.snow || tile === TILE.tree;
+}
+
 const CORNERS = [
   [-1, -1, 3, 0],
   [-1, 1, 3, 2],
@@ -101,6 +114,7 @@ function drawWinterTrail(
   tx: number,
   ty: number,
   variant: number,
+  trim: ReturnType<typeof createTrailTransitionArt>,
 ): void {
   const { tileSize: size } = world;
   const x = tx * size;
@@ -114,6 +128,10 @@ function drawWinterTrail(
   }
   for (const [dx, dy, side] of NEIGHBOURS) {
     if (sides & (1 << side)) continue;
+    if (bordersSnow(world, tx + dx, ty + dy)) {
+      g.drawImage(trim.edges[variant & 1][side], x, y, size, size);
+      continue;
+    }
     const vertical = dx !== 0;
     for (let offset = 0; offset < size; offset += 2) {
       const run = Math.floor(offset / 4);
@@ -142,6 +160,11 @@ function drawWinterTrail(
       joinsVertical &&
       !joinsWinterTrail(world, tx + dx, ty + dy);
     if (!outer && !inner) continue;
+    if (inner && bordersSnow(world, tx + dx, ty + dy)) {
+      const rotation = dy < 0 ? Number(dx > 0) : dx > 0 ? 2 : 3;
+      g.drawImage(trim.corners[rotation], x, y, size, size);
+      continue;
+    }
     const radius = Math.min(outer ? 5 : 3, size);
     for (let row = 0; row < radius; row++) {
       const width = radius - row;
@@ -173,6 +196,7 @@ export function bakeWorldCanvas(
   if (!g) throw new Error("Canvas 2D is unavailable.");
   g.imageSmoothingEnabled = false;
   const winter = world.textureKey !== ETERNAL_TEXTURE_KEY;
+  const trim = winter ? createTrailTransitionArt() : null;
   const edgeColor = winter ? WINTER_EDGE_COLOR : EDGE_COLOR;
   const tuftRate = winter ? 0.025 : 0.06;
   // Reuse bake-local canvases before the VFX API normalizes colors and builds cache keys.
@@ -186,9 +210,25 @@ export function bakeWorldCanvas(
       const px = tx * size;
       const py = ty * size;
       if (isSnowBaseTile(tile)) {
-        if (snow) g.drawImage(snow, px, py, size, size);
-      } else if (winter && tile === TILE.path) {
-        drawWinterTrail(g, world, tx, ty, variant);
+        if (snow) {
+          const frame =
+            snow.width >= TERRAIN_TILE_SIZE * SNOW_VARIANT_COUNT
+              ? snowVariantAt(tx, ty, world.arena?.seed)
+              : 0;
+          g.drawImage(
+            snow,
+            frame * TERRAIN_TILE_SIZE,
+            0,
+            TERRAIN_TILE_SIZE,
+            TERRAIN_TILE_SIZE,
+            px,
+            py,
+            size,
+            size,
+          );
+        }
+      } else if (trim && tile === TILE.path) {
+        drawWinterTrail(g, world, tx, ty, variant, trim);
       } else {
         const palette = style(world, tx, ty);
         let variants = ground.get(palette);

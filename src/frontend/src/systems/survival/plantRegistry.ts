@@ -19,7 +19,7 @@ export interface Plant {
   hitShakeSec: number;
 }
 export type PlantRegistry = Map<string, Plant>;
-export const ALL_PLANT_DEFS = plantData.plants;
+const ALL_PLANT_DEFS = plantData.plants;
 const byId = new Map(ALL_PLANT_DEFS.map((def) => [def.id, def]));
 const bySeed = new Map(ALL_PLANT_DEFS.map((def) => [def.seedItemId, def]));
 const fertilizers = new Map(Object.entries(plantData.fertilizers));

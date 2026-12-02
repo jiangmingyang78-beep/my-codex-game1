@@ -1,6 +1,24 @@
+import oreSheetUrl from "@/assets/survival/quarry-veins.png";
+import quarryArt from "@/data/survivalQuarryArt.json";
 import rockArt from "@/data/survivalRockArt.json";
 
 const TILE_SIZE = 16;
+
+export async function loadQuarryVeins(): Promise<HTMLImageElement | null> {
+  const sheet = new Image();
+  sheet.src = oreSheetUrl;
+  try {
+    await sheet.decode();
+    if (
+      sheet.naturalWidth === 4 * TILE_SIZE &&
+      sheet.naturalHeight === TILE_SIZE
+    )
+      return sheet;
+  } catch {
+    // The previous pixel patterns keep Survival playable offline.
+  }
+  return null;
+}
 
 export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
   ores: Record<string, { color: string }>,
@@ -13,6 +31,7 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
     refine: boolean,
   ) => T,
   makeCanvas: (width: number, height: number) => HTMLCanvasElement,
+  oreSheet: HTMLImageElement | null = null,
 ) {
   const chipColors: Record<string, string> = {
     coal: "#535565",
@@ -45,12 +64,30 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
           false,
         );
       }
+      const framePalette =
+        id === "copper" || id === "iron"
+          ? { ...quarryArt.oreRockPalette, ...quarryArt.oreColors[id] }
+          : palette;
       const variants = art.forms.map((form, variant) => {
-        const { image } = pixelArt(form, palette, 0, 0, 0, false);
         const intact = makeCanvas(TILE_SIZE, TILE_SIZE);
-        intact
-          .getContext("2d")
-          ?.drawImage(image, 0, TILE_SIZE - 1 - image.height);
+        const context = intact.getContext("2d");
+        if (oreSheet && (id === "copper" || id === "iron")) {
+          const column = (id === "copper" ? 0 : 2) + variant;
+          context?.drawImage(
+            oreSheet,
+            column * TILE_SIZE,
+            0,
+            TILE_SIZE,
+            TILE_SIZE,
+            0,
+            0,
+            TILE_SIZE,
+            TILE_SIZE,
+          );
+        } else {
+          const { image } = pixelArt(form, framePalette, 0, 0, 0, false);
+          context?.drawImage(image, 0, TILE_SIZE - 1 - image.height);
+        }
         const frames = [intact];
         const crackStages = id === "coal" ? 2 : 1;
         for (let stage = 1; stage <= crackStages; stage++) {

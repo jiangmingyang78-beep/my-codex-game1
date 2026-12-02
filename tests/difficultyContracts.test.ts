@@ -21,7 +21,7 @@ import { bossEnemyWindup } from "@/systems/combat/enemyAi";
 import { defeatEnemy } from "@/systems/combat/loot";
 import { damageHero, tickHeroTimers, tickSurvival } from "@/systems/survival";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
-import { runTerrain } from "@/systems/world/runElements";
+import { runTerrain } from "@/systems/world/runTerrain";
 import {
   addTestEnemy,
   createMemoryStorage,

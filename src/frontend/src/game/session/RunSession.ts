@@ -10,36 +10,26 @@ import {
   type Systems,
   applyRunEventsToMeta,
   buildHudModel,
-  clearRun,
   createRun,
   getBrowserStorage,
-  getSystems,
   isHeroUnlocked,
   loadMeta,
-  loadRun,
   saveMeta,
-  saveRun,
   step,
 } from "@/core";
 import { systemsForArena } from "@/core/systems";
 import { consumeItem, craft as craftRecipe } from "@/systems";
 import { chooseAdventureBoon } from "@/systems/combat/adventureBoonRewards";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
-import {
-  initEternalRun,
-  stepEternalDirector,
-} from "@/systems/eternal/eternalDirector";
-import { buildEternalHud } from "@/systems/eternal/eternalHud";
-import {
-  type EternalRecord,
-  recordEternalBest,
-} from "@/systems/eternal/eternalMeta";
-import { getEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import { createEternalSystems } from "@/systems/eternal/eternalWorld";
+import type { EternalRecord } from "@/systems/eternal/eternalMeta";
 import { buildResultView } from "./resultView";
-import { withRunSaveLock } from "./runSaveLock";
+import {
+  type IRunModeAdapter,
+  type StartMode,
+  createRunModeAdapter,
+} from "./runModeAdapter";
 
-export type StartMode = "new" | "continue" | "eternal";
+export type { StartMode } from "./runModeAdapter";
 
 /** What a rule call produced, for the scene to present (toasts, sounds, particles). */
 export interface SessionOutput {
@@ -74,7 +64,7 @@ export class RunSession {
   readonly resumedFromSave: boolean;
   /** One-time player notice for a corrupt save or unavailable storage. */
   readonly startNotice: string | null;
-  private savedAt: number | null;
+  private readonly adapter: IRunModeAdapter;
   enemiesDefeated: number;
   lastCause: string | null = null;
   eternalRecord: EternalRecord | null = null;
@@ -85,30 +75,25 @@ export class RunSession {
     newRunSavedAt?: number | null,
     difficultyContractIds?: readonly string[],
   ) {
-    this.eternal = mode === "eternal";
-    const base = this.eternal ? createEternalSystems() : getSystems();
-    const load =
-      mode === "continue" || (!this.eternal && newRunSavedAt === undefined)
-        ? loadRun(this.storage, base)
-        : null;
-    this.resumedFromSave = mode === "continue" && load?.snapshot != null;
-    this.savedAt = load ? load.savedAt : (newRunSavedAt ?? null);
+    this.adapter = createRunModeAdapter(mode);
+    this.eternal = this.adapter.isEternal;
+    const start = this.adapter.prepare(
+      this.storage,
+      newRunSavedAt,
+      difficultyContractIds,
+    );
+    this.resumedFromSave = start.snapshot != null;
+    this.startNotice = start.notice ?? null;
     this.meta = loadMeta(this.storage);
     const selected =
       heroId && isHeroUnlocked(this.meta, heroId) ? heroId : undefined;
     this.state = createRun(
-      {
-        systems: this.eternal ? base : undefined,
-        heroId: selected,
-        difficultyContractIds:
-          mode === "new" ? difficultyContractIds : undefined,
-      },
-      mode === "continue" ? (load?.snapshot ?? undefined) : undefined,
+      { ...start.config, heroId: selected },
+      start.snapshot ?? undefined,
     );
     this.enemiesDefeated = contractArchive(this.state)?.kills ?? 0;
-    this.sys = systemsForArena(base, this.state.arenaSeed);
-    if (this.eternal) initEternalRun(this.state, this.sys);
-    this.startNotice = mode === "continue" ? (load?.notice ?? null) : null;
+    this.sys = systemsForArena(start.base, this.state.arenaSeed);
+    this.adapter.initialize?.(this.state, this.sys);
   }
 
   get playing(): boolean {
@@ -117,8 +102,7 @@ export class RunSession {
 
   hud(): HudModel {
     const hud = buildHudModel(this.state, this.sys);
-    const eternal = this.eternal ? buildEternalHud(this.state, this.sys) : null;
-    return eternal ? { ...hud, eternal } : hud;
+    return this.adapter.patchHud?.(hud, this.state, this.sys) ?? hud;
   }
 
   /** Advances game time. Callers never invoke this while paused, hidden or in a panel. */
@@ -128,7 +112,7 @@ export class RunSession {
     commands: StepRequest["commands"],
   ): SessionOutput {
     const events = step(this.state, { sec, input, commands }, this.sys);
-    if (this.eternal) stepEternalDirector(this.state, this.sys, sec, events);
+    this.adapter.afterStep?.(this.state, this.sys, sec, events);
     if (
       import.meta.env.DEV &&
       (!Number.isFinite(this.state.hero.x) ||
@@ -155,26 +139,12 @@ export class RunSession {
 
   /** Uses this run's own latest successful write as the next save revision. */
   async save(): Promise<SaveResult> {
-    if (this.eternal) return { ok: false, reason: "run_ended" };
-    try {
-      const result = await withRunSaveLock<SaveResult>(
-        this.storage,
-        (storage, committed) => {
-          if (!this.playing) return { ok: false, reason: "run_ended" };
-          return saveRun(
-            storage,
-            this.state,
-            this.sys,
-            this.savedAt,
-            committed,
-          );
-        },
-      );
-      if (result.ok) this.savedAt = result.savedAt;
-      return result;
-    } catch {
-      return { ok: false, reason: "storage_error" };
-    }
+    return (
+      this.adapter.save?.(this.storage, this.state, this.sys) ?? {
+        ok: false,
+        reason: "run_ended",
+      }
+    );
   }
 
   private settle(events: GameEvent[]): SessionOutput {
@@ -199,18 +169,14 @@ export class RunSession {
     const { unlockedNotes, unlockedHeroes, unlockedCrossMode, changed } =
       applyRunEventsToMeta(this.meta, this.state, events);
     const ended = events.some((e) => e.type === EVT.runEnded);
-    let metaChanged = changed;
-    if (ended && this.eternal) metaChanged = this.settleEternal() || changed;
-    if (metaChanged) saveMeta(this.storage, this.meta);
+    const result = ended
+      ? this.adapter.recordResult?.(this.meta, this.state)
+      : undefined;
+    if (result) this.eternalRecord = result.record;
+    if (changed || result?.changed) saveMeta(this.storage, this.meta);
     let autosaved: SessionOutput["autosaved"] = false;
     if (ended) {
-      if (!this.eternal) {
-        void withRunSaveLock(this.storage, (storage, committed) =>
-          clearRun(storage, this.savedAt, committed)
-            ? { ok: true, savedAt: null, clearedThrough: this.savedAt }
-            : { ok: false },
-        ).catch(() => {});
-      }
+      this.adapter.clearSave?.(this.storage);
     } else if (wantSave || silentSave || changed) {
       const save = this.save();
       if (wantSave) autosaved = save;
@@ -222,19 +188,6 @@ export class RunSession {
       unlockedCrossMode,
       autosaved,
     };
-  }
-
-  /** Records the Eternal result in the meta document (the only thing it ever persists). */
-  private settleEternal(): boolean {
-    const rt = getEternalRuntime(this.state);
-    if (!rt) return false;
-    const { record, changed } = recordEternalBest(
-      this.meta,
-      rt.combatElapsedSec,
-      rt.kills,
-    );
-    this.eternalRecord = record;
-    return changed;
   }
 
   result() {

@@ -4,9 +4,9 @@ import { PIXEL_FONT_FAMILY, PIXEL_FONT_SIZE } from "./pixelFont";
 
 export type ToastType = "gain" | "warn" | "error" | "system";
 export type ToastChannel = "loot" | "feedback";
-export type ToastState = "in" | "hold" | "out";
+type ToastState = "in" | "hold" | "out";
 
-export interface ToastPalette {
+interface ToastPalette {
   accent: number;
   text: string;
 }
@@ -73,7 +73,7 @@ export interface ToastItem {
   textObj: Phaser.GameObjects.Text | null;
 }
 
-export const DEFAULT_TOAST_THEME: ToastTheme = {
+const DEFAULT_TOAST_THEME: ToastTheme = {
   bgColor: 0x1b2632,
   bgAlpha: 0.92,
   borderOuter: 0x0e161f,

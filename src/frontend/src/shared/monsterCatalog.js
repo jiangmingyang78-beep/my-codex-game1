@@ -2,20 +2,15 @@ import { loadDataFiles } from "@/core/gameData";
 import { applyEnemyHit, enemySeeds } from "../entities/enemySeeds";
 import { ENEMY_TEXTURE_DEFS } from "../vfx/enemyTextures.js";
 
-export const ALL_SEED_ENEMIES = loadDataFiles().enemies.enemies.filter(
+const ALL_SEED_ENEMIES = loadDataFiles().enemies.enemies.filter(
   (def) => def.seedType,
 );
 export { ENEMY_TEXTURE_DEFS, applyEnemyHit };
 
 const enemyById = new Map(ALL_SEED_ENEMIES.map((def) => [def.id, def]));
-const textureByKey = new Map(ENEMY_TEXTURE_DEFS.map((def) => [def.key, def]));
 
-export function getEnemyDef(enemyId) {
+function getEnemyDef(enemyId) {
   return enemyById.get(enemyId);
-}
-
-export function getEnemyTextureDef(enemyId) {
-  return textureByKey.get(`enemy:${enemyId}`);
 }
 
 const sharedEnemies = ALL_SEED_ENEMIES.filter(

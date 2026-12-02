@@ -14,6 +14,8 @@ export function createSurvivalRainArt() {
   const impacts = Array.from({ length: MAX_IMPACTS }, () => ({
     x: 0,
     y: 0,
+    tileX: 0,
+    tileY: 0,
     age: Number.POSITIVE_INFINITY,
     surface: "water" as RainSurface,
   }));
@@ -24,6 +26,8 @@ export function createSurvivalRainArt() {
       const impact = impacts[next];
       impact.x = Math.floor(x);
       impact.y = Math.floor(y);
+      impact.tileX = Math.floor(impact.x / TILE_SIZE) * TILE_SIZE;
+      impact.tileY = Math.floor(impact.y / TILE_SIZE) * TILE_SIZE;
       impact.surface = surface;
       impact.age = 0;
       next = (next + 1) % impacts.length;
@@ -34,7 +38,7 @@ export function createSurvivalRainArt() {
     },
     updateAndDraw(ctx: CanvasRenderingContext2D, dt: number) {
       for (const impact of impacts) {
-        const { x, y, surface } = impact;
+        const { x, y, tileX, tileY, surface } = impact;
         const duration = DURATION[surface];
         if (impact.age >= duration) continue;
         impact.age += dt;
@@ -43,12 +47,7 @@ export function createSurvivalRainArt() {
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(
-          Math.floor(x / TILE_SIZE) * TILE_SIZE,
-          Math.floor(y / TILE_SIZE) * TILE_SIZE,
-          TILE_SIZE,
-          TILE_SIZE,
-        );
+        ctx.rect(tileX, tileY, TILE_SIZE, TILE_SIZE);
         ctx.clip();
         ctx.globalAlpha = 1 - progress;
 

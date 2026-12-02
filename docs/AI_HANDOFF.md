@@ -1,636 +1,101 @@
-# Emberwood v5.0.0 发布交接
+# 2026-12-02 · 冰钓反馈与触屏操作（当日 Batch 01）
 
-- **任务**　将当前 Emberwood 游戏源码标为 V5 并提交到 GitHub。
-- **基线**　`dd3938a`，包含任务 1–14、Batch 01–10、R2 优化和已确认的文件清理。
-- **未提交改动**　开始发布前工作区干净。本轮更新根目录与前端的版本号、README 版本记录和两份交接文档。
-- **复现**　运行 `pnpm build` 和 `pnpm --dir src/frontend preview`，检查标题页和 `/survival.html` 的页眉，再启动 Adventure、Eternal 和 Survival。
-- **验收**　两个包版本都是 `5.0.0`，冒险与生存页眉显示 `v5.0.0`，GitHub 的 `main` 与 `v5.0.0` 标签指向同一个发布提交。
+## 任务、基线与验收范围
 
-V5 包含余烬契约、祝福、火炬姿态和种子竞技场，也包含生存模式的冰钓、营地动物工作与营火事件。触屏控制、手记、便携存档及其恢复流程随当前源码发布。
+- 2026-12-02（UTC−05:00）第 1 批，今日累计 4/40。Windows 本地分支 `refactor/architecture-v1`，验证基线 `4c2d68c`。
+- 游戏改动已写入本地工作树，未提交、推送或修改 CI。另一个工作轮随后修改了 Adventure 桥接代码；为避开并发写入，完整门禁在仅叠加本批三份文件的 Windows 隔离副本运行。保留 Task 9 交接，补记本批；Task 9 随后独立验证 Survival 33/33（含冰钓 4 项）。
+- 用游戏首页进入 Survival，在 Chrome 的临时浏览器配置创建种子 52 世界并保持玩家出生位置；仅在临时存档旁放置一个确定的冰钓点。真实按钮、键盘和触屏动作，不改真实存档。
 
-## 既有交接记录
+## 四项已验收改进
 
-# 清理过时与重复文件
+1. 抛竿后提前收线，提示等待浮标下沉；等待状态、道具数量和现有计时规则不变。
+2. 鱼脱钩时提示线仍在水里，无须再抛。错过第一口不加道具，等到下一口并成功收线，存档恰好多一件鱼获，重新进入仍是同一数量。
+3. 走出钓鱼范围时解释收竿原因，不再显示旧的抛竿提示。桌面保留 E 键，按钮标记了对应键盘快捷键。
+4. 触屏显示直接可点的 Cast line / Reel in!，按钮在粗指针设备至少 44×44 CSS px；390×844 模拟触屏实测可抛竿并收线。
 
-- **任务**　删除项目中已确认无引用的过时文件与重复文件，保留原始备份（`assets/portraits-backup/`、`docs/art/hero-sprite-masters/*.png`）及工作区中 Codex 的并行交接/回归测试改动。
-- **基线**　`b6d9db9`（加上工作区 `src/frontend/tests/adventure-regression.js` 等 Codex 后续验证改动）。
-- **已删除文件**：
-  - 未跟踪历史归档与临时产物：`emberwood-current-game.zip`、`emberwood-current-source.zip`、`emberwood-src-2026-11-27-0a5246d.zip`、`emberwood-src-2026-11-27-849d5e4.zip`、`emberwood-src-2026-11-28-0e7f842.zip`、`emberwood-src-latest.zip`、`emberwood-v3.2.0-latest.zip`、`repomix-output.xml`、`tmp-visual-audit/`（含未跟踪审查截图与已跟踪的 `tmp-visual-audit/survival-retest-2026-11-27/*.png` 共 18 张旧截图）。
-  - 已跟踪重复/过时文件：`src/frontend/public/assets/sprites/heroes/lin_tinder_normal.png`（已被 `lin_tinder_n.png` 替代）、`docs/art/hero-sprite-masters.zip`（与 `docs/art/hero-sprite-masters/*.png` 完全重复）、`tools/sprite-workbench.html`（已被 `tools/sprite-workbench/` 替代）。
-- **验证**　删除后执行 `pnpm.cmd typecheck`、`pnpm.cmd fix`（346 文件 0 新增修复）、`pnpm.cmd test`（309/309 通过）、`pnpm.cmd build` 全部通过。未重新运行 E2E 与真机试玩，尚未单独提交本次删除改动。
+## 文件与验证
 
-## 既有交接记录
+- `src/frontend/src/survival/iceFishingActivity.js`：228 → 235 行（Biome 后，严格 <240）；状态机、奖励权重、保存结构和对外接口未改，继续用既有咬钩与收线特效。
+- `src/frontend/src/survival/survival.css`：仅为钓鱼按钮新增 6 行触屏样式。
+- `tests/e2e/survival-fishing-feedback.smoke.spec.ts`：新增 107 行，断言版本 8 存档中的正式道具 ID。
+- Chrome：旧构建复现全部 4 项，修改后新用例 4/4、相邻营地回归 8/8；未跑全量浏览器矩阵、物理手机或屏幕阅读器。
+- Windows 隔离副本：`pnpm.cmd fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build`、`check:production` 全部退出 0；单测 394/394。格式化前后 3 个验证文件的 SHA-256 一致。
+- 开源参考：[PaperMC 钓鱼状态](https://github.com/PaperMC/Paper/blob/main/paper-api/src/main/java/org/bukkit/event/player/PlayerFishEvent.java)区分咬钩、脱钩和收获；[Cataclysm-DDA 活动生命周期](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/PLAYER_ACTIVITY.md)区分进行与结束；触屏目标参考 [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)。
 
-# 任务 1–14 合并到当前 Emberwood
+## 下一步
 
-- **任务**　将 `Emberwood-Last-Torch-Tasks-1-14-Source.zip` 的游戏改动合并到当前工作区。
-- **基线**　双方共同基线为 v4.1.0 `e630e18`。并行的 Antigravity 提交 `b6d9db9` 纳入合并源码及 R2 优化。
-- **未提交改动**　合并前已有 70 个跟踪文件的改动和一批新文件。保留现有地形与法线贴图、触屏控制、手记、辅助设置和本地存档改进。完成验证时，开发服回归脚本与两份交接文件有后续工作区改动。逐文件清单见 [HANDOFF.md](HANDOFF.md)。
-- **复现**　运行 `pnpm build`，再用 `pnpm --dir src/frontend preview` 启动。进入 **Adventure Mode**，展开 **Ember Contracts**，选择 **Bitter Cold** 和 **Shadow Frenzy**，然后开始新局。在营火外测试 F 和 G，暂停存档，回标题导出，导入并继续。单独打开 **Survival Mode**，创建种子 42 的世界。
-- **验收**　空选契约显示 `0 Heat · ×1.00`，两项显示 `6 Heat · ×1.50`，五项显示 `11 Heat · ×2.00`。契约和进度随本地及便携存档往返。重开沿用契约并清零本局计数。冒险的现有辅助设置和新战斗反馈同时可用。
+- 下一批优先复现 Survival 写入被拒后的保存反馈和离开流程，先验证现状再决定是否修改。
 
-## 架构检查与功能清单
+---
 
-- Adventure 沿用 React 标题与 Phaser 3.90.0 场景。余烬契约、祝福、敌人和生存内容由 JSON 及运行时校验驱动。战斗和世界模块管理首领状态机、种子竞技场、元素反击、潜行侧袭和伏击节奏。
-- 竞技场使用当前双网格地表绘制冰面与熔化状态。柱子与油桶使用独立精灵。Phaser 的 Light2D 光照随火炬姿态变化，环境光罩继续使用现有光照网格。
-- Adventure 保留并发写入保护、备份槽、崩溃恢复和便携存档确认。新增竞技场种子和余烬契约字段可选，旧 Adventure 存档沿用原地图。Survival 继续使用独立的 v8 及历史迁移。
-- Survival 继续走独立 Canvas 入口，接入营地动物工作、冰钓、营地事件、收获反馈、建造弹簧动画和环境风声。两种模式继续复用现有 VFX 入口。
-- 冒险音效的原有和合成音色共用一个受现有音量设置控制的 Web Audio 输出。
+# Task 9 — Merge Survival entry type guardrails
 
-## 既有交接记录
+## Baseline, working tree, reproduction and acceptance
 
-# Emberwood merge: 40 Optimizations R2 + Batch 01–10 playable updates
+- Request: merge the eight source files in `Emberwood-Task9-Complete.zip`, resolve TS5097, run the project gates and Survival smoke tests, and update the handoff locally.
+- Baseline: `4c2d68c07166ea5a1e75d14951d073b2cbc0e3bc`, branch `refactor/architecture-v1`, 2026-12-02. Task 7 bridge and tests, Task 8 art data and renderers, and fishing JS, CSS and tests were already uncommitted, alongside the Playwright config, four context exports and three handoff/review docs.
+- Reproduction: compare the eight ZIP members under `src/frontend/src/survival/` with the working tree. Under the existing strict compiler options, the original archive reports TS5097 at the `survivalRockArt.ts` import in `main.js`. The repository already has `survivalEntryLifecycle.js`, so the archive notes' TS2307 does not reproduce.
+- Acceptance: the seven annotated entry files and one declaration are present, the import resolves under TypeScript and Vite, existing source/test/config/context files match their intake hashes, project gates pass, and the production Survival flow is exercised.
+- Publication: Task 7, Task 8, Task 9 and Fishing ship as four separate commits on the current branch. The handoff and architecture notes accompany Task 9. PR #5 records the final pushed SHA and its CI results. The four Repomix context exports are local review inputs.
 
-- Task: Merge the updates from both uploaded archives (`Emberwood-v4.1.0-2026-11-29-Playable.zip` and `Emberwood-40-Optimizations-R2-Task14.zip`) into the workspace without discarding Codex's Batch 01–10 UX/comfort/save/lighting/terrain changes.
-- Baseline: `e630e18` plus uncommitted Batch 01–10 (Task 1–14, journal, touch, save safety, comfort settings, emissive hero lighting, terrain tile art).
-- Uncommitted changes: Applied `patches/emberwood-40-r2-task14.patch` (25 clean files) and manually merged the 2 conflicting files (`heroAnimations.ts`, `worldTexture.ts`), plus Biome formatting normalization (`pnpm.cmd fix`).
-- Reproduce: Run `pnpm.cmd typecheck`, `pnpm.cmd fix`, `pnpm.cmd test`, and `pnpm.cmd build` from `d:\Codex-Antigravity`; launch `vite preview` or `playwright` to exercise Adventure and Survival in-browser.
-- Acceptance: All 40 Optimizations R2 (with #05 superseded by pre-baked `snow` canvas) coexist with Batch 01–10 (`playerFeedback`, hero emissive textures, `terrainTileArt`, Bitter Cold contract, camp critters), typecheck/Biome/build succeed, and all unit tests pass.
+## Implementation
 
-## Merge summary and conflict resolutions
+- Added `survivalRunContext.d.ts`. It models the shared `run` object with typed state and selected factory return members grouped by world, combat and farming, rendering and HUD, and session bindings.
+- Enabled `@ts-check` for `main.js` and `survivalEntry{State,World,Combat,Farming,Renderer,Launch}.js`. JSDoc annotates shared state, callbacks, and initialization assumptions. `checkJs` stays off globally.
+- Removed the explicit `.ts` suffix from the one affected import. All other contents of the eight source files match the ZIP. The existing lifecycle module, runtime wiring order, save format/generation, dependency versions and VFX contracts were preserved.
+- The declaration is 491 content lines. Before extending it, split the domain types into separate declarations and keep the existing `SurvivalRunContext` import as the composition point. The hygiene script excludes declarations.
+- The bootstrap assertion types an initially empty object, so compilation cannot verify the installation order. For example, `newRun()` sets `defeated` to zero before the combat callback increments it, and the `version`, `game` and `map` elements are provided by the Survival HTML page.
 
-1. **Zip 1 (`Emberwood-v4.1.0-2026-11-29-Playable.zip`)**: Confirmed to be the built playable output of the current workspace's uncommitted Batch 01–10 changes (`game/` static assets + `serve.mjs` + `Play-Emberwood.cmd`). All source changes were already present in the working tree.
-2. **Zip 2 (`Emberwood-40-Optimizations-R2-Task14.zip`)**: Applied `patches/emberwood-40-r2-task14.patch` cleanly to 25 files (19 source files + 6 unit test suites including `optimizationRevision.test.ts` and `fenceMasks.ts`).
-3. **`src/frontend/src/game/world/heroAnimations.ts` (Optimization #04)**: Merged `Readonly<...>` descriptors and `sheetVisuals`/`staticVisual` caching in `resolveHeroVisual` while preserving `emissiveKey` and `emissiveTorch`, ensuring cache invalidation if `emissiveKey` availability changes.
-4. **`src/frontend/src/game/textures/worldTexture.ts` (Optimizations #06–#07)**: Kept the newer `bakeWorldCanvas(world, art, snow)` signature and `drawWinterTrail` (superseding #05 `makeSnowfield`), and merged 4-bit `sides` bitmask + `CORNERS` lookup in `drawWinterTrail` (#07) plus bake-local `ground`/`edges`/`tufts` canvas caches in `bakeWorldCanvas` (#06).
+## Reproduction commands
 
-## Relevant excerpts
-
-- `src/frontend/src/game/world/heroAnimations.ts`: `resolveHeroVisual` caches `HeroVisual` per `heroId` only when `visual.emissiveKey === resolvedEmissiveKey`, preserving `emissiveTorch`.
-- `src/frontend/src/game/textures/worldTexture.ts`: `drawWinterTrail` computes `sides |= 1 << side` via `joinsWinterTrail` and loops `CORNERS`; `bakeWorldCanvas` caches `ground` Map, `edges[]`, and `tufts[]`.
-
-## Verification and remaining items
-
-- `pnpm.cmd typecheck`: passed (`tsc --noEmit`).
-- `pnpm.cmd fix`: passed (`Checked 346 files`, `No fixes applied` on final run).
-- `pnpm.cmd test`: 309/309 unit tests passed (`tests/run-unit-tests.mjs`; note: `spatialRuntime.test.ts` test #196 `32 x 32 Weighted flow field single-time recalculations` failed once on the first run at `4.419 ms` under concurrent load before passing on re-run).
-- `pnpm.cmd build`: passed (`vite build && pnpm copy:env`).
-- Remaining to verify: Playwright E2E (`pnpm.cmd test:e2e`), interactive browser playtesting (Adventure + Survival), and re-packaging a combined playable ZIP if desired.
-
-## Earlier handoffs retained below
-
-
-# Emberwood batch 10: Display and sound comfort
-
-- Task: Provide four independent player controls: camera shake, hero flashes, larger HUD text, and sound-effects volume. Package the verified playable game when today's ledger reaches 40.
-- Baseline: e630e18 plus batches 01–09 and separate working-tree work.
-- Reproduce: Pause Adventure, open Display and sound, adjust each preference, resume and reload. Extract the final ZIP and start its loopback-only server, then enter both Adventure and Survival.
-- Acceptance: Preferences take effect without touching a save. System reduced-motion preferences still suppress camera shake. Larger HUD text changes the real gameplay display. Sound volume reaches the Web Audio mix. The package boots from a clean extraction.
-
-
-## Batch 10 changes and references
-
-1. Camera shake can be disabled independently of other feedback. The operating system's reduced-motion preference still suppresses it when the in-game control is enabled.
-2. Hero flashes can be disabled. This suppresses the player's hurt tint, brief invulnerability blink, and riposte tint without hiding the hit result or changing invulnerability.
-3. Larger HUD text increases the actual stats, clock, objective, and warning text without magnifying the world or changing the save.
-4. Sound effects has a 0–100% control. It updates the live gain node with a soft transition and does not change the mute setting.
-
-These choices were informed by [Luanti's merged damage-flash option](https://github.com/luanti-org/luanti/pull/16009), [audio settings](https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt#L3414-L3431), and [HUD scaling](https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt#L3497-L3501). Luanti has an active [release stream](https://github.com/luanti-org/luanti/releases). Emberwood uses its own frontend code and did not copy upstream assets.
-
-- Delivery ledger: 2026-11-29 (UTC−05:00), verified batches 01–10 = **40/40**. Package after verifying the extracted runtime. No document or test count contributed to the 40.
-
-## Earlier handoffs retained below
-
-
-# Emberwood batch 09: Adventure field journal
-
-- Task: Provide four independently useful views in the Adventure pause menu: carried inventory, local terrain guidance, milestone checklist, and collected lore notes.
-- Baseline: e630e18 plus batches 01–08 and separate saves and lighting work.
-- Reproduce: Pause a default Adventure, inspect inventory and current region, then load a checkpoint with a campfire upgrade and an unlocked lore note. Reopen the journal and expand each view.
-- Acceptance: Only owned items, the current region, actual milestones, and unlocked notes are shown. No simulation time advances while browsing and no save keys change.
-
-
-## Batch 09 changes and references
-
-1. The Inventory view works away from camp, grouping carried supplies, materials, equipment, and quest items with actual counts.
-2. Current region preserves the region description after its arrival toast. A region with a defined hazard shows the corresponding Rule-aware guidance without previewing undiscovered areas.
-3. Adventure milestones keeps the live objective alongside actual camp, gate, seal, and beacon progress. Completed and outstanding items are labeled in words, not color alone.
-4. Camp notes lets users reopen only the notes already collected without returning to the title.
-
-References: [Endless Sky's categorized ship log](https://github.com/endless-sky/endless-sky/wiki/CreatingMissions) and [Cataclysm-DDA's inventory categories and presentation](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/data/changelog.txt). Both have active release streams ([Endless Sky](https://github.com/endless-sky/endless-sky/releases), [Cataclysm-DDA](https://github.com/CleverRaven/Cataclysm-DDA/releases)). No external code or game data was copied.
-
-- Delivery ledger: 2026-11-29 (UTC−05:00), verified batches 01–09 = 36/40 changes.
-
-## Earlier handoffs retained below
-
-
-# Emberwood batch 08: Safer Adventure saves and build identification
-
-- Task: Prevent accidental checkpoint replacement, make save status visible, avoid silent loss on exit failure, and display the real game build version.
-- Baseline: e630e18 plus batches 01–07 and independent uncommitted work.
-- Reproduce: Visit Adventure with an existing checkpoint and choose New Game. Pause an active Adventure run and save. Force the save storage to reject writes, then return to title. Compare the title version with package.json.
-- Acceptance: New Game requires confirmation if a save exists. Manual save shows a real result. Failed exit-save preserves the run unless the player explicitly leaves. The title uses the build package version.
-
-
-## Batch 08 changes and references
-
-1. Starting a new Adventure with an existing save now requires explicit confirmation. Keeping the current save leaves its bytes untouched; if the checkpoint revision changes, the confirmation must be opened again.
-2. The Pause save button shows that a write is in progress, then reports the actual result inline. Duplicate save/leave clicks are disabled while the current operation finishes.
-3. Returning to the title from a live paused Adventure only leaves automatically after a successful save. A failed save keeps the player in the run and exposes a clearly labeled manual exit without saving.
-4. The title reads its build version from the frontend package, replacing a stale hard-coded version.
-
-Design precedents: [Endless Sky's save and snapshot rules](https://github.com/endless-sky/endless-sky/wiki/PlayersManual) and [OpenTTD's separation between saving and abandoning](https://github.com/OpenTTD/OpenTTD/blob/master/src/lang/english.txt). Both projects publish current releases ([Endless Sky](https://github.com/endless-sky/endless-sky/releases), [OpenTTD](https://github.com/OpenTTD/OpenTTD/releases)). The Emberwood save schema and lock mechanics were not changed.
-
-- Delivery ledger: 2026-11-29 (UTC−05:00), batches 01–08 = 32/40 verified changes.
-
-## Earlier handoffs retained below
-
-
-# Emberwood batch 07: Touch ergonomics
-
-- Task: Add sustained touch attack, dash readiness feedback, manual overlay visibility, and mirrored movement placement.
-- Baseline: e630e18 plus prior working-tree changes and batch 06.
-- Reproduce: On touch, hold Attack across several cooldowns and release. Dash and compare the cooldown and low-fullness states. In Pause > Controls, set Always on or Off and choose the opposite movement side; reload.
-- Acceptance: Buffered and held actions use actual game rules; settings are saved separately from runs; mirrored controls keep their directional mapping.
-
-
-## Batch 07 changes and references
-
-1. Attack registers even a quick tap and keeps attacking while held, using the existing combat cooldown. Releasing or cancelling a pointer stops its held state; no automatic actions remain after pausing.
-2. The touch Dash control explains readiness, displays the real remaining cooldown, or identifies insufficient fullness. It still uses the existing dash rules and input buffer.
-3. Pause > Controls provides Automatic, Always on and Off for the touch overlay. The setting persists separately from game saves, so a hybrid or desktop user can explicitly enable the controls.
-4. Movement side swaps the D-pad and action groups without changing their mapping. The layout setting persists, with the same minimum targets in either orientation.
-
-The options were informed by [Luanti's touch visibility and layout settings](https://docs.luanti.org/for-players/controls/#touchscreen) and [5.18 releases](https://github.com/luanti-org/luanti/releases). No upstream code or assets were imported.
-
-- Delivery ledger: 2026-11-29 (UTC−05:00), batches 01–07 = 28/40 verified changes.
-
-## Earlier handoffs retained below
-
-
-# Emberwood batch 06: Adventure touch input
-
-- Task: Fill the four touch-only Adventure gaps: sustained movement, on-screen attack, on-screen dash, and contextual touch instructions.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c plus uncommitted batches 01–05 and the independent save, lighting, and art changes.
-- Reproduce: Open Adventure on a coarse pointer, hold and release a directional control, tap Attack and Dash, then inspect Pause > Controls and use the existing world prompt.
-- Acceptance: Touch actions use existing gameplay rules, controls stay above the compact bar, and movement clears on release/cancel/pause. Desktop keyboard behavior, the save format and VFX API are unchanged.
-
-
-## Batch 06 changes and precedents
-
-1. A coarse-pointer only directional pad supports holding one direction or combining two pointers. It releases each pointer independently and clears input on pause, panel changes, unmount, and scene exit.
-2. An on-screen Attack action feeds the existing combat queue and receives the same cooldown and combat processing as keyboard attacks.
-3. An on-screen Dash action submits one edge to the existing dash/input buffer. Movement, stamina cost, cooldown, and invulnerability are controlled by the existing game rules.
-4. Pause > Controls explains the touch actions, contextual world prompt, and quick slots while retaining the keyboard reference. The on-screen controls and prompt use separate hit regions; the redundant camp-craft shortcut is hidden on coarse pointers to keep the right action area clear.
-
-[Luanti's touchscreen controls](https://docs.luanti.org/for-players/controls/#touchscreen) and [current releases](https://github.com/luanti-org/luanti/releases) informed the independent movement and action areas. The control layout, React code, and CSS were written for Emberwood without importing upstream assets or code.
-
-## Delivery ledger
-
-- 2026-11-29 (UTC−05:00): five previously delivered batches (20 changes) plus batch 06 (4 changes) = 24/40 verified. Package only after 40 verified changes.
-
-## Earlier handoffs retained below
-
-
-# Emberwood improvement batch 05: Quick slots and saved progress
-
-- Task: Make quick slots usable on short screens and show Adventure players exactly what their save and results include.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c plus batches 01–04 and independent save, art, and light work in the working tree.
-- Initial scope: quick-slot layout and empty state, a checkpoint preview using the validated Adventure snapshot, and explicit scope for the result's kill count after loading. No Git commit or push; no save schema change.
-- Reproduce: Load Adventure with nine quick-slot types at 360 × 230, scroll to higher slots, and tap a usable slot. Spend the final item in a default slot. Import a later checkpoint, compare its preview to the resumed HUD, then end the resumed run.
-- Acceptance: The bar remains one row at short sizes with 44-pixel targets; empty default slots cannot be tapped; the title shows the saved hero, day/night, region, campfire and seals; results label post-load kills separately from full uninterrupted runs.
-
-
-## Batch 05 changes and references
-
-1. At widths below 600 CSS pixels or heights up to 400, Adventure switches to a single horizontal quick-slot row. Overflow scrolls horizontally, the full accessible name remains available, and each slot stays 52 × 44 CSS pixels. Desktop retains the expanded labels.
-2. A default slot stays recognizable when supplies run out but is a disabled control until restocked. Its tooltip identifies the empty state. Slot numbering, bindings, and inventory actions do not change.
-3. Continue Game shows the validated saved hero, region, campfire level, seal count, and in-world time before loading. It uses the same textual Day/Night label as the HUD. No checkpoint card is shown without a valid snapshot.
-4. The Adventure result distinguishes kills counted since loading from a complete uninterrupted run. It does not display a fabricated total for kills before loading and makes no change to the save format.
-
-References: [Luanti's viewport-aware hotbar](https://github.com/luanti-org/luanti/blob/master/src/client/hud.cpp#L3488-L3536) (about 13.9k stars, [5.18 release](https://github.com/luanti-org/luanti/releases/tag/5.18.0)) and [Shattered Pixel Dungeon's validated in-progress preview](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.java#L776-L870) (about 6.9k stars, [4.0.3 release](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.3)). Luanti uses two rows when its bar cannot fit; Emberwood deliberately scrolls one row to preserve vertical space. No upstream code or assets were used.
-
-## Earlier handoffs retained below
-
-
-# Emberwood improvement batch 04: Adventure survival and results
-
-- Task: Deliver four independent improvements to survival guidance and end-of-run feedback.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c plus earlier uncommitted batches and unrelated save, art, and lighting work.
-- Scope: Adventure's low-fullness and low-torch HUD, cause-specific results, responsive result card, and focused tests. No gameplay-balance, save-layout, or VFX changes; no Git commit or push.
-- Reproduce: In Adventure, restore or play into hunger at 25% fullness or lower, or leave firelight at night at 20% torchlight or lower. Use an owned restorative from its quick slot. Then end a run by hunger or darkness, and test results again at 360 × 230.
-- Acceptance: Each risk has stable, actionable text that clears on recovery and respects available supplies; the torch warning stays off by day and in firelight. Defeat text covers verified causes without guessing when unavailable. The full card scrolls and both result actions remain reachable.
-
-## Batch 04 changes and precedents
-
-1. The Adventure HUD distinguishes low fullness (at or below 25%) from starvation (zero). It points to an owned safe food and its actual slot, or suggests finding berries or cooking. It does not recommend raw meat, which costs HP.
-2. Outside firelight at night, the HUD distinguishes low torchlight (at or below 20%) from an extinguished torch. It points to an owned restoring item or to a lit campfire or relay. It clears on recovery, by daylight, or in firelight. Both warnings use stable live-region text, not flashing.
-3. The result screen gives preparation advice for starvation, darkness, burns, projectiles and the storm timer. It names a recognized enemy when appropriate, and uses a neutral fallback when the cause is unavailable. RunSession only records an attributed hurt event as terminal if the event reports zero HP.
-4. The results panel stays within the game viewport and scrolls. Focus starts on the panel so Tab reaches Restart and Return to title; both were checked at 360 × 230.
-
-[Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) has about 6.9k GitHub stars and released [v4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.3) on November 25. Its [hunger states](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.java) and [outcome records](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Rankings.java) inspired the presentation. No upstream code or assets were copied.
-
-
-## Earlier handoffs retained below
-
-# Emberwood improvement batch 03: Adventure guidance
-
-- Task: Improve guidance outside the crafting catalog and deliver four independently verified player-facing changes.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c (v4.1.0) plus uncommitted batches 01 and 02 and pre-existing lighting, world, art, and save work.
-- New uncommitted changes: objective.ts, interactionGuidance.ts, uiSync.ts, Overlays.tsx, PlayControls.tsx, a localized PauseMenu.tsx addition, the gate-access helper in interact.ts, two test files, and both handoffs. No Git commit or push.
-- Reproduce: Start Adventure and check the objective; gather the materials for the first camp upgrade, craft the upgrade, and watch the next objective. Approach Old Mill before and after the upgrade. Open Pause > Controls. On touch, approach an interactable in a small viewport and check that the prompt remains tappable.
-- Acceptance: The first objective shows data-driven counts and a clear return-to-camp action when ready; gate, beacon, and relay prompts reflect actual prerequisites; the interaction prompt fits the viewport and responds to taps; Pause provides a compact, dismissible key reference without leaving the run.
-
-## Changes and precedents
-
-1. The Level 2 objective shows owned/required materials pulled from raise_camp_2. With sufficient materials, it points back to the fire; after the upgrade it directs the player to Old Mill.
-2. Old Mill and other gate prompts name their area and show the blocker before interaction. Beacon progress shows actual seals; relay prompts stop advertising a missing kit once it is carried. The shared gate-access check keeps the prompt and action aligned.
-3. The in-world interaction button wraps and remains inside the viewport. Chrome touch mode hides the keyboard badge and exposes a 44 CSS px minimum height.
-4. Pause > Controls gives a concise list of actual movement, interaction, attack, dash, slot, and pause bindings.
-
-The data-driven prerequisites approach was inspired by [Cataclysm-DDA camp upgrade blueprints](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/BASECAMP.md) (13.6k stars, [active releases](https://github.com/CleverRaven/Cataclysm-DDA/releases)). The quick reference follows the visibility idea in [Endless Sky's control reference](https://github.com/endless-sky/endless-sky/wiki/PlayersManual#key-bindings-and-shortcuts) (7.8k stars, [active continuous builds](https://github.com/endless-sky/endless-sky/releases)). No upstream code, assets, dependencies, or new gameplay rules were imported.
-
-## Batch 04 changes and precedents
-
-1. The Adventure HUD distinguishes low fullness (at or below 25%) from starvation (zero). It points to an owned safe food and its actual slot, or suggests finding berries or cooking. It does not recommend raw meat, which costs HP.
-2. Outside firelight at night, the HUD distinguishes low torchlight (at or below 20%) from an extinguished torch. It points to an owned restoring item or to a lit campfire or relay. It clears on recovery, by daylight, or in firelight. Both warnings use stable live-region text, not flashing.
-3. The result screen gives preparation advice for starvation, darkness, burns, projectiles and the storm timer. It names a recognized enemy when appropriate, and uses a neutral fallback when the cause is unavailable. RunSession only records an attributed hurt event as terminal if the event reports zero HP.
-4. The results panel stays within the game viewport and scrolls. Focus starts on the panel so Tab reaches Restart and Return to title; both were checked at 360 × 230.
-
-[Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) has about 6.9k GitHub stars and released [v4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.3) on November 25. Its [hunger states](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.java) and [outcome records](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Rankings.java) inspired the presentation. No upstream code or assets were copied.
-
-
-## Earlier handoffs retained below
-
-# Emberwood improvement batch 02: touch and keyboard crafting
-
-- Task: Fix short-viewport layout and keyboard/touch friction in Adventure crafting; deliver four verified changes.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c (v4.1.0), plus the uncommitted Batch 01 recipe filters. Existing lighting, world, art, save, and test changes were left intact.
-- New uncommitted changes: CraftPanel.tsx, RecipeCard.tsx, PixelButton.tsx, crafting-filters.smoke.spec.ts, and both handoff documents. No commit or push.
-- Reproduction: On Adventure, approach the starter campfire and open Craft. Resize to 390 x 320 or 700 x 260 and scroll to the last locked recipe. On desktop, tab to a recipe category, press Space, apply a filter, type a query, clear it, and press Escape.
-- Acceptance: The close button stays reachable while long content scrolls at both sizes; main touch controls use at least 44 CSS px of height and the close button has at least 44 CSS px of width; keyboard focus stays out of the background game, Space activates a control, and Escape closes crafting without opening Pause; clearing a query preserves other filters and returns focus to search.
-
-## Four changes
-
-1. Pin the title and close action above a dedicated vertical scroller. Filters and cards remain reachable after resize, with no horizontal scroll at the two tested sizes.
-2. Enlarge touch targets on the crafting inputs and actions. Use a 16 px search field on coarse pointers. Desktop sizing stays compact.
-3. Use a native modal for keyboard navigation and separate its key events from Phaser. Opening focuses Close; Space and Tab work on controls; Escape uses the scene's existing close command.
-4. Add a Clear search action that keeps the category and other filters. It and the full reset put focus back in search. In the unread-only view, acknowledging a recipe returns focus to the unread filter.
-
-### Maintained open-source references
-
-- [Endless Sky](https://github.com/endless-sky/endless-sky) (7.8k stars): [v0.10.16](https://github.com/endless-sky/endless-sky/releases/tag/v0.10.16) corrected scrolling on window resize, and the project publishes [continuous builds](https://github.com/endless-sky/endless-sky/releases/tag/continuous).
-- [Mindustry](https://github.com/Anuken/Mindustry) (30k stars): [v160.2](https://github.com/Anuken/Mindustry/releases/tag/v160.2) fixed portrait layout and category hit-area offsets; [v160.8](https://github.com/Anuken/Mindustry/releases/tag/v160.8) shows ongoing maintenance.
-- The changes are original Emberwood code; no dependencies, upstream code, or upstream assets were imported.
-
-## Batch 04 changes and precedents
-
-1. The Adventure HUD distinguishes low fullness (at or below 25%) from starvation (zero). It points to an owned safe food and its actual slot, or suggests finding berries or cooking. It does not recommend raw meat, which costs HP.
-2. Outside firelight at night, the HUD distinguishes low torchlight (at or below 20%) from an extinguished torch. It points to an owned restoring item or to a lit campfire or relay. It clears on recovery, by daylight, or in firelight. Both warnings use stable live-region text, not flashing.
-3. The result screen gives preparation advice for starvation, darkness, burns, projectiles and the storm timer. It names a recognized enemy when appropriate, and uses a neutral fallback when the cause is unavailable. RunSession only records an attributed hurt event as terminal if the event reports zero HP.
-4. The results panel stays within the game viewport and scrolls. Focus starts on the panel so Tab reaches Restart and Return to title; both were checked at 360 × 230.
-
-[Shattered Pixel Dungeon](https://github.com/00-Evan/shattered-pixel-dungeon) has about 6.9k GitHub stars and released [v4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/releases/tag/v4.0.3) on November 25. Its [hunger states](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.java) and [outcome records](https://github.com/00-Evan/shattered-pixel-dungeon/blob/master/core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/Rankings.java) inspired the presentation. No upstream code or assets were copied.
-
-
-## Earlier handoffs retained below
-
-# Emberwood improvement batch 01: Adventure crafting
-
-- Task: Make campfire recipes easier to find, choose, and revisit. Deliver four verified changes in one batch.
-- Baseline: e630e18466e15258513654b08d2d25b6e431515c (v4.1.0). The checkout already had uncommitted lighting, world, art, save, and related test work; this batch leaves that work intact.
-- New uncommitted changes: CraftPanel.tsx, crafting-filters.smoke.spec.ts, and the two handoff documents. No dependencies, recipe data, save format, or source interfaces were changed.
-- Reproduction: From the title, start Adventure, approach the starting campfire and click Campfire: Craft. Type a recipe or an ingredient (for example, Fiber); combine categories with the availability and discovery filters; try a search with no matches; reset; press Esc while the search box has focus.
-- Acceptance: Search is case-insensitive and trims surrounding whitespace; only unlocked recipes expose ingredient matches. Craftable now follows the same gating as the Craft button. New recipes only clears an entry when the player views it. Zero results show a count/empty-state message and a one-click route to defaults. Typing game keys in the search box must not activate gameplay, and Escape still closes the panel.
-
-## Changes and references
-
-1. Search by displayed recipe name or ingredient. [Mindustry schematic search](https://github.com/Anuken/Mindustry/blob/master/core/assets/bundles/bundle.properties) is a reference for an explicit, in-menu catalog search. [Repository](https://github.com/Anuken/Mindustry) (30k stars); [November 18 release](https://github.com/Anuken/Mindustry/releases/tag/v160.8).
-2. Craftable now filters out recipes blocked by ingredients, camp level or another existing constraint. [Cataclysm-DDA's crafting UI](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/crafting_gui.h) is the reference for filtering recipe availability. [Repository](https://github.com/CleverRaven/Cataclysm-DDA) (13.6k stars); [recent experimental builds](https://github.com/CleverRaven/Cataclysm-DDA/releases).
-3. New recipes only surfaces recipes the player has not viewed. It uses Emberwood's existing unread state, which already updates through View and Craft.
-4. A live result count, an explicit no-match message, and a reset button help players recover from combined filters. Recipe groups now use native fieldset and pressed-button semantics.
-
-No upstream code or assets were copied. This batch applies to Adventure crafting, not the separate Survival page.
-
-## Previous work retained below
-
-# Emberwood Chrome hardware WebGL long-frame retest
-
-- **Task** — Recheck the earlier 130.3 ms frame interval in the five-hero, four-surface, 84-enemy Eternal scene on hardware WebGL in Chrome. Capture a Chrome performance trace if the stall recurs and change game code only if the evidence identifies a source problem. Native Safari is on hold.
-- **Baseline** — Git HEAD `e630e18466e15258513654b08d2d25b6e431515c` (v4.1.0). The worktree already contains the dual-grid terrain, hero lighting and art, save/playtest work, and lighting test fixture.
-- **Uncommitted changes in this pass** — Updated the two handoff documents. The local driver and raw results are under the ignored `.cache/lighting-chrome-retest/` folder.
-- **Reproduction** — Start the Vite development server as below. Run the `combined` workload in fresh foreground Chrome pages at 1024×640, DPR 1. Check Chrome CDP GPU metadata and the game's WebGL renderer string for Intel UHD D3D11. Retain 60 quiet intervals, 40 warm-up frames and 140 sampled frames per trial.
-- **Acceptance** — Complete repeated valid trials with five lit heroes, four lit terrain layers, 84 Frost Rats at both sample boundaries and 6,300 surface changes per trial. Report late intervals, the largest interval and adjacent Phaser CPU samples. Correlate any similar stall with the renderer/compositor/GPU timeline before attributing it to source.
-
-## Prior native Safari device work (on hold)
-
-- **Task** — Run the five-hero and four-surface night scene in native Safari on Apple hardware. Record the device, OS, Safari version, frame cost, pacing and rendering anomalies for the dense terrain, 84-enemy and combined workloads.
-- **Baseline** — Git HEAD `e630e18466e15258513654b08d2d25b6e431515c` (v4.1.0), with existing uncommitted dual-grid terrain, five-hero diffuse/normal/emissive art, Light2D integration, and save/playtest work.
-- **Uncommitted changes in this pass** — Added the development-only device test page and frame, extracted the shared verification rules, and enabled end-of-workload framebuffer capture. Updated this report and the short handoff. The fixture reuses the prior scene, workloads, and timing hooks.
-- **Reproduction** — Start Vite on port `4196`. Open `/tests/lighting-device.html` in native Safari, enter the device, OS and Safari version, and run the suite. Export the JSON after reviewing the captures.
-- **Acceptance** — Obtain a report from an identified Apple device running native Safari, with twelve successful workload trials and the three framebuffer captures. The WebGL context uses four `Light2D` terrain layers and five `HeroLight2D` bodies. Both faces select the matching normal and keep emissive alignment. All nine groups respond to the point light. Enemy samples retain 84 Frost Rats at both boundaries and each terrain trial submits 6,300 changes. Record errors, late frame intervals, and estimated missed refresh slots.
-- **Status** — Native Safari is on hold. The hardware Chrome and Windows WebKit benchmarks in this section belong to the earlier pass.
-
-## Reproduce on the same development build
-
-Start Vite in one terminal and run the browser driver from the repo root in another. Use an isolated browser context and keep the window in the foreground. Playwright Chromium uses a headed window and D3D11 on Windows. These commands reuse the existing local Chrome and WebKit binaries.
+Run from repository root. On this Windows host the SWC native cache loads under the normal user, while the restricted account fails closed. Use an installed Chrome executable for local Chromium tests.
 
 ```powershell
-pnpm --dir src/frontend exec vite --host 127.0.0.1 --port 4196 --strictPort
+pnpm typecheck
+pnpm fix
+pnpm check
+pnpm depcruise
+pnpm validate:data
+pnpm check:hygiene
+pnpm test
+pnpm build
+pnpm knip
+pnpm depcruise:budget origin/main
+pnpm check:bundle origin/main
+pnpm check:production
+$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+pnpm test:smoke
+pnpm exec playwright test 'survival.*\.smoke\.spec\.ts'
+pnpm exec playwright test 'game.smoke.spec.ts' 'batch89-weather.smoke.spec.ts' --grep 'Survival'
+pnpm test:smoke:mobile
+$env:E2E_TARGET = 'stability'
+pnpm exec playwright test 'runtime-recovery.smoke.spec.ts'
+Remove-Item Env:E2E_TARGET
 ```
 
-```powershell
-$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-$env:PLAYWRIGHT_BROWSERS_PATH = (Resolve-Path .cache/portable-save-browsers).Path
-node tests/lighting-stress.mjs chromium 3
-node tests/lighting-stress.mjs webkit 3
+## Relevant source excerpts and minimal diff
+
+```diff
++// @ts-check
+-import { loadQuarryVeins } from "../game/textures/survivalRockArt.ts";
++import { loadQuarryVeins } from "../game/textures/survivalRockArt";
+ ...
+-const run = {};
++const run =
++  /** @type {import("./survivalRunContext").SurvivalRunContext} */ ({});
 ```
 
-A trial count of `0` regenerates the visual report and framebuffer PNGs without replacing the timed runs.
-
-### Native Safari device page
-
-1. Start the same Vite project on the Apple test machine and open `http://127.0.0.1:4196/tests/lighting-device.html` in Safari. Record the exact model, OS version, and version shown by Safari.
-2. Select **Run lighting suite** and keep the tab visible. The suite loads a fresh top-level game page for the two-sided lighting readback and for each of twelve timing trials. Use a 1024×640 browser viewport when comparing to the earlier Windows runs. The report records the actual viewport, canvas size, DPR, WebGL version, vendor and renderer for the visual check and every trial.
-3. Review the right-facing, left-facing and combined captures. Enter observations about missing layers, seams, corruption, flickering, or overlapping effects. Select **Download JSON report** to save the per-frame samples, validation issues, browser diagnostics and PNGs. The save runs locally in the page.
-
-The `nativeSafariCandidate` field checks the reported platform and user agent. Record the physical device and installed browser version alongside the JSON, since a user agent alone cannot establish provenance. `sessionStorage` keeps completed stages in the same tab across navigations. Use **Resume test** from the device page if the tab was navigated away during collection.
-
-The original single-workload entry is available from the Vite title page if a Web Inspector probe is needed.
-
-```js
-setTimeout(async () => {
-  const { runLightingStress } = await import('/tests/lighting-stress.js');
-  window.lightingStressResult = await runLightingStress('combined');
-  console.log(JSON.stringify(window.lightingStressResult));
-}, 3000);
-```
-
-## Fixture and measurements
-
-- A fresh 1024×640, DPR 1 Eternal arena starts at night with Lin and four additional sprites wired to the game's hero lighting and emissive layers. The visual check fixes all five at attack frame 9, lights them and the four surface swatches with one point light, and checks facing right and left. The comparison reads opaque non-emissive hero pixels and 81 interior pixels per swatch with the point light on and off. A channel difference of at least five counts as a response. Visual readback and screenshots run outside the timing windows.
-- The timing fixture maintains four static swatches and a field of 180 cells that cycles through clear, scorched, melted, and frost every fourth frame. Each burst calls `Scenery.emit` once, exercising the production dirty-cell and ember updates. The 84 enemy workload reuses the previous 12×7 Frost Rat placement, real pursuit, and one boss-hit particle effect per frame. The workload isolates the terrain presentation path with injected element events.
-- Each workload runs three times on fresh pages. Each run samples 60 quiet, rendering Phaser frame intervals to establish the local cadence, then warms up for 40 frames and records 140. Main-thread frame work spans `prestep` to `postrender`. Render CPU spans `prerender` to `postrender` and includes the hit effect injection. The frame interval includes browser scheduling. The sampling reports wall time as seen on the main thread.
-- A late interval exceeds 1.5× the run's cadence median. Estimated missed slots sum `max(0, round(interval / cadence) - 1)`. Both are inferred from the game's frame callbacks. The runner also records context loss, GL errors, browser exceptions, and asset request failures.
-
-## Relevant source excerpts
-
-```js
-if (enemies) state.hero.invulnerableSec = 10;
-if (terrain && frame % terrainCadence === 0) {
-  phase = (phase + 1) % batches.length;
-  view.scenery.emit(batches[phase]);
-  if (frame >= warmup) samples.terrainBatch.push(performance.now() - start);
-}
-```
-
-```js
-const cadence = await test.displayCadence(fixture);
-result = { cadence, ...await test.sampleLightingFrames(fixture, workload, cadence.p50) };
-issues.push(...timingIssues(result));
-```
+Each of the six entry functions accepts `SurvivalRunContext` through JSDoc. The declaration reuses existing factory return types and is the only new source file.
 
 ## Tests performed and results
 
-Timing values are in milliseconds. P95 and P99 are the medians of the three trial percentiles. Max is the worst individual frame interval. Each pair in the final column is total late intervals and total estimated missed slots across 420 samples.
-
-### Chrome 158.0.8127.88 on Windows
-
-ANGLE reported Intel UHD Graphics `0xA7A8`, D3D11, driver `32.0.101.6790`, and hardware WebGL enabled. The sampled quiet cadence was 6.9–7.0 ms, approximately 144 Hz.
-
-| Workload | Frame work P95 | Render CPU P95 | Interval P95 / P99 / max | Terrain burst P95 | Late / missed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Static roster and terrain | 1.7 | 1.4 | 7.2 / 7.4 / 8.0 | — | 0 / 0 |
-| Dense terrain changes | 2.8 | 1.7 | 7.2 / 7.5 / 7.8 | 1.0 | 0 / 0 |
-| 84 Frost Rats plus hit particles | 3.6 | 3.0 | 7.2 / 7.3 / 7.5 | — | 0 / 0 |
-| Dense terrain and 84 Frost Rats | 3.8 | 2.7 | 7.2 / 7.5 / 7.9 | 0.8 | 0 / 0 |
-
-An earlier combined trial produced a 130.3 ms interval. The individual CPU work samples in that trial stayed at or below 4.4 ms. The stall did not recur in the formal three runs and its cause is open.
-
-### Playwright WebKit 26.0 on Windows
-
-The WebKit runner created a WebGL 1.0 context. Its generic `Apple GPU` renderer label comes from the Windows runner. Quiet callback medians varied between 12 and 16 ms. The pacing estimates below use that per-trial cadence, with the browser's approximately 1 ms timer resolution.
-
-| Workload | Frame work P95 | Render CPU P95 | Interval P95 / P99 / max | Terrain burst P95 | Late / missed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Static roster and terrain | 2.0 | 2.0 | 18.0 / 20.0 / 26.0 | — | 6 / 9 |
-| Dense terrain changes | 2.0 | 2.0 | 18.0 / 20.0 / 36.0 | 1.0 | 13 / 16 |
-| 84 Frost Rats plus hit particles | 4.0 | 3.0 | 17.0 / 30.0 / 31.0 | — | 9 / 9 |
-| Dense terrain and 84 Frost Rats | 4.0 | 3.0 | 17.0 / 29.0 / 30.0 | 1.0 | 9 / 9 |
-
-The static scene also had late callbacks. One terrain-only run accounted for 11 of that workload's 16 estimated missed slots. An earlier WebKit pilot logged one transient module-import error while the Vite test fixture was being revised. The formal runs and final visual-only rerun had zero browser errors.
-
-### Rendering and checks
-
-- Both runners passed all twelve workload trials, retained 84 enemies at both sample boundaries for every enemy trial, and sent 6,300 surface changes in every terrain trial. No formal sample had a frame interval of 50 ms or more. Browser, shader, WebGL, and context-loss logs were clear.
-- All five heroes used normal slots 0/1 when facing right/left and kept their emissive frames aligned. The final visual run found a response at each of the nine groups in both directions, with at least 44 responsive pixels per group on Chrome and 34 on WebKit. The four terrain layers used `Light2D` with WebGL-backed normal textures.
-- Reviewed both facing PNGs and the combined workload screenshot in each engine. The framebuffer images show all five bodies with their emissive effects and four terrain materials. The combined screenshot shows overlapping enemy telegraphs around the fixed player, a consequence of the concentrated spawn fixture. The sampled images had no visible missing layers, normal-map seams, or texture corruption.
-- `pnpm typecheck`, `pnpm fix`, `pnpm build`, JavaScript syntax checks, and all 184 unit tests passed. The browser verification used Vite development builds.
-- Full per-frame results, visual readback counts, and PNGs are in `.cache/lighting-stress/chromium/` and `.cache/lighting-stress/webkit/`. `results.json` holds timing samples and `visual-results.json` corresponds to the final framebuffer PNGs. `combined.png` is a full-page screenshot under the combined workload.
-
-### Device page validation on Windows
-
-- Headed Chrome 158 and Playwright WebKit 26 both ran the final top-level page flow at 1024×640. Each exported twelve valid trials, 420 logged frames per workload, two lighting PNGs, and a combined-pressure PNG. The JSON included the entered device fields, runtime renderer and viewport for every trial, and operator notes. Both reports identified `Win32` and had zero automated lighting or browser diagnostic issues.
-- An embedded-frame prototype showed a 31 ms combined interval P95 in Windows WebKit. The final top-level flow measured 16 ms in a subsequent run. The final device suite uses fresh top-level pages to keep its sampling arrangement consistent with the earlier harness.
-- The Chrome Playwright command-line smoke also passed the visual check and one combined workload after migrating to the shared assertions. `pnpm typecheck`, `pnpm fix`, `pnpm build`, JavaScript syntax checks, and `git diff --check` passed. The device page was absent from the production output.
-- The existing weighted flow-field benchmark exceeded its max-time assertion once at 1.256 ms. A separate `pnpm test` rerun after closing the Vite server passed 184/184, with a 0.213 ms max for that test.
-- Final device-page exports are in `.cache/lighting-device-chromium/report.json` and `.cache/lighting-device-webkit/report.json`. Each contains the PNG evidence and is a Windows QA report.
-
-## Chrome retest procedure and source excerpt
-
-Run the local driver from the repo root with Vite listening on port 4196. It opens a new 1024×640 page and isolated context per trial, brings it forward, and uses the existing fixture. Each batch starts a separate headed Chrome process. The trace batch adds User Timing marks on Phaser's `prestep` and `postrender` and records the Chrome renderer, compositor, GPU, and GC timeline through CDP. Baseline batches have no marks or tracing.
-
-```powershell
-node .cache/lighting-chrome-retest/probe.mjs baseline-a 12
-node .cache/lighting-chrome-retest/probe.mjs baseline-b 16
-node .cache/lighting-chrome-retest/probe.mjs traced 8 combined timeline
-node .cache/lighting-chrome-retest/summarize.mjs baseline-a baseline-b traced
-node .cache/lighting-chrome-retest/trace-summary.mjs
-```
-
-The cached driver and evidence are local to this workspace. On a different checkout, the existing `tests/lighting-stress.mjs` runner accepts `chromium 12 combined` and `chromium 16 combined` with the Chrome path set as above. It writes `.cache/lighting-stress/chromium/results.json` relative to the working directory, so run separate batches from separate working directories to retain both.
-
-```js
-const fixture = await test.openLightingScene();
-const cadence = await test.displayCadence(fixture);
-const result = await test.sampleLightingFrames(fixture, "combined", cadence.p50);
-```
-
-The fixture records the gap between successive `prestep` callbacks and measures Phaser CPU work from `prestep` to `postrender`. The gap leading into sample index `i` is compared with CPU samples at `i - 1` and `i`. Late intervals exceed 1.5 times the per-trial quiet cadence median. Estimated missed refresh slots come from the callback intervals.
-
-## Chrome retest results
-
-Chrome 158.0.8127.88 on Windows used WebGL 1.0 over Intel UHD Graphics `0xA7A8`, ANGLE D3D11, driver `32.0.101.6790`. Browser CDP reported hardware WebGL enabled. The game's GL context independently identified the same Intel adapter and D3D11. The first batch's local driver flagged a literal string mismatch because CDP appended the driver version. The summary revalidated those 12 trials against both sources using the adapter ID and backend. All 36 trials passed the existing lighting, terrain, population and browser diagnostic checks. Every sample window started and ended with 84 Frost Rats and processed 6,300 surface events.
-
-The percentiles below pool the samples within each batch. The historical tables above use the median of trial percentiles.
-
-| Batch | Trials / intervals | Quiet median range (ms) | Interval P95 / P99 / max (ms) | CPU P95 / max (ms) | Late / estimated missed | Intervals ≥50 ms |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Baseline A | 12 / 1,680 | 6.9–7.6 | 8.0 / 12.8 / 26.9 | 6.0 / 8.9 | 34 / 37 | 0 |
-| Baseline B | 16 / 2,240 | 6.9–7.3 | 7.8 / 13.5 / 38.1 | 5.2 / 8.3 | 51 / 67 | 0 |
-| CDP trace | 8 / 1,120 | 6.9–7.3 | 7.6 / 12.3 / 21.5 | 5.2 / 7.3 | 19 / 21 | 0 |
-
-- The original 130.3 ms interval did not recur in 5,040 samples. The longest baseline interval was 38.1 ms in batch B, trial 10, sample index 46 (zero-based, fixture frame 86). Adjacent Phaser CPU work was 4.5 ms and 3.7 ms. This trial was untraced.
-- The eight Chrome performance traces reported no trace data loss. In the longest traced interval (21.5 ms in trial 2, sample index 97), the trace measured 21.4 ms between `lighting:pre:136` and `lighting:pre:137`. The previous Phaser frame reached `postrender` after 5.2 ms, leaving a 16.2 ms gap to the next `prestep`. No prolonged renderer main-thread task or GC occupied the gap. Chrome recorded `SendDidNotProduceFrame` around +12.4 ms and a 5.2 ms `DXGISwapChainImageBacking::Present` on the GPU process from +15.2 ms. The next `ProxyMain::BeginMainFrame` began at +21.1 ms. This locates the observed delay between frame callbacks in the browser's frame delivery timeline. It does not establish the cause of the 38.1 ms or 130.3 ms events or identify a game code issue.
-- Raw per-frame JSON is in `.cache/lighting-chrome-retest/{baseline-a,baseline-b,traced}.json`. The longest traced gap is in `traced-2.trace.json.gz`, with the extracted event offsets in `trace-notes.txt`. The prior runs' files were retained.
-- `pnpm typecheck`, `pnpm fix`, `pnpm build`, and `git diff --check` passed. Biome applied zero fixes. Hashes of all 307 tracked and untracked files under `src/frontend/src` matched before and after the check. This pass made no game or fixture source edits.
+- Source parity checked against all eight ZIP members with only the import suffix adaptation. All 22 existing file hashes match intake. The seven JS runtime syntax trees match `HEAD` after normalizing the import suffix. A read-only review probe also confirmed that a misspelled `run.defeated` raises TS2551.
+- All eight ordered commands through `pnpm build` passed with native SWC. Biome checked 489 files without edits. Unit tests passed 402/402. The dependency graph has 517 modules, 1,872 dependencies and zero violations. The data gate checked 20 game tables, the Survival override and 21 auxiliary JSONs. Hygiene checked 453 files with 22 existing oversized files, zero escape hatches and 14 existing empty catches.
+- Knip passed with one existing redundant-entry hint. Both ratchets passed against the local `origin/main` reference. Total gzip is 2,148,310 B and maximum JS is 315,223 B, with 42 B remaining in the total budget. Both production entries exist and test hooks are absent.
+- Chrome's regular smoke suite passed 2/2, including the Task 7 bridge lifecycle case. The production Survival world creation, crash diagnostic snapshot and blizzard enemy telegraph tests passed 3/3. The mobile touch startup and 4× CPU smoke passed 1/1 for Adventure and Survival in the same case.
+- All 33 dedicated Survival production smoke cases passed, including farming, crafting, night transitions, death and save recovery, provisions, and the four fishing cases. The combined runtime recovery test also passed 1/1, including Survival Canvas frame and audio suspension and resumption after synthetic page transition events.
 
 ## Still to verify
 
-- The 130.3 ms event has no aligned trace. If a similar gap recurs, keep the raw Chrome trace and compare main-thread, compositor, and GPU timestamps against the adjacent Phaser measurements. Chrome's timeline alone leaves OS scheduling and hardware-level waits unresolved.
-- Native Safari on Apple hardware is on hold. The device page and its export procedure are available when the task resumes.
-
-## Batch 01 source and verification
-
-CraftPanel.tsx shares the eligibility condition with the Craft button:
-
-    return row.unlocked && row.blockedReason === null && row.shortfallText === null;
-
-The view composes category, locked-state, readiness, unread-state, and case-insensitive search before rendering. No check changes the simulation or the action's existing validation.
-
-- PASS: pnpm typecheck, pnpm check, pnpm fix, pnpm test (184/184), pnpm build, and git diff --check for the changed game source.
-- PASS: pnpm test:e2e tests/e2e/crafting-filters.smoke.spec.ts and tests/e2e/game.smoke.spec.ts (6/6) against the production Vite preview using installed Chrome. An isolated Playwright profile saves and reimports a deterministic Adventure fixture with a ready recipe, blocked recipes, and one unread recipe. The real UI verifies typing, ingredient search, both filter outcomes, clearing the unread badge, empty-state reset, and Escape.
-- To verify next: narrow/touch layout and native Safari. No claim about combat, save recovery, or frame timing follows from this change.
-
-## Batch 02 minimal implementation and verification
-
-- CraftPanel uses showModal() with a cleanup close(), and onCancel calls commands.closeCraft(). Its scroll container uses min-h-0, overflow-y-auto, and overscroll-contain underneath a non-shrinking header.
-- Modal keystrokes are tracked from their initial keydown so Phaser cannot suppress the browser's Space activation on keyup. Keys that were already held before opening can still release through Phaser.
-- RecipeCard was extracted to keep each file focused. canCraft remains the shared display/filter rule; PixelButton's preserveFocus is opt-in and defaults to the old behavior.
-- Passed: pnpm typecheck, pnpm fix (zero fixes on final run), pnpm build, pnpm test (184/184), and git diff --check.
-- Passed: the production Chrome Playwright command below (8/8). Tests seed an isolated Adventure save through the actual UI to reach a deterministic campfire, then exercise keyboard focus, search and reset behavior, two touch viewport sizes and the standard Adventure/Survival smoke tests.
-
-    pnpm test:e2e tests/e2e/crafting-filters.smoke.spec.ts tests/e2e/game.smoke.spec.ts
-
-- Not verified: native Safari, a physical touchscreen, the real software keyboard, and screen-reader output. Survival crafting was not modified.
-
-## Batch 03 source guide and verification
-
-- objective.ts derives material totals from the existing recipe. interactionGuidance.ts formats region, relay, and beacon prerequisites; the actual gate action shares gateAccess with that module.
-- Overlays.tsx clamps the existing projected CSS position using ResizeObserver dimensions, without measuring layout each game frame. PlayControls.tsx is a native collapsed details section, added without replacing pause/save controls.
-- Passed: pnpm typecheck, pnpm fix, pnpm build, pnpm test (186/186), and git diff --check.
-- Passed: 12/12 production Chrome Playwright tests in adventure-guidance.smoke.spec.ts, crafting-filters.smoke.spec.ts, and game.smoke.spec.ts. The new cases cover an actual camp upgrade, refusing and then opening the Old Mill gate, expanding/collapsing Controls, and tapping the campfire prompt after checking extreme projected positions in a touch viewport.
-- Beacon and relay text have direct logic tests. Native Safari, physical touch hardware, and a full end-to-end late-game run remain unverified.
-
-## Batch 04 source excerpts, results, and remaining verification
-
-- `core/survivalWarnings.ts`: check `hero.hunger <= stats.hunger.max * 0.25`; check `state.phase === "night" && !hero.inFire && hero.light <= stats.light.max * 0.2`. Resolve available restorative text from the item JSON and quick-slot order. `Hud.tsx` renders empty-to-warning text in semantic output elements.
-- `RunSession.ts`: include `e.payload.hp === 0` before saving `lastCause`. `defeatGuidance.ts` maps supported causes to plain-language feedback and uses neutral text when it cannot name the cause.
-- `ResultScreen.tsx`: constrain the card with `max-h-full overflow-y-auto overscroll-contain`, prevent children from shrinking, and focus the result region without scrolling on entry.
-- Passed: `pnpm typecheck`, `pnpm fix` (no changes), `pnpm build`, `git diff --check`, `pnpm test` (189/189), and production Chrome smoke tests (16/16: survival feedback, Adventure guidance, crafting filters, and general game smoke). Smoke fixtures use Adventure's actual Import Save / Continue Game path and trigger real hunger and darkness damage.
-- Still to verify: Physical touch, Safari, and assistive technology announcement timing. Other outcome causes have rule-level coverage rather than full playthrough coverage; Eternal variants and the standalone Survival page were not changed by the Adventure HUD work. A resumed Adventure run's defeat count is still session-local and is a separate candidate for follow-up.
-
-## Batch 05 source excerpts, tests, and remaining verification
-
-- `quickSlots.css`: at short or narrow sizes, use `flex-wrap: nowrap; overflow-x: auto` and a 52 × 44 CSS pixel slot. `QuickSlots.tsx` uses `disabled={slot.count === 0}` while keeping slot identity.
-- `titleInfo.ts` derives a checkpoint only from `load.snapshot`; `phaseLabel(day, phase)` is shared with the live HUD. `TitleScreen.tsx` connects the summary to Continue with `aria-describedby`.
-- `RunSession.ts`: set `resumedFromSave` only when Continue found a validated snapshot. `resultView.ts` shows “Enemies defeated since loading” only in that case.
-- Passed: `pnpm typecheck`, `pnpm fix` (no fixes), `pnpm build`, `git diff --check`, `pnpm test` (189/189), and production Chrome E2E (13/13 across quick-slots/checkpoint, survival feedback, and portable saves). The new tests check nine slots at 360 × 230, using slot 9 after scrolling, one-to-zero empty transition, a real imported Night 2 save and its live HUD, plus resumed-run results.
-- Unverified: Native Safari and a physical touch device. The short-screen case used browser emulation. Kill counts before loading are not persisted by this batch.
-
-## Batch 06 source excerpts, verification, and remaining risks
-
-- `TouchInput` holds directions keyed by pointer ID, clamps the summed axes, and consumes `dashPending` once. `GameScene` merges these axes into the existing move input and clears held/queued input outside live play.
-- `TouchControls.tsx` captures a pointer on hold and releases on pointerup, pointercancel or lost capture. Attack uses the existing scene command. The touch overlay is CSS-gated to a coarse pointer and does not mount in Eternal Mode.
-- Checks: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 191/191 unit tests, 13/13 production Chrome smoke tests (touch-only Adventure, Adventure guidance, and quick slots/checkpoint). Chrome tests verified real position changes, a pause during a held pointer, attack cooldown, dash cost and movement, visible touch help, and desktop suppression.
-- Risks: No physical phone or native Safari test; multi-pointer composition has unit coverage. This verifies the core touch controls, not a full end-to-end late-game playthrough.
-
-## Batch 07 source excerpts, tests, and remaining risks
-
-- `TouchInput.holdAttack` queues a press then remains held by pointer ID; `GameScene` merges it with the keyboard and existing command queue.
-- `HudModel.dashCooldown` and `canFuelDash` are derived from movement rules; the control state follows the current run without modifying it.
-- `touchPreference.ts` writes the mode and movement side to a separate local preference key; the overlay remains gameplay-only and stays above the hotbar.
-- Passed: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 192/192 unit tests, and 10/10 Chrome production smoke cases across basic touch and touch ergonomics. Verified forced visibility across reload, spacing, mirrored positions, held-repeat attack/release, and both dash status branches.
-- Not tested: native Safari, physical phones, and assistive tech. No save, balance, or keyboard-binding changes.
-
-## Batch 08 source excerpts, tests, and remaining risks
-
-- `TitleScreen.tsx`: remember the checkpoint revision when opening the replacement confirmation. No new run starts until the player chooses Start new run. Import `version` from the frontend package.
-- `usePausedSave.tsx`: expose pending/success/failure inline and only offer Leave without saving after an exit-save failure.
-- `bindSceneCommands.ts`: await real save results and refuse automatic title navigation after a failed write on a live paused Adventure. The explicit discard path does not write.
-- Passed: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 192/192 unit tests, 11/11 production Chrome smoke cases (save feedback, portable saves, and crash recovery).
-- Unverified: Physical devices and native Safari. The resume and settlement data formats did not change.
-
-## Batch 09 source excerpts, tests, and remaining risks
-
-- `buildFieldJournal(state, sys, noteIds)` uses validated state and existing JSON definitions. GameScene creates the model on entering Adventure Pause and clears it on all other screens; it is not persisted.
-- `AdventureJournal.tsx` uses native details sections; the Pause panel remains scrollable even when several sections are expanded.
-- Passed: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 195/195 unit tests and 12/12 production Chrome smoke cases (journal, Adventure guidance, save feedback). Smoke cases verified all four sections through the game's actual load and pause flow.
-- Unverified: Native Safari, physical touch, and in-game play through every hazard type. Frozen Brook terrain advice has unit coverage; current region and flavor text have browser coverage.
-
-## Batch 10 source excerpts, package verification, and remaining risks
-
-- `playerFeedback.ts` validates a separate UI preference document. The existing combat feedback gates shake and the hero effect setters honor the visual switch. HUD text uses a CSS-only opt-in selector. The Adventure/Eternal sound-effect mixer uses one GainNode, without changing the existing audio function signatures.
-- Passed: `pnpm typecheck`, `pnpm fix`, `pnpm build`, `git diff --check`, 197/197 unit tests and 14/14 Chrome E2E cases running from a clean extraction of the exact ZIP. The browser suite verifies real Phaser shake/tint calls during damage, actual CSS font size, live Web Audio gain, Adventure startup, Eternal loadout, Survival world creation, and the field journal.
-- Package: `Emberwood-v4.1.0-2026-11-29-Playable.zip`, 48 files, 3,685,913 bytes. SHA-256: `498468C4EAB7055FAF78DDC450D14DAB0F4C994C90F933E283A998A8E98E314D`. Extracted files matched the staged files by SHA-256. The ZIP contains only compiled game assets, a loopback-only local runner, a Windows launcher and run instructions. It does not include game saves, private configuration, source or user data.
-- Unverified: physical phones and native Safari; the packaged smoke checks launch the game modes but do not complete late-game runs. A different host or port uses a different browser storage origin; use the game's export/import workflow if migration is desired.
-
-## Antigravity R2 交接快照
-
-# Merge: 40 Optimizations R2 + Batch 01–10 playable updates
-
-## 1. Tool and changed files
-Antigravity, merging `patches/emberwood-40-r2-task14.patch` onto baseline `e630e18` + Batch 01–10 (27 files merged + docs):
-- `src/frontend/src/game/world/heroAnimations.ts` (245 lines; size warning)
-- `src/frontend/src/game/textures/worldTexture.ts` (222 lines)
-- `src/frontend/src/entities/EnemyEntity.ts` (86 lines), `src/frontend/src/game/feedback/CombatFeelController.ts` (478 lines; size warning), `src/frontend/src/game/feedback/TelegraphDrawing.ts` (260 lines; size warning)
-- `src/frontend/src/game/world/EntityViews.ts` (335 lines; size warning), `src/frontend/src/game/world/SnowClockArt.ts` (321 lines; size warning)
-- `src/frontend/src/systems/combat/`: `skirtLight.ts` (111), `spawnPopulation.ts` (154), `spawnRules.ts` (130), `stealthFlank.ts` (68), `tacticalMovement.ts` (157)
-- `src/frontend/src/systems/itemEffects.ts` (126), `src/frontend/src/systems/survival/`: `campApproach.ts` (79), `campCritters.ts` (148), `fenceMasks.ts` (38)
-- `src/frontend/src/systems/world/`: `flowField.ts` (197), `interact.ts` (297; size warning), `lightGrid.ts` (362; size warning), `worldContext.ts` (308; size warning)
-- `src/frontend/survival.html` (6073 lines; size warning)
-- New R2 tests: `hotPathParity.test.ts` (82), `lightEquipment.test.ts` (74), `localFlowLight.test.ts` (47), `optimizationRevision.test.ts` (118), `survivalCampNavigation.test.ts` (84), `tacticalOptimization.test.ts` (19)
-- Docs: `docs/AI_HANDOFF.md`, `docs/HANDOFF.md`
-
-## 2. Verified items
-- `pnpm.cmd typecheck`, `pnpm.cmd fix` (346 files clean), `pnpm.cmd build` passed.
-- `pnpm.cmd test`: 309/309 unit tests passed (including all 6 R2 suites + Batch 01–10 tests).
-
-## 3. Unverified and known risks
-- Playwright E2E (`pnpm.cmd test:e2e`), browser playtesting (Adventure & Survival), and re-packaging a playable ZIP were not run after the merge.
-- `tests/spatialRuntime.test.ts` (`32 x 32 Weighted flow field single-time recalculations`, `samples[255] < 1ms`) failed once at `4.419 ms` on the initial run before passing on re-run (CPU/GC jitter sensitive).
-
-## 4. Locked interfaces and constraints
-- `HeroVisual` sheet variant preserves `emissiveKey: string | null` and `emissiveTorch: boolean`; cache refreshes if `emissiveKey` changes.
-- `bakeWorldCanvas(world, art, snow)` preserves the `snow: HTMLCanvasElement | null` signature (R2 #05 `makeSnowfield` superseded).
-- Batch 01–10 `playerFeedback`, save schemas, and VFX public interfaces remain intact.
-
-## 5. Next turn tasks
-- Run `pnpm.cmd test:e2e` and playtest Adventure/Survival in-browser; optionally rebuild the playable ZIP.
-- Commit/organize the working tree or split oversized warning files (`>= 240` lines).
-
-## 本次合并的关键源码与验证
-
-`src/frontend/src/core/save.ts` 在现有存档包络中写入可选契约字段。
-
-```typescript
-{
-  schemaVersion: RUN_SCHEMA_VERSION,
-  savedAt,
-  playtestGeneration: playtestSaveGeneration ?? undefined,
-  state,
-  difficultyContracts: contractArchive(state),
-}
-```
-
-`src/frontend/src/game/scenes/GameScene.ts` 让键盘和触摸冲刺共用失衡限制。
-
-```typescript
-dashPressed:
-  (input.dashPressed || touch.dash) &&
-  !isPostureBroken(this.session.state),
-torchStancePressed: this.pendingTorchStance,
-```
-
-- `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。最新工作树 309/309 项单测通过。
-- Chrome 生产版 50 个既有场景及 1 个新增契约场景通过，包含复跑通过的 3 个场景。提交 `b6d9db9` 后从最新构建复验 4 个关键场景，覆盖两种模式启动、便携契约存档与重开、音效音量。
-- 开发服存档隔离与完整冒险回归均通过。完整回归覆盖祝福选择、旧存档恢复、采集、入夜、首领范围攻击及点亮信标。
-
-- 制作回归改用当前输入模式可见的营火入口。完整冒险回归补上新局确认、首领祝福选择和新版首领状态。
-
-- 待验为五条契约全开的长局难度与奖励节奏，以及真机触屏和 Safari。加重浏览器负载时，既有流场耗时测试曾出现超时采样，最终单测复跑通过。
-
-## V5 最小差异与验证
-
-`package.json` 和 `src/frontend/package.json` 应用相同的版本变更。
-
-```diff
--  "version": "4.1.0",
-+  "version": "5.0.0",
-```
-
-冒险标题和生存页眉读取前端包版本。发布继续使用现有存档格式和迁移。
-
-- `pnpm typecheck`、`pnpm fix`、`pnpm build` 和 `git diff --check` 通过。309 项单测通过。
-- Chrome 生产构建通过 5 项定向用例，覆盖标题版本、Adventure 启动、Eternal 配装、Survival 种子建档，以及余烬契约的便携存档、结算和重开。另在生产生存页眉确认 `v5.0.0`。
-- 五条契约全开的长局平衡、物理触屏及 Safari 仍待实测。
+- Remote CI, a full production or visual suite, Firefox/WebKit, real devices and a manual full playthrough were outside this local verification. The mobile test used a simulated viewport with software rendering. The small gzip headroom still needs checking on the CI build with its own metadata.
+- The type declaration does not establish initialization order. Verify those ownership assumptions before expanding the coverage. Logs and intake checksums are in `.cache/task9-merge/`. For the broader manual checklist see `docs/MVP_CHECKLIST.md`.

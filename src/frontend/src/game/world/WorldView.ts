@@ -57,7 +57,7 @@ export class WorldView {
     const { world } = sys;
     this.worldHeightPx = world.heightTiles * world.tileSize;
     const key = world.textureKey ?? TEX.world;
-    const snowTexture = scene.textures.get(TERRAIN_TEXTURE.snow);
+    const snowTexture = scene.textures.get(TERRAIN_TEXTURE.snowVariants);
     const separateSnow = snowTexture.dataSource.length > 0;
     if (!scene.textures.exists(key)) {
       const snow = snowTexture.getSourceImage();

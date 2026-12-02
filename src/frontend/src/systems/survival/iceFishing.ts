@@ -71,7 +71,7 @@ export function rollFishingLoot<T extends { weight: number }>(
 }
 
 type Cell = { x: number; y: number };
-export interface FishingSpot extends Cell {
+interface FishingSpot extends Cell {
   dx: number;
   dy: number;
 }

@@ -1,3 +1,4 @@
+import { BOSS_CONTACT_PX } from "@/systems/combat/bossCombat";
 import Phaser from "phaser";
 import type { TelegraphPreset } from "./combatFeelPresets";
 
@@ -119,6 +120,18 @@ export class TelegraphDrawing {
     this.order(strip.outline);
   }
 
+  iceRamLane(
+    x: number,
+    y: number,
+    ux: number,
+    uy: number,
+    length: number,
+    progress: number,
+    committing: boolean,
+  ): void {
+    this.linearPath(x, y, ux, uy, length, progress, committing, false, true);
+  }
+
   end(): void {
     for (let i = this.pathCount; i < this.drawnPaths; i++)
       this.paths[i].setVisible(false);
@@ -149,9 +162,10 @@ export class TelegraphDrawing {
     progress: number,
     committing: boolean,
     perfect: boolean,
+    iceRam = false,
   ): void {
     const path = this.path();
-    const hw = this.opts.lineWidthPx / 2;
+    const hw = iceRam ? BOSS_CONTACT_PX : this.opts.lineWidthPx / 2;
     const offsetX = -uy * hw;
     const offsetY = ux * hw;
     const quad = this.quad;
@@ -182,8 +196,13 @@ export class TelegraphDrawing {
       : committing
         ? this.opts.commitFlashColor
         : this.opts.borderColor;
-    path.lineStyle(4, this.opts.outlineColor).strokePoints(quad, true);
-    path.lineStyle(2, border).strokePoints(quad, true);
+    // The dark outer rail stays distinct beside the torch and the inner rail reads over dark snow.
+    path
+      .lineStyle(4, iceRam ? 0x16202f : this.opts.outlineColor)
+      .strokePoints(quad, true);
+    path
+      .lineStyle(2, iceRam && !committing ? 0xf6dbac : border)
+      .strokePoints(quad, true);
   }
 
   private setQuadEnd(x: number, y: number, offsetX: number, offsetY: number) {

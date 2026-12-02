@@ -1,10 +1,23 @@
-import type { EternalHud, EternalOption } from "@/systems/eternal/eternalTypes";
+import itemCatalog from "@/data/items.json";
+import {
+  ETERNAL,
+  type EternalHud,
+  type EternalOption,
+} from "@/systems/eternal/eternalTypes";
 import { Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import { useUi } from "./store";
+import { useLoadoutKeyboard } from "./useLoadoutKeyboard";
+
+const startingSupplies = Object.entries(ETERNAL.startingSupplies)
+  .map(([id, count]) => {
+    const name = itemCatalog.items.find((item) => item.id === id)?.name ?? id;
+    return `${name} ×${count}`;
+  })
+  .join(", ");
 
 function OptionCard({
   option,
@@ -26,7 +39,7 @@ function OptionCard({
         title={option.description}
         onClick={(event) => {
           commands.eternal?.toggleEquipment(option.id);
-          event.currentTarget.blur();
+          if (event.detail !== 0) event.currentTarget.blur();
         }}
         className={`pointer-events-auto flex w-full items-center gap-2 border-2 px-2 py-1 text-left hover:border-frost focus-visible:outline-2 focus-visible:outline-frost disabled:cursor-not-allowed disabled:opacity-60 ${tone}`}
       >
@@ -64,6 +77,7 @@ function ModeSwitch({ eternal }: { eternal: EternalHud }) {
       {modes.map(([mode, label]) => (
         <PixelButton
           key={mode}
+          preserveFocus
           variant={eternal.loadoutMode === mode ? "ember" : "ghost"}
           aria-pressed={eternal.loadoutMode === mode}
           onClick={() => commands.eternal?.setLoadoutMode(mode)}
@@ -76,12 +90,17 @@ function ModeSwitch({ eternal }: { eternal: EternalHud }) {
   );
 }
 
+function resupplyPickCount(picks: number): string {
+  return `${picks} gear ${picks === 1 ? "pick" : "picks"}`;
+}
+
 function QuotaLine({ eternal }: { eternal: EternalHud }) {
   const prep = eternal.phase === "prep";
   if (!prep)
     return (
       <p className="text-xs text-frost">
-        Sub-election {eternal.pendingPicks} • One out of every 90 seconds
+        {resupplyPickCount(eternal.pendingPicks)} available. Choose unowned
+        gear.
       </p>
     );
   if (eternal.loadoutMode === "free")
@@ -91,6 +110,7 @@ function QuotaLine({ eternal }: { eternal: EternalHud }) {
         <span className="flex gap-1">
           <PixelButton
             variant="ghost"
+            preserveFocus
             onClick={() => commands.eternal?.selectAllEquipment()}
             className="px-2 py-0.5 text-xs"
           >
@@ -98,6 +118,7 @@ function QuotaLine({ eternal }: { eternal: EternalHud }) {
           </PixelButton>
           <PixelButton
             variant="ghost"
+            preserveFocus
             onClick={() => commands.eternal?.clearEquipment()}
             className="px-2 py-0.5 text-xs"
           >
@@ -109,8 +130,7 @@ function QuotaLine({ eternal }: { eternal: EternalHud }) {
   const { weaponQuota: w, gearQuota: g } = eternal;
   return (
     <p className="text-xs text-frost">
-      Weapon {w.used}/{w.max} · Armor / light {g.used}/{g.max} · Start with the
-      berries x 2, bandages x 2, snow herb ointment x 1
+      Weapon {w.used}/{w.max} · Armor / light {g.used}/{g.max}
     </p>
   );
 }
@@ -123,8 +143,10 @@ function LoadoutPanel({
   onClose: () => void;
 }) {
   const prep = eternal.phase === "prep";
+  const keyboard = useLoadoutKeyboard(prep, onClose);
   return (
     <section
+      {...keyboard}
       aria-label="Eternal Mode loadout"
       className="pixel-panel pointer-events-auto absolute right-2 top-16 flex max-h-[calc(100dvh-11rem)] w-[min(20rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto p-3 sm:right-3"
     >
@@ -135,6 +157,11 @@ function LoadoutPanel({
       </h2>
       {prep && <ModeSwitch eternal={eternal} />}
       <QuotaLine eternal={eternal} />
+      {prep && (
+        <p className="text-xs text-muted-foreground">
+          Starting supplies: {startingSupplies}.
+        </p>
+      )}
       <ul className="grid grid-cols-2 gap-2">
         {eternal.options.map((option) => (
           <OptionCard
@@ -178,15 +205,16 @@ export function EternalOverlay() {
     if (picks <= 0) setOpen(false);
   }, [picks]);
   if (!eternal) return null;
-  if (eternal.phase === "prep" || open)
+  if (eternal.phase === "prep" || (open && picks > 0))
     return <LoadoutPanel eternal={eternal} onClose={() => setOpen(false)} />;
   if (picks <= 0) return null;
   return (
     <PixelButton
+      data-eternal-resupply
       onClick={() => setOpen(true)}
       className="absolute bottom-40 right-3 px-3 py-2 text-xs"
     >
-      Replenishment equipment (+){picks})
+      Choose resupply gear ({resupplyPickCount(picks)})
     </PixelButton>
   );
 }

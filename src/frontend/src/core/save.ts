@@ -15,7 +15,7 @@ import type { StorageLike } from "./storage";
 import { getSystems } from "./systems";
 import type { RunState, Systems } from "./types";
 
-export type LoadStatus =
+type LoadStatus =
   | "empty"
   | "ok"
   | "recovered_backup"
@@ -154,12 +154,56 @@ function encodeRun(state: RunState, savedAt: number): string {
   );
 }
 
+interface ParsedSlot {
+  raw: string;
+  envelope: ParseEnvelope;
+}
+
+// Keep at most the two current envelopes per storage. Runtime snapshots are
+// always rebuilt so changes to a loaded run cannot reach the cached JSON.
+const storedEnvelopes = new WeakMap<
+  StorageLike,
+  { primary: ParsedSlot | null; secondary: ParsedSlot | null }
+>();
+
+function parseStoredSlot(
+  raw: string | null,
+  cached: ParsedSlot | null | undefined,
+  other: ParsedSlot | null | undefined,
+): ParsedSlot | null {
+  if (raw === null) return null;
+  if (raw === cached?.raw) return cached;
+  if (raw === other?.raw) return other;
+  return { raw, envelope: parseEnvelope(raw) };
+}
+
 function readStoredSlots(storage: StorageLike) {
   const { run, backup } = keys();
   const primaryRaw = storage.getItem(run);
   const backupRaw = storage.getItem(backup);
-  const primary = primaryRaw === null ? null : parseEnvelope(primaryRaw);
-  const secondary = backupRaw === null ? null : parseEnvelope(backupRaw);
+  const cached = storedEnvelopes.get(storage);
+  const primarySlot = parseStoredSlot(
+    primaryRaw,
+    cached?.primary,
+    cached?.secondary,
+  );
+  const backupSlot =
+    backupRaw === primaryRaw
+      ? primarySlot
+      : parseStoredSlot(backupRaw, cached?.secondary, cached?.primary);
+  // Large legacy slots still load through the usual validator.
+  storedEnvelopes.set(storage, {
+    primary:
+      primarySlot && primarySlot.raw.length <= MAX_IMPORT_BYTES
+        ? primarySlot
+        : null,
+    secondary:
+      backupSlot && backupSlot.raw.length <= MAX_IMPORT_BYTES
+        ? backupSlot
+        : null,
+  });
+  const primary = primarySlot?.envelope ?? null;
+  const secondary = backupSlot?.envelope ?? null;
   const savedAt =
     primary || secondary
       ? Math.max(
@@ -167,7 +211,7 @@ function readStoredSlots(storage: StorageLike) {
           secondary?.ok ? (secondary.savedAt ?? 0) : 0,
         )
       : null;
-  return { run, backup, primaryRaw, primary, secondary, savedAt };
+  return { run, backup, primaryRaw, backupRaw, primary, secondary, savedAt };
 }
 
 type ReadResult = {
@@ -279,7 +323,9 @@ export function importRunSave(
 ): ImportResult {
   if (
     rawJson.length > MAX_IMPORT_BYTES ||
-    new TextEncoder().encode(rawJson).length > MAX_IMPORT_BYTES
+    // Each UTF-16 code unit contributes at most three UTF-8 bytes.
+    (rawJson.length * 3 > MAX_IMPORT_BYTES &&
+      new TextEncoder().encode(rawJson).length > MAX_IMPORT_BYTES)
   )
     return { ok: false, reason: "too_large" };
 
@@ -317,7 +363,7 @@ export function saveRun(
 ): SaveResult {
   if (!storage) return { ok: false, reason: "storage_unavailable" };
   try {
-    const { run, backup, primaryRaw, primary, secondary, savedAt } =
+    const { run, backup, primaryRaw, backupRaw, primary, secondary, savedAt } =
       readStoredSlots(storage);
     if (isFutureSlot(primary)) return { ok: false, reason: "future_version" };
     if (isStale(expectedSavedAt, savedAt, committed))
@@ -331,6 +377,7 @@ export function saveRun(
     const encoded = encodeRun(state, nextSavedAt);
     if (
       primaryRaw !== null &&
+      primaryRaw !== backupRaw &&
       primary?.ok &&
       !isFutureSlot(secondary) &&
       parseSnapshot(primary, systems).ok
@@ -358,10 +405,30 @@ export function clearRun(
     if (isFutureSlot(primary) || isFutureSlot(secondary)) return false;
     storage.removeItem(run);
     storage.removeItem(backup);
+    storedEnvelopes.delete(storage);
     return true;
   } catch {
     return false;
   }
+}
+
+const encounterIdPattern = /^[a-z][a-z0-9_]*@-?\d+,-?\d+$/;
+
+function encounterIds(
+  list: unknown,
+  discovered?: ReadonlySet<string>,
+): Set<string> {
+  const ids = new Set<string>();
+  if (!Array.isArray(list)) return ids;
+  for (const id of list) {
+    if (
+      typeof id === "string" &&
+      (discovered ? discovered.has(id) : encounterIdPattern.test(id))
+    ) {
+      ids.add(id);
+    }
+  }
+  return ids;
 }
 
 /** Survival worlds have independent slots. Both directions use the same JSON-safe representation. */
@@ -369,21 +436,9 @@ export function encounterProgressForSave(
   value: unknown,
 ): import("../systems/survival/landmarks").EncounterProgress {
   const data = isRecord(value) ? value : {};
-  const ids = (list: unknown): string[] =>
-    Array.isArray(list)
-      ? [
-          ...new Set(
-            list.filter(
-              (v): v is string =>
-                typeof v === "string" &&
-                /^[a-z][a-z0-9_]*@-?\d+,-?\d+$/.test(v),
-            ),
-          ),
-        ]
-      : [];
-  const discovered = ids(data.discovered);
+  const discovered = encounterIds(data.discovered);
   return {
-    discovered,
-    spent: ids(data.spent).filter((id) => discovered.includes(id)),
+    discovered: [...discovered],
+    spent: [...encounterIds(data.spent, discovered)],
   };
 }

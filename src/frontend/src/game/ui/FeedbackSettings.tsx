@@ -29,7 +29,10 @@ export function FeedbackSettings() {
             onChange={(e) => updatePlayerFeedback({ shake: e.target.checked })}
           />
         </label>
-        <label className="flex min-h-9 items-center justify-between gap-3">
+        <label
+          className="flex min-h-9 items-center justify-between gap-3"
+          title="Also dims storm lightning"
+        >
           Hero flashes
           <input
             type="checkbox"

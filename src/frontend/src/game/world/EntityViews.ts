@@ -21,6 +21,7 @@ import {
   syncHeroAnimation,
 } from "./heroAnimations";
 import { LOOT_TINT } from "./lootTints";
+import { getSpecialEnemyOverlay } from "./specialEnemyOverlays";
 
 const BAR_VIEW_MARGIN = 16;
 
@@ -61,6 +62,7 @@ export class EntityViews {
     gen: TextureGenerator,
     heroId: string,
     private readonly normalLighting = false,
+    flameDepth?: (hero: Phaser.GameObjects.Sprite) => number,
   ) {
     registerLootTextures(scene, gen, LOOT_TINT);
     const visual = resolveHeroVisual(scene, heroId);
@@ -70,7 +72,12 @@ export class EntityViews {
       .setOrigin(visual.originX, visual.originY)
       .setScale(1);
     if (normalLighting) setHeroLighting(this.hero);
-    this.heroArt = new HeroArtLayers(scene, this.hero, normalLighting);
+    this.heroArt = new HeroArtLayers(
+      scene,
+      this.hero,
+      normalLighting,
+      flameDepth,
+    );
     this.heroShadow = this.shadow();
     this.heroShield = scene.add.graphics();
     this.bars = scene.add.graphics().setDepth(RENDER_DEPTH.enemyHealth);
@@ -88,9 +95,9 @@ export class EntityViews {
     return this.enemies.get(enemyId)?.sprite ?? null;
   }
 
-  sync(state: RunState, timeSec: number): void {
-    this.syncHero(state, timeSec);
-    this.syncEnemies(state);
+  sync(state: RunState, timeSec: number, heldTarget?: string): void {
+    this.syncHero(state, timeSec, heldTarget !== undefined);
+    this.syncEnemies(state, heldTarget);
     this.syncLoot(state, timeSec);
     this.liveShots.clear();
     for (const shot of state.projectiles) {
@@ -114,7 +121,7 @@ export class EntityViews {
       }
   }
 
-  private syncHero(state: RunState, timeSec: number): void {
+  private syncHero(state: RunState, timeSec: number, holdPose: boolean): void {
     const { hero } = state;
     const visual = resolveHeroVisual(this.scene, state.heroId);
     if (
@@ -163,12 +170,13 @@ export class EntityViews {
       anim.attacking = !dead && hero.attackAnimSec > 0;
       anim.moving = moving;
       anim.facingX = hero.facingX;
-      syncHeroAnimation(this.hero, state.heroId, anim);
+      if (!holdPose) syncHeroAnimation(this.hero, state.heroId, anim);
     } else {
       bodyY =
         py + (!dead && moving ? Math.round(Math.sin(timeSec * 16) * 0.6) : 0);
       this.hero.setPosition(px, bodyY);
-      if (Math.abs(hero.facingX) > 0.05) this.hero.setFlipX(hero.facingX < 0);
+      if (!holdPose && Math.abs(hero.facingX) > 0.05)
+        this.hero.setFlipX(hero.facingX < 0);
     }
 
     const blinking =
@@ -215,17 +223,16 @@ export class EntityViews {
     }
   }
 
-  private syncEnemies(state: RunState): void {
+  private syncEnemies(state: RunState, heldTarget?: string): void {
     const geometry = this.barGeometry;
     let barSize = 0;
     let barsChanged = false;
     const view = this.scene.cameras.main.worldView;
     const hasView = view.width > 0 && view.height > 0;
-    const { despawn } = spawnRadii(
-      this.sys.data.balance.survival,
-      this.sys.data.tileSize,
-      this.sys.spawnView,
-    );
+    const { data, spawnView } = this.sys;
+    const { tileSize } = data;
+    const worldHeightPx = this.sys.world.heightTiles * tileSize;
+    const { despawn } = spawnRadii(data.balance.survival, tileSize, spawnView);
     for (const [id, body] of this.enemies) {
       if (state.enemiesById[id]) continue;
       const key = body.sprite.texture.key;
@@ -251,18 +258,20 @@ export class EntityViews {
             key,
             o,
             TEX.shadow,
-            this.sys.data.enemies.get(e.enemyId),
+            data.enemies.get(e.enemyId),
           );
         body.setActive(true);
         this.enemies.set(e.id, body);
       }
-      const alpha = despawnAlpha(
+      const alpha = despawnAlpha(e, state.hero, despawn, tileSize);
+      body.sync(
         e,
-        state.hero,
-        despawn,
-        this.sys.data.tileSize,
+        tileSize,
+        worldHeightPx,
+        alpha,
+        e.id === heldTarget,
+        getSpecialEnemyOverlay(e, body.definition?.specialKey, state, this.sys),
       );
-      body.sync(e, this.sys.data.tileSize, state, this.sys, alpha);
       if (
         hasView &&
         (e.x < view.left - BAR_VIEW_MARGIN ||
@@ -272,9 +281,7 @@ export class EntityViews {
       )
         continue;
       const max =
-        eternalEnemyMaxHp(e) ??
-        this.sys.data.enemies.get(e.enemyId)?.maxHp ??
-        e.hp;
+        eternalEnemyMaxHp(e) ?? data.enemies.get(e.enemyId)?.maxHp ?? e.hp;
       if (!(e.hp < max)) continue;
       const x = e.x;
       const y = e.y - 14;

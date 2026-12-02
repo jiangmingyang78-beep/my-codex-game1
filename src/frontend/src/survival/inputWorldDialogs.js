@@ -1,0 +1,118 @@
+import {
+  SURVIVAL_PRESETS,
+  readSurvivalComfort,
+} from "../systems/survivalTuning.ts";
+
+export function bindInputWorldDialogs(deps) {
+  const {
+    $,
+    getState,
+    setPhase,
+    clearDiscoveryTimer,
+    writeSave,
+    survivalHud,
+    paintNightForecast,
+    paintVisitorOffer,
+    cancelCampRaid,
+    nearIceFishingSpot,
+    fishAt,
+    nearNightVisitor,
+    feedNightGuest,
+    openWorldPicker,
+    validWorldId,
+    changeMode,
+    seedFromText,
+    clearGameplayInput,
+    getCraftJob,
+  } = deps;
+
+  const settingsDialog = $("survivalSettingsDialog");
+  $("survivalSettings").addEventListener("click", () => {
+    const { phase, survival } = getState();
+    if (phase !== "play" || getCraftJob()) return;
+    setPhase("settings");
+    clearGameplayInput();
+    $("cozyMode").checked = survival.cozyMode;
+    $("peacefulNight").checked = survival.peacefulNight;
+    settingsDialog.showModal();
+  });
+
+  const saveComfortSettings = () => {
+    const { phase, survival } = getState();
+    if (phase !== "settings") return;
+    Object.assign(
+      survival,
+      readSurvivalComfort({
+        cozyMode: $("cozyMode").checked,
+        peacefulNight: $("peacefulNight").checked,
+      }),
+    );
+    if (!survival.cozyMode) {
+      survival.shivering = false;
+      survival.warmRestSec = 0;
+    }
+    if (survival.peacefulNight && survival.raid.stage === "active") {
+      cancelCampRaid();
+    }
+    if (survival.peacefulNight) {
+      clearDiscoveryTimer();
+      $("encounterToast").hidden = true;
+    }
+    survivalHud();
+    paintNightForecast();
+    paintVisitorOffer();
+    writeSave();
+  };
+  $("cozyMode").addEventListener("change", saveComfortSettings);
+  $("peacefulNight").addEventListener("change", saveComfortSettings);
+  $("closeSurvivalSettings").addEventListener("click", () =>
+    settingsDialog.close(),
+  );
+  settingsDialog.addEventListener("close", () => {
+    if (getState().phase === "settings") {
+      setPhase("play");
+      $("survivalSettings").focus();
+    }
+  });
+
+  $("iceFishingAction").addEventListener("click", () => {
+    const spot = nearIceFishingSpot();
+    if (spot) fishAt(spot);
+  });
+  $("visitorOffer").addEventListener("click", () => {
+    const guest = nearNightVisitor();
+    if (guest) feedNightGuest(guest);
+  });
+
+  $("openWorld").addEventListener("click", openWorldPicker);
+  $("closeWorld").addEventListener("click", () => $("worldDialog").close());
+  $("worldDialog").addEventListener("close", () => {
+    if (getState().phase === "worlds") {
+      setPhase("play");
+      $("openWorld").focus();
+    }
+  });
+
+  function enterWorld(id, preset = SURVIVAL_PRESETS.standard) {
+    if (getState().phase !== "worlds" || !validWorldId(id)) return;
+    $("worldDialog").close();
+    changeMode("survival", id, preset);
+  }
+  $("loadWorld").addEventListener("click", () =>
+    enterWorld($("savedWorlds").value),
+  );
+  $("createWorld").addEventListener("click", () =>
+    enterWorld(
+      seedFromText($("seedInput").value.trim()),
+      SURVIVAL_PRESETS[$("survivalPreset").value] ?? SURVIVAL_PRESETS.standard,
+    ),
+  );
+  $("seedInput").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      $("createWorld").click();
+    }
+  });
+
+  return { enterWorld };
+}

@@ -1,0 +1,32 @@
+{
+  "ink": {
+    "s": "#aab9ce",
+    "g": "#c4ceda",
+    "m": "#a6a7b6",
+    "d": "#a39ba4"
+  },
+  "edges": [
+    [
+      "ssssgssssssgssss",
+      "msssssmmsssssssm",
+      ".mssdmm.mdsssdm.",
+      "..dm.....dmmd...",
+      "...d.......d...."
+    ],
+    [
+      "ssssssgsssssssss",
+      "msssssssmmsssssm",
+      ".mdsssmd..mssdm.",
+      "...dmd.....dd...",
+      ".....d.......d.."
+    ]
+  ],
+  "inner": [
+    "sssmmd..........",
+    "ssmmd...........",
+    "smd.............",
+    "md..............",
+    "d...............",
+    "d..............."
+  ]
+}

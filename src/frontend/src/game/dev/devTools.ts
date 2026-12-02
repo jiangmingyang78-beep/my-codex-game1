@@ -1,4 +1,5 @@
 import { cycleSec, dayAt, phaseAt } from "@/core/clock";
+import { isDevGodMode, toggleDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { ENEMY_RADIUS } from "@/systems/combat/combatMath";
@@ -17,8 +18,6 @@ import { blockedAt } from "@/systems/world/collision";
 import type { SessionOutput } from "../session/RunSession";
 import type { DevCommands } from "../ui/commands";
 
-const godModeByState = new WeakMap<RunState, boolean>();
-
 const DEV_SUPPLIES: Readonly<Record<string, number>> = {
   bandage: 5,
   herb_salve: 5,
@@ -31,19 +30,7 @@ const DEV_SUPPLIES: Readonly<Record<string, number>> = {
   charcoal: 10,
 };
 
-export function isDevGodMode(state: RunState): boolean {
-  if (!import.meta.env.DEV) return false;
-  return godModeByState.get(state) ?? false;
-}
-
-export function toggleDevGodMode(state: RunState): boolean {
-  if (!import.meta.env.DEV) return false;
-  const next = !(godModeByState.get(state) ?? false);
-  godModeByState.set(state, next);
-  return next;
-}
-
-export function devGrantAllGear(state: RunState, sys: Systems): void {
+function devGrantAllGear(state: RunState, sys: Systems): void {
   if (!import.meta.env.DEV) return;
   for (const item of sys.data.itemList) {
     if (item.type === "equipment") state.inventory[item.id] = 1;
@@ -89,7 +76,7 @@ function findLegalSpawnId(sys: Systems, enemyId: string): string {
   return sys.world.spawns.keys().next().value ?? "camp_edge_weasel";
 }
 
-export function devSpawnEnemy(
+function devSpawnEnemy(
   state: RunState,
   sys: Systems,
   enemyId: string,
@@ -113,12 +100,12 @@ export function devSpawnEnemy(
   return true;
 }
 
-export function devClearEnemies(state: RunState): void {
+function devClearEnemies(state: RunState): void {
   if (!import.meta.env.DEV) return;
   releasePopulation(state);
 }
 
-export function devRestoreAndReset(state: RunState, sys: Systems): void {
+function devRestoreAndReset(state: RunState, sys: Systems): void {
   if (!import.meta.env.DEV) return;
   const { stats } = sys.data.balance;
   state.hero.hp = heroMaxHp(sys.data, state.inventory, state.heroId);
@@ -132,7 +119,7 @@ export function devRestoreAndReset(state: RunState, sys: Systems): void {
   resetDashCooldown(state);
 }
 
-export function devSimulateHit(
+function devSimulateHit(
   state: RunState,
   sys: Systems,
   events: GameEvent[],
@@ -153,7 +140,7 @@ export function devSimulateHit(
   return applied;
 }
 
-export function devTogglePhase(state: RunState, sys: Systems): void {
+function devTogglePhase(state: RunState, sys: Systems): void {
   if (!import.meta.env.DEV) return;
   const { balance } = sys.data;
   const cycle = cycleSec(balance);

@@ -1,11 +1,14 @@
+import type { TENSION_PHASES } from "@/core/combatConstants";
 import tuning from "@/data/tensionDirector.json";
 import type { TorchStance } from "../world/torchStance";
 
+/** @public Constants retained at the original combat module path. */
+export { TENSION_PHASES } from "@/core/combatConstants";
+
 export const TENSION = tuning;
-export const TENSION_PHASES = ["calm", "build", "peak", "relief"] as const;
 export const TENSION_SCOUT_SPAWN = "tension_scout";
 export const TENSION_PEAK_SPAWN = "tension_peak";
-export type TensionPhase = (typeof TENSION_PHASES)[number];
+type TensionPhase = (typeof TENSION_PHASES)[number];
 export type TensionSpawn = "scout" | "peak";
 
 export interface TensionState {
