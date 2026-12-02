@@ -88,7 +88,7 @@ Linux 和 macOS 也可传入带引号的 -p:GamePath 参数。macOS 使用应用
 python .github/scripts/check_project.py --stamp-repository owner/repo
 ```
 
-用你实际的仓库替换 owner/repo。两包共用版本号。需要实际编译时，使用已安装游戏、SMAPI 和 Bash、带 self-hosted 与 stardew 标签的 runner，设置仓库变量 STARDEW_GAME_PATH。在默认分支手动运行 Four Omens 工作流并勾选 compile。成功后可下载 FourOmens-release 制品。
+用你实际的仓库替换 owner/repo。两包共用版本号。需要实际编译时，使用带 `self-hosted` 与 `stardew` 标签的 GitHub Actions runner 2.327.1 或更新版本，并安装游戏、SMAPI 和 Bash。设置仓库变量 `STARDEW_GAME_PATH`，在默认分支手动运行 Four Omens 工作流并勾选 `compile`。成功后可下载 `FourOmens-release` 制品。
 
 本仓库的导入范围与验证结果见 [AI 交接记录](../../docs/AI_HANDOFF.md)。
 

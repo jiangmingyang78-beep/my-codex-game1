@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow
@@ -47,7 +47,7 @@ jobs:
               for path in Path(".").glob("*/manifest.json"):
                   archive.write(path)
           PYTHON
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: FourOmens-manifests
           path: mods/four-omens/FourOmens-manifests.zip
@@ -60,11 +60,11 @@ jobs:
     runs-on: [self-hosted, stardew]
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '6.0.x'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow
@@ -92,7 +92,7 @@ jobs:
               raise SystemExit(f"Expected one release zip, found {len(files)}")
           copyfile(files[0], "FourOmens-release.zip")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: FourOmens-release
           path: mods/four-omens/FourOmens-release.zip

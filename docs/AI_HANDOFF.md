@@ -1,3 +1,11 @@
+# Four Omens 工作流的 Node.js 24 迁移
+
+**任务与基线**　修复 Four Omens 工作流的 Node.js 20 弃用警告，基线 `7e0d28c`。开始时工作区已有未提交的生存探索代码、测试和交接记录。本次提交包含 Four Omens 工作流和对应文档。
+
+**复现与验收**　旧版 [Four Omens 运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/46955034728) 的 `validate` 作业末尾列出 Node.js 20 弃用警告。将包含 `.github/workflows/four-omens.yml` 改动的提交推送至目标分支后，核对新运行的结论、完整作业日志和 `FourOmens-manifests` 制品。自动校验应通过，日志应无 Node.js 20 弃用警告。
+
+---
+
 # Four Omens 2.1.0 子项目导入
 
 **任务**　将 `FourOmens-2.1.0-CompleteSource.zip` 作为 Emberwood 仓库中的独立子项目导入，修复集成问题，验证后提交。
@@ -596,3 +604,12 @@ Each of the six entry functions accepts `SurvivalRunContext` through JSDoc. The 
 **Emberwood 验证**　`pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`、`pnpm check:production`、`pnpm knip` 通过。全量单测 437/437，依赖检查 526 个模块、1,908 条依赖，零违规。依赖检查和全量单测在普通 Windows 账户下通过，隔离账户无法加载 SWC 原生缓存。
 
 **待验证**　NuGet 已还原成功。ModBuildConfig 找不到受支持的游戏安装，完整 DLL 编译与发行 ZIP 仍待验证。之后按模组构建说明验收单人建造、仪式、存档、双客户端同步和第三方内容包。GitHub Actions 和此次 Emberwood 浏览器交互尚未运行。
+
+---
+
+## Four Omens Node.js 24 迁移的改动与验证
+
+- `.github/workflows/four-omens.yml` 的自动校验与手动构建使用 `actions/checkout@v5`、`actions/setup-python@v6`、`actions/upload-artifact@v6`。手动构建还使用 `actions/setup-dotnet@v5`。四个官方 Action 均声明 `runs.using: node24`。
+- `mods/four-omens/BUILD_AND_TEST.md` 记录手动构建需要 Actions Runner 2.327.1 或更新版本。[GitHub 官方发布说明](https://github.com/actions/upload-artifact/releases/tag/v6.0.0)
+- 本地 YAML 解析及两个作业的引用检查通过。模组校验通过 20 份 JSON 与 59 条 Content Patcher 补丁。基线的隔离副本通过 `typecheck`、`fix`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build` 与生产双入口检查，单测 437/437。`fix` 对源码的差异仅为行尾格式。
+- 推送后检查远端自动校验与制品。手动 DLL 构建需在有游戏和 SMAPI 的自托管 runner 上验证。
