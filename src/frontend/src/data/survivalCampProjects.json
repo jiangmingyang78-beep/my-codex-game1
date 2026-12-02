@@ -65,6 +65,122 @@
       "cost": { "copper": 2, "wood": 3, "egg": 2 }
     }
   },
+  "supplyRoutes": [
+    {
+      "id": "hearth",
+      "name": "Hearth Caravan",
+      "tiers": [
+        [
+          {
+            "name": "Trail flour",
+            "cost": { "wheat": 2 },
+            "reward": { "berry": 3, "fiber": 1 }
+          },
+          {
+            "name": "Roadside lunch",
+            "cost": { "berry": 2 },
+            "reward": { "wheat": 2, "herb": 1 }
+          },
+          {
+            "name": "Cookfire bundle",
+            "cost": { "wood": 2 },
+            "reward": { "egg": 2, "seed": 1 }
+          }
+        ],
+        [
+          {
+            "name": "Hot breakfast",
+            "cost": { "grainPorridge": 2 },
+            "reward": { "copper": 2, "seed": 2 }
+          },
+          {
+            "name": "Herbal stores",
+            "cost": { "herb": 2, "honey": 1 },
+            "reward": { "wool": 2, "copper": 1 }
+          },
+          {
+            "name": "Anglers' supper",
+            "cost": { "roastIcefish": 1, "bread": 1 },
+            "reward": { "rope": 2, "bandage": 1 }
+          }
+        ],
+        [
+          {
+            "name": "Survey crews",
+            "cost": { "surveyGriddlecake": 2 },
+            "reward": { "iron": 3, "wool": 2 }
+          },
+          {
+            "name": "Cold crossing",
+            "cost": { "winterleafInfusion": 1, "bread": 2 },
+            "reward": { "frostOre": 2, "rope": 2 }
+          },
+          {
+            "name": "Lake convoy",
+            "cost": { "icefishChowder": 2 },
+            "reward": { "iron": 2, "honey": 3 }
+          }
+        ]
+      ]
+    },
+    {
+      "id": "ridge",
+      "name": "Ridge Caravan",
+      "tiers": [
+        [
+          {
+            "name": "Trail repairs",
+            "cost": { "stone": 2 },
+            "reward": { "wood": 3, "fiber": 1 }
+          },
+          {
+            "name": "Lamp crew",
+            "cost": { "resin": 1 },
+            "reward": { "coal": 2, "herb": 1 }
+          },
+          {
+            "name": "Camp rigging",
+            "cost": { "fiber": 2 },
+            "reward": { "clay": 2, "wood": 1 }
+          }
+        ],
+        [
+          {
+            "name": "Survey lenses",
+            "cost": { "quartz": 2 },
+            "reward": { "copper": 2, "wool": 1 }
+          },
+          {
+            "name": "Beacon tins",
+            "cost": { "copper": 2, "coal": 1 },
+            "reward": { "iron": 2, "bandage": 1 }
+          },
+          {
+            "name": "Foundry seals",
+            "cost": { "clay": 2, "resin": 1 },
+            "reward": { "quartz": 2, "rope": 1 }
+          }
+        ],
+        [
+          {
+            "name": "Bell restoration",
+            "cost": { "oldCopperBell": 1 },
+            "reward": { "iron": 3, "frostOre": 1 }
+          },
+          {
+            "name": "Beacon relays",
+            "cost": { "ember_dust": 2, "quartz": 1 },
+            "reward": { "frostOre": 2, "rope": 2 }
+          },
+          {
+            "name": "Chronometer parts",
+            "cost": { "oldPocketWatch": 1 },
+            "reward": { "iron": 2, "ember_dust": 2 }
+          }
+        ]
+      ]
+    }
+  ],
   "wellAutoRefillTiles": 2,
   "restHungerSaved": 4,
   "bonusEggs": 1,

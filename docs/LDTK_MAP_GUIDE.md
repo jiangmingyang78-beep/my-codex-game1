@@ -67,10 +67,15 @@ node tests/run-ldtk-test.mjs
 | `props` | Local tile coordinates `x` and `y`, with `kind` selecting the pixel art. Each piece has one main investigation prop with `interactive: true`. |
 | `entities` | `kind` is `plant` or `enemy`. `ref` selects a plant or a shared Survival enemy. Plants appear on discovery, and guards spawn on investigation. |
 | `lootTable` | Entries have `itemId`, `count`, and `probability`. IDs must exist in both the item table and Survival inventory. The seed determines each roll independently. |
-| `triggerEvent` | `cache` supplies items, `trap` deals 1 damage on entry or investigation, `heal` restores 2 health, and `ambush` spawns preset enemies. Each instance resolves once. |
+| `triggerEvent` | `cache` supplies items, `trap` deals 1 damage on entry or investigation, `heal` restores up to 2 health, and `ambush` spawns preset enemies. `excavate` requires a Copper Pickaxe in inventory. Each instance resolves once. |
+| `introducedIn` | Set this to the first supported world generation. The first catalogue expansion uses `4` and frontier sites use `5`. The eight original templates omit it and are eligible in generation 3 and later. |
 | `rotate`, `mirror` | Permit 90° rotations or horizontal mirroring of terrain, props, entities, and trigger coordinates together. |
 | `ldtkLevelRef` | Optionally load terrain, props, and entities from the matching identifier in `encounterLevels.json`. Dimensions must match `footprint`. |
 
 The sled template uses the `IceSled` microlevel. Use 16 px tiles with a `SurvivalTerrain` IntGrid and an `Entities` layer. Paint every cell with Survival tile ID plus one. Supported entities are `Prop` with `kind` and `interactive`, `Plant` with `ref`, and `Enemy` with `ref`. Positions come from `__grid`. The encounter template still defines loot, triggers, and placement limits.
 
-The seed orders candidate districts. The generator checks up to 440 around camp and tries up to four eligible templates per district. After stamping, four-direction BFS checks the route from the investigation prop to the main road and through the set piece. The generator logs one warning if candidates run out before the quota is filled. In new seeded worlds, coming within six tiles of the center reveals the icon and name. Press E to investigate. Earlier seeds and classic saves retain their layouts.
+The seed orders candidate districts. The generator checks up to 440 around camp and tries up to four eligible templates per district. After stamping, four-direction BFS checks the route from the investigation prop to the main road and through the set piece. The generator logs one warning if candidates run out before the quota is filled.
+
+New seeded saves use generation 5 and draw from all 17 templates. The frontier templates use biome IDs 9–11 for Willowbraid Delta, Lamploom Hollows and Glasswind Ridge. Frontier Survival uses generation 5 slots. Coming within six tiles of a site's center reveals its icon and name. Press E to investigate. An excavation attempted without the tool leaves the site available for a return visit.
+
+The reserved starter clearing spans x=2–16, y=11–22. Its ground, camp paths and starter resources are identical across seeds. Water is available at the camp well. Two reserved berry bushes at (5, 15) and (8, 19) use ordinary forage regrowth. Outside the clearing the seed defines terrain, habitat and encounters.

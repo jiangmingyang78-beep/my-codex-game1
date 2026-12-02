@@ -1,6 +1,6 @@
 import type { GameData } from "@/core/dataTypes";
 import type { dataFiles } from "@/core/gameData";
-import { type Check, invalid } from "@/core/schemaChecks";
+import { type Check, boolean, count, invalid, list, number, oneOf, optional, ratio, shape, string } from "@/core/schemaChecks";
 import {
   type ReadHeroSheet,
   validateEquipmentIcons,
@@ -20,6 +20,7 @@ import {
   validateSurvivalConfig,
   validateTension,
 } from "./gameplay";
+import { hex, idIn } from "./checks";
 import { validateParticles } from "./particles";
 import {
   validateAnimationFrames,
@@ -60,6 +61,18 @@ export function validateAuxiliaryData(
     "survivalConfig.json": (v, p) =>
       validateSurvivalConfig(v, p, catalog, data, files),
     "survivalEcologyArt.json": (v, p) => validateEcologyArt(v, p, catalog),
+    "survivalFrontier.json": (value, path) => {
+      const ref = (group: string) => idIn(catalog.get(group) ?? new Set<string>());
+      const plant = idIn(new Set(files.plants.plants.map(({id}) => id)));
+      list(shape({
+        name: string, floor: count, land: hex, detail: hex, map: hex,
+        tree: ratio, rock: ratio, lake: ratio, fertile: boolean, coal: optional(boolean),
+        plant: ref("wildPlant"), animal: ref("creature"), veins: list(ref("vein"), 1),
+        flora: list(plant, 1), forage: plant, hint: string, accent: hex,
+        activity: oneOf("rain", "afterDusk", "clearDay"), ground: oneOf("swamp", "soil"),
+        growth: number(1, 2),
+      }), 3, 3)(value, path);
+    },
     "survivalParticles.json": validateParticles,
     "survivalQuarryArt.json": validateQuarryArt,
     "survivalRockArt.json": (v, p) => validateRockArt(v, p, catalog),

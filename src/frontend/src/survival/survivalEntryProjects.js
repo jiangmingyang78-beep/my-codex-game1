@@ -13,6 +13,7 @@ export function wireSurvivalProjects(run) {
     campProjectPoint: run.campProjectPoint,
     drawCampProject: run.drawCampProject,
     contributeCampProject: run.contributeCampProject,
+    deliverSupplyOrder: run.deliverSupplyOrder,
     paintTechTree: run.paintTechTree,
     openTechTree: run.openTechTree,
     closeTechTree: run.closeTechTree,

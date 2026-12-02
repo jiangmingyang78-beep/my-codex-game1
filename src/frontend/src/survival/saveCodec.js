@@ -9,13 +9,17 @@ import {
   normalizeLandmarks,
 } from "../systems/survival/landmarks.ts";
 import { readPeacefulVisit } from "../systems/survival/raidSpawn.ts";
-import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
+import { readSupplyLedger } from "../systems/survival/supplyRoutes.ts";
+import {
+  CURRENT_SURVIVAL_GENERATION,
+  survivalCellKey as cellKey,
+} from "../systems/survival/survivalBiomes.ts";
 import {
   SURVIVAL_PRESETS,
   readSurvivalComfort,
   scaledStock,
 } from "../systems/survivalTuning.ts";
-import { LEGACY_STAGE_SECONDS, STAGE_SECONDS, point } from "./config.js";
+import { point } from "./config.js";
 
 const mapRecordEntries = (record, toEntry) =>
   Object.fromEntries(Object.entries(record).map(toEntry));
@@ -69,7 +73,7 @@ export function createSaveCodec({
       : initialStock;
     return {
       seed,
-      generationVersion: 3,
+      generationVersion: CURRENT_SURVIVAL_GENERATION,
       encounterProgress: encounterProgressForSave(null),
       generationDensity: tuning.resourceDensity,
       stock: scaledStock(stock, tuning.startingSupplyMultiplier),
@@ -78,6 +82,7 @@ export function createSaveCodec({
       wildPlantTimers: {},
       wildFeed: {},
       campProjects: {},
+      supplyLedger: readSupplyLedger(),
       landmarks: [],
       landmarkTarget: CAMP_LANDMARK,
       raidIce: [],
@@ -126,42 +131,47 @@ export function createSaveCodec({
   }
 
   function hydrateLoadedSave(state) {
-    const compatibleVersion =
-      playtestSaveGeneration === null
-        ? Number.isInteger(state?.version) &&
-          state.version >= 1 &&
-          state.version <= SAVE_VERSION
-        : state?.version === SAVE_VERSION;
-    if (
-      !(
-        compatibleVersion &&
-        state.survival?.stock &&
-        Number.isFinite(state.survival.age) &&
-        state.hero
-      )
+    const loaded = state?.survival;
+    if (!loaded?.stock || !Number.isFinite(loaded.age) || !state.hero)
+      return null;
+
+    const { version } = state;
+    const generation = loaded.generationVersion ?? 1;
+    const seed = loaded.seed ?? null;
+    const validSeed = Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff;
+    if (generation === CURRENT_SURVIVAL_GENERATION) {
+      if (version !== SAVE_VERSION || !validSeed) return null;
+    } else if (
+      playtestSaveGeneration !== null ||
+      ![1, 2, 3].includes(generation) ||
+      !Number.isInteger(version) ||
+      version < 1 ||
+      version > SAVE_VERSION ||
+      (seed !== null && !validSeed)
     ) {
       return null;
     }
-    const { survival: loaded } = state;
-    if (state.version === 1) loaded.age *= STAGE_SECONDS / LEGACY_STAGE_SECONDS;
-    loaded.seed ??= null;
+
+    loaded.seed = seed;
+    loaded.generationVersion = generation;
+    // Version 1 recorded elapsed time when each stage lasted half as long.
+    if (version === 1) loaded.age *= 2;
     loaded.groundItems ??= {};
-    if (state.version >= 6) {
-      state.survival = convertSurvivalSave(loaded, false);
-    } else {
-      for (const animal of loaded.animals) {
+    if (version < 6) {
+      for (const animal of loaded.animals)
         animal.kind = contentId("creature", animal.kind);
-      }
       for (const plot of Object.values(loaded.plots)) {
         plot.contentId = plotId;
         plot.crop = plot.planted ? wheatCropId : null;
         Reflect.deleteProperty(plot, "planted");
       }
     }
-    const data = state.survival;
+    const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
+    state.survival = data;
     for (const key of Object.keys(stockLabels)) data.stock[key] ??= 0;
     data.quickbar = normalizeQuickbar(data.quickbar);
     data.research ??= [];
+    data.supplyLedger = readSupplyLedger(data.supplyLedger);
     data.campProjects = normalizeCampProjects(data.campProjects);
     data.encounterProgress = encounterProgressForSave(data.encounterProgress);
     data.landmarks = normalizeLandmarks(data.landmarks);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { dataFiles } from "@/core/gameData";
 import { validateGameData } from "@/core/dataValidator";
 import { encounterProgressForSave } from "@/core/save";
@@ -18,9 +19,9 @@ import { stampSetPieceIntoWorld } from "@/systems/world/ldtkAdapter";
 import type { StampGrid } from "@/systems/world/setPieceStamp";
 import { it } from "./fixtures/it";
 
-it("Eight odd handwriting and LDtk data are verified by the registration form, and the error extra-key points to the specific field._Friction_Functioned_F", () => {
+it("Validates the seventeen encounter templates and reports invalid reference paths", () => {
   assert.doesNotThrow(() => validateGameData(dataFiles));
-  assert.equal(encounterById.size, 8);
+  assert.equal(encounterById.size, 17);
   for (const mutate of [
     (p: (typeof dataFiles.encounters.setPieces)[number]) => {
       p.lootTable[0].itemId = "unknown";
@@ -111,10 +112,25 @@ it("Three sets of seeds satisfy the full footprint system, world quotas, camp di
               def.minSpacingSameId,
           );
     }
-    assert.equal(counts.size, 8);
+    assert.equal(counts.size, encounterById.size);
     for (const [id, n] of counts)
       assert.ok(n <= encounterById.get(id)!.maxCountPerWorld);
     assert.equal(createSurvivalWorld(seed, 1, false).encounters.length, 0);
+  }
+});
+
+it("Generation 3 keeps the encounter plan shipped with existing saves", () => {
+  const originalPlans = [
+    [0, "65e9655748f976f32a2411e382989cafaefd11ca32810a88ed9358b14f408b72"],
+    [42, "0be4211b52b6233d1afe8a4ebc72dfc1911638a992625d72a24f619c64054466"],
+    [2026, "ff5604982a0190a79c8b374b756997574d446eb4a17e6484b945cc862d11ce48"],
+  ] as const;
+  for (const [seed, original] of originalPlans) {
+    const world = createSurvivalWorld(seed, 1, true, 3);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(world.encounters))
+      .digest("hex");
+    assert.equal(digest, original, `seed ${seed}`);
   }
 });
 
@@ -159,7 +175,7 @@ it("From birth grids on the finished block, four to BFF can reach each interacti
 
 it("The surprises are unlocked only after approaching, the archived return to retain the discovery and the one-off trigger state", () => {
   const world = createSurvivalWorld(42),
-    site = world.encounters[0];
+    site = world.encounters.find((p) => p.trigger.event.kind === "cache")!;
   const progress = encounterProgressForSave(undefined);
   assert.equal(discoverEncounter(progress, site, { x: 6, y: 16 }), false);
   assert.equal(activateEncounter(progress, site, 42), null);
@@ -177,6 +193,31 @@ it("The surprises are unlocked only after approaching, the archived return to re
     ),
     null,
   );
+});
+
+it("Copper Pickaxe gates excavations and the saved reward can be recovered once", () => {
+  const seed = 42;
+  const world = createSurvivalWorld(seed);
+  for (const id of ["buried_waystation", "rime_seal_vault"]) {
+    const site = world.encounters.find((p) => p.templateId === id)!;
+    const progress = encounterProgressForSave(null);
+    assert.equal(activateEncounter(progress, site, seed, true), null);
+
+    assert.ok(discoverEncounter(progress, site, site));
+    assert.deepEqual(activateEncounter(progress, site, seed), {
+      status: "needs-pickaxe",
+    });
+    assert.deepEqual(progress.spent, []);
+
+    const reloaded = encounterProgressForSave(
+      JSON.parse(JSON.stringify(progress)),
+    );
+    const result = activateEncounter(reloaded, site, seed, true);
+    assert.equal(result?.status, "resolved");
+    assert.ok(Object.values(result.loot).reduce((sum, count) => sum + count, 0) >= 2);
+    assert.deepEqual(reloaded.spent, [site.id]);
+    assert.equal(activateEncounter(reloaded, site, seed, true), null);
+  }
 });
 
 it("Limited attempts and reports of skipping when no legal position exists", () => {

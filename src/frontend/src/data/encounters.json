@@ -486,6 +486,588 @@
       "mirror": true,
       "color": "#83d6c5",
       "icon": [".#.#.", "#.#..", ".....", ".###.", "#####"]
+    },
+    {
+      "id": "buried_waystation",
+      "name": "Buried Waystation",
+      "introducedIn": 4,
+      "allowedBiomes": [0, 1, 3, 5, 6],
+      "minDistanceFromCamp": 28,
+      "minSpacingSameId": 64,
+      "maxCountPerWorld": 2,
+      "weight": 4,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["1177711", "1773771", "7322237", "1773771", "1117111"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "buried_waymarker",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "buried_waymarker",
+          "interactive": false
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "buried_waymarker",
+          "interactive": false
+        }
+      ],
+      "entities": [],
+      "lootTable": [
+        {
+          "itemId": "resin",
+          "count": 2,
+          "probability": 1
+        },
+        {
+          "itemId": "ember_dust",
+          "count": 1,
+          "probability": 0.5
+        }
+      ],
+      "triggerEvent": {
+        "kind": "excavate",
+        "message": "You clear the rubble from a ranger seal. The trail tally is still legible."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#dfad71",
+      "icon": ["..#..", ".###.", "#####", "..#..", "..#.."]
+    },
+    {
+      "id": "rime_seal_vault",
+      "name": "Rime-Seal Vault",
+      "introducedIn": 4,
+      "allowedBiomes": [3, 4, 5],
+      "minDistanceFromCamp": 42,
+      "minSpacingSameId": 72,
+      "maxCountPerWorld": 2,
+      "weight": 3,
+      "footprint": {
+        "w": 5,
+        "h": 5
+      },
+      "tiles": ["44344", "43734", "47274", "43734", "44344"],
+      "props": [
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "frost_seal",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "frost_seal",
+          "interactive": false
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "kind": "frost_seal",
+          "interactive": false
+        }
+      ],
+      "entities": [],
+      "lootTable": [
+        {
+          "itemId": "ember_dust",
+          "count": 2,
+          "probability": 1
+        },
+        {
+          "itemId": "stone",
+          "count": 1,
+          "probability": 0.65
+        }
+      ],
+      "triggerEvent": {
+        "kind": "excavate",
+        "message": "The ice splits along the makers’ mark. Ember Dust spills from the stone recess."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#a9e7ef",
+      "icon": ["..#..", ".#.#.", "#.#.#", ".#.#.", "..#.."]
+    },
+    {
+      "id": "abandoned_survey_camp",
+      "name": "Abandoned Survey Camp",
+      "introducedIn": 4,
+      "allowedBiomes": [0, 1, 5, 7],
+      "minDistanceFromCamp": 18,
+      "minSpacingSameId": 56,
+      "maxCountPerWorld": 3,
+      "weight": 4,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["1111111", "1311131", "1222221", "1113311", "1111111"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "survey_satchel",
+          "interactive": true
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "lantern",
+          "interactive": false
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "logs",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "plant",
+          "ref": "snow_berry_bush"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "berry",
+          "count": 2,
+          "probability": 1
+        },
+        {
+          "itemId": "fiber",
+          "count": 2,
+          "probability": 1
+        },
+        {
+          "itemId": "bandage",
+          "count": 1,
+          "probability": 0.45
+        }
+      ],
+      "triggerEvent": {
+        "kind": "cache",
+        "message": "The surveyors left trail supplies under a rolled map. A Survey Griddlecake recipe is penciled on the back."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#eda481",
+      "icon": [".###.", ".#.#.", "#####", "#.#.#", "#####"]
+    },
+    {
+      "id": "mire_sluice",
+      "name": "Siltchoked Sluice",
+      "introducedIn": 4,
+      "allowedBiomes": [0, 1, 2, 7, 8],
+      "minDistanceFromCamp": 26,
+      "minSpacingSameId": 64,
+      "maxCountPerWorld": 2,
+      "weight": 3,
+      "footprint": {
+        "w": 5,
+        "h": 5
+      },
+      "tiles": ["55444", "54445", "44244", "54445", "44455"],
+      "props": [
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "sluice_wheel",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "logs",
+          "interactive": false
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "logs",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 1,
+          "y": 3,
+          "kind": "plant",
+          "ref": "mire_reed"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "reed_root",
+          "count": 1,
+          "probability": 1
+        },
+        {
+          "itemId": "fiber",
+          "count": 2,
+          "probability": 1
+        }
+      ],
+      "triggerEvent": {
+        "kind": "trap",
+        "message": "A loose board snaps underfoot. The sluice drops and shakes loose a bundle of reeds."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#8db9a0",
+      "icon": [".###.", "#.#.#", "#####", "#.#.#", ".###."]
+    },
+    {
+      "id": "ash_signal_post",
+      "name": "Ash Signal Post",
+      "introducedIn": 4,
+      "allowedBiomes": [1, 3, 5, 6, 8],
+      "minDistanceFromCamp": 36,
+      "minSpacingSameId": 72,
+      "maxCountPerWorld": 2,
+      "weight": 3,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["7733377", "7337337", "7322237", "7337337", "7733377"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "signal_bell",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "lantern",
+          "interactive": false
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "lantern",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 4,
+          "y": 2,
+          "kind": "enemy",
+          "ref": "cinder_husk"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "ember_dust",
+          "count": 1,
+          "probability": 1
+        },
+        {
+          "itemId": "resin",
+          "count": 1,
+          "probability": 1
+        }
+      ],
+      "triggerEvent": {
+        "kind": "ambush",
+        "message": "The bell still rings. A Cinder Husk answers from the far side of the post."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#f3b66d",
+      "icon": ["..#..", ".###.", ".#.#.", "#####", "..#.."]
+    },
+    {
+      "id": "winterleaf_shelter",
+      "name": "Winterleaf Shelter",
+      "introducedIn": 4,
+      "allowedBiomes": [0, 1, 2, 4, 5, 7],
+      "minDistanceFromCamp": 24,
+      "minSpacingSameId": 56,
+      "maxCountPerWorld": 2,
+      "weight": 3,
+      "footprint": {
+        "w": 5,
+        "h": 5
+      },
+      "tiles": ["11111", "14441", "14241", "14441", "11311"],
+      "props": [
+        {
+          "x": 2,
+          "y": 2,
+          "kind": "herb_basin",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "logs",
+          "interactive": false
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "kind": "herb_basin",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 1,
+          "y": 3,
+          "kind": "plant",
+          "ref": "frost_herb_cluster"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "kind": "plant",
+          "ref": "tundra_grass"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "herb",
+          "count": 1,
+          "probability": 1
+        },
+        {
+          "itemId": "herb_seed",
+          "count": 1,
+          "probability": 0.65
+        }
+      ],
+      "triggerEvent": {
+        "kind": "heal",
+        "message": "A last cup of winterleaf tonic is tucked under the basin. The cup bears a recipe for Winterleaf Infusion."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#add49a",
+      "icon": ["..#..", "#.#.#", ".###.", "#####", ".###."]
+    },
+    {
+      "id": "reedwater_jetty",
+      "name": "Reedwater Jetty",
+      "introducedIn": 5,
+      "allowedBiomes": [9],
+      "minDistanceFromCamp": 26,
+      "minSpacingSameId": 64,
+      "maxCountPerWorld": 2,
+      "weight": 4,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["5444445", "5442445", "4422244", "5442445", "5444445"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "reed_crate",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "logs",
+          "interactive": false
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "logs",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "plant",
+          "ref": "mire_reed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "kind": "plant",
+          "ref": "mire_reed"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "fiber",
+          "count": 1,
+          "probability": 1
+        },
+        {
+          "itemId": "reed_root",
+          "count": 2,
+          "probability": 1
+        }
+      ],
+      "triggerEvent": {
+        "kind": "cache",
+        "message": "Floodwater left a bundle of reed roots and dry fiber in the old jetty crate."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#91d4ae",
+      "icon": [".#.#.", "#####", ".###.", "#####", ".#.#."]
+    },
+    {
+      "id": "sporewatch_garden",
+      "name": "Sporewatch Garden",
+      "introducedIn": 5,
+      "allowedBiomes": [10],
+      "minDistanceFromCamp": 26,
+      "minSpacingSameId": 64,
+      "maxCountPerWorld": 2,
+      "weight": 4,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["4544454", "4144414", "4422244", "4144414", "4544454"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "spore_basket",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "lantern",
+          "interactive": false
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "lantern",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "plant",
+          "ref": "glow_cap"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "plant",
+          "ref": "glow_cap"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "spore_cap",
+          "count": 2,
+          "probability": 1
+        },
+        {
+          "itemId": "ember_dust",
+          "count": 1,
+          "probability": 0.65
+        }
+      ],
+      "triggerEvent": {
+        "kind": "cache",
+        "message": "The garden's mesh basket still holds viable glowcap spores."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#b3a1e5",
+      "icon": ["..#..", ".###.", "#####", "..#..", ".###."]
+    },
+    {
+      "id": "glasswind_quarry",
+      "name": "Glasswind Quarry",
+      "introducedIn": 5,
+      "allowedBiomes": [11],
+      "minDistanceFromCamp": 26,
+      "minSpacingSameId": 64,
+      "maxCountPerWorld": 2,
+      "weight": 4,
+      "footprint": {
+        "w": 7,
+        "h": 5
+      },
+      "tiles": ["9933399", "9377739", "3722273", "9377739", "9933399"],
+      "props": [
+        {
+          "x": 3,
+          "y": 2,
+          "kind": "quarry_cradle",
+          "interactive": true
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "kind": "logs",
+          "interactive": false
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "kind": "lantern",
+          "interactive": false
+        }
+      ],
+      "entities": [
+        {
+          "x": 2,
+          "y": 1,
+          "kind": "enemy",
+          "ref": "frost_crow"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "kind": "plant",
+          "ref": "tundra_grass"
+        }
+      ],
+      "lootTable": [
+        {
+          "itemId": "stone",
+          "count": 3,
+          "probability": 1
+        },
+        {
+          "itemId": "ember_dust",
+          "count": 1,
+          "probability": 1
+        }
+      ],
+      "triggerEvent": {
+        "kind": "ambush",
+        "message": "The old quarry cradle creaks open. A Frost Crow dives from the ridge."
+      },
+      "rotate": true,
+      "mirror": true,
+      "color": "#e0abc3",
+      "icon": ["...#.", "..###", ".#.#.", "##...", "#...."]
     }
   ]
 }

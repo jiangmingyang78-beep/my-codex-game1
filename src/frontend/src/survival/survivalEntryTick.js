@@ -1,3 +1,8 @@
+import {
+  frontierGrowth,
+  frontierHabitat,
+} from "../systems/survival/frontierEcology.ts";
+import { activeFrontierVisits } from "./frontierWildlife.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -29,6 +34,8 @@ function nearHeatSource(player, sources) {
 }
 
 export function createSurvivalEntryTick(run) {
+  const habitatsByPlant = new WeakMap();
+
   function updateSurvival(dt) {
     run.observeEncounters();
     if (run.phase !== "play") return;
@@ -65,6 +72,11 @@ export function createSurvivalEntryTick(run) {
     );
     if (run.phase !== "play") return;
     if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
+    run.updateWildlife(dt);
+    const frontierWorld = run.seededWorld;
+    const visits = frontierWorld
+      ? activeFrontierVisits(run.getWildlife(), run.worldCell)
+      : [];
     tickPlants(
       run.plantRegistry,
       dt,
@@ -72,8 +84,30 @@ export function createSurvivalEntryTick(run) {
       run.survivalHeatSources(),
       SIZE,
       run.canMatureSurvivalPlant,
+      frontierWorld
+        ? (plant) => {
+            const pos = { x: plant.tx, y: plant.ty };
+            if (!habitatsByPlant.has(plant)) {
+              habitatsByPlant.set(
+                plant,
+                frontierHabitat(
+                  frontierWorld.getTileMeta(pos.x, pos.y).biomeId,
+                ),
+              );
+            }
+            const habitat = habitatsByPlant.get(plant);
+            return habitat
+              ? frontierGrowth(
+                  habitat,
+                  plant.plantId,
+                  run.weatherMods,
+                  pos,
+                  visits,
+                )
+              : 1;
+          }
+        : undefined,
     );
-    run.updateWildlife();
     run.dayTime = run.survival.age % run.DAY_SECONDS;
     if (
       run.dailyClock.day !==

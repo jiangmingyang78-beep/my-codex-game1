@@ -1,3 +1,4 @@
+import { STARTER_BERRIES } from "../systems/survival/survivalBiomes.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { point } from "./config.js";
 
@@ -48,6 +49,7 @@ export function createFarmPlacement(deps, actionState, links) {
       links.sameTile(cell, getSurvivalCamp()) ||
         links.sameTile(cell, getWell()) ||
         iceFishingSpotAt(cell) ||
+        STARTER_BERRIES.some((berry) => links.sameTile(cell, berry)) ||
         seededWorld?.encounters.some((site) =>
           site.props.some((p) => links.sameTile(cell, p)),
         ),

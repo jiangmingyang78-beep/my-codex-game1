@@ -33,6 +33,7 @@ export interface StampableSetPiece {
 export interface EncounterSetPieceSchema extends StampableSetPiece {
   id: string;
   name: string;
+  introducedIn?: number;
   allowedBiomes: number[];
   minDistanceFromCamp: number;
   minSpacingSameId: number;

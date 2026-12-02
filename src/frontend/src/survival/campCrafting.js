@@ -1,4 +1,5 @@
 import { campProjects } from "../systems/survival/campProjects.ts";
+import { encounterById } from "../systems/survival/encounterCatalog.ts";
 import { point } from "./config.js";
 import { itemArt } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
@@ -41,8 +42,20 @@ export function createCampCrafting(deps) {
   function recipeProblem(id) {
     const { survival } = getState();
     const recipe = recipes[id];
-    const locked = unlockProblem(recipe.tech, recipe.metaUnlock);
-    if (locked) return locked;
+    const learnedInField =
+      recipe.learnAt &&
+      survival.encounterProgress.spent.some((id) =>
+        id.startsWith(`${recipe.learnAt}@`),
+      );
+    const locked = unlockProblem(
+      learnedInField ? undefined : recipe.tech,
+      recipe.metaUnlock,
+    );
+    if (locked) {
+      return recipe.learnAt && !learnedInField
+        ? `${locked} or investigate ${encounterById.get(recipe.learnAt).name}`
+        : locked;
+    }
     if (recipe.project && !campProjectDone(recipe.project)) {
       return `Build ${campProjects[recipe.project].name}`;
     }

@@ -41,7 +41,7 @@ export function createEncounters({
             spawnPlant(plantRegistry, e.ref, e.x, e.y, { stage: 2 });
           }
         }
-        const message = `Find out what a surprise is  ·  ${encounterById.get(site.templateId).name}`;
+        const message = `Discovered · ${encounterById.get(site.templateId).name}`;
         say(message);
         showEncounterToast(message, 2800);
         paintLandmarkControls();
@@ -95,8 +95,16 @@ export function createEncounters({
       survival.encounterProgress,
       site,
       survival.seed,
+      survival.stock.copperPick > 0,
     );
     if (!result) return false;
+    if (result.status === "needs-pickaxe") {
+      say(
+        "Excavation requires a Copper Pickaxe. Craft one after researching Copperworking.",
+        "denied",
+      );
+      return true;
+    }
     const at = point(site.trigger.x, site.trigger.y);
     dropGroundItems(at, result.loot);
     if (result.event.kind === "heal")
@@ -124,7 +132,7 @@ export function createEncounters({
       ) {
         continue;
       }
-      if (!resolveSite(site)) say("It's been explored here.");
+      if (!resolveSite(site)) say("This site has already been explored.");
       return true;
     }
     return false;

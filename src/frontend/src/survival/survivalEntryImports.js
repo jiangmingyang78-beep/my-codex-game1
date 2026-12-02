@@ -31,7 +31,6 @@ import {
   tickHearth,
 } from "../systems/survival/campProjects.ts";
 import { tickCampfireEvent } from "../systems/survival/campfireEvents.ts";
-import { generateLegacyTerrain } from "../systems/survival/legacySurvivalGen.ts";
 import {
   raidForecast,
   scheduleRaid,
@@ -56,9 +55,7 @@ import {
   solidSurvivalTerrain as solidTerrain,
 } from "../systems/survival/survivalBiomes.ts";
 import {
-  applyClassicSurvivalTerrain,
   buildBaseClassicWorld,
-  carveCampPassages,
   createSurvivalWorld,
   generateSurvivalTerrain as generateCoreSurvivalTerrain,
 } from "../systems/survival/survivalWorldGen.ts";
@@ -136,7 +133,6 @@ export const entryImports = {
   hearth,
   tickHearth,
   tickCampfireEvent,
-  generateLegacyTerrain,
   raidForecast,
   scheduleRaid,
   createPlantRegistry,
@@ -156,9 +152,7 @@ export const entryImports = {
   inOriginalMap,
   insideCamp,
   solidTerrain,
-  applyClassicSurvivalTerrain,
   buildBaseClassicWorld,
-  carveCampPassages,
   createSurvivalWorld,
   generateCoreSurvivalTerrain,
   createWeatherRenderer,

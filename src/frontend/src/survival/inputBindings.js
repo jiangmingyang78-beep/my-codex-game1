@@ -36,6 +36,7 @@ export function bindSurvivalInputs(deps) {
     "paintTechTree",
     "researchTechnology",
     "contributeCampProject",
+    "deliverSupplyOrder",
     "openGear",
     "equipItem",
     "openPack",

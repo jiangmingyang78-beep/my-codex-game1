@@ -1,15 +1,17 @@
+import { generateLegacyTerrain } from "../systems/survival/legacySurvivalGen.ts";
+import {
+  applyClassicSurvivalTerrain,
+  carveCampPassages,
+} from "../systems/survival/survivalWorldGen.ts";
 import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
   readCrossModeUnlocks,
   readWinterNeeds,
-  generateLegacyTerrain,
   winterPhase,
   cellCoordinates,
   inOriginalMap,
-  applyClassicSurvivalTerrain,
-  carveCampPassages,
   createSurvivalWorld,
   generateCoreSurvivalTerrain,
   MAX_HP,
@@ -23,13 +25,15 @@ export function createSurvivalEntryModes(run) {
     run.resetEncounterTracking();
     clearTimeout(run.discoveryTimer);
     run.$("encounterToast").hidden = true;
+    const { seed, generationDensity, generationVersion } = run.survival;
+    const density = generationDensity ?? run.tuning.resourceDensity;
     run.seededWorld =
-      run.survival.seed !== null &&
-      [2, 3].includes(run.survival.generationVersion)
+      seed !== null && generationVersion >= 2
         ? createSurvivalWorld(
-            run.survival.seed,
-            run.survival.generationDensity ?? run.tuning.resourceDensity,
-            run.survival.generationVersion === 3,
+            seed,
+            density,
+            generationVersion >= 3,
+            generationVersion,
           )
         : null;
     run.snowTracks.length = 0;
@@ -49,21 +53,16 @@ export function createSurvivalEntryModes(run) {
     run.campfireToast.clear();
     run.resetVisitorRetry();
     run.$("visitorOffer").hidden = true;
-    if (run.survival.seed !== null) {
+    if (seed === null) {
+      applyClassicSurvivalTerrain(run.world, run.baseWorld);
+    } else {
       const generated = run.seededWorld
-        ? generateCoreSurvivalTerrain(
-            run.survival.seed,
-            run.tuning.resourceDensity,
-            run.seededWorld,
-          )
-        : generateLegacyTerrain(run.survival.seed, run.tuning.resourceDensity);
+        ? generateCoreSurvivalTerrain(seed, density, run.seededWorld)
+        : generateLegacyTerrain(seed, run.tuning.resourceDensity);
       for (const [y, row] of generated.tiles.entries()) run.world[y] = row;
       run.biomeGrid = generated.regions;
       run.survivalRoads = generated.trail;
-    } else {
-      applyClassicSurvivalTerrain(run.world, run.baseWorld);
     }
-    // The four passages connect old save coordinates to the streamed terrain.
     if (!run.seededWorld)
       carveCampPassages(run.world, run.groundTile, run.camp);
     run.survivalBaseTerrain = run.world.map((row) => row.slice());

@@ -1,3 +1,205 @@
+# 合并生存源码与植物修复
+
+**任务与基线**　把 `Emberwood-survival-source-plan-plant-fix.zip` 合并到 `25c957f`。压缩包的共同基线是 `d996e16`。开始时游戏源码和暂存区干净，工作区已有四份本地 context 文档。本次纳入奇遇、野炊、商队、三种群系、固定开局营地、区块流送及植物保留修复。用共同基线合并制作和食物护理，保留已有键盘焦点行为。
+
+**复现**　打开 Survival，在 World 创建种子 42。准备一株人工种植的浆果苗，从 (5, 16) 沿道路向东跨过 x=16，再回营保存。重新载入后再次保存，检查两次存档都包含该幼苗。旧存档回归使用正式版世界目录与第 3 代种子 52，在生产入口载入、保存、重载。
+
+**验收**　人工种植和正在再生的植物保留，生态窗口外未受改动的野生植物可回收。新世界使用第 5 代槽位。正式版旧世界仍可使用原地形版本并保留进度，迁移时保留原存档记录。制作结束和吃完最后一份补给后的键盘焦点保持正确。后续方案收录为[设计建议](../生存模式修改建议.md)。
+
+以下是压缩包随附的历史记录，本次合并的验证见文末。
+
+---
+
+# 生存源码、植物修复与后续计划
+
+**合并基线**　Git 基线 `d996e16` 的区块流送工作树。把植物误删修复、读档与跨区块回归合入附带计划的源码包。437 项单测、生产构建和双入口检查通过。
+
+**实施顺序**　先做分汊河谷与断脊高原，在河谷完成从营火传闻、寻桥到修桥的首条区域远征。随后加入动物预警、寒潮及营地用途，再扩展商队、夜袭和双出口矿洞。 [生存模式修改建议](../生存模式修改建议.md)
+
+**首批验收**　复查相同种子的出生物资、必需资源与地标可达性。从不同方向加载区块时桥位应对齐，区块回收、返程和读档后修好的桥仍可通行。
+
+---
+
+# 修复区块切换和读档时的植物误删
+
+**任务与基线**　在 Git 基线 `d996e16` 的区块流送工作树快照上修复植物状态，变更包含生态回收逻辑和对应测试。
+
+**复现与验收**　Survival 新建种子 42。从营地附近有人工种植的浆果苗的存档进入，沿 y=16 向东跨过 x=16，再回到营地并保存、重载。人工种植的浆果苗在两次存档中均应存在。仍在生态范围内的野生植物、正在再生的野生植物和人工种植的植物应保留。范围外未受改动的野生植物仍应回收。
+
+**最小改动**　`ecologyPlantSeeding.js` 将 `plantRegistry.delete(plant.key)` 移入 `isPristineWildPlant(plant) && far(...)` 分支。移除固体植物时同步使碰撞缓存失效。沿用第 5 代存档槽和原植物序列化格式。
+
+**验证**　两条新增单测在原版复现误删，修复后均通过。全量单测 437/437。生产版 Chromium 验证跨区块、回营、保存、重载后再次保存，另通过 7 项耕作、群系与世界存档回归。类型、Biome、依赖、数据、源码卫生、生产构建、入口和包体预算均通过。
+
+**验证范围**　专项浏览器测试使用种子 42 的独立存档。先前已从存档写掉的植物记录无法从该存档恢复。
+
+---
+
+# 生存地图的按需区块流送
+
+**任务与基线**　在固定出生营地与三种新生态的源码包上，实现按玩家位置预加载、缓存和卸载区块。Git 基线为 `d996e16`，本轮追加了区块调度、自然生态读取与回归测试。
+
+**复现与验收**　进入 Survival → World 新建种子 42。从 (5, 16) 沿路向东走到 (22, 16) 左右，跨过 x=16 的区块边界，再返回营地并保存。地形绘制、碰撞和小地图应继续更新，重载后恢复在保存位置。再次进入远处已回收的区块时，应恢复同样的种子地形，并叠加已采集矿点等世界改动。
+
+| 区块规则 | 行为 |
+| --- | --- |
+| 地形生成 | 每块 16×16 格。绘制和碰撞的直接查询得到即用地形。种子、气候、道路和奇遇模板仍参与生成。各区块只处理与自身相交的奇遇。 |
+| 预加载 | 以玩家所在块为中心，横纵方向各延伸 3 块。近处优先，同一圈优先面对的方向。绘制结束后每帧最多生成 2 块，生成一块后检查 1.5 ms 的目标预算。 |
+| 自然生态 | 自然植被和野生动物在玩家周围 2 块内读取已就绪的区块。岸边植物还等到相邻区块可用于判断水域。 |
+| 回收 | 缓存最多 64 块。进入新块时释放保留范围之外的地形，缓存有压力时优先回收预加载窗口之外最久未读的区块。重新进入时从同一世界种子重建。 |
+
+**实现摘录**　`getChunk` 处理马上需要的地形。`peekChunk` 仅查询已驻留区块，生态代码读取缓存修订号后重试等待中的区域。`advanceChunkStream` 在游戏绘制结束时消化准备队列。固定营地投放与存档使用上一版格式。
+
+设计参考了《我的世界》的渲染与模拟距离、Luanti 的区块生成队列和 Paper 的生成速率配置。 [Minecraft 文档](https://learn.microsoft.com/en-us/minecraft/creator/documents/simulationrenderdistanceguide) · [Luanti GitHub 源码](https://github.com/luanti-org/luanti/blob/master/src/emerge.cpp) · [Paper 配置](https://docs.papermc.io/paper/reference/global-configuration/#chunk-loading-basic)
+
+**验证结果**　435 项单测和 9 项 Chromium 生产测试通过。单测覆盖方向优先、帧预算、世界边缘、64 块缓存压力下的本地保留、重新生成的确定性、采集改动叠加，以及画面绘制后执行预加载。浏览器验证实际走过地图区块边界、返回营地和存档重载，也覆盖远处群系和地标。类型检查、Biome、依赖、数据、源码卫生、生产构建和包体预算通过。
+
+**待验证**　真机触屏和长距离探索的帧时间尚未量化。
+
+---
+
+# 固定出生营地与种子地图
+
+**任务与基线**　在原有生存世界生成上固定开局营地，并将本次新增群系和生态用于种子地图。上传工作树的 Git 基线为 `d996e16`，开发以商队版源码包为起点。这次使用第 5 版独立存档槽，旧数据留在浏览器原有槽位。
+
+**复现与验收**　进入 Survival，在 World 中分别新建种子 42 和 2026。出生点都在 (5, 16)，营火在 (6, 16)，井在 (10, 13)。营地固定区域为 x=2–16、y=11–22。两座营地都有同样的道路、围栏、两处木材、两处石头、一处煤矿，以及 (5, 15) 和 (8, 19) 的两丛浆果。可点击出生点北边的浆果丛，靠近拾取。浆果按原有野生植物周期再生。营地以外的地图、资源和遗址由种子生成。相同种子和设置可重现同一区块。
+
+**实现**　`terrainPass` 给固定边界内使用同样的气候属性，`roadPass` 预留固定营地并接入周围的种子道路，`featurePass` 放入两丛浆果。浏览器的世界列表、最近世界和存档记录使用同一个第 5 版前缀。
+
+《我的世界》的种子重现、《饥荒联机版》的出生门及开局物资、GitHub 开源项目 Luanti 的固定出生点与程序化地形为本次设计提供参考。 [Minecraft 种子](https://help.minecraft.net/hc/en-us/articles/34467817926925) · [Don't Starve Together 出生区选项](https://dontstarve.wiki.gg/wiki/World_Customization/Don%27t_Starve_Together) · [Luanti 出生算法](https://docs.luanti.org/for-creators/spawn-algorithm/)
+
+---
+
+# 生存模式的三处群系与野生动物
+
+**任务与基线**　在营地商队源码包上扩展生存地图与生态互动。上传工作树的 Git 基线为 `d996e16`，本轮在已有奇遇、营火野炊和商队改动上追加群系、地标、动物行为和验证。
+
+**复现与验收**　从标题进入 Survival，选 World 新建一个未占用的种子。第 5 版世界的生物群系图例列出 12 种群系。种子 42 的三处地标见下表。靠近后，小地图导航应出现地标。按 E 调查，奖励和已调查记录应随存档保存。生存模式启用第 5 版独立槽位和世界列表。相同种子可在新版重新开始，原槽位的数据留在浏览器中。
+
+| 群系 | 种子 42 地标 | 地形与生态 |
+| --- | --- | --- |
+| Willowbraid Delta | Reedwater Jetty (51, -23) | 低地水汊、泥岸、黏土和盐。下雨时泥岸移动速度额外乘 0.8，沿主路可以绕开泥地。芦蛙的兽穴紧邻水，降雨时它会到成熟芦苇附近觅食。 |
+| Lamploom Hollows | Sporewatch Garden (-19, -73) | 潮湿的紫色林地与小水池，出产寒晶和铁。灯蛾在黄昏或夜间寻找成熟菌菇，暴雪时返回出生点附近。 |
+| Glasswind Ridge | Glasswind Quarry (-48, -81) | 石脊、岩壁和石英、铁、煤矿。玻角山羊在晴朗的白天取食成熟草丛。调查采石架会惊动霜鸦。 |
+
+三种动物有独立的像素轮廓和食物、产物。附近成熟的目标植物让活动中的动物离开出生点。动物到达后，对三格内的相应幼株带来 30% 的生长加成。采掉目标后，下一次搜索会寻找另一株成熟植物或返回出生点。天气影响生长，下雨利于三角洲芦苇，冻雾利于洼地菌菇，晴朗利于山脊草丛。
+
+地形和奇遇共用群系分类。主道路在铺水域及岩壁后再生成，遗址通过既有连通性检查。新增地标模板由 `introducedIn: 5` 控制。动物搜索限制在出生格周围四格，并在秒数或活动条件变化时重新找植物。新世界局部加成接入 `tickPlants(..., canMature, localGrowth)`，植物存档沿用现有序列化格式。
+
+**参考**　《我的世界》的蛙类栖息地参考自官方介绍，《饥荒联机版》的农耕参考土壤环境对生长的影响。Luanti 的邻水放置与模板生成作为开源参照。 [Minecraft 青蛙](https://www.minecraft.net/en-us/article/mob-menagerie--frog) · [Don't Starve Together 农耕](https://dontstarve.wiki.gg/wiki/Farm_Plant) · [Luanti 地图装饰](https://api.luanti.org/decoration-types/)
+
+**验证结果**　431 项单测、8 项 Chromium 生产测试通过。测试覆盖固定营地、跨种子采摘、独立存档槽、三种群系的地标和兽穴、雨天芦蛙对植物的反馈，以及前几版的发掘、料理和商队回归。类型、Biome、依赖、数据校验、源码卫生、未使用代码检查、生产构建、入口和包体预算通过。
+
+**待验证**　尚待长局生态平衡和触屏实测。浏览器通过预置角色坐标验证地标，野生动物反馈由规则测试验证。
+
+---
+
+# 两条商队路线及营地交付
+
+**任务与基线**　在营火野炊版本上增加跨日贸易和独立路线进度。沿用上传工作树的 Git 基线 `d996e16`，累计包含 14 种奇遇和四道营火料理。本次新增商队规则、订单面板和回归用例，扩展营地配置、存档加载及操作入口。
+
+**复现与验收**　进入 Survival，在营火旁按 T，打开 Caravan orders。当天可在两条路线中交付一单。材料不足或离营地太远时按钮会显示原因。交货后，库存、路线交付次数及已交货日期一起保存，面板展示次日两张订单。睡到次日即可继续交货。同一路线累计交付 2 单升至第二级，5 单升至第三级。其他路线的等级独立。旧存档首次加载时从零次交付开始。
+
+| 路线 | 初级 | 中级 | 高级 |
+| --- | --- | --- | --- |
+| Hearth Caravan | 小麦、浆果、柴薪 | 麦粥、蜂蜜草药、烤鱼 | 勘测队烤饼、冬叶暖饮、冰鱼浓汤 |
+| Ridge Caravan | 石头、树脂、纤维 | 石英、铜、黏土 | 旧铜铃、余烬粉尘、旧怀表 |
+
+每条路线每一级有三张固定订单。世界种子决定各组的起始顺序，游戏日期推进轮换。当天可跳过，不扣信誉。升到最高级后仍可交易。每天共用一次交付机会，所以冲单线等级和同时经营两线会有不同的资源需求。
+
+**参考来源**　[《我的世界》村民补货与信誉](https://www.minecraft.net/en-us/article/village---pillage-out-java-)、[《饥荒》遗物交换](https://dont-starve-together.fandom.com/wiki/Trinkets)、[Cataclysm-DDA 的 JSON 任务定义](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/MISSIONS_JSON.md)。
+
+**实现**　`survivalCampProjects.json.supplyRoutes` 定义消耗和奖励，构建时检查库存引用。纯规则通过 `settleSupplyOrder(seed, day, ledger, stock, routeId)` 完成扣料、入库与登记。交付入口重读当前日期、模式和营地距离。存档增加 `supplyLedger.lastDay` 和 `supplyLedger.deliveries`，旧库存无需转换。
+
+**验证结果**　427 项单测通过，其中两项新增规则测试覆盖七天轮换、各级晋升、缺料、独立信誉及读档防重复。8 项 Chromium 生产测试通过，含旧档交付并过夜升阶、新世界缺料拒绝，以及 6 项营火烹饪和添柴回归。类型、Biome、依赖、数据、源码卫生、生产构建、入口与包体预算通过。尚待验证触屏手感与长期经济平衡。
+
+---
+
+# 营火野炊与遗址食谱
+
+**任务与基线**　在上版 14 种生存奇遇的源码包上增加四道营火料理和两处食谱发现。上传工作树的 Git 基线为 `d996e16`，本轮修改叠加在前一版未提交的改动上。
+
+**复现与验收**　进入 Survival，在有燃料的营火旁打开背包。1 小麦和 1 水可以制作 Hearthgrain Porridge。新建种子 42，前往 (12, 45) 的 Abandoned Survey Camp，调查主道具并拾取浆果。带 2 浆果和 1 小麦回营，应能烙 Survey Griddlecake。Winterleaf Shelter 的药草盆对应 Winterleaf Infusion。发现地点后还须调查一次才能学会食谱。Field Supplies 和 Herbalism 分别提供这两道料理的科技解锁途径。此前已经调查过对应地点的存档可直接使用调查记录。
+
+| 料理 | 材料 | 饱食增量上限 | 抗寒秒数 |
+| --- | --- | ---: | ---: |
+| Hearthgrain Porridge | 小麦 1、水 1 | 18 | 18 |
+| Icefish Chowder | 荧光冰鱼 1、银叶草 1、水 1 | 40 | 40 |
+| Survey Griddlecake | 浆果 2、小麦 1 | 38 | 25 |
+| Winterleaf Infusion | 银叶草 1、蜂蜜 1、水 1 | 14 | 75 |
+
+四件成品有各自的像素图标和固定的库存 ID。抗寒使用现有计时器，吃下较短时效的料理会保留较长的剩余保护时间。
+
+**参考**　营火烹饪参考 [Minecraft](https://minecraft.wiki/w/Cooking)，多材料成菜参考 [Don't Starve](https://dontstarve.wiki.gg/wiki/Crock_Pot)，配方和条件的声明方式参考 [Cataclysm-DDA](https://docs.cataclysmdda.org/JSON/JSON_LOADING_ORDER.html)。
+
+**实现摘录**　`survivalRecipes.json` 的勘测烤饼含有以下字段。制作入口根据当前世界的已调查站点判断科技替代条件，沿用原有材料、营火、库存和进食规则。
+
+```json
+{ "tech": "foraging", "learnAt": "abandoned_survey_camp" }
+```
+
+**验证**　425 项单测通过。两项新 Chromium 生产测试覆盖实际调查、营火制作与食用、旧库存补全、科技解锁及读档。另有 6 项发掘和补给回归通过。类型、静态检查、依赖边界、数据、源码卫生、生产构建、入口及包体预算通过。移动设备手感与长期数值平衡尚待试玩。
+
+---
+
+# Emberwood 交接 · 生存奇遇扩展
+
+## 任务与基线
+
+在《余烬林》生存模式新增六种可探索的奇遇。基线为 2026-12-02 上传的工作树，`SOURCE_SNAPSHOT.json` 记录 Git 基线 `d996e16ff370d8edfd50968165ff2a5d762a130d` 和已有的未提交改动。本轮叠加修改的文件可用源包清单核对。
+
+## 复现与验收
+
+1. 进入 Survival，选择 World，新建一个未使用的种子。种子 42 的 Buried Waystation 在 `(26, -52)`。靠近后，导航列表应出现地点。
+2. 在驿站中心附近按 E。没有铜镐时会提示先研究 Copperworking，再制作 Copper Pickaxe。未满足条件的尝试不消耗发掘机会。
+3. 带铜镐再次按 E。应掉落 2 个 Pine Resin，另有概率掉落 Ember Dust，并显示已清理的像素造型。拾取后读档、再次调查，奖励数量应保持不变。
+4. 旧版种子世界继续用存档中记录的版本生成。第 3 版的道路、奇遇位置和站点 ID 可用原始快照校验。
+
+## 新地点
+
+| 地点 | 作用 |
+| --- | --- |
+| Buried Waystation | 用铜镐清理被埋的路标，获得树脂和可能掉落的余烬粉尘。 |
+| Rime-Seal Vault | 用铜镐凿开冰封石窖，获得余烬粉尘和可能掉落的石料。 |
+| Abandoned Survey Camp | 调查遗弃的勘测包，获得浆果、纤维和可能掉落的绷带。 |
+| Siltchoked Sluice | 踩上或调查松动水闸会损失 1 点生命，并掉落芦根与纤维。 |
+| Ash Signal Post | 调查信号钟会引出一只 Cinder Husk，并掉落树脂和余烬粉尘。 |
+| Winterleaf Shelter | 调查药草盆最多恢复 2 点生命，并掉落药草，有概率获得种子。 |
+
+像素道具和小地图图标对应各自地点。发掘地点具备完成后的独立造型。模板使用地形网格、道具、实体、掉落表、权重、限额和生态区限制，世界生成继续检查道路连通性。
+
+发掘借鉴《我的世界》用工具调查掩埋遗址的节奏。遗弃物资、陷阱和伏击借鉴《饥荒联机版》的随机布景。模板使用 Emberwood 原有的放置器，编排参考 Cataclysm-DDA 的 JSON mapgen 及 Luanti 的图样居中放置。
+
+- [Minecraft Java 1.20](https://feedback.minecraft.net/hc/en-us/articles/16499677456781-Minecraft-Java-Edition-1-20-Trails-Tales)
+- [Don't Starve Together Set Pieces](https://dontstarve.wiki.gg/wiki/Set_Piece/DST)
+- [Cataclysm-DDA JSON mapgen](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/MAPGEN.md)
+- [Luanti Schematics](https://api.luanti.org/schematics/)
+
+## 源码与验证
+
+`encounters.json` 为六个新增模板声明 `introducedIn: 4`。路线规划缓存以种子和生成版本为键。筛选规则如下。
+
+```ts
+const templates = encounterTemplates.filter(
+  (piece) => (piece.introducedIn ?? 3) <= generation,
+);
+```
+
+`activateEncounter` 先检查发现记录，再判断发掘条件。满足条件才写入 `spent`，并返回由世界种子确定的奖励。
+
+```ts
+if (site.trigger.event.kind === "excavate" && !hasCopperPickaxe) {
+  return { status: "needs-pickaxe" } as const;
+}
+progress.spent.push(site.id);
+```
+
+- 单测 425/425。种子 0、42、2026 均生成 14 种奇遇，并通过生物群系、间距、离营地距离与可达性相关断言。第 3 版同种子奇遇清单的 SHA-256 全部与上传基线相同。
+- 类型、Biome、依赖拓扑、数据校验、hygiene、生产构建、入口检查和 gzip 包体预算通过。
+- 生产版 Chromium 冒烟验证新建种子、发现路标、定向、铜镐提示、掉落拾取和读档幂等。相邻的 4 项生存 HUD 回归及 1 项世界存档失败回归通过。
+- 触屏、其他浏览器和长期平衡尚未试玩。浏览器回归使用已布置的存档检验实际交互，因此铜镐的研究及制作过程由原有配方和入口提供。
+
+---
+
 # Emberwood 交接：辅助 JSON 构建门禁（P3）
 
 任务：在 `pnpm validate:data` 校验辅助表的高影响错误引用、枚举和值域。基线 `7d360ab`，叠加工作区原有未提交的 P1、P2、Batch 03–06、交接文档和本地 context 文件。P3 未提交或推送。
@@ -346,3 +548,17 @@ Each of the six entry functions accepts `SurvivalRunContext` through JSDoc. The 
 关键改动：世界选择器仅在 `writeSave(true)` 成功后调用 `changeMode`。HeroPortrait 加载 `assets/portraits/${hero.id}.webp`，生成器使用无损 WebP。
 
 完整顺序门禁和 Knip、相对 origin/main 的依赖与包体预算、生产双入口检查通过。单测 402/402，依赖 0 错误、0 警告，gzip 总计 1,899,515 B，最大 JS 315,223 B。Chrome 常规 2/2、移动端 1/1、生产专项 39/39（36 项 Survival 命名用例、2 项快捷栏、1 项头像）。专项复现：`pnpm exec playwright test "survival.*\.smoke\.spec\.ts" optimization-quickbar.smoke.spec.ts title-lossless-portraits.smoke.spec.ts`。日志在 `.cache/combined-survival-webp/`。真机和跨浏览器尚未验证。
+
+---
+
+## 本次合并的关键改动与验证
+
+- `ecologyPlantSeeding.js` 在跨块时只回收满足 `isPristineWildPlant(plant) && far(...)` 的植物，删除固体植物前标记碰撞地图需要刷新。区块驻留发生变化时继续补种。
+- `save.js` 在生产版读取原正式版世界目录和槽位。新版存档优先读取 `emberwood-survival-1:g5` 槽位。`saveCodec.js` 保留旧版时间和作物迁移。`survivalEntryModes.js` 把存档记录的地图代数传给生成器，经典无种子存档继续使用经典地形。
+- `campCrafting.js` 同时保留遗址解锁配方和制作完成后的焦点规则。`farmCareAndFood.js` 纳入新食物，并保留吃完补给后切换到下一条的焦点规则。
+
+**本地门禁**　类型检查、Biome（含 `pnpm fix`）、依赖和依赖预算、数据校验、源码卫生、Knip、生产构建、双入口和包体预算均通过。合并后的全量单测通过 437/437。首轮在浏览器并行运行时，既有流场耗时用例有一次超过阈值，之后单独运行全量套件通过。最终生产 gzip 总计 1,907,705 B，最大 JS 315,223 B。
+
+**浏览器回归**　最终生产构建的 26 项 Chrome 测试全部通过，覆盖跨块种植、正式版存档、群系、风物调查、野炊、商队、耕作、添柴、键盘焦点、HUD 更新和存档失败时的世界切换。
+
+**待验证**　真机触屏、Firefox/WebKit 和长途探索时的帧耗时。先前已经写丢的植物需要从未受影响的备份恢复。

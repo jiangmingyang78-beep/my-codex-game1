@@ -115,17 +115,21 @@ export function activateEncounter(
   progress: EncounterProgress,
   site: PlacedEncounter,
   seed: number,
+  hasCopperPickaxe = false,
 ) {
   if (
     !progress.discovered.includes(site.id) ||
     progress.spent.includes(site.id)
   )
     return null;
+  if (site.trigger.event.kind === "excavate" && !hasCopperPickaxe) {
+    return { status: "needs-pickaxe" } as const;
+  }
   progress.spent.push(site.id);
   const loot: Record<string, number> = {};
   site.trigger.loot.forEach((e, i) => {
     if (seededValue(seed, site.x, site.y, 912 + i) < e.probability)
       loot[e.itemId] = (loot[e.itemId] ?? 0) + e.count;
   });
-  return { event: site.trigger.event, loot };
+  return { status: "resolved", event: site.trigger.event, loot } as const;
 }

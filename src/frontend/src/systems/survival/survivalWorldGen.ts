@@ -1,6 +1,8 @@
 import type { TileMeta } from "../world/worldTypes";
 import {
   CHUNK_SIZE,
+  CURRENT_SURVIVAL_GENERATION,
+  FIRST_FRONTIER_BIOME,
   INITIAL_CLASSIC_ROCKS,
   INITIAL_CLASSIC_TREES,
   SURVIVAL_BIOMES,
@@ -12,6 +14,7 @@ import {
   solidSurvivalTerrain,
   survivalCellKey,
 } from "./survivalBiomes";
+import { createSurvivalChunkStream } from "./survivalChunkStream";
 import { chunkCellIndex } from "./survivalNoise";
 import {
   MICROCLIMATES,
@@ -135,12 +138,17 @@ export function generateChunk(
   cx: number,
   cy: number,
   density = 1,
-  encounters = encounterPlan(seed),
+  encounters: ReturnType<typeof encounterPlan> | undefined = undefined,
+  generation = CURRENT_SURVIVAL_GENERATION,
 ) {
-  const terrain = terrainPass(seed, cx, cy);
-  const biomes = biomePass(terrain);
-  const landmarks = landmarkPass(biomes, encounters);
-  const features = featurePass(landmarks, density);
+  const terrain = terrainPass(seed, cx, cy, generation);
+  const biomes = biomePass(terrain, generation);
+  const landmarks = landmarkPass(
+    biomes,
+    encounters ?? encounterPlan(seed, generation),
+    generation,
+  );
+  const features = featurePass(landmarks, density, generation);
   return spawnAnchorPass(features);
 }
 
@@ -148,22 +156,36 @@ export function createSurvivalWorld(
   seed: number,
   density = 1,
   enableEncounters = true,
+  generation = CURRENT_SURVIVAL_GENERATION,
 ) {
-  const encounters = enableEncounters ? encounterPlan(seed) : [];
-  const cache = new Map<string, ReturnType<typeof generateChunk>>();
-  function getChunk(cx: number, cy: number) {
-    const key = `${cx},${cy}`;
-    let chunk = cache.get(key);
-    if (!chunk) {
-      chunk = generateChunk(seed, cx, cy, density, encounters);
-      const first = cache.keys().next();
-      if (cache.size >= 64 && !first.done) cache.delete(first.value);
-      cache.set(key, chunk);
+  const encounters = enableEncounters ? encounterPlan(seed, generation) : [];
+  const encountersByChunk = new Map<string, typeof encounters>();
+  for (const site of encounters) {
+    const top = Math.floor(site.top / CHUNK_SIZE);
+    const bottom = Math.floor((site.top + site.h - 1) / CHUNK_SIZE);
+    const left = Math.floor(site.left / CHUNK_SIZE);
+    const right = Math.floor((site.left + site.w - 1) / CHUNK_SIZE);
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const key = `${x},${y}`;
+        const sites = encountersByChunk.get(key) ?? [];
+        sites.push(site);
+        encountersByChunk.set(key, sites);
+      }
     }
-    return chunk;
   }
+  const stream = createSurvivalChunkStream((cx, cy) =>
+    generateChunk(
+      seed,
+      cx,
+      cy,
+      density,
+      encountersByChunk.get(`${cx},${cy}`) ?? [],
+      generation,
+    ),
+  );
   function getTileMeta(x: number, y: number) {
-    const chunk = getChunk(
+    const chunk = stream.getChunk(
       Math.floor(x / CHUNK_SIZE),
       Math.floor(y / CHUNK_SIZE),
     );
@@ -176,6 +198,8 @@ export function createSurvivalWorld(
     else if (tile === 9) material = "cliff";
     else if (tile === 2) material = "trail";
     else if (tile === 7) material = "rubble";
+    else if (biomeId === FIRST_FRONTIER_BIOME) material = "mud";
+    else if (biomeId === FIRST_FRONTIER_BIOME + 2) material = "stone";
     else if (snowDepth >= 0.18) material = "snow";
     else if (biomeId === 6) material = "ash";
     else if (biomeId === 3) material = "stone";
@@ -195,7 +219,7 @@ export function createSurvivalWorld(
       reservation: chunk.reserved[i],
     };
   }
-  return { getChunk, getTileMeta, encounters };
+  return { ...stream, getTileMeta, encounters };
 }
 
 // The Canvas page keeps its original mutable core grid for harvested tiles.

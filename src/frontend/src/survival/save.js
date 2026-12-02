@@ -1,6 +1,10 @@
-import { scopedSaveKey } from "../core/playtestSaveScope.ts";
+import {
+  playtestSaveGeneration,
+  scopedSaveKey,
+} from "../core/playtestSaveScope.ts";
 import { critterGroundForSave } from "../systems/survival/campCritterWork.ts";
 import { serializePlants } from "../systems/survival/plantSystem.ts";
+import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.ts";
 import { seedFromText as parseSeedFromText } from "../systems/survival/survivalNoise.ts";
 import { serializeWeather } from "../systems/survival/weatherSystem.ts";
 import { createSaveCodec } from "./saveCodec.js";
@@ -10,10 +14,17 @@ const worldIdLimit = 2 ** 32;
 export function createSurvivalSave(deps) {
   const { $, mode, getState, setPhase, setMessage, clearGameplayInput } = deps;
   const SAVE_VERSION = 8;
-  const saveKey = scopedSaveKey("emberwood-survival-1");
-  const worldCatalogKey = scopedSaveKey("emberwood-worlds");
-  const worldChoiceKey = scopedSaveKey("emberwood-world-choice");
+  const storageGeneration = `g${CURRENT_SURVIVAL_GENERATION}`;
+  const saveKey = scopedSaveKey(`emberwood-survival-1:${storageGeneration}`);
+  const worldCatalogKey = scopedSaveKey(
+    `emberwood-worlds:${storageGeneration}`,
+  );
+  const worldChoiceKey = scopedSaveKey(
+    `emberwood-world-choice:${storageGeneration}`,
+  );
   const worldSlot = (id) => (id === "classic" ? saveKey : `${saveKey}-${id}`);
+  const releaseSlot = (id) =>
+    id === "classic" ? "emberwood-survival-1" : `emberwood-survival-1-${id}`;
   const validWorldId = (id) =>
     id === "classic" ||
     (typeof id === "string" &&
@@ -23,13 +34,17 @@ export function createSurvivalSave(deps) {
   const knownWorlds = new Set();
   let activeWorld = "classic";
 
-  try {
-    const catalog = JSON.parse(localStorage.getItem(worldCatalogKey) || "[]");
+  function collectWorlds(key) {
+    const catalog = JSON.parse(localStorage.getItem(key) || "[]");
     if (Array.isArray(catalog)) {
       for (const id of catalog) {
         if (validWorldId(id)) knownWorlds.add(id);
       }
     }
+  }
+
+  try {
+    collectWorlds(worldCatalogKey);
     const previous = localStorage.getItem(worldChoiceKey);
     if (validWorldId(previous)) activeWorld = previous;
   } catch {}
@@ -38,6 +53,17 @@ export function createSurvivalSave(deps) {
     ...deps,
     SAVE_VERSION,
   });
+
+  if (playtestSaveGeneration === null) {
+    try {
+      collectWorlds("emberwood-worlds");
+      const previous = localStorage.getItem("emberwood-world-choice");
+      if (!readSave() && validWorldId(previous) && readSave(previous))
+        activeWorld = previous;
+    } catch (error) {
+      console.warn("Could not read the Survival release catalog.", error);
+    }
+  }
 
   function writeSave(report = false) {
     const {
@@ -119,7 +145,11 @@ export function createSurvivalSave(deps) {
   function readSave(id = activeWorld) {
     try {
       const raw =
-        worldBackups.get(id) || localStorage.getItem(worldSlot(id)) || "null";
+        worldBackups.get(id) ??
+        localStorage.getItem(worldSlot(id)) ??
+        (playtestSaveGeneration === null
+          ? localStorage.getItem(releaseSlot(id))
+          : null);
       return hydrateLoadedSave(JSON.parse(raw));
     } catch {}
     return null;

@@ -165,6 +165,7 @@ type CombatAndFarming = Pick<
     | "campProjectPoint"
     | "drawCampProject"
     | "contributeCampProject"
+    | "deliverSupplyOrder"
     | "paintTechTree"
     | "openTechTree"
     | "closeTechTree"

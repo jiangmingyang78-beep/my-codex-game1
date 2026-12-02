@@ -217,6 +217,26 @@
       }
     ],
     [
+      "grainPorridge",
+      "..h...h... ...h.h.... ..llllll.. .olbbbblo. obbbbbbbbo .obbbbbbo. ..oooooo..",
+      { "b": "#ba8a53", "l": "#f2d38a", "h": "#faf2ce" }
+    ],
+    [
+      "icefishChowder",
+      "...h..h... ..h..h.... .ollllhlo. obbbllbbbo .obbbbbbo. ..obbbbo.. ...oooo...",
+      { "b": "#557e87", "l": "#d2e2bb", "h": "#faf2ce" }
+    ],
+    [
+      "surveyGriddlecake",
+      ".......... ...oooo... .ollhbllo. olblllblbo obbbllbbbo .obbbbbbo. ..oooooo..",
+      { "b": "#a7654f", "l": "#efd192", "h": "#faf2ce" }
+    ],
+    [
+      "winterleafInfusion",
+      "..h..h.... ...hh..... .ollllooo. .obblbo.bo .obbblbo.. .obbbbo... ..oooo....",
+      { "b": "#71865a", "l": "#d2db85", "h": "#faf2ce" }
+    ],
+    [
       "driftBottle",
       "....o..... ...oboo... ...olho... ...olho... ..olhhlo.. .olbddhlo. .olbbbhlo. ..ooooo...",
       {

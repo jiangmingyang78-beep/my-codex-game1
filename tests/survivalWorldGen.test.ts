@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import {
-  SURVIVAL_BIOMES,
+  FIRST_FRONTIER_BIOME,
+  STARTER_BERRIES,
+  STARTER_CAMP_BOUNDS,
   SURVIVAL_CAMP,
   climateBiome,
   solidSurvivalTerrain,
@@ -68,7 +70,7 @@ it("Five iv can be repeated separately and the next step will not rewrite the pr
       generateChunk(614, 1, 0),
     ].map(digest),
   );
-  assert.ok(l.landmarks.some((mark) => mark.kind === "encounter"));
+  assert.ok(l.reserved.includes(RESERVATION.trail));
   assert.ok(s.anchors.some((anchor) => anchor.kind === "nest"));
 });
 
@@ -176,7 +178,7 @@ it("The search for roads from the real birth stage can reach wells, initial supp
           }
       }
     assert.equal(supplies, 5);
-    assert.equal(pads, 10);
+    assert.equal(pads, 9);
   }
 });
 
@@ -225,10 +227,36 @@ it("The camp's three corridors were smooth and decayed, with adjacent group syst
   t.diagnostic(
     `Group ${counts.size} Kind of; ${edges} In the adjacent grid ${changes} For the cross-group, extreme synthesizing ${extremes}; The largest passage across blocks is poor ${maxDelta.toFixed(4)}`,
   );
-  assert.equal(counts.size, SURVIVAL_BIOMES.length);
+  assert.equal(counts.size, FIRST_FRONTIER_BIOME);
   assert.equal(extremes, 0);
   assert.ok(changes / edges > 0.005 && changes / edges < 0.16);
   assert.ok(maxDelta < 0.14);
+});
+
+it("The starter camp matches across seeds and resource densities while the frontier varies", () => {
+  const first = createSurvivalWorld(42, 0.5);
+  const second = createSurvivalWorld(2026, 2);
+  const { left, top, right, bottom } = STARTER_CAMP_BOUNDS;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const tile = first.getTileMeta(x, y);
+      assert.deepEqual(tile, second.getTileMeta(x, y), `starter tile ${x},${y}`);
+      assert.ok(tile.reservation);
+      assert.equal(tile.biomeId, 0);
+    }
+  }
+  for (const { x, y } of STARTER_BERRIES) {
+    const tile = first.getTileMeta(x, y);
+    assert.equal(tile.feature, FEATURE.berry);
+    assert.ok(!solidSurvivalTerrain(tile.tile));
+  }
+  const outside = [[-4, 3], [3, -3], [8, 10]];
+  const otherSeed = createSurvivalWorld(2026, 0.5);
+  const repeat = createSurvivalWorld(42, 0.5);
+  for (const [cx, cy] of outside) {
+    assert.deepEqual(first.getChunk(cx, cy), repeat.getChunk(cx, cy));
+    assert.notDeepEqual(first.getChunk(cx, cy).terrain, otherSeed.getChunk(cx, cy).terrain);
+  }
 });
 
 it("The entire divulge grid maintains a distance at the edge of the block, with no place for nests, landmarks and natural features", () => {
@@ -247,9 +275,10 @@ it("The entire divulge grid maintains a distance at the edge of the block, with 
       for (let i = 0; i < 256; i++)
         if (c.features[i]) {
           seen.add(c.features[i]);
-          assert.equal(c.reserved[i], 0);
           const x = cx * 16 + (i % 16),
             y = cy * 16 + Math.floor(i / 16);
+          if (!STARTER_BERRIES.some((tile) => tile.x === x && tile.y === y))
+            assert.equal(c.reserved[i], 0);
           for (let dy = -2; dy <= 2; dy++)
             for (let dx = -2; dx <= 2; dx++) {
               if (dx || dy)
