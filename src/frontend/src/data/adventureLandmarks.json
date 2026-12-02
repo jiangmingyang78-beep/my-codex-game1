@@ -1,0 +1,37 @@
+{
+  "mineRouteMarkers": {
+    "originX": 0.5,
+    "originY": 1,
+    "placements": [
+      {
+        "key": "mine-route-sign",
+        "tileX": 134.5,
+        "tileY": 23
+      },
+      {
+        "key": "mine-return-banner",
+        "tileX": 152.5,
+        "tileY": 21
+      }
+    ]
+  },
+  "oldMillLamp": {
+    "key": "adventure-old-mill-lamp",
+    "millOffsetTilesX": -1.5,
+    "tileY": 24,
+    "offsetPixelsY": -1,
+    "width": 64,
+    "height": 64,
+    "anchorX": 32,
+    "anchorY": 58
+  },
+  "winterCottage": {
+    "key": "adventure-winter-cottage",
+    "campfireOffsetTilesY": -4,
+    "width": 80,
+    "height": 76,
+    "anchorX": 40,
+    "anchorY": 53,
+    "occludedFlameDepthOffset": 0.25
+  }
+}

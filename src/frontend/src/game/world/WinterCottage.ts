@@ -1,24 +1,20 @@
 import winterCottage from "@/assets/adventure/winter-cottage.png";
+import { winterCottage as config } from "@/data/adventureLandmarks.json";
 import type { World } from "@/systems/world/worldTypes";
 import type Phaser from "phaser";
 import { RENDER_DEPTH, entityDepthAt } from "../renderDepth";
 
-const TEXTURE = "adventure-winter-cottage";
-// Pixel Buildings, Gable-front cottage, winter southeast view. Native 80 × 76 frame.
-const ANCHOR_X = 40 / 80;
-const ANCHOR_Y = 53 / 76;
-
 export function preloadWinterCottage(scene: Phaser.Scene): void {
-  scene.load.image(TEXTURE, winterCottage);
+  scene.load.image(config.key, winterCottage);
 }
 
 export function addWinterCottage(scene: Phaser.Scene, world: World) {
   const { campfire, tileSize, heightTiles } = world;
   const x = campfire.x;
-  const y = campfire.y - 4 * tileSize;
+  const y = campfire.y + config.campfireOffsetTilesY * tileSize;
   const image = scene.add
-    .image(x, y, TEXTURE)
-    .setOrigin(ANCHOR_X, ANCHOR_Y)
+    .image(x, y, config.key)
+    .setOrigin(config.anchorX / config.width, config.anchorY / config.height)
     .setDepth(entityDepthAt(y, heightTiles * tileSize));
   const bounds = image.getBounds();
 
@@ -31,7 +27,7 @@ export function addWinterCottage(scene: Phaser.Scene, world: World) {
       left + hero.displayWidth > bounds.left &&
       top < bounds.bottom &&
       top + hero.displayHeight > bounds.top
-      ? hero.depth + 0.25
+      ? hero.depth + config.occludedFlameDepthOffset
       : RENDER_DEPTH.heroFlame;
   };
 }
