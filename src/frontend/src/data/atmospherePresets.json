@@ -1,0 +1,45 @@
+{
+  "flamePalette": {
+    "core": 16770206,
+    "mid": 16751421,
+    "ember": 16735787
+  },
+  "nightTint": {
+    "duskColor": 3155776,
+    "nightColor": 1450814,
+    "maxNightAlpha": 0.72
+  },
+  "flicker": {
+    "speedA": 7.3,
+    "speedB": 13.7,
+    "radiusJitterPx": 2,
+    "alphaJitter": 0.06,
+    "lowLightThreshold": 0.25
+  },
+  "slash": {
+    "durationMs": 115,
+    "highlightAtMs": 66,
+    "highlightColor": 16777215,
+    "coreColor": 16774097,
+    "trailColor": 16755021
+  },
+  "dashGhost": {
+    "poolSize": 8,
+    "spawnIntervalMs": 36,
+    "fadeDurationMs": 185,
+    "tint": 8177919,
+    "startAlpha": 0.52
+  },
+  "footprints": {
+    "maxCount": 48,
+    "stepDistancePx": 14,
+    "holdSec": 2.4,
+    "fadeSec": 1.4,
+    "color": 8360877,
+    "alpha": 0.42
+  },
+  "vignette": {
+    "lowLightColor": 727603,
+    "maxAlpha": 0.42
+  }
+}

@@ -1,63 +1,55 @@
-# Task: dual-device stability and loading phase 1
+# Task 1: Move combat feedback and atmosphere presets to JSON
 
-Baseline commit: bda26a77d6c824183dd8efedd61f735c7f3059a0. Initial working tree clean.
-Working tree at export: clean. The phase commit includes browser lifecycle/audio adapters, viewport styles, Vite minification and vendor chunks, the bundle ratchet, mobile and recovery tests, CI wiring, and handoff documents. Game data, core/systems, VFX APIs, save format and dependencies retain their existing contracts.
+Baseline commit `2001b42bbfedd865af8dc026bfca867be5ade53f`. Task 1 was prepared on `refactor/architecture-v1` and merged into `codex/winter-feedback-and-optimizations`. The worktree was clean at intake. The Task 1 commit contains two JSON tables, two TypeScript adapters, the feedback smoke probe, and the handoff documents. The phase 1 record remains in `docs/DUAL_DEVICE_PHASE1.md`.
 
 ## Reproduction
-1. Install locked dependencies if necessary, then pnpm.cmd build and pnpm.cmd check:bundle.
-2. pnpm.cmd test:smoke starts the existing dev smoke with test hooks; ordinary 16ms and stalled 500ms deltas are checked at real Phaser prestep.
-3. pnpm.cmd test:smoke:mobile uses production preview, mobile touch 390x844/DPR 3 and CDP CPU 4x before navigation, launches Adventure and Survival, records drawn FPS + CDP JS heap/DOM snapshots and rejects console/page errors.
-4. Set E2E_TARGET=stability and run pnpm.cmd exec playwright test for real driver loss/restore, overlapping background/BFCache reasons, audio resume, restored image content and Canvas fallback Continue. Clear E2E_TARGET afterwards.
-5. Local Windows may require PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe. CI installs Playwright Chromium.
+
+1. Run `pnpm.cmd typecheck`, `pnpm.cmd check`, `pnpm.cmd depcruise`, `pnpm.cmd validate:data`, `pnpm.cmd check:hygiene`, `pnpm.cmd knip`, `pnpm.cmd test`, `pnpm.cmd build`, `pnpm.cmd check:bundle 2001b42`, and `pnpm.cmd check:production`.
+2. Load the two preset adapters with Vite SSR on the baseline and current revisions. Deep-compare the complete exported objects, including render depths. The pre-change snapshot and result are in `.cache/task1-presets/baseline.json` and `.cache/task1-presets/parity.log` locally.
+3. Run `pnpm.cmd exec playwright test feedback-comfort.smoke.spec.ts` against the production preview. For the development visual suite, set `E2E_TARGET=snow-night` and `VITE_EXPOSE_TEST_HOOKS=true`, then run `pnpm.cmd exec playwright test short-slash.visual.spec.ts snow-trails-lamp.visual.spec.ts`. On Windows, this run used `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe`.
 
 ## Acceptance criteria
-- Pixelated logical resolution does not scale with DPR; mobile dynamic viewport and touch behavior work.
-- Background/context loss freezes update and audio; return never resumes while another suspension reason remains. In-flight audio unlocks cannot restart sound while away.
-- Normal frame delta and game formulas/values are unchanged. Requested exceptional Phaser stall cap is 50ms; Survival keeps 35ms.
-- Vendor assets remain stable after an app-only build change. Total/max-JS gzip budgets pass and cannot be raised relative to CI base SHA.
-- All requested gates, desktop/mobile smoke and recovery checks pass; measurements and remaining real-device limits are documented.
 
-## Implementation map and locked contracts
-- game/createGame.ts keeps Phaser 3.90 logical pixels, zoom 1, pixelArt/roundPixels/no antialias; postBoot installs lifecycle before loop callback binding. Early gesture unlock remains active until that handoff.
-- game/runtime/frameDelta.ts: safeFrameDelta(number): number, [0,50], non-finite -> 0; applied to game.step/headlessStep before engine managers and scenes.
-- game/runtime/pageLifecycle.ts: bindPageLifecycle(options) returns { dispose, rendererRestored }. Its private reason flags own suspension; observed AudioContext statechange listeners block late resume work. All listeners are cleaned up.
-- game/runtime/phaserLifecycle.ts: installPhaserLifecycle(Phaser.Game): void. Keep renderer RESTORE_WEBGL as the reconstruction boundary; reset loop delta and resume only owned game pauses. Do not replace Phaser resource restore handlers.
-- game/audio/zzfx.ts adds lifecycleAudioContext(): AudioContext | undefined so suspended/pending contexts remain observable. runningAudioContext and all synthesis/VFX signatures remain unchanged.
-- survival/survivalEntryLifecycle.js owns its runtimeSuspended flag, background save/input clear and timestamp reset. survivalEntryFrame skips all simulation/draw work while away; its original 35ms normal-frame clamp remains.
-- Pointer bindings no longer own one-shot audio unlock/pagehide save. The shared lifecycle registers persistent gestures; no redundant save/event glue should be reintroduced.
-- App viewport uses h-dvh; canvas CSS includes pixelated/touch-action/user-select/-webkit-touch-callout; Survival min-height uses 100dvh and keeps a 384x224 canvas.
-- vite.config.js enables minify and assigns node_modules to vendor-phaser/vendor; core dependencies remain unchanged.
-- scripts/check-bundle-budget.mjs: recursive level-9 gzip across dist/assets, rejects no JS/build, validates positive integer ceilings, optionally checks Git-base ceilings, --update-baseline only tightens whole-KiB ceilings. Public files outside assets are excluded. Current budgets are 2,148,352 total / 315,392 max JS bytes.
-- scripts/run-mobile-smoke.mjs clears stale metrics, runs production mobile target without hooks and records full wrapper duration. Knip discovers check/run/validate scripts.
-- CI runs budget after build, then desktop/mobile smoke after browser installation, uploads mobile duration/metrics/failure evidence. It uses a base SHA for the budget ceiling ratchet, including first-introduction handling.
+- Static tuning values come from `src/frontend/src/data/combatFeelPresets.json` and `src/frontend/src/data/atmospherePresets.json`.
+- Existing runtime exports and exported TypeScript types remain compatible. All 74 resolved leaf values, including six depth references, match the baseline.
+- Shared layer ordering stays in `RENDER_DEPTH`, owned by `src/frontend/src/vfx/renderDepth.ts`. `game/renderDepth.ts` continues to re-export it.
+- The validation, dependency, unit, production, bundle, and affected browser checks pass.
 
-## Results and review artifacts
-See docs/DUAL_DEVICE_PHASE1.md for exact gzip/FPS/heap numbers, commands, architecture review and limitations. Local evidence lives in ignored .cache/stability and .cache/mobile-smoke; standalone docs retain key measurements for upload without this cache.
+## Relevant source excerpts
 
-Baseline assets gzip 3,069,938 bytes; final 2,147,732 bytes (-30.04%). Largest JS gzip 1,202,743 -> 315,223 bytes. Minification contributes most of the reduction; chunk splitting stabilizes browser cache boundaries. A temporary app attribute edit left both vendor filenames and SHA-256 identical and was reverted.
+Combat feedback keeps its public type and resolves layer depths in the adapter.
 
-## Relevant source excerpts / minimal diff
-~~~ts
-// game/runtime/frameDelta.ts
-export function safeFrameDelta(deltaMs: number): number {
-  return Number.isFinite(deltaMs) ? Math.max(0, Math.min(deltaMs, 50)) : 0;
+```ts
+import combatFeelPresetsData from "@/data/combatFeelPresets.json";
+
+const { telegraph, qol, ...presets } = combatFeelPresetsData;
+const { windupTimerMode, ...telegraphStyle } = telegraph;
+if (windupTimerMode !== "remaining" && windupTimerMode !== "elapsed") {
+  throw new Error("Invalid windupTimerMode in combatFeelPresets.json");
 }
-// game/runtime/pageLifecycle.ts
-const next = document.hidden || pageHidden || contextLost;
-// State observers handle asynchronous unlock/focus resumes after suspension:
-if (suspended && context.state === "running") {
-  pausedAudio.add(context);
-  void context.suspend().catch(console.warn);
-}
-// Canvas loss -> preventDefault + freeze. Phaser resource restore -> rendererRestored.
-// All reason flags must clear before options.resume() and owned audio resume.
-~~~
+// COMBAT_FEEL_PRESETS combines presets and telegraphStyle with
+// RENDER_DEPTH.telegraph, RENDER_DEPTH.interact and RENDER_DEPTH.bossPointer.
+```
 
-## Tests performed and results
-- Ordered user gates: typecheck, check, validate:data, check:hygiene, depcruise, knip, test, build, check:bundle, test:smoke, test:smoke:mobile. All passed; 387/387 unit tests; dependency cruiser 0 errors/38 existing warnings, Knip only its existing run-ldtk hint. Final desktop smoke passed, production mobile passed at 20.60s command wall time.
-- Additional fix, production-hook absence, Pages-style commit/base build, vendor cache isolation, real context recovery and fallback regression checks.
-- Existing input test replaced its obsolete one-shot-unlock assertion with the new lifecycle ownership contract. New unit tests cover normal/stalled/non-finite delta, overlapping reasons, delayed audio resume, cleanup, invalid/raised bundle ceilings and missing JS assets.
-- Recovery tests check actual WEBGL_lose_context, preventDefault and resource recovery, nonuniform screenshot pixels, zero draws while suspended, audio state and Canvas Continue. A repeat run caught a real pending-audio-resume race; statechange guards and its regression were added before final validation, then the full recovery test passed three consecutive runs.
+Atmosphere uses the same split for its three depth-bearing groups.
+
+```ts
+import atmospherePresetsData from "@/data/atmospherePresets.json";
+// ATMOSPHERE_PRESETS resolves:
+// slash: { ...slash, depth: RENDER_DEPTH.slash },
+// footprints: { ...footprints, depth: RENDER_DEPTH.footprints },
+// vignette: { ...vignette, depth: RENDER_DEPTH.vignette },
+```
+
+`tests/e2e/feedback-comfort.smoke.spec.ts` installs the Phaser spy before Continue and identifies the hero via its `hero_sheet:` or `hero:` texture key. The production minifier renames the class tested by the former stack-trace probe. The assertions still require an actual health decrement, shake, and white tint behavior for both settings.
+
+## Test results
+
+- Vite SSR deep comparison passed for 42 combat leaves and 32 atmosphere leaves, including all six numeric depths. No runtime value differences.
+- `fix`, ordered static gates, 387/387 unit tests, build, bundle and production entry checks passed. Dependency cruise reported 0 errors and 38 existing warnings. Knip reported its existing redundant `run-ldtk-test.mjs` hint.
+- Bundle gzip measured 2,147,905 bytes total and 315,223 bytes for the maximum JS chunk. Both passed the existing baseline limits.
+- Production Chromium smoke passed 5/5 after correcting the stack-trace probe. Development Chromium visual tests passed 4/4, covering the short slash and damage, snow footprints, Old Mill lamp, and enemy windup outline.
 
 ## Still to verify
-Verify real Android/iOS backgrounding, lock screen and GPU eviction, WebKit audio interruption, long sessions, network cache headers and the first remote CI run. Local mobile command wall times were 17.78s, 22.05s and 20.60s. The final Playwright run took 19.2s. FPS and heap snapshots cover short SwiftShader sessions.
+
+The browser checks used local Chromium. GitHub CI has yet to run these changes.

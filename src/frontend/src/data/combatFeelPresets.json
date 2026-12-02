@@ -1,0 +1,61 @@
+{
+  "hitstop": {
+    "heroStrikeMs": 32,
+    "killMs": 55,
+    "heroHurtMs": 65,
+    "globalCooldownMs": 120
+  },
+  "shake": {
+    "heroStrike": {
+      "intensity": 0.0022,
+      "durationMs": 65
+    },
+    "kill": {
+      "intensity": 0.0042,
+      "durationMs": 95
+    },
+    "heroHurt": {
+      "intensity": 0.0065,
+      "durationMs": 130
+    },
+    "blast": {
+      "intensity": 0.008,
+      "durationMs": 170
+    }
+  },
+  "inputBuffer": {
+    "attackMs": 140,
+    "dashMs": 140,
+    "interactMs": 110
+  },
+  "telegraph": {
+    "windupTimerMode": "remaining",
+    "fillColor": 13183530,
+    "outlineColor": 4724522,
+    "borderColor": 16722507,
+    "commitFlashColor": 16777215,
+    "commitWindowSec": 0.1,
+    "fillAlpha": 0.24,
+    "progressAlpha": 0.44,
+    "lineWidthPx": 26,
+    "projectileAimAlpha": 0.7
+  },
+  "qol": {
+    "damagePoolSize": 28,
+    "fontFamily": "\"PixelZH\", monospace",
+    "fontSize": "16px",
+    "interactColors": {
+      "campfire": 16765286,
+      "gate": 16765286,
+      "beacon": 16765286,
+      "node": 8382463,
+      "explosive_barrel": 16747546,
+      "story_prop": 10864895,
+      "relay_socket": 10217471,
+      "mirror_lamp": 16774064
+    },
+    "interactDefaultColor": 16777215,
+    "bossPointerColor": 16734810,
+    "bossPointerMarginPx": 22
+  }
+}
