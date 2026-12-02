@@ -1,7 +1,7 @@
 import { getHero } from "@/core/gameData";
 import type { RunState, StepInputState, Systems } from "@/core/types";
 import { chillSpeed } from "./buffs";
-import { isPostureBroken } from "./combat/riposte";
+import { isPostureBroken } from "./combat/riposteState";
 import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";

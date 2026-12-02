@@ -46,7 +46,7 @@ GameScene → GameSceneView
 
 ## Current dependency boundaries
 
-Intended direction: `game → core/systems → data`. Actual `core/run.ts` and `core/systems.ts` still assemble rule systems; the runtime is not strictly layered or cycle-free.
+Intended direction: `game → core/systems → data`. `core/run.ts` and `core/systems.ts` still assemble rule systems, so layering is not strictly isolated. After the follow-up cycle cleanup, the runtime import graph is acyclic; erased TypeScript relationships still contain cycles.
 
 | Layer | Responsibility / restriction |
 | --- | --- |
@@ -56,7 +56,7 @@ Intended direction: `game → core/systems → data`. Actual `core/run.ts` and `
 | `game/` | Phaser scenes, rigs, input, React UI, sessions and presentation. Browser visibility/BFCache/WebGL lifecycle lives in `game/runtime/`; formulas stay in systems. |
 | `survival/` | Existing browser-facing Survival runtime and adapters into shared pure systems, not an allowed dependency of core/systems. |
 
-`.dependency-cruiser.cjs` enforces the four hard import restrictions and reports runtime cycles as warnings. `scripts/depcruise-budget.json` caps warnings at 38; its checker also prevents increasing the ceiling against a base ref. Task 3 removes constant-related edges but does not remove every runtime cycle.
+`.dependency-cruiser.cjs` enforces the four hard import restrictions, including type edges, and rejects runtime cycles as errors. The cycle rule excludes `type-only` and `type-import` edges throughout each cycle; runtime dynamic imports remain covered. Loading SWC is mandatory so the tool cannot silently fall back to an inaccurate TypeScript parser. `scripts/depcruise-budget.json` now caps warnings at zero and prevents increasing the ceiling against a base ref. Regression tests exercise static/dynamic cycles, type-only cycles, mixed edges and type-edge boundary violations.
 
 The old review's claim of no core/systems runtime cycles, root-level `src/data` / `src/vfx` paths, initial MVP map/atlas limitations and MVP-era file-size claims are superseded by the current paths, graph and checks here.
 
@@ -68,7 +68,7 @@ The old review's claim of no core/systems runtime cycles, root-level `src/data` 
 - Dual-device Phase 1 adds visibility/BFCache/WebGL recovery, audio lifecycle handling and exceptional-frame clamps (Phaser 50 ms, Survival 35 ms), without changing ordinary combat formulas. Details: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).
 - Optimization decisions/differential evidence: [OPTIMIZATION_161_200_REVIEW.md](OPTIMIZATION_161_200_REVIEW.md). Gameplay checklist: [MVP_CHECKLIST.md](MVP_CHECKLIST.md). Those documents contain historical results, not fresh closeout measurements.
 
-## Closeout verification
+## Historical architecture v1 closeout verification
 
 ### Required gates
 
@@ -96,9 +96,30 @@ Production Chromium passed 5/5 existing cases: Eternal HUD, Eternal end/restart 
 
 PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff9`. The first push/PR CI runs passed static checks, unit tests, build and budgets, then failed installing Chromium: `ubuntu-latest` selected Ubuntu 26.04, which pinned Playwright 1.58.2 does not support. `.github/workflows/check.yml` and `ci-e2e.yml` now pin `ubuntu-24.04`, matching Playwright's installed platform/dependency tables and the existing diagnostics workflow. No dependency version or gate is relaxed. Local YAML parsing checks both browser-install jobs use the supported runner; remote execution results are recorded in the PR.
 
+## Historical Task 6 archive merge verification (2026-12-02)
+
+- Baseline `70800fc`; merged ten source files from `Emberwood-Task-6-Zero-Runtime-Cycles.zip` into the existing branch, preserving other workspace context files. This work is currently uncommitted.
+- Enemy validation now lives in `core/enemyValidation.ts`; frozen IDs in `core/specialEnemyIds.ts` let validation avoid importing the behavior registry. LDtk set-piece conversion and encounter resolution now live in `core/ldtkSetPiece.ts` and `core/encounterResolve.ts`. Schema validation no longer loads the systems encounter catalog.
+- Original validation, registry listing, encounter and LDtk adapter exports remain compatible. Explicit `@public` tags retain compatibility exports under Knip; no blanket exclusion or gate relaxation. Two new tests verify declared IDs resolve to behavior and callers cannot mutate the validation IDs through the legacy listing.
+- Current gates pass: typecheck/fix/check, depcruise, data, hygiene, test, build and Knip; **389/389 unit tests**. Dependency checks report **0 errors, 33/38 warnings**, 511 modules / 1,842 dependencies. The 38-warning ceiling and circular rule remain unchanged.
+- **The archive title does not establish zero runtime cycles.** Five configured warnings were removed; 33 circular warnings remain, including type relationships and runtime paths such as `movement.ts` ↔ `combat/riposte.ts`. Strict acyclicity remains backlog work.
+- Bundle/production checks pass: 2,147,440 B total gzip, 315,223 B largest JS, both HTML entries present and no production test hooks. Existing local-Chrome headless Adventure smoke passes 1/1 (launch, input, state/FPS, console errors).
+- No JSON values, VFX interfaces, save formats or dependencies changed. Production mode/save tests, visual suites, cross-browser/device checks and manual MVP playthrough were not rerun for this merge; earlier results above remain historical. See `docs/AI_HANDOFF.md` for reproduction/excerpts and `docs/MVP_CHECKLIST.md` for manual acceptance.
+
+## GitHub-aligned runtime cycle cleanup (2026-12-02)
+
+- GitHub read-only checks confirm remote `main` is `54471af` and `refactor/architecture-v1` is local HEAD `70800fc`. PR #5 remains open. Commit `70800fc` has successful health checks on both push and PR runs and a successful dependency-report job on the PR run: [PR CI](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/46853971818), [PR #5](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/5). These results certify the remote baseline, not the current uncommitted changes.
+- The restricted Windows account could not load SWC's native cache; Dependency Cruiser silently fell back and produced the earlier 33-warning report. A working native SWC baseline instead produced 31 representative cycle findings: nine runtime-only and 22 involving erased type edges. Previous totals remain historical observations, not reliable counts of runtime cycles.
+- `systems/movement.ts` now reads `isPostureBroken` directly from `combat/riposteState.ts`, sharing the existing WeakMap owner. `inventory.ts` now reads `igniteRunTile` from new `world/runIgnition.ts`, a leaf operation extracted unchanged from the environment coordinator. `runElements.ts` keeps the original public export. This removes the actual movement/riposte and inventory/environment/combat loops without changing formulas or introducing duplicate state.
+- Native SWC graph: **0 errors, 0 warnings**, 512 modules / 1,853 dependencies. An independent SCC traversal of the graph after removing erased type edges also finds no runtime cycles. Type cycles are permitted only by the runtime-cycle rule; engine/UI/layer rules continue to inspect those edges.
+- The circular rule is now `no-circular-runtime`, severity error; warning budget tightened from 38 to zero. Configuration requires `@swc/core` up front. Removed the now-unnecessary Knip dependency ignore for SWC; no dependency, lockfile or workflow change.
+- Full required gates, fix, Knip, remote-main budget comparison, bundle and production checks pass. **394/394 unit tests**, including five new rule tests; existing element/ignition, dash and posture tests pass. Existing Chrome Adventure headless smoke passes **1/1**, exit 0, including normal server teardown.
+- Total gzip is 2,147,265 B; largest JS is 315,223 B, within unchanged ceilings. Hygiene: 452 source files, 22 tracked oversized files, zero escape hatches, 14 existing empty catches. Knip retains one pre-existing redundant-entry hint.
+- Publication follow-up: the user authorized committing/pushing the accumulated Task 6 and cleanup changes, refreshing PR #5 and monitoring the pushed head until CI succeeds. This document records the local pre-publication verification; final remote SHA/check results appear in PR #5 and the delivery report. No merge/deployment is requested. VFX, JSON tuning, save formats/generation and Eternal state ownership are unchanged. Manual, cross-browser/device and full production/visual suites remain unverified this turn; see the standalone AI handoff and MVP checklist.
+
 ## Phase 2 backlog
 
-1. Inventory remaining runtime cycles, separate rule composition from snapshot/data validation and remove edges incrementally before promoting the circular rule to an error. Preserve the warning ratchet.
+1. Preserve the zero-runtime-cycle error gate and zero-warning ratchet. Strict composition/type-layer isolation remains separate architectural work; do not confuse erased type cycles with runtime imports.
 2. Split oversized `game/world/EntityViews.ts` and `core/snapshotReaders.ts` by responsibility before adding features. Resolve mixed rule/view ownership in `entities/` without reverse imports.
 3. Add comprehensive schemas for both presentation preset tables, retaining values, exports and centralized render depths.
 4. Turn useful local `.cache/task2-overlays` through `.cache/task5-adapters` parity probes into portable checked-in regressions; local baseline caches are not CI guarantees.

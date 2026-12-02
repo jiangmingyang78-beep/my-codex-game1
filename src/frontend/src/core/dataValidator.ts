@@ -1,10 +1,5 @@
-import { listAdventureSpecialIds } from "@/entities/adventureSpecialEnemies";
 import type { DifficultyContract } from "@/systems/combat/difficultyContracts";
 import type { EmberBoon } from "@/systems/combat/emberBoons";
-import {
-  validateEnemyDrops,
-  validateEnemySeeds,
-} from "@/systems/combat/enemyValidation";
 import { catalogIds, index, keys, reference, refs } from "./dataReferences";
 import { schemas } from "./dataSchemas";
 import type {
@@ -18,9 +13,11 @@ import type {
   RecipeDef,
   RegionsFile,
 } from "./dataTypes";
+import { validateEnemyDrops, validateEnemySeeds } from "./enemyValidation";
 import type { dataFiles } from "./gameData";
 import { invalid } from "./schemaChecks";
 import { validateEncounterReferences } from "./schemas/encounterPieces";
+import { ADVENTURE_SPECIAL_IDS } from "./specialEnemyIds";
 import { validateSurvivalReferences } from "./survivalDataValidator";
 
 type RawFiles = typeof dataFiles;
@@ -117,7 +114,7 @@ export function validateGameData(input: Inputs): GameData {
 
   const pickups = validateEnemyDrops(enemyList, rewards, items);
   validateEnemySeeds(enemyList);
-  const specialIds = new Set(listAdventureSpecialIds());
+  const specialIds = new Set<string>(ADVENTURE_SPECIAL_IDS);
   enemyList.forEach((e, i) => {
     const path = `enemies.json.enemies[${i}]`;
     refs(regions, e.regionIds, `${path}.regionIds`);

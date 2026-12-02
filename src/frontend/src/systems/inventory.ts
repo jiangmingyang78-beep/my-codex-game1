@@ -12,7 +12,7 @@ import type {
 import { discoverRecipes } from "@/systems/recipeBook";
 import { setNightLightBuff } from "./buffs";
 import { heroMaxHp } from "./itemEffects";
-import { igniteRunTile } from "./world/runElements";
+import { igniteRunTile } from "./world/runIgnition";
 
 export function countOf(inventory: Inventory, itemId: string): number {
   return inventory[itemId] ?? 0;

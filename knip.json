@@ -3,9 +3,6 @@
   "ignore": [
     "tests/e2e/*.e2e.ts"
   ],
-  "ignoreDependencies": [
-    "@swc/core"
-  ],
   "workspaces": {
     ".": {
       "ignoreBinaries": ["caffeine-bindgen", "xdg-open"],

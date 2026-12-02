@@ -16,19 +16,8 @@ import { runContext } from "./runContext";
 import { baseIceAt, runTerrain } from "./runTerrain";
 import { torchStance } from "./torchStance";
 
-export function igniteRunTile(
-  state: RunState,
-  sys: Systems,
-  x: number,
-  y: number,
-  events: GameEvent[],
-) {
-  return runContext(state, sys).ignite(
-    Math.floor(x / sys.world.tileSize),
-    Math.floor(y / sys.world.tileSize),
-    events,
-  );
-}
+/** @public Ignition export retained at the original environment module path. */
+export { igniteRunTile } from "./runIgnition";
 
 export function leaveFlareTrail(
   state: RunState,

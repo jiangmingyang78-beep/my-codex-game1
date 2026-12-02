@@ -1,8 +1,8 @@
-import { resolveEncounter } from "@/systems/survival/encounterCatalog";
 import type {
   EncounterSetPieceSchema,
   StampableSetPiece,
 } from "@/systems/world/setPieceStamp";
+import { resolveEncounter } from "../encounterResolve";
 import {
   boolean,
   count,

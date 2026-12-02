@@ -1,5 +1,6 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { ADVENTURE_SPECIAL_IDS } from "@/core/specialEnemyIds";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 
 interface SpecialHitContext {
@@ -45,7 +46,11 @@ export interface AdventureSpecialBehavior {
 
 const registry = new Map<string, AdventureSpecialBehavior>();
 
-function registerAdventureSpecial(b: AdventureSpecialBehavior): void {
+type RegisteredSpecial = AdventureSpecialBehavior & {
+  id: (typeof ADVENTURE_SPECIAL_IDS)[number];
+};
+
+function registerAdventureSpecial(b: RegisteredSpecial): void {
   registry.set(b.id, b);
 }
 
@@ -58,8 +63,9 @@ export function getAdventureSpecial(
   );
 }
 
+/** @public Registry listing retained for existing special-enemy consumers. */
 export function listAdventureSpecialIds(): string[] {
-  return [...registry.keys()];
+  return [...ADVENTURE_SPECIAL_IDS];
 }
 
 registerAdventureSpecial({
@@ -167,7 +173,7 @@ registerAdventureSpecial({
   },
 });
 
-const coalDrainBehavior: AdventureSpecialBehavior = {
+const coalDrainBehavior: RegisteredSpecial = {
   id: "coal_drain",
   onUpdate(_enemy, { state, dt, distance }) {
     if (distance <= 24 && !state.hero.inFire) {

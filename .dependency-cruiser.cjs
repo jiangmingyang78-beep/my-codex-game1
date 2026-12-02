@@ -1,3 +1,6 @@
+// Fail closed: without SWC, the fallback parser misclassifies TypeScript edges.
+require("@swc/core");
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -49,15 +52,19 @@ module.exports = {
       },
     },
     {
-      name: "warn-circular-runtime",
+      name: "no-circular-runtime",
       comment:
-        "Tracked P1/P2 debt: break the 17-file runtime cycle before upgrading to error.",
-      severity: "warn",
+        "Runtime imports must be acyclic; erased TypeScript references remain available to boundary rules.",
+      severity: "error",
       from: {
         path: "^src/frontend/src/",
       },
       to: {
         circular: true,
+        dependencyTypesNot: ["type-only", "type-import"],
+        viaOnly: {
+          dependencyTypesNot: ["type-only", "type-import"],
+        },
       },
     },
   ],
