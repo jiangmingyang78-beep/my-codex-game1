@@ -14,7 +14,7 @@
         "/src/*": ["./src/frontend/src/*"]
       },
       "entry": [
-        "scripts/**/*.mjs",
+        "scripts/**/{check-*,run-*,validate-*}.mjs",
         "tests/**/*.test.{ts,js}",
         "tests/e2e/**/*.spec.ts",
         "tests/lighting-stress.mjs",

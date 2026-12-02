@@ -1,45 +1,57 @@
-# Codex 交接 · 优化 161–200 与 Snow/Bow 合入
+# Codex 交接 · 双端稳定性与加载第一阶段
 
 ## 1. Tool & Changed Files
-- Tool: Codex。基线 HEAD 25e772f，加已有 57 个未提交的 Batch 18–21 文件；原工作区改动全部保留。
-- Git：累计 110 个文件已提交到 `codex/winter-feedback-and-optimizations`；提交名 `feat(game): integrate winter feedback and performance optimizations`，未推送。
-- 本轮选择 38/40 项，另接入活动天气雪粒优化和弓弦音。下列 core/game/survival/systems 前缀在 src/frontend/src/。
-- core/：`hud.ts` (140)、`survivalWarnings.ts` (52)。
-- game/atmosphere/ 与 audio/：`atmosphere/weatherRenderer.ts` (203)、`audio/zzfxPresets.ts` (201)。
-- game/session/：`craftView.ts` (144)、`fieldJournal.ts` (90)、`objective.ts` (37)。
-- game/textures/ 与 ui/：`textures/survivalCampProjectArt.ts` (99)、`textures/survivalRainArt.ts` (81)、`ui/EquipmentRingRail.tsx` (191)。
-- survival/ 渲染：`rendererTerrain.js` (217)、`rendererWeatherFx.js` (65)、`rendererStructures.js` (116)、`terrainSprites.js` (245, WARNING ≥240L)、`treeSprites.js` (156)。
-- survival/ 画面：`terrainField.js` (161)、`particleRender.js` (214)、`lightingPostFx.js` (154)、`minimapTerrain.js` (176)。
-- survival/ 战斗：`combat.js` (148)、`combatEnemyAi.js` (185)、`combatInteract.js` (170)、`combatStrikes.js` (220)、`combatThreats.js` (189)、`raidDefense.js` (168)。
-- survival/ HUD：`hudQuickbar.js` (194)、`survivalStatusHud.js` (82)、`campProjectsPanel.js` (170)、`campTechPanel.js` (142)。
-- survival/ 接线/输入：`inputKeyboard.js` (133)、`inputPointer.js` (119)、`survivalEntryMovement.js` (105)、`survivalEntryPlayer.js` (213)、`survivalEntryTick.js` (189)、`audio.js` (176)。
-- systems/：`combat/heroAttack.ts` (177)、`eternal/eternalLoadout.ts` (178)、`movement.ts` (274, WARNING ≥240L)、`survival/raidSpawn.ts` (288, WARNING ≥240L)、`world/arenaBarrels.ts` (139)、`world/runTerrain.ts` (80)。
-- 配置/测试：`playwright.config.ts` (80)、`tests/heroSheets.test.ts` (54)、`tests/survivalBatch4c.test.js` (244, WARNING ≥240L)。
-- tests/e2e/：`optimization-hud.smoke.spec.ts` (175)、`optimization-quickbar.smoke.spec.ts` (129)、`optimization-cross-lane.smoke.spec.ts` (98)、`snow-bow.visual.spec.ts` (56)。
-- tools/profiling/：`verify-ai-parity.mjs` (27)、`verify-render-parity.mjs` (81)、`OPTIMIZATION-PARITY.md` (43)。
-- tools/profiling/optimization-parity/：`aiSnapshot.mjs` (296, WARNING ≥240L)、`native.js.txt` (167)、`fx.js.txt` (74)、`more.js.txt` (221)。
-- docs/：`AI_HANDOFF.md` (117)、`ARCHITECTURE_REVIEW.md` (155)、`MVP_CHECKLIST.md` (224)、`OPTIMIZATION_161_200_REVIEW.md` (73)。
-- 本文件 docs/HANDOFF.md (45 行)。
+- Tool: Codex。基线 bda26a77，初始工作区干净。本轮改动收录于本地 Git 提交，未改数值、核心规则、VFX API、存档或依赖版本。
+- `.github/workflows/check.yml` (112L)
+- `docs/AI_HANDOFF.md` (63L)
+- `docs/ARCHITECTURE_REVIEW.md` (163L)
+- `docs/DUAL_DEVICE_PHASE1.md` (72L)
+- `docs/HANDOFF.md` (57L)
+- `docs/MVP_CHECKLIST.md` (234L)
+- `knip.json` (37L)
+- `package.json` (42L)
+- `playwright.config.ts` (86L)
+- `scripts/bundle-budget.json` (4L)
+- `scripts/check-bundle-budget.mjs` (62L)
+- `scripts/run-mobile-smoke.mjs` (18L)
+- `src/frontend/src/App.tsx` (11L)
+- `src/frontend/src/game/audio/zzfx.ts` (94L)
+- `src/frontend/src/game/createGame.ts` (119L)
+- `src/frontend/src/game/runtime/frameDelta.ts` (4L)
+- `src/frontend/src/game/runtime/pageLifecycle.ts` (108L)
+- `src/frontend/src/game/runtime/phaserLifecycle.ts` (47L)
+- `src/frontend/src/game/session/watchTab.ts` (14L)
+- `src/frontend/src/index.css` (272L, WARNING ≥240L)
+- `src/frontend/src/survival/inputBindings.js` (99L)
+- `src/frontend/src/survival/inputPointer.js` (113L)
+- `src/frontend/src/survival/survival.css` (1478L, WARNING ≥240L)
+- `src/frontend/src/survival/survivalEntryFrame.js` (82L)
+- `src/frontend/src/survival/survivalEntryLaunch.js` (131L)
+- `src/frontend/src/survival/survivalEntryLifecycle.js` (23L)
+- `src/frontend/vite.config.js` (71L)
+- `tests/e2e/headless-hook.smoke.spec.ts` (67L)
+- `tests/e2e/mobile-runtime.smoke.spec.ts` (64L)
+- `tests/e2e/runtime-probe.ts` (56L)
+- `tests/e2e/runtime-recovery.smoke.spec.ts` (92L)
+- `tests/runtimeStability.test.ts` (81L)
+- `tests/survivalBatch5a.test.js` (219L)
 
 ## 2. Verified Items
-- typecheck → fix → check → depcruise → validate:data → check:hygiene → test → build 全过；384/384 单测。
-- Knip、生产入口与依赖预算通过；0 错误、38/38 旧警告；卫生基线、36 个数据文件与依赖配置均未改。
-- AI 14 条路径快照一致；原生 Canvas 小地图、地形、550 帧天气及其余图层像素/随机数/回调一致。
-- 当前生产 27/27、冬季 24/24、弓弦音 1/1、开发 Adventure 2/2：54 个独立浏览器用例通过，无跳过或重试。
-- 雪粒距离运算 37,200 → 2,743；水纹 sin 减半；冲击环/尖桩三角函数移至初始化；不等同整体 FPS 提升。
+- 依次 typecheck → check → validate:data → check:hygiene → depcruise → knip → test → build → check:bundle → test:smoke → test:smoke:mobile 全过；387/387 单测。
+- fix、生产无测试钩子、Pages 子路径/SHA 构建与预算、vendor 文件名/SHA256 隔离验证通过；38 条既有依赖警告，无新增。
+- WebGL 真实丢失/重建、恢复后非黑屏、后台冻结/音频、重叠 BFCache 原因及 Canvas Continue：修复异步音频竞争后连续 3 次通过。
+- gzip 总量 3,069,938 → 2,147,732B (-30.04%)；最大 JS 1,202,743 → 315,223B (-73.79%)。
+- CPU4x/DPR3/390x844：Adventure 36.44 FPS、Survival 28.04 FPS；完整命令 20.60s。详见 DUAL_DEVICE_PHASE1.md 与 AI_HANDOFF.md。
 
 ## 3. Unverified & Known Risks
-- 真机 GPU、Android 振动、扬声器/耳机弦音听感、Firefox/WebKit 与长时游玩未验证；旧墙旗低光问题仍在。
-- 开发服务 HMR 会给入口加 ?t 参数，旧精确 URL 测试拦截可能失效；源码稳定后重启独立服务再复跑。
-- 既有 PR CI 状态独立于本地验收。Knip 仍有旧 run-ldtk-test.mjs 冗余 entry 提示，不影响退出码。
+- 真机 Android/iOS 锁屏、GPU 驱逐、Safari 音频、长时内存、网络缓存头未实测；短样本 JS heap 不代表进程/GPU 内存或泄漏结论。
+- CI 已接预算/移动冒烟与报告上传，远端未运行；移动命令曾 17.78s，另次 22.05s，不能保证每次 <20s。
 
 ## 4. Locked Interfaces & Constraints
-- Phaser 3.90.0、VFX API、JSON 平衡、存档格式与 playtest generation 保持；此前雪夜反馈/缓存/振动全部保留。
-- 跳过 178 的旧天气工厂和 183 的 makePixelHole，禁止复活已移除接口；174 属于当前 runTerrain.ts。
-- 缓存上限：水纹四相位约 1KiB，结构坐标最多256项；不缓存动态门/邻接。图标仅 memo 成功图片，回退仍重试。
-- 差异工具临时暴露私有 normalizeMove，只存在于 Vite 测试变换；群系共享前先验证文件一致，不改产品导出。
-- A/B 基线必须含原 57 个工作区变更；本轮副本在 .cache/optimization-merge-20261202/baseline，复跑见工具说明。
+- Phaser 原生 RESTORE_WEBGL 完成资源重建后才能恢复；生命周期原因全部解除才恢复；保留外部暂停与延迟音频 statechange 保护。
+- Phaser safeFrameDelta 50ms；Survival 原 35ms 不变。音频 preboot 手势须交接给永久监听；dispose 清除所有生命周期与音频状态监听。
+- bundle 基线只收紧，固定 KiB 上限；CI 比 Git base。新代码只在浏览器适配层，core/systems/data/VFX 接口不动。
 
 ## 5. Next Turn Tasks
-- Android 真机比较雪粒负载、弓弦音和末镐振动；桌面操作计数不能替代设备帧率。
-- 按 docs/OPTIMIZATION_161_200_REVIEW.md 与 AI_HANDOFF.md 复核本轮改动，后续发布或 CI 工作另行处理。
+- 查看首次 GitHub CI 预算与弱机指标/耗时，确认 Pages 缓存头策略。
+- Android/iOS 真机切后台/锁屏恢复与长时帧率、内存测试。

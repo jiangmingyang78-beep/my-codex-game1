@@ -6,7 +6,6 @@ export function bindInputPointer(deps) {
     getState,
     setInteractionBuffered,
     heldTool,
-    writeSave,
     canvasTile,
     tappedTerrainAction,
     getCraftJob,
@@ -15,7 +14,6 @@ export function bindInputPointer(deps) {
     setMousePosition,
     setPointerSelection,
     refreshCrossModeUnlocks,
-    unlockAudio,
   } = deps;
 
   function matchesPointer(press, event) {
@@ -106,14 +104,10 @@ export function bindInputPointer(deps) {
     }
   });
   window.addEventListener("pointercancel", clearMatchingPointer);
-  window.addEventListener("pagehide", () => writeSave());
   window.addEventListener("pageshow", refreshCrossModeUnlocks);
   window.addEventListener("storage", (event) => {
     if (event.key === META_STORAGE_KEY || event.key === null) {
       refreshCrossModeUnlocks();
     }
   });
-  for (const event of ["pointerdown", "keydown"]) {
-    window.addEventListener(event, unlockAudio, { passive: true, once: true });
-  }
 }

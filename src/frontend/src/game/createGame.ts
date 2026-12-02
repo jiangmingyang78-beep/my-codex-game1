@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { bindAudioUnlock, syncMuteState } from "./audio/sfx";
+import { installPhaserLifecycle } from "./runtime/phaserLifecycle";
 import { BootScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
 import { TitleScene } from "./scenes/TitleScene";
@@ -21,7 +22,11 @@ function webglAvailable(): boolean {
   }
 }
 
-function launch(parent: HTMLElement, type: number): Phaser.Game {
+function launch(
+  parent: HTMLElement,
+  type: number,
+  onBoot: () => void,
+): Phaser.Game {
   return new Phaser.Game({
     type,
     parent,
@@ -31,23 +36,38 @@ function launch(parent: HTMLElement, type: number): Phaser.Game {
     disableContextMenu: true,
     banner: false,
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 0 } } },
-    scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
+    // Phaser 3.90 uses logical canvas pixels. Never multiply by devicePixelRatio.
+    scale: {
+      mode: Phaser.Scale.RESIZE,
+      width: "100%",
+      height: "100%",
+      zoom: 1,
+    },
+    callbacks: {
+      postBoot(game) {
+        onBoot();
+        installPhaserLifecycle(game);
+      },
+    },
     scene: [BootScene, TitleScene, GameScene, ToastScene],
   });
 }
 
 /** Keeps the React title available when Phaser cannot launch. */
-function launchSafely(parent: HTMLElement): Phaser.Game | null {
+function launchSafely(
+  parent: HTMLElement,
+  onBoot: () => void,
+): Phaser.Game | null {
   const first = webglAvailable() ? Phaser.AUTO : Phaser.CANVAS;
   try {
-    return launch(parent, first);
+    return launch(parent, first, onBoot);
   } catch (error) {
     console.error(error);
   }
   if (first === Phaser.CANVAS) return null;
   parent.replaceChildren();
   try {
-    return launch(parent, Phaser.CANVAS);
+    return launch(parent, Phaser.CANVAS, onBoot);
   } catch (error) {
     console.error(error);
     return null;
@@ -75,7 +95,7 @@ export function createGame(parent: HTMLElement): () => void {
   });
   void preloadPixelFont().then(() => {
     if (disposed) return;
-    game = launchSafely(parent);
+    game = launchSafely(parent, unbindAudio);
     if (game) resize.observe(parent);
     if (import.meta.env.VITE_EXPOSE_TEST_HOOKS === "true") {
       void import("./dev/testHooks").then(({ installTestHooks }) => {

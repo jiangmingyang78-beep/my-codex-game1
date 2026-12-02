@@ -6,6 +6,11 @@ export function createSurvivalEntryFrame(run) {
   const ambience = createAmbientBudget();
   run.ambientQuality = 1;
   function frame(now) {
+    if (run.runtimeSuspended) {
+      run.last = 0;
+      requestAnimationFrame(frame);
+      return;
+    }
     const frameMs = run.last ? now - run.last : 0;
     const dt = Math.min(0.035, frameMs / 1000);
     if (

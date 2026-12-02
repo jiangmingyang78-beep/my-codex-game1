@@ -4,6 +4,8 @@ import { defineConfig } from "@playwright/test";
 const snowNight = process.env.E2E_TARGET === "snow-night";
 const development = snowNight || process.env.E2E_TARGET === "development";
 const smoke = process.env.E2E_TARGET === "smoke";
+const mobile = process.env.E2E_TARGET === "mobile";
+const stability = process.env.E2E_TARGET === "stability";
 const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
 const baseURL = externalURL ?? ("http://127.0.0.1:" + port);
@@ -18,7 +20,7 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
-const target = snowNight ? "snow-night" : smoke ? "smoke" : development ? "development" : "production";
+const target = snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
@@ -39,6 +41,10 @@ export default defineConfig({
         "mining-haptics.visual.spec.ts",
         "snow-bow.visual.spec.ts",
       ]
+    : stability
+    ? "runtime-recovery.smoke.spec.ts"
+    : mobile
+    ? "mobile-runtime.smoke.spec.ts"
     : smoke
     ? "headless-hook.smoke.spec.ts"
     : development

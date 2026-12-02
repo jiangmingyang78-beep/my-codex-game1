@@ -222,3 +222,13 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Complete both development Adventure regressions through victory, including save scope, shield block, gathering and raids.
 - [x] Verify HUD input after settings/focus restoration, workshop prerequisites, donation, Eternal quotas, icon cooldown, touch construction, map filtering and save restoration in production Chromium.
 - [ ] Verify bow sound balance on speakers/headphones and real-device frame timing, Android vibration, Firefox/WebKit and long sessions. Local operation counts do not establish an overall FPS improvement.
+
+## Dual-device phase 1 (Codex, 2026-12-02)
+- [x] Keep Phaser logical canvas pixels on DPR 3, pixelated CSS scaling, 100dvh viewport and canvas touch/selection/callout protection.
+- [x] Verify 16ms normal / 500ms stalled Phaser step inputs become 16ms / 50ms; preserve existing Survival 35ms limit.
+- [x] Verify real WebGL loss/restore, nonblack restored image, overlapping background reasons, audio suspension/resume, Survival BFCache return and no-WebGL Canvas Continue.
+- [x] Add delayed AudioContext resume regression coverage, including suspension of pending browser unlocks.
+- [x] Pass ordered static/unit/build/budget gates and desktop/mobile Chromium smoke; publish 4x CPU draw-FPS/JS-heap reports in CI.
+- [x] Verify vendor cache isolation and production hook absence. Budget baseline uses fixed KiB ceilings and cannot rise relative to the Git base.
+- [ ] Run the new workflow on GitHub and measure real phones/Safari, network caching and long-session memory. Emulation wall time varies around the 20-second target.
+- Measurements and reproduction: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).

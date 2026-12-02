@@ -186,10 +186,9 @@ test("5A input keeps its API, key edges and pointer owner", (t) => {
       ["window", "blur"],
     ],
   );
-  assert.deepEqual(events.slice(-2), [
-    ["window", "pointerdown", { passive: true, once: true }],
-    ["window", "keydown", { passive: true, once: true }],
-  ]);
+  // Audio unlock and pagehide saves now belong to the shared lifecycle owner.
+  assert.equal(events.some(([id, type, options]) =>
+    id === "window" && (type === "pagehide" || options?.once)), false);
   inputs.press("e");
   inputs.press("e");
   inputs.press(" ");

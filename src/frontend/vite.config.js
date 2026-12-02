@@ -19,8 +19,14 @@ export default defineConfig({
   build: {
     emptyOutDir: true,
     sourcemap: false,
-    minify: false,
+    minify: true,
     rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          return /[/\\]phaser[/\\]/.test(id) ? "vendor-phaser" : "vendor";
+        },
+      },
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         survival: fileURLToPath(new URL("./survival.html", import.meta.url)),

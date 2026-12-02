@@ -83,7 +83,6 @@ export function bindSurvivalInputs(deps) {
     "setMousePosition",
     "setPointerSelection",
     "refreshCrossModeUnlocks",
-    "unlockAudio",
   ]) {
     bindings[key] = deps[key];
   }

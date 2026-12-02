@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+canvas {
+  image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 @font-face {
   font-family: "PixelZH";
   src: url("/fonts/pixel-zh.woff2") format("woff2");

@@ -153,3 +153,11 @@ The initial MVP review covered `GDD_AND_SPEC.md`, `MVP_HANDOFF.md`, `src/data/*.
 - Equipment artwork uses a memo child for successful image URLs. The existing URL cache remains authoritative; fallback icon lookup still retries each render, while cooldowns, tooltips and focus update in the parent. No global JSX cache is added.
 - Differential tools accept an external baseline tree. Test-only helper exposure and baseline URL routing remain in the tools, never in game exports or production. Canvas biome identity is shared only for the unchanged table. The production check still rejects leaked hooks.
 - GitHub references, all 40 decisions and local operation counts are in `OPTIMIZATION_161_200_REVIEW.md`. The existing dependency budget remains 0 errors and 38 warnings; no hygiene limit is raised. Physical-device and overall FPS claims remain unverified.
+
+## Dual-device phase 1 (Codex, 2026-12-02)
+- Browser lifecycle ownership is isolated in game/runtime, with a Survival adapter. Core/systems/data and VFX APIs are unchanged.
+- Phaser retains resource reconstruction ownership; the adapter resumes after RESTORE_WEBGL, preserving overlapping hidden/BFCache reasons and external pauses.
+- Audio statechange observers close the delayed-unlock race: pending resume/focus work cannot reactivate audio while suspended. Preboot gesture unlock hands off to persistent lifecycle gesture listeners.
+- The Phaser step boundary clamps exceptional deltas to 50ms before all managers/scenes; Survival retains its 35ms limit. No combat formulas or ordinary-frame timing changed.
+- Minified vendor chunks are independent of app changes (filenames and SHA-256 verified); CI compares gzip ceilings against the base commit and uploads mobile CPU/heap telemetry.
+- Full scope, measurements, commands and real-device/CI limitations: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).

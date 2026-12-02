@@ -1,117 +1,63 @@
-# 38 项优化与 Snow/Bow 合入交接
+# Task: dual-device stability and loading phase 1
 
-- 任务：按用户要求联网查阅 GitHub 官方实现，筛选并合入优化 161–200 与 Emberwood-Snow-Bow-Source.zip 中适合当前项目的改动。
-- 基线提交：`25e772f227b595529da82349f7af6bfdbe1fac84`，加会话开始时已有的 **57 个未提交文件**，主要是上轮 Batch 18–21、交接文档、浏览器测试与性能工具。累计 110 个文件已作为独立提交保存到 `codex/winter-feedback-and-optimizations`；未推送。
-- 未提交内容保护：原改动保存在 `.cache/optimization-merge-20261202/preexisting/`；完整合入前副本位于同目录 `baseline/`。不能用单独 checkout 25e772f 代替该 A/B 基线。
-- 复现：根目录执行下列门禁、差异检查与浏览器测试；开发浏览器使用独立 Vite 服务，避免 Windows 内置 webServer 清理问题。
-- 验收：保留此前冬季功能；模拟状态、事件顺序、碰撞边界、存档与 VFX API 保持；画面对照一致；新弦音经过原静音/解锁链路；所有门禁通过且预算不放宽。
+Baseline commit: bda26a77d6c824183dd8efedd61f735c7f3059a0. Initial working tree clean.
+Working tree at export: clean. The phase commit includes browser lifecycle/audio adapters, viewport styles, Vite minification and vendor chunks, the bundle ratchet, mobile and recovery tests, CI wiring, and handoff documents. Game data, core/systems, VFX APIs, save format and dependencies retain their existing contracts.
 
-Git 提交名：`feat(game): integrate winter feedback and performance optimizations`。提交范围包含前轮 Batch 18–21、本轮 38 项优化、Snow/Bow、测试及文档，不含 .cache/ 和构建输出。
+## Reproduction
+1. Install locked dependencies if necessary, then pnpm.cmd build and pnpm.cmd check:bundle.
+2. pnpm.cmd test:smoke starts the existing dev smoke with test hooks; ordinary 16ms and stalled 500ms deltas are checked at real Phaser prestep.
+3. pnpm.cmd test:smoke:mobile uses production preview, mobile touch 390x844/DPR 3 and CDP CPU 4x before navigation, launches Adventure and Survival, records drawn FPS + CDP JS heap/DOM snapshots and rejects console/page errors.
+4. Set E2E_TARGET=stability and run pnpm.cmd exec playwright test for real driver loss/restore, overlapping background/BFCache reasons, audio resume, restored image content and Canvas fallback Continue. Clear E2E_TARGET afterwards.
+5. Local Windows may require PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=C:\Program Files\Google\Chrome\Application\chrome.exe. CI installs Playwright Chromium.
 
-## 输入与合入决策
+## Acceptance criteria
+- Pixelated logical resolution does not scale with DPR; mobile dynamic viewport and touch behavior work.
+- Background/context loss freezes update and audio; return never resumes while another suspension reason remains. In-flight audio unlocks cannot restart sound while away.
+- Normal frame delta and game formulas/values are unchanged. Requested exceptional Phaser stall cap is 50ms; Survival keeps 35ms.
+- Vendor assets remain stable after an app-only build change. Total/max-JS gzip budgets pass and cannot be raised relative to CI base SHA.
+- All requested gates, desktop/mobile smoke and recovery checks pass; measurements and remaining real-device limits are documented.
 
-- 优化包：`Emberwood-Optimizations-161-200-2026-12-02.zip`；补丁 SHA-256 为 `fd20edcc0b63af867f4876f48c6cfe83f3fd7bdbb26c63c125f20f40bbea2f47`，已核对。包内以 121–160 为基线，完整源码不覆盖本项目。
-- 优化 ZIP SHA-256：`221fc8ca1b87fe8b81b19e7cb83b2c5bdf22702fc96b958a01ced2438a6c1d2b`；Snow/Bow ZIP：`2017b14dc8f79645d88a75b88fe33c43e6da099d1029f725974e2a4f85a3914b`。
-- 新包：`Emberwood-Snow-Bow-Source.zip`；只比较其相对 Batch 20–21 的差异后迁移。包内交接说明和历史通过数是参考资料，不代替本轮实测。
-- 合入 **38/40 项**。178 的旧天气工厂、183 的 makePixelHole 已在本项目移除，不恢复；174 的防火优化放入当前 `systems/world/runTerrain.ts`；199 使用 memo 静态图像子组件，沿用原 URL 缓存，失败或不支持的图标仍在父组件重试。
-- 其余优化包括：范围粗筛、有序早退、弹体子步位移复用、固定几何预计算、四相位水纹、256 项结构坐标缓存、单次库存扫描、按需 DOM 更新和输入分流。
-- 新包合入活动天气渲染器的雪粒平方距离分流、约 90 ms 弓弦音、发射/碰撞声音顺序测试及林贴图透明度约束。未替换角色法线；不迁移 `@swc/core: set this to true or false` 这条无效依赖配置。
-- 无新增运行时依赖、数值或存档字段，不提升 playtest save generation；VFX 公开接口、Phaser 3.90.0、JSON 平衡表与既有冬季反馈保留。
+## Implementation map and locked contracts
+- game/createGame.ts keeps Phaser 3.90 logical pixels, zoom 1, pixelArt/roundPixels/no antialias; postBoot installs lifecycle before loop callback binding. Early gesture unlock remains active until that handoff.
+- game/runtime/frameDelta.ts: safeFrameDelta(number): number, [0,50], non-finite -> 0; applied to game.step/headlessStep before engine managers and scenes.
+- game/runtime/pageLifecycle.ts: bindPageLifecycle(options) returns { dispose, rendererRestored }. Its private reason flags own suspension; observed AudioContext statechange listeners block late resume work. All listeners are cleaned up.
+- game/runtime/phaserLifecycle.ts: installPhaserLifecycle(Phaser.Game): void. Keep renderer RESTORE_WEBGL as the reconstruction boundary; reset loop delta and resume only owned game pauses. Do not replace Phaser resource restore handlers.
+- game/audio/zzfx.ts adds lifecycleAudioContext(): AudioContext | undefined so suspended/pending contexts remain observable. runningAudioContext and all synthesis/VFX signatures remain unchanged.
+- survival/survivalEntryLifecycle.js owns its runtimeSuspended flag, background save/input clear and timestamp reset. survivalEntryFrame skips all simulation/draw work while away; its original 35ms normal-frame clamp remains.
+- Pointer bindings no longer own one-shot audio unlock/pagehide save. The shared lifecycle registers persistent gestures; no redundant save/event glue should be reintroduced.
+- App viewport uses h-dvh; canvas CSS includes pixelated/touch-action/user-select/-webkit-touch-callout; Survival min-height uses 100dvh and keeps a 384x224 canvas.
+- vite.config.js enables minify and assigns node_modules to vendor-phaser/vendor; core dependencies remain unchanged.
+- scripts/check-bundle-budget.mjs: recursive level-9 gzip across dist/assets, rejects no JS/build, validates positive integer ceilings, optionally checks Git-base ceilings, --update-baseline only tightens whole-KiB ceilings. Public files outside assets are excluded. Current budgets are 2,148,352 total / 315,392 max JS bytes.
+- scripts/run-mobile-smoke.mjs clears stale metrics, runs production mobile target without hooks and records full wrapper duration. Knip discovers check/run/validate scripts.
+- CI runs budget after build, then desktop/mobile smoke after browser installation, uploads mobile duration/metrics/failure evidence. It uses a base SHA for the budget ceiling ratchet, including first-introduction handling.
 
-## 联网依据和本地审查
+## Results and review artifacts
+See docs/DUAL_DEVICE_PHASE1.md for exact gzip/FPS/heap numbers, commands, architecture review and limitations. Local evidence lives in ignored .cache/stability and .cache/mobile-smoke; standalone docs retain key measurements for upload without this cache.
 
-- [Phaser 3.90 GetFirst](https://github.com/phaserjs/phaser/blob/v3.90.0/src/utils/array/GetFirst.js)：有序寻找首个匹配，本轮用于核对箭矢、火盆和研究台等早退行为。
-- [Phaser 3.90 CircleToRectangle](https://github.com/phaserjs/phaser/blob/v3.90.0/src/geom/intersects/CircleToRectangle.js)：先轴向判断，再精确计算；本轮保留原距离边界与首次命中次序。
-- [React memo](https://react.dev/reference/react/memo) 与 [节点复用](https://react.dev/reference/react/useMemo#memoizing-individual-jsx-nodes)：静态图像子组件与动态冷却分离，不增加全局 JSX Map。
-- 所有 40 项的取舍、路径与局部收益详见 `docs/OPTIMIZATION_161_200_REVIEW.md`。架构记录见 `docs/ARCHITECTURE_REVIEW.md`，验收记录见 `docs/MVP_CHECKLIST.md`。
+Baseline assets gzip 3,069,938 bytes; final 2,147,732 bytes (-30.04%). Largest JS gzip 1,202,743 -> 315,223 bytes. Minification contributes most of the reduction; chunk splitting stabilizes browser cache boundaries. A temporary app attribute edit left both vendor filenames and SHA-256 identical and was reverted.
 
-## 新增复核工具与测试
-
-- `tools/profiling/verify-ai-parity.mjs`：调用 `optimization-parity/aiSnapshot.mjs`，对两份真实代码树比较 AI、碰撞、移动、弹体、生成、热源与元素地形快照。
-- `tools/profiling/verify-render-parity.mjs`：将三份浏览器夹具装载到候选开发服务，对比当前及基线的 Canvas 像素、有序查询、随机取样、池复用及缓存上限。夹具是 `.js.txt` 测试资源，不作为游戏入口。
-- 工具中的临时私有 helper 导出和基线路由只存在于测试工具，不改游戏模块 API；基线地形共享未改动的群系常量，保持其对象身份契约。
-- 新增 3 个生产测试文件覆盖 HUD、研究台/设施、永恒配额、图标冷却、触控建造、地图筛选与存档重载；新增弓弦音浏览器测试验证实际 PCM 播放、静音和缓冲复用。
-
-## 复现命令
-
-```powershell
-pnpm typecheck
-pnpm fix
-pnpm check
-pnpm depcruise
-pnpm validate:data
-pnpm check:hygiene
-pnpm test
-pnpm build
-pnpm knip
-pnpm depcruise:budget
-pnpm check:production
-node tools/profiling/verify-ai-parity.mjs .cache/optimization-merge-20261202/baseline
-# 独立终端：开发服务，源码修改完成后启动。
-$env:VITE_EXPOSE_TEST_HOOKS = 'true'
-pnpm --dir src/frontend exec vite --host 127.0.0.1 --port 4179 --strictPort
-# 测试终端
-$env:PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-$env:E2E_BASE_URL = 'http://127.0.0.1:4179'
-node tools/profiling/verify-render-parity.mjs .cache/optimization-merge-20261202/baseline .cache/optimization-merge-20261202/render-parity
-$env:E2E_TARGET = 'snow-night'
-pnpm exec playwright test
-$env:E2E_TARGET = 'development'
-pnpm exec playwright test
-# 独立终端：生产预览
-pnpm --dir src/frontend exec vite preview --host 127.0.0.1 --port 4194 --strictPort
-# 测试终端
-$env:E2E_TARGET = 'production'
-$env:E2E_BASE_URL = 'http://127.0.0.1:4194'
-pnpm exec playwright test optimization-hud.smoke.spec.ts optimization-quickbar.smoke.spec.ts optimization-cross-lane.smoke.spec.ts game.smoke.spec.ts crafting-filters.smoke.spec.ts adventure-journal.smoke.spec.ts touch-ergonomics.smoke.spec.ts batch89-weather.smoke.spec.ts
-```
-
-## 最小相关源码
-
-平方距离用于确认雪粒处于内外圈，仅过渡圆环计算开方：
-
-```ts
-const distanceSq = dx * dx + dy * dy;
-if (distanceSq < radiusSq) {
-  cover = shelter.strength;
-  if (distanceSq > innerRadiusSq)
-    cover *= 3 * (1 - Math.sqrt(distanceSq) / shelter.radius);
+## Relevant source excerpts / minimal diff
+~~~ts
+// game/runtime/frameDelta.ts
+export function safeFrameDelta(deltaMs: number): number {
+  return Number.isFinite(deltaMs) ? Math.max(0, Math.min(deltaMs, 50)) : 0;
 }
-```
-
-子步仍逐次判碰撞，只复用固定的本次位移：
-
-```js
-const dx = (shot.vx * sec) / steps;
-const dy = (shot.vy * sec) / steps;
-for (let j = 0; j < steps; j++) {
-  shot.x += dx;
-  shot.y += dy;
-  // 原碰撞、命中和归还分支保持。
+// game/runtime/pageLifecycle.ts
+const next = document.hidden || pageHidden || contextLost;
+// State observers handle asynchronous unlock/focus resumes after suspension:
+if (suspended && context.state === "running") {
+  pausedAudio.add(context);
+  void context.suspend().catch(console.warn);
 }
-```
+// Canvas loss -> preventDefault + freeze. Phaser resource restore -> rendererRestored.
+// All reason flags must clear before options.resume() and owned audio resume.
+~~~
 
-出箭音使用现有反馈链路；冷却和释放缓冲检查在原位置：
+## Tests performed and results
+- Ordered user gates: typecheck, check, validate:data, check:hygiene, depcruise, knip, test, build, check:bundle, test:smoke, test:smoke:mobile. All passed; 387/387 unit tests; dependency cruiser 0 errors/38 existing warnings, Knip only its existing run-ldtk hint. Final desktop smoke passed, production mobile passed at 20.60s command wall time.
+- Additional fix, production-hook absence, Pages-style commit/base build, vendor cache isolation, real context recovery and fallback regression checks.
+- Existing input test replaced its obsolete one-shot-unlock assertion with the new lifecycle ownership contract. New unit tests cover normal/stalled/non-finite delta, overlapping reasons, delayed audio resume, cleanup, invalid/raised bundle ceilings and missing JS assets.
+- Recovery tests check actual WEBGL_lose_context, preventDefault and resource recovery, nonuniform screenshot pixels, zero draws while suspended, audio state and Canvas Continue. A repeat run caught a real pending-audio-resume race; statechange guards and its regression were added before final validation, then the full recovery test passed three consecutive runs.
 
-```js
-sound(weapon.ranged ? "bowRelease" : "swing");
-```
-
-## 检查与结果
-
-- 顺序门禁 typecheck → fix → check → depcruise → validate:data → check:hygiene → test → build 通过；**384/384 单测**通过。Knip、依赖预算与生产入口检查通过，依赖警告维持 **38/38**，卫生基线未修改。
-- AI 差异检查 14 条路径、15 组快照集合通过；包括 4,704 组碰撞、720 步英雄移动、125 组弹体、84 组生成。状态、位置、伤害、顺序与事件一致。
-- 原生小地图 105 帧、地形 45 帧、天气 550 帧及其余图层全部通过像素对照；原始数据在 `.cache/optimization-merge-20261202/render-parity/`。
-- 雪粒距离运算 37,200 → 2,743（约减少 92.6%）；计入固定渐变计算后的 hypot 37,204 → 4、sqrt 0 → 2,743。随机取样 25,384 次、雨滴回调 273 次保持一致。
-- 水纹冷生成 sin 4,096 → 2,048；冲击环逐帧三角函数 25,536 → 0（初始化 64 次），尖桩 2,880 → 0（初始化 48 次）；雨滴净减少 6,926 次取整。
-- 浏览器：冬季场景 24/24、新弓弦音 1/1、开发 Adventure 2/2 通过；完整 Adventure 覆盖英雄、采集、两区域夜袭、盾牌、印记、存档与通关。
-- 生产 HUD/菜单/触控最终完整分组 **27/27** 通过；加冬季 24、弓弦音 1、开发 2，共 **54 个独立浏览器用例**通过，最终报告无跳过、失败或重试。图标 memo 最终代码单独复验 1/1 通过，不重复计数。
-- JSON 报告：`.cache/optimization-merge-20261202/{production-final-results,winter-results,bow-results,development-results}.json`；门禁最终日志、AI 与渲染对照日志也在同目录。原始中途失败保留在早期报告中，最终对应组均已重跑通过。
-- 36 个数据文件、CI、依赖与卫生配置、原 Adventure checkpoint 回归和 Windows 测试计时余量与合入前副本一致。
-- 来源测试已补充设置窗口关闭及焦点恢复等待，并使用当前永恒 HUD 文案。开发服务 HMR 时间戳曾使旧版精确 URL 拦截失效；重启干净服务后冬季 24/24 正常退出，未改动原冬季夹具。
-
-## 尚待验证
-
-- Android 实机、手机扬声器弦音听感、真实振动、硬件 GPU、Firefox/WebKit 与长时游玩。
-- 本轮操作次数减少是局部负载结果，不能换算为整体 FPS 或续航提升。来源包单次移动路线也未显示 P95 改善。
-- 既有墙旗火把边缘偏淡、原 PR CI 状态仍是独立事项。本次 Git 交付仅保存本地提交，未推送。
+## Still to verify
+Verify real Android/iOS backgrounding, lock screen and GPU eviction, WebKit audio interruption, long sessions, network cache headers and the first remote CI run. Local mobile command wall times were 17.78s, 22.05s and 20.60s. The final Playwright run took 19.2s. FPS and heap snapshots cover short SwiftShader sessions.

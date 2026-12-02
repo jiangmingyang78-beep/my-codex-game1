@@ -5,8 +5,10 @@ export function watchTab(onAway: () => void): () => void {
   };
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("blur", onAway);
+  window.addEventListener("pagehide", onAway);
   return () => {
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("blur", onAway);
+    window.removeEventListener("pagehide", onAway);
   };
 }

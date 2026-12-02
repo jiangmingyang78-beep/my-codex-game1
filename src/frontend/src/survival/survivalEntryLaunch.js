@@ -1,4 +1,5 @@
 import { entryImports } from "./survivalEntryImports.js";
+import { bindSurvivalLifecycle } from "./survivalEntryLifecycle.js";
 
 const { setSnapshotReader, bindSurvivalInputs } = entryImports;
 
@@ -102,7 +103,6 @@ export function launchSurvivalEntry(run) {
     setMousePosition: (pos) => run.setMousePosition(pos),
     setPointerSelection: (cell, tool) => run.setPointerSelection(cell, tool),
     refreshCrossModeUnlocks: () => run.refreshCrossModeUnlocks(),
-    unlockAudio: () => run.unlockAudio(),
   });
 
   setSnapshotReader(() => ({
@@ -124,6 +124,8 @@ export function launchSurvivalEntry(run) {
   }));
 
   run.changeMode("survival");
+
+  bindSurvivalLifecycle(run);
 
   requestAnimationFrame(run.frame);
 }

@@ -42,6 +42,16 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
     expect(state?.fps).toBeGreaterThan(0);
     expect(state?.hud).not.toBeNull();
     expect(state?.error).toBeNull();
+    const deltas = await page.evaluate(() => {
+      const game = window.__EMBERWOOD_TEST__!.getAdventureScene!()!.game;
+      const observed: number[] = [];
+      const capture = (_time: number, delta: number) => observed.push(delta);
+      game.events.on("prestep", capture);
+      for (const delta of [16, 500]) game.step(performance.now(), delta);
+      game.events.off("prestep", capture);
+      return observed;
+    });
+    expect(deltas).toEqual([16, 50]);
   } else {
     const exposed = await page.evaluate(
       () => typeof window.__EMBERWOOD_TEST__ !== "undefined",
