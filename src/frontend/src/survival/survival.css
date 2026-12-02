@@ -93,6 +93,8 @@ h1 {
 }
 header nav {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: .5rem;
 }
 header button {

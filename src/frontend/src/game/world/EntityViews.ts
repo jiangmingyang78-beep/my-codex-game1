@@ -61,6 +61,7 @@ export class EntityViews {
     gen: TextureGenerator,
     heroId: string,
     private readonly normalLighting = false,
+    flameDepth?: (hero: Phaser.GameObjects.Sprite) => number,
   ) {
     registerLootTextures(scene, gen, LOOT_TINT);
     const visual = resolveHeroVisual(scene, heroId);
@@ -70,7 +71,12 @@ export class EntityViews {
       .setOrigin(visual.originX, visual.originY)
       .setScale(1);
     if (normalLighting) setHeroLighting(this.hero);
-    this.heroArt = new HeroArtLayers(scene, this.hero, normalLighting);
+    this.heroArt = new HeroArtLayers(
+      scene,
+      this.hero,
+      normalLighting,
+      flameDepth,
+    );
     this.heroShadow = this.shadow();
     this.heroShield = scene.add.graphics();
     this.bars = scene.add.graphics().setDepth(RENDER_DEPTH.enemyHealth);

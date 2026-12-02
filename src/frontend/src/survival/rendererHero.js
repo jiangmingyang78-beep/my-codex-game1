@@ -15,9 +15,14 @@ export function createRendererHero(deps, links) {
   const { ctx, getState, heldQuickItem, heldTool, loadout, combatWeapon } =
     deps;
   function hero() {
-    const { mode, survival, player, tick, flash } = getState();
+    const { mode, survival, player, tick, flash, reducedMotion } = getState();
     const { x, y } = player;
-    if (player.hurt > 0 && flash === 0 && Math.floor(tick * 13) % 2 === 0)
+    if (
+      !reducedMotion &&
+      player.hurt > 0 &&
+      flash === 0 &&
+      Math.floor(tick * 13) % 2 === 0
+    )
       return;
     const action = player.action;
     const dx = action?.dx ?? player.dx;

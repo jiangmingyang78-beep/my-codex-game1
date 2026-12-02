@@ -15,6 +15,7 @@ export const lightOf = (color, amt = 0.45) => toHex(shiftColor(color, amt));
 export function createSurvivalParticles(deps) {
   const { ctx, rect, mode, getState, getCamera, getTick, foliageAround } = deps;
   const ambientScale = deps.ambientScale ?? (() => 1);
+  const observeSpawn = deps.observeSpawn;
   const particles = [];
   const particleFree = [];
   const renderer = createParticleRenderer({ ctx, rect });
@@ -41,6 +42,7 @@ export function createSurvivalParticles(deps) {
     glow = 0,
   ) {
     let p = particles.length < PARTICLE_CAP ? particleFree.pop() || {} : null;
+    let replaced;
     if (p) {
       particles.push(p);
     } else {
@@ -51,6 +53,7 @@ export function createSurvivalParticles(deps) {
         if (particles[k].life < particles[best].life) best = k;
       }
       p = particles[best];
+      replaced = p.type;
       if (p.amb) ambientCount--;
     }
     Object.assign(p, {
@@ -75,6 +78,7 @@ export function createSurvivalParticles(deps) {
       seed: Math.random() * 6.283,
       rot: Math.random() * 4,
     });
+    observeSpawn?.(particles.length, replaced);
     return p;
   }
 

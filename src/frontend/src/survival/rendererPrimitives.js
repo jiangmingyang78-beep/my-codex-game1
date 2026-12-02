@@ -86,8 +86,8 @@ export function createRendererPrimitives(deps, actionState) {
   }
 
   function drawBuildBounce(id, at, paint) {
-    const { shakeEnabled } = getState();
-    const scale = shakeEnabled && survivalViews.buildScale(id);
+    const { reducedMotion } = getState();
+    const scale = !reducedMotion && survivalViews.buildScale(id);
     if (scale) squashed(at.x, at.y + 4, scale.scaleX, scale.scaleY, paint);
     else paint();
   }

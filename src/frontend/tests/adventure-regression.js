@@ -203,9 +203,8 @@ async (page) => {
     "Gale pack and HP",
   );
   await toTitle();
-  await page.evaluate(async () => {
-    const { RUN_SCHEMA_VERSION, createRun, getSystems } = await import("/src/core/index.ts");
-    const { playtestSaveGeneration } = await import("/src/core/playtestSaveScope.ts");
+  const checkpoint = await page.evaluate(async () => {
+    const { createMemoryStorage, createRun, getSystems, saveRun } = await import("/src/core/index.ts");
     const sys = getSystems();
     const state = createRun({ seed: 42, runId: "browser-playtest", systems: sys });
     state.inventory = { wood: 17, stone: 4, ember_seal: 2 };
@@ -215,16 +214,23 @@ async (page) => {
     state.changesByObjectId.old_mill_gate = { opened: true };
     state.changesByObjectId.mill_overseer_spawn = { defeated: true };
     delete state.enemiesById.mill_overseer_spawn;
-    const { runKey } = sys.data.balance.storage;
-    const previous = JSON.parse(localStorage.getItem(runKey));
-    const savedAt = Math.max(Date.now(), (previous?.savedAt ?? 0) + 1);
-    localStorage.setItem(runKey, JSON.stringify({
-      schemaVersion: RUN_SCHEMA_VERSION,
-      playtestGeneration: playtestSaveGeneration,
-      savedAt,
-      state,
-    }));
+    const memory = createMemoryStorage();
+    if (!saveRun(memory, state, sys).ok) throw new Error("Could not encode the playtest checkpoint");
+    return memory.getItem(sys.data.balance.storage.runKey);
   });
+  // Commit the fixture through the same revision journal as a player's save.
+  const confirmation = await resume().isEnabled() ? "Replace Save" : "Confirm Import";
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    button("Import Save").click(),
+  ]);
+  await chooser.setFiles({
+    name: "playtest-checkpoint.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(checkpoint),
+  });
+  await button(confirmation).click();
+  await page.getByText("Adventure save imported. Select Continue Game.", { exact: true }).waitFor();
   await page.reload();
   await page.locator('[data-ocid="title.adventure_button"]').click();
     await start().waitFor();

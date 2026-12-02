@@ -8,6 +8,7 @@ import { getDashCooldownState } from "@/systems/movement";
 import { nearestInteractable } from "@/systems/world/interact";
 import Phaser from "phaser";
 import { fitAdventureViewport } from "../adventureViewport";
+import { preloadIceImpact } from "../atmosphere/IceImpactLayer";
 import { syncMuteState } from "../audio/sfx";
 import { HUD_REFRESH_SEC, SCENE } from "../config";
 import { breadcrumb, setSnapshotReader } from "../diagnostics/report";
@@ -67,6 +68,7 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     preloadHeroSpritesheets(this);
+    preloadIceImpact(this);
   }
 
   create(): void {
@@ -245,6 +247,7 @@ export class GameScene extends Phaser.Scene {
     )
       this.syncBoonOffer();
     view.combatFeel.processEvents(out.events);
+    if (this.screen !== "result") view.iceImpacts.emit(out.events);
     const riposte = out.events.some(
       (e) => e.type === EVT.COMBAT_RIPOSTE_STRIKE,
     );
@@ -348,6 +351,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showResult(): void {
+    this.view?.iceImpacts.clear();
     this.setScreen("result");
     uiStore.set({
       result: this.session.result(),

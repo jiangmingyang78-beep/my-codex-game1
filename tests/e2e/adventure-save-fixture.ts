@@ -7,6 +7,7 @@ export const adventure = (page: Page) => page.locator('[data-ocid="title.adventu
 
 type Fixture = {
   elapsed?: number;
+  weather?: string;
   camp?: number;
   hero?: Record<string, number>;
   inventory?: Record<string, number>;
@@ -25,6 +26,7 @@ export async function restore(page: Page, fixture: Fixture, resume = true) {
     Object.assign(save.state.inventory, fixture.inventory);
     if (fixture.camp !== undefined) save.state.campLevel = fixture.camp;
     if (fixture.elapsed !== undefined) save.state.elapsedSec = fixture.elapsed;
+    if (fixture.weather) save.state.weather = { weatherId: fixture.weather, remainingSec: 90 };
     return JSON.stringify(save);
   }, { key, fixture });
   await button(page, "Return to title").click();

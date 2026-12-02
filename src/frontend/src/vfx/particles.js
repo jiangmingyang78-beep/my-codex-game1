@@ -135,6 +135,7 @@ export function createEffects(scene, {
   tileSize = 16,
   ambientAt,
   snowParallax = false,
+  drawParallaxSnow = () => true,
   isDark = () => false,
   lightStrength = () => 1,
   random = Math.random
@@ -165,6 +166,7 @@ export function createEffects(scene, {
   const webgl = Boolean(scene.sys.game.renderer.gl);
   const camps = new Set(), flameSets = new Map(), flameKeys = [];
   let view = viewBounds(camera), tick = 0, destroyed = false, dirty = true;
+  let snowWasEnabled = false;
   const markDirty = () => { dirty = true; };
   for (const other of scene.cameras.cameras) {
     if (other !== camera) other.ignore(layerImages);
@@ -324,7 +326,9 @@ export function createEffects(scene, {
 
   function render() {
     const next = viewBounds(camera);
-    if (!dirty && next.x === view.x && next.y === view.y && next.width === view.width && next.height === view.height) return;
+    const snowEnabled = snow !== null && drawParallaxSnow();
+    if (!dirty && snowEnabled === snowWasEnabled && next.x === view.x && next.y === view.y && next.width === view.width && next.height === view.height) return;
+    snowWasEnabled = snowEnabled;
     view = next;
     dirty = false;
     const { particles, rings } = simulation;
@@ -334,7 +338,7 @@ export function createEffects(scene, {
     paintLayer(body, combat.view, hasCombat, webgl, drawCombat, combat);
     paintLayer(glow, combat.view, hasCombat && combat.particles.some(particle => particle.glow > 0), webgl, drawParticleGlows, combat.particles);
     paintLayer(fireLight, view, litCamps && litCamps.length > 0, webgl, drawCampHalos, litCamps, strength);
-    if (snow) paintLayer(snow, view, farSnow.length + nearSnow.length > 0, webgl, drawSnow);
+    if (snow) paintLayer(snow, view, snowEnabled && farSnow.length + nearSnow.length > 0, webgl, drawSnow);
     paintLayer(ambience, view, ambientParticles.length > 0, webgl, drawParticles, ambientParticles);
     paintLayer(ambienceGlow, view, ambientParticles.some(particle => particle.glow > 0), webgl, drawParticleGlows, ambientParticles);
   }

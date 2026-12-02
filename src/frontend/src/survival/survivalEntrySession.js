@@ -56,9 +56,27 @@ export function initializeSurvivalEntrySession(run) {
     run.autoAttackEnabled = localStorage.getItem(run.autoAttackKey) !== "off";
   } catch {}
 
-  run.shakeEnabled = !(
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
-  );
+  const systemReducedMotion =
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  run.shakeEnabled = !systemReducedMotion;
+  run.reducedMotion = systemReducedMotion;
+  const motionKey = "emberwood-survival-reduced-motion";
+  try {
+    const motion = localStorage.getItem(motionKey);
+    if (motion === "on" || motion === "off")
+      run.reducedMotion = motion === "on";
+  } catch {
+    // Use the system preference when storage is unavailable.
+  }
+
+  run.setReducedMotion = (next) => {
+    run.reducedMotion = next;
+    try {
+      localStorage.setItem(motionKey, next ? "on" : "off");
+    } catch {
+      // The preference still works during this session.
+    }
+  };
 
   run.survivalWind = new SurvivalWind();
 
@@ -84,7 +102,7 @@ export function initializeSurvivalEntrySession(run) {
 
   run.survivalViews = new SurvivalEntityViews(
     run.survivalJuice,
-    () => !run.shakeEnabled,
+    () => run.reducedMotion,
   );
 
   run.campfireToast = createCampfireToastManager(run.$("campfireStory"));

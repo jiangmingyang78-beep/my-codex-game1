@@ -1,3 +1,9 @@
+import wetSnowLeft from "../assets/survival/wet-snow-left.ogg";
+import wetSnowRight from "../assets/survival/wet-snow-right.ogg";
+import { playZzfx } from "../game/audio/zzfx.ts";
+
+const wetSnowClips = { wetSnowLeft, wetSnowRight };
+
 // PCM effects rendered with grumdrig/jsfxr (Unlicense).
 const soundBank = {
   swing:
@@ -47,6 +53,9 @@ const cues = {
   ],
   grass: [["grass", 0, 1, 0.55]],
   stone: [["stone", 0, 1, 0.57]],
+  stepStone: [["stone", 0, 1.08, 0.16]],
+  wetSnowLeft: [["wetSnowLeft", 0, 1, 0.23]],
+  wetSnowRight: [["wetSnowRight", 0, 1, 0.23]],
   frost: [["frost", 0, 1, 0.62]],
   heal: [
     ["bell", 0, 1, 0.76],
@@ -94,6 +103,15 @@ export function createSurvivalAudio({ clamp, isMuted }) {
         limiter.threshold.value = -13;
         limiter.ratio.value = 6;
         audioMix.connect(limiter).connect(audio.destination);
+        for (const [name, url] of Object.entries(wetSnowClips)) {
+          fetch(url)
+            .then((response) => response.arrayBuffer())
+            .then((bytes) => audio.decodeAudioData(bytes))
+            .then((buffer) => clips.set(name, buffer))
+            .catch(() => {
+              // Keep the procedural step cue if the recording is unavailable.
+            });
+        }
       }
       audioMix.gain.setTargetAtTime(0.82, audio.currentTime, 0.016);
       if (audio.state === "suspended") audio.resume().catch(() => {});
@@ -103,7 +121,13 @@ export function createSurvivalAudio({ clamp, isMuted }) {
   function sound(name, pan = 0) {
     if (isMuted() || !audioMix || audio.state === "closed") return;
     const now = audio.currentTime;
-    for (const [clip, delay, rate, volume] of cues[name]) {
+    const copperBreak = name === "copperBreak";
+    const cue = copperBreak
+      ? "stone"
+      : Object.hasOwn(wetSnowClips, name) && !clips.has(name)
+        ? "grass"
+        : name;
+    for (const [clip, delay, rate, volume] of cues[cue]) {
       let buffer = clips.get(clip);
       if (buffer === undefined) {
         const bytes = atob(soundBank[clip]);
@@ -129,6 +153,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
       output.connect(audioMix);
       src.start(now + delay);
     }
+    if (copperBreak) playZzfx(audio, audioMix, name);
   }
 
   function setMuted(muted) {

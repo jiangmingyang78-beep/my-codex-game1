@@ -1,7 +1,8 @@
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-const development = process.env.E2E_TARGET === "development";
+const snowNight = process.env.E2E_TARGET === "snow-night";
+const development = snowNight || process.env.E2E_TARGET === "development";
 const smoke = process.env.E2E_TARGET === "smoke";
 const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
@@ -17,12 +18,14 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
-const target = smoke ? "smoke" : development ? "development" : "production";
+const target = snowNight ? "snow-night" : smoke ? "smoke" : development ? "development" : "production";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: smoke
+  testMatch: snowNight
+    ? ["snow-night.visual.spec.ts", "winter-feedback.visual.spec.ts", "survival-feedback.visual.spec.ts"]
+    : smoke
     ? "headless-hook.smoke.spec.ts"
     : development
       ? "adventure-regression.spec.ts"

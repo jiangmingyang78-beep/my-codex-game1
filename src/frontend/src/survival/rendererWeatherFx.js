@@ -5,11 +5,13 @@ import { SIZE, easeOut } from "./config.js";
 export function createRendererWeatherFx(deps, links) {
   const { ctx, rainArt, getState, containsTile, terrainTile, biomeAt } = deps;
   function drawImpactRings() {
-    const { impactRings } = getState();
+    const { impactRings, reducedMotion } = getState();
     for (const ring of impactRings) {
       const k = ring.age / 0.28;
       const fade = 1 - k;
-      const radius = 4 + easeOut(k) * (11 + ring.power * 17);
+      const radius = reducedMotion
+        ? 9
+        : 4 + easeOut(k) * (11 + ring.power * 17);
       for (let pass = 0; pass < 2; pass++) {
         const r = radius - pass * 3.5;
         if (r < 2) continue;
@@ -28,7 +30,8 @@ export function createRendererWeatherFx(deps, links) {
             odd || pass ? 1 : 2,
             1 + (accent && !pass),
           );
-          if (ring.age < 0.05 && accent) links.rect("#fff3cd", x, y, 1, 1);
+          if (!reducedMotion && ring.age < 0.05 && accent)
+            links.rect("#fff3cd", x, y, 1, 1);
         }
       }
     }

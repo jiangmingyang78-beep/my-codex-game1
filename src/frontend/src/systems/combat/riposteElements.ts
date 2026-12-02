@@ -1,3 +1,4 @@
+import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { applyBurn, applyChill } from "../buffs";
@@ -77,7 +78,8 @@ export function burstRiposteElements(
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
 
     if (surfaces.has("ice")) {
-      hitEnemy(state, sys, enemy, ice.damage, events);
+      if (hitEnemy(state, sys, enemy, ice.damage, events))
+        events.push(makeEvent(EVT.iceImpact, enemy.x, enemy.y));
       if (!state.enemiesById[enemy.id]) continue;
       applyChill(
         enemy,

@@ -12,6 +12,8 @@ import {
   registerTerrainTextures,
 } from "../textures/terrainTextures";
 
+import { preloadWinterCottage } from "../world/WinterCottage";
+
 const TERRAIN_FILES: Partial<
   Record<DualSurface, { diffuse: string; normal?: string }>
 > = {
@@ -28,6 +30,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadWinterCottage(this);
     const base = `${import.meta.env.BASE_URL}assets/tiles/`;
     const lit = light2DEnabled(this);
     for (const surface of SURFACES) {

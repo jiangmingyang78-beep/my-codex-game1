@@ -19,6 +19,7 @@ export function launchSurvivalEntry(run) {
       muted: run.muted,
       autoAttackEnabled: run.autoAttackEnabled,
       shakeEnabled: run.shakeEnabled,
+      reducedMotion: run.reducedMotion,
       tick: run.tick,
     }),
     setPhase: (nextPhase) => {
@@ -34,6 +35,7 @@ export function launchSurvivalEntry(run) {
     setShakeEnabled: (next) => {
       run.shakeEnabled = next;
     },
+    setReducedMotion: run.setReducedMotion,
     setAttackBuffer: (val) => {
       run.attackBuffer = val;
     },

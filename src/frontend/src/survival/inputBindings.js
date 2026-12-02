@@ -21,6 +21,7 @@ export function bindSurvivalInputs(deps) {
     "setMuted",
     "setAutoAttackEnabled",
     "setShakeEnabled",
+    "setReducedMotion",
     "setAttackBuffer",
     "setInteractionBuffered",
     "clearDiscoveryTimer",

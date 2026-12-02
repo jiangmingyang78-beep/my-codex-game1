@@ -14,7 +14,7 @@ export function createRendererScreen(deps, links) {
     weatherMods,
     phase,
     frameDt,
-    shakeEnabled,
+    reducedMotion,
     survival,
     camera,
     mode,
@@ -28,7 +28,7 @@ export function createRendererScreen(deps, links) {
       canvas.height,
       rain && phase !== "play" ? 0 : frameDt,
       weatherMods,
-      !shakeEnabled,
+      reducedMotion,
       rain && survival ? links.landRain : undefined,
       survivalViews.screenShelter(camera),
       survival,
@@ -61,7 +61,8 @@ export function createRendererScreen(deps, links) {
       }
     }
     if (flash > 0) {
-      ctx.strokeStyle = `rgba(252,99,108,${Math.min(0.84, flash * 3)})`;
+      const borderAlpha = Math.min(reducedMotion ? 0.42 : 0.84, flash * 3);
+      ctx.strokeStyle = `rgba(252,99,108,${borderAlpha})`;
       ctx.lineWidth = 3;
       ctx.strokeRect(1, 1, 382, 222);
       ctx.lineWidth = 1;

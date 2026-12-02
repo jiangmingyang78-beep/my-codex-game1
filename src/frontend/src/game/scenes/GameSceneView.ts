@@ -2,8 +2,10 @@ import { torchProfile } from "@/systems/world/torchStance";
 import { TILE } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
+import { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import { PlayerTorchLight } from "../atmosphere/PlayerTorchLight";
 import { SnowFootprintLayer } from "../atmosphere/SnowFootprintLayer";
+import { StormLightning } from "../atmosphere/StormLightning";
 import { TorchStancePulse } from "../atmosphere/TorchStancePulse";
 import { TorchlightAtmosphereLayer } from "../atmosphere/TorchlightAtmosphereLayer";
 import { REGISTRY } from "../config";
@@ -20,6 +22,7 @@ import {
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { EntityViews } from "../world/EntityViews";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
+import { addWinterCottage } from "../world/WinterCottage";
 import { configureCamera } from "../world/cameraRig";
 import { darknessAt } from "../world/darkness";
 import type { PlayScreen } from "./bindSceneCommands";
@@ -35,6 +38,8 @@ export class GameSceneView {
   readonly juice: JuiceBus;
   readonly combatMotion: CombatMotionVfxLayer;
   readonly torchStancePulse: TorchStancePulse;
+  readonly iceImpacts: IceImpactLayer;
+  private readonly lightning: StormLightning | null;
   private readonly telegraphLayer: TelegraphLayer;
   private readonly torchlight: TorchlightAtmosphereLayer;
   private readonly playerTorch: PlayerTorchLight | null;
@@ -64,9 +69,11 @@ export class GameSceneView {
       gen,
       state.heroId,
       playerTorch !== null,
+      eternal ? undefined : addWinterCottage(scene, sys.world),
     );
     this.telegraphLayer = new TelegraphLayer(scene, {
       windupTimerMode: "remaining",
+      iceRamLane: !eternal,
     });
     onCleanup(() => this.telegraphLayer.destroy());
     this.torchlight = new TorchlightAtmosphereLayer(scene, { reducedMotion });
@@ -78,6 +85,10 @@ export class GameSceneView {
       highlightSlashes: !eternal,
     });
     onCleanup(() => this.combatMotion.destroy());
+    this.iceImpacts = new IceImpactLayer(scene, reducedMotion);
+    onCleanup(() => this.iceImpacts.destroy());
+    this.lightning = eternal ? null : new StormLightning(scene, reducedMotion);
+    if (this.lightning) onCleanup(() => this.lightning?.destroy());
     this.snowFootprints = new SnowFootprintLayer(scene, {
       reducedMotion,
       snowTileIds: SNOW_TILE_IDS,
@@ -113,6 +124,13 @@ export class GameSceneView {
     this.snowFootprints.sync(state, sys, sec);
     this.telegraphLayer.syncFromState(state, sys, timeSec);
     this.torchStancePulse.update(sec);
+    this.iceImpacts.update(sec);
+    this.lightning?.sync(
+      screen === "playing" && this.session.playing,
+      state.elapsedSec,
+      state.phase,
+      state.weather.weatherId,
+    );
     const target = this.combatFeel.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
     if (this.playerTorch) {

@@ -56,6 +56,7 @@ export function wireSurvivalRenderer(run) {
       impulseY: run.impulseY,
       impactRings: run.impactRings,
       shakeEnabled: run.shakeEnabled,
+      reducedMotion: run.reducedMotion,
       snowTracks: run.snowTracks,
       weatherMods: run.weatherMods,
       seededWorld: run.seededWorld,

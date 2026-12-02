@@ -113,3 +113,11 @@ The initial MVP review covered `GDD_AND_SPEC.md`, `MVP_HANDOFF.md`, `src/data/*.
 - Snow distance groups reuse the existing spawn roll and alter draw positions only; browser probes compare all simulated coordinates and random draw counts. Reduced motion retains its existing no-ambient policy and allocates no parallax layer. Normal/Eternal consumers retain the existing effects factory methods; `syncHeroSlash` remains callable alongside additive event-driven `triggerHeroSlash`.
 - Quarry patterns remain JSON-backed with an optional 64x16 PNG sheet and fallback. DawnLike chest PNGs use existing spent encounter state; attribution is distributed as `public/assets/CREDITS.txt` (CC BY 4.0). No new runtime package or backend behavior is introduced.
 - Automated probes verify texture decoding, distinct chest open/closed rendering, pulse lifetime, one slash highlight (none under reduced motion), legacy slash compatibility and actual snow texture pixels. Seed-52 mining and chest interaction/save-reload gameplay were not replayed in this merge; archive claims are not substituted for current playtesting. Physical devices, long GPU sessions and Firefox/Safari remain open.
+
+## 12. Batch 12–13 cumulative import
+
+- The source snapshot is based on `4374726`. The integration keeps the same Phaser 3.90.0 runtime, dependency budget, terrain generation and save schema.
+- Ice riposte damage remains a simulation rule. The simulation emits `combat.ice_impact` after a hit, and the Adventure view owns the 16-image pool, updates and cleanup. Blizzard lightning and cottage occlusion also belong to the view. The scene delegates to those layers.
+- Survival samples ground and snowmelt after collision resolution. The sound mixer decodes two wet-snow recordings and continues to handle mute and volume. Screen shake and reduced motion are separate settings, so disabling shake preserves weather and enemy tells.
+- The snowfall draw predicate and Survival particle observer are optional. Existing callers get the original behavior by default. The snow GPU timer and scene hook are confined to development.
+- Dependency Cruiser reports 0 errors and the same 38 baseline warnings. The production build check confirms both entry points and the absence of test hooks. Physical audio balance and hardware GPU performance remain open.

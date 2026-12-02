@@ -1,7 +1,11 @@
 import type Phaser from "phaser";
+import { SCENE } from "../config";
 import { uiStore } from "../ui/store";
+import { snowGpuProfile } from "./snowGpuTimer";
 
 interface EmberwoodTestHook {
+  getAdventureScene?: () => Phaser.Scene | undefined;
+  getSnowGpuProfile?: () => ReturnType<typeof snowGpuProfile>;
   getState: () => {
     screen: ReturnType<typeof uiStore.get>["screen"];
     hud: ReturnType<typeof uiStore.get>["hud"];
@@ -22,7 +26,17 @@ declare global {
 export function installTestHooks(
   getPhaserGame: () => Phaser.Game | null,
 ): void {
+  const getAdventureScene = () => getPhaserGame()?.scene.getScene(SCENE.game);
   window.__EMBERWOOD_TEST__ = {
+    ...(import.meta.env.DEV
+      ? {
+          getAdventureScene,
+          getSnowGpuProfile: () => {
+            const scene = getAdventureScene();
+            return scene && snowGpuProfile(scene);
+          },
+        }
+      : {}),
     getState() {
       const ui = uiStore.get();
       const game = getPhaserGame();

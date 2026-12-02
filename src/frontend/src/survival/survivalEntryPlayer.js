@@ -75,20 +75,21 @@ export function createSurvivalEntryPlayer(run) {
       if (run.footTravel >= 20) {
         run.footTravel -= 20;
         const type = run.tileAt(run.player.x, run.player.y);
-        run.sound(
-          type === 3 || type === 7 ? "stone" : type === 4 ? "frost" : "grass",
+        const tx = Math.floor(run.player.x / SIZE);
+        const ty = Math.floor(run.player.y / SIZE);
+        const contact = run.seededWorld?.getTileMeta(tx, ty);
+        const stone = type === 3 || type === 7 || contact?.material === "stone";
+        const snow = Boolean(
+          contact &&
+            supportsSnowFootprint(contact) &&
+            (run.elementGrid?.at(tx, ty)?.meltedSnow ?? 0) <= 0.8,
         );
-        if (
-          surface &&
-          supportsSnowFootprint(surface) &&
-          !(
-            run.elementGrid?.at(
-              Math.floor(run.player.x / SIZE),
-              Math.floor(run.player.y / SIZE),
-            )?.meltedSnow > 0.8
-          )
-        ) {
-          const side = run.player.walk < 20 ? 2 : -2;
+        const side = run.player.walk < 20 ? 2 : -2;
+        if (type === 4) run.sound("frost");
+        else if (snow) run.sound(side > 0 ? "wetSnowLeft" : "wetSnowRight");
+        else if (stone) run.sound("stepStone");
+        else run.sound("grass");
+        if (snow) {
           run.snowTracks.push({
             x: run.player.x - y * side,
             y: run.player.y + x * side + 3,
@@ -141,7 +142,7 @@ export function createSurvivalEntryPlayer(run) {
           run.sparks(
             run.player.x,
             run.player.y + 2,
-            type === 3 || type === 7 ? "#958372" : "#91a47a",
+            stone ? "#958372" : "#91a47a",
             3,
             "dust",
             -x,

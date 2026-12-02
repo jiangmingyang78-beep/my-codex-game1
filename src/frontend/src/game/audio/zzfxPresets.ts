@@ -42,6 +42,37 @@ const PRESETS = {
     { frequency: 1320, duration: 0.25, gain: 0.34, wave: "metal", sweep: -110 },
     { frequency: 2310, duration: 0.14, gain: 0.22, wave: "metal", noise: 0.3 },
   ],
+  copperBreak: [
+    {
+      frequency: 1670,
+      duration: 0.12,
+      gain: 0.27,
+      wave: "metal",
+      start: 0.032,
+      sweep: -85,
+    },
+    { frequency: 2480, duration: 0.075, gain: 0.16, start: 0.046 },
+  ],
+  distantThunder: [
+    {
+      frequency: 108,
+      duration: 0.5,
+      gain: 0.15,
+      wave: "triangle",
+      sweep: -70,
+      noise: 0.52,
+      attack: 0.08,
+      start: 0.09,
+    },
+    {
+      frequency: 54,
+      duration: 0.6,
+      gain: 0.11,
+      sweep: -26,
+      attack: 0.12,
+      start: 0.16,
+    },
+  ],
   iceShatter: [
     {
       frequency: 2390,

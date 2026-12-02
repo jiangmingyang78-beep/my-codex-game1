@@ -7,6 +7,7 @@ export function bindInputGameControls(deps) {
     setMuted,
     setAutoAttackEnabled,
     setShakeEnabled,
+    setReducedMotion,
     continueSurvival,
     togglePause,
     respawnSurvival,
@@ -67,6 +68,13 @@ export function bindInputGameControls(deps) {
     updateShakeButton();
   });
   updateShakeButton();
+
+  paintToggle("motion", "Reduced motion", getState().reducedMotion);
+  $("motion").addEventListener("click", () => {
+    const next = !getState().reducedMotion;
+    setReducedMotion(next);
+    paintToggle("motion", "Reduced motion", next);
+  });
 
   $("mute").addEventListener("click", () => {
     const nextMuted = !getState().muted;

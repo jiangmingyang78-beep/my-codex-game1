@@ -30,7 +30,7 @@ export function createRendererWorldScenery(deps, links) {
     mode,
     phase,
     tick,
-    shakeEnabled,
+    reducedMotion,
     frameDt,
     snowTracks,
     elementMarks,
@@ -49,7 +49,7 @@ export function createRendererWorldScenery(deps, links) {
             at.y,
             spot === fishingSpot ? fishing.phase : "idle",
             tick,
-            !shakeEnabled,
+            reducedMotion,
           );
         }
       }

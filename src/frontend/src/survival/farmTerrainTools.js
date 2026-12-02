@@ -66,7 +66,13 @@ export function createFarmTerrainTools(deps, actionState, links) {
       completed ? 15 : 8,
       material ? "stone" : "wood",
     );
-    sound(type === 0 ? "hit" : "stone");
+    const cue =
+      type === 0
+        ? "hit"
+        : completed && material === "copper"
+          ? "copperBreak"
+          : "stone";
+    sound(cue);
     impact("strike", at.x, at.y, 0, 0);
     if (hits < need) {
       actionState.naturalHits.set(id, hits);

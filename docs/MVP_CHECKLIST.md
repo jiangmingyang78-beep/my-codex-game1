@@ -169,3 +169,15 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Decode the quarry sheet and draw distinct chest open/closed art; distribute DawnLike credits and license reference.
 - [ ] Replay seed-52 quarry mining, chest reward/open/reload persistence, live F/G input and real hit-stop/riposte timing in-game; current probes exercise rendering methods and existing production workflows, not all new gameplay paths.
 - [ ] Visually review narrow-screen toast overlap, long storms/quality adaptation, snow/ice seams and physical mobile/Firefox/Safari rendering.
+
+## Batch 12–13 merge verification (baseline 4374726)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, the full unit suite (378/378), and production build verification.
+- [x] Start Adventure, reload to title, create a seeded Survival world and open Eternal in the production build.
+- [x] Craft from the Survival pack, check missing ingredients and verify blueprint requirements.
+- [x] Gather in two Adventure regions, fight night raids, resume the imported checkpoint after reload, verify its backup after saving, and finish the Adventure run.
+- [x] Verify snow transitions, the camp pine under moonlight and torchlight, cottage occlusion, and the Ice Ram tell.
+- [x] Trigger an ice riposte and verify pool recycling, result cleanup and scene shutdown.
+- [x] Verify night blizzard lightning, persisted reduced motion, and weather and enemy tells with screen shake off.
+- [x] Walk from snow to bare stone, verify decoded footstep playback and mute, and measure Canvas particle reuse under mining and combat load.
+- [ ] Listen to footstep levels on physical devices and assess the quarry mock-up in a playable map if adopted.

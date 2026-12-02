@@ -5,6 +5,7 @@ import {
   particleBudget,
   toVfxEvent,
 } from "@/core";
+import { createRng } from "@/core/rng";
 import { TILE } from "@/systems";
 import { getWeatherDef } from "@/systems/survival/weatherSystem";
 import type { LightGrid } from "@/systems/world/lightGrid";
@@ -12,6 +13,7 @@ import { syncRunLight } from "@/systems/world/runLight";
 import { createEffects } from "@/vfx/particles";
 import type Phaser from "phaser";
 import { renderMetrics } from "../dev/renderMetrics";
+import { installSnowGpuTimer } from "../dev/snowGpuTimer";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { CampFires, type Effects } from "./CampFires";
@@ -70,12 +72,21 @@ export class Scenery {
         renderMetrics.cpuMs = performance.now() - start;
       };
       scene.game.events.on("prerender", begin).on("postrender", end);
+      if (
+        showSnowClock &&
+        new URLSearchParams(window.location.search).get("snowGpu") === "1"
+      )
+        installSnowGpuTimer(scene);
       scene.events.once("shutdown", () => {
         for (const pipeline of pipelines)
           pipeline.off("pipelinebeforeflush", countBatch);
         scene.game.events.off("prerender", begin).off("postrender", end);
       });
     }
+    const snowQa =
+      import.meta.env.DEV && showSnowClock
+        ? new URLSearchParams(window.location.search).get("snowQa")
+        : null;
     const { world, data } = sys;
     const reduced = prefersReducedMotion();
     this.view = new WorldView(scene, sys, gen);
@@ -86,6 +97,13 @@ export class Scenery {
       textureGenerator: gen,
       tileSize: data.tileSize,
       snowParallax: showSnowClock,
+      ...(snowQa === "on" || snowQa === "off"
+        ? {
+            drawParallaxSnow: () =>
+              scene.registry.get("snowQaDraw") ?? snowQa === "on",
+            random: createRng(1011),
+          }
+        : {}),
       bodyDepth: RENDER_DEPTH.combatParticles,
       glowDepth: RENDER_DEPTH.combatGlow,
       lightStrength: (): number => 0, // NightOverlay and the atmosphere layer paint the authoritative grid.

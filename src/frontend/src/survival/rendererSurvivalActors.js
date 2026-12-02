@@ -26,7 +26,7 @@ export function createRendererSurvivalActors(deps, links) {
     getWildlife,
   } = deps;
   function addSurvivalActors(actors) {
-    const { survival, player, seededWorld, plantRegistry, shakeEnabled } =
+    const { survival, player, seededWorld, plantRegistry, reducedMotion } =
       getState();
     const well = getWell();
     for (const site of seededWorld?.encounters ?? []) {
@@ -122,7 +122,7 @@ export function createRendererSurvivalActors(deps, links) {
             const left = a.vx < 0;
             const working = critterWork.chore?.worker === worker;
             const bob =
-              working && shakeEnabled
+              working && !reducedMotion
                 ? Math.round(Math.abs(Math.sin(survival.age * 14)) * 2)
                 : 0;
             const at = {
