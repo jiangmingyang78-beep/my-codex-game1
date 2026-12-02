@@ -1,43 +1,38 @@
-# Codex 交接 · 《余烬林》第 14–17 批累计整合
+# Codex 交接 · 门禁分支与首次 PR CI 验证
 
 ## 1. Tool & Changed Files
 
-- Codex，Git 基线 `6d1c0aa`。两批改动留在工作区。≥240 行标为 ⚠，二进制列字节数。源码路径以 `src/frontend/src/` 为根。
-- `assets/adventure/old-mill-lamp-LICENSE.md` (6)、`assets/adventure/old-mill-lamp.png` (744 B)、`assets/survival/ice-fishing-bite.png` (225 B)、`assets/survival/pine-wind-LICENSE.md` (8)
-- `assets/survival/pine-wind.ogg` (48248 B)、`entities/EnemyEntity.ts` (107)、`entities/snowWeaselOutline.ts` (53)、`game/atmosphere/blizzardFog.ts` (32)
-- `game/atmosphere/SnowFootprintLayer.ts` (162)、`game/atmosphere/weatherRenderer.ts` (202)、`game/audio/survivalWind.ts` (101)、`game/dev/SnowTorchStudy.ts` (83)
-- `game/dev/StrikePoseStudy.ts` (69)、`game/feedback/juiceBus.ts` (158)、`game/scenes/BootScene.ts` (84)、`game/scenes/GameScene.ts` (427 ⚠)
-- `game/scenes/GameSceneView.ts` (192)、`game/textures/fishingSplash.ts` (47)、`game/textures/registerTextures.ts` (237)、`game/world/EntityViews.ts` (349 ⚠)
-- `game/world/OldMillLamp.ts` (22)、`survival/renderer.js` (161)、`survival/rendererWorldScenery.js` (122)、`survival/survivalEntryFrame.js` (77)
-- `survival/survivalEntryModeChange.js` (173)、`survival/survivalEntryRenderer.js` (136)、`survival/survivalEntrySession.js` (156)
-- `playwright.config.ts` (74)、`tests/e2e/blizzard-fog.visual.spec.ts` (119)、`tests/e2e/snow-night-fixture.ts` (242 ⚠)、`tests/e2e/snow-studies.visual.spec.ts` (264 ⚠)
-- `tests/e2e/snow-trails-lamp.visual.spec.ts` (271 ⚠)、`tests/e2e/survival-feedback.visual.spec.ts` (262 ⚠)、`tests/e2e/survival-winter-details.visual.spec.ts` (184)
-- 下列试样路径以 `tools/map-viewer/previews/` 为根。
-- `fishing-bite/ice-fishing-bite.pixel.json` (176)、`fishing-bite/README.md` (5)、`gwiz-snow-edge/README.md` (5)、`gwiz-snow-edge/snow-grass-32px.png` (4516 B)
-- `ice-lance/ice-lance-navy.png` (69309 B)、`ice-lance/ice-lance-white.png` (71008 B)、`ice-lance/LICENSE` (22)、`ice-lance/NOTICE.md` (11)
-- `ice-lance/README.md` (9)、`quarry-autotiler/quarry-47.png` (8212 B)、`quarry-autotiler/quarry-template.png` (631 B)、`quarry-autotiler/quarry-turn.png` (22070 B)
-- `quarry-autotiler/README.md` (7)
-- `tools/profiling/capture-survival.mjs` (205)、`tools/profiling/README.md` (9)、`tools/profiling/survival-annotations.sql` (23)
-- `docs/AI_HANDOFF.md` (69)、`docs/ARCHITECTURE_REVIEW.md` (137)、`docs/MVP_CHECKLIST.md` (200)
-- `docs/HANDOFF.md` (43)。
+- Tool: Codex。基线 HEAD 2dee553；origin/main 54471af；当前 chore/add-ci-guards，继承本地领先的 16 个提交。
+- 本轮仅提交既有门禁改造、忽略规则和交接文档，不更改游戏业务逻辑。
+- 文件（行数）：.github/workflows/check.yml (89)、.gitignore (13)、AGENTS.md (66)。
+- knip.json (37)、package.json (40)、scripts/check-hygiene.mjs (149)。
+- scripts/hygiene-baseline.json (69)、scripts/validate-data.mjs (58)。
+- docs/AI_HANDOFF.md (45)、docs/HANDOFF.md (38)。本次文件无 ≥240 行警告。
 
 ## 2. Verified Items
 
-- typecheck、fix、check、depcruise、预算、单测 378/378、build、生产产物和 knip 通过。依赖 0 错误、38 项基线警告。
-- Windows Chromium 冬季场景 16/16，生产冒烟 8/8。脚印、路标、描边、冰钓水花和松林风声以浏览器复测。上一批雾过渡与冒险雪夜对照也通过。
-- 重新录制生存平静和袭击的两份 Chrome trace，含帧、后处理、天气和粒子发光标记。样本及截图存于 `.cache/batch-16-17-merge/`。
+- 卫生脚本扫描路径先转 POSIX /；基线 32 个路径键无反斜杠，计行兼容 CRLF/LF。
+- ci-pr.yml 已有 pull_request 触发，并调用新增两个门禁的 check.yml。
+- fix 无源码变更；typecheck、check、depcruise、validate:data、check:hygiene、test、build 依次通过。
+- 单测 378/378；依赖预算 0 错误、38/38 警告；knip 和 check:production 通过。
+- git diff --check 通过；.cache/、output/、*.log 与本地源码导出被忽略；使用显式路径暂存。
 
 ## 3. Unverified & Known Risks
 
-- 实机松林风声辨识度、暗处雪鼬轮廓和连续弹反手感待验证。本机未在 Perfetto 执行附带 SQL。Chrome trace 来自软件渲染。
+- 本机缺少 gh，按用户要求推送后暂停并提供创建 PR 链接，等待网页手动创建。
+- GitHub Linux runner 尚未通过 PR 验证，不能把本地通过当作 CI 通过。
+- PR 将包含原本领先远程的 16 个既有提交；main 本地/远程历史均未改写。
+- 本轮未重跑浏览器冒烟或游戏体验验收；既有冬季视觉/音频风险参见架构审查与 MVP 清单。
+- Knip 有既有 run-ldtk-test.mjs 冗余 entry 提示，不影响退出码。
 
 ## 4. Locked Interfaces & Constraints
 
-- 脚印在世界坐标中盖回。路标为静态图片，不改变碰撞或光照。雪鼬轮廓跟随原图，仅在蓄力时显示。
-- 冰钓水花订阅原一次性咬钩反馈，维持咬钩窗口、音效和奖励。素材未加载时使用原水粒，换世界时清除。
-- 松林风声、三档火光、姿势停顿和采集注入属于开发路径。暴雪远景雾插值仅作用于显示，换世界时重置。沿用当前存档格式。
+- 不强推、不改写 main 历史、不合并 PR，不放宽任何门禁，不修改游戏业务逻辑。
+- 卫生基线仅允许维持或收紧，正常 CI 不使用 --init-baseline / --update-baseline。
+- VFX API、存档格式与既有内存所有权约定保持现状。
+- CI 失败时只拉取日志和提出最小修复，等待用户确认后才能修复。
 
 ## 5. Next Turn Tasks
 
-- 实机试听原风与松林风，查看暗处雪鼬提示的辨识度。
-- 在 Perfetto 载入本机 trace，按附带 SQL 检查全屏后处理与栅格开销。
+- 用户网页创建 PR 后跟踪 ci-pr.yml；失败先取精准日志并报告最小修复方案。
+- CI 全通过后报告 PR、SHA 与每项结果，交由用户网页手动合入。

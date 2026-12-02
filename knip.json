@@ -14,6 +14,7 @@
         "/src/*": ["./src/frontend/src/*"]
       },
       "entry": [
+        "scripts/**/*.mjs",
         "tests/**/*.test.{ts,js}",
         "tests/e2e/**/*.spec.ts",
         "tests/lighting-stress.mjs",
@@ -21,6 +22,7 @@
         "tools/**/*.{mjs,cjs,js}"
       ],
       "project": [
+        "scripts/**/*.mjs",
         "tests/**/*.{ts,js,mjs}",
         "tools/**/*.{mjs,cjs,js}"
       ]

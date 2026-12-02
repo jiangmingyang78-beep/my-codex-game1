@@ -17,6 +17,8 @@
     "depcruise": "depcruise src/frontend/src --config .dependency-cruiser.cjs",
     "depcruise:budget": "node scripts/check-depcruise-budget.mjs",
     "check:production": "node scripts/check-production-build.mjs",
+    "validate:data": "node scripts/validate-data.mjs",
+    "check:hygiene": "node scripts/check-hygiene.mjs",
     "knip": "knip",
     "test:smoke": "node -e \"process.env.VITE_EXPOSE_TEST_HOOKS='true'; process.env.E2E_TARGET='smoke'; require('node:child_process').execSync('playwright test', { stdio: 'inherit' })\"",
     "test:e2e": "playwright test",

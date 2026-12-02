@@ -26,6 +26,8 @@
 - **build**: `pnpm build`
 - **depcruise**: `pnpm depcruise`
 - **knip**: `pnpm knip`
+- **validate:data**: `pnpm validate:data`
+- **check:hygiene**: `pnpm check:hygiene`
 
 ## Architecture Guardrails (项目架构铁律)
 
@@ -42,7 +44,7 @@
 
 ### 提交前必过门禁
 任何代码修改完成后，必须依次通过以下检查：
-- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm test`、`pnpm build`
+- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`
 - 涉及死代码清理时运行 `pnpm knip`；涉及渲染/交互改动时运行对应 Playwright 无头冒烟测试。
 
 ## Learnings

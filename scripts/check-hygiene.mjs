@@ -1,0 +1,149 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const MAX_LINES = 300;
+const root = fileURLToPath(new URL("../", import.meta.url));
+const srcRoot = resolve(root, "src/frontend/src");
+const baselinePath = resolve(root, "scripts/hygiene-baseline.json");
+
+const args = new Set(process.argv.slice(2));
+const updateBaseline = args.has("--update-baseline");
+const initBaseline = args.has("--init-baseline");
+
+const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs)$/;
+const EXCLUDE_RE = /(?:^|\/)(?:data|assets)\/|\.d\.ts$|\.(?:test|spec)\./;
+const ESCAPE_RE =
+  /\bas\s+any\b|@ts-ignore\b|@ts-expect-error(?![ \t]*[:\-\w\s]{4,})/g;
+const EMPTY_CATCH_RE =
+  /\bcatch\s*(?:\([^)]*\))?\s*\{\s*(?:\/\/[^\n]*\n\s*)*\}/g;
+
+function walk(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) walk(full, out);
+    else if (SOURCE_EXT.test(entry.name)) out.push(full);
+  }
+  return out;
+}
+
+const currentOversized = {};
+const currentDefensive = {};
+let scanned = 0;
+
+for (const file of walk(srcRoot)) {
+  const rel = relative(root, file).replaceAll("\\", "/");
+  if (EXCLUDE_RE.test(rel)) continue;
+  scanned++;
+  const text = readFileSync(file, "utf8");
+  const lines = text.split(/\r?\n/).length;
+  if (lines > MAX_LINES) currentOversized[rel] = lines;
+
+  const escapeHatches = (text.match(ESCAPE_RE) ?? []).length;
+  const emptyCatches = (text.match(EMPTY_CATCH_RE) ?? []).length;
+  if (escapeHatches > 0 || emptyCatches > 0) {
+    currentDefensive[rel] = { escapeHatches, emptyCatches };
+  }
+}
+
+if (initBaseline) {
+  const payload = {
+    maxLines: MAX_LINES,
+    oversizedFiles: Object.fromEntries(
+      Object.entries(currentOversized).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    defensiveHotspots: Object.fromEntries(
+      Object.entries(currentDefensive).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  };
+  writeFileSync(baselinePath, `${JSON.stringify(payload, null, 2)}\n`);
+  console.log(
+    `[check:hygiene] Baseline initialized: ${Object.keys(payload.oversizedFiles).length} oversized files, ${Object.keys(payload.defensiveHotspots).length} defensive hotspot files.`,
+  );
+  process.exit(0);
+}
+
+if (!existsSync(baselinePath)) {
+  console.error(
+    `[check:hygiene] Missing baseline at ${relative(root, baselinePath)}. Run with --init-baseline first.`,
+  );
+  process.exit(1);
+}
+
+const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
+const failures = [];
+
+for (const [rel, lines] of Object.entries(currentOversized)) {
+  const allowed = baseline.oversizedFiles?.[rel] ?? MAX_LINES;
+  if (lines > allowed) {
+    failures.push(
+      `line-ratchet: ${rel} has ${lines} lines (limit ${allowed}, default ${MAX_LINES})`,
+    );
+  }
+}
+
+for (const [rel, counts] of Object.entries(currentDefensive)) {
+  const allowed = baseline.defensiveHotspots?.[rel] ?? {
+    escapeHatches: 0,
+    emptyCatches: 0,
+  };
+  if (counts.escapeHatches > allowed.escapeHatches) {
+    failures.push(
+      `escape-hatch: ${rel} has ${counts.escapeHatches} (baseline ${allowed.escapeHatches})`,
+    );
+  }
+  if (counts.emptyCatches > allowed.emptyCatches) {
+    failures.push(
+      `empty-catch: ${rel} has ${counts.emptyCatches} (baseline ${allowed.emptyCatches})`,
+    );
+  }
+}
+
+if (failures.length > 0) {
+  console.error("[check:hygiene] FAILED:");
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+
+if (updateBaseline) {
+  const nextOversized = {};
+  for (const [rel, prev] of Object.entries(baseline.oversizedFiles ?? {})) {
+    const cur = currentOversized[rel];
+    if (cur !== undefined && cur > MAX_LINES) {
+      nextOversized[rel] = Math.min(cur, prev);
+    }
+  }
+  const nextDefensive = {};
+  for (const [rel, prev] of Object.entries(baseline.defensiveHotspots ?? {})) {
+    const cur = currentDefensive[rel];
+    if (!cur) continue;
+    const escapeHatches = Math.min(cur.escapeHatches, prev.escapeHatches);
+    const emptyCatches = Math.min(cur.emptyCatches, prev.emptyCatches);
+    if (escapeHatches > 0 || emptyCatches > 0) {
+      nextDefensive[rel] = { escapeHatches, emptyCatches };
+    }
+  }
+  const tightened = {
+    maxLines: MAX_LINES,
+    oversizedFiles: Object.fromEntries(
+      Object.entries(nextOversized).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    defensiveHotspots: Object.fromEntries(
+      Object.entries(nextDefensive).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+  };
+  writeFileSync(baselinePath, `${JSON.stringify(tightened, null, 2)}\n`);
+  console.log("[check:hygiene] Baseline tightened.");
+}
+
+const totalEscapes = Object.values(currentDefensive).reduce(
+  (s, x) => s + x.escapeHatches,
+  0,
+);
+const totalEmptyCatches = Object.values(currentDefensive).reduce(
+  (s, x) => s + x.emptyCatches,
+  0,
+);
+console.log(
+  `[check:hygiene] OK: ${scanned} files scanned | ${Object.keys(currentOversized).length} oversized (>300L) | ${totalEscapes} escape hatches | ${totalEmptyCatches} empty catches (within ratchet)`,
+);

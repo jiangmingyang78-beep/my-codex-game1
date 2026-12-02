@@ -34,6 +34,10 @@ jobs:
         run: pnpm typecheck
       - name: Biome
         run: pnpm check
+      - name: Validate static data
+        run: pnpm validate:data
+      - name: Check code hygiene
+        run: pnpm check:hygiene
       - name: Dependency warning ratchet
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
