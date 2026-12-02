@@ -1,3 +1,74 @@
+# Emberwood 交接：辅助 JSON 构建门禁（P3）
+
+任务：在 `pnpm validate:data` 校验辅助表的高影响错误引用、枚举和值域。基线 `7d360ab`，叠加工作区原有未提交的 P1、P2、Batch 03–06、交接文档和本地 context 文件。P3 未提交或推送。
+
+复现与验收：原数据运行 `pnpm validate:data` 应通过，并报告 21 张辅助表已做语义检查。在临时副本逐次把 `heroSprites.json` 的 `lin_tinder.file` 改成不存在的 PNG、把 `combatFeelPresets.json` 的 `telegraph.windupTimerMode` 改为 `sideways`，或把 `elements.json` 的 `stepSec` 改为 0。每个错误应返回退出码 1，标明文件和字段。恢复后应再次通过。
+
+变更要点：贴图校验检查文件、帧范围和图案符号。反馈校验检查粒子、音效枚举及透明度、寿命等值域。玩法校验检查生成与奖励 ID、营建设计、科技前置和地图覆盖。LDtk 与地图覆盖复用既有校验逻辑。地图编辑器的对象类型补录了它已能读到的 `oil_barrel`。生产入口不导入新模块，原 JSON、存档与游戏行为保持原样。
+
+最小源码摘录：
+
+```ts
+for (const [name, check] of Object.entries(checks)) {
+  if (!tables.has(name)) invalid(name, "missing auxiliary table");
+  check(tables.get(name), name);
+}
+```
+
+验证：用真实 `pnpm validate:data` 验证了 11 个语法正确的坏样例，包括缺 PNG、越界帧、非法调色符号、无效特效枚举、增益越界、未知敌人引用及重复关卡。这些样例均被拒绝，原数据逐字节恢复。辅助数据回归 21/21，全量单测 423/423。typecheck、Biome、fix、depcruise、validate:data、hygiene、build、生产入口及包体预算均通过。新增脚本另做了独立 TypeScript 与 Biome 检查。Knip 仅有原有冗余入口提示。
+
+待验证：本轮没有渲染或交互改动，未另跑浏览器套件。校验覆盖当前已知的关键约束，各表新增字段和新辅助表需要按实际读取方式补规则。
+
+---
+
+# Emberwood 交接：Survival 启动类型契约（P2）
+
+任务：输入绑定前保证主 canvas、营地位置和距离查询就绪，并保留 `clearRaidPaths` 的延迟读取。基线 `7d360ab`，叠加原有未提交的 Batch 03／04、P1、交接文档及四份本地 context 文件。本轮只调整启动契约，未提交或推送。
+
+复现与验收：
+
+- 从标题打开 Survival，确认世界进入后可打开营地面板、添柴、保存和重载。临时提前启动时，初始装配应缺少三个输入依赖，农务装配前应只缺距离查询。
+- 在开发版打开 Survival，替换当前运行对象的 `clearRaidPaths`，然后按 Alt+Shift+R。换成另一实现后再按一次，应各调用当时的实现一次。临时移除 `#game` 时应在绑定输入前报明确错误。
+
+最小源码摘录：
+
+```js
+loadWorldTuning(() => assembly.clearRaidPaths());
+const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
+// Other services wire into the same object before farming.
+const run = Object.assign(state, wireSurvivalFarming(state));
+launchSurvivalEntry(run);
+```
+
+`SurvivalEntryAssembly` 不含 canvas、营地坐标和距离查询。状态初始化返回前两项，农务装配返回距离查询。输入绑定要求 canvas 与 P1 的 `CampReach`。其余旧服务仍使用现有装配顺序。保留 `clearRaidPaths` 的占位与活动模块替换，两个 `Object.assign` 都扩充同一对象。
+
+验证：提前启动的两处探针分别得到 TS2739 与 TS2741，恢复后 `pnpm typecheck` 通过。开发版 Chrome 确认绑定前依赖就绪、缺 canvas 的错误以及两次热重载分别命中当前实现。生产版 Chrome 回归覆盖添柴和世界存档切换。Biome、fix、依赖图、数据、hygiene、全量单测 402/402、build、生产入口和包体预算通过。既有流场计时断言首次波动，隔离重跑全部通过，阈值未改。尚未在其他浏览器或真机验证。
+
+---
+
+# Emberwood 交接：Survival 营火添柴（P1）
+
+任务：补齐营火输入的距离查询和必需类型，加入真实浏览器回归。基线 `7d360ab`，叠加工作区原有未提交的 Batch 03／04、两份交接文档及本地 context 文件。本轮只处理 P1，未提交或推送。
+
+复现：从标题进入 Survival，打开 Seed 52 的测试世界，在营火旁打开 Campfire 面板，点击 Wood（+30）。旧生产构建抛出 `canReachCell is not a function`，燃料仍为 40。
+
+验收：近处点击一次，木材 2 → 1，燃料 40 → 70，点击期间当前世界的 localStorage 槽写入一次，重载后 UI 保留两项值。远处、无木材和满炉时按钮禁用，直接向委托处理器发出点击也不扣料、不添柴、不写存档。测试只在临时浏览器会话把自然耗火设为零，便于精确断言。
+
+最小改动：
+
+```js
+campReach: {
+  getSurvivalCamp: () => run.survivalCamp,
+  canReachCell: run.canReachCell,
+},
+```
+
+`inputBindings.js` 要求提供完整的 `CampReach`，并将其原样交给 `inputCampPanels.js`。燃料、库存和保存仍走现有通路。现有输入单测夹具增加该必需参数，存档格式、燃料规则和 VFX 接口保持原样。
+
+验证：Chrome 无头生产构建覆盖四种添柴场景和五项相邻营火回归。暂时移除 `canReachCell` 时，`pnpm typecheck` 在启动器返回 TS2741，恢复后通过。typecheck、fix、Biome、依赖图、数据、hygiene、全量单测 402/402、build、生产入口和包体预算均通过。SWC 相关门禁在 Windows 普通账户下运行，既有流场计时断言在并行验收期间曾失败，单独运行全套后通过，未改阈值。尚未在其他浏览器或真实设备上验证。
+
+---
+
 # Survival 与头像 WebP 组合验收
 
 基线 `41facbb`，分支 `refactor/architecture-v1`。本次将工作树中的 10 个 Survival 文件、13 个头像文件和两份交接文档分三次本地提交，四份 context 导出留在本地。

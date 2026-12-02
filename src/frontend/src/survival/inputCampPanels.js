@@ -1,9 +1,14 @@
 import { feedHearth } from "../systems/survival/campProjects.ts";
 
-export function bindInputCampPanels(deps, canReachCell) {
+/**
+ * @typedef {{ x: number, y: number }} CampCell
+ * @typedef {{ getSurvivalCamp: () => CampCell, canReachCell: (cell: CampCell) => boolean | null }} CampReach
+ */
+
+/** @param {CampReach} campReach */
+export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
   const {
     $,
-    getSurvivalCamp,
     getState,
     setPhase,
     openTechTree,

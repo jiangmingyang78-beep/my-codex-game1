@@ -112,7 +112,8 @@ export function createFarmingAndActions(deps) {
   };
   // Connect the private action factories after construction, before exposing any callbacks.
   const links = {};
-  Object.assign(links, createFarmCoordinates(bindings, actionState));
+  const coordinates = createFarmCoordinates(bindings, actionState);
+  Object.assign(links, coordinates);
   Object.assign(links, createFarmPlacement(bindings, actionState, links));
   Object.assign(links, createFarmPointer(bindings, actionState, links));
   Object.assign(links, createFarmActionDispatch(bindings, actionState, links));
@@ -126,7 +127,7 @@ export function createFarmingAndActions(deps) {
   Object.assign(links, createFarmHandActions(bindings, links));
   Object.assign(links, createFarmCareAndFood(bindings, links));
   return {
-    canReachCell: links.canReachCell,
+    canReachCell: coordinates.canReachCell,
     canvasWorldPoint: links.canvasWorldPoint,
     worldCell: links.worldCell,
     canvasTile: links.canvasTile,

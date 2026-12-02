@@ -17,7 +17,10 @@ const {
   createContentRegistry,
 } = entryImports;
 
-/** @param {import("./survivalRunContext").SurvivalRunContext} run */
+/**
+ * @param {import("./survivalEntryStages").SurvivalEntryAssembly} run
+ * @returns {import("./survivalEntryStages").SurvivalEntrySurface}
+ */
 export function initializeSurvivalEntryState(run) {
   run.rates = survivalRates(run.tuning);
 
@@ -45,9 +48,11 @@ export function initializeSurvivalEntryState(run) {
     defineContentGroup: run.defineContentGroup,
   } = createContentRegistry(run.catalogDefinitions));
 
-  run.canvas = /** @type {HTMLCanvasElement} */ (run.$("game"));
-
-  run.ctx = run.canvas.getContext("2d");
+  const canvas = run.$("game");
+  if (!(canvas instanceof HTMLCanvasElement)) {
+    throw new Error("Survival requires a #game canvas");
+  }
+  run.ctx = canvas.getContext("2d");
 
   run.mini = /** @type {HTMLCanvasElement} */ (run.$("map")).getContext("2d");
 
@@ -90,8 +95,6 @@ export function initializeSurvivalEntryState(run) {
 
   run.baseWorld = run.world.map((row) => row.slice());
 
-  run.survivalCamp = run.camp;
-
   run.well = run.defineContent("site", "well", { x: 10, y: 13 });
 
   run.mode = "survival";
@@ -129,4 +132,5 @@ export function initializeSurvivalEntryState(run) {
   run.camera = { x: 0, y: 0 };
 
   run.muted = false;
+  return { canvas, survivalCamp: run.camp };
 }

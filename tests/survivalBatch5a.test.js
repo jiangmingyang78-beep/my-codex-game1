@@ -153,6 +153,10 @@ test("5A input keeps its API, key edges and pointer owner", (t) => {
     $: target,
     canvas: target("canvas"),
     keys,
+    campReach: {
+      getSurvivalCamp: () => ({ x: 6, y: 16 }),
+      canReachCell: () => false,
+    },
     getState: () => state,
     oreTypes: {},
     terrainContent: new Proxy({}, { get: () => ({ name: "Coal" }) }),

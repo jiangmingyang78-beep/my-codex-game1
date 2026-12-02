@@ -1,0 +1,78 @@
+import type { GameData } from "@/core/dataTypes";
+import type { dataFiles } from "@/core/gameData";
+import { type Check, invalid } from "@/core/schemaChecks";
+import {
+  type ReadHeroSheet,
+  validateEquipmentIcons,
+  validateHeroSheets,
+  validateLandmarks,
+  validateSpriteArt,
+  validateTrailArt,
+} from "./art";
+import {
+  validateAtmosphere,
+  validateCombatFeel,
+  validateSounds,
+} from "./feedback";
+import {
+  validateAdventureGear,
+  validateElements,
+  validateSurvivalConfig,
+  validateTension,
+} from "./gameplay";
+import { validateParticles } from "./particles";
+import {
+  validateAnimationFrames,
+  validateEcologyArt,
+  validateQuarryArt,
+  validateRockArt,
+  validateSurvivalSprites,
+  validateTerrainArt,
+} from "./survival-art";
+import { validateEncounterLevels, validateWorldOverrides } from "./world";
+
+export function validateAuxiliaryData(
+  tables: ReadonlyMap<string, unknown>,
+  data: GameData,
+  files: typeof dataFiles,
+  readHeroSheet: ReadHeroSheet,
+) {
+  const catalog = new Map<string, Set<string>>();
+  for (const section of Object.values(files.survivalCatalog)) {
+    for (const [, group, key] of section) {
+      const entries = catalog.get(group) ?? new Set<string>();
+      entries.add(key);
+      catalog.set(group, entries);
+    }
+  }
+
+  const checks: Record<string, Check> = {
+    "adventureGear.json": (v, p) => validateAdventureGear(v, p, catalog),
+    "adventureLandmarks.json": (v, p) => validateLandmarks(v, p, data),
+    "atmospherePresets.json": validateAtmosphere,
+    "combatFeelPresets.json": validateCombatFeel,
+    "elements.json": validateElements,
+    "encounterLevels.json": validateEncounterLevels,
+    "equipmentIcons.json": (v, p) => validateEquipmentIcons(v, p, data),
+    "heroSprites.json": (v, p) => validateHeroSheets(v, p, data, readHeroSheet),
+    "spriteArt.json": validateSpriteArt,
+    "survivalAnimationFrames.json": validateAnimationFrames,
+    "survivalConfig.json": (v, p) =>
+      validateSurvivalConfig(v, p, catalog, data, files),
+    "survivalEcologyArt.json": (v, p) => validateEcologyArt(v, p, catalog),
+    "survivalParticles.json": validateParticles,
+    "survivalQuarryArt.json": validateQuarryArt,
+    "survivalRockArt.json": (v, p) => validateRockArt(v, p, catalog),
+    "survivalSfx.json": validateSounds,
+    "survivalSprites.json": validateSurvivalSprites,
+    "survivalTerrain.json": validateTerrainArt,
+    "tensionDirector.json": (v, p) => validateTension(v, p, data),
+    "trailTransitionArt.json": validateTrailArt,
+    "worldOverrides.json": (v, p) => validateWorldOverrides(v, p, data),
+  };
+  for (const [name, check] of Object.entries(checks)) {
+    if (!tables.has(name)) invalid(name, "missing auxiliary table");
+    check(tables.get(name), name);
+  }
+  return Object.keys(checks).length;
+}

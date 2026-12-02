@@ -1,3 +1,4 @@
+// @ts-check
 import { bindInputCampPanels } from "./inputCampPanels.js";
 import { bindInputGameControls } from "./inputGameControls.js";
 import { bindInputKeyboard } from "./inputKeyboard.js";
@@ -6,12 +7,13 @@ import { bindInputPointer } from "./inputPointer.js";
 import { bindInputQuickSlots } from "./inputQuickSlots.js";
 import { bindInputWorldDialogs } from "./inputWorldDialogs.js";
 
+/** @param {{ campReach: import("./inputCampPanels.js").CampReach } & Record<string, unknown>} deps */
 export function bindSurvivalInputs(deps) {
+  /** @type {Record<string, unknown>} */
   const bindings = {};
   for (const key of [
     "$",
     "canvas",
-    "getSurvivalCamp",
     "keys",
     "autoAttackKey",
     "terrainContent",
@@ -91,7 +93,7 @@ export function bindSurvivalInputs(deps) {
   const { updateAutoAttackButton, updateShakeButton } =
     bindInputGameControls(bindings);
   bindInputQuickSlots(bindings);
-  bindInputCampPanels(bindings, (cell) => deps.canReachCell(cell));
+  bindInputCampPanels(bindings, deps.campReach);
   bindInputMapControls(bindings);
   const { enterWorld } = bindInputWorldDialogs(bindings);
   bindInputPointer(bindings);

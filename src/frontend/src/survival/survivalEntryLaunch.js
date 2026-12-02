@@ -9,7 +9,10 @@ export function launchSurvivalEntry(run) {
   bindSurvivalInputs({
     $: run.$,
     canvas: run.canvas,
-    getSurvivalCamp: () => run.survivalCamp,
+    campReach: {
+      getSurvivalCamp: () => run.survivalCamp,
+      canReachCell: run.canReachCell,
+    },
     keys: run.keys,
     autoAttackKey: run.autoAttackKey,
     terrainContent: run.terrainContent,
