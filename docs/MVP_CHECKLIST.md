@@ -181,3 +181,20 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify night blizzard lightning, persisted reduced motion, and weather and enemy tells with screen shake off.
 - [x] Walk from snow to bare stone, verify decoded footstep playback and mute, and measure Canvas particle reuse under mining and combat load.
 - [ ] Listen to footstep levels on physical devices and assess the quarry mock-up in a playable map if adopted.
+
+## Batch 14–15 merge verification (baseline 6d1c0aa)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, 378 unit tests, and production build verification.
+- [x] Start and reload Adventure, create a seeded Survival world, and verify blizzard settings in production Chromium.
+- [x] Verify two-second Survival fog blending alongside the original weather modifiers.
+- [x] Compare the Adventure torch bands and ice lance outlines at fixed camera positions. Check that the 50 ms pose hold preserves counter damage, simulation time, snow and floating damage text.
+- [ ] Compare the feel of consecutive counterattacks with a 50 ms pose hold on a physical device. Review the quarry and snow edge previews in a playable map if adopted.
+
+## Batch 16–17 merge verification (baseline 6d1c0aa plus Batch 14–15)
+
+- [x] Pass typecheck, Biome, dependency rules and budget, 378 unit tests, and the production build and entry point checks.
+- [x] Pass all 16 winter Chromium cases and eight production smoke cases.
+- [x] Verify snow covers footprint pixels in world coordinates while clear weather fades the tracks. Check native lamp placement and the single-target weasel outline.
+- [x] Trigger ice fishing on ice and in rain. Verify the splash and reduced-motion frame, and test pine wind crossfade, shelter and mute in the development build.
+- [x] Record fresh calm and raid Chromium traces and verify the sample boundaries and named render scopes in both JSON files.
+- [ ] Listen to the pine wind blend on a real speaker and headset, and review the snow weasel outline under low light.

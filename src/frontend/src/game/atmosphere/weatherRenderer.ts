@@ -1,5 +1,9 @@
 import { snowGust } from "@/systems/survival/weatherRenderer";
-import type { getWeatherModifiers } from "@/systems/survival/weatherSystem";
+import {
+  getWeatherDef,
+  type getWeatherModifiers,
+} from "@/systems/survival/weatherSystem";
+import { createBlizzardFog } from "./blizzardFog";
 
 const MAX_PARTICLES = 120;
 const REDUCED_PARTICLES = 30;
@@ -7,6 +11,7 @@ type Shelter = { x: number; y: number; radius: number; strength: number };
 type WeatherClock = { seed: number | null; age: number };
 
 export function createWeatherRenderer(ambientScale = () => 1) {
+  const edgeBlend = createBlizzardFog(getWeatherDef("blizzard").fogAlpha);
   const pool = Array.from({ length: MAX_PARTICLES }, () => ({
     x: 0,
     y: 0,
@@ -60,6 +65,10 @@ export function createWeatherRenderer(ambientScale = () => 1) {
   }
 
   return {
+    resetFog() {
+      edgeBlend.reset();
+      edgeFog = null;
+    },
     updateAndDraw(
       ctx: CanvasRenderingContext2D,
       viewWidth: number,
@@ -90,7 +99,12 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
         ctx.fillRect(0, 0, width, height);
       }
-      if (mods.fogAlpha > 0) {
+      const fogAlpha = edgeBlend.sample(
+        mods.fogAlpha,
+        mods.weatherId === "blizzard",
+        dt,
+      );
+      if (fogAlpha > 0) {
         if (!edgeFog) {
           edgeFog = ctx.createRadialGradient(
             width / 2,
@@ -103,7 +117,7 @@ export function createWeatherRenderer(ambientScale = () => 1) {
           edgeFog.addColorStop(0, "rgba(37, 50, 75, 0)");
           edgeFog.addColorStop(1, "rgba(130, 155, 184, 1)");
         }
-        ctx.globalAlpha = mods.fogAlpha;
+        ctx.globalAlpha = fogAlpha;
         ctx.fillStyle = edgeFog;
         ctx.fillRect(0, 0, width, height);
       }

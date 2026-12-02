@@ -1,8 +1,8 @@
 import { writeFile } from "node:fs/promises";
+import type { GameSceneView } from "@/game/scenes/GameSceneView";
+import type { RunSession } from "@/game/session/RunSession";
 import type { Page, TestInfo } from "@playwright/test";
 import { PNG } from "pngjs";
-import type { RunSession } from "@/game/session/RunSession";
-import type { GameSceneView } from "@/game/scenes/GameSceneView";
 import { adventure, button } from "./adventure-save-fixture";
 import { expect } from "./browser-fixture";
 
@@ -27,10 +27,19 @@ type Fixture = {
   screenshot?: string;
 };
 
-export async function setup(page: Page, mode: Case, profileGpu = false) {
+export async function setup(
+  page: Page,
+  mode: Case,
+  profileGpu = false,
+  extra: Record<string, string> = {},
+) {
   await page.clock.resume();
   await page.goto(
-    `/?snowQa=${mode === "seams" ? "off" : mode}&snowGpu=${profileGpu ? "1" : "0"}`,
+    `/?${new URLSearchParams({
+      snowQa: mode === "seams" ? "off" : mode,
+      snowGpu: profileGpu ? "1" : "0",
+      ...extra,
+    })}`,
   );
   await adventure(page).click();
   await expect(button(page, "New Game")).toBeVisible();
@@ -38,7 +47,8 @@ export async function setup(page: Page, mode: Case, profileGpu = false) {
     Boolean(window.__EMBERWOOD_TEST__?.getAdventureScene?.()),
   );
 
-  const time = await page.evaluate(() => Date.now() + 100);
+  // Leave room for browser scheduling between reading the clock and pausing it.
+  const time = await page.evaluate(() => Date.now() + 2_000);
   await page.clock.pauseAt(time);
   await page.evaluate(
     async ({ mode, frameMs }) => {

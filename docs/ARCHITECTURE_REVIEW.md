@@ -121,3 +121,17 @@ The initial MVP review covered `GDD_AND_SPEC.md`, `MVP_HANDOFF.md`, `src/data/*.
 - Survival samples ground and snowmelt after collision resolution. The sound mixer decodes two wet-snow recordings and continues to handle mute and volume. Screen shake and reduced motion are separate settings, so disabling shake preserves weather and enemy tells.
 - The snowfall draw predicate and Survival particle observer are optional. Existing callers get the original behavior by default. The snow GPU timer and scene hook are confined to development.
 - Dependency Cruiser reports 0 errors and the same 38 baseline warnings. The production build check confirms both entry points and the absence of test hooks. Physical audio balance and hardware GPU performance remain open.
+
+## 13. Batch 14–15 cumulative import
+
+- The merge applies the difference between the Batch 12–13 and 14–15 archives to `6d1c0aa`. This preserves the local Adventure checkpoint regression fix. Dependency Cruiser still reports 0 errors and 38 baseline warnings.
+- Survival fog has its own two-second render clock with a reset on world changes. Weather mode, visibility, particle density and wind still use the simulation clock.
+- Adventure's torch band and pose hold studies can only be activated in development. The view reads existing lighting and combat events and owns the temporary graphics or animation state. The simulation continues to update during the pose hold.
+- Ice lance, snow and grass, and quarry atlas previews stay in the map tool directory with their source notes. Production terrain and combat rules keep their existing data.
+
+## 14. Batch 16–17 cumulative import
+
+- Adventure's snowfall clock belongs to the footprint view. Clear weather keeps the existing lifetime and fade. The Old Mill lamp is a depth-sorted image, and the snow weasel outline follows the active windup sprite. These changes add no collision rules or save fields.
+- Survival draws the splash from the existing one-shot bite feedback. The catch window, bobber, sound and rewards stay in their existing owners. The world change handler clears the splash.
+- The optional pine sample shares the existing wind gain and uses a development flag. The performance recorder adds annotations through intercepted development responses and writes Chromium trace JSON outside the game.
+- The archive delta applies cleanly over the local Batch 14–15 merge. Core and systems remain independent of the browser-facing additions. Dependency Cruiser reports 0 errors and 38 baseline warnings.

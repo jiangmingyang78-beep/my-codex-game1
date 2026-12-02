@@ -3,12 +3,18 @@ import type { EnemyState, RunState, Systems } from "@/core/types";
 import { RENDER_DEPTH, entityDepthAt } from "@/vfx/renderDepth";
 import type Phaser from "phaser";
 import { getAdventureSpecial } from "./adventureSpecialEnemies";
+import {
+  OUTLINE_ENEMY,
+  OUTLINE_TEXTURE,
+  alignSnowWeaselOutline,
+} from "./snowWeaselOutline";
 
 /** Phaser view. The rules layer owns position and collision. */
 export class EnemyEntity {
   readonly sprite: Phaser.GameObjects.Sprite;
   readonly shadow: Phaser.GameObjects.Image;
   private telegraph?: Phaser.GameObjects.Graphics;
+  private outline?: Phaser.GameObjects.Image;
   private tint: "normal" | "hurt" | "windup" = "normal";
 
   constructor(
@@ -28,10 +34,12 @@ export class EnemyEntity {
     state: RunState,
     sys: Systems,
     fade = 1,
+    holdPose = false,
   ) {
     const { x, y } = enemy;
     const depth = entityDepthAt(y, sys.world.heightTiles * tileSize);
-    this.sprite.setPosition(x, y).setFlipX(enemy.dirX < 0);
+    this.sprite.setPosition(x, y);
+    if (!holdPose) this.sprite.setFlipX(enemy.dirX < 0);
     if (this.sprite.depth !== depth) this.sprite.setDepth(depth);
     this.shadow.setPosition(x, y + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;
@@ -51,6 +59,17 @@ export class EnemyEntity {
     const alpha = (tint === "hurt" ? 0.65 : 1) * fade;
     if (this.sprite.alpha !== alpha) this.sprite.setAlpha(alpha);
     if (this.shadow.alpha !== fade) this.shadow.setAlpha(fade);
+    if (
+      enemy.enemyId === OUTLINE_ENEMY &&
+      enemy.phase === "windup" &&
+      !(
+        import.meta.env.DEV &&
+        this.scene.registry.get("winterOutlineQa") === false
+      )
+    ) {
+      this.outline ??= this.scene.add.image(x, y, OUTLINE_TEXTURE);
+      alignSnowWeaselOutline(this.outline, this.sprite);
+    } else this.outline?.setVisible(false);
     const special = getAdventureSpecial(
       enemy.enemyId,
       this.definition?.specialKey,
@@ -77,10 +96,12 @@ export class EnemyEntity {
     this.sprite.setVisible(value).setActive(value);
     this.shadow.setVisible(value);
     this.telegraph?.clear().setVisible(false);
+    this.outline?.setVisible(false);
   }
   destroy() {
     this.sprite.destroy();
     this.shadow.destroy();
     this.telegraph?.destroy();
+    this.outline?.destroy();
   }
 }

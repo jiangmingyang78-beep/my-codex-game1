@@ -1,44 +1,43 @@
-# Codex 交接 · 《余烬林》第 12、13 批累计整合
+# Codex 交接 · 《余烬林》第 14–17 批累计整合
 
 ## 1. Tool & Changed Files
 
-- Codex，基线 `4374726`，本轮改动留在工作区。下列源码路径以 `src/frontend/src/` 为根，≥240 行标为 ⚠。二进制标出字节数。
-- `assets/adventure/winter-cottage.LICENSE.txt` (127)、`assets/adventure/winter-cottage.png` (3384 B)、`assets/survival/wet-snow-left.ogg` (4832 B)、`assets/survival/wet-snow-LICENSE.md` (12)
-- `assets/survival/wet-snow-right.ogg` (4709 B)、`assets/vfx/ice-impact.png` (246 B)、`core/events.ts` (54)、`game/atmosphere/IceImpactLayer.ts` (86)
-- `game/atmosphere/StormLightning.ts` (112)、`game/audio/zzfxPresets.ts` (191)、`game/dev/snowGpuTimer.ts` (108)、`game/dev/testHooks.ts` (60)
-- `game/feedback/TelegraphDrawing.ts` (279 ⚠)、`game/feedback/TelegraphLayer.ts` (381 ⚠)、`game/scenes/BootScene.ts` (82)、`game/scenes/GameScene.ts` (427 ⚠)
-- `game/scenes/GameSceneView.ts` (154)、`game/textures/snowPine.ts` (129)、`game/ui/FeedbackSettings.tsx` (74)、`game/world/EntityViews.ts` (341 ⚠)
-- `game/world/HeroArtLayers.ts` (98)、`game/world/Scenery.ts` (170)、`game/world/WinterCottage.ts` (37)
-- `survival/audio.js` (172)、`survival/farmTerrainTools.js` (211)、`survival/inputBindings.js` (100)、`survival/inputGameControls.js` (99)
-- `survival/particles.js` (250 ⚠)、`survival/rendererFrame.js` (104)、`survival/rendererHero.js` (147)、`survival/rendererPrimitives.js` (115)
-- `survival/rendererScreen.js` (77)、`survival/rendererSurvivalActors.js` (167)、`survival/rendererWeatherFx.js` (59)、`survival/rendererWorldScenery.js` (120)
-- `survival/survival.css` (1475 ⚠)、`survival/survivalEntryLaunch.js` (129)、`survival/survivalEntryPlayer.js` (210)、`survival/survivalEntryRenderer.js` (135)
-- `survival/survivalEntrySession.js` (139)、`systems/combat/riposteElements.ts` (124)、`vfx/particles.js` (370 ⚠)、`vfx/renderDepth.ts` (61)
-- `playwright.config.ts` (66)、`src/frontend/survival.html` (170)、`src/frontend/public/assets/tiles/snow.png` (106 B)
-- `tests/emberBoons.test.ts` (265 ⚠)、`tests/survivalMiningAudio.test.ts` (57)、`tests/e2e/adventure-save-fixture.ts` (44)、`tests/e2e/batch89-weather.smoke.spec.ts` (157)
-- `tests/e2e/snow-night-fixture.ts` (232)、`tests/e2e/snow-night.visual.spec.ts` (139)、`tests/e2e/survival-feedback.visual.spec.ts` (262 ⚠)、`tests/e2e/winter-feedback.visual.spec.ts` (140)
-- `tools/map-viewer/previews/quarry-corner/quarry-corner.png` (58403 B)、`tools/map-viewer/previews/quarry-corner/README.md` (8)、`tools/map-viewer/previews/quarry-entrance/quarry-entrance.ldtk` (691 ⚠)、`tools/map-viewer/previews/quarry-entrance/quarry-tiles.png` (987 B)
-- `src/frontend/tests/adventure-regression.js` (375 ⚠)、`docs/AI_HANDOFF.md` (79)、`docs/ARCHITECTURE_REVIEW.md` (123)、`docs/MVP_CHECKLIST.md` (183)
-- `docs/HANDOFF.md` (44)。
+- Codex，Git 基线 `6d1c0aa`。两批改动留在工作区。≥240 行标为 ⚠，二进制列字节数。源码路径以 `src/frontend/src/` 为根。
+- `assets/adventure/old-mill-lamp-LICENSE.md` (6)、`assets/adventure/old-mill-lamp.png` (744 B)、`assets/survival/ice-fishing-bite.png` (225 B)、`assets/survival/pine-wind-LICENSE.md` (8)
+- `assets/survival/pine-wind.ogg` (48248 B)、`entities/EnemyEntity.ts` (107)、`entities/snowWeaselOutline.ts` (53)、`game/atmosphere/blizzardFog.ts` (32)
+- `game/atmosphere/SnowFootprintLayer.ts` (162)、`game/atmosphere/weatherRenderer.ts` (202)、`game/audio/survivalWind.ts` (101)、`game/dev/SnowTorchStudy.ts` (83)
+- `game/dev/StrikePoseStudy.ts` (69)、`game/feedback/juiceBus.ts` (158)、`game/scenes/BootScene.ts` (84)、`game/scenes/GameScene.ts` (427 ⚠)
+- `game/scenes/GameSceneView.ts` (192)、`game/textures/fishingSplash.ts` (47)、`game/textures/registerTextures.ts` (237)、`game/world/EntityViews.ts` (349 ⚠)
+- `game/world/OldMillLamp.ts` (22)、`survival/renderer.js` (161)、`survival/rendererWorldScenery.js` (122)、`survival/survivalEntryFrame.js` (77)
+- `survival/survivalEntryModeChange.js` (173)、`survival/survivalEntryRenderer.js` (136)、`survival/survivalEntrySession.js` (156)
+- `playwright.config.ts` (74)、`tests/e2e/blizzard-fog.visual.spec.ts` (119)、`tests/e2e/snow-night-fixture.ts` (242 ⚠)、`tests/e2e/snow-studies.visual.spec.ts` (264 ⚠)
+- `tests/e2e/snow-trails-lamp.visual.spec.ts` (271 ⚠)、`tests/e2e/survival-feedback.visual.spec.ts` (262 ⚠)、`tests/e2e/survival-winter-details.visual.spec.ts` (184)
+- 下列试样路径以 `tools/map-viewer/previews/` 为根。
+- `fishing-bite/ice-fishing-bite.pixel.json` (176)、`fishing-bite/README.md` (5)、`gwiz-snow-edge/README.md` (5)、`gwiz-snow-edge/snow-grass-32px.png` (4516 B)
+- `ice-lance/ice-lance-navy.png` (69309 B)、`ice-lance/ice-lance-white.png` (71008 B)、`ice-lance/LICENSE` (22)、`ice-lance/NOTICE.md` (11)
+- `ice-lance/README.md` (9)、`quarry-autotiler/quarry-47.png` (8212 B)、`quarry-autotiler/quarry-template.png` (631 B)、`quarry-autotiler/quarry-turn.png` (22070 B)
+- `quarry-autotiler/README.md` (7)
+- `tools/profiling/capture-survival.mjs` (205)、`tools/profiling/README.md` (9)、`tools/profiling/survival-annotations.sql` (23)
+- `docs/AI_HANDOFF.md` (69)、`docs/ARCHITECTURE_REVIEW.md` (137)、`docs/MVP_CHECKLIST.md` (200)
+- `docs/HANDOFF.md` (43)。
 
 ## 2. Verified Items
 
-- typecheck、fix、check、depcruise、预算、单测 378/378、build、生产产物验证与 knip 均通过。依赖 0 错误、38 个基线警告。LDtk 19/19，平衡报告无警告。
-- Windows Chromium 冬季开发场景 7/7，生产冒烟 19/19。冰击回收和退出清理通过。种子 42 验证湿雪到裸石的步声和静音，Canvas 三轮压力峰值 137/135/120，均无替换。
-- 完整冒险回归 2/2。检查点改走 Import Save，验证了开发存档隔离、同代续玩和备份、采集、夜袭与胜利。
-- 仓库基线的雪地图解码像素与合入图一致，156 B 降至 106 B。开发雪夜截帧与粒子记录在 `.cache/ci-playwright/snow-night/`。
+- typecheck、fix、check、depcruise、预算、单测 378/378、build、生产产物和 knip 通过。依赖 0 错误、38 项基线警告。
+- Windows Chromium 冬季场景 16/16，生产冒烟 8/8。脚印、路标、描边、冰钓水花和松林风声以浏览器复测。上一批雾过渡与冒险雪夜对照也通过。
+- 重新录制生存平静和袭击的两份 Chrome trace，含帧、后处理、天气和粒子发光标记。样本及截图存于 `.cache/batch-16-17-merge/`。
 
 ## 3. Unverified & Known Risks
 
-- 实机外放音量、实体 GPU 性能和矿洞样片进地图后的可读性尚未验证。托管 CI 和 Pages 发布待远程运行。
+- 实机松林风声辨识度、暗处雪鼬轮廓和连续弹反手感待验证。本机未在 Perfetto 执行附带 SQL。Chrome trace 来自软件渲染。
 
 ## 4. Locked Interfaces & Constraints
 
-- 冰击沿用四帧素材、16 个对象和原锚点。核心发出 `combat.ice_impact`，视图管理动画并在结算和退出时清理。
-- 生存步声按碰撞后实走距离每 20 px 采样脚点。减动态独立于抖屏。粒子 `observeSpawn` 和冒险的 `drawParallaxSnow` 为可选参数，保留原默认行为。
-- 雪景 GPU 计时和场景测试引用仅供开发。矿洞样片在地图工具目录。保持依赖预算和存档兼容。
+- 脚印在世界坐标中盖回。路标为静态图片，不改变碰撞或光照。雪鼬轮廓跟随原图，仅在蓄力时显示。
+- 冰钓水花订阅原一次性咬钩反馈，维持咬钩窗口、音效和奖励。素材未加载时使用原水粒，换世界时清除。
+- 松林风声、三档火光、姿势停顿和采集注入属于开发路径。暴雪远景雾插值仅作用于显示，换世界时重置。沿用当前存档格式。
 
 ## 5. Next Turn Tasks
 
-- 实机试听湿雪与裸石的音量和区分度。
-- 若采用矿洞试样，在地图内试铺并检查岩壁和矿石在暖火下的可读性。
+- 实机试听原风与松林风，查看暗处雪鼬提示的辨识度。
+- 在 Perfetto 载入本机 trace，按附带 SQL 检查全屏后处理与栅格开销。

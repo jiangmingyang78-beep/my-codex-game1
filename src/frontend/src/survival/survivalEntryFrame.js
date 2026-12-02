@@ -1,5 +1,6 @@
 import { createAmbientBudget } from "../systems/survival/ambientBudget.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
+import { SIZE } from "./config.js";
 
 export function createSurvivalEntryFrame(run) {
   const ambience = createAmbientBudget();
@@ -55,7 +56,20 @@ export function createSurvivalEntryFrame(run) {
             run.survivalViews.shelterStrength,
           )
         : 0;
-    run.survivalWind.sync(run.getContext(), run.getMix(), wind);
+    const inPines =
+      import.meta.env.DEV &&
+      run.survivalWind.pineSampleUrl &&
+      run.player &&
+      run.biomeAt(
+        Math.floor(run.player.x / SIZE),
+        Math.floor(run.player.y / SIZE),
+      )?.plant === "pinecone";
+    run.survivalWind.sync(
+      run.getContext(),
+      run.getMix(),
+      wind,
+      Boolean(inPines),
+    );
     run.draw();
     requestAnimationFrame(frame);
   }

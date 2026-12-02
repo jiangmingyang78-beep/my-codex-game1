@@ -80,6 +80,7 @@ export class JuiceBus {
   emitFishingBite(at: Point): void {
     this.playSound("fishingSplash");
     this.burst(EVT.collected, at, {
+      kind: "fishing_bite",
       material: "water",
       count: 7,
       color: "#a8e2f1",

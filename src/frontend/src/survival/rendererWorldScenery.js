@@ -24,6 +24,7 @@ export function createRendererWorldScenery(deps, links) {
     campProjectPoint,
     drawCampProject,
     getFishingState,
+    drawFishingSplash,
   } = deps;
   function drawWorldScenery(
     survival,
@@ -53,6 +54,7 @@ export function createRendererWorldScenery(deps, links) {
           );
         }
       }
+      drawFishingSplash(ctx, tick, reducedMotion);
     }
     if (survival) rainArt.updateAndDraw(ctx, phase === "play" ? frameDt : 0);
     for (const mark of snowTracks) {

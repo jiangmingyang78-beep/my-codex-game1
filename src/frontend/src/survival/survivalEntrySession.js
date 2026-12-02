@@ -1,3 +1,4 @@
+import { createFishingSplash } from "../game/textures/fishingSplash.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -78,11 +79,27 @@ export function initializeSurvivalEntrySession(run) {
     }
   };
 
-  run.survivalWind = new SurvivalWind();
+  const pineWind =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get("pineWind") === "1";
+  run.survivalWind = new SurvivalWind(
+    pineWind
+      ? `${import.meta.env.BASE_URL}src/assets/survival/pine-wind.ogg`
+      : undefined,
+  );
+  run.fishingSplash = createFishingSplash(
+    !import.meta.env.DEV ||
+      new URLSearchParams(window.location.search).get("biteSplash") !== "0",
+  );
 
   run.survivalJuice = new JuiceBus(
     undefined,
     ({ type, x, y, payload }) => {
+      if (
+        payload.kind === "fishing_bite" &&
+        run.fishingSplash.trigger(x, y, run.tick)
+      )
+        return;
       const ember = type === "camp.ember";
       run.sparks(
         x,

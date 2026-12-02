@@ -59,7 +59,7 @@ async function exposeSurvival(page: Page) {
       page.evaluate(() => Reflect.get(window, "winterAudio").decoded.size),
     )
     .toBe(2);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2_000));
 }
 
 test("Survival steps cross wet snow to bare stone and respect mute", async ({

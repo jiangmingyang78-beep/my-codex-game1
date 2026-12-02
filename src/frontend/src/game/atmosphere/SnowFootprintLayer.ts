@@ -1,5 +1,6 @@
 import type { RunState, Systems } from "@/core/types";
 import { isHeroDashActive } from "@/systems/movement";
+import { getWeatherDef } from "@/systems/survival/weatherSystem";
 import { supportsSnowFootprint } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { ATMOSPHERE_PRESETS } from "./atmospherePresets";
@@ -13,6 +14,7 @@ interface FootprintOptions {
 const { maxCount, stepDistancePx, holdSec, fadeSec, color, alpha, depth } =
   ATMOSPHERE_PRESETS.footprints;
 const lifetime = holdSec + fadeSec;
+const FILL_PIXEL_SEC = 0.42;
 
 export class SnowFootprintLayer {
   private readonly graphics: Phaser.GameObjects.Graphics;
@@ -20,12 +22,14 @@ export class SnowFootprintLayer {
     x: 0,
     y: 0,
     bornAt: Number.NEGATIVE_INFINITY,
+    snowAt: 0,
   }));
   private readonly snowTileIds?: ReadonlySet<number>;
   private readonly opacity: number;
   private world: Systems["world"] | null = null;
   private runId: string | null = null;
   private nowSec = 0;
+  private snowSec = 0;
   private writeIndex = 0;
   private previousX = 0;
   private previousY = 0;
@@ -56,7 +60,10 @@ export class SnowFootprintLayer {
       this.previousX = hero.x;
       this.previousY = hero.y;
     }
-    this.nowSec += Math.max(0, dtSec);
+    const dt = Math.max(0, dtSec);
+    this.nowSec += dt;
+    if ((getWeatherDef(state.weather.weatherId).snowfall ?? 0) > 0)
+      this.snowSec += dt;
 
     const dashing = isHeroDashActive(state);
     if (dashing || this.wasDashing) {
@@ -81,10 +88,17 @@ export class SnowFootprintLayer {
       const mark = this.footprints[(this.writeIndex + i) % maxCount];
       const age = this.nowSec - mark.bornAt;
       if (age >= lifetime) continue;
+      const covered = Math.floor((this.snowSec - mark.snowAt) / FILL_PIXEL_SEC);
+      if (covered >= 6) continue;
       const strength = Math.min(1, (lifetime - age) / fadeSec);
-      this.graphics
-        .fillStyle(color, this.opacity * strength)
-        .fillRect(mark.x, mark.y, 3, 2);
+      this.graphics.fillStyle(color, this.opacity * strength);
+      if (covered === 0) this.graphics.fillRect(mark.x, mark.y, 3, 2);
+      else {
+        const top = Math.ceil(covered / 2);
+        const bottom = Math.floor(covered / 2);
+        if (top < 3) this.graphics.fillRect(mark.x + top, mark.y, 3 - top, 1);
+        this.graphics.fillRect(mark.x + bottom, mark.y + 1, 3 - bottom, 1);
+      }
     }
   }
 
@@ -102,6 +116,7 @@ export class SnowFootprintLayer {
     mark.x = Math.round(x - dy * lateral) - 1;
     mark.y = Math.round(y + dx * lateral) - 1;
     mark.bornAt = this.nowSec;
+    mark.snowAt = this.snowSec;
     this.writeIndex = (this.writeIndex + 1) % maxCount;
     this.side = -this.side;
   }
@@ -129,6 +144,7 @@ export class SnowFootprintLayer {
     this.world = null;
     this.runId = null;
     this.nowSec = 0;
+    this.snowSec = 0;
     this.writeIndex = 0;
     this.stride = 0;
     this.side = 3;

@@ -88,6 +88,7 @@ export function createSurvivalRenderer(deps) {
     "getCritterWork",
     "getCritterGiftBubble",
     "getFishingState",
+    "drawFishingSplash",
     "getCraftJob",
     "getNaturalHits",
     "getDropMotion",

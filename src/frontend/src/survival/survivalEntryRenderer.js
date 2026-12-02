@@ -124,6 +124,7 @@ export function wireSurvivalRenderer(run) {
     getCritterWork: () => run.getCritterWork(),
     getCritterGiftBubble: () => run.getCritterGiftBubble(),
     getFishingState: () => run.getFishingState(),
+    drawFishingSplash: (...args) => run.fishingSplash.draw(...args),
     getCraftJob: () => run.getCraftJob(),
     getNaturalHits: () => run.getNaturalHits(),
     getDropMotion: () => run.getDropMotion(),

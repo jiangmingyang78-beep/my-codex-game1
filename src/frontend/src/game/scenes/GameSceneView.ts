@@ -1,3 +1,4 @@
+import type { GameEvent } from "@/core/types";
 import { torchProfile } from "@/systems/world/torchStance";
 import { TILE } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
@@ -9,6 +10,8 @@ import { StormLightning } from "../atmosphere/StormLightning";
 import { TorchStancePulse } from "../atmosphere/TorchStancePulse";
 import { TorchlightAtmosphereLayer } from "../atmosphere/TorchlightAtmosphereLayer";
 import { REGISTRY } from "../config";
+import { SnowTorchStudy } from "../dev/SnowTorchStudy";
+import { StrikePoseStudy } from "../dev/StrikePoseStudy";
 import { CombatFeelController } from "../feedback/CombatFeelController";
 import { TelegraphLayer } from "../feedback/TelegraphLayer";
 import { JuiceBus } from "../feedback/juiceBus";
@@ -21,6 +24,7 @@ import {
 } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { EntityViews } from "../world/EntityViews";
+import { addOldMillLamp } from "../world/OldMillLamp";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
 import { addWinterCottage } from "../world/WinterCottage";
 import { configureCamera } from "../world/cameraRig";
@@ -44,6 +48,8 @@ export class GameSceneView {
   private readonly torchlight: TorchlightAtmosphereLayer;
   private readonly playerTorch: PlayerTorchLight | null;
   private readonly snowFootprints: SnowFootprintLayer;
+  private readonly poseStudy?: StrikePoseStudy;
+  private readonly snowTorchStudy?: SnowTorchStudy;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -63,6 +69,7 @@ export class GameSceneView {
 
     this.scenery = new Scenery(scene, sys, gen, state, !eternal);
     onCleanup(() => this.scenery.destroy());
+    if (!eternal) addOldMillLamp(scene, sys.world);
     this.entities = new EntityViews(
       scene,
       sys,
@@ -97,12 +104,30 @@ export class GameSceneView {
     this.combatFeel = new CombatFeelController(scene, { reducedMotion });
     onCleanup(() => this.combatFeel.destroy());
     this.combatFeel.setHeroTarget(this.entities.hero);
+    if (import.meta.env.DEV && !eternal) {
+      const query = new URLSearchParams(window.location.search);
+      if (!reducedMotion && query.get("poseStudy") === "50") {
+        const study = new StrikePoseStudy();
+        this.poseStudy = study;
+        onCleanup(() => study.release());
+      }
+      if (query.get("snowTorchStudy") === "bands") {
+        const study = new SnowTorchStudy(scene);
+        this.snowTorchStudy = study;
+        onCleanup(() => study.destroy());
+      }
+    }
     this.juice = new JuiceBus(this.combatFeel, this.scenery.fx.emit);
     this.keys = new InputController(scene);
     onCleanup(lockNearestFilter(scene));
     onCleanup(
       configureCamera(scene, sys, this.entities.hero, eternal ? undefined : 1),
     );
+  }
+
+  processCombatEvents(events: readonly GameEvent[]): void {
+    this.combatFeel.processEvents(events);
+    this.poseStudy?.observe(events);
   }
 
   render(
@@ -113,7 +138,9 @@ export class GameSceneView {
   ): void {
     const { state, sys } = this.session;
     const darkness = darknessAt(state.elapsedSec, sys.data.balance.clock);
-    this.entities.sync(state, timeSec);
+    const timeMs = timeSec * 1000;
+    this.entities.sync(state, timeSec, this.poseStudy?.beforeSync(timeMs));
+    this.poseStudy?.afterSync(timeMs, this.entities);
     const visibleLight = this.torchlight.sync(state, sys, sec, timeSec);
     this.combatMotion.syncRiposteAura(state, timeSec);
     this.combatMotion.syncDashAfterimage(
@@ -146,6 +173,17 @@ export class GameSceneView {
         blockLight,
         timeSec,
         torchProfile(state),
+      );
+    }
+    if (this.snowTorchStudy && visibleLight) {
+      const maxLight = sys.data.balance.stats.light.max;
+      const fuel = Phaser.Math.Clamp(state.hero.light / maxLight, 0, 1);
+      this.snowTorchStudy.sync(
+        sys.world,
+        visibleLight,
+        this.entities.torchOrigin,
+        darkness,
+        fuel,
       );
     }
     if (screen === "playing")

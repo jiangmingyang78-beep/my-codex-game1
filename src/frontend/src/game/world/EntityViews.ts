@@ -94,9 +94,9 @@ export class EntityViews {
     return this.enemies.get(enemyId)?.sprite ?? null;
   }
 
-  sync(state: RunState, timeSec: number): void {
-    this.syncHero(state, timeSec);
-    this.syncEnemies(state);
+  sync(state: RunState, timeSec: number, heldTarget?: string): void {
+    this.syncHero(state, timeSec, heldTarget !== undefined);
+    this.syncEnemies(state, heldTarget);
     this.syncLoot(state, timeSec);
     this.liveShots.clear();
     for (const shot of state.projectiles) {
@@ -120,7 +120,7 @@ export class EntityViews {
       }
   }
 
-  private syncHero(state: RunState, timeSec: number): void {
+  private syncHero(state: RunState, timeSec: number, holdPose: boolean): void {
     const { hero } = state;
     const visual = resolveHeroVisual(this.scene, state.heroId);
     if (
@@ -169,12 +169,13 @@ export class EntityViews {
       anim.attacking = !dead && hero.attackAnimSec > 0;
       anim.moving = moving;
       anim.facingX = hero.facingX;
-      syncHeroAnimation(this.hero, state.heroId, anim);
+      if (!holdPose) syncHeroAnimation(this.hero, state.heroId, anim);
     } else {
       bodyY =
         py + (!dead && moving ? Math.round(Math.sin(timeSec * 16) * 0.6) : 0);
       this.hero.setPosition(px, bodyY);
-      if (Math.abs(hero.facingX) > 0.05) this.hero.setFlipX(hero.facingX < 0);
+      if (!holdPose && Math.abs(hero.facingX) > 0.05)
+        this.hero.setFlipX(hero.facingX < 0);
     }
 
     const blinking =
@@ -221,7 +222,7 @@ export class EntityViews {
     }
   }
 
-  private syncEnemies(state: RunState): void {
+  private syncEnemies(state: RunState, heldTarget?: string): void {
     const geometry = this.barGeometry;
     let barSize = 0;
     let barsChanged = false;
@@ -268,7 +269,14 @@ export class EntityViews {
         despawn,
         this.sys.data.tileSize,
       );
-      body.sync(e, this.sys.data.tileSize, state, this.sys, alpha);
+      body.sync(
+        e,
+        this.sys.data.tileSize,
+        state,
+        this.sys,
+        alpha,
+        e.id === heldTarget,
+      );
       if (
         hasView &&
         (e.x < view.left - BAR_VIEW_MARGIN ||

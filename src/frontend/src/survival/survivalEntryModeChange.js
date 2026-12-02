@@ -51,6 +51,8 @@ export function createSurvivalEntryModeChange(run) {
       run.survival.seed ?? 0,
     );
     run.weatherMods = getWeatherModifiers(run.weatherState);
+    run.weatherRenderer.resetFog();
+    run.fishingSplash.clear();
     run.syncDailyClock();
     run.survival.fuel = Number.isFinite(run.survival.fuel)
       ? clamp(run.survival.fuel, 0, hearth.capacity)

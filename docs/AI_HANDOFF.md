@@ -1,20 +1,22 @@
-# 《余烬林》第 12、13 批累计整合
+# 《余烬林》第 16、17 批 · 足迹、路标与生存反馈
 
-- 任务：将 `Emberwood-Batch-12-13-Source.zip` 的累计改动合入当前项目。ZIP SHA-256 为 `adfe0b67d9e808c8da6ab5e982ef46f34cd3be0afcde34f0bf64d80a13126e05`。
-- Git 基线：`43747266b86f3f354c2662ac26ef6b1320d53fc4`。开始时跟踪文件干净。已有的源码归档和 `output/` 未参与整合。
-- 未提交改动：相对基线，源码包带来 38 个跟踪代码或资产路径的变更，以及 20 个新路径。另修正完整冒险回归的检查点写入方式，更新两份交接文档，并在原有架构审查与 MVP 清单中补充本轮结果。项目 CI、依赖及存档格式沿用当前基线。
+- 任务：把 `Emberwood-Batch-16-17-Source.zip` 合入当前项目，验证累计冬季改动。
+- Git 基线：`6d1c0aa69cf3ba6e5ee3a23be8ec2dec4e004106`。开始时工作区已有验证过的 Batch 14–15 整合及测试时钟修正。
+- 源包校验：第 16、17 批 ZIP 的 SHA-256 为 `ec2c623f9d86a6dc33d7bb25efa4a15aa407eb410aa77ce37b98e417e960b1d4`。逐路径对比第 14、15 批 ZIP `9fc89ad47cc98ea28e3024e75859a37f82f4583a10f845b62722ddae3acdfbf5`。
+- 未提交改动：在前一批工作区基础上应用 29 个新一批的源码、测试及素材路径。保留前一批测试修正，给本批的两处类似测试入口也留出调度余量。四份本地交接、架构及验收文档记录两批状态。
 
 ## 复现与验收
 
-| 场景 | 步骤和验收条件 |
+| 项目 | 操作与验收 |
 | --- | --- |
-| 冒险雪夜 | 从 `snow-night` 测试启动固定雪夜，在整数偏移处平移并对照同一帧。营地雪松在月光和角色火把下可辨，角色在小屋背后时发光层与主体同时被遮挡，Ice Ram 的预警方向清楚。 |
-| 冒险冰击 | 在冰地触发弹反爆破命中狼。观察四帧冰击，再连续注入 32 次事件。池容量为 16，动画结束和进入结算后可见对象归零，退出场景后销毁图片。 |
-| 暴风雪和减动态 | 冒险夜间暴风雪的闪电局限在画面上缘，关闭 Hero flashes 可调暗。生存关闭 Screen shake 后仍显示风雪和敌人预警，Reduced motion 单独减少动态并在重载后保留。 |
-| 生存脚步 | 种子 42，从世界像素 (1124, 504) 向东约 80 px，观察每 20 px 的实走步声。依次播放两种湿雪样本及两次石步。静止及静音期间不增加播放次数。 |
-| 矿洞和压力测 | 在三个种子的视觉随机状态下各敲开 4 个铜矿，并混入近战。正常压力应无拒绝、无替换，人工爆发应达到容量并复用对象。独立矿洞试样对照暖火和中性光。 |
+| 落雪覆盖冒险脚印 | 从旧磨坊门外世界坐标 (824, 360) 朝东走 72 px。下雪每 0.42 s 盖回脚印的一个像素，晴天停留 2.4 s 后淡出。镜头平移 (8, 3) px 后，脚印仍锚定世界地面。 |
+| 旧磨坊路标 | 前往旧磨坊西侧入口。确认灯在 (936, 383) 路肩，原生 64 × 64 贴图、1× 比例、(32, 58) 锚点。隐藏贴图时光照采样一致。 |
+| 雪鼬蓄力轮廓 | 让两只 Snow Weasel 的图像错位重叠，只有蓄力的一只出现 1 px 暖边。进恢复后隐藏。减动态下，静态轮廓与地面预警仍可见。 |
+| 冰钓咬钩 | 生存种子 42，在冰面和下雨时分别冰钓。现有咬钩反馈触发一次六帧水花，45 ms 一帧。减动态用静态波纹，浮标、音效与咬钩窗口沿用原规则。开发页 `?biteSplash=0` 可对比原水粒。 |
+| 松林风声 | 开发页 `/survival.html?pineWind=1`，种子 42，从格子 (63, −65) 向东三格进入 Deep cedars。验证松林与原风声的交叉混音，避风区和静音接入原音量包络。生产版使用现有风声。 |
+| 生存性能采集 | 在 Vite 开发服务上运行拍摄脚本，分别获取同种子、天气和视口的平静与袭击 Chrome Performance JSON。用随附 SQL 可在 Perfetto 按 `EW.frame`、`EW.postProcess`、`EW.weather` 与 `EW.particleGlow` 比较。 |
 
-在仓库根目录运行以下命令。PowerShell 环境变量按需在每组测试前设置。
+在仓库根目录运行：
 
 ```powershell
 pnpm typecheck
@@ -28,52 +30,40 @@ pnpm check:production
 $env:VITE_EXPOSE_TEST_HOOKS = 'true'
 $env:E2E_TARGET = 'snow-night'
 pnpm exec playwright test
-$env:E2E_TARGET = 'development'
-pnpm exec playwright test
 $env:VITE_EXPOSE_TEST_HOOKS = 'false'
 $env:E2E_TARGET = 'production'
-pnpm exec playwright test batch89-weather.smoke.spec.ts batch7-viewport.smoke.spec.ts feedback-comfort.smoke.spec.ts game.smoke.spec.ts survival-crafting-guidance.smoke.spec.ts
+pnpm exec playwright test game.smoke.spec.ts batch89-weather.smoke.spec.ts
+# 另开本地 Vite 开发服务（端口 4179），然后执行：
+node tools/profiling/capture-survival.mjs .cache/batch-16-17-merge/profile
 ```
 
 ## 范围与素材
 
-- 累计更新包括暴风雪闪电、小屋和 Ice Ram 预警、矿洞入口试样、减动态设置、雪松、冰击、湿雪脚步、采矿音效、粒子池观测及雪地 PNG 减重。
-- 湿雪为 Iwan “qubodup” Gabovitch 的 CC0 录音，裁剪和编码参数见 [湿雪素材许可](../src/frontend/src/assets/survival/wet-snow-LICENSE.md)。小屋署名见 [小屋许可](../src/frontend/src/assets/adventure/winter-cottage.LICENSE.txt)。矿洞构图和裁图出处见 [矿洞试样说明](../tools/map-viewer/previews/quarry-corner/README.md)。
-- 冒险使用 Phaser 3.90.0，生存使用既有 Canvas 渲染入口。布局试样保存在地图工具目录。测试用场景引用、降雪播放开关和 GPU 计时仅用于开发。架构边界见 [架构审查](ARCHITECTURE_REVIEW.md)，玩法覆盖见 [MVP 验收清单](MVP_CHECKLIST.md)。
+- 正式版包含脚印、路标、雪鼬和咬钩反馈。松林风声和性能注入用于开发；后一项仅在测试 HTTP 响应内挂接采样。
+- 素材说明：[路标许可](../src/frontend/src/assets/adventure/old-mill-lamp-LICENSE.md)、[松林风声许可](../src/frontend/src/assets/survival/pine-wind-LICENSE.md)、[冰钓水花配方](../tools/map-viewer/previews/fishing-bite/README.md)。
+- [性能采集说明](../tools/profiling/README.md) 和 [标记查询](../tools/profiling/survival-annotations.sql) 已合入。随原交接另行交付的 Perfetto ZIP 与等响度 WAV 不在本次源码包内。前一批验证见 [架构审查](ARCHITECTURE_REVIEW.md) 和 [MVP 清单](MVP_CHECKLIST.md)。
 
 ## 相关源码
 
-在 `systems/combat/riposteElements.ts`，冰地弹反命中后发出世界坐标事件。场景把事件交给 `game/atmosphere/IceImpactLayer.ts`，由该层管理帧、深度和池。
+`game/atmosphere/SnowFootprintLayer.ts` 存储印刻时的降雪时钟。绘制减少脚印的可见像素，直接露出原雪面。脚印和镜头在同一世界坐标系中。
 
 ```ts
-if (hitEnemy(state, sys, enemy, ice.damage, events))
-  events.push(makeEvent(EVT.iceImpact, enemy.x, enemy.y));
+const covered = Math.floor((this.snowSec - mark.snowAt) / FILL_PIXEL_SEC);
+const top = Math.ceil(covered / 2);
+const bottom = Math.floor(covered / 2);
 ```
 
-在 `survival/survivalEntryPlayer.js`，步距取移动碰撞处理前后的坐标差。达到阈值时读取落脚地表和融雪状态。`survival/audio.js` 使用原混音及静音线路，录音加载期间使用合成脚步。
+`game/world/OldMillLamp.ts` 添加静态图片并按灯脚排序。纹理注册时为雪鼬生成一次外轮廓，`EnemyEntity` 在蓄力时同步轮廓位置、翻转、深度和透明度。
 
-```js
-if (type === 4) run.sound("frost");
-else if (snow) run.sound(side > 0 ? "wetSnowLeft" : "wetSnowRight");
-else if (stone) run.sound("stepStone");
-else run.sound("grass");
-```
-
-`survival/particles.js` 通过可选 `observeSpawn(live, replacedType)` 提供粒子计数。测试仅在开发 HTTP 响应中挂接计数。在冒险侧，`createEffects` 的可选 `drawParallaxSnow` 默认启用，既有调用方式有效。
-
-完整冒险回归先用 `saveRun` 在内存中生成同代检查点，再通过 Import Save 提交。这样测试检查点也经过游戏的存档锁和修订记录。重载后的续玩和备份断言继续使用玩家入口。
+`game/textures/fishingSplash.ts` 消费既有 `fishing_bite` 反馈，素材未就绪时使用原水粒。切换世界清除水花。 `game/audio/survivalWind.ts` 的可选松林循环以 180 ms 常数交叉混音，再接入共同的风声增益。
 
 ## 本地验证
 
-- `pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm depcruise`、`pnpm depcruise:budget`、`pnpm test`、`pnpm build`、`pnpm check:production`、`pnpm knip` 通过。单测 378/378，依赖为 0 错误和 38 个基线警告，产物包含两个入口且测试 Hook 缺席。Knip 保留一条现有配置提示。
-- LDtk 19/19。平衡报告 0 个严重项和 0 个警告。
-- Windows Chromium 冬季开发场景 7/7。种子 42 的脚步顺序为右湿雪、左湿雪、石步、石步。两段湿雪录音均解码，静止和静音无追加播放。
-- Windows Chromium 生产冒烟 19/19，覆盖冒险启动与重载、生存建档与制作、Eternal 入口、暴风雪和舒适度设置。
-- Windows Chromium 完整冒险回归 2/2。原脚本直接写入 localStorage 后重载时读到了旧检查点，经 Import Save 写入后验证了开发存档隔离、同代续玩和备份、采集、夜袭、两个余烬印记和胜利。
-- 三轮 Canvas 混合压力峰值为 137、135、120，每轮接纳 525 枚粒子，拒绝和替换均为 0。人工爆发峰值 600，接纳 1300，替换 700。
-- 用 PNG 解码器将仓库基线的 16 × 16 雪地底图和合入后的文件按 RGBA 比较，像素相同，大小从 156 B 降至 106 B。合入的冰击图集为 64 × 16、246 B，源包报告相对其未压缩图集减少 145 B。
+- typecheck、Biome fix/check、depcruise、依赖预算、单测 378/378、build、生产产物检查及 knip 通过。依赖 0 错误，仍有 38 项基线警告。Knip 有既有配置提示。
+- Windows Chromium 冬季场景 16/16，生产冒烟 8/8。冰面与下雨的实际冰钓均只触发一次咬钩水花，松林风交叉混音、避风增益和静音断言通过。生产构建未包含松林录音或性能采集注入。
+- 浏览器截图与状态采样在 `.cache/batch-16-17-merge/snow-night/`。
+- 本地 Chrome 158 / SwiftShader 重新生成两份 trace，均为种子 42、小雪、384 × 224 Canvas。平静与袭击分别记录 135/132 次游戏回调，最大入镜袭击者为 0/4。直接读取两份 JSON，确认采样边界、帧、后处理、天气和粒子发光标记均存在。文件为 [平静](../.cache/batch-16-17-merge/profile/Survival-calm.json) 和 [袭击](../.cache/batch-16-17-merge/profile/Survival-raid.json)。本机未运行 Perfetto SQL。
 
 ## 待验证
 
-- 湿雪脚步在实机外放上的响度和区分度尚未试听。矿洞火光为离线试样，墙面重复纹理待实际地图评估。
-- GPU 自动验证采用 SwiftShader，独立显卡或移动设备的性能待实测。托管 CI 和 Pages 发布仍待远程运行。
+- 在真实设备上试听原风与松林风的辨识度，并检查较暗光照下的雪鼬轮廓。软件渲染下的帧间隔不用于推断硬件呈现瓶颈。

@@ -24,7 +24,15 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: snowNight
-    ? ["snow-night.visual.spec.ts", "winter-feedback.visual.spec.ts", "survival-feedback.visual.spec.ts"]
+    ? [
+        "snow-night.visual.spec.ts",
+        "winter-feedback.visual.spec.ts",
+        "survival-feedback.visual.spec.ts",
+        "snow-studies.visual.spec.ts",
+        "blizzard-fog.visual.spec.ts",
+        "snow-trails-lamp.visual.spec.ts",
+        "survival-winter-details.visual.spec.ts",
+      ]
     : smoke
     ? "headless-hook.smoke.spec.ts"
     : development

@@ -246,7 +246,7 @@ export class GameScene extends Phaser.Scene {
       )
     )
       this.syncBoonOffer();
-    view.combatFeel.processEvents(out.events);
+    view.processCombatEvents(out.events);
     if (this.screen !== "result") view.iceImpacts.emit(out.events);
     const riposte = out.events.some(
       (e) => e.type === EVT.COMBAT_RIPOSTE_STRIKE,
