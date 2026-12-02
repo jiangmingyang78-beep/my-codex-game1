@@ -41,7 +41,7 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     ]);
     if (survivalUI === signature) return;
     survivalUI = signature;
-    $("survivalDay").textContent = `No. No ${day} days`;
+    $("survivalDay").textContent = `Day ${day}`;
     $("hunger").value = hunger;
     $("hungerValue").textContent = `${hunger}%`;
     $("gameMode").textContent = survival.cozyMode ? "Cozy Hearth" : "Survival";

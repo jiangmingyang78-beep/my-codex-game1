@@ -27,7 +27,6 @@ export function createSurvivalEntryModeChange(run) {
   ) {
     if (next !== run.mode) return;
     breadcrumb("Load Survival world");
-    if (run.survival) run.writeSave();
     run.survivalViews.reset();
     run.resetHudState();
     run.clearNaturalHits();

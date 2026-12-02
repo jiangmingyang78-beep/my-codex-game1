@@ -85,3 +85,11 @@ test("The lit campfire tells the player exactly what baking lacks", async ({ pag
   await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Press T for campfire options.");
   expect((await read()).survival.stock["cailiao-0006"]).toBe(1);
 });
+
+test("The Survival HUD names the current day and advances its label at dawn", async ({ page }) => {
+  const { clickNearby } = await campAtNight(page, "sleep");
+  const day = page.locator("#survivalDay");
+  await expect(day).toHaveText("Day 1");
+  await clickNearby(-16);
+  await expect(day).toHaveText("Day 2");
+});

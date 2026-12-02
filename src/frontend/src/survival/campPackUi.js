@@ -34,7 +34,7 @@ export function createCampPackUi(deps) {
   function paintPackQuickbar() {
     const { survival } = getState();
     $("packQuickSlots").innerHTML = quickSlotMarkup(packQuickSlot, true);
-    $("packQuickLabel").textContent = `No. No ${packQuickSlot + 1} tiles`;
+    $("packQuickLabel").textContent = `Slot ${packQuickSlot + 1}`;
     const options = ['<option value="">Space</option>'];
     const appendChoice = (id) => {
       const entry = quickItem(id);
@@ -88,8 +88,8 @@ export function createCampPackUi(deps) {
     bar[index] = id || null;
     packQuickSlot = index;
     $("packStatus").textContent = entry
-      ? `No. No ${index + 1} tiles  ·  ${entry.name}`
-      : `Cleared ${index + 1} tiles.`;
+      ? `Slot ${index + 1} · ${entry.name}`
+      : `Cleared slot ${index + 1}.`;
     paintPackQuickbar();
     survivalHud();
     writeSave();
