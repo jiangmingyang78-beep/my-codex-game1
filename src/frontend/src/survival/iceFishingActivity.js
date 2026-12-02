@@ -24,23 +24,15 @@ import {
 } from "./config.js";
 
 const fishingPhaseLabels = {
-  idle: "E · Cast line",
+  idle: "Cast line",
   waiting: "Waiting for a bite…",
-  bite: "E · Reel in!",
+  bite: "Reel in!",
 };
 
 export function createIceFishingActivity(deps) {
-  const {
-    $,
-    camp,
-    world,
-    getState,
-    sameTile,
-    writeSave,
-    setMessage,
-    stockLabels,
-  } = deps;
+  const { $, world, getState, sameTile, writeSave, setMessage } = deps;
 
+  const touchPointer = globalThis.matchMedia?.("(any-pointer: coarse)");
   let fishing = createIceFishing(0);
   let fishingSpot = null;
   let fishingSpots = [];
@@ -59,7 +51,9 @@ export function createIceFishingActivity(deps) {
     );
     fishingSpot = null;
     fishingSpots = [];
-    $("iceFishingAction").hidden = true;
+    const actionButton = $("iceFishingAction");
+    actionButton.hidden = true;
+    actionButton.ariaKeyShortcuts = "E";
     const heroCell = savedHero ? deps.worldCell(savedHero) : null;
     const walkable = (x, y) =>
       !solidTerrain(world[y][x]) &&
@@ -77,7 +71,7 @@ export function createIceFishingActivity(deps) {
       );
     };
     if (!survival.iceFishingLayout?.spots?.length) {
-      survival.iceFishingLayout = placeIceFishing(seed, camp, {
+      survival.iceFishingLayout = placeIceFishing(seed, deps.camp, {
         width: WIDTH,
         height: HEIGHT,
         tileAt: (x, y) => world[y][x],
@@ -122,7 +116,9 @@ export function createIceFishingActivity(deps) {
     const state = spot === fishingSpot ? fishing.phase : "idle";
     if (button.dataset.phase === state) return;
     button.dataset.phase = state;
-    button.textContent = fishingPhaseLabels[state];
+    const label = fishingPhaseLabels[state];
+    button.textContent =
+      state === "waiting" || touchPointer?.matches ? label : `E · ${label}`;
   }
 
   function changeFishingSpot(spot) {
@@ -139,6 +135,10 @@ export function createIceFishingActivity(deps) {
     }
     if (spot !== fishingSpot) changeFishingSpot(spot);
     const action = pressIceFishing(fishing);
+    if (!action) {
+      setMessage("Wait for the float to dip before reeling in.");
+      return;
+    }
     const at = point(spot.x, spot.y);
     if (action === "cast") {
       deps.actionAt("reach", at, "hand");
@@ -154,7 +154,7 @@ export function createIceFishingActivity(deps) {
             Math.floor(rollRun(fishing) * deps.lore.bottleNotes.length)
           ]
         : null;
-      setMessage(`Caught ${stockLabels[loot.item]}.`);
+      setMessage(`Caught ${deps.stockLabels[loot.item]}.`);
       if (note) deps.campfireToast.show(note.body, note.title);
       deps.survivalViews.queueHarvest(
         at,
@@ -170,20 +170,27 @@ export function createIceFishingActivity(deps) {
         (arrival) => deps.survivalJuice.emitFishingCatch(arrival),
       );
     }
-    if (action) writeSave();
+    writeSave();
     paintFishingAction();
   }
 
   function updateIceFishing(dt) {
     if (fishing.phase !== "idle") {
-      if (!fishingSpotInReach(fishingSpot)) changeFishingSpot(null);
-      else if (tickIceFishing(fishing, dt)) {
-        const { x, y, dx, dy } = fishingSpot;
-        const at = point(x, y);
-        deps.survivalJuice.emitFishingBite({
-          x: at.x + dx * 3,
-          y: at.y + dy * 3,
-        });
+      if (!fishingSpotInReach(fishingSpot)) {
+        changeFishingSpot(null);
+        setMessage("Fishing canceled: you moved out of reach.");
+      } else {
+        const wasBiting = fishing.phase === "bite";
+        if (tickIceFishing(fishing, dt)) {
+          const { x, y, dx, dy } = fishingSpot;
+          const at = point(x, y);
+          deps.survivalJuice.emitFishingBite({
+            x: at.x + dx * 3,
+            y: at.y + dy * 3,
+          });
+        } else if (wasBiting && fishing.phase === "waiting") {
+          setMessage("The fish got away. Your line is still cast.");
+        }
       }
     }
     paintFishingAction();
@@ -204,7 +211,7 @@ export function createIceFishingActivity(deps) {
       survival.stock[item] += count;
     }
     $("packStatus").textContent =
-      `Exchanged ${stockLabels[id]} for ${deps.costLabel(reward)}.`;
+      `Exchanged ${deps.stockLabels[id]} for ${deps.costLabel(reward)}.`;
     deps.sound("seal");
     deps.survivalHud();
     writeSave();
