@@ -9,6 +9,7 @@ export function createFarmCoordinates(deps, actionState) {
     sound,
     clearAttackBuffer,
   } = deps;
+  /** @param {{ x: number, y: number } | null} cell @returns {boolean | null} */
   function canReachCell(cell) {
     const { player } = getState();
     return (

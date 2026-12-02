@@ -32,6 +32,7 @@ export type MapObjectKind =
   | "fiber"
   | "story_prop"
   | "explosive_barrel"
+  | "oil_barrel"
   | "mirror_lamp"
   | "altar"
   | "board"

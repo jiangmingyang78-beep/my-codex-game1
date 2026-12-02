@@ -3,10 +3,14 @@ import { entryImports } from "./survivalEntryImports.js";
 
 const { createFarmingAndActions } = entryImports;
 
-/** @param {import("./survivalRunContext").SurvivalRunContext} run */
+/**
+ * @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run
+ * @returns {Pick<import("./survivalRunContext").SurvivalRunContext, "canReachCell">}
+ */
 export function wireSurvivalFarming(run) {
+  let canReachCell;
   ({
-    canReachCell: run.canReachCell,
+    canReachCell,
     worldCell: run.worldCell,
     canvasTile: run.canvasTile,
     hoverCell: run.hoverCell,
@@ -198,4 +202,5 @@ export function wireSurvivalFarming(run) {
       run.attackBuffer = 0;
     },
   }));
+  return { canReachCell };
 }

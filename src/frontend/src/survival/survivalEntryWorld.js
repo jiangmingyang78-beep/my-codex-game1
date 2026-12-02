@@ -9,7 +9,7 @@ const {
   createWorldMap,
 } = entryImports;
 
-/** @param {import("./survivalRunContext").SurvivalRunContext} run */
+/** @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run */
 export function wireSurvivalWorld(run) {
   run.paintElementRect = (color, x, y, w, h) =>
     run.rect(`#${color.toString(16).padStart(6, "0")}`, x, y, w, h);
