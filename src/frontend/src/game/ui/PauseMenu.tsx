@@ -1,4 +1,5 @@
 import { Play, Volume2, VolumeX } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { toggleMuted } from "../audio/sfx";
 import { AdventureJournal } from "./AdventureJournal";
 import { FeedbackSettings } from "./FeedbackSettings";
@@ -12,13 +13,37 @@ export function PauseMenu() {
   const muted = useUi((s) => s.muted);
   const eternal = useUi((s) => Boolean(s.hud?.eternal));
   const { save, busy, saveAction, titleAction } = usePausedSave(eternal);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const modalKeys = useRef(new Set<string>());
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel) return;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+
   return (
-    <div className="pointer-events-auto absolute inset-0 flex items-center justify-center bg-night/60 p-3">
-      <section
-        aria-label="Pause menu"
-        className="pixel-panel max-h-full w-full max-w-xs space-y-3 overflow-y-auto p-5"
-      >
-        <h2 className="font-pixel text-center text-xl font-bold text-ember-glow">
+    <dialog
+      ref={dialog}
+      aria-labelledby="pause-menu-title"
+      className="pixel-panel pointer-events-auto m-auto max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-xs overflow-y-auto p-5 text-foreground backdrop:bg-night/60"
+      onCancel={(event) => {
+        event.preventDefault();
+        commands.resume();
+      }}
+      onKeyDown={(event) => {
+        if (!event.repeat) modalKeys.current.add(event.code);
+        event.stopPropagation();
+      }}
+      onKeyUp={(event) => {
+        if (modalKeys.current.delete(event.code)) event.stopPropagation();
+      }}
+    >
+      <section aria-label="Pause menu" className="space-y-3">
+        <h2
+          id="pause-menu-title"
+          className="font-pixel text-center text-xl font-bold text-ember-glow"
+        >
           Paused
         </h2>
         <PixelButton
@@ -58,6 +83,6 @@ export function PauseMenu() {
             " · In a warning, dash on the bright flash to parry. A missed parry breaks posture."}
         </p>
       </section>
-    </div>
+    </dialog>
   );
 }

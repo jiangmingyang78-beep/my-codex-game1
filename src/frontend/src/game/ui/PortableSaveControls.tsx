@@ -5,7 +5,7 @@ import {
   getSystems,
   importRunSave,
 } from "@/core";
-import { type ChangeEvent, useRef, useState } from "react";
+import { type ChangeEvent, useLayoutEffect, useRef, useState } from "react";
 import { withRunSaveLock } from "../session/runSaveLock";
 import { PixelButton } from "./PixelButton";
 import { refreshTitleInfo } from "./titleInfo";
@@ -51,6 +51,22 @@ export function PortableSaveControls({
     text: string;
     warning?: boolean;
   } | null>(null);
+
+  const panel = useRef<HTMLFieldSetElement>(null);
+  const cancelled = useRef(false);
+
+  useLayoutEffect(() => {
+    if (pending) {
+      panel.current
+        ?.querySelector<HTMLButtonElement>("[data-import-cancel]")
+        ?.focus();
+    } else if (cancelled.current) {
+      cancelled.current = false;
+      panel.current
+        ?.querySelector<HTMLButtonElement>("[data-import-trigger]")
+        ?.focus();
+    }
+  }, [pending]);
 
   function fail(text: string) {
     setMessage({ text, warning: true });
@@ -127,7 +143,7 @@ export function PortableSaveControls({
   }
 
   return (
-    <fieldset className="min-w-0 space-y-2">
+    <fieldset ref={panel} className="min-w-0 space-y-2">
       <legend className="sr-only">Adventure save files</legend>
       <div className="grid grid-cols-2 gap-2">
         <PixelButton
@@ -140,6 +156,7 @@ export function PortableSaveControls({
         <PixelButton
           variant="ghost"
           disabled={busy || pending !== null}
+          data-import-trigger=""
           onClick={() => {
             observed.current = savedAt;
             setMessage(null);
@@ -171,7 +188,11 @@ export function PortableSaveControls({
             </PixelButton>
             <PixelButton
               variant="ghost"
-              onClick={() => setPending(null)}
+              data-import-cancel=""
+              onClick={() => {
+                cancelled.current = true;
+                setPending(null);
+              }}
               disabled={busy}
             >
               Cancel

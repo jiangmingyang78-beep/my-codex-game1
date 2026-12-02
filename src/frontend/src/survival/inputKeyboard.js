@@ -87,7 +87,10 @@ export function bindInputKeyboard(deps) {
     ) {
       return;
     }
-    if (key === " " && event.target.closest?.("#quickSlots,#mapLandmarks")) {
+    if (
+      key === " " &&
+      event.target.closest?.("#quickSlots,#mapLandmarks,#blueprintBtn")
+    ) {
       return;
     }
     if (mode === "survival" && phase === "play") {

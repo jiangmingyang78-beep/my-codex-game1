@@ -38,21 +38,73 @@ export function bindInputQuickSlots(deps) {
     event.target.blur();
   });
   $("blueprint").addEventListener("blur", () => keys.clear());
+
+  const blueprintButton = $("blueprintBtn");
+  const blueprintList = $("blueprintList");
+  blueprintButton.setAttribute("aria-haspopup", "listbox");
+  blueprintButton.setAttribute("aria-controls", blueprintList.id);
+  blueprintList.setAttribute("aria-labelledby", blueprintButton.id);
+
   const preventMouseDownDefault = (event) => event.preventDefault();
-  $("blueprintBtn").addEventListener("mousedown", preventMouseDownDefault);
-  $("blueprintList").addEventListener("mousedown", preventMouseDownDefault);
-  $("blueprintBtn").addEventListener("click", () => {
-    const list = $("blueprintList");
-    const open = list.hidden;
-    list.hidden = !open;
-    $("blueprintBtn").setAttribute("aria-expanded", String(open));
-  });
-  $("blueprintList").addEventListener("click", (event) => {
-    const key = event.target.closest("li[data-plan]")?.dataset.plan;
+  blueprintButton.addEventListener("mousedown", preventMouseDownDefault);
+  blueprintList.addEventListener("mousedown", preventMouseDownDefault);
+
+  function openBlueprintMenu(keyboard) {
+    blueprintList.hidden = false;
+    blueprintButton.setAttribute("aria-expanded", "true");
+    if (keyboard)
+      blueprintList.querySelector('[aria-selected="true"]')?.focus();
+  }
+
+  function chooseBlueprint(key, restoreFocus) {
     closeBlueprintMenu();
     if (!key) return;
     $("blueprint").value = key;
     $("blueprint").dispatchEvent(new Event("change"));
+    if (restoreFocus) blueprintButton.focus({ preventScroll: true });
+  }
+
+  blueprintButton.addEventListener("click", (event) => {
+    if (blueprintList.hidden) openBlueprintMenu(event.detail === 0);
+    else closeBlueprintMenu();
+  });
+  blueprintButton.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    event.stopPropagation();
+    openBlueprintMenu(true);
+  });
+  blueprintList.addEventListener("click", (event) => {
+    const key = event.target.closest("li[data-plan]")?.dataset.plan;
+    chooseBlueprint(key, blueprintList.contains(document.activeElement));
+  });
+  blueprintList.addEventListener("keydown", (event) => {
+    const option = event.target.closest("li[data-plan]");
+    if (!option) return;
+    const key = event.key;
+    if (key === "Tab") {
+      closeBlueprintMenu();
+      blueprintButton.focus({ preventScroll: true });
+      return;
+    }
+    const next =
+      key === "ArrowDown"
+        ? (option.nextElementSibling ?? blueprintList.firstElementChild)
+        : key === "ArrowUp"
+          ? (option.previousElementSibling ?? blueprintList.lastElementChild)
+          : key === "Home"
+            ? blueprintList.firstElementChild
+            : key === "End"
+              ? blueprintList.lastElementChild
+              : null;
+    if (!next && key !== "Escape" && key !== "Enter" && key !== " ") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (next) next.focus();
+    else if (key === "Escape") {
+      closeBlueprintMenu();
+      blueprintButton.focus({ preventScroll: true });
+    } else chooseBlueprint(option.dataset.plan, true);
   });
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest(".bp-menu")) closeBlueprintMenu();

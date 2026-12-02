@@ -8,6 +8,26 @@
 
 ---
 
+# Emberwood 第 6 批：生存 HUD 性能
+
+- 2026-12-02（UTC−05:00）已验收 24/40；未提交或推送。
+- `minimapTerrain.js` 178 行、`survivalStatusHud.js` 135 行、`survival-hud-work.smoke.spec.ts` 146 行。
+- 不再重写静止坐标或稳定状态；每 24 帧的大 HUD JSON 签名 24→0；只改库存数字时保留原行。
+- 423 项单测、4 项新 Chrome 验收和 14 项邻近回归通过。存档、界面文案、Phaser 与 VFX 约定不变；真机和长时间游玩尚未测试。
+- 后续从实际游戏入口挑可复现的问题，详情见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+
+---
+
+# Emberwood 第 5 批：游戏菜单、存档与触屏
+
+- 截至 2026-12-02（UTC−05:00）已验收 20/40；本批未提交或推送。
+- `PauseMenu.tsx` 88 行、`PlayControls.tsx` 77 行、`PortableSaveControls.tsx` 212 行、`RecipeCard.tsx` 93 行。菜单回归 77 行，配方回归文件 167 行。
+- 暂停隔离底层键盘焦点；导入可直接取消；永恒触屏布局可调且保存；查看新配方后留在该配方。
+- 402 项单测、4 项新 Chrome 验收和 16 项相邻回归通过。保留 Phaser、VFX 与存档兼容；真机、其他浏览器和屏幕阅读器未测。
+- 下轮继续通过生产游戏入口复现再修改，别重复计入本批。详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+
+---
+
 # Survival 启动类型契约交接
 
 1. **工具与文件**　Codex，基线 `7d360ab` 加原有未提交改动。Survival 下的 `main.js`（60 行）、`survivalEntryStages.d.ts`（15 行）、`survivalEntryState.js`（136 行）、`survivalEntryWorld.js`（154 行）、`survivalEntryCombat.js`（132 行）、`survivalEntryFarming.js`（206 行）、`farmingAndActions.js`（193 行）、`farmCoordinates.js`（105 行）、`inputBindings.js`（101 行）。另更新两份交接文档。
@@ -22,34 +42,14 @@
 
 ---
 
-# Survival 与头像 WebP 本地交接
+# Emberwood 第 4 批：建造与背包交接
 
-## 1. Tool & Changed Files
-Codex，基线 41facbb。Survival、头像和交接文档分开提交。
-- src/frontend/src/survival/campPackUi.js（168 行）
-- src/frontend/src/survival/iceFishingActivity.js（235 行）
-- src/frontend/src/survival/inputWorldDialogs.js（118 行）
-- src/frontend/src/survival/nightVisitors.js（160 行）
-- src/frontend/src/survival/survivalEntryModeChange.js（172 行）
-- src/frontend/src/survival/survivalStatusHud.js（82 行）
-- tests/e2e/optimization-quickbar.smoke.spec.ts（149 行）
-- tests/e2e/survival-sleep-and-hearth.smoke.spec.ts（95 行）
-- tests/e2e/survival-context-prompts.smoke.spec.ts（37 行）
-- tests/e2e/survival-world-save-failure.smoke.spec.ts（80 行）
-- tests/e2e/title-lossless-portraits.smoke.spec.ts（23 行）
-- src/frontend/src/game/ui/HeroPortrait.tsx（40 行）
-- tools/process-hero-portraits.mjs（62 行）
-- public/assets/portraits：alvin_scribe、corvus_hunt、gale_smith、lin_tinder、suheng_herb 的 5 份 PNG 替换为 5 份无损 WebP。
-- docs/AI_HANDOFF.md（152 行）及本文件。
+- 2026-12-02（UTC−05:00）已验收 16/40。基线 `7d360ab` + 原有 Batch 03 未提交改动。本轮未提交、未推送。
+- `src/frontend/src/survival/`：`inputQuickSlots.js` 153 行、`hudQuickbar.js` 212 行、`inputKeyboard.js` 136 行、`campCrafting.js` 223 行、`farmCareAndFood.js` 192 行、`survival.css` 仅新增焦点样式。
+- `tests/e2e/survival-keyboard-feedback.smoke.spec.ts` 121 行。蓝图增加键盘路径，切换时保留全部选项节点；制作完成不抢焦点，使用补给后留在可用条目。
+- Windows 全部门禁通过。402/402 单测、4/4 新 Chrome 验收和 11/11 邻近回归通过。保留存档、配方与 Phaser/VFX 接口。
+- 尚待真机触屏、Firefox/WebKit、屏幕阅读器验证。下一批先复现正常游戏操作中的问题再改；不要计入已做过的背包/蓝图路径。
 
-## 2. Verified Items
-组合工作树完整门禁通过，402/402 单测，常规 2/2、移动端 1/1、生产专项 39/39。gzip 总计 1,899,515 B，最大 JS 315,223 B。
+---
 
-## 3. Unverified & Known Risks
-移动端仅用 Chrome 模拟。真机、Firefox/WebKit 和长时间游玩尚待验证。
-
-## 4. Locked Interfaces & Constraints
-切换世界前确认存档成功；保持 v8 存档格式、角色 ID、肖像尺寸与 VFX 接口。
-
-## 5. Next Turn Tasks
-后续发布以这三个本地提交为范围；四份 context 文件继续仅供本地使用。
+更早的肖像、Survival 归档验收见 AI_HANDOFF.md。四份 context 文件仅保留本地。

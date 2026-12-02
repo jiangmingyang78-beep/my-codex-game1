@@ -141,7 +141,9 @@ export function createMinimapTerrain(
     updateMiniLayer(left, top);
     mini.drawImage(miniLayer, 0, 0);
     if (mode === "survival" && survival) {
-      $("mapCoordinates").textContent = `${playerX}, ${playerY}`;
+      const coordinates = $("mapCoordinates");
+      const label = `${playerX}, ${playerY}`;
+      if (coordinates.textContent !== label) coordinates.textContent = label;
       drawLandmarks(left, top, { x: playerX, y: playerY });
       mini.fillStyle = "#b2f1ff";
       for (const spot of getFishingSpots()) {

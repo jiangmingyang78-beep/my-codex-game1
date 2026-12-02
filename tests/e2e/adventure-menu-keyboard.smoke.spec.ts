@@ -1,0 +1,77 @@
+import { adventure, button } from "./adventure-save-fixture";
+import { expect, test } from "./browser-fixture";
+
+test("Opening pause puts keyboard focus in the menu and excludes HUD controls", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await adventure(page).click();
+  await button(page, "New Game").click();
+  const pause = page.locator('button[aria-label="Pause"]');
+  await pause.click();
+  const panel = page.getByRole("region", { name: "Pause menu" });
+  await expect(panel.getByRole("button", { name: "Resume" })).toBeFocused();
+  await pause.evaluate((element) => element.focus());
+  await expect(panel.getByRole("button", { name: "Resume" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(pause).toBeVisible();
+});
+
+test("Import review focuses Cancel first and gives focus back when cancelled", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await adventure(page).click();
+  const enterImport = button(page, "Import Save");
+  await enterImport.focus();
+  const chooser = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await chooser).setFiles({
+    name: "disposable-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(button(page, "Confirm Import")).toBeVisible();
+  await expect(button(page, "Cancel")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button(page, "Confirm Import")).toBeHidden();
+  await expect(enterImport).toBeFocused();
+  await expect(button(page, "Export Save")).toBeDisabled();
+});
+
+test.describe("Eternal touch settings", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("Eternal players can change and retain the movement side and disable touch controls", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await adventure(page).click();
+    await page.locator('[data-ocid="title.eternal_button"]').tap();
+    await button(page, "Start fighting").tap();
+    const touch = page.locator("[data-adventure-touch]");
+    const movement = button(page, "Move right");
+    await expect(movement).toBeVisible();
+    const leftBox = await movement.boundingBox();
+    await button(page, "Pause").tap();
+    await page.getByText("Controls", { exact: true }).tap();
+    await page.getByLabel("Movement side").selectOption("right");
+    await button(page, "Resume").tap();
+    await expect(touch).toHaveAttribute("data-movement-side", "right");
+    const rightBox = await movement.boundingBox();
+    expect(rightBox!.x - leftBox!.x).toBeGreaterThan(100);
+    await button(page, "Pause").tap();
+    await page.getByText("Controls", { exact: true }).tap();
+    await page.getByLabel("Touch controls").selectOption("off");
+    await button(page, "Resume").tap();
+    await expect(touch).toHaveAttribute("data-touch-mode", "off");
+    await expect(movement).toBeHidden();
+    await page.reload();
+    await adventure(page).click();
+    await page.locator('[data-ocid="title.eternal_button"]').tap();
+    await button(page, "Start fighting").tap();
+    await expect(touch).toHaveAttribute("data-touch-mode", "off");
+    await expect(touch).toHaveAttribute("data-movement-side", "right");
+  });
+});

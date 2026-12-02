@@ -194,12 +194,15 @@ export function createCampCrafting(deps) {
     }
     say(message, problem ? "denied" : "seal");
     if (phase === "pack") {
+      const restoreRecipeFocus = document.activeElement === $("closePack");
       $("packStatus").textContent = message;
       paintPack();
       drawCraftPreview(craftResult, craftFrames.length);
-      $("recipeList")
-        .querySelector(`[data-craft="${job.id}"]:enabled`)
-        ?.focus();
+      if (restoreRecipeFocus) {
+        $("recipeList")
+          .querySelector(`[data-craft="${job.id}"]:enabled`)
+          ?.focus();
+      }
     }
   }
 
