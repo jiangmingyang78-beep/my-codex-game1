@@ -15,7 +15,8 @@ test("Adventure covers the same 3 by 2 footprints during snow and fades them in 
     ]);
     const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
     const { state, sys } = Reflect.get(scene, "session");
-    const layer = Reflect.get(Reflect.get(scene, "view"), "snowFootprints");
+    const atmosphere = Reflect.get(Reflect.get(scene, "view"), "atmosphere");
+    const layer = Reflect.get(atmosphere, "snowFootprints");
     releasePopulation(state);
     const { tiles, widthTiles, tileSize } = sys.world;
     let site: { x: number; y: number } | undefined;

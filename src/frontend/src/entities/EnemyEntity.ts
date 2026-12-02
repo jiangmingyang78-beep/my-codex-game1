@@ -1,13 +1,18 @@
 import type { EnemyDef } from "@/core/dataTypes";
-import type { EnemyState, RunState, Systems } from "@/core/types";
+import type { EnemyState } from "@/core/types";
 import { RENDER_DEPTH, entityDepthAt } from "@/vfx/renderDepth";
 import type Phaser from "phaser";
-import { getAdventureSpecial } from "./adventureSpecialEnemies";
 import {
   OUTLINE_ENEMY,
   OUTLINE_TEXTURE,
   alignSnowWeaselOutline,
 } from "./snowWeaselOutline";
+
+export type SpecialOverlayRenderer = (
+  graphics: Phaser.GameObjects.Graphics,
+  enemy: EnemyState,
+  tileSize: number,
+) => void;
 
 /** Phaser view. The rules layer owns position and collision. */
 export class EnemyEntity {
@@ -31,13 +36,13 @@ export class EnemyEntity {
   sync(
     enemy: EnemyState,
     tileSize: number,
-    state: RunState,
-    sys: Systems,
+    worldHeightPx: number,
     fade = 1,
     holdPose = false,
+    renderOverlay?: SpecialOverlayRenderer,
   ) {
     const { x, y } = enemy;
-    const depth = entityDepthAt(y, sys.world.heightTiles * tileSize);
+    const depth = entityDepthAt(y, worldHeightPx);
     this.sprite.setPosition(x, y);
     if (!holdPose) this.sprite.setFlipX(enemy.dirX < 0);
     if (this.sprite.depth !== depth) this.sprite.setDepth(depth);
@@ -70,15 +75,7 @@ export class EnemyEntity {
       this.outline ??= this.scene.add.image(x, y, OUTLINE_TEXTURE);
       alignSnowWeaselOutline(this.outline, this.sprite);
     } else this.outline?.setVisible(false);
-    const special = getAdventureSpecial(
-      enemy.enemyId,
-      this.definition?.specialKey,
-    );
-    if (
-      special?.renderOverlay &&
-      (!special.isUnlocked ||
-        (state && sys && special.isUnlocked(enemy, state, sys)))
-    ) {
+    if (renderOverlay) {
       this.telegraph ??= this.scene.add
         .graphics()
         .setDepth(RENDER_DEPTH.legacyTelegraph);
@@ -86,7 +83,7 @@ export class EnemyEntity {
       overlay.clear();
       if (!overlay.visible) overlay.setVisible(true);
       if (overlay.alpha !== fade) overlay.setAlpha(fade);
-      special.renderOverlay(overlay, enemy, tileSize);
+      renderOverlay(overlay, enemy, tileSize);
     } else if (this.telegraph?.visible) {
       this.telegraph.clear().setVisible(false);
     }

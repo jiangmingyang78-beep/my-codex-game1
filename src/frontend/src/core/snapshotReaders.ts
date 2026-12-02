@@ -1,18 +1,13 @@
-import {
-  BOSS_PHASES,
-  type BossFsm,
-  type BossStrike,
-} from "@/systems/combat/bossFsm";
+import type { BossFsm, BossStrike } from "@/systems/combat/bossFsm";
+import type { EmberBoonState } from "@/systems/combat/emberBoons";
+import type { TensionState } from "@/systems/combat/tensionDirector";
+import { heroMaxHp } from "@/systems/itemEffects";
 import {
   BOON_OFFER_SIZE,
   BOON_SOURCES,
-  type EmberBoonState,
-} from "@/systems/combat/emberBoons";
-import {
+  BOSS_PHASES,
   TENSION_PHASES,
-  type TensionState,
-} from "@/systems/combat/tensionDirector";
-import { heroMaxHp } from "@/systems/itemEffects";
+} from "./combatConstants";
 import { SnapshotError, isRecord } from "./saveMigration";
 import { type Rec, int, num, rec, str } from "./snapshotFields";
 import type {

@@ -1,30 +1,21 @@
+import {
+  BOON_MODIFIER_KEYS,
+  BOON_OFFER_SIZE,
+  type BOON_SOURCES,
+  BOON_WEIGHTS,
+  BOON_BASE_MODIFIERS as baseModifiers,
+} from "@/core/combatConstants";
 import { type Rng, hashString, rollRun } from "@/core/rng";
 
-export const BOON_WEIGHTS = { common: 6, rare: 3, epic: 1 } as const;
-export const BOON_OFFER_SIZE = 3;
-export const BOON_SOURCES = ["peak", "elite"] as const;
-
-const baseModifiers = {
-  flareMoveSpeed: 0,
-  flareTrailSec: 0,
-  flareDurationSec: 0,
-  flareBurnSec: 0,
-  dimBackstabDamage: 0,
-  dimBackstabFuel: 0,
-  dimConcealment: 0,
-  iceRiposteRadius: 0,
-  scorchedRiposteForce: 0,
-  scorchedRiposteBurnSec: 0,
-  waterRiposteBlindSec: 0,
-  eliteFuel: 0,
-  eliteAttackSpeed: 0,
-  eliteHasteSec: 0,
-};
+/** @public Constants retained at the original combat module path. */
+export {
+  BOON_MODIFIER_KEYS,
+  BOON_OFFER_SIZE,
+  BOON_SOURCES,
+  BOON_WEIGHTS,
+} from "@/core/combatConstants";
 
 type BoonModifiers = typeof baseModifiers;
-export const BOON_MODIFIER_KEYS = Object.keys(
-  baseModifiers,
-) as (keyof BoonModifiers)[];
 
 export interface EmberBoon {
   id: string;

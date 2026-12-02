@@ -1,7 +1,6 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
-import type Phaser from "phaser";
 
 interface SpecialHitContext {
   state: RunState;
@@ -41,11 +40,6 @@ export interface AdventureSpecialBehavior {
     state: RunState,
     sys: Systems,
     events: GameEvent[],
-  ): void;
-  renderOverlay?(
-    graphics: Phaser.GameObjects.Graphics,
-    enemy: EnemyState,
-    tileSize: number,
   ): void;
 }
 
@@ -90,14 +84,6 @@ registerAdventureSpecial({
       return { blocked: true, damage: 0, blockReason: msg };
     }
     return { damage: incomingDamage };
-  },
-  renderOverlay(g, enemy, tileSize) {
-    const up = enemy.phase === "idle" || enemy.phase === "chase";
-    const angle = Math.atan2(enemy.dirY || 0, enemy.dirX || 1);
-    g.lineStyle(2, up ? 0xffe4a8 : 0x8b786c, up ? 0.95 : 0.45);
-    g.beginPath();
-    g.arc(enemy.x, enemy.y, tileSize * 0.65, angle - 0.7, angle + 0.7);
-    g.strokePath();
   },
 });
 
@@ -178,13 +164,6 @@ registerAdventureSpecial({
       return { blocked: true, damage: 0, blockReason: msg };
     }
     return { damage: incomingDamage };
-  },
-  renderOverlay(g, enemy, tileSize) {
-    g.lineStyle(1, 0x7ce8ff, 0.7).strokeCircle(
-      enemy.x,
-      enemy.y,
-      tileSize * 0.55,
-    );
   },
 });
 

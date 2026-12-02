@@ -21,6 +21,7 @@ import {
   syncHeroAnimation,
 } from "./heroAnimations";
 import { LOOT_TINT } from "./lootTints";
+import { getSpecialEnemyOverlay } from "./specialEnemyOverlays";
 
 const BAR_VIEW_MARGIN = 16;
 
@@ -228,11 +229,10 @@ export class EntityViews {
     let barsChanged = false;
     const view = this.scene.cameras.main.worldView;
     const hasView = view.width > 0 && view.height > 0;
-    const { despawn } = spawnRadii(
-      this.sys.data.balance.survival,
-      this.sys.data.tileSize,
-      this.sys.spawnView,
-    );
+    const { data, spawnView } = this.sys;
+    const { tileSize } = data;
+    const worldHeightPx = this.sys.world.heightTiles * tileSize;
+    const { despawn } = spawnRadii(data.balance.survival, tileSize, spawnView);
     for (const [id, body] of this.enemies) {
       if (state.enemiesById[id]) continue;
       const key = body.sprite.texture.key;
@@ -258,24 +258,19 @@ export class EntityViews {
             key,
             o,
             TEX.shadow,
-            this.sys.data.enemies.get(e.enemyId),
+            data.enemies.get(e.enemyId),
           );
         body.setActive(true);
         this.enemies.set(e.id, body);
       }
-      const alpha = despawnAlpha(
-        e,
-        state.hero,
-        despawn,
-        this.sys.data.tileSize,
-      );
+      const alpha = despawnAlpha(e, state.hero, despawn, tileSize);
       body.sync(
         e,
-        this.sys.data.tileSize,
-        state,
-        this.sys,
+        tileSize,
+        worldHeightPx,
         alpha,
         e.id === heldTarget,
+        getSpecialEnemyOverlay(e, body.definition?.specialKey, state, this.sys),
       );
       if (
         hasView &&
@@ -286,9 +281,7 @@ export class EntityViews {
       )
         continue;
       const max =
-        eternalEnemyMaxHp(e) ??
-        this.sys.data.enemies.get(e.enemyId)?.maxHp ??
-        e.hp;
+        eternalEnemyMaxHp(e) ?? data.enemies.get(e.enemyId)?.maxHp ?? e.hp;
       if (!(e.hp < max)) continue;
       const x = e.x;
       const y = e.y - 14;
