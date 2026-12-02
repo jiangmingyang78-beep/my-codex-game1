@@ -29,9 +29,10 @@ export function createTerrainField({
   }
 
   function stepFoliage(dt) {
+    if (!foliage.size) return;
+    const steps = dt > 0.03 ? 2 : 1;
+    const h = dt / steps;
     for (const [key, f] of foliage) {
-      const steps = dt > 0.03 ? 2 : 1;
-      const h = dt / steps;
       for (let i = 0; i < steps; i++) {
         f.v += (-95 * f.x - 8.5 * f.v) * h;
         f.x += f.v * h;
@@ -47,10 +48,10 @@ export function createTerrainField({
     const ty0 = Math.floor((wy - radius) / SIZE);
     const ty1 = Math.floor((wy + radius) / SIZE);
     for (let ty = ty0; ty <= ty1; ty++) {
+      const cy = (ty * SIZE + cyOff - wy) * yScale;
       for (let tx = tx0; tx <= tx1; tx++) {
         const cx = tx * SIZE + 8 - wx;
-        const cy = ty * SIZE + cyOff - wy;
-        const d = Math.hypot(cx, cy * yScale);
+        const d = Math.hypot(cx, cy);
         if (d < radius) foliageKick(tx, ty, velocityFn(cx, d));
       }
     }

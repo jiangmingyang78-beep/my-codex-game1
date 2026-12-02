@@ -34,7 +34,13 @@ export function createCombatInteract(deps) {
     let best = null;
     let bestDistance = 26;
     for (const candidate of targetCandidates) {
-      const d = distance(player, point(candidate.x, candidate.y));
+      const at = point(candidate.x, candidate.y);
+      if (
+        Math.abs(player.x - at.x) > bestDistance ||
+        Math.abs(player.y - at.y) > bestDistance
+      )
+        continue;
+      const d = distance(player, at);
       if (d < bestDistance) {
         best = candidate;
         bestDistance = d;

@@ -1,4 +1,4 @@
-const activeKeys = [
+const activeKeys = new Set([
   "w",
   "a",
   "s",
@@ -11,7 +11,8 @@ const activeKeys = [
   "e",
   "escape",
   "shift",
-];
+]);
+const blueprintKeys = new Set(["w", "a", "s", "d", "e", "shift"]);
 export function bindInputKeyboard(deps) {
   const {
     $,
@@ -81,7 +82,7 @@ export function bindInputKeyboard(deps) {
       !(
         event.target.id === "blueprint" &&
         phase === "play" &&
-        ["w", "a", "s", "d", "e", "shift"].includes(key)
+        blueprintKeys.has(key)
       )
     ) {
       return;
@@ -89,16 +90,18 @@ export function bindInputKeyboard(deps) {
     if (key === " " && event.target.closest?.("#quickSlots,#mapLandmarks")) {
       return;
     }
-    const slot = /^[1-8]$/.test(key) ? Number(key) - 1 : -1;
-    if (mode === "survival" && phase === "play" && (key === "f" || slot >= 0)) {
-      event.preventDefault();
-      if (!event.repeat) {
-        if (key === "f") eat();
-        else selectQuickSlot(slot);
+    if (mode === "survival" && phase === "play") {
+      const slot = /^[1-8]$/.test(key) ? Number(key) - 1 : -1;
+      if (key === "f" || slot >= 0) {
+        event.preventDefault();
+        if (!event.repeat) {
+          if (key === "f") eat();
+          else selectQuickSlot(slot);
+        }
+        return;
       }
-      return;
     }
-    if (!activeKeys.includes(key)) return;
+    if (!activeKeys.has(key)) return;
     if (key === " " && event.target.tagName === "BUTTON" && phase !== "play") {
       return;
     }

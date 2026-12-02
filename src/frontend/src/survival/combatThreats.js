@@ -26,6 +26,7 @@ export function createCombatThreats(deps) {
       shot.life = 0;
       shot.damage = 0;
       shot.raid = false;
+      shot.sourceId = null;
     },
     12,
   );
@@ -111,6 +112,7 @@ export function createCombatThreats(deps) {
       shot.life = 2;
       shot.damage = damage;
       shot.raid = !!enemy.raid;
+      shot.sourceId = enemy._def.id;
       enemyProjectiles.push(shot);
     },
   };
@@ -130,9 +132,11 @@ export function createCombatThreats(deps) {
         1,
         Math.ceil((Math.hypot(shot.vx, shot.vy) * sec) / ATTACK_PATH_STEP),
       );
+      const dx = (shot.vx * sec) / steps;
+      const dy = (shot.vy * sec) / steps;
       for (let j = 0; j < steps; j++) {
-        shot.x += (shot.vx * sec) / steps;
-        shot.y += (shot.vy * sec) / steps;
+        shot.x += dx;
+        shot.y += dy;
         if (!clearAt(shot.x, shot.y, 1)) {
           sparks(shot.x, shot.y, "#d4b3e5", 4, "magic");
         } else if (distance(shot, player) <= 7) {

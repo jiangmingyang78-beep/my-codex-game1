@@ -14,6 +14,8 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
   } = deps;
   let survivalUI = "";
   let stockUI = "";
+  let ecologyUI;
+  let technologyUI = -1;
   function survivalHud() {
     const { mode, survival, player } = getState();
     if (mode !== "survival" || !survival) return;
@@ -58,13 +60,23 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
         )
         .join("");
     }
-    $("localEcology").textContent = `${biome.name} · ${habitatSummary(biome)}`;
-    $("openTech").innerHTML =
-      `<kbd>T</kbd> Technology tree ${survival.research.length} / ${Object.keys(technologies).length}`;
+    if (ecologyUI !== biome) {
+      $("localEcology").textContent =
+        `${biome.name} · ${habitatSummary(biome)}`;
+      ecologyUI = biome;
+    }
+    const learned = survival.research.length;
+    if (technologyUI !== learned) {
+      $("openTech").innerHTML =
+        `<kbd>T</kbd> Technology tree ${learned} / ${Object.keys(technologies).length}`;
+      technologyUI = learned;
+    }
     paintQuickbar();
   }
   function clearSurvivalUiCache() {
     survivalUI = "";
+    ecologyUI = undefined;
+    technologyUI = -1;
   }
   return { survivalHud, clearSurvivalUiCache };
 }

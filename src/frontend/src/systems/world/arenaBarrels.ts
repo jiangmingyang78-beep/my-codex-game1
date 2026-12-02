@@ -90,6 +90,17 @@ export function detonateOilBarrel(
   return true;
 }
 
+function withinBlastReach(
+  barrel: WorldObject,
+  hero: RunState["hero"],
+  radius: number,
+): boolean {
+  const dx = barrel.x - hero.x;
+  const dy = barrel.y - hero.y;
+  if (Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
+  return Math.hypot(dx, dy) <= radius;
+}
+
 export function tickOilBarrels(
   state: RunState,
   sys: Systems,
@@ -97,6 +108,7 @@ export function tickOilBarrels(
 ): void {
   const size = sys.world.tileSize;
   const flare = torchStance(state).stance === "flare";
+  const reach = size * OIL_BLAST.flareReachTiles;
   for (const barrel of oilBarrels(sys.world)) {
     if (state.changesByObjectId[barrel.id]?.opened) continue;
     const tile = state.elements.at(
@@ -106,9 +118,7 @@ export function tickOilBarrels(
     if (
       tile?.burning ||
       tile?.scorched ||
-      (flare &&
-        Math.hypot(barrel.x - state.hero.x, barrel.y - state.hero.y) <=
-          size * OIL_BLAST.flareReachTiles)
+      (flare && withinBlastReach(barrel, state.hero, reach))
     )
       detonateOilBarrel(state, sys, barrel, events);
   }
@@ -122,7 +132,8 @@ export function igniteOilFromRiposte(
 ): void {
   for (const barrel of oilBarrels(sys.world))
     if (
-      Math.hypot(barrel.x - state.hero.x, barrel.y - state.hero.y) <= radiusPx
+      !state.changesByObjectId[barrel.id]?.opened &&
+      withinBlastReach(barrel, state.hero, radiusPx)
     )
       detonateOilBarrel(state, sys, barrel, events);
 }

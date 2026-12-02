@@ -60,7 +60,8 @@ export function createCampProjectsPanel(deps) {
     const progress = survival.campProjects;
     const atFire = canReachCell(deps.getSurvivalCamp());
     const lit = survival.fuel > 0;
-    const windHearth = campProjectDone("windHearth");
+    const doneProject = (id) => campProjectComplete(progress, id);
+    const windHearth = doneProject("windHearth");
     const drain = fireDrainRate(
       weatherMods.fireDrainMult,
       windHearth,
@@ -72,13 +73,13 @@ export function createCampProjectsPanel(deps) {
     const auras = [
       windHearth &&
         `Wind guard off ${Math.round((1 - hearth.windPenaltyFraction) * 100)}% extra wind consumption`,
-      campProjectDone("watchPyre") &&
+      doneProject("watchPyre") &&
         (lit
           ? `The post is lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} G, block it ${hearth.guardHalfAngleDeg * 2}°`
           : "The post is on fire"),
-      campProjectDone("stakes") &&
+      doneProject("stakes") &&
         `The no-seat belt ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} G, move speed x${hearth.stakeSpeedMult}`,
-      campProjectDone("stoker") &&
+      doneProject("stoker") &&
         `The heart of the oven${winterPhase(dailyClock, dayTime) === "night" ? "Watch out" : "Stay the night"}, Fuel jer${hearth.autoFeedThreshold} to add firewood`,
     ].filter(Boolean);
     const fuelBtns = Object.entries(hearth.fuelValues)
@@ -91,13 +92,14 @@ export function createCampProjectsPanel(deps) {
       `<p>- The fire-dam fuel ${Math.ceil(survival.fuel)} / ${hearth.capacity}  ·  Fire consumption ${drain.toFixed(2)} / Second · Main light circle ${(radius / SIZE).toFixed(1)} tiles</p>${auras.length ? `<p>${auras.join(" · ")}</p>` : ""}${fuelBtns}`;
     $("campProjectList").innerHTML = Object.entries(campProjects)
       .map(([id, project]) => {
-        const done = campProjectDone(id);
+        const done = doneProject(id);
         const atHearth = campProjectAtHearth(id);
         const nearby = atHearth ? atFire : nearDesk;
-        const missing = missingCampProjects(progress, id);
+        const missing = done ? [] : missingCampProjects(progress, id);
         const canDonate =
           nearby &&
           !done &&
+          missing.length === 0 &&
           Object.keys(campProjectContribution(progress, id, survival.stock))
             .length > 0;
         const label = done

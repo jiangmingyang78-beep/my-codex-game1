@@ -1,0 +1,74 @@
+// Browser differential fixture; loaded by verify-render-parity.mjs.
+import { createRendererWeatherFx as ringA } from "/__optimization_reference/survival/rendererWeatherFx.js";
+import { createRendererWeatherFx as ringB } from "/src/survival/rendererWeatherFx.js";
+import { createWeatherRenderer as weatherA } from "/__optimization_reference/game/atmosphere/weatherRenderer.ts";
+import { createWeatherRenderer as weatherB } from "/src/game/atmosphere/weatherRenderer.ts";
+import { getWeatherModifiers } from "/src/systems/survival/weatherSystem.ts";
+
+function canvas(w=384,h=224) {
+  const c=document.createElement("canvas"); c.width=w; c.height=h;
+  return c.getContext("2d",{willReadFrequently:true});
+}
+function same(a,b,label) {
+  const {width:w,height:h}=a.canvas;
+  const x=a.getImageData(0,0,w,h).data,y=b.getImageData(0,0,w,h).data;
+  if(!x.every((v,i)=>v===y[i])) throw new Error(label+": unequal pixels");
+  return x.some((v,i)=>i%4===3&&v>0);
+}
+function measure(ops, fn) {
+  const orig=Object.fromEntries(ops.map(k=>[k,Math[k]]));
+  const count=Object.fromEntries(ops.map(k=>[k,0]));
+  for (const k of ops) Math[k]=(...v)=>{ count[k]++; return orig[k](...v); };
+  try{fn();return count}finally{Object.assign(Math,orig)}
+}
+const ctr=(factory,c,rs)=>factory({ctx:c,getState:()=>({impactRings:rs})},{rect(color,x,y,w,h){
+  c.fillStyle=color; c.fillRect(Math.round(x),Math.round(y),w,h);
+}});
+try{
+  const a=canvas(160,96),b=canvas(160,96),rs=[];
+  const x=ctr(ringA,a,rs),y=ctr(ringB,b,rs);
+  let rings=0,nonEmptyRings=0,ringAlpha=0;
+  const frames=201;
+  const replay=(p,c,age)=>{
+    c.clearRect(0,0,160,96);
+    rs.length=0;
+    for(let i=0;i<4;i++)if(i+age%5>3)rs.push({age:((age+i*17)%280)/1000,power:[0.55,0.8,1.15,1.45][i],color:["#8ed3f3","#ffa78a","#fff28a","#9bf28a"][i],x:i*39+0.51+(age%3)/3,y:37+i*8+0.08});
+    c.save(); c.translate(-(age%7),age%5-2); p.drawImpactRings(); c.restore();
+  };
+  let before={sin:0,cos:0}, after={sin:0,cos:0};
+  for(let f=0;f<frames;f++){
+    const one=measure(["sin","cos"],()=>replay(x,a,f));
+    const two=measure(["sin","cos"],()=>replay(y,b,f));
+    rings+=rs.length; for(const k of ["sin","cos"]) {before[k]+=one[k];after[k]+=two[k];}
+    if(same(a,b,"impact ring "+f)) nonEmptyRings++;
+    ringAlpha+=a.globalAlpha===b.globalAlpha?1:0;
+  }
+  const qa=weatherA(),qb=weatherB(),wa=canvas(208,128),wb=canvas(208,128);
+  let stateA=126841,stateB=stateA, randomsA=0,randomsB=0,nonEmptyWeather=0,weatherBefore=0,weatherAfter=0;
+  const rainA=[],rainB=[];
+  let sqrtBefore=0,sqrtAfter=0;
+  const run=(renderer,c,mods,i,shelter,old)=>{
+    const rngOrig=Math.random;
+    Math.random=()=>{
+      if(old){randomsA++;stateA=(Math.imul(stateA,1664525)+1013904223)>>>0;return stateA/4294967296;}
+      randomsB++;stateB=(Math.imul(stateB,1664525)+1013904223)>>>0;return stateB/4294967296;
+    };
+    const nextW=i<150?208:i<310?173:208, nextH=i<200?128:152;
+    if(c.canvas.width!==nextW)c.canvas.width=nextW;
+    if(c.canvas.height!==nextH)c.canvas.height=nextH;
+    c.clearRect(0,0,nextW,nextH);
+    try{const counts=measure(["hypot","sqrt"],()=>renderer.updateAndDraw(c,nextW,nextH, i%41===0?0:(i%3+1)*0.012,mods,i%15===4,(x,y)=>(old?rainA:rainB).push(x,y),shelter));if(old)sqrtBefore+=counts.sqrt;else sqrtAfter+=counts.sqrt;return counts.hypot;}
+    finally{Math.random=rngOrig;}
+  };
+  for(let i=0;i<550;i++){
+    const k=i%110;
+    const kind=k<40?"snow":k<68?"blizzard":k<93?"rain":k<105?"fog":"none";
+    const mods={particleKind:kind,particleCount:120,windX:k%2===0?18:-15,fallSpeed:kind==="rain"?125:38,tintAlpha:0.07,tintColor:[11,32,48],fogAlpha:k<68?0.12:0};
+    const shelter=k%29===0?undefined:{x:i%160-25,y:43+i%51,radius:i%7===0?18:42,strength:i%5/5};
+    weatherBefore+=run(qa,wa,mods,i,shelter,true);
+    weatherAfter+=run(qb,wb,mods,i,shelter,false);
+    if(same(wa,wb,"weather frame "+i)) nonEmptyWeather++;
+  }
+  if(ringAlpha!==frames||nonEmptyRings<100||!before.sin||after.sin||after.cos||weatherBefore<=weatherAfter||nonEmptyWeather!==550||!rainA.length||JSON.stringify(rainA)!==JSON.stringify(rainB)||randomsA!==randomsB||stateA!==stateB)throw new Error("insufficient fixtures or mismatched events");
+  window.emberwoodProbeResult={ok:true,impact:{frames,rings,nonEmptyRings,before,after},weather:{frames:550,nonEmptyWeather,hypot:[weatherBefore,weatherAfter],sqrt:[sqrtBefore,sqrtAfter],rainImpacts:rainA.length/2,randoms:randomsA}};
+}catch(e){window.emberwoodProbeResult={ok:false,error:String(e?.stack??e)};}

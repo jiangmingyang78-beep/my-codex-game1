@@ -1,4 +1,5 @@
 import { createFishingSplash } from "../game/textures/fishingSplash.ts";
+import { bindMiningHaptics } from "./miningHaptics.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -48,6 +49,7 @@ export function initializeSurvivalEntrySession(run) {
   run.impactRings = [];
 
   run.fireClock = 0;
+  run.miningPulse = bindMiningHaptics(run.$("miningHaptics"));
 
   run.autoAttackKey = "emberwood-auto-attack";
 

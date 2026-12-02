@@ -67,7 +67,8 @@ export function createMinimapTerrain(
         const tx = left + x;
         const pixelX = x * 3;
         const type = terrainTile(tx, ty);
-        const biome = biomeAt(tx, ty);
+        const biome =
+          type === 5 || type === COAL_VEIN ? undefined : biomeAt(tx, ty);
         miniLayerCtx.fillStyle =
           type === 5
             ? miniColors[5]

@@ -25,8 +25,9 @@ export function bindInputPointer(deps) {
   function trackMouse(event) {
     const { mode, phase } = getState();
     if (phase !== "play") return;
-    const position = { x: event.clientX, y: event.clientY };
+    let position;
     if (mode === "survival" && event.pointerType !== "touch") {
+      position = { x: event.clientX, y: event.clientY };
       setMousePosition(position);
     }
     const pointerPress = getPointerPress();
@@ -36,7 +37,12 @@ export function bindInputPointer(deps) {
       !(event.buttons & (pointerPress.button === 2 ? 2 : 1))
     ) {
       setPointerPress(null);
-    } else pointerPress.position = position;
+    } else {
+      pointerPress.position = position ?? {
+        x: event.clientX,
+        y: event.clientY,
+      };
+    }
   }
 
   canvas.addEventListener("pointerenter", trackMouse);

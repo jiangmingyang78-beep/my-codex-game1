@@ -20,6 +20,9 @@ export function createSurvivalRenderer(deps) {
   const bindings = {};
   for (const key of [
     "ctx",
+    "basinFogEnabled",
+    "clearCombatPath",
+    "terrainCacheEnabled",
     "canvas",
     "camp",
     "getWell",
@@ -45,6 +48,7 @@ export function createSurvivalRenderer(deps) {
     "getState",
     "unloadDistantChunks",
     "containsTile",
+    "mainCampCircle",
     "terrainTile",
     "biomeAt",
     "spawnView",

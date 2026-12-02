@@ -117,21 +117,43 @@ export function createTerrainSprites({
       return c;
     });
 
+  // The two accent variants share the same 16×16 wave for each phase.
+  const waterPhases = [];
+  function buildWaterPhase(frame) {
+    const indices = new Uint8Array(16 * 16);
+    const ph = (frame * Math.PI) / 2;
+    for (let y = 0; y < 16; y++) {
+      const rowA = y * 0.3927;
+      const rowB = y * 1.1781;
+      const dither = bayer[y & 3];
+      for (let x = 0; x < 16; x++) {
+        const wave =
+          Math.sin(x * 0.7854 + rowA + ph) +
+          0.8 * Math.sin(-x * 0.3927 + rowB + ph * 2 + 1.3);
+        const t = wave + (dither[x & 3] / 16 - 0.5) * 0.55;
+        let idx = 0;
+        while (idx < 4 && t > waterThresholds[idx]) idx++;
+        indices[y * 16 + x] = idx;
+      }
+    }
+    return indices;
+  }
+
   // Four-frame looping water; waves are periodic over 16px so tiles join seamlessly.
   const waterTexture = (variant, frame) =>
     cached(texCache, `w|${variant}|${frame}`, () => {
       const c = makeCanvas(16, 16);
       const g = c.getContext("2d");
-      const ph = (frame * Math.PI) / 2;
+      let indices;
+      if (Number.isInteger(frame) && frame >= 0 && frame < 4) {
+        waterPhases[frame] ??= buildWaterPhase(frame);
+        indices = waterPhases[frame];
+      } else {
+        indices = buildWaterPhase(frame);
+      }
       for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 16; x++) {
-          const wave =
-            Math.sin(x * 0.7854 + y * 0.3927 + ph) +
-            0.8 * Math.sin(-x * 0.3927 + y * 1.1781 + ph * 2 + 1.3);
-          const t = wave + (bayer[y & 3][x & 3] / 16 - 0.5) * 0.55;
-          let idx = 0;
-          while (idx < 4 && t > waterThresholds[idx]) idx++;
-          px(g, waterRamp[idx], x, y);
+          px(g, waterRamp[indices[y * 16 + x]], x, y);
         }
       }
       for (let i = 0; i < 2; i++) {

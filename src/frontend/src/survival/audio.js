@@ -120,6 +120,10 @@ export function createSurvivalAudio({ clamp, isMuted }) {
 
   function sound(name, pan = 0) {
     if (isMuted() || !audioMix || audio.state === "closed") return;
+    if (name === "bowRelease") {
+      playZzfx(audio, audioMix, name);
+      return;
+    }
     const now = audio.currentTime;
     const copperBreak = name === "copperBreak";
     const cue = copperBreak

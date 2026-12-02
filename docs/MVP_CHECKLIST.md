@@ -198,3 +198,27 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Trigger ice fishing on ice and in rain. Verify the splash and reduced-motion frame, and test pine wind crossfade, shelter and mute in the development build.
 - [x] Record fresh calm and raid Chromium traces and verify the sample boundaries and named render scopes in both JSON files.
 - [ ] Listen to the pine wind blend on a real speaker and headset, and review the snow weasel outline under low light.
+
+## Batch 18–21 merge verification (baseline 25e772f)
+
+- [x] Preserve existing CI/data/hygiene gates, Windows clock margins and the Adventure checkpoint regression fix when merging the cumulative archive.
+- [x] Pass the ordered local gates, 383 unit tests, Knip, the 38-warning dependency budget, production build and production entry-point checks. No baseline is relaxed.
+- [x] Pass all 24 winter Chromium cases and 10 production smoke/viewport cases, with clean process exits and no skips or retries.
+- [x] Verify the mine gate sign in daylight/torchlight and the return flag from both branches; inspect native screenshots.
+- [x] Verify the short-slash sprite pivot, frame and unchanged damage on snow and dark rock; check wet-mud recovery and burn-marker expiry.
+- [x] Verify low fog stays in world coordinates below enemy tells, and Wisp edge cues survive mute and disappear on cancellation or expiry.
+- [x] Verify opt-in mining vibration only at vein completion, disabled behavior without the API, activation gating and session-only preferences with blocked storage.
+- [x] Re-record cache on/off across still, shore and mining scenes: every sampled RGBA hash matches, all mining runs remove the vein, and total image calls fall by 54–69% on this desktop.
+- [ ] Check actual vibration timing/strength on Android Chrome, physical mobile performance and the dim return flag near the torch edge. Long-session play, touch, Firefox/Safari and hardware GPU coverage remain open.
+
+## Optimization 161–200 and Snow/Bow verification
+
+- [x] Review official Phaser 3.90 GitHub implementations and React memo guidance; adopt 38 applicable candidates and retain the current owners and APIs instead of restoring retired rendering paths.
+- [x] Preserve the prior 57-file Batch 18–21 working tree, CI/hygiene/data gates, balance JSON, dependency versions, release migrations and development save generation.
+- [x] Pass ordered gates and all 384 unit tests, Knip, production checks and the unchanged dependency budget of 0 errors / 38 warnings.
+- [x] Compare 14 AI paths against the actual pre-merge snapshot: collision order, movement, hits, spawn locations, heat and elemental state all agree.
+- [x] Compare native Canvas pixels across minimap, terrain, weather, water, canopies, foliage, rain, particles, stakes, shadows and structures; include cache saturation, pool reuse, RNG and callback checks.
+- [x] Verify current winter features in 24 browser scenarios; verify a real short PCM bow clip, mute and audio-buffer reuse in another browser scenario.
+- [x] Complete both development Adventure regressions through victory, including save scope, shield block, gathering and raids.
+- [x] Verify HUD input after settings/focus restoration, workshop prerequisites, donation, Eternal quotas, icon cooldown, touch construction, map filtering and save restoration in production Chromium.
+- [ ] Verify bow sound balance on speakers/headphones and real-device frame timing, Android vibration, Firefox/WebKit and long sessions. Local operation counts do not establish an overall FPS improvement.

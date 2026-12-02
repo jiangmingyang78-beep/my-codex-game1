@@ -76,6 +76,29 @@ function buildEquipment(state: RunState, sys: Systems): HudEquipmentItem[] {
     );
 }
 
+function buildQuickSlots(
+  state: RunState,
+  sys: Systems,
+): HudModel["quickSlots"] {
+  const slots: HudModel["quickSlots"] = [];
+  const ids = sys.data.balance.hero.quickUseItemIds;
+  for (let i = 0; i < ids.length; i++) {
+    if (!(i in ids)) continue;
+    const itemId = ids[i];
+    const count = state.inventory[itemId] ?? 0;
+    const slot = i + 1;
+    if (slot <= 4 || count > 0) {
+      slots.push({
+        slot,
+        itemId,
+        name: sys.data.items.get(itemId)?.name ?? itemId,
+        count,
+      });
+    }
+  }
+  return slots;
+}
+
 /** Read-only view data for the HUD (allocates; call at HUD refresh rate, not per physics step). */
 export function buildHudModel(state: RunState, sys: Systems): HudModel {
   const { balance } = sys.data;
@@ -106,14 +129,7 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
     campLevel: state.campLevel,
     sealText: `${countBeaconSeals(state)}/${BEACON_SEAL_IDS.length}`,
     regionName: sys.data.regions.get(state.regionId)?.name ?? state.regionId,
-    quickSlots: balance.hero.quickUseItemIds
-      .map((itemId, i) => ({
-        slot: i + 1,
-        itemId,
-        name: sys.data.items.get(itemId)?.name ?? itemId,
-        count: state.inventory[itemId] ?? 0,
-      }))
-      .filter((slot) => slot.slot <= 4 || slot.count > 0),
+    quickSlots: buildQuickSlots(state, sys),
     buffSecondsLeft: buff,
     attackSpeedBuffSecondsLeft: attackSpeedBuff,
     equipment: buildEquipment(state, sys),

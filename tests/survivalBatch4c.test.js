@@ -213,3 +213,32 @@ test("combatInteract resolves zones and nearest target under 26px", () => {
   state.player.y = 15 * SIZE;
   assert.equal(interact.zoneAt(), "Campfire Camp");
 });
+
+test("bow release is separate from wall, shield and exposed-target feedback", () => {
+  for (const [target, expected] of [
+    ["wall", ["bowRelease"]],
+    ["shield", ["bowRelease", "block"]],
+    ["enemy", ["bowRelease", "hit"]],
+  ]) {
+    const sounds = [];
+    const gear = { arrows: [] };
+    const deps = makeBaseDeps({
+      loadout: () => gear,
+      combatWeapon: () => ({ ranged: true, power: 1, range: 60, delay: 0.3 }),
+      clearAt: () => target !== "wall",
+      sound: (name) => sounds.push(name),
+    });
+    if (target !== "wall") {
+      deps.getState().enemies.push({
+        id: target, x: 106, y: 100, hp: 3, shieldAngle: Math.PI,
+      });
+    }
+    const combat = createSurvivalCombat(deps);
+    combat.attack(1, 0);
+    combat.attack(1, 0);
+    assert.deepEqual(sounds, ["bowRelease"]);
+    combat.advanceArrows(0.1);
+    assert.deepEqual(sounds, expected);
+    assert.equal(gear.arrows.length, 0);
+  }
+});

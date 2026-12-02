@@ -152,6 +152,8 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         );
         const snowing = kind === "snow" || kind === "blizzard";
         const shelterSnow = shelter && snowing;
+        const radiusSq = shelterSnow ? shelter.radius ** 2 : 0;
+        const innerRadiusSq = radiusSq * (4 / 9);
         const frameWind =
           snowing && clock
             ? snowGust(clock.seed ?? 0, clock.age, mods.windX)
@@ -160,19 +162,18 @@ export function createWeatherRenderer(ambientScale = () => 1) {
           kind === "rain" ? "#c1a9d5" : kind === "fog" ? "#afc5d9" : "#dcecff";
         for (let i = 0; i < limit; i++) {
           const p = pool[i];
-          const cover = shelterSnow
-            ? shelter.strength *
-              Math.max(
-                0,
-                Math.min(
-                  1,
-                  (1 -
-                    Math.hypot(p.x - shelter.x, p.y - shelter.y) /
-                      shelter.radius) *
-                    3,
-                ),
-              )
-            : 0;
+          let cover = 0;
+          if (shelterSnow) {
+            const dx = p.x - shelter.x;
+            const dy = p.y - shelter.y;
+            const distanceSq = dx * dx + dy * dy;
+            if (distanceSq < radiusSq) {
+              cover = shelter.strength;
+              if (distanceSq > innerRadiusSq) {
+                cover *= 3 * (1 - Math.sqrt(distanceSq) / shelter.radius);
+              }
+            }
+          }
           const wind =
             frameWind *
             (1 - 0.55 * cover) *

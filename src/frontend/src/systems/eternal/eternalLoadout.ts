@@ -36,15 +36,16 @@ export function loadoutQuotas(
   state: RunState,
   sys: Systems,
 ): { weapon: EternalQuota; gear: EternalQuota } {
+  let weapons = 0;
+  let gear = 0;
+  for (const item of sys.data.itemList) {
+    if (item?.type !== "equipment" || !owned(state, item.id)) continue;
+    if (isWeapon(item.id)) weapons++;
+    else gear++;
+  }
   return {
-    weapon: {
-      used: ownedIds(state, sys, true).length,
-      max: ETERNAL.quotaWeapon,
-    },
-    gear: {
-      used: ownedIds(state, sys, false).length,
-      max: ETERNAL.quotaGear,
-    },
+    weapon: { used: weapons, max: ETERNAL.quotaWeapon },
+    gear: { used: gear, max: ETERNAL.quotaGear },
   };
 }
 

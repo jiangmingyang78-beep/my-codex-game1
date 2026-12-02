@@ -27,23 +27,25 @@ export function createTreeSprites({
   function paintCanopy(g, shape, baseX, baseY, rx, ry, ramp, seed, biomeIdx) {
     const cx = baseX + TREE_OX;
     const cy = baseY + TREE_OY;
+    const triangle = shape === "tri";
+    const minX = Math.floor(cx - rx - 1);
+    const maxX = Math.ceil(cx + rx + 1);
     for (let y = Math.floor(cy - ry - 1); y <= Math.ceil(cy + ry + 1); y++) {
-      for (let x = Math.floor(cx - rx - 1); x <= Math.ceil(cx + rx + 1); x++) {
-        let dx;
-        let dy;
+      const dy = (y + 0.5 - cy) / ry;
+      let half = rx;
+      let taper = 1;
+      if (triangle) {
+        const v = (y + 0.5 - (cy - ry)) / (2 * ry);
+        if (v < 0 || v > 1) continue;
+        half = Math.max(0.8, rx * (0.12 + v * 0.88));
+        taper = 1 + 0.08 * Math.sin(y * 2.3 + seed);
+      }
+      for (let x = minX; x <= maxX; x++) {
+        const dx = (x + 0.5 - cx) / half;
         let d;
-        if (shape === "tri") {
-          const v = (y + 0.5 - (cy - ry)) / (2 * ry);
-          if (v < 0 || v > 1) continue;
-          const half = Math.max(0.8, rx * (0.12 + v * 0.88));
-          dx = (x + 0.5 - cx) / half;
-          dy = (y + 0.5 - cy) / ry;
-          d =
-            Math.max(Math.abs(dx), Math.abs(dy) * 0.96) /
-            (1 + 0.08 * Math.sin(y * 2.3 + seed));
+        if (triangle) {
+          d = Math.max(Math.abs(dx), Math.abs(dy) * 0.96) / taper;
         } else {
-          dx = (x + 0.5 - cx) / rx;
-          dy = (y + 0.5 - cy) / ry;
           const ang = Math.atan2(dy, dx);
           const lump =
             1 +

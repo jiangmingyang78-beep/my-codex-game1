@@ -24,6 +24,7 @@ import {
 } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { EntityViews } from "../world/EntityViews";
+import { addMineRouteMarkers } from "../world/MineRouteMarkers";
 import { addOldMillLamp } from "../world/OldMillLamp";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
 import { addWinterCottage } from "../world/WinterCottage";
@@ -69,7 +70,10 @@ export class GameSceneView {
 
     this.scenery = new Scenery(scene, sys, gen, state, !eternal);
     onCleanup(() => this.scenery.destroy());
-    if (!eternal) addOldMillLamp(scene, sys.world);
+    if (!eternal) {
+      addOldMillLamp(scene, sys.world);
+      addMineRouteMarkers(scene, sys.world);
+    }
     this.entities = new EntityViews(
       scene,
       sys,

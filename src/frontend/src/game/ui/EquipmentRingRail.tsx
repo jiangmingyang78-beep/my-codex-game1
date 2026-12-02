@@ -36,6 +36,20 @@ function sameEquipment(a: HudEquipmentItem, b: HudEquipmentItem): boolean {
   );
 }
 
+const EquipmentArtwork = memo(function EquipmentArtwork({
+  url,
+}: { url: string }) {
+  return (
+    <img
+      src={url}
+      alt=""
+      aria-hidden="true"
+      className="h-6 w-6 select-none [image-rendering:pixelated]"
+      draggable={false}
+    />
+  );
+});
+
 const EquipmentBadge = memo(
   function EquipmentBadge({ item }: { item: HudEquipmentItem }) {
     const tooltipId = useId();
@@ -122,13 +136,7 @@ const EquipmentBadge = memo(
             }
           >
             {url !== null ? (
-              <img
-                src={url}
-                alt=""
-                aria-hidden="true"
-                className="h-6 w-6 select-none [image-rendering:pixelated]"
-                draggable={false}
-              />
+              <EquipmentArtwork url={url} />
             ) : (
               <FallbackIcon size={20} />
             )}

@@ -22,27 +22,38 @@ export function buildFieldJournal(
   noteIds: readonly string[],
 ) {
   const { data } = sys;
-  const groups = [
-    { name: "Supplies", types: ["food", "medicine", "consumable"] },
-    { name: "Materials", types: ["material", "camp_kit"] },
-    { name: "Equipment", types: ["equipment"] },
-    { name: "Quest items", types: ["quest"] },
-  ];
-  const carried = data.itemList.filter(
-    (item) => (state.inventory[item.id] ?? 0) > 0,
-  );
-  const inventory = groups
-    .map((group) => ({
-      name: group.name,
-      items: carried
-        .filter((item) => group.types.includes(item.type))
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          count: state.inventory[item.id],
-        })),
-    }))
-    .filter((group) => group.items.length > 0);
+  type JournalItem = { id: string; name: string; count: number };
+  const supplies: JournalItem[] = [];
+  const materials: JournalItem[] = [];
+  const equipment: JournalItem[] = [];
+  const questItems: JournalItem[] = [];
+  for (const { id, name, type } of data.itemList) {
+    const count = state.inventory[id];
+    if (!(count > 0)) continue;
+    switch (type) {
+      case "food":
+      case "medicine":
+      case "consumable":
+        supplies.push({ id, name, count });
+        break;
+      case "material":
+      case "camp_kit":
+        materials.push({ id, name, count });
+        break;
+      case "equipment":
+        equipment.push({ id, name, count });
+        break;
+      case "quest":
+        questItems.push({ id, name, count });
+        break;
+    }
+  }
+  const inventory = [
+    { name: "Supplies", items: supplies },
+    { name: "Materials", items: materials },
+    { name: "Equipment", items: equipment },
+    { name: "Quest items", items: questItems },
+  ].filter((group) => group.items.length > 0);
   const region = data.regions.get(state.regionId);
   const millGate = data.regions.get("old_mill")?.entry.gateId;
   const seals = countBeaconSeals(state);

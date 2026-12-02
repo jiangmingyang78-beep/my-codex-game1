@@ -60,34 +60,34 @@ export function createSurvivalEntryMovement(run) {
     return run.terrainTile(Math.floor(x / SIZE), Math.floor(y / SIZE));
   }
 
+  function clearCorner(px, py) {
+    const tx = Math.floor(px / SIZE);
+    const ty = Math.floor(py / SIZE);
+    return !(
+      solidTerrain(run.terrainTile(tx, ty)) ||
+      (run.mode === "adventure" &&
+        run.lit.size < 3 &&
+        tx === 35 &&
+        ty >= 15 &&
+        ty <= 17) ||
+      (run.mode === "survival" &&
+        (run.buildingBlocks(tx, ty) ||
+          isPlantSolidAt(run.plantRegistry, tx, ty)))
+    );
+  }
+
   function clearAt(x, y, r = 4) {
-    for (const [ox, oy] of [
-      [-r, -r],
-      [-r, r],
-      [r, -r],
-      [r, r],
-    ]) {
-      const px = x + ox;
-      const py = y + oy;
-      const tile = tileAt(px, py);
-      if (
-        solidTerrain(tile) ||
-        (run.mode === "adventure" &&
-          run.lit.size < 3 &&
-          Math.floor(px / SIZE) === 35 &&
-          [15, 16, 17].includes(Math.floor(py / SIZE))) ||
-        (run.mode === "survival" &&
-          (run.buildingBlocks(Math.floor(px / SIZE), Math.floor(py / SIZE)) ||
-            isPlantSolidAt(
-              run.plantRegistry,
-              Math.floor(px / SIZE),
-              Math.floor(py / SIZE),
-            )))
-      ) {
-        return false;
-      }
-    }
-    return true;
+    const near = -r;
+    const left = x + near;
+    const right = x + r;
+    const top = y + near;
+    const bottom = y + r;
+    return (
+      clearCorner(left, top) &&
+      clearCorner(left, bottom) &&
+      clearCorner(right, top) &&
+      clearCorner(right, bottom)
+    );
   }
 
   function move(entity, dx, dy, r) {

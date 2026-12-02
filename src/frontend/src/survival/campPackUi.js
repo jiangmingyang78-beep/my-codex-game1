@@ -26,6 +26,10 @@ export function createCampPackUi(deps) {
   } = deps;
 
   let packQuickSlot = 1;
+  const previewCopper =
+    import.meta.env.DEV &&
+    new URLSearchParams(globalThis.location?.search).get("copperIcon") ===
+      "study";
 
   function paintPackQuickbar() {
     const { survival } = getState();
@@ -103,7 +107,11 @@ export function createCampPackUi(deps) {
           stock[id] > 0
             ? ` draggable="true" data-quick-item="${contentId("stock", id)}"`
             : "";
-        const label = `<span class="stock-label"${drag}>${itemIcon(id)}${name}</span><b class="count">${stock[id]}</b>`;
+        const icon =
+          previewCopper && id === "copper"
+            ? `<img class="item-icon" alt="" width="12" height="12" src="${import.meta.env.BASE_URL}src/assets/survival/copper-pack-candidate.png">`
+            : itemIcon(id);
+        const label = `<span class="stock-label"${drag}>${icon}${name}</span><b class="count">${stock[id]}</b>`;
         const exchange = iceFishingLoot.exchanges[id];
         if (exchange) {
           const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;

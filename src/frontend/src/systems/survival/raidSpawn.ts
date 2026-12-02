@@ -158,12 +158,21 @@ export function raidSpawnPoints(ctx: SpawnContext) {
     const at = candidates[candidate];
     candidates[candidate] = candidates[candidates.length - 1];
     candidates.pop();
-    if (
-      occupied.some(
-        (e) => e.hp > 0 && Math.hypot(e.x - at.x, e.y - at.y) < ctx.tile,
-      )
-    )
-      continue;
+    let crowded = false;
+    for (const enemy of occupied) {
+      if (!(enemy.hp > 0)) continue;
+      const dx = enemy.x - at.x;
+      const dy = enemy.y - at.y;
+      if (
+        Math.abs(dx) <= ctx.tile &&
+        Math.abs(dy) <= ctx.tile &&
+        Math.hypot(dx, dy) < ctx.tile
+      ) {
+        crowded = true;
+        break;
+      }
+    }
+    if (crowded) continue;
     const index = Math.floor(
       seededValue(ctx.seed, ctx.day, 1, salt) * pool.length,
     );

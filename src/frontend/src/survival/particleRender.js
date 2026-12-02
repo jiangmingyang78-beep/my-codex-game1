@@ -152,15 +152,18 @@ export function createParticleRenderer({ ctx, rect }) {
       const t = 1 - p.life / p.dur;
       const a = particleAlpha(p);
       if (a <= 0.02) continue;
-      let r = Math.max(2.5, lerp(p.s0, p.s1, easeOut(t)) * 2.6);
+      let r;
       let k = p.glow;
       if (p.type === PT.fly || p.type === PT.spore) {
         k *= 0.55 + 0.45 * Math.sin((p.dur - p.life) * 3.2 + p.seed);
         r = 5;
-      } else if (p.type === PT.ember) {
-        k *= 0.6 + 0.4 * Math.sin(p.life * 38 + p.seed);
       } else if (p.type === PT.star && p.s0 > 3) {
         r = p.s0 * 2.4 * (1 - t * 0.4);
+      } else {
+        r = Math.max(2.5, lerp(p.s0, p.s1, easeOut(t)) * 2.6);
+        if (p.type === PT.ember) {
+          k *= 0.6 + 0.4 * Math.sin(p.life * 38 + p.seed);
+        }
       }
       ctx.globalAlpha = a * k * 0.8;
       ctx.drawImage(

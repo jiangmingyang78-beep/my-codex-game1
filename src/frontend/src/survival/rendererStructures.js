@@ -3,10 +3,25 @@ import { tilePoint } from "./worldMap.js";
 
 export function createRendererStructures(deps, links) {
   const { ctx, getState, castShadow, fenceNeighbors, getTerrainHelpers } = deps;
+  // Tile-key coordinates do not change when a structure opens or is rebuilt.
+  const positions = new Map();
+  function structurePosition(id) {
+    if ((typeof id !== "string" && typeof id !== "number") || Object.is(id, -0))
+      return tilePoint(id);
+    let at = positions.get(id);
+    if (!at) {
+      at = tilePoint(id);
+      // Do not flush a useful cache just because a large build exceeds its cap.
+      if (positions.size < 256) positions.set(id, at);
+    }
+    return at;
+  }
+
   function drawStructure(kind, id) {
     const { survival } = getState();
     const { fenceTexture, flame } = getTerrainHelpers();
-    const { x, y } = tilePoint(id);
+    const at = structurePosition(id);
+    const { x, y } = at;
     if (!links.inView(x, y)) return;
     if (kind === "floor") {
       links.rect("#543f35", x - 8, y - 8, 16, 16);
@@ -66,7 +81,8 @@ export function createRendererStructures(deps, links) {
         links.rect("#5f453a", x + (dy === -2 ? 2 : -3), y + dy, 1, 3);
       }
     } else if (kind === "fence" || kind === "gate") {
-      const [tx, ty] = cellCoordinates(id);
+      at.cell ??= cellCoordinates(id);
+      const [tx, ty] = at.cell;
       const rails = fenceTexture(
         kind,
         fenceNeighbors(tx, ty),

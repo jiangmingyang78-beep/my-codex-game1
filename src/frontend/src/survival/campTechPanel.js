@@ -30,11 +30,17 @@ export function createCampTechPanel(deps) {
 
   function nearResearchDesk() {
     const { survival, player } = getState();
-    return Object.entries(survival.builds).some(
-      ([id, kind]) =>
-        kind === "researchDesk" &&
-        distance(player, tilePoint(id)) <= INTERACT_REACH,
-    );
+    const { builds } = survival;
+    for (const id in builds) {
+      if (
+        Object.hasOwn(builds, id) &&
+        builds[id] === "researchDesk" &&
+        distance(player, tilePoint(id)) <= INTERACT_REACH
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function techProblem(tech, nearDesk) {

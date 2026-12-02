@@ -1,4 +1,5 @@
 import { clamp, point } from "./config.js";
+import { drawProjectileEdgeCues } from "./projectileEdgeCue.js";
 
 export function createRendererScreen(deps, links) {
   const {
@@ -20,6 +21,7 @@ export function createRendererScreen(deps, links) {
     mode,
     flash,
     clock,
+    enemies,
   ) {
     const rain = weatherMods.particleKind === "rain";
     weatherRenderer.updateAndDraw(
@@ -34,6 +36,16 @@ export function createRendererScreen(deps, links) {
       survival,
     );
     if (survival) survivalViews.drawWarmText(ctx, camera);
+    if (mode === "survival" && phase === "play") {
+      drawProjectileEdgeCues({
+        ctx,
+        canvas,
+        enemies,
+        enemyProjectiles: deps.enemyProjectiles,
+        camera,
+        clearPath: deps.clearCombatPath,
+      });
+    }
     if (mode === "survival" && survival) links.drawTileCursor();
     else if (phase === "play") {
       const nearby = target();

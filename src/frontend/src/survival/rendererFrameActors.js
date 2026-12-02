@@ -1,3 +1,4 @@
+import { drawBurnStatus } from "./burnStatusArt.js";
 import { itemArt } from "./itemSprites.js";
 
 export function createRendererFrameActors(deps, links) {
@@ -16,6 +17,7 @@ export function createRendererFrameActors(deps, links) {
         links.squashed(e.x, e.y + 4, 1 + 0.1 * hit, 1 - 0.1 * hit, () =>
           links.drawEnemy(e),
         );
+        if (survival) drawBurnStatus(links.rect, e, survival.age);
       },
     }));
     if (mode === "survival" && survival) links.addSurvivalActors(actors);

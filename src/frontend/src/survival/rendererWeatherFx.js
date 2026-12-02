@@ -2,6 +2,12 @@ import { shoreMaterial } from "../game/textures/survivalShoreArt.ts";
 import { COAL_VEIN } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, easeOut } from "./config.js";
 
+const impactDirections = Array.from({ length: 32 }, (_, index) => {
+  const pass = index >> 4;
+  const angle = ((index & 15) * Math.PI) / 8 + pass * 0.2;
+  return [Math.cos(angle), Math.sin(angle)];
+});
+
 export function createRendererWeatherFx(deps, links) {
   const { ctx, rainArt, getState, containsTile, terrainTile, biomeAt } = deps;
   function drawImpactRings() {
@@ -17,12 +23,12 @@ export function createRendererWeatherFx(deps, links) {
         if (r < 2) continue;
         ctx.globalAlpha = (pass ? 0.45 : 1) * fade * fade;
         for (let i = 0; i < 16; i++) {
-          const a = (i * Math.PI) / 8 + pass * 0.2;
+          const [cos, sin] = impactDirections[pass * 16 + i];
           const odd = i % 2;
           const accent = i % 4 === 0;
           const edge = r + odd * 1.4;
-          const x = ring.x + Math.cos(a) * edge;
-          const y = ring.y + Math.sin(a) * edge * 0.72;
+          const x = ring.x + cos * edge;
+          const y = ring.y + sin * edge * 0.72;
           links.rect(
             ring.color,
             x,

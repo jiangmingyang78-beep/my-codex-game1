@@ -113,6 +113,7 @@ export function wireSurvivalFarming(run) {
     sound: (...args) => run.sound(...args),
     sparks: (...args) => run.sparks(...args),
     impact: (...args) => run.impact(...args),
+    miningPulse: run.miningPulse,
     actionAt: (...args) => run.actionAt(...args),
     openTechTree: () => run.openTechTree(),
     beginCraft: (id) => run.beginCraft(id),

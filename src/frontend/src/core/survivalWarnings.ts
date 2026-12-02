@@ -15,19 +15,17 @@ function availableRestorative(
     if ((state.inventory[id] ?? 0) < 1) continue;
     const item = data.items.get(id);
     if (!item) continue;
-    const effects = item.effects.filter((effect) => effect.trigger === "use");
-    const restores = effects.some(
-      (effect) =>
-        effect.type === "restore_stat" &&
-        effect.stat === stat &&
-        effect.amount > 0,
-    );
+    let restores = false;
+    let unsafe = false;
     // Do not nudge players into consuming an item with a drawback or a separate use restriction.
-    const unsafe = effects.some(
-      (effect) =>
-        effect.type === "restore_stat" &&
-        (effect.amount < 0 || effect.requiresBelowMax),
-    );
+    for (const effect of item.effects) {
+      if (effect?.trigger !== "use" || effect.type !== "restore_stat") continue;
+      if (effect.amount < 0 || effect.requiresBelowMax) {
+        unsafe = true;
+        break;
+      }
+      if (effect.stat === stat && effect.amount > 0) restores = true;
+    }
     if (restores && !unsafe) return `Use ${item.name} (slot ${i + 1}).`;
   }
   return null;

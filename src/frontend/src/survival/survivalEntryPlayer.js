@@ -3,6 +3,8 @@ import { entryImports } from "./survivalEntryImports.js";
 const { winterMovementMultiplier, supportsSnowFootprint, SIZE, distance, PT } =
   entryImports;
 
+const KEYBOARD_DIAGONAL_LENGTH = Math.hypot(1, 1);
+
 export function createSurvivalEntryPlayer(run) {
   function update(dt) {
     run.elapsed += dt;
@@ -22,12 +24,13 @@ export function createSurvivalEntryPlayer(run) {
     let y =
       Number(run.keys.has("s") || run.keys.has("arrowdown")) -
       Number(run.keys.has("w") || run.keys.has("arrowup"));
-    const len = Math.hypot(x, y);
     run.player.moving = false;
     run.player.campSpeed = 0;
-    if (len && !crafting) {
-      x /= len;
-      y /= len;
+    if (!crafting && (x !== 0 || y !== 0)) {
+      if (x !== 0 && y !== 0) {
+        x /= KEYBOARD_DIAGONAL_LENGTH;
+        y /= KEYBOARD_DIAGONAL_LENGTH;
+      }
       run.player.dx = x;
       run.player.dy = y;
       const previousX = run.player.x;

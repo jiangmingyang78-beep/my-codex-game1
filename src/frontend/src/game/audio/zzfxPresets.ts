@@ -42,6 +42,16 @@ const PRESETS = {
     { frequency: 1320, duration: 0.25, gain: 0.34, wave: "metal", sweep: -110 },
     { frequency: 2310, duration: 0.14, gain: 0.22, wave: "metal", noise: 0.3 },
   ],
+  bowRelease: [
+    {
+      frequency: 380,
+      duration: 0.09,
+      gain: 0.23,
+      wave: "triangle",
+      sweep: -145,
+    },
+    { frequency: 765, duration: 0.035, gain: 0.09, sweep: -240 },
+  ],
   copperBreak: [
     {
       frequency: 1670,

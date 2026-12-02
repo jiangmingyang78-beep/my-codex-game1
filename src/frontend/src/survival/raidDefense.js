@@ -11,6 +11,14 @@ import { BEACON_PROTECTION_TILES, SIZE, distance, point } from "./config.js";
 
 export const MAX_RAID_ICE = 24;
 
+function hasNearbyBrazier(builds, x, y) {
+  for (const [dx, dy] of neighbors) {
+    const build = builds[cellKey(x + dx, y + dy)];
+    if (build === "brazier" || build === "emberBrazier") return true;
+  }
+  return false;
+}
+
 export function createRaidDefense({
   camp,
   tuning,
@@ -134,11 +142,7 @@ export function createRaidDefense({
     enemy.raidDefenseCell = id;
     if (!tile?.burning) {
       if (elementTerrain.fireproof(x, y)) return;
-      const hot = neighbors.some(([dx, dy]) => {
-        const build = survival.builds[cellKey(x + dx, y + dy)];
-        return build === "brazier" || build === "emberBrazier";
-      });
-      if (!hot) return;
+      if (!hasNearbyBrazier(survival.builds, x, y)) return;
       if (!tile?.scorched) {
         const events = [];
         navigation.ignite(x, y, events);

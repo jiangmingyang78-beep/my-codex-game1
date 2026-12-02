@@ -1,0 +1,221 @@
+// Browser differential fixture; loaded by verify-render-parity.mjs.
+import { createSurvivalRainArt as rainA } from "/__optimization_reference/game/textures/survivalRainArt.ts";
+import { createSurvivalRainArt as rainB } from "/src/game/textures/survivalRainArt.ts";
+import { drawStakeRing as stakeA } from "/__optimization_reference/game/textures/survivalCampProjectArt.ts";
+import { drawStakeRing as stakeB } from "/src/game/textures/survivalCampProjectArt.ts";
+import { createLightingPostFx as lightA } from "/__optimization_reference/survival/lightingPostFx.js";
+import { createLightingPostFx as lightB } from "/src/survival/lightingPostFx.js";
+import { createParticleRenderer as particleA } from "/__optimization_reference/survival/particleRender.js";
+import { createParticleRenderer as particleB } from "/src/survival/particleRender.js";
+import { createRendererStructures as structureA } from "/__optimization_reference/survival/rendererStructures.js";
+import { createRendererStructures as structureB } from "/src/survival/rendererStructures.js";
+import { createTerrainField as fieldA } from "/__optimization_reference/survival/terrainField.js";
+import { createTerrainField as fieldB } from "/src/survival/terrainField.js";
+import { createTerrainSprites as spriteA } from "/__optimization_reference/survival/terrainSprites.js";
+import { createTerrainSprites as spriteB, makeCanvas } from "/src/survival/terrainSprites.js";
+import { createTreeSprites as treeA } from "/__optimization_reference/survival/treeSprites.js";
+import { createTreeSprites as treeB } from "/src/survival/treeSprites.js";
+import { types as PT } from "/src/data/survivalParticles.json";
+
+const px=(g,c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const plainPixelArt=(pattern,palette)=>pixelArt(pattern,palette,0,0,0,false).image;
+import {pixelArt} from "/src/survival/colorAndPixelArt.js";
+const checks={};
+const context=(w=128,h=88)=>makeCanvas(w,h).getContext("2d",{willReadFrequently:true});
+const rect=(ctx)=>((c,x,y,w,h)=>px(ctx,c,Math.round(x),Math.round(y),w,h));
+const equal=(x,y,label)=>{if(JSON.stringify(x)!==JSON.stringify(y))throw Error(label+" mismatch");};
+const blank=(ctx)=>ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+let compared=0;
+function same(a,b,label,nonEmpty=false) {
+  const {width:w,height:h}=a.canvas;
+  if(w!==b.canvas.width||h!==b.canvas.height)throw Error(label+" dimensions");
+  const x=a.getImageData(0,0,w,h).data,y=b.getImageData(0,0,w,h).data;
+  for(let i=0;i<x.length;i++) if(x[i]!==y[i]) throw Error(label+" differing RGBA "+i);
+  if(nonEmpty&&!x.some((v,i)=>i%4===3&&v>0))throw Error(label+" blank");
+  compared+=x.length;
+}
+function metric(ops,fn){
+  const orig=Object.fromEntries(ops.map(k=>[k,Math[k]]));
+  const count=Object.fromEntries(ops.map(k=>[k,0]));
+  let value;
+  for(const k of ops) Math[k]=(...v)=>{count[k]++;return orig[k](...v)};
+  try{value=fn()}finally{Object.assign(Math,orig);}
+  return {count,value};
+}
+const common=()=>({texCache:new Map(),cached:(m,k,f)=>m.get(k)??m.set(k,f()).get(k),makeCanvas,px,plainPixelArt,containsTile:()=>true,terrainTile:()=>1,biomeAt:()=>null,iceFishingSpotAt:()=>false,windAt:(x,y)=>Math.sin(x*0.099+y*0.038)});
+try {
+
+  const c1=context(),c2=context();
+  const waterA=spriteA({...common(),ctx:c1,getTick:()=>0});
+  const waterB=spriteB({...common(),ctx:c2,getTick:()=>0});
+  const createWater=x=>Array.from({length:8},(_,i)=>x.waterTexture(i&1,i>>1).getContext("2d"));
+  const wA=metric(["sin"],()=>createWater(waterA)),wB=metric(["sin"],()=>createWater(waterB));
+  for(let i=0;i<8;i++)same(wA.value[i],wB.value[i],"water variant "+i,true);
+  equal(wA.count.sin,4096,"water original sin count");equal(wB.count.sin,2048,"water trial sin count");
+  for(const [v,f] of [[3,0],[1,-1],[0,5],[2,0.5],[7,2]])same(waterA.waterTexture(v,f).getContext("2d"),waterB.waterTexture(v,f).getContext("2d"),"water alternate "+v+"/"+f,true);
+  checks.water={coldVariants:8,alternateVariants:5,sin:[wA.count.sin,wB.count.sin]};
+
+  const fA=fieldA(common()),fB=fieldB(common());
+  const t1=treeA({...common(),ctx:c1,getFoliage:fA.getFoliage});
+  const t2=treeB({...common(),ctx:c2,getFoliage:fB.getFoliage});
+  let canopyLayers=0;
+  const tA=metric(["sin","hypot"],()=>Array.from({length:36},(_,i)=>t1.treeSprite(i>>2,i&3)));
+  const tB=metric(["sin","hypot"],()=>Array.from({length:36},(_,i)=>t2.treeSprite(i>>2,i&3)));
+  for(let i=0;i<36;i++){
+    const first=tA.value[i],second=tB.value[i];
+    for(const [idx,layer] of [first.trunk,...first.layers].entries()){
+      same(layer.getContext("2d"),[second.trunk,...second.layers][idx].getContext("2d"),"canopy "+i+"/"+idx,true);
+      canopyLayers++;
+    }
+  }
+  if(tB.count.sin>=tA.count.sin||tB.count.hypot!==tA.count.hypot)throw Error("canopy operation counts");
+  checks.canopy={variants:36,layers:canopyLayers,sin:[tA.count.sin,tB.count.sin],hypot:tA.count.hypot};
+  let moving=0,activePairs=0;
+  for(let frame=0;frame<210;frame++){
+    const dt=[0.016,0.034,0.035,0][frame%4];
+    for(const f of [fA,fB]){
+      if(frame%19===0)f.shockFoliage((frame%4)*16,16,1.1,27);
+      if(frame%15===0)f.foliageAround(20,19,40,dt,22);
+      if(frame===89)f.clearFoliage();
+      f.stepFoliage(dt);
+    }
+    for(let tx=-3;tx<=6;tx++)for(let ty=-2;ty<=3;ty++){
+      const a=fA.getFoliage(tx,ty),b=fB.getFoliage(tx,ty);
+      equal(a,b,"foliage spring "+frame);
+      if(a)activePairs++;
+    }
+    if(frame%3===0){
+      blank(c1);blank(c2);
+      for(let i=0;i<5;i++){
+        const y=36+(i%3)*16;
+        const x=16+i*16,biome=frame%9;
+        t1.drawTree(x,y,12,biome,i,i%3);
+        t2.drawTree(x,y,12,biome,i,i%3);
+      }
+      same(c1,c2,"trees with moving spring "+frame,true);moving++;
+    }
+  }
+  if(activePairs<=100)throw Error("foliage inputs underpopulated");
+  checks.foliage={simulationFrames:210,activeObservations:activePairs,compositedFrames:moving};
+
+  const rr1=rainA(),rr2=rainB();
+  const surfaces=["water","ice","rock","grass"];
+  let rainVisible=0,drawFloors=[0,0],lands=0;
+  for(let i=0;i<180;i++){
+    blank(c1);blank(c2);
+    for(const [ctx,renderer,j] of [[c1,rr1,0],[c2,rr2,1]]){
+      if(i===55||i===116)renderer.clear();
+      if(i%2===0){
+        for(let k=0;k<3;k++)renderer.land((i*7+k*37)%143-9.9,((i+4)*17+k*19)%88-3.8,surfaces[(i+k)%4]);
+        if(j===0)lands+=3;
+      }
+      ctx.save();ctx.translate(i%3*0.125,i%5*0.25);
+      if(i%7===0)ctx.rotate(0.025);
+      drawFloors[j]+=metric(["floor"],()=>renderer.updateAndDraw(ctx,[0,0.016,0.024,0.033][i%4])).count.floor;
+      ctx.restore();
+    }
+    same(c1,c2,"rain puddles "+i);
+    if(c1.getImageData(0,0,128,88).data.some((p,i)=>i%4===3&&p))rainVisible++;
+  }
+  if(rainVisible<100)throw Error("rain mostly hidden");
+  const avoided=drawFloors[0]-drawFloors[1]-lands*2;
+  if(avoided<=0)throw Error("rain counted no savings");
+  checks.rain={frames:180,visibleFrames:rainVisible,lands,drawFloors,newFloorsAtSpawn:lands*2,netFloorsRemoved:avoided};
+
+  let glowBefore=0,glowAfter=0;
+  const p1=particleA({ctx:c1,rect:rect(c1)}),p2=particleB({ctx:c2,rect:rect(c2)});
+  for(let i=0;i<96;i++){
+    blank(c1);blank(c2);
+    for(const [j,renderer] of [p1,p2].entries()){
+      const particles=Object.values(PT).map((type,k)=>({
+        type,life:1.2*(0.1+((i*3+k*5)%60)/72),dur:1.2,glow:0.55,
+        gs:renderer.spriteFor(type,"#ffe491",0.55),
+        x:10+k*9+0.28,y:18+(k%3)*13,z:7,s0:k%2===0?1.8:5,s1:4.2,seed:k*0.74,
+      }));
+      const n=metric(["max"],()=>renderer.drawParticleGlows(particles)).count.max;
+      if(j)glowAfter+=n;else glowBefore+=n;
+    }
+    same(c1,c2,"particle glows "+i,true);
+  }
+  if(glowAfter>=glowBefore)throw Error("particle glow radius not bypassed");
+  checks.particles={frames:96,glowRadiusMathMax:[glowBefore,glowAfter]};
+
+  const stakeCounts=[0,0];
+  for(let i=0;i<60;i++){
+    blank(c1);blank(c2);
+    for(const [j,painter,ctx] of [[0,stakeA,c1],[1,stakeB,c2]]){
+      ctx.save();ctx.translate(-i%9,i%8);
+      const m=metric(["sin","cos"],()=>painter(rect(ctx),55+i/13,42-i/11,[15.1,20,29,41.2][i%4]));
+      stakeCounts[j]+=m.count.sin+m.count.cos;
+      ctx.restore();
+    }
+    same(c1,c2,"stake geometry "+i,true);
+  }
+  equal(stakeCounts,[2880,0],"stake operations");
+  checks.stakes={frames:60,trig:stakeCounts,initTrig:48};
+
+  let season={sx:4,sy:2,shade:0.31,ambient:[126,132,150],sky:[95,115,142]};
+  let shadeReads=0;
+  const getLighting=()=>season;
+  const light1=lightA({canvas:c1.canvas,ctx:c1,getLighting});
+  const light2=lightB({canvas:c2.canvas,ctx:c2,getLighting});
+  let stylesA=[],stylesB=[];
+  for(let i=0;i<65;i++){
+    blank(c1);blank(c2);
+    season={...season,sx:i%10-3,sy:i%7+1,shade:[0.30,0.46,0.41,0.46][(i/7|0)%4]};
+    for(let j=0;j<18;j++){
+      const x=7+j*6,y=14+i%11+j%5;
+      light1.castShadow(x,y,10.3,3.9,j/11+0.1);stylesA.push(c1.fillStyle);
+      light2.castShadow(x,y,10.3,3.9,j/11+0.1);stylesB.push(c2.fillStyle);
+    }
+    same(c1,c2,"shadow color "+i,true);
+  }
+  equal(stylesA,stylesB,"shadow tint trace");
+  const changes=stylesA.filter((x,i)=>x!==stylesA[i-1]).length;
+  if(changes>30)throw Error("unexpected shadow style churn");
+  checks.shadows={frames:65,paths:stylesA.length,styleRebuilds:[stylesA.length,changes]};
+
+  const s1=context(512,256),s2=context(512,256);
+  const modes=["floor","torch","wall","gate","fence","coop","bed","researchDesk","brazier","miniBeacon","emberBrazier"];
+  const positions=[120,"-1,2","6,7","9,6","11,8","12,5",52,"0,7","12,9","5,9","9,9"];
+  for(let j=0;j<265;j++)positions.push(`${j+1},${1000+j}`);
+  function setup(factory,ctx){
+    const calls=[];
+    const art=spriteB({...common(),ctx,getTick:()=>0});
+    const survival={open:Object.create(null)};
+    const api=factory({
+      ctx,getState:()=>({survival}),castShadow:(...v)=>calls.push(v),
+      fenceNeighbors:(tx,ty)=>(calls.push([tx,ty]),{east:tx%2===0,west:ty%2===1}),
+      getTerrainHelpers:()=>art
+    },{rect:rect(ctx),inView:(x,y)=>x>-20&&x<480&&y>=0&&y<255});
+    return {api,survival,calls};
+  }
+  const sk1=setup(structureA,s1),sk2=setup(structureB,s2);
+  let keys=0; const splits=[0,0], saturatedSplits=[0,0], regularSplits=[0,0];
+  for(let i=0;i<48;i++){
+    blank(s1);blank(s2);
+    const saturated=i>=24&&i<33;
+    const n=saturated?positions.length:11; keys+=n;
+    for(const [iApi,{api,survival,calls}] of [sk1,sk2].entries()){
+      calls.length=0;
+      survival.open["9,6"]=i%2===1;
+      const saved=String.prototype.split;
+      String.prototype.split=function(...args){
+        if(args[0]===",") {
+          splits[iApi]++;
+          (saturated?saturatedSplits:regularSplits)[iApi]++;
+        }
+        return saved.apply(this,args);
+      };
+      try {
+        for(let j=0;j<n;j++)api.drawStructure(modes[j%modes.length],positions[j]);
+      } finally {String.prototype.split=saved;}
+    }
+    equal(sk1.calls,sk2.calls,"structure query order");
+    same(s1,s2,"structure position cache "+i,true);
+  }
+  if(splits[1]>=splits[0]||saturatedSplits[1]>=saturatedSplits[0]||regularSplits[1]>=regularSplits[0])
+    throw Error("structure cache did not avoid parses");
+  checks.structures={frames:48,inputs:keys,split:splits,regularSplits,saturatedSplits,repeatedSaturatedFrames:9,perSaturatedFrameKeys:positions.length};
+  window.emberwoodProbeResult={ok:true,compared,checks};
+}catch(e){window.emberwoodProbeResult={ok:false,compared,checks,error:String(e?.stack??e)}}

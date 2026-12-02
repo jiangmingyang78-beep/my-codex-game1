@@ -52,16 +52,20 @@ export function drawHearthFixtures(
   }
 }
 
+const stakeDirections = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i * Math.PI) / 12;
+  return [Math.cos(angle), Math.sin(angle)] as const;
+});
+
 export function drawStakeRing(
   rect: Rect,
   cx: number,
   cy: number,
   radius: number,
 ) {
-  for (let i = 0; i < 24; i++) {
-    const angle = (i * Math.PI) / 12;
-    const x = Math.round(cx + Math.cos(angle) * radius);
-    const y = Math.round(cy + Math.sin(angle) * radius);
+  for (const [cos, sin] of stakeDirections) {
+    const x = Math.round(cx + cos * radius);
+    const y = Math.round(cy + sin * radius);
     rect("#87674e", x - 1, y - 3, 3, 7);
     rect("#d5b38a", x, y - 5, 1, 3);
   }

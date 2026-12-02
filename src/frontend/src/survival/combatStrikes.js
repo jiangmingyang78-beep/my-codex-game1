@@ -136,6 +136,18 @@ export function createCombatStrikes(deps) {
     sound(kind === "strike" ? "hit" : kind, (result.x - player.x) / 48);
   }
 
+  function arrowTarget(enemies, arrow) {
+    for (let i = 0, count = enemies.length; i < count; i++) {
+      const enemy = enemies[i];
+      if (
+        attackable(enemy) &&
+        distance(enemy, arrow) < (enemy.id === "keeper" ? 12 : 8)
+      ) {
+        return enemy;
+      }
+    }
+  }
+
   function advanceArrows(dt) {
     const { enemies, hitStop } = getState();
     const gear = loadout();
@@ -163,11 +175,7 @@ export function createCombatStrikes(deps) {
         } else {
           arrow.x = x;
           arrow.y = y;
-          const enemy = enemies.find(
-            (e) =>
-              attackable(e) &&
-              distance(e, arrow) < (e.id === "keeper" ? 12 : 8),
-          );
+          const enemy = arrowTarget(enemies, arrow);
           if (!enemy) continue;
           strikeFeedback(
             strikeEnemy(enemy, arrow.damage, arrow.dx, arrow.dy),

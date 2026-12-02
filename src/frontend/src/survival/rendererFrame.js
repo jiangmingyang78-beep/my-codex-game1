@@ -1,4 +1,5 @@
 import { WORLD_MAX, WORLD_MIN } from "../systems/survival/survivalBiomes.ts";
+import { createBasinFogArt } from "./basinFogArt.js";
 import { HEIGHT, SIZE, WIDTH, clamp, tileColors } from "./config.js";
 
 export function createRendererFrame(deps, actionState, links) {
@@ -11,7 +12,9 @@ export function createRendererFrame(deps, actionState, links) {
     drawParticles,
     getTerrainHelpers,
   } = deps;
+  const basinFog = createBasinFogArt(ctx, deps.terrainTile, deps.biomeAt);
   function draw() {
+    const state = getState();
     const {
       mode,
       phase,
@@ -32,7 +35,7 @@ export function createRendererFrame(deps, actionState, links) {
       snowTracks,
       weatherMods,
       elementMarks,
-    } = getState();
+    } = state;
     const { flame } = getTerrainHelpers();
     unloadDistantChunks();
     const shaking = shakeEnabled ? trauma * trauma : 0;
@@ -78,6 +81,7 @@ export function createRendererFrame(deps, actionState, links) {
       elementMarks,
       flame,
     );
+    if (survival && deps.basinFogEnabled !== false) basinFog(state);
     links.drawFrameActors(drops, enemies, mode, survival, player, tick);
     ctx.restore();
     applyLighting();
@@ -97,6 +101,7 @@ export function createRendererFrame(deps, actionState, links) {
       mode,
       flash,
       clock,
+      enemies,
     );
   }
 

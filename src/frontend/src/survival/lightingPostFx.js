@@ -77,12 +77,18 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     (alpha) => `rgba(5,8,16,${alpha})`,
   );
 
+  let shadowShade;
+  let shadowColor;
   function castShadow(x, y, width, height, scale = 1) {
     const lighting = getLighting();
     const x2 = x + Math.round(lighting.sx * scale);
     const y2 = y + Math.round(lighting.sy * scale);
     const hw = width / 2;
-    ctx.fillStyle = `rgba(8,14,27,${lighting.shade})`;
+    if (shadowColor === undefined || shadowShade !== lighting.shade) {
+      shadowShade = lighting.shade;
+      shadowColor = `rgba(8,14,27,${shadowShade})`;
+    }
+    ctx.fillStyle = shadowColor;
     ctx.beginPath();
     ctx.moveTo(Math.round(x - hw), Math.round(y));
     ctx.lineTo(Math.round(x2 - hw), Math.round(y2));

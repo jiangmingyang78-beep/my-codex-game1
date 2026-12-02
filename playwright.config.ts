@@ -32,6 +32,12 @@ export default defineConfig({
         "blizzard-fog.visual.spec.ts",
         "snow-trails-lamp.visual.spec.ts",
         "survival-winter-details.visual.spec.ts",
+        "survival-materials.visual.spec.ts",
+        "short-slash.visual.spec.ts",
+        "navigation-feedback.visual.spec.ts",
+        "mine-route.visual.spec.ts",
+        "mining-haptics.visual.spec.ts",
+        "snow-bow.visual.spec.ts",
       ]
     : smoke
     ? "headless-hook.smoke.spec.ts"

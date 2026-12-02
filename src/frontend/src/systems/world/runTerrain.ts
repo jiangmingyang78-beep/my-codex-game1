@@ -43,16 +43,15 @@ export function runTerrain(state: RunState, sys: Systems): ElementTerrain {
     x >= 0 && y >= 0 && x < world.widthTiles && y < world.heightTiles;
   const terrain: ElementTerrain = {
     fireproof(x, y) {
-      return (
-        !inside(x, y) ||
-        protectedTiles.has(y * world.widthTiles + x) ||
-        Math.hypot(
-          (x + 0.5) * size - world.campfire.x,
-          (y + 0.5) * size - world.campfire.y,
-        ) <=
-          elementalRules.campCoreTiles * size ||
-        world.tiles[y * world.widthTiles + x] === TILE.wall
-      );
+      if (!inside(x, y)) return true;
+      const index = y * world.widthTiles + x;
+      if (protectedTiles.has(index) || world.tiles[index] === TILE.wall)
+        return true;
+      const dx = (x + 0.5) * size - world.campfire.x;
+      const dy = (y + 0.5) * size - world.campfire.y;
+      const radius = elementalRules.campCoreTiles * size;
+      if (Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
+      return Math.hypot(dx, dy) <= radius;
     },
     snowy(x, y) {
       if (!inside(x, y)) return false;

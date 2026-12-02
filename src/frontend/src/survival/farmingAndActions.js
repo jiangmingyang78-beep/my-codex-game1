@@ -62,6 +62,7 @@ export function createFarmingAndActions(deps) {
     "sound",
     "sparks",
     "impact",
+    "miningPulse",
     "actionAt",
     "openTechTree",
     "beginCraft",

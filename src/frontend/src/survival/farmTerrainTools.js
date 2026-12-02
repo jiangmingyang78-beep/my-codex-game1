@@ -34,6 +34,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     rockArt,
     harvestResource,
     dropGroundItems,
+    miningPulse,
   } = deps;
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
@@ -91,6 +92,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     if (type === 0 && survival.cozyMode) loot.pineNeedles = 1;
     if (ore) loot[material] = 1;
     dropGroundItems(at, loot);
+    if (ore) miningPulse?.();
     setMessage(
       `${Object.keys(loot)
         .map((key) => stockLabels[key])

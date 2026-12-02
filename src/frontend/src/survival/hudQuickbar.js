@@ -41,8 +41,14 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
   }
 
   function heldMaterial() {
-    const item = heldQuickItem();
-    return item && placementOptions(item.key).length ? item.key : null;
+    const material = heldQuickItem()?.key;
+    if (!material) return null;
+    for (const key in plans) {
+      if (!Object.hasOwn(plans, key)) continue;
+      const plan = plans[key];
+      if (plan.cost[material] || plan.alternative?.[material]) return material;
+    }
+    return null;
   }
 
   function selectQuickSlot(index) {

@@ -15,6 +15,19 @@ const {
   distance,
 } = entryImports;
 
+function nearHeatSource(player, sources) {
+  for (const source of sources) {
+    const { radius } = source;
+    if (
+      Math.abs(player.x - source.x) > radius ||
+      Math.abs(player.y - source.y) > radius
+    )
+      continue;
+    if (distance(player, source) <= radius) return true;
+  }
+  return false;
+}
+
 export function createSurvivalEntryTick(run) {
   function updateSurvival(dt) {
     run.observeEncounters();
@@ -104,9 +117,7 @@ export function createSurvivalEntryTick(run) {
     if (
       (night || run.weatherMods.blizzard) &&
       run.survival.warmUntil <= run.survival.age &&
-      !run
-        .survivalHeatSources()
-        .some((source) => distance(run.player, source) <= source.radius)
+      !nearHeatSource(run.player, run.survivalHeatSources())
     ) {
       const cold =
         (night ? winter.exposedNightHunger : 0) +

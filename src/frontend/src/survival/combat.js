@@ -24,9 +24,11 @@ export function createSurvivalCombat(deps) {
 
   function clearCombatPath(from, to, range = distance(from, to)) {
     const steps = Math.max(1, Math.ceil(range / ATTACK_PATH_STEP));
+    const { x: startX, y: startY } = from;
+    const { x: endX, y: endY } = to;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      if (!clearAt(lerp(from.x, to.x, t), lerp(from.y, to.y, t), 1)) {
+      if (!clearAt(lerp(startX, endX, t), lerp(startY, endY, t), 1)) {
         return false;
       }
     }
@@ -99,7 +101,7 @@ export function createSurvivalCombat(deps) {
       dirY,
     );
     clearAttackBuffer();
-    sound("swing");
+    sound(weapon.ranged ? "bowRelease" : "swing");
     if (weapon.ranged) {
       loadout().arrows.push({
         contentId: contentId("projectile", "arrow"),

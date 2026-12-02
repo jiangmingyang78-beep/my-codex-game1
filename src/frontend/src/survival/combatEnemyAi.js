@@ -21,10 +21,13 @@ export function createCombatEnemyAi(deps) {
     if (e.hp <= 0) return;
     const { player, survival, navigation } = state;
     let stepDt = dt;
-    const center = point(camp.x, camp.y);
-    const range = distance(e, center) / SIZE;
+    const hasStakes = deps.campProjectDone("stakes");
+    const range =
+      hasStakes || e.raid
+        ? distance(e, point(camp.x, camp.y)) / SIZE
+        : Number.POSITIVE_INFINITY;
     if (
-      deps.campProjectDone("stakes") &&
+      hasStakes &&
       range >= hearth.stakeInnerTiles &&
       range <= hearth.stakeOuterTiles
     ) {

@@ -15,6 +15,14 @@ export function wireSurvivalRenderer(run) {
     draw: run.draw,
     resetCamera: run.resetCamera,
   } = createSurvivalRenderer({
+    basinFogEnabled:
+      !import.meta.env.DEV ||
+      !new URLSearchParams(globalThis.location?.search).has("noBasinFog"),
+    terrainCacheEnabled:
+      !import.meta.env.DEV ||
+      new URLSearchParams(globalThis.location?.search).get("terrainCache") !==
+        "0",
+    clearCombatPath: (from, to) => run.clearCombatPath(from, to),
     ctx: run.ctx,
     canvas: run.canvas,
     camp: run.camp,
@@ -66,6 +74,7 @@ export function wireSurvivalRenderer(run) {
     }),
     unloadDistantChunks: () => run.unloadDistantChunks(),
     containsTile: (x, y) => run.containsTile(x, y),
+    mainCampCircle: () => run.mainCampCircle(),
     terrainTile: (x, y) => run.terrainTile(x, y),
     biomeAt: (x, y) => run.biomeAt(x, y),
     spawnView: () => run.spawnView(),
