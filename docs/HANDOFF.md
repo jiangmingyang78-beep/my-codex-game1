@@ -1,39 +1,33 @@
-# Codex 交接 · GitHub 对照与零运行时循环
+# Codex 交接 · Task 9 Survival 入口类型约束
 
 ## 1. Tool & Changed Files
-- Codex，2026-12-02；分支 `refactor/architecture-v1`，基线 `70800fc`；本提交包含 Task 6 和零循环清理，用户已授权提交/推送、更新 PR #5 并跟踪 CI。
-- 以下源码路径相对 `src/frontend/src/`，列出当前未提交累计文件；括号为行数。
-- core：`dataValidator.ts` (263L，WARNING ≥240L)、`schemas/encounterPieces.ts` (143L)、`enemyValidation.ts` (126L)、`ldtkSetPiece.ts` (101L)、`encounterResolve.ts` (19L)、`specialEnemyIds.ts` (8L)。
-- entities：`adventureSpecialEnemies.ts` (185L)。
-- systems：`combat/enemyValidation.ts` (2L)、`survival/encounterCatalog.ts` (8L)、`world/ldtkAdapter.ts` (191L)。
-- 本轮 systems：`inventory.ts` (163L)、`movement.ts` (274L，WARNING ≥240L)、`world/runElements.ts` (117L)、新增 `world/runIgnition.ts` (16L)。
-- 配置：`.dependency-cruiser.cjs` (86L)、`scripts/depcruise-budget.json` (3L)、`knip.json` (34L)。
-- tests：`specialEnemyRegistry.test.ts` (26L)、新增 `dependencyCycles.test.js` (78L)。
-- 文档：`docs/AI_HANDOFF.md` (87L)、`docs/ARCHITECTURE_REVIEW.md` (126L)、`docs/HANDOFF.md` (39L)。
-- 未动 `task6-context.md`、`task7-context.md`、`task8-context.md`；诊断和日志位于忽略的 `.cache/cycle-cleanup/`。
+- Codex，2026-12-02，分支 `refactor/architecture-v1`，基线 `4c2d68c`。Task7、Task8、Task9 和钓鱼分别提交，发布结果见 PR #5。
+- 新增 `src/frontend/src/survival/survivalRunContext.d.ts`（491 行，超过文件体积预警线）。
+- 同目录修改 `main.js`（59 行）、`survivalEntryState.js`（132 行）、`survivalEntryWorld.js`（154 行）、`survivalEntryCombat.js`（132 行）、`survivalEntryFarming.js`（201 行）、`survivalEntryRenderer.js`（171 行）、`survivalEntryLaunch.js`（165 行）。
+- 更新本文件、`docs/AI_HANDOFF.md`、`docs/ARCHITECTURE_REVIEW.md`。22 个既有源码、配置、测试和上下文文件的哈希全部匹配，包括 Task7、Task8 和钓鱼改动。
 
 ## 2. Verified Items
-- 发布前核对：main=`54471af`，功能分支=`70800fc`；PR #5 开放、基线 CI 成功。本提交推送后的精确 SHA/远端 CI 结果见 PR 检查和最终交付回复。
-- 本地依次通过 typecheck、fix（无改动）、check、depcruise、validate:data、check:hygiene、test、build；Knip、包体/生产检查通过。
-- 单测 394/394；新增 5 项覆盖静态/动态循环拒绝、类型循环允许、混合边及类型层级边界；既有点燃/冲刺/姿态测试通过。
-- 原生 SWC：0 errors、0/0 warnings，512 modules / 1,853 dependencies；独立 SCC 遍历也无运行时循环。
-- 告警预算 38→0、循环规则升级 error；对 GitHub main SHA 的预算比较通过；其余门禁未放宽。
-- 数据 20 表 + override + 18 辅助 JSON；hygiene 452 文件、22 个既有超长文件、0 escape hatches、14 个既有空 catch。
-- 总 gzip 2,147,265 B，最大 JS 315,223 B；双生产入口、无生产测试钩子；Chrome headless smoke 1/1、退出 0，清理正常。
+- 依次通过 typecheck、fix、check、depcruise、validate:data、check:hygiene、test、build。Biome 无修复，单测 402/402。
+- 依赖检查 517 模块、1,872 条依赖，0 错误、0/0 警告。Knip 通过，有 1 条既有配置提示。依赖与包体预算均通过 `origin/main` 对照。
+- 生产双入口存在且无测试钩子。gzip 总计 2,148,310 B，最大 JS 315,223 B，总预算剩 42 B。
+- Chrome 常规冒烟 2/2、Survival 生产冒烟 33/33（含 4 项钓鱼）、建世界/诊断/敌人预警 3/3、运行时恢复 1/1、移动端触控与 4 倍 CPU 降速 1/1。
+- 原生 SWC 在受限账户加载失败，正常用户环境重跑全部顺序门禁通过。没有使用备用解析器。
+- 8 个文件与 ZIP 对照通过，唯一适配为 `main.js` 去掉 `survivalRockArt` 导入的 `.ts` 后缀。7 个 JS 的运行时语法树与基线一致（比较时归一化导入后缀）。
 
 ## 3. Unverified & Known Risks
-- 受限 Windows 账户无法加载正常用户的 SWC 缓存；旧检查曾静默回退。配置现显式 require SWC，原生解析器不可用即失败；本轮依赖/相关测试在正常权限下通过。
-- 类型引用仍有循环；仅运行时循环规则忽略擦除的 type-only/type-import，其他架构边界仍检查它们。原生基线31条=9条纯运行时代表路径+22条含类型路径。
-- 本文为提交时的本地验证快照；发布后持续跟踪 PR/push CI 至通过；未授权合并/部署。Knip 有既有一条 redundant-entry 提示。
-- 未跑完整人工/生产模式保存/视觉套件、跨浏览器/真机、音效手感与长时性能。
+- 上下文的空对象断言无法验证初始化顺序。击败计数依赖 `newRun()` 初始化，DOM 元素依赖 Survival HTML。
+- `.d.ts` 不在卫生体积门禁的扫描范围内。继续扩展上下文前，按世界、战斗与种植、渲染、会话拆分声明。
+- 跨浏览器、真实设备和人工完整流程未进行。本地包体余量较小，CI 构建元数据仍需独立验收。
 
 ## 4. Locked Interfaces & Constraints
-- movement 读取 riposteState 的既有 WeakMap；禁止恢复对 riposte 编排模块的导入或复制状态所有者。
-- `runIgnition.igniteRunTile` 为唯一实现；保留 `runElements.igniteRunTile` 原签名兼容出口（@public），inventory 直接使用底层模块。
-- Task 6 的 enemyValidation、LDtk 转换/类型、encounterCatalog.resolveEncounter 与 listAdventureSpecialIds 旧路径继续保留；冻结 ID 对应实际行为且列表返回副本。
-- 保持原生 SWC 前置检查、零告警 error 门禁和5项规则测试；类型依赖不可整体从边界检查中删除。
-- VFX、JSON数值、存档格式/代际、Adventure revision锁、Eternal WeakMap均不变。
+- 保留 `SurvivalRunContext` 的 JSDoc 导入入口、同一个 `run` 对象、初始化顺序以及当前生命周期模块。只在 7 个入口启用 `@ts-check`。
+- 延续 Task7 命令对象、宿主释放和 pending run 契约，以及 Task8 纹理键、地标接口和美术数值。
+- 保持 VFX 接口、Phaser 版本、JSON 游戏平衡、存档格式与代际、Adventure revision 锁、Eternal WeakMap、零运行时循环门禁和预算。
 
 ## 5. Next Turn Tasks
-- 交付完成后查看 PR #5 的最终 head SHA 和成功检查，继续审阅；保留零循环门禁，不自动合并或部署。
-- 按 MVP 清单补人工/跨浏览器验收；继续大文件/类型分层治理时保留零运行时循环。
+- PR #5 保持开放，等待评审和用户后续指示。
+- 扩展 Survival 类型约束前，拆分声明并保留上下文入口，以便独立校验各阶段的状态。
+## 同日补记：冰钓反馈（当日 Batch 01）
+- 钓鱼活动 228→235 行，样式仅增加 6 行，新增 Chrome 用例 107 行。早收线提示、脱钩提示、走远取消说明及触屏 44×44 点按均已验证。
+- 隔离基线 4c2d68c：完整门禁通过，单测 394/394，冰钓 4/4、营地 8/8；Task 9 实际工作树 Survival 冒烟 33/33 中也包含冰钓 4/4。
+- 未提交钓鱼改动。下一步验证浏览器拒写时的 Survival 切换世界保护，不改变 v8 存档格式。

@@ -1,8 +1,10 @@
+// @ts-check
 import { entryImports } from "./survivalEntryImports.js";
 import { bindSurvivalLifecycle } from "./survivalEntryLifecycle.js";
 
 const { setSnapshotReader, bindSurvivalInputs } = entryImports;
 
+/** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function launchSurvivalEntry(run) {
   bindSurvivalInputs({
     $: run.$,
@@ -23,23 +25,29 @@ export function launchSurvivalEntry(run) {
       reducedMotion: run.reducedMotion,
       tick: run.tick,
     }),
+    /** @param {NonNullable<typeof run.phase>} nextPhase */
     setPhase: (nextPhase) => {
       run.phase = nextPhase;
     },
+    /** @param {NonNullable<typeof run.muted>} nextMuted */
     setMuted: (nextMuted) => {
       run.muted = nextMuted;
       run.setMuted(nextMuted);
     },
+    /** @param {NonNullable<typeof run.autoAttackEnabled>} next */
     setAutoAttackEnabled: (next) => {
       run.autoAttackEnabled = next;
     },
+    /** @param {NonNullable<typeof run.shakeEnabled>} next */
     setShakeEnabled: (next) => {
       run.shakeEnabled = next;
     },
     setReducedMotion: run.setReducedMotion,
+    /** @param {NonNullable<typeof run.attackBuffer>} val */
     setAttackBuffer: (val) => {
       run.attackBuffer = val;
     },
+    /** @param {NonNullable<typeof run.interactionBuffered>} val */
     setInteractionBuffered: (val) => {
       run.interactionBuffered = val;
     },
@@ -51,56 +59,82 @@ export function launchSurvivalEntry(run) {
     openTechTree: () => run.openTechTree(),
     closeTechTree: () => run.closeTechTree(),
     paintTechTree: () => run.paintTechTree(),
+    /** @type {typeof run.researchTechnology} */
     researchTechnology: (key) => run.researchTechnology(key),
+    /** @type {typeof run.contributeCampProject} */
     contributeCampProject: (id) => run.contributeCampProject(id),
     openGear: () => run.openGear(),
+    /** @type {typeof run.equipItem} */
     equipItem: (id) => run.equipItem(id),
     openPack: () => run.openPack(),
+    /** @type {typeof run.beginCraft} */
     beginCraft: (id) => run.beginCraft(id),
     cancelCraft: () => run.cancelCraft(),
+    /** @type {typeof run.consumeProvision} */
     consumeProvision: (id) => run.consumeProvision(id),
+    /** @type {typeof run.exchangeFishingFind} */
     exchangeFishingFind: (id) => run.exchangeFishingFind(id),
+    /** @type {typeof run.selectQuickSlot} */
     selectQuickSlot: (slot) => run.selectQuickSlot(slot),
+    /** @type {typeof run.placementOptions} */
     placementOptions: (material) => run.placementOptions(material),
     heldMaterial: () => run.heldMaterial(),
     heldTool: () => run.heldTool(),
     cancelPointerAction: () => run.cancelPointerAction(),
+    /** @type {typeof run.setChosenPlan} */
     setChosenPlan: (plan) => run.setChosenPlan(plan),
     closeBlueprintMenu: () => run.closeBlueprintMenu(),
+    /** @type {typeof run.editableQuickSlot} */
     editableQuickSlot: (index) => run.editableQuickSlot(index),
     getPackQuickSlot: () => run.getPackQuickSlot(),
+    /** @type {typeof run.setPackQuickSlot} */
     setPackQuickSlot: (index) => run.setPackQuickSlot(index),
     paintPackQuickbar: () => run.paintPackQuickbar(),
+    /** @type {typeof run.assignQuickSlot} */
     assignQuickSlot: (index, id) => run.assignQuickSlot(index, id),
     eat: () => run.eat(),
+    /** @type {typeof run.writeSave} */
     writeSave: (force) => run.writeSave(force),
     survivalHud: () => run.survivalHud(),
     invalidateHeatSources: () => run.invalidateHeatSources(),
     invalidateMiniLayer: () => run.invalidateMiniLayer(),
+    /** @type {typeof run.setSelectedOre} */
     setSelectedOre: (ore) => run.setSelectedOre(ore),
     drawMini: () => run.drawMini(),
     paintNightForecast: () => run.paintNightForecast(),
     paintVisitorOffer: () => run.paintVisitorOffer(),
     cancelCampRaid: () => run.cancelCampRaid(),
     nearIceFishingSpot: () => run.nearIceFishingSpot(),
+    /** @type {typeof run.fishAt} */
     fishAt: (spot) => run.fishAt(spot),
     nearNightVisitor: () => run.nearNightVisitor(),
+    /** @type {typeof run.feedNightGuest} */
     feedNightGuest: (guest) => run.feedNightGuest(guest),
     openWorldPicker: () => run.openWorldPicker(),
+    /** @type {typeof run.validWorldId} */
     validWorldId: (id) => run.validWorldId(id),
+    /** @type {typeof run.changeMode} */
     changeMode: (next, worldId, preset) =>
       run.changeMode(next, worldId, preset),
+    /** @type {typeof run.seedFromText} */
     seedFromText: (text) => run.seedFromText(text),
+    /** @type {typeof run.worldCell} */
     worldCell: (actor) => run.worldCell(actor),
+    /** @type {typeof run.saveLandmarkTarget} */
     saveLandmarkTarget: (id) => run.saveLandmarkTarget(id),
     paintLandmarkControls: () => run.paintLandmarkControls(),
     clearGameplayInput: () => run.clearGameplayInput(),
+    /** @type {typeof run.canvasTile} */
     canvasTile: (x, y) => run.canvasTile(x, y),
+    /** @type {typeof run.tappedTerrainAction} */
     tappedTerrainAction: (press, cell) => run.tappedTerrainAction(press, cell),
     getCraftJob: () => run.getCraftJob(),
     getPointerPress: () => run.getPointerPress(),
+    /** @type {typeof run.setPointerPress} */
     setPointerPress: (next) => run.setPointerPress(next),
+    /** @type {typeof run.setMousePosition} */
     setMousePosition: (pos) => run.setMousePosition(pos),
+    /** @type {typeof run.setPointerSelection} */
     setPointerSelection: (cell, tool) => run.setPointerSelection(cell, tool),
     refreshCrossModeUnlocks: () => run.refreshCrossModeUnlocks(),
   });

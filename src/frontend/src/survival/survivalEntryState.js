@@ -1,3 +1,4 @@
+// @ts-check
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -16,6 +17,7 @@ const {
   createContentRegistry,
 } = entryImports;
 
+/** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function initializeSurvivalEntryState(run) {
   run.rates = survivalRates(run.tuning);
 
@@ -33,7 +35,7 @@ export function initializeSurvivalEntryState(run) {
 
   run.$ = (id) => document.getElementById(id);
 
-  run.$("version").textContent = `v${version}`;
+  /** @type {HTMLElement} */ (run.$("version")).textContent = `v${version}`;
 
   ({
     contentById: run.contentById,
@@ -43,11 +45,11 @@ export function initializeSurvivalEntryState(run) {
     defineContentGroup: run.defineContentGroup,
   } = createContentRegistry(run.catalogDefinitions));
 
-  run.canvas = run.$("game");
+  run.canvas = /** @type {HTMLCanvasElement} */ (run.$("game"));
 
   run.ctx = run.canvas.getContext("2d");
 
-  run.mini = run.$("map").getContext("2d");
+  run.mini = /** @type {HTMLCanvasElement} */ (run.$("map")).getContext("2d");
 
   ({
     terrainContent: run.terrainContent,

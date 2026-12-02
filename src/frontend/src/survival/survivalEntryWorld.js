@@ -1,3 +1,4 @@
+// @ts-check
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -8,6 +9,7 @@ const {
   createWorldMap,
 } = entryImports;
 
+/** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function wireSurvivalWorld(run) {
   run.paintElementRect = (color, x, y, w, h) =>
     run.rect(`#${color.toString(16).padStart(6, "0")}`, x, y, w, h);
@@ -61,6 +63,7 @@ export function wireSurvivalWorld(run) {
     clearParticles: run.clearParticles,
   } = createSurvivalParticles({
     ctx: run.ctx,
+    /** @type {typeof run.rect} */
     rect: (color, x, y, w, h) => run.rect(color, x, y, w, h),
     mode: "survival",
     ambientScale: () => run.ambientQuality,
@@ -72,8 +75,11 @@ export function wireSurvivalWorld(run) {
     getCamera: () => run.camera,
     getLighting: () => run.lighting,
     getTick: () => run.tick,
+    /** @type {typeof run.foliageAround} */
     foliageAround: (...args) => run.foliageAround(...args),
+    /** @type {typeof run.containsTile} */
     containsTile: (x, y) => run.containsTile(x, y),
+    /** @type {typeof run.biomeAt} */
     biomeAt: (x, y) => run.biomeAt(x, y),
   }));
 
@@ -98,10 +104,15 @@ export function wireSurvivalWorld(run) {
   } = createTerrainSprites({
     ctx: run.ctx,
     getTick: () => run.tick,
+    /** @type {typeof run.windAt} */
     windAt: (x, y) => run.windAt(x, y),
+    /** @type {typeof run.containsTile} */
     containsTile: (x, y) => run.containsTile(x, y),
+    /** @type {typeof run.terrainTile} */
     terrainTile: (x, y) => run.terrainTile(x, y),
+    /** @type {typeof run.biomeAt} */
     biomeAt: (x, y) => run.biomeAt(x, y),
+    /** @type {typeof run.iceFishingSpotAt} */
     iceFishingSpotAt: (cell) => run.iceFishingSpotAt(cell),
   }));
 
@@ -134,7 +145,9 @@ export function wireSurvivalWorld(run) {
       weatherMods: run.weatherMods,
       tuning: run.tuning,
     }),
+    /** @type {typeof run.ecologyBiome} */
     ecologyBiome: (x, y) => run.ecologyBiome(x, y),
+    /** @type {typeof run.campProjectDone} */
     campProjectDone: (id) => run.campProjectDone(id),
     survivalViews: run.survivalViews,
   }));

@@ -1,4 +1,5 @@
-import { loadQuarryVeins } from "../game/textures/survivalRockArt.ts";
+// @ts-check
+import { loadQuarryVeins } from "../game/textures/survivalRockArt";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -24,7 +25,8 @@ import { initializeSurvivalEntryState } from "./survivalEntryState.js";
 import { createSurvivalEntryTick } from "./survivalEntryTick.js";
 import { wireSurvivalWorld } from "./survivalEntryWorld.js";
 
-const run = {};
+const run =
+  /** @type {import("./survivalRunContext").SurvivalRunContext} */ ({});
 // Make the original hoisted functions available before any startup side effects.
 Object.assign(run, createSurvivalEntryFeedback(run));
 Object.assign(run, createSurvivalEntryElements(run));

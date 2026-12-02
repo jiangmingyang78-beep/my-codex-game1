@@ -1,7 +1,9 @@
+// @ts-check
 import { entryImports } from "./survivalEntryImports.js";
 
 const { createSurvivalRenderer } = entryImports;
 
+/** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function wireSurvivalRenderer(run) {
   ({
     rect: run.rect,
@@ -22,6 +24,7 @@ export function wireSurvivalRenderer(run) {
       !import.meta.env.DEV ||
       new URLSearchParams(globalThis.location?.search).get("terrainCache") !==
         "0",
+    /** @type {typeof run.clearCombatPath} */
     clearCombatPath: (from, to) => run.clearCombatPath(from, to),
     ctx: run.ctx,
     canvas: run.canvas,
@@ -73,19 +76,28 @@ export function wireSurvivalRenderer(run) {
       henId: run.henId,
     }),
     unloadDistantChunks: () => run.unloadDistantChunks(),
+    /** @type {typeof run.containsTile} */
     containsTile: (x, y) => run.containsTile(x, y),
     mainCampCircle: () => run.mainCampCircle(),
+    /** @type {typeof run.terrainTile} */
     terrainTile: (x, y) => run.terrainTile(x, y),
+    /** @type {typeof run.biomeAt} */
     biomeAt: (x, y) => run.biomeAt(x, y),
     spawnView: () => run.spawnView(),
     drawRaidMarker: () => run.drawRaidMarker(),
     applyLighting: () => run.applyLighting(),
     postProcess: () => run.postProcess(),
+    /** @type {typeof run.drawParticles} */
     drawParticles: (glow) => run.drawParticles(glow),
+    /** @type {typeof run.castShadow} */
     castShadow: (...args) => run.castShadow(...args),
+    /** @type {typeof run.campProjectDone} */
     campProjectDone: (id) => run.campProjectDone(id),
+    /** @type {typeof run.campProjectPoint} */
     campProjectPoint: (id) => run.campProjectPoint(id),
+    /** @type {typeof run.drawCampProject} */
     drawCampProject: (id, paint) => run.drawCampProject(id, paint),
+    /** @type {typeof run.fenceNeighbors} */
     fenceNeighbors: (tx, ty, useCache) => run.fenceNeighbors(tx, ty, useCache),
     getTerrainHelpers: () => ({
       drawShores: run.drawShores,
@@ -100,29 +112,42 @@ export function wireSurvivalRenderer(run) {
       edgeInfo: run.edgeInfo,
       edgeDither: run.edgeDither,
     }),
+    /** @type {typeof run.windAt} */
     windAt: (x, y) => run.windAt(x, y),
+    /** @type {typeof run.iceFishingSpotAt} */
     iceFishingSpotAt: (cell) => run.iceFishingSpotAt(cell),
+    /** @type {typeof run.rockMaterial} */
     rockMaterial: (x, y, tile, biome) => run.rockMaterial(x, y, tile, biome),
+    /** @type {typeof run.wildPlantAt} */
     wildPlantAt: (x, y, tile, biome) => run.wildPlantAt(x, y, tile, biome),
+    /** @type {typeof run.veinAt} */
     veinAt: (x, y, tile, biome) => run.veinAt(x, y, tile, biome),
+    /** @type {typeof run.cultivatedAt} */
     cultivatedAt: (x, y) => run.cultivatedAt(x, y),
+    /** @type {typeof run.harvestResource} */
     harvestResource: (type) => run.harvestResource(type),
+    /** @type {typeof run.harvestable} */
     harvestable: (type) => run.harvestable(type),
+    /** @type {typeof run.canReachCell} */
     canReachCell: (cell) => run.canReachCell(cell),
     hoverCell: () => run.hoverCell(),
     facingCell: () => run.facingCell(),
+    /** @type {typeof run.canvasTile} */
     canvasTile: (x, y) => run.canvasTile(x, y),
     heldQuickItem: () => run.heldQuickItem(),
     heldTool: () => run.heldTool(),
     heldMaterial: () => run.heldMaterial(),
     getChosenPlan: () => run.getChosenPlan(),
+    /** @type {typeof run.checkBuildPlacement} */
     checkBuildPlacement: (cell, type, material) =>
       run.checkBuildPlacement(cell, type, material),
     loadout: () => run.loadout(),
     combatWeapon: () => run.combatWeapon(),
     target: () => run.target(),
+    /** @type {typeof run.shieldRaised} */
     shieldRaised: (enemy) => run.shieldRaised(enemy),
     drawArrows: () => run.drawArrows(),
+    /** @type {typeof run.addGearActors} */
     addGearActors: (actors) => run.addGearActors(actors),
     drawMini: () => run.drawMini(),
     resetMiniClock: () => {
@@ -133,6 +158,7 @@ export function wireSurvivalRenderer(run) {
     getCritterWork: () => run.getCritterWork(),
     getCritterGiftBubble: () => run.getCritterGiftBubble(),
     getFishingState: () => run.getFishingState(),
+    /** @type {typeof run.fishingSplash.draw} */
     drawFishingSplash: (...args) => run.fishingSplash.draw(...args),
     getCraftJob: () => run.getCraftJob(),
     getNaturalHits: () => run.getNaturalHits(),
