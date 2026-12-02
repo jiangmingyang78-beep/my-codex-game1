@@ -46,7 +46,7 @@ export default defineConfig({
     : mobile
     ? "mobile-runtime.smoke.spec.ts"
     : smoke
-    ? "headless-hook.smoke.spec.ts"
+    ? ["headless-hook.smoke.spec.ts", "game-bridge.lifecycle.spec.ts"]
     : development
       ? "adventure-regression.spec.ts"
       : "*.smoke.spec.ts",

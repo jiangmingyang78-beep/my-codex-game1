@@ -1,5 +1,7 @@
 import Phaser from "phaser";
 import { bindAudioUnlock, syncMuteState } from "./audio/sfx";
+import { defaultGameBridge } from "./bridge/gameBridge";
+import { SCENE } from "./config";
 import { installPhaserLifecycle } from "./runtime/phaserLifecycle";
 import { BootScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
@@ -22,12 +24,31 @@ function webglAvailable(): boolean {
   }
 }
 
+/** Phaser destroys scenes without emitting SHUTDOWN when the whole game is destroyed. */
+class HostedGame extends Phaser.Game {
+  override destroy(removeCanvas: boolean, noReturn = false): void {
+    // React can detach the host before scene cleanup restores the viewport size.
+    if (this.renderer)
+      this.scale.off(
+        Phaser.Scale.Events.RESIZE,
+        this.renderer.onResize,
+        this.renderer,
+      );
+    for (const scene of this.scene.getScenes(false, true)) {
+      const { status } = scene.sys.settings;
+      if (status >= Phaser.Scenes.START && status < Phaser.Scenes.SHUTDOWN)
+        this.scene.stop(scene);
+    }
+    super.destroy(removeCanvas, noReturn);
+  }
+}
+
 function launch(
   parent: HTMLElement,
   type: number,
-  onBoot: () => void,
+  onBoot: (game: Phaser.Game) => void,
 ): Phaser.Game {
-  return new Phaser.Game({
+  return new HostedGame({
     type,
     parent,
     backgroundColor: "#0b0f1e",
@@ -44,10 +65,7 @@ function launch(
       zoom: 1,
     },
     callbacks: {
-      postBoot(game) {
-        onBoot();
-        installPhaserLifecycle(game);
-      },
+      postBoot: onBoot,
     },
     scene: [BootScene, TitleScene, GameScene, ToastScene],
   });
@@ -56,7 +74,7 @@ function launch(
 /** Keeps the React title available when Phaser cannot launch. */
 function launchSafely(
   parent: HTMLElement,
-  onBoot: () => void,
+  onBoot: (game: Phaser.Game) => void,
 ): Phaser.Game | null {
   const first = webglAvailable() ? Phaser.AUTO : Phaser.CANVAS;
   try {
@@ -76,11 +94,11 @@ function launchSafely(
 
 /** Creates the Phaser game inside `parent`. Returns a disposer that destroys it (StrictMode-safe). */
 export function createGame(parent: HTMLElement): () => void {
-  const unbindAudio = bindAudioUnlock();
-  syncMuteState();
-  refreshTitleInfo();
   let game: Phaser.Game | null = null;
   let disposed = false;
+  let unbindAudio: (() => void) | undefined;
+  let uninstallHooks: (() => void) | undefined;
+  let unsubscribeUi: (() => void) | undefined;
   const resize = new ResizeObserver(() => {
     if (!game?.isRunning || game.scale.scaleMode !== Phaser.Scale.RESIZE)
       return;
@@ -93,27 +111,59 @@ export function createGame(parent: HTMLElement): () => void {
       game.scale.setParentSize(width, height);
     }
   });
+
+  function releaseAudio(): void {
+    unbindAudio?.();
+    unbindAudio = undefined;
+  }
+
+  const dispose = defaultGameBridge.mountGame(() => {
+    disposed = true;
+    resize.disconnect();
+    releaseAudio();
+    uninstallHooks?.();
+    if (game) {
+      game.destroy(true);
+      game = null;
+    }
+    uiStore.reset();
+    unsubscribeUi?.();
+  });
+
+  unsubscribeUi = uiStore.subscribe(() => defaultGameBridge.notifyUiChanged());
+  unbindAudio = bindAudioUnlock();
+  syncMuteState();
+  refreshTitleInfo();
   void preloadPixelFont().then(() => {
     if (disposed) return;
-    game = launchSafely(parent, unbindAudio);
+    game = launchSafely(parent, (booted) => {
+      if (disposed) return;
+      releaseAudio();
+      installPhaserLifecycle(booted);
+      booted.scene
+        .getScene(SCENE.game)
+        .sys.events.once(Phaser.Scenes.Events.DESTROY, () => {
+          if (disposed) return;
+          discardPendingRun();
+          defaultGameBridge.clearGameCommands();
+        });
+    });
+    game?.events.once(Phaser.Core.Events.DESTROY, () => {
+      game = null;
+      dispose();
+    });
     if (game) resize.observe(parent);
     if (import.meta.env.VITE_EXPOSE_TEST_HOOKS === "true") {
-      void import("./dev/testHooks").then(({ installTestHooks }) => {
-        if (!disposed) installTestHooks(() => game);
+      void import("./dev/testHooks").then((hooks) => {
+        if (disposed) return;
+        hooks.installTestHooks(() => game);
+        const installed = window.__EMBERWOOD_TEST__;
+        uninstallHooks = () => {
+          if (window.__EMBERWOOD_TEST__ === installed)
+            hooks.uninstallTestHooks();
+        };
       });
     }
   });
-  return () => {
-    disposed = true;
-    resize.disconnect();
-    unbindAudio();
-    if (import.meta.env.VITE_EXPOSE_TEST_HOOKS === "true") {
-      void import("./dev/testHooks").then(({ uninstallTestHooks }) => {
-        uninstallTestHooks();
-      });
-    }
-    game?.destroy(true);
-    discardPendingRun();
-    uiStore.reset();
-  };
+  return dispose;
 }
