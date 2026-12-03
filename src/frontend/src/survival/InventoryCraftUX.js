@@ -10,6 +10,7 @@ import {
 } from "../systems/survival/packStorage.ts";
 import { itemIcon } from "./itemSprites.js";
 import { bindPackSplitInput, packCell } from "./packSplitInput.js";
+import { createPackTransfer } from "./packTransfer.js";
 import { bindStorageAutomation } from "./storageAutomationUi.js";
 
 export const lookupAttr = (id) => `data-lookup-item="${id}"`;
@@ -135,52 +136,20 @@ export function createInventoryCraftUX(deps) {
     writeSave();
   }
 
-  function transfer(id, intoStorage, slotIndex = null) {
-    const { survival, phase } = getState();
-    if (phase !== "pack" || storageId === null || getCraftJob()) return;
-    const state = survival.facilityStates[storageId];
-    const def = facilities[survival.builds[storageId]];
-    const contents = state.stock;
-    const from = intoStorage ? survival.stock : contents;
-    const to = intoStorage ? contents : survival.stock;
-    if (intoStorage && !(contents[id] > 0)) {
-      const types = Object.values(contents).filter((count) => count > 0).length;
-      if (def.kind === "storage" && types >= packRules.chestTypes) return;
-      if (
-        def.kind === "process" &&
-        !Object.hasOwn(recipes[def.recipe].cost, id)
-      )
-        return;
-    }
-    const selectedStack = intoStorage ? survival.packSlots[slotIndex] : null;
-    let count = Math.min(
-      selectedStack?.count ?? packRules.stackSize,
-      from[id] ?? 0,
-      intoStorage ? packRules.stackSize - (to[id] ?? 0) : packRules.stackSize,
-    );
-    if (!intoStorage) {
-      const slots = slotsFor(survival);
-      while (
-        count > 0 &&
-        syncPack(
-          slots,
-          { ...to, [id]: to[id] + count },
-          packRules.slots,
-          packRules.stackSize,
-        ).length > packRules.slots
-      )
-        count--;
-    }
-    if (count <= 0) return;
-    from[id] -= count;
-    to[id] = (to[id] ?? 0) + count;
-    if (selectedStack) {
-      selectedStack.count -= count;
-      if (!selectedStack.count) survival.packSlots[slotIndex] = null;
-    }
-    if (!intoStorage && !from[id]) delete from[id];
-    changed();
-  }
+  const transfer = createPackTransfer({
+    getState,
+    getStorageId: () => storageId,
+    getCraftJob,
+    recipes,
+    stockLabels,
+    slotsFor,
+    changed,
+    warn(message) {
+      const status = $("storageStatus");
+      status.setAttribute("role", "status");
+      status.textContent = message;
+    },
+  });
 
   function canVisit(source, index) {
     if (index === source) return false;

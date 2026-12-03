@@ -1,0 +1,86 @@
+import { facilities, packRules } from "../systems/survival/facilities.ts";
+import { syncPack } from "../systems/survival/packStorage.ts";
+
+export function createPackTransfer(deps) {
+  const {
+    getState,
+    getStorageId,
+    getCraftJob,
+    recipes,
+    slotsFor,
+    changed,
+    warn,
+  } = deps;
+  return function transfer(id, intoStorage, slotIndex = null) {
+    const { survival, phase } = getState();
+    const storageId = getStorageId();
+    if (phase !== "pack" || storageId === null || getCraftJob()) return;
+    const state = survival.facilityStates[storageId];
+    const def = facilities[survival.builds[storageId]];
+    const contents = state.stock;
+    const from = intoStorage ? survival.stock : contents;
+    const to = intoStorage ? contents : survival.stock;
+    if (!(from[id] > 0)) return;
+    if (intoStorage && !(contents[id] > 0)) {
+      if (
+        def.kind === "storage" &&
+        Object.values(contents).filter((count) => count > 0).length >=
+          packRules.chestTypes
+      ) {
+        warn(
+          `Chest holds only ${packRules.chestTypes} item types. Remove a different item first.`,
+        );
+        return;
+      }
+      if (
+        def.kind === "process" &&
+        !Object.hasOwn(recipes[def.recipe].cost, id)
+      ) {
+        warn(
+          "This machine cannot use that item. Choose one of its recipe ingredients.",
+        );
+        return;
+      }
+    }
+
+    const selectedStack = intoStorage ? survival.packSlots[slotIndex] : null;
+    const storageSpace = packRules.stackSize - (to[id] ?? 0);
+    if (intoStorage && storageSpace <= 0) {
+      warn(
+        `${deps.stockLabels[id]} is at the storage limit (${packRules.stackSize}). Take some out first.`,
+      );
+      return;
+    }
+    let count = Math.min(
+      selectedStack?.count ?? packRules.stackSize,
+      from[id],
+      intoStorage ? storageSpace : packRules.stackSize,
+    );
+    if (count <= 0) return;
+    if (!intoStorage) {
+      const slots = slotsFor(survival);
+      while (
+        count > 0 &&
+        syncPack(
+          slots,
+          { ...to, [id]: to[id] + count },
+          packRules.slots,
+          packRules.stackSize,
+        ).length > packRules.slots
+      )
+        count--;
+      if (count <= 0) {
+        warn("Pack is full. Free a slot or make room in an existing stack.");
+        return;
+      }
+    }
+    from[id] -= count;
+    to[id] = (to[id] ?? 0) + count;
+    if (selectedStack) {
+      selectedStack.count -= count;
+      if (!selectedStack.count) survival.packSlots[slotIndex] = null;
+    }
+    if (!intoStorage && !from[id]) Reflect.deleteProperty(from, id);
+    changed();
+  };
+}

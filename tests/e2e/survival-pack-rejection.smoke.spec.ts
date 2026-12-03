@@ -1,0 +1,101 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+type Case = "types" | "stack" | "pack" | "processor";
+const cases: Record<Case, { name: string; message: string }> = {
+	types: {
+		name: "A chest at 12 item types explains why it cannot accept a new type",
+		message: "Chest holds only 12 item types. Remove a different item first.",
+	},
+	stack: {
+		name: "A chest at the item limit names the full stack",
+		message: "Wood is at the storage limit (99). Take some out first.",
+	},
+	pack: {
+		name: "Taking something from a chest with a full pack explains what to free",
+		message: "Pack is full. Free a slot or make room in an existing stack.",
+	},
+	processor: {
+		name: "A processor explains that a rejected item is not an ingredient",
+		message:
+			"This machine cannot use that item. Choose one of its recipe ingredients.",
+	},
+};
+
+async function openContainer(page: Page, scenario: Case) {
+	await page.goto("/survival.html");
+	await page.locator("#openWorld").click();
+	await page.locator("#seedInput").fill("52");
+	await page.locator("#createWorld").click();
+	await page.locator("#saveFarm").click();
+	await page.goto("/env.json");
+	const key = await page.evaluate((scenario) => {
+		const key = Object.keys(localStorage).find(
+			(key) => key.includes("emberwood-survival-1") && key.endsWith("-52"),
+		);
+		if (!key) throw new Error("Missing temporary world");
+		const save = JSON.parse(localStorage.getItem(key)!);
+		const { survival } = save;
+		survival.builds["804"] =
+			scenario === "processor" ? "jianzhu-0015" : "jianzhu-0012";
+		const stock: Record<string, number> = {};
+		if (scenario === "types") {
+			for (let id = 2; id <= 13; id++)
+				stock[`cailiao-${String(id).padStart(4, "0")}`] = 1;
+		}
+		if (scenario === "stack") stock["cailiao-0001"] = 99;
+		if (scenario === "pack") {
+			stock["cailiao-0007"] = 2;
+			survival.stock["cailiao-0001"] = 48 * 99;
+			survival.stock["cailiao-0007"] = 0;
+		}
+		if (scenario === "processor") survival.stock["cailiao-0002"] = 3;
+		survival.facilityStates["804"] = {
+			hp: scenario === "processor" ? 100 : 40,
+			stock,
+		};
+		localStorage.setItem(key, JSON.stringify(save));
+		return key;
+	}, scenario);
+	await page.goto("/survival.html");
+	await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+	const box = (await page.locator("#game").boundingBox())!;
+	await page.mouse.click(
+		box.x + (176 * box.width) / 384,
+		box.y + (112 * box.height) / 224,
+	);
+	await expect(page.locator("#storagePanel")).toBeVisible();
+	return () =>
+		page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
+}
+
+for (const scenario of Object.keys(cases) as Case[]) {
+	test(cases[scenario].name, async ({ page }) => {
+		const read = await openContainer(page, scenario);
+		const before = await read();
+		if (scenario === "pack") {
+			await page.locator('#storageSlots [data-storage-item="wool"]').click();
+		} else {
+			const item = scenario === "processor" ? "stone" : "wood";
+			await page
+				.locator(`#packStackSlots [data-lookup-item="${item}"]`)
+				.first()
+				.click({ modifiers: ["Shift"] });
+		}
+		await expect(page.locator("#storageStatus")).toHaveText(
+			cases[scenario].message,
+			{ timeout: 2500 },
+		);
+		await expect(page.locator("#storageStatus")).toHaveAttribute(
+			"role",
+			"status",
+		);
+		await page.locator("#closePack").click();
+		await page.locator("#saveFarm").click();
+		const after = await read();
+		expect(after.survival.stock).toEqual(before.survival.stock);
+		expect(after.survival.facilityStates["804"].stock).toEqual(
+			before.survival.facilityStates["804"].stock,
+		);
+	});
+}
