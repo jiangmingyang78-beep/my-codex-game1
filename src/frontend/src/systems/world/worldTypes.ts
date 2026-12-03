@@ -29,6 +29,12 @@ export interface WorldObject {
   pickupId?: string;
 }
 
+export function sortedWorldObjects(
+  objects: ReadonlyMap<string, WorldObject>,
+): WorldObject[] {
+  return [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
 export interface RegionBounds {
   id: string;
   /** Inclusive tile rectangle. */

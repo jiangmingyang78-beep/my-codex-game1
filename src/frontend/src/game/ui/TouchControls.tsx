@@ -11,7 +11,6 @@ import { touchInput } from "../input/touchInput";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import { useUi } from "./store";
-import { useTouchPreference } from "./touchPreference";
 import "./touchControls.css";
 
 const directions = [
@@ -21,8 +20,10 @@ const directions = [
   ["right", ArrowRight, [1, 0]],
 ] as const;
 
-export function TouchControls() {
-  const { mode, movementSide } = useTouchPreference();
+export function TouchControls({
+  mode,
+  movementSide,
+}: { mode: "auto" | "on" | "off"; movementSide: "left" | "right" }) {
   const dashCooldown = useUi((s) => s.hud?.dashCooldown ?? 0);
   const canFuelDash = useUi((s) => s.hud?.canFuelDash ?? true);
   useEffect(() => () => touchInput.clear(), []);

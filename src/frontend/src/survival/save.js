@@ -1,3 +1,4 @@
+import { encounterProgressForSave } from "../core/encounterProgressSave.ts";
 import {
   playtestSaveGeneration,
   scopedSaveKey,
@@ -83,9 +84,6 @@ export function createSurvivalSave(deps) {
     if (mode !== "survival" || !survival) return false;
     try {
       const { x, y, hp, dx, dy } = player;
-      survival.iceFishingRng = fishing.rngState;
-      survival.weather = serializeWeather(weatherState);
-      survival.plants = serializePlants(plantRegistry);
       const encounterEntries = [];
       const raiders = [];
       for (const e of enemies) {
@@ -111,6 +109,12 @@ export function createSurvivalSave(deps) {
       const savedSurvival = codec.convertSurvivalSave(
         {
           ...dynamic,
+          iceFishingRng: fishing.rngState,
+          weather: serializeWeather(weatherState),
+          plants: serializePlants(plantRegistry),
+          encounterProgress: encounterProgressForSave(
+            survival.encounterProgress,
+          ),
           stock: survivalViews.stockForSave(survival.stock),
           groundItems: critterGroundForSave(
             critterWork,

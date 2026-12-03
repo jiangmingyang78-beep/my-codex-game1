@@ -17,6 +17,7 @@ import {
   saveMeta,
 } from "@/core";
 import { clampStep } from "@/core/clock";
+import { prepareRunPopulation } from "@/core/run";
 import { Simulation } from "@/core/simulation";
 import { systemsForArena } from "@/core/systems";
 import { consumeItem, craft as craftRecipe } from "@/systems";
@@ -88,12 +89,11 @@ export class RunSession {
     this.meta = loadMeta(this.storage);
     const selected =
       heroId && isHeroUnlocked(this.meta, heroId) ? heroId : undefined;
-    const state = createRun(
-      { ...start.config, heroId: selected },
-      start.snapshot ?? undefined,
-    );
+    const state =
+      start.snapshot ?? createRun({ ...start.config, heroId: selected });
     this.enemiesDefeated = contractArchive(state)?.kills ?? 0;
     const systems = systemsForArena(start.base, state.arenaSeed);
+    if (start.snapshot) prepareRunPopulation(state, systems);
     this.adapter.initialize?.(state, systems);
     this.simulation = new Simulation(state, systems, this.adapter.afterStep);
   }

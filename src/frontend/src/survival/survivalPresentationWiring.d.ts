@@ -104,7 +104,12 @@ export type RenderingAndHud = Pick<
 
 export type SessionBindings = Pick<
   Result<"createSurvivalAudio">,
-  "unlockAudio" | "sound" | "setMuted" | "getContext" | "getMix"
+  | "unlockAudio"
+  | "sound"
+  | "playFeedback"
+  | "setMuted"
+  | "getContext"
+  | "getMix"
 > &
   Pick<
     Result<"createSurvivalSave">,

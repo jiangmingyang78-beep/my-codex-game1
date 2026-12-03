@@ -134,7 +134,6 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     }
     const material = heldMaterial();
     const options = placementOptions(material);
-    const blueprint = $("blueprint");
     $("buildControls").hidden = !material;
     if (!material) {
       closeBlueprintMenu();
@@ -143,13 +142,7 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     if (!options.some(([key]) => key === ui.chosenPlan)) {
       ui.chosenPlan = options[0][0];
     }
-    if (blueprint.dataset.material !== material) {
-      blueprint.dataset.material = material;
-      blueprint.innerHTML = options
-        .map(([key, plan]) => `<option value="${key}">${plan.name}</option>`)
-        .join("");
-    }
-    blueprint.value = ui.chosenPlan;
+    syncBlueprintMenu(material, options);
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
     const required = bundleMilestones.planRequirement(
@@ -167,7 +160,6 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
         ? label
         : `${label}  ·  ${materialShortfall(cost, survival.stock, stockLabels) || "Not enough"}`;
     }
-    syncBlueprintMenu();
   }
 
   function closeBlueprintMenu() {
@@ -178,12 +170,16 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
   let shownMaterial;
   let shownPlan;
 
-  function syncBlueprintMenu() {
+  function syncBlueprintMenu(material, options) {
     const select = $("blueprint");
     const list = $("blueprintList");
-    const plan = select.value;
-    const material = select.dataset.material;
+    const plan = ui.chosenPlan;
     if (material !== shownMaterial) {
+      select.innerHTML = options
+        .map(
+          ([key, option]) => `<option value="${key}">${option.name}</option>`,
+        )
+        .join("");
       list.innerHTML = Array.from(
         select.options,
         (option) =>
@@ -198,6 +194,7 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
         ?.setAttribute("aria-selected", "true");
     }
     if (material !== shownMaterial || plan !== shownPlan) {
+      select.value = plan;
       $("blueprintBtn").textContent =
         select.selectedOptions[0]?.textContent ?? "";
       shownMaterial = material;
@@ -215,6 +212,5 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     quickSlotMarkup,
     paintQuickbar,
     closeBlueprintMenu,
-    syncBlueprintMenu,
   };
 }

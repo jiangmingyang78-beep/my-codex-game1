@@ -24,18 +24,20 @@ export function bindInputQuickSlots(deps) {
     const slot = findQuickSlot(event);
     if (slot) selectQuickSlot(quickSlotIndex(slot));
   });
-  $("blueprint").addEventListener("change", (event) => {
-    const key = event.target.value;
+  function applyBlueprint(key) {
     if (
       getState().phase !== "play" ||
       !placementOptions(heldMaterial()).some(([option]) => option === key)
     ) {
-      return;
+      return false;
     }
     cancelPointerAction();
     setChosenPlan(key);
     survivalHud();
-    event.target.blur();
+    return true;
+  }
+  $("blueprint").addEventListener("change", (event) => {
+    if (applyBlueprint(event.target.value)) event.target.blur();
   });
   $("blueprint").addEventListener("blur", () => keys.clear());
 
@@ -59,8 +61,7 @@ export function bindInputQuickSlots(deps) {
   function chooseBlueprint(key, restoreFocus) {
     closeBlueprintMenu();
     if (!key) return;
-    $("blueprint").value = key;
-    $("blueprint").dispatchEvent(new Event("change"));
+    applyBlueprint(key);
     if (restoreFocus) blueprintButton.focus({ preventScroll: true });
   }
 

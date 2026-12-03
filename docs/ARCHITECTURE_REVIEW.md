@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## 代码简化复核
+
+- `systems/crafting.ts` 提供纯查询 `craftAvailability`，配方面板与命令共用营火等级、材料和成品容量判定。日志与目标共用事件进度，界面仍各自负责显示文案。
+- `systems/combat/groundLoot.ts` 统一掉落编号和地面容量。概率、权重和随机数推进仍由冒险掉落和永恒补给各自负责。农场成熟阈值来自 Survival 数据表，动画和交互读取同一判定。
+- Adventure 继续游戏接管本次读取新建的快照及难度契约。Survival 保存时捕获天气、植物、网格和钓鱼状态，遭遇记录在读、写各规范化一次。存档版本与现有迁移路径沿用，纯模拟层的依赖边界通过 Depcruise。
+
 ## Survival 照明与贴图检视台
 
 - 独立 Survival 仍由 Canvas 绘制原有地形、角色动作和设施。WebGL 就绪后，`render/lighting/` 生成同帧法线层，并把漫反射与法线交给 Phaser Light2D。静态地形缓存同步复制对应的法线图块，Canvas 路径继续使用原来的 LightGrid 光照。

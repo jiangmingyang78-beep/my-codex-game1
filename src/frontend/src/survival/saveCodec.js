@@ -146,7 +146,6 @@ export function createSaveCodec({
     );
     return {
       ...data,
-      encounterProgress: encounterProgressForSave(data.encounterProgress),
       stock: mapStock(data.stock),
       builds,
       groundItems,

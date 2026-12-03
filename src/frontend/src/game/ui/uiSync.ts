@@ -14,8 +14,8 @@ export function currentPrompt(
 ): { prompt: Prompt | null; nearCamp: boolean } {
   const o = target;
   if (!o) return { prompt: null, nearCamp: false };
-  const text = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
-  if (!text) return { prompt: null, nearCamp: false };
+  const guidance = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
+  if (!guidance) return { prompt: null, nearCamp: false };
   const scale = camera.scene.scale;
   const root = scale.parent?.getBoundingClientRect();
   const view = camera.worldView;
@@ -23,7 +23,7 @@ export function currentPrompt(
   const displayY = scale.canvasBounds.y - window.scrollY - (root?.top ?? 0);
   return {
     prompt: {
-      text,
+      ...guidance,
       x: Math.round(
         displayX + ((o.x - view.x) * camera.zoom) / scale.displayScale.x,
       ),
@@ -52,7 +52,13 @@ export function publishPrompt(next: {
   const a = cur.prompt;
   const b = next.prompt;
   const same =
-    a === b || (a && b && a.text === b.text && a.x === b.x && a.y === b.y);
+    a === b ||
+    (a &&
+      b &&
+      a.key === b.key &&
+      a.text === b.text &&
+      a.x === b.x &&
+      a.y === b.y);
   if (same && cur.nearCamp === next.nearCamp) return;
   uiStore.set({ prompt: b, nearCamp: next.nearCamp });
 }

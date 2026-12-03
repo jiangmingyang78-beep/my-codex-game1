@@ -149,14 +149,21 @@ test("Exports and imports Adventure progress with validation and confirmation", 
   expect(exported.savedAt).toBe(JSON.parse(original.primary!).savedAt);
   expect(exported.state.heroId).toBe(JSON.parse(original.primary!).state.heroId);
 
-  exported.savedAt = 1;
-  exported.state.elapsedSec = 42;
-  const imported = JSON.stringify(exported);
+  const imported = JSON.stringify({ ...exported, savedAt: 1 });
   await chooseSave(page, imported);
   await button(page, "Cancel").click();
   expect(await slots(page)).toEqual(original);
 
   await chooseSave(page, "{");
+  await button(page, "Replace Save").click();
+  await expect(page.getByRole("status")).toHaveText(/valid Adventure save/);
+  expect(await slots(page)).toEqual(original);
+
+  const tampered = JSON.stringify({
+    ...exported,
+    state: { ...exported.state, elapsedSec: exported.state.elapsedSec + 42 },
+  });
+  await chooseSave(page, tampered);
   await button(page, "Replace Save").click();
   await expect(page.getByRole("status")).toHaveText(/valid Adventure save/);
   expect(await slots(page)).toEqual(original);
@@ -172,7 +179,7 @@ test("Exports and imports Adventure progress with validation and confirmation", 
   await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
   const replaced = await slots(page);
   expect(replaced.backup).toBe(original.primary);
-  expect(JSON.parse(replaced.primary!).state.elapsedSec).toBe(42);
+  expect(JSON.parse(replaced.primary!).state.elapsedSec).toBe(exported.state.elapsedSec);
   expect(JSON.parse(replaced.primary!).savedAt).toBeGreaterThan(exported.savedAt);
 
   await page.evaluate(([key, json]) => localStorage.setItem(key, json), [runKey, future]);

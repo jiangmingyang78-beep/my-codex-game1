@@ -35,7 +35,7 @@ export function freeSpace(
   return Math.max(0, stackLimit(data, itemId) - countOf(inventory, itemId));
 }
 
-export function canAdd(
+function canAdd(
   data: GameData,
   inventory: Inventory,
   itemId: string,

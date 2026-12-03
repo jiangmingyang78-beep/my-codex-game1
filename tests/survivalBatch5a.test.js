@@ -70,7 +70,6 @@ test("5A HUD keeps its API, terrain-cache order, and reset state", (t) => {
     "quickSlotMarkup",
     "paintQuickbar",
     "closeBlueprintMenu",
-    "syncBlueprintMenu",
     "survivalHud",
     "encounterMarks",
     "paintLandmarkControls",

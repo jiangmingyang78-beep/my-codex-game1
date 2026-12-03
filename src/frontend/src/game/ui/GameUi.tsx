@@ -12,15 +12,14 @@ import { TitleScreen } from "./TitleScreen";
 import { TouchControls } from "./TouchControls";
 import { commands } from "./commands";
 import { useUi } from "./store";
+import { useTouchControls } from "./touchPreference";
 
 /** DOM layer over the Phaser canvas. Everything is click-through except its buttons and panels. */
 export function GameUi() {
   const screen = useUi((s) => s.screen);
   const error = useUi((s) => s.error);
   const { largeHud } = usePlayerFeedback();
-  const showTouch = useUi((s) =>
-    Boolean(s.hud && s.hud.eternal?.phase !== "prep"),
-  );
+  const touch = useTouchControls();
   return (
     <div
       className="emberwood-ui game-play-overlay pointer-events-none absolute inset-0 overflow-hidden"
@@ -39,7 +38,12 @@ export function GameUi() {
       ) : (
         <>
           <Hud />
-          {screen === "playing" && showTouch && <TouchControls />}
+          {screen === "playing" && touch.enabled && (
+            <TouchControls
+              mode={touch.mode}
+              movementSide={touch.movementSide}
+            />
+          )}
           {screen === "playing" && <PromptBubble />}
           {screen === "playing" && <EternalOverlay />}
           {import.meta.env.DEV && screen === "playing" && <DevToolbar />}

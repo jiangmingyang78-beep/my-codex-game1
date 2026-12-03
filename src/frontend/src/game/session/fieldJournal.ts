@@ -1,6 +1,6 @@
 import type { RunState, Systems } from "@/core/types";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
-import { objectiveLine } from "./objective";
+import { BEACON_SEAL_IDS } from "@/systems/world/beacon";
+import { adventureProgress, objectiveLine } from "./objective";
 
 const hazardHelp: Record<string, string> = {
   slippery_ice: "Ice carries your momentum after you let go. Steer early.",
@@ -55,19 +55,19 @@ export function buildFieldJournal(
     { name: "Quest items", items: questItems },
   ].filter((group) => group.items.length > 0);
   const region = data.regions.get(state.regionId);
-  const millGate = data.regions.get("old_mill")?.entry.gateId;
-  const seals = countBeaconSeals(state);
+  const progress = adventureProgress(state, sys);
+  const seals = progress.sealCount;
   const milestones = [
-    { label: "Upgrade the campfire to Level 2", done: state.campLevel >= 2 },
+    { label: "Upgrade the campfire to Level 2", done: progress.campUpgraded },
     {
       label: "Open the Old Mill gate",
-      done: Boolean(millGate && state.changesByObjectId[millGate]?.opened),
+      done: progress.millGateOpen,
     },
     {
       label: `Recover Ember Seals (${seals}/${BEACON_SEAL_IDS.length})`,
       done: seals === BEACON_SEAL_IDS.length,
     },
-    { label: "Light the Ridge Beacon", done: state.status === "won" },
+    { label: "Light the Ridge Beacon", done: progress.beaconLit },
   ];
   const notes = noteIds.flatMap((id) => {
     const note = data.lore.campNotes[id];
@@ -82,7 +82,7 @@ export function buildFieldJournal(
         ? (hazardHelp[region.environmentRule.type] ?? "")
         : "",
     },
-    progress: { current: objectiveLine(state, sys), milestones },
+    progress: { current: objectiveLine(state, sys, progress), milestones },
     notes,
   };
 }

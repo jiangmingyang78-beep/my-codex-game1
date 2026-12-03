@@ -5,6 +5,7 @@ import type { Point, SeedContext } from "@/entities/enemySeeds";
 import {
   type BossStrike,
   advanceBossFsm,
+  bossDamageMultiplier,
   bossIsTelling,
   bossWindupCue,
   createBossFsm,
@@ -52,6 +53,7 @@ export function breakBossGuard(
       id: enemy.id,
       enemyId: enemy.enemyId,
       durationSec: enemy.bossFsm.remainingSec,
+      damageMultiplier: bossDamageMultiplier(enemy.bossFsm),
       perfect,
     }),
   );

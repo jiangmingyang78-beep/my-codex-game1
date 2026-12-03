@@ -3,13 +3,13 @@ import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { Projectile } from "@/core/types";
 import type { Point } from "@/entities/enemySeeds";
-import { chillSpeed } from "../buffs";
 import { chaseDisplacement } from "../movement";
 import { HERO_RADIUS } from "./combatMath";
 import { PLAYER, actor } from "./ecology";
-import { projectilePool } from "./projectilePool";
+import { moveEnemyBy } from "./enemyMovement";
+import { projectilePool, spawnEnemyProjectile } from "./projectilePool";
 
-import { type MoveOut, moveWithCollision, solidAt } from "../world/collision";
+import { solidAt } from "../world/collision";
 import { bossWindupCue } from "./bossFsm";
 import { bossPattern } from "./bossMoves";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
@@ -17,7 +17,6 @@ import { difficultyModifiers } from "./difficultyContracts";
 import { attackSeeds } from "./enemySeeds";
 
 const CONTACT_PX = ENEMY_RADIUS + HERO_RADIUS + 3;
-const scratch: MoveOut = { x: 0, y: 0 };
 
 /** Move being used now: single attack, or the boss's alternating move list. */
 export function currentMove(def: EnemyDef, e: EnemyState): AttackMove {
@@ -47,27 +46,6 @@ function intervalFor(def: EnemyDef, e: EnemyState, move: AttackMove): number {
   if (a.enrage && e.hp / def.maxHp <= a.enrage.hpRatioAtOrBelow)
     return a.enrage.intervalSec;
   return a.intervalSec ?? move.intervalSec ?? 0;
-}
-
-function step(
-  e: EnemyState,
-  sys: Systems,
-  state: RunState,
-  dx: number,
-  dy: number,
-): void {
-  moveWithCollision(
-    sys.world,
-    state.changesByObjectId,
-    e.x,
-    e.y,
-    dx * chillSpeed(e, state.elapsedSec),
-    dy * chillSpeed(e, state.elapsedSec),
-    ENEMY_RADIUS,
-    scratch,
-  );
-  e.x = scratch.x;
-  e.y = scratch.y;
 }
 
 function startWindup(
@@ -102,20 +80,16 @@ function launchProjectile(
   state: RunState,
   sys: Systems,
 ): void {
-  if (state.projectiles.length >= sys.data.balance.limits.activeProjectiles)
-    return;
   const speed = move.projectileSpeedPxPerSec ?? 100;
-  const shot = projectilePool.acquire();
-  shot.id = `proj_${state.idCounter++}`;
-  shot.x = e.x;
-  shot.y = e.y;
-  shot.vx = e.dirX * speed;
-  shot.vy = e.dirY * speed;
-  shot.lifeSec = move.projectileLifetimeSec ?? 2;
-  shot.targetId = e.targetId;
-  shot.sourceId = e.id;
-  shot.damage = def.attackDamage;
-  state.projectiles.push(shot);
+  spawnEnemyProjectile(
+    state,
+    sys,
+    e,
+    e.dirX * speed,
+    e.dirY * speed,
+    move.projectileLifetimeSec ?? 2,
+    def.attackDamage,
+  );
 }
 
 function updateAttack(
@@ -152,7 +126,7 @@ function updateAttack(
     move,
     tileSize: tile,
     contactRadiusPx: CONTACT_PX,
-    moveBy: (dx, dy) => step(e, sys, state, dx, dy),
+    moveBy: (dx, dy) => moveEnemyBy(state, sys, e, dx, dy),
     strikeHero: () => {
       if (hit(def.attackDamage) && hero === state.hero && move.lightDamage)
         state.hero.light = Math.max(0, state.hero.light - move.lightDamage);
@@ -214,8 +188,8 @@ export function updateLegacyEnemy(
         if (chase) chase.pursue(e, dx, dy);
         else if (hero === state.hero) {
           const path = chaseDisplacement(state, sys, e, dx, dy);
-          step(e, sys, state, path.x, path.y);
-        } else step(e, sys, state, dx, dy);
+          moveEnemyBy(state, sys, e, path.x, path.y);
+        } else moveEnemyBy(state, sys, e, dx, dy);
       }
       return;
     }

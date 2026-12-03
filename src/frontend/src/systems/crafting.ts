@@ -1,3 +1,4 @@
+import type { RecipeDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
@@ -5,7 +6,7 @@ import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem, countOf, freeSpace, removeItems } from "./inventory";
 import { heroMaxHp } from "./itemEffects";
 
-export interface Shortfall {
+interface Shortfall {
   itemId: string;
   need: number;
   have: number;
@@ -13,13 +14,7 @@ export interface Shortfall {
 }
 
 /** Per-material gaps for a recipe; empty when every input is available. */
-export function recipeShortfall(
-  state: RunState,
-  sys: Systems,
-  recipeId: string,
-): Shortfall[] {
-  const recipe = sys.data.recipes.get(recipeId);
-  if (!recipe) return [];
+function recipeShortfall(state: RunState, recipe: RecipeDef): Shortfall[] {
   const gaps: Shortfall[] = [];
   for (const itemId in recipe.inputs) {
     const need = recipe.inputs[itemId];
@@ -60,21 +55,26 @@ function refuse(
   };
 }
 
-/**
- * Crafts a recipe at the main campfire. All checks run first; inputs are consumed and the
- * output granted (or camp level raised by one step) in a single write.
- */
-export function craft(
+function denied(reason: string, detail?: Record<string, unknown>) {
+  return { ok: false as const, reason, detail };
+}
+
+export function maxCampLevel(sys: Systems): number {
+  return Math.max(
+    ...Object.keys(sys.data.balance.camp.radiiTilesByLevel).map(Number),
+  );
+}
+
+/** Evaluates the same conditions for preview and for the command. */
+export function craftAvailability(
   state: RunState,
   sys: Systems,
   recipeId: string,
-  batch = false,
-): ActionResult {
+) {
   const { data, world } = sys;
   const recipe = data.recipes.get(recipeId);
-  if (!recipe) return refuse(state, recipeId, "unknown_recipe");
-  if (!state.unlockedRecipeIds.has(recipeId))
-    return refuse(state, recipeId, "recipe_locked");
+  if (!recipe) return denied("unknown_recipe");
+  if (!state.unlockedRecipeIds.has(recipeId)) return denied("recipe_locked");
   const reach = data.balance.hero.interactRangeTiles * data.tileSize * 2;
   if (
     Math.hypot(
@@ -82,18 +82,16 @@ export function craft(
       state.hero.y - world.campfire.y,
     ) > reach
   ) {
-    return refuse(state, recipeId, "station_too_far");
+    return denied("station_too_far");
   }
   if (state.campLevel < recipe.minCampLevel) {
-    return refuse(state, recipeId, "camp_level_too_low", {
+    return denied("camp_level_too_low", {
       need: recipe.minCampLevel,
     });
   }
   const exact = recipe.constraints?.exactCampLevel;
   if (exact !== undefined && state.campLevel !== exact) {
-    return refuse(
-      state,
-      recipeId,
+    return denied(
       state.campLevel > exact ? "already_upgraded" : "camp_level_too_low",
     );
   }
@@ -103,31 +101,47 @@ export function craft(
       recipe.constraints?.uniqueOutput &&
       countOf(state.inventory, out.id) > 0
     ) {
-      return refuse(state, recipeId, "already_owned", { itemId: out.id });
+      return denied("already_owned", { itemId: out.id });
     }
     if (recipe.constraints?.inventoryCapSource === "unlit_relay_socket_count") {
       const room =
         unlitRelaySlots(state, sys) - countOf(state.inventory, out.id);
-      if (room < out.count)
-        return refuse(state, recipeId, "no_free_relay_slot");
+      if (room < out.count) return denied("no_free_relay_slot");
     }
-  } else if (
-    out.level >
-    Math.max(...Object.keys(data.balance.camp.radiiTilesByLevel).map(Number))
-  ) {
-    return refuse(state, recipeId, "camp_level_max");
+  } else if (out.level > maxCampLevel(sys)) {
+    return denied("camp_level_max");
   }
-  const gaps = recipeShortfall(state, sys, recipeId);
-  if (gaps.length > 0)
-    return refuse(state, recipeId, "missing_material", { shortfall: gaps });
+  const gaps = recipeShortfall(state, recipe);
+  if (gaps.length > 0) {
+    return {
+      ...denied("missing_material", { shortfall: gaps }),
+      shortfall: gaps,
+    };
+  }
   if (out.type === "item") {
     // Inputs are consumed before the grant, so an output that is also an input frees its own space.
     const spent = recipe.inputs[out.id] ?? 0;
     if (freeSpace(data, state.inventory, out.id) + spent < out.count) {
-      return refuse(state, recipeId, "inventory_full", { itemId: out.id });
+      return denied("inventory_full", { itemId: out.id });
     }
   }
 
+  return { ok: true as const, recipe };
+}
+
+/** Checks the current state before consuming any materials. */
+export function craft(
+  state: RunState,
+  sys: Systems,
+  recipeId: string,
+  batch = false,
+): ActionResult {
+  const availability = craftAvailability(state, sys, recipeId);
+  if (!availability.ok)
+    return refuse(state, recipeId, availability.reason, availability.detail);
+  const { recipe } = availability;
+  const { data, world } = sys;
+  const out = recipe.output;
   let batches = 1;
   if (batch && out.type === "item" && !recipe.constraints?.uniqueOutput) {
     const room = freeSpace(data, state.inventory, out.id);

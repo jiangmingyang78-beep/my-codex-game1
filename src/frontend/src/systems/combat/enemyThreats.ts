@@ -13,7 +13,7 @@ import { blockedAt } from "../world/collision";
 import { bossStrikeToken } from "./bossFsm";
 import { PLAYER, actor } from "./ecology";
 import { hitEnemy } from "./enemyDamage";
-import { projectilePool } from "./projectilePool";
+import { spawnEnemyProjectile } from "./projectilePool";
 
 export function clearPath(
   state: RunState,
@@ -77,24 +77,20 @@ export function spawnThreat(
       );
     return;
   }
-  if (state.projectiles.length >= sys.data.balance.limits.activeProjectiles)
-    return;
   const dx = aim.x - enemy.x;
   const dy = aim.y - enemy.y;
   const length = Math.hypot(dx, dy) || 1;
   const speed = attack.projectileSpeedPxPerSec ?? 100;
-  const shot = projectilePool.acquire();
-  shot.id = `proj_${state.idCounter++}`;
-  shot.x = enemy.x;
-  shot.y = enemy.y;
-  shot.targetId = enemy.targetId;
-  shot.sourceId = enemy.id;
-  shot.bossStrike = bossStrikeToken(enemy.bossFsm);
-  shot.vx = (dx * speed) / length;
-  shot.vy = (dy * speed) / length;
-  shot.lifeSec = attack.projectileLifetimeSec ?? 2;
-  shot.damage = damage;
-  state.projectiles.push(shot);
+  spawnEnemyProjectile(
+    state,
+    sys,
+    enemy,
+    (dx * speed) / length,
+    (dy * speed) / length,
+    attack.projectileLifetimeSec ?? 2,
+    damage,
+    bossStrikeToken(enemy.bossFsm),
+  );
 }
 
 export function strike(

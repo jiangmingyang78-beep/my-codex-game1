@@ -3,7 +3,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
-import { addItem, canAdd, countOf, removeItems } from "../inventory";
+import { addItem, removeItems } from "../inventory";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "./beacon";
 import { obstaclesChanged } from "./collision";
 import { recordHarvest } from "./dawn";
@@ -67,10 +67,9 @@ function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
     return refused(o, EVT.interactRefused, "already_gathered");
   const itemId = o.itemId ?? "";
   const count = o.yield ?? 1;
-  if (!canAdd(sys.data, state.inventory, itemId, count)) {
+  if (!addItem(sys.data, state.inventory, itemId, count)) {
     return refused(o, EVT.pickupRefused, "inventory_full", { itemId });
   }
-  addItem(sys.data, state.inventory, itemId, count);
   recordHarvest(state, o);
   appearanceChanged(state);
   state.changesByObjectId[o.id] = { ...change, gathered: true };
@@ -91,8 +90,6 @@ function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
   discoverRecipes(state, sys, events);
   return { ok: true, events };
 }
-
-export { gateAccess } from "./gateAccess";
 
 function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
   const access = gateAccess(state, sys, o.id);
@@ -135,9 +132,8 @@ function igniteRelay(
 ): ActionResult {
   if (state.changesByObjectId[o.id]?.lit)
     return refused(o, EVT.interactRefused, "already_lit");
-  if (countOf(state.inventory, "relay_kit") < 1)
+  if (!removeItems(state.inventory, { relay_kit: 1 }))
     return refused(o, EVT.interactRefused, "no_relay_kit");
-  removeItems(state.inventory, { relay_kit: 1 });
   state.changesByObjectId[o.id] = {
     ...state.changesByObjectId[o.id],
     lit: true,
@@ -198,8 +194,7 @@ function inspectStoryProp(
   }
   if (o.itemId && o.pickupId && !state.collectedPickups.includes(o.pickupId)) {
     const count = o.yield ?? 1;
-    if (canAdd(sys.data, state.inventory, o.itemId, count)) {
-      addItem(sys.data, state.inventory, o.itemId, count);
+    if (addItem(sys.data, state.inventory, o.itemId, count)) {
       discoverRecipes(state, sys, events);
       state.collectedPickups.push(o.pickupId);
       events.push(

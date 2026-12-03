@@ -11,7 +11,7 @@ import {
   spawnGroup,
   spawnPoint,
 } from "./spawnPopulation";
-import { categoryOf } from "./spawnRules";
+import { categoryOf, protectedMob } from "./spawnRules";
 import {
   TENSION,
   TENSION_PEAK_SPAWN,
@@ -85,10 +85,10 @@ export function spawnNightRaid(
     sys.data.balance.limits.activeEnemies,
   );
   if ((rules.waves?.count ?? 1) <= 0) return;
-  for (let i = 0; i < count; i++) {
+  let room =
+    sys.data.balance.limits.activeEnemies - aliveEnemyCount(state, sys);
+  for (let i = 0; i < count && room > 0; i++) {
     const s = slots[i % slots.length];
-    if (aliveEnemyCount(state, sys) >= sys.data.balance.limits.activeEnemies)
-      break;
     const point = sys.world.spawns.get(s.spawnId);
     const def = sys.data.enemies.get(s.enemyId);
     const suffix = wave || i >= slots.length ? `_w${wave}_${i}` : "";
@@ -107,6 +107,7 @@ export function spawnNightRaid(
     );
     state.enemiesById[id].persistent = wave === 0 && i < slots.length;
     state.enemiesById[id].phase = "chase";
+    room--;
     raid.spawnedIds.push(id);
     events.push(
       makeEvent(EVT.enemySpawned, at.x, at.y, {
@@ -270,14 +271,7 @@ export function trimNightRaid(state: RunState, sys: Systems): void {
   const { x, y } = state.hero;
   const distance = (e: EnemyState) => Math.hypot(e.x - x, e.y - y);
   const raiders = Object.values(state.enemiesById)
-    .filter(
-      (e) =>
-        !e.persistent &&
-        !e.playerInteracted &&
-        !e.taskLocked &&
-        !e.boss &&
-        e.nightRound === state.day,
-    )
+    .filter((e) => !protectedMob(e) && e.nightRound === state.day)
     .sort((a, b) => distance(b) - distance(a));
   for (const e of raiders.slice(0, excess)) {
     delete state.enemiesById[e.id];

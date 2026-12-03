@@ -6,7 +6,12 @@ import {
   type StampGrid,
   stampArenaIntoWorld,
 } from "./setPieceStamp";
-import { type RegionBounds, TILE, type World } from "./worldTypes";
+import {
+  type RegionBounds,
+  TILE,
+  type World,
+  sortedWorldObjects,
+} from "./worldTypes";
 
 const FOOTPRINTS = [
   { w: 7, h: 5 },
@@ -148,7 +153,7 @@ export function stampAdventureArenas(
     ...world,
     tiles: grid.terrain,
     objects,
-    objectList: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    objectList: sortedWorldObjects(objects),
     textureKey: "world-ground-arena",
     arena: { seed, ice, pillars },
   };
