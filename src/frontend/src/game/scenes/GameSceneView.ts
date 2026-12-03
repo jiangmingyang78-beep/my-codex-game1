@@ -1,5 +1,6 @@
 import type { GameEvent } from "@/core/types";
 import Phaser from "phaser";
+import { installShowcaseShortcut } from "../../render/lighting/ShowcaseShortcut";
 import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
@@ -46,6 +47,7 @@ export class GameSceneView {
     private readonly session: RunSession,
     onCleanup: (cleanup: () => void) => void,
   ) {
+    onCleanup(installShowcaseShortcut());
     const { state, sys, eternal } = session;
     const gen = scene.registry.get(
       REGISTRY.textureGenerator,

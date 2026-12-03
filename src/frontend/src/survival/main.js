@@ -1,5 +1,6 @@
 // @ts-check
 import { loadQuarryVeins } from "../game/textures/survivalRockArt";
+import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -60,3 +61,5 @@ const run = Object.assign(state, wireSurvivalFarming(state));
 wireSurvivalTransparency(run);
 wireSurvivalRenderer(run);
 launchSurvivalEntry(run);
+
+installShowcaseShortcut();

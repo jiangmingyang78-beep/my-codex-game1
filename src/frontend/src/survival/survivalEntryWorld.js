@@ -42,6 +42,7 @@ export function wireSurvivalWorld(run) {
       plantRegistry: run.plantRegistry,
       elementGrid: run.elementGrid,
       obstacleVersion: run.obstacleVersion,
+      reducedMotion: run.reducedMotion,
     }),
     getCamera: () => run.camera,
     getLighting: () => run.lighting,

@@ -1,3 +1,5 @@
+import { normalImage } from "../render/lighting/NormalSurface";
+import { currentPass } from "../render/lighting/SurvivalLightingBridge";
 import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import {
   COAL_VEIN,
@@ -111,6 +113,7 @@ export function createRendererTerrain(deps, links) {
     const naturalHits = getNaturalHits();
     const walkTiles = (window) => terrainCells(window, seededWorld, edgeInfo);
     // Wet mud sits between the base and dither passes on its two tiles.
+    const lighting = currentPass(ctx);
     const cached =
       survival && seededWorld && !wetMud.active()
         ? staticCache?.prepare(
@@ -119,6 +122,7 @@ export function createRendererTerrain(deps, links) {
             walkTiles,
             groundTexture,
             edgeDither,
+            lighting?.active,
           )
         : undefined;
     if (cached)
@@ -144,9 +148,13 @@ export function createRendererTerrain(deps, links) {
       const visible = tileInViewport(x, y, camera);
       if (type === 5) {
         if (!visible) continue;
-        ctx.drawImage(waterTexture(variant & 1, waterFrame), x, y);
+        const water = waterTexture(variant & 1, waterFrame);
+        if (lighting?.active) normalImage(water, true);
+        ctx.drawImage(water, x, y);
       } else if (!cached) {
-        ctx.drawImage(groundTexture(land, detail, floor, variant), x, y);
+        const ground = groundTexture(land, detail, floor, variant);
+        if (lighting?.active) normalImage(ground, true);
+        ctx.drawImage(ground, x, y);
         wetMud.draw(tx, ty, type);
         drawTerrainDither(ctx, tile, edgeDither);
       }
@@ -165,6 +173,8 @@ export function createRendererTerrain(deps, links) {
       if (type === 5) continue;
       if (type === 6 || type === COAL_VEIN) {
         const material = rockMaterial(tx, ty, type, biome);
+        if (visible && (material === "frostOre" || material === "quartz"))
+          lighting?.ore(x + SIZE / 2, y + SIZE / 2);
         const rockSeed = insideStarterCamp(tx, ty) ? 0 : (survival?.seed ?? 0);
         const rockVariant = seededValue(rockSeed, tx, ty, 104);
         const hits = naturalHits.get(cellKey(tx, ty)) ?? 0;

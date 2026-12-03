@@ -1,3 +1,4 @@
+import { currentPass } from "../render/lighting/SurvivalLightingBridge";
 import { collectPlantLights } from "../systems/survival/plantSystem.ts";
 import { SIZE, rgb } from "./config.js";
 import {
@@ -134,15 +135,27 @@ export function createSurvivalLighting({
   }
 
   function applyLighting() {
-    const { survival } = getState();
+    const { survival, reducedMotion } = getState();
     const camera = getCamera();
     const lighting = getLighting();
     const tick = getTick();
+    const grid = survival ? syncSurvivalLight() : null;
+    if (
+      survival &&
+      currentPass(ctx)?.light(
+        survivalLamps,
+        camera,
+        tick,
+        lighting.ambient,
+        lighting.glow,
+        reducedMotion,
+      )
+    )
+      return;
     lightCtx.globalCompositeOperation = "source-over";
     lightCtx.fillStyle = rgb(lighting.ambient);
     lightCtx.fillRect(0, 0, canvas.width, canvas.height);
-    if (survival) {
-      const grid = syncSurvivalLight();
+    if (grid) {
       lightCtx.globalCompositeOperation = "lighter";
       paintLitTiles(lightCtx, grid, spawnView(), lighting.glow);
       if (clipRevision !== grid.revision) {

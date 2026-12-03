@@ -2,6 +2,15 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## 照明检视
+
+| 操作 | 预期 |
+| --- | --- |
+| 打开 `/survival.html?atlas=1`，选择 **Check all** | 全部首帧漫反射与法线配对通过尺寸、可见像素和透明度检查。切换分类、地形变体和分页可看到不同样本。 |
+| 选择 **Point light**，移动指针并切换 **Day cycle ×60** 与 **Campfire** | 支持 WebGL 时显示 Phaser Light2D，高光随指针和环境色变化。切换 **Rain**、**Thunderstorm**、**Cold** 和理智档位可单独预览边缘效果。 |
+| 按 F9 或 Esc 关闭检视台，继续玩并保存 | 回到原游戏界面，预览状态复位。Adventure 进入实际场景后也可按 F9。 |
+| 打开 `/survival.html?renderer=canvas` | 世界画布的 `data-lighting` 为 `lightGrid`，继续可以保存和重读。浏览器丢失 WebGL 上下文时也应切回此状态。 |
+
 ## 背包、合成与世界信息验收
 
 | 输入 | 复现与预期 |
