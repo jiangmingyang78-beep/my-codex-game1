@@ -1,5 +1,6 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
+import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
 import { sacredTerrainSpeed } from "./mythTreeRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
@@ -50,7 +51,18 @@ export function createSurvivalEntryPlayer(run) {
         surface?.biomeId === FIRST_FRONTIER_BIOME &&
         surface.material === "mud" &&
         run.weatherMods.autoWater;
-      const walk = (surface?.walkSpeedMultiplier ?? 1) * (flooded ? 0.8 : 1);
+      const stabilized =
+        surface?.material === "mud" &&
+        hasXirang(
+          run.survival?.myth,
+          Math.floor(previousX / SIZE),
+          Math.floor(previousY / SIZE),
+        );
+      const walk =
+        (stabilized
+          ? (surface.walkSpeedMultiplier ?? 1) / 0.88
+          : (surface?.walkSpeedMultiplier ?? 1)) *
+        (flooded && !stabilized ? 0.8 : 1);
       const speed =
         baseSpeed *
         run.weatherMods.moveSpeedMult *

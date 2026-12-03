@@ -25,7 +25,7 @@ type TreeProgress = {
   mistUntilDay?: number;
 };
 type FacilityProgress =
-  | { id: "kamakura_dome"; embersUntilAgeSec: number }
+  | { id: "kamakura_dome"; embersUntilAgeSec: number; offeredDay?: number }
   | { id: "taiping_vat"; water: number }
   | { id: "torii_ward"; wardExpiresDay: number };
 type WeatherBias = -1 | 0 | 1;
@@ -110,7 +110,10 @@ const validatedMyth = shape({
   facilitiesByTile: optional(
     tileMap(
       variant("id", {
-        kamakura_dome: { embersUntilAgeSec: nonnegative },
+        kamakura_dome: {
+          embersUntilAgeSec: nonnegative,
+          offeredDay: optional(count),
+        },
         taiping_vat: { water: number(0, 3, true) },
         torii_ward: { wardExpiresDay: count },
       }),

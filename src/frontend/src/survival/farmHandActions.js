@@ -1,12 +1,19 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import {
+  hasXirang,
+  shelterOffering,
+} from "../systems/myth/ritualFacilities.ts";
+import {
   campProjectEffects,
   tickHearth,
 } from "../systems/survival/campProjects.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
-import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
+import {
+  insideSurvivalCamp as insideCamp,
+  survivalCellCoordinates,
+} from "../systems/survival/survivalBiomes.ts";
 import { getWeatherModifiers } from "../systems/survival/weatherSystem.ts";
 import { MAX_HP, distance } from "./config.js";
 import { farmPlotProgress, tickFarmPlot } from "./farmPlotClock.js";
@@ -113,7 +120,23 @@ export function createFarmHandActions(deps, links) {
       openPack(id);
       return true;
     }
-    if (build === "bed") {
+    const lodge = survival.myth.facilitiesByTile?.[`${cell.x},${cell.y}`];
+    if (
+      lodge?.id === "kamakura_dome" &&
+      shelterOffering(
+        lodge,
+        survival.stock,
+        survival.survivalCondition,
+        dailyClock.day,
+      )
+    ) {
+      links.say(
+        "The snow shelter's offering restored warmth and resolve.",
+        "heal",
+      );
+      return true;
+    }
+    if (build === "bed" || build === "kamakura_dome") {
       if (dayTime < dailyClock.nightStart) {
         const seconds = Math.ceil(dailyClock.nightStart - dayTime);
         links.say(`You can sleep when night begins in ${seconds} s.`, "denied");
@@ -141,7 +164,10 @@ export function createFarmHandActions(deps, links) {
       let sleeping = rest;
       const sleepStart = survival.age;
       const season = climateForDay(dailyClock.day).season;
-      const plots = Object.values(survival.plots);
+      const plots = Object.entries(survival.plots).map(([key, plot]) => ({
+        plot,
+        stabilized: hasXirang(survival.myth, ...survivalCellCoordinates(key)),
+      }));
       let latestMods = getState().weatherMods;
       while (sleeping > 0) {
         const step = Math.min(sleeping, 1);
@@ -159,7 +185,8 @@ export function createFarmHandActions(deps, links) {
         );
         tickSurvivalAutomation(survival, recipes, step);
         advanceSleepingCondition?.(step, before, at);
-        for (const plot of plots) tickFarmPlot(plot, step, true, latestMods);
+        for (const { plot, stabilized } of plots)
+          tickFarmPlot(plot, step, true, latestMods, 1, stabilized);
         sleeping -= step;
       }
       invalidateHeatSources();

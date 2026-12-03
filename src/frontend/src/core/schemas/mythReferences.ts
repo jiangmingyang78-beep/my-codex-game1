@@ -77,6 +77,10 @@ export function validateMythReferences(
       invalid(`${path}.parameters.maxSpan`, "maximum below minimum");
     spec.offerings?.forEach((cost, j) => {
       const field = `${path}.parameters.offerings[${j}]`;
+      if (typeof cost === "string") {
+        reference(stock, cost, field);
+        return;
+      }
       if (Object.keys(cost).length === 0)
         invalid(field, "expected an offering");
       for (const id of Object.keys(cost))

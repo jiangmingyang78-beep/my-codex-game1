@@ -1,8 +1,10 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import { modifier } from "../systems/omens/almanac.js";
 import { createLocalPlantGrowth } from "./localPlantGrowth.js";
 import { makeSacredTreeTick } from "./mythTreeRuntime.js";
+import { tickRitualFacilities } from "./ritualFacilityRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { advanceSurvivalPressure } from "./survivalPressure.js";
 
@@ -71,6 +73,7 @@ export function createSurvivalEntryTick(run) {
     run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
     tickSacredTrees(day, before, newSecond);
+    tickRitualFacilities(run, before, day, newSecond);
     if (
       newSecond &&
       run.dailyClock.day === Math.floor(run.survival.age / run.DAY_SECONDS) + 1
@@ -138,6 +141,12 @@ export function createSurvivalEntryTick(run) {
     if (
       (night || run.weatherMods.blizzard) &&
       run.survival.warmUntil <= run.survival.age &&
+      !snowShelterAt(
+        run.survival.myth,
+        Math.floor(run.player.x / SIZE),
+        Math.floor(run.player.y / SIZE),
+        run.survival.age,
+      ).sheltered &&
       !nearHeatSource(run.player, run.survivalHeatSources())
     ) {
       const cold =

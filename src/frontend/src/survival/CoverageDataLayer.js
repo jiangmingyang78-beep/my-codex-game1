@@ -1,4 +1,5 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
+import { ritualRadius } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { paintAutomationCoverage } from "./automationCoverage.js";
@@ -106,7 +107,10 @@ export function createCoverageDataLayer(run) {
         ? plan
         : null;
     const preview =
-      held && (buildLightRadius[held] || facilities[held]?.radius);
+      held &&
+      (buildLightRadius[held] ||
+        facilities[held]?.radius ||
+        ritualRadius(held));
     const showPreview = Boolean(
       preview &&
         Number.isFinite(pointerX) &&

@@ -1,3 +1,5 @@
+import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import { campProjectEffects } from "../systems/survival/campProjects.ts";
 import { tickCampfireEvent } from "../systems/survival/campfireEvents.ts";
 import { tickFacilities } from "../systems/survival/facilities.ts";
@@ -26,6 +28,7 @@ export function createSurvivalEntryFarmTick(run) {
   }
   function updateSurvivalFarms(dt, night, fire) {
     const { facilityStates, builds, plots } = run.survival;
+    const winter = climateForDay(run.dailyClock.day).season.id === "winter";
     const worn = tickSurvivalAutomation(run.survival, run.recipes, dt);
     const facilitiesChanged =
       tickFacilities(
@@ -51,6 +54,8 @@ export function createSurvivalEntryFarmTick(run) {
         night,
         run.weatherMods,
         growNearSacredTrees(run, x, y, night, false),
+        hasXirang(run.survival.myth, x, y),
+        winter,
       );
     }
     for (const [i, a] of run.survival.animals.entries()) {

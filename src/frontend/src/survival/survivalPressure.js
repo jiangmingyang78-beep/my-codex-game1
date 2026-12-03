@@ -21,6 +21,7 @@ import {
   thermalFalloff,
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
+import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import {
   hasSacredInfluence,
   sacredTree,
@@ -32,6 +33,7 @@ import {
   survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, point } from "./config.js";
+import { respondToVatFires } from "./ritualFacilityRuntime.js";
 
 const fusang = sacredTree("fusang_sapling").effect;
 const parijata = sacredTree("parijata_tree").effect;
@@ -107,6 +109,8 @@ export function advanceSurvivalPressure(
       run.elementTerrain.flammable(tx, ty) &&
       run.navigation.ignite(tx, ty, events),
   );
+  if (events.some((event) => event.type === "element.changed"))
+    respondToVatFires(run, events);
 
   const tile = run.terrainTile(x, y);
   const puddled =
@@ -120,7 +124,12 @@ export function advanceSurvivalPressure(
   const warm = !night && hasSacredInfluence(trees, x, y, "warmthRadius");
   const ward = hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar");
   const canopy = hasSacredInfluence(trees, x, y, "shelterRadius");
-  const heat = Math.max(buildingHeat(run, position), warm ? fusang.heat : 0);
+  const shelter = snowShelterAt(survival.myth, x, y, age);
+  const heat = Math.max(
+    buildingHeat(run, position),
+    shelter.heat,
+    warm ? fusang.heat : 0,
+  );
   const light = night
     ? run.syncSurvivalLight().getLightLevel(position.x, position.y, true)
     : null;
@@ -149,9 +158,10 @@ export function advanceSurvivalPressure(
           SIZE,
           (enemy) => (enemy.baseMax ?? enemy.max) > balance.sanity.eliteHp,
         ),
-      protected: survival.warmUntil > age,
+      protected: survival.warmUntil > age || shelter.sheltered,
       shelter:
         sleeping ||
+        shelter.sheltered ||
         canopy ||
         (shelteredByHeat(heat) && run.campProjectDone("windHearth")),
       sanityRecovery:

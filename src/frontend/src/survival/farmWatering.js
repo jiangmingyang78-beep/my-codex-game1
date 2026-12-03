@@ -1,3 +1,4 @@
+import { fillTaipingVat } from "../systems/myth/ritualFacilities.ts";
 import {
   ripeCrop,
   waterFarmPlot,
@@ -6,8 +7,18 @@ import {
 import { WATER_CAPACITY } from "./config.js";
 
 export function createFarmWatering(deps, links) {
-  const { actionAt, getWell, layRaidIce, sparks } = deps;
+  const { actionAt, getWell, layRaidIce, sparks, getState } = deps;
   function actWater(cell, plantRegistry, x, y, at, type, s, plot, plant) {
+    const vat = getState().survival.myth.facilitiesByTile?.[`${x},${y}`];
+    if (vat?.id === "taiping_vat") {
+      if (!fillTaipingVat(vat, s)) {
+        links.say("The vat is full or the canteen is empty.", "denied");
+        return false;
+      }
+      actionAt("pour", at, "can");
+      links.say(`Taiping Vat refilled. Water: ${vat.water}.`, "frost");
+      return true;
+    }
     if (type === 5 || links.sameTile(cell, getWell())) {
       actionAt("reach", at, "can");
       s.water = WATER_CAPACITY;

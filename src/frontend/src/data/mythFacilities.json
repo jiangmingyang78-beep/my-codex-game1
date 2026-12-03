@@ -6,7 +6,12 @@
     "kind": "shelter",
     "parameters": {
       "radius": 1.5,
-      "heat": 0.65
+      "heat": 0.65,
+      "buildHungerCost": 3,
+      "emberDays": 1,
+      "offerings": ["bread", "roastSweetPotato", "driedHerb"],
+      "offeringWarmth": 30,
+      "offeringSanity": 25
     }
   },
   {
@@ -16,7 +21,8 @@
     "kind": "firebreak",
     "parameters": {
       "radius": 3,
-      "capacity": 3
+      "capacity": 3,
+      "refillIntervalSec": 24
     }
   },
   {

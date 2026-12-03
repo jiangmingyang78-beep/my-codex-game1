@@ -1,3 +1,4 @@
+import { respondToVatFires } from "./ritualFacilityRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { toVfxEvent, tickExposure, elementalRules, neighbors, SIZE, PT } =
@@ -40,6 +41,7 @@ export function createSurvivalEntryElements(run) {
         run.navigation.ignite(x + dx, y + dy, events);
       }
     }
+    respondToVatFires(run, events);
     presentElements(events);
   }
 
@@ -62,6 +64,7 @@ export function createSurvivalEntryElements(run) {
       sleeping
         ? undefined
         : () => {
+            respondToVatFires(run, events);
             const at = (actor) =>
               run.elementGrid.at(
                 Math.floor(actor.x / SIZE),

@@ -1,4 +1,5 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { treatXirang } from "../systems/myth/ritualFacilities.ts";
 import {
   consecrateTree,
   gatherSacredTree,
@@ -28,7 +29,8 @@ export function createFarmActionDispatch(deps, actionState, links) {
     heldTool,
   } = deps;
   function actSurvival(cell = links.interactCell(), tool = heldTool()) {
-    const { survival, tick, plantRegistry, dailyClock } = getState();
+    const { survival, tick, plantRegistry, dailyClock, seededWorld } =
+      getState();
     if (getCraftJob()) return;
     if (tool === "fish") {
       const spot = iceFishingSpotAt(cell);
@@ -57,6 +59,21 @@ export function createFarmActionDispatch(deps, actionState, links) {
     const plot = survival.plots[id];
     const build = survival.builds[id];
     const plant = cultivatedAt(x, y);
+    if (tool === "hand" && heldQuickItem()?.key === "xirang_silt") {
+      const eligible =
+        Boolean(plot) || seededWorld?.getTileMeta(x, y).material === "mud";
+      if (!treatXirang(survival.myth, s, x, y, eligible)) {
+        links.say(
+          "Use Xirang Silt once on a muddy bank or tilled plot.",
+          "denied",
+        );
+        return;
+      }
+      links.say("Xirang Silt has stabilized the ground.", "grass");
+      survivalHud();
+      writeSave();
+      return;
+    }
     if (plant && (tool === "hand" || tool === "gather")) {
       const item = heldQuickItem()?.key;
       const tree = sacredTree(plant.plantId);

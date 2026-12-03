@@ -1,4 +1,6 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { canBuildSnowShelter } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { STARTER_BERRIES } from "../systems/survival/survivalBiomes.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
@@ -12,6 +14,7 @@ const solidBuildKinds = new Set([
   "brazier",
   "emberBrazier",
   "miniBeacon",
+  "taiping_vat",
   ...Object.keys(facilities),
 ]);
 const buildableTiles = [1, 2, 3, 4, 7];
@@ -30,6 +33,7 @@ export function createFarmPlacement(deps, actionState, links) {
     cultivatedAt,
     getWildlife,
     getChosenPlan,
+    getSurvivalTerrainTag,
   } = deps;
   function onGrass(tile) {
     return tile === 1 || tile === 2 || tile === 4;
@@ -69,7 +73,7 @@ export function createFarmPlacement(deps, actionState, links) {
   }
 
   function checkBuildPlacement(cell, type, material) {
-    const { survival, player, enemies } = getState();
+    const { survival, player, enemies, weatherMods, dailyClock } = getState();
     const key = getChosenPlan();
     const required = bundleMilestones.planRequirement(
       survival.bundleProgress,
@@ -83,6 +87,20 @@ export function createFarmPlacement(deps, actionState, links) {
     const { x, y } = cell;
     const id = cellKey(x, y);
     const at = point(x, y);
+    if (
+      key === "kamakura_dome" &&
+      !canBuildSnowShelter(
+        climateForDay(dailyClock.day).season.id,
+        weatherMods.blizzard,
+        getSurvivalTerrainTag(x, y) === "snow",
+        survival.hunger,
+      )
+    ) {
+      return {
+        problem:
+          "Kamakura needs snowy ground during winter or a blizzard, and enough fullness to dig.",
+      };
+    }
     if (
       !buildableTiles.includes(type) ||
       survival.plots[id] ||

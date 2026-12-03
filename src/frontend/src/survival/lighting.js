@@ -9,6 +9,7 @@ import {
   createSizedCanvas,
   radialInView,
 } from "./lightingPostFx.js";
+import { ritualLightSources } from "./ritualFacilityRuntime.js";
 
 import { createLitTilePainter } from "./litTilePainter.js";
 
@@ -108,6 +109,7 @@ export function createSurvivalLighting({
     }
     const sources = survivalLamps;
     sources.length = 0;
+    ritualLightSources(survival, sources);
     for (const light of preparedHeatLights) sources.push(light);
     for (const light of collectPlantLights(plantRegistry, SIZE)) {
       sources.push({

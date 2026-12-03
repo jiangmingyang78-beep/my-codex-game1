@@ -14,6 +14,7 @@ test("a campfire story and a pickup share the same checkpoint", () => {
       survival: {
         seed,
         age: 25,
+        myth: { version: 1 },
         facilityStates: {},
         builds: {},
         plots: {},
@@ -23,6 +24,7 @@ test("a campfire story and a pickup share the same checkpoint", () => {
         raid: { stage: "waiting" },
       },
       player: { x: 0, y: 0, hp: 5, hurt: 0 },
+      dailyClock: { day: 1 },
       recipes: {},
       enemies: [],
       enemyProjectiles: [],

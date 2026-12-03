@@ -1,3 +1,4 @@
+import { ritualRadius } from "../systems/myth/ritualFacilities.ts";
 import { sacredTree, trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import {
   campProjectEffects,
@@ -26,6 +27,19 @@ export function paintCoverageInfluence(
 ) {
   const { survival } = run;
   if (mode === "auto" || mode === "influence") {
+    for (const key in survival.myth.facilitiesByTile) {
+      const state = survival.myth.facilitiesByTile[key];
+      if (mode === "auto" && state.id !== held) continue;
+      const [tx, ty] = key.split(",").map(Number);
+      const layer =
+        state.id === "taiping_vat" ? layerFor.water : layerFor.defense;
+      grid.add(
+        (tx + 0.5) * SIZE,
+        (ty + 0.5) * SIZE,
+        ritualRadius(state.id) * SIZE,
+        layer,
+      );
+    }
     if (mode === "influence") {
       for (const tree of trackedSacredTrees(run.plantRegistry, survival.age)) {
         if (tree.plantId !== "shinboku_cedar") continue;
@@ -68,5 +82,12 @@ export function paintCoverageInfluence(
     const def = facilities[held];
     if (mode !== "light" && def?.radius)
       grid.add(px, py, def.radius, layerFor[def.kind]);
+    if (mode !== "light" && !def && ritualRadius(held))
+      grid.add(
+        px,
+        py,
+        ritualRadius(held) * SIZE,
+        held === "taiping_vat" ? layerFor.water : layerFor.defense,
+      );
   }
 }

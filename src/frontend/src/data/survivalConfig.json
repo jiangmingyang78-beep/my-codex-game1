@@ -172,6 +172,8 @@
     "craft_berry_cutting"
   ],
   "plans": {
+    "kamakura_dome": { "cost": { "coal": 1 }, "alternative": { "wood": 2 } },
+    "taiping_vat": { "cost": { "stone": 3, "clay": 2 } },
     "floor": { "cost": { "wood": 1 } },
     "wall": { "cost": { "wood": 2 } },
     "fence": { "cost": { "wood": 1 } },

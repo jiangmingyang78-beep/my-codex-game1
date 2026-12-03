@@ -1,5 +1,6 @@
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellCoordinates as cellCoordinates } from "../systems/survival/survivalBiomes.ts";
+import { drawEarlyRitualFacility } from "./ritualFacilityArt.js";
 import { tilePoint } from "./worldMap.js";
 
 export function createRendererStructures(deps, links) {
@@ -42,6 +43,18 @@ export function createRendererStructures(deps, links) {
       return;
     }
     castShadow(x, y + 4, 13, 4, 0.62);
+    if (kind === "kamakura_dome" || kind === "taiping_vat") {
+      const [tx, ty] = cellCoordinates(id);
+      drawEarlyRitualFacility(
+        links.rect,
+        kind,
+        survival.myth.facilitiesByTile?.[`${tx},${ty}`],
+        x,
+        y,
+        survival.age,
+      );
+      return;
+    }
     const facility = facilities[kind];
     if (facility && kind !== "miniBeacon") {
       const active = survival.facilityStates?.[id]?.hp > 0;

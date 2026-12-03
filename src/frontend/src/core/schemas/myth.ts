@@ -154,11 +154,23 @@ export const mythSchemas = {
     variant("kind", {
       shelter: {
         ...named,
-        parameters: shape({ radius: positive, heat: positive }),
+        parameters: shape({
+          radius: positive,
+          heat: positive,
+          buildHungerCost: count,
+          emberDays: count,
+          offerings: list(string, 1),
+          offeringWarmth: positive,
+          offeringSanity: positive,
+        }),
       },
       firebreak: {
         ...named,
-        parameters: shape({ radius: positive, capacity: ranks }),
+        parameters: shape({
+          radius: positive,
+          capacity: ranks,
+          refillIntervalSec: positive,
+        }),
       },
       process: {
         ...named,

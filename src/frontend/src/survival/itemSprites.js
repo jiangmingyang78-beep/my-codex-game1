@@ -57,6 +57,7 @@ for (const [id, art] of Object.entries({
   soma_dew: "water",
   rudraksha_bead: "resin",
   shimenawa: "rope",
+  xirang_silt: "stone",
   fusang_seedling: "birch_sapling",
   dushuo_seedling: "birch_sapling",
   parijata_seedling: "birch_sapling",
