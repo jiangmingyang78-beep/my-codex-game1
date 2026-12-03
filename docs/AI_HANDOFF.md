@@ -1,3 +1,31 @@
+# 12 月 3 日：合并四象古仪
+
+**任务与基线**　将 `Emberwood-four-instruments-source.zip` 中基于 `27ea936` 工作树的四象古仪补丁合入当前 `main` 的 `627b94e`。合并结果留在工作区，尚未提交。更新 Survival 入口、规则、数据、测试与指南。两份交接文档在各自分支均有更新，本节记录合并结果，下面保留 F9 与存档修复的原记录。
+
+**复现**　在仓库根目录运行 `pnpm --dir src/frontend dev --host 127.0.0.1 --port 5173`，打开 Survival，创建种子 52 的世界。按 O 打开 Field book，在营火旁建造 Dragon Seismoscope。读线索后沿地图走到不同位置按 J 取样，辨认真碑、验缝和拓印，回营陈列铜龙首。保存并重载，在营地检查陈列和记录。[详细玩法](FOUR_INSTRUMENTS_ZH.md)
+
+**验收**　检查四种古仪绘制、断碑远征、旧档载入、燥风通路奖励防重领、调查记录回读。回归 F9 检索、存档写入重试及 Adventure 手册。核心规则仍可在 Node 测试，浏览器保存继续复用原有世界快照。
+
+**实现摘录**　`survival/main.js` 在入口装配古仪，保留文件顶部的 `@ts-check` 和原 F9 安装调用。测绘、占辞以及物候规则位于 `systems/omens/`，三张 `omen*.json` 提供数据。古仪进度通过 `survival.omens` 随世界持久化，调查 ID 和奖励账本约束重复结算。
+
+```js
+const survey = installOmenSurvey(run);
+run.update = (dt) => {
+  if (run.survival) survey.sync();
+  updateWorld(dt);
+};
+run.draw = () => {
+  drawWorld();
+  survey.draw();
+};
+```
+
+**测试记录**　`pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（503/503）、`pnpm build`、`pnpm test:simulation`（8/8）、`pnpm check:production`、`pnpm check:bundle` 和 `pnpm knip` 全部通过。流场耗时断言在与浏览器并行时曾超限，独立复跑通过。Chrome 生产回归 23/23，覆盖四项古仪用例，以及 F9、存档重试、冒险手册、生存旧档和键盘操作。
+
+**仍待验证**　实体触屏、屏幕阅读器与长时间远征的帧率及手感。
+
+---
+
 # 12 月 3 日第 10 批：F9 材质与光照检视器
 
 **任务与基线**　基线 `27ea936`，包含前九批本地验收成果，保留工作区其他修改。只改善现有检视器的键盘起点、翻页、名称过滤和开关状态，不改光照、材质、存档或游戏数值。

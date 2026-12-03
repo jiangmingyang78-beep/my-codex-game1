@@ -5,6 +5,7 @@ import {
   survivalTileAttributes,
 } from "../core/elementAttributes.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
+import { modifier } from "../systems/omens/almanac.js";
 import {
   ripeCrop,
   waterFarmPlot,
@@ -79,7 +80,8 @@ export function createFarmTerrainTools(deps, actionState, links) {
       (HARVEST_INTERVAL *
         work.timeMultiplier *
         wetWorkMultiplier(survival.survivalCondition)) /
-        bundleMilestones.perks(survival.bundleProgress).gather;
+        (bundleMilestones.perks(survival.bundleProgress).gather *
+          (isPick ? modifier(survival, "LeyLine") : 1));
     actionAt("chop", at, tool);
     const completed = hits === need;
     const chips = material

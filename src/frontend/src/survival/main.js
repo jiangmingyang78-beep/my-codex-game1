@@ -1,6 +1,8 @@
 // @ts-check
+
 import { loadQuarryVeins } from "../game/textures/survivalRockArt";
 import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
+import { installOmenSurvey } from "./omenRuntime.js";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -60,6 +62,17 @@ wireSurvivalHud(state);
 const run = Object.assign(state, wireSurvivalFarming(state));
 wireSurvivalTransparency(run);
 wireSurvivalRenderer(run);
+const drawWorld = run.draw;
+const survey = installOmenSurvey(run);
+const updateWorld = run.update;
+run.update = (dt) => {
+  if (run.survival) survey.sync();
+  updateWorld(dt);
+};
+run.draw = () => {
+  drawWorld();
+  survey.draw();
+};
 launchSurvivalEntry(run);
 
 installShowcaseShortcut();

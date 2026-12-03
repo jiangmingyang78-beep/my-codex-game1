@@ -1,3 +1,4 @@
+import { passage } from "../systems/omens/observations.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { chillSpeed, isPlantSolidAt, solidTerrain, MAX_HP, SIZE, point } =
@@ -64,7 +65,8 @@ export function createSurvivalEntryMovement(run) {
     const tx = Math.floor(px / SIZE);
     const ty = Math.floor(py / SIZE);
     return !(
-      solidTerrain(run.terrainTile(tx, ty)) ||
+      (solidTerrain(run.terrainTile(tx, ty)) &&
+        !passage(run.survival, tx, ty)) ||
       (run.mode === "adventure" &&
         run.lit.size < 3 &&
         tx === 35 &&

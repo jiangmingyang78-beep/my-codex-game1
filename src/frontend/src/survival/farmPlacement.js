@@ -47,9 +47,14 @@ export function createFarmPlacement(deps, actionState, links) {
   }
 
   function featureAt(cell) {
-    const { seededWorld } = getState();
+    const { seededWorld, survival } = getState();
     return Boolean(
-      links.sameTile(cell, getSurvivalCamp()) ||
+      Object.values(survival?.omens?.facilities ?? {}).some((f) =>
+        links.sameTile(cell, f),
+      ) ||
+        (survival?.omens?.display &&
+          links.sameTile(cell, survival.omens.display)) ||
+        links.sameTile(cell, getSurvivalCamp()) ||
         links.sameTile(cell, getWell()) ||
         iceFishingSpotAt(cell) ||
         STARTER_BERRIES.some((berry) => links.sameTile(cell, berry)) ||

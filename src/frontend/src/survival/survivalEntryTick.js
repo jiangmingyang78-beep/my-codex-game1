@@ -1,5 +1,6 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { modifier } from "../systems/omens/almanac.js";
 import {
   frontierGrowth,
   frontierHabitat,
@@ -83,6 +84,8 @@ export function createSurvivalEntryTick(run) {
       run.weatherState,
       climateForDay(day).season.growth,
     );
+    run.weatherMods.moveSpeedMult *= modifier(run.survival, "CloudQi");
+    run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
     if (
       newSecond &&
@@ -177,9 +180,10 @@ export function createSurvivalEntryTick(run) {
     const wasShivering = run.survival.shivering;
     const starving = tickWinterNeeds(run.survival, dt, {
       cozyMode: run.survival.cozyMode,
-      foodRate: run.player.moving
-        ? run.rates.movingHungerPerSec
-        : run.rates.idleHungerPerSec,
+      foodRate:
+        (run.player.moving
+          ? run.rates.movingHungerPerSec
+          : run.rates.idleHungerPerSec) / modifier(run.survival, "Starlight"),
       coldRate,
       atHearth: insideFireCircle(run.player, fire),
       condition: run.survival.survivalCondition,
