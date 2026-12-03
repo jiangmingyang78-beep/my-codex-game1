@@ -18,14 +18,12 @@ module.exports = {
     },
     {
       name: "no-core-or-systems-to-game",
-      comment: "core/, state/ and systems/ must not import game/.",
+      comment: "core/, state/ and systems/ must not import game/ or render/.",
       severity: "error",
       from: {
         path: "^src/frontend/src/(core|state|systems)/",
       },
-      to: {
-        path: "^src/frontend/src/game/",
-      },
+      to: { path: "^src/frontend/src/(game|render)/" },
     },
     {
       name: "no-systems-to-core-barrel-or-commands",

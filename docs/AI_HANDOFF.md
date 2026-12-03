@@ -1,3 +1,42 @@
+# Survival Light2D 展示包合并
+
+**任务与基线**　把 `Survival-Light2D-Showcase.zip` 中的法线贴图照明和 F9 检视台合入 Emberwood。附件声明的基线 `7d360ab` 在本地历史中可验证，本地合并起点为 `9fbde949aab7863b6acad0799ac3e1326645b463`。开始时只有四份未跟踪的本地任务笔记。按附件源码与 `7d360ab` 的差异三方合并，修正了地形缓存及渲染接线冲突。标题季节预览和测试已在本地。附件的依赖配置含占位文字，沿用本地依赖和 CI 配置。
+
+**复现**
+
+1. 运行 `pnpm build`，用 `pnpm --dir src/frontend exec vite preview --host 127.0.0.1 --port 4180 --strictPort` 预览。或完整解压 `output/Emberwood-2026-12-02-Survival-Light2D-Merged.zip` 并双击 `Play-Emberwood.cmd`，目标地址 `http://127.0.0.1:4173/`。
+2. 打开 `/survival.html?atlas=1`，核对 **Diffuse**、**Normals** 和 **Point light**。移动光源，切换地形变体及昼夜、营火、雨、霜寒、雷暴和理智，点击 **Check all**，然后按 F9 或 Esc 退出。Adventure 开局后也可按 F9。
+3. 在 `/survival.html` 验证世界画布的 `data-lighting="Light2D"`。用 `?renderer=canvas` 或丢失 WebGL 上下文触发 `lightGrid` 路径，在两种模式下测试保存。无头回归可运行 `pnpm exec playwright test survival-light2d-showcase.smoke.spec.ts survival-terrain-reuse.smoke.spec.ts`。
+
+**验收**　支持材质/地形/覆盖层/玩家/生物/资源/设施/物品八类检查；配对首帧尺寸及逐像素 alpha 一致。GPU 场景光照含最多八盏点光源，结果合成后才绘制覆盖层、屏幕特效和 HUD。实际采集、农业、收集包、设施和存档沿用本地规则，Canvas 回退可继续玩。
+
+**源码要点**　`SurvivalLightingBridge.ts` 管理每个游戏画布的法线层及 WebGL 生命周期。`staticTerrainCache.js` 让漫反射和法线共用可见地形快照与重叠区复制。保留本地场景和角色画稿，附件生成的材质和图集用于检视，现有小型贴图按需烘焙法线。预览控制独立于游戏时钟、存档和天气。`LightGrid` 仍计算玩法照明与 Canvas 回退，矿物光点只用于 Light2D 显示。核心、系统和原 VFX 接口沿用 `9fbde94`。
+
+```js
+if (
+  survival &&
+  currentPass(ctx)?.light(
+    survivalLamps,
+    camera,
+    tick,
+    lighting.ambient,
+    lighting.glow,
+    reducedMotion,
+  )
+)
+  return;
+```
+
+**构建和检查**　`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build`、`knip`、`check:production` 和 `check:bundle` 均通过。489/489 项单测。gzip 包体总计 1,962,345 B，最大 JS 为 315,223 B，预算保持原值。试玩包解压校验 63 个文件，使用本地已有 Windows 启动脚本，SHA-256 为 `b00b94127b7d2b223158e7f3251f4836975ddede161d6406a7061b547df5cdd1`。
+
+**生产浏览器**　从试玩包解压启动。Chrome 通过 19/19，覆盖 Light2D 实景、模拟 WebGL 上下文丢失、强制 Canvas、地形跨块重叠缓存、收集包、设施连接、触屏和季节预警。WebKit 通过 3/3 项适用专项，上下文丢失用例使用 Chrome 探针。检视台通过 859/859 组首帧纹理配对检查，并在两种浏览器中验证点光源移动时像素亮度变化。
+
+**兼容性**　同一浏览器来源由上一版 Playable-40 切换到此构建，确认 Survival 种子 52、存档版本 8 和玩家移动后的位置可读回。实景清晨采用本地昼夜颜色，地形法线以不透明材质烘焙，截图复核时未再见初版试合并中的高光网格线。
+
+**仍待验证**　实机触控、长时间跨区与硬件 GPU 帧率待验。Light2D 的径向材质高光可能超出 Canvas 的逐格遮光边缘，玩法仍由同一套 LightGrid 判定。 [架构审查](ARCHITECTURE_REVIEW.md) · [MVP 验收清单](MVP_CHECKLIST.md)
+
+---
+
 # Emberwood Playable-40 合并交接
 
 **任务**　将 `Emberwood-2026-12-02-Playable-40 (3).zip` 的 Windows 启动方式与工作区现有游戏合并，交付可解压运行的 `output/Emberwood-2026-12-02-Playable-40-Merged.zip`。

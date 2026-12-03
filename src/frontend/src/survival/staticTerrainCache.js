@@ -1,11 +1,15 @@
+import { associate, normalImage } from "../render/lighting/NormalSurface";
 import { SIZE } from "./config.js";
 import { makeCanvas } from "./terrainSprites.js";
 
-export function drawTerrainDither(ctx, tile, edgeDither) {
+export function drawTerrainDither(ctx, tile, edgeDither, normal) {
   const { type, edge, x, y } = tile;
   if (type === 5 || type === 9) return;
   for (let i = 0; i < 4; i++) {
-    if (edge.dith[i]) ctx.drawImage(edgeDither(edge.dith[i], i), x, y);
+    if (!edge.dith[i]) continue;
+    const image = edgeDither(edge.dith[i], i);
+    ctx.drawImage(image, x, y);
+    if (normal) normal.drawImage(normalImage(image), x, y);
   }
 }
 
@@ -42,12 +46,15 @@ export function createStaticTerrainCache() {
   let snapshot;
   let spare;
   return {
-    prepare(state, bounds, walkTiles, groundTexture, edgeDither) {
+    prepare(state, bounds, walkTiles, groundTexture, edgeDither, lit = false) {
       const { x0, y0, x1, y1 } = bounds;
       const revision = state.survival.removed.length;
       const world = state.seededWorld;
       const prior =
-        snapshot && snapshot.world === world && snapshot.revision === revision
+        snapshot &&
+        snapshot.world === world &&
+        snapshot.revision === revision &&
+        snapshot.lit === lit
           ? snapshot
           : null;
       if (
@@ -64,11 +71,21 @@ export function createStaticTerrainCache() {
       const rows = y1 - y0 + 1;
       const width = columns * SIZE;
       const height = rows * SIZE;
-      const canvas = spare ?? makeCanvas(width, height);
+      const canvas = spare?.canvas ?? makeCanvas(width, height);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       const g = canvas.getContext("2d");
       g.clearRect(0, 0, width, height);
+      let normalCanvas;
+      let normal;
+      if (lit) {
+        normalCanvas = spare?.normal ?? makeCanvas(width, height);
+        if (normalCanvas.width !== width) normalCanvas.width = width;
+        if (normalCanvas.height !== height) normalCanvas.height = height;
+        normal = normalCanvas.getContext("2d");
+        normal.clearRect(0, 0, width, height);
+        associate(canvas, normalCanvas);
+      }
       const slots = new Array(columns * rows);
       const collect = (tile) => {
         slots[(tile.ty - y0) * columns + tile.tx - x0] = tile;
@@ -76,8 +93,7 @@ export function createStaticTerrainCache() {
       if (shared) {
         const sharedWidth = (shared.x1 - shared.x0 + 1) * SIZE;
         const sharedHeight = (shared.y1 - shared.y0 + 1) * SIZE;
-        g.drawImage(
-          prior.layer.canvas,
+        const overlap = [
           (shared.x0 - prior.bounds.x0) * SIZE,
           (shared.y0 - prior.bounds.y0) * SIZE,
           sharedWidth,
@@ -86,26 +102,37 @@ export function createStaticTerrainCache() {
           (shared.y0 - y0) * SIZE,
           sharedWidth,
           sharedHeight,
-        );
+        ];
+        g.drawImage(prior.layer.canvas, ...overlap);
+        normal?.drawImage(prior.layer.normal, ...overlap);
         for (const tile of prior.layer.tiles) {
           if (includesTile(shared, tile)) collect(tile);
         }
       }
       g.save();
       g.translate(-x0 * SIZE, -y0 * SIZE);
+      normal?.save();
+      normal?.translate(-x0 * SIZE, -y0 * SIZE);
       for (const exposed of exposedBounds(bounds, shared)) {
         for (const tile of walkTiles(exposed)) {
           collect(tile);
           if (tile.type === 5) continue;
           const { land, detail, floor, variant, x, y } = tile;
-          g.drawImage(groundTexture(land, detail, floor, variant), x, y);
-          drawTerrainDither(g, tile, edgeDither);
+          const ground = groundTexture(land, detail, floor, variant);
+          g.drawImage(ground, x, y);
+          if (normal) normal.drawImage(normalImage(ground, true), x, y);
+          drawTerrainDither(g, tile, edgeDither, normal);
         }
       }
       g.restore();
-      spare = snapshot?.layer.canvas;
-      const layer = { canvas, tiles: slots.filter(Boolean) };
-      snapshot = { world, revision, bounds, layer };
+      normal?.restore();
+      spare = snapshot?.layer;
+      const layer = {
+        canvas,
+        normal: normalCanvas,
+        tiles: slots.filter(Boolean),
+      };
+      snapshot = { world, revision, lit, bounds, layer };
       return layer;
     },
   };

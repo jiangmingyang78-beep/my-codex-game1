@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## Survival 照明与贴图检视台
+
+- 独立 Survival 仍由 Canvas 绘制原有地形、角色动作和设施。WebGL 就绪后，`render/lighting/` 生成同帧法线层，并把漫反射与法线交给 Phaser Light2D。静态地形缓存同步复制对应的法线图块，Canvas 路径继续使用原来的 LightGrid 光照。
+- 光照通道从现有火源、植物、昼夜与天气派生渲染参数，最多向 Phaser 提交八盏灯。矿物辉光只用于渲染，出生判定、墙体遮光和生存压力继续由模拟系统计算。WebGL 的材质高光仍使用径向灯光，视觉边界可与 Canvas 逐格遮光不同。
+- F9 检视台在打开时加载，预览时钟、雨、雷暴、严寒及理智状态各自留在面板内。除非预览被请求，Adventure 的原有场景和 Survival 的正常入口都不会载入检视目录。
+
 ## 背包、合成与世界信息
 
 - 查询在入口初始化时建立以物品和敌人 ID 为键的 `Map`。取出单个结果数组为均摊 `O(1)`，呈现结果列表随行数增长。配方、燃料、营地项目和供货订单直接读取维护中的表，Survival 战利品表同时供战斗与详情卡使用。
