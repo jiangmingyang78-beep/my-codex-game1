@@ -1,4 +1,5 @@
 import { loadDataFiles } from "@/core/gameData";
+import { omenHearthMultiplier } from "../omens/traditions.js";
 const config = loadDataFiles().survivalCampProjects;
 
 export const { projects: campProjects, ...campProjectEffects } = config;
@@ -131,7 +132,12 @@ export function feedHearthWithTwig(state: { fuel: number }): boolean {
 }
 
 export function tickHearth(
-  state: { fuel: number; stock: Stock; campProjects: Contributions },
+  state: {
+    fuel: number;
+    stock: Stock;
+    campProjects: Contributions;
+    omens?: { records: Record<string, readonly unknown[]> };
+  },
   sec: number,
   wind: number,
   multiplier: number,
@@ -140,7 +146,7 @@ export function tickHearth(
   const drain = fireDrainRate(
     wind,
     campProjectComplete(state.campProjects, "windHearth"),
-    multiplier,
+    multiplier * omenHearthMultiplier(state.omens),
   );
   state.fuel = Math.max(0, state.fuel - sec * drain);
   if (

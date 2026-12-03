@@ -7,11 +7,13 @@ import {
 } from "../systems/omens/almanac.js";
 import { fieldHint, gap } from "../systems/omens/field.js";
 import { activeSite } from "../systems/omens/investigation.js";
-import { seasons } from "../systems/omens/observations.js";
+import { resolveGain } from "../systems/omens/traditions.js";
+import { createOmenTraditionView } from "./omenTraditionView.js";
 
 export function createOmenPanel(run, ui, ctx, command) {
   const dialog = run.$("omenBook");
   const body = run.$("omenBody");
+  const paintTraditions = createOmenTraditionView(body);
   const msg = run.$("omenStatus");
   let tab = "today";
   function node(tag, label) {
@@ -32,6 +34,10 @@ export function createOmenPanel(run, ui, ctx, command) {
     if (!dialog.open) return;
     body.replaceChildren();
     const { j, p, time, preview } = ctx();
+    if (tab === "records") {
+      paintTraditions(j, time);
+      return;
+    }
     const d = ui.domain;
     const f = j.facilities[d];
     const site = activeSite(j);
@@ -42,39 +48,6 @@ export function createOmenPanel(run, ui, ctx, command) {
       Object.entries(c)
         .map(([k, n]) => `${n} ${k}`)
         .join(" + ");
-    if (tab === "records") {
-      node(
-        "h3",
-        `Book of witnessed signs · ${Object.keys(j.records).length} / 32`,
-      );
-      for (const [id, events] of Object.entries(j.records)) {
-        const e = events.at(-1);
-        node(
-          "p",
-          `${catalog[id].name} ×${events.length} · last seen day ${e.day} at ${e.x}, ${e.y}`,
-        );
-      }
-      node("h3", `Climate notebook · ${time.season} · year ${time.year}`);
-      for (const [season, entries] of Object.entries(seasons)) {
-        node("h4", season);
-        for (const [name, , clue] of entries) {
-          const logs = j.history
-            .filter((h) => h.name === name)
-            .map(
-              (h) =>
-                `Y${h.year} D${h.day} ${h.hour} · ${h.terrain} (${h.x},${h.y}) ${h.weather} / ${h.method}`,
-            );
-          node("p", `${name} — ${clue} ${logs.join(" | ")}`);
-        }
-      }
-      node("p", `Scars traced: ${j.discoveries.join(" · ")}`);
-      for (const e of j.reports)
-        node(
-          "p",
-          `Angler · ${e.result} · day ${e.day} ${e.hour} at ${e.x}, ${e.y}`,
-        );
-      return;
-    }
     node(
       "p",
       `Day ${j.day}${j.festival ? " · Four signs together" : ` · ${Object.values(j.daily).filter((a) => a.active).length} waking signs`} · Resolve ${j.focus} · ${
@@ -147,7 +120,7 @@ export function createOmenPanel(run, ui, ctx, command) {
             id,
           );
         }
-        button("Accept warning · +1 resolve", "accept");
+        button(`Accept warning · +${resolveGain(j)} resolve`, "accept");
         button("Seek good fortune · 3 resolve", "bless");
       }
     }

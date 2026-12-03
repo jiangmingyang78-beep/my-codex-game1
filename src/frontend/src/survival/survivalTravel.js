@@ -2,7 +2,9 @@ import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
 import { carriesMythItem } from "../systems/myth/mythEquipment.ts";
 import { hasXirang } from "../systems/myth/ritualFacilities.ts";
+import { omenTravelMultiplier } from "../systems/omens/traditions.js";
 import { winterMovementMultiplier } from "../systems/survival.ts";
+import { winterPhase } from "../systems/survival/rhythm.js";
 import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
 import { SIZE } from "./config.js";
 import { sacredTerrainSpeed } from "./mythTreeRuntime.js";
@@ -62,6 +64,12 @@ export function survivalTravelSpeed(run, previousX, previousY) {
       Math.floor(previousX / SIZE),
       Math.floor(previousY / SIZE),
     ) *
-    bundleMilestones.perks(run.survival?.bundleProgress).move
+    bundleMilestones.perks(run.survival?.bundleProgress).move *
+    omenTravelMultiplier(
+      run.survival?.omens,
+      run.survival && winterPhase(run.dailyClock, run.dayTime) === "night",
+      run.weatherMods.fogAlpha,
+      Math.max(run.weatherMods.snowfall, surface?.snowDepth ?? 0),
+    )
   );
 }

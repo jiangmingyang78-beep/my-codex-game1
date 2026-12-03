@@ -7,7 +7,11 @@ import {
 } from "@/core/machineProcessing";
 import config from "@/data/survivalFacilities.json";
 import recipes from "@/data/survivalRecipes.json";
-import { survivalCellCoordinates, survivalCellKey } from "./survivalBiomes";
+import {
+  insideSurvivalCamp,
+  survivalCellCoordinates,
+  survivalCellKey,
+} from "./survivalBiomes";
 
 export const facilities = config.facilities as Readonly<
   Record<string, Facility>
@@ -70,6 +74,7 @@ export function readFacility(
     if (amount) stock[key] = amount;
   }
   const index = saved?.offeringIndex;
+  const paid = saved?.offeringsPaid;
   return {
     hp: clamp(saved?.hp, def.hp, def.hp),
     progress: clamp(saved?.progress, "seconds" in def ? def.seconds : 0, 0),
@@ -88,7 +93,40 @@ export function readFacility(
       machineRecipes[def.recipe].alternatives?.[index] && {
         offeringIndex: index,
       }),
+    ...(def.kind === "process" &&
+      typeof paid === "number" &&
+      Number.isSafeInteger(paid) &&
+      paid >= 0 && {
+        offeringsPaid: paid,
+      }),
+    ...(def.kind === "process" &&
+      saved?.job === "working" &&
+      saved.offeringWaived === true && {
+        offeringWaived: true as const,
+      }),
   };
+}
+
+export function repairCampFacilities(
+  states: Record<string, FacilityState>,
+  builds: Record<string, string>,
+  amount: number,
+) {
+  if (amount <= 0) return false;
+  let revived = false;
+  for (const cell in states) {
+    const state = states[cell];
+    const def = facilities[builds[cell]];
+    if (
+      !def ||
+      state.hp >= def.hp ||
+      !insideSurvivalCamp(...survivalCellCoordinates(cell))
+    )
+      continue;
+    revived ||= state.hp === 0;
+    state.hp = Math.min(def.hp, state.hp + amount);
+  }
+  return revived;
 }
 
 function irrigate(

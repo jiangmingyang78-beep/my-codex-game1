@@ -1,7 +1,6 @@
-import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { canBuildSnowShelter } from "../systems/myth/ritualFacilities.ts";
-import { campProjectComplete } from "../systems/survival/campProjects.ts";
+import { bundleBlueprintProblem } from "../systems/survival/bundleBlueprints.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { STARTER_BERRIES } from "../systems/survival/survivalBiomes.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
@@ -78,20 +77,15 @@ export function createFarmPlacement(deps, actionState, links) {
   function checkBuildPlacement(cell, type, material) {
     const { survival, player, enemies, weatherMods, dailyClock } = getState();
     const key = getChosenPlan();
-    const required = bundleMilestones.planRequirement(
+    const required = bundleBlueprintProblem(
       survival.bundleProgress,
+      survival.campProjects,
       key,
     );
-    if (required)
-      return { problem: `Complete ${required} to unlock this blueprint.` };
+    if (required) return { problem: required };
     const plan = plans[key];
     const locked = unlockProblem(plan.tech, plan.metaUnlock);
     if (locked) return { problem: locked };
-    if (
-      key === "baoli_stepwell" &&
-      !campProjectComplete(survival.campProjects, "wellhead")
-    )
-      return { problem: "Repair the camp well to unlock the Baoli Stepwell." };
     const { x, y } = cell;
     const id = cellKey(x, y);
     const at = point(x, y);

@@ -1,10 +1,15 @@
-import rows from "../../data/omenReadings.json" with { type: "json" };
 import rules from "../../data/omenRules.json" with { type: "json" };
 import survivalConfig from "../../data/survivalConfig.json" with {
   type: "json",
 };
 import { seededValue } from "../survival/survivalNoise.ts";
 import { gap } from "./field.js";
+import {
+  awardResolve,
+  domainMastered,
+  omenReadings as rows,
+  traditionProgress,
+} from "./traditions.js";
 export { rules };
 export const domains = Object.keys(rules.domains);
 export const catalog = Object.fromEntries(rows.map((r) => [r.id, r]));
@@ -145,17 +150,17 @@ export function record(s, d, p) {
   const key = `record:${a.id}`;
   if (j.ledger[key]) return;
   j.ledger[key] = true;
-  j.records[a.id] ??= [];
-  j.records[a.id].push({ day: j.day, x: p.x, y: p.y });
+  const observation = { day: j.day, x: p.x, y: p.y };
+  const existing = j.records[a.id];
+  if (existing?.length) existing.push(observation);
+  else j.records = { ...j.records, [a.id]: [observation] };
 }
 export function factor(j, d) {
   const lv = j.facilities[d]?.level ?? 1;
   return (
     rules.levels[lv - 1].factor +
     (j.facilities[d]?.aligned ? 0.1 : 0) +
-    (rows.filter((r) => r.domain === d).every((r) => j.records[r.id])
-      ? rules.mastery
-      : 0)
+    (domainMastered(j.records, d) ? rules.mastery : 0)
   );
 }
 export function modifier(s, d) {
@@ -190,7 +195,10 @@ export function price(j, d, bias) {
   }
   return {
     cost,
-    food: Math.max(1, lv.food - Math.floor(Object.keys(j.records).length / 5)),
+    food: Math.max(
+      1,
+      lv.food - Math.floor(traditionProgress(j.records).cn / 5),
+    ),
   };
 }
 export function petition(s, d, bias, p) {
@@ -203,9 +211,8 @@ export function petition(s, d, bias, p) {
     if (!a.active || catalog[a.id].good || a.rolls)
       return "Accept an active, unasked warning.";
     a.locked = true;
-    j.focus++;
     record(s, d, p);
-    return "Warning accepted. Resolve +1.";
+    return `Warning accepted. Resolve +${awardResolve(j)}.`;
   }
   const free = bias === "bless";
   if (!a.active && (free || !rules.awaken || f.level < 3))

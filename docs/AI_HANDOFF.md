@@ -1,3 +1,33 @@
+# 12 月 3 日：中印日神话 07 占辞、收集包与商队
+
+**任务与基线**　从第 99 号复审提交 `22d3a2e` 接续。第 07 阶段扩展四象观象录、三境神木与古仪收集包及两条商队。既有换行差异、模组生成文件和任务上下文都留在工作区。现行游戏仍使用第 6 代世界与原开发存档世代。
+
+**复现**　建种子 52 的 Survival 世界，将仪器升级到二级与三级，使用 **Field book → Observation book** 筛选术录。完成 Wildwood Gatherers 后，打开营地 **Bundle milestones**，在 Three Traditions Sanctuary 的各子包中任选三种指定材料。完成 Sacred Fire and Dew 后，用石材快捷栏选 Baoli Stepwell 建造。任选商队完成五次投递后，逐日查看其三级轮换。选中成品后按 R 查看包组及商队来源。
+
+**验收**　原 32 条占辞逐条保留。新增印度和日本各 8 条，各域有一吉一凶，并参与原有种子抽签和观象记录。原域精通和请签耗食优惠按中国原卷宗统计。中卷宗完备时每天第一条接受的凶兆额外给 1 点 Resolve，印卷宗让营火耗材减 10% 并减免每十批的其中一批火祭祭品，日卷宗在雾、雪或夜间加 6% 移速。
+
+**收集与订单**　每个子包即时结算奖励，包满时回滚本次扣料与进度。印度子包解锁火祭坛和冷泉井，日本子包解锁鸟居。修复营地水井也可解锁冷泉井。整组完成后采集加快 5%，营地有耐久的设施每日黎明恢复 8 点。两支商队各增加 3 张三级订单，奖励含圣榕与木灵杉树苗。
+
+**占辞出处**　新条目使用短句意译，游戏中每条注明出处与勘测线索。[《梨俱吠陀》火神颂](https://en.wikisource.org/wiki/The_Hymns_of_the_Rigveda/Book_1/Hymn_1) · [《广集》第 21 章](https://www.wisdomlib.org/hinduism/book/brihat-samhita/d/doc228922.html) · [《毗湿奴往世书》第二卷](https://press-files.anu.edu.au/downloads/press/n8264/html/book02.xhtml) · [《古事记》天岩户](https://en.wikisource.org/wiki/Kojiki_%28Chamberlain%2C_1882%29/Section_16) · [奈良县立万叶文化馆](https://manyo-hyakka.pref.nara.jp/db/detailLink?cls=db_manyo&pkey=1418) · [上越市雪国农谚](https://www.city.joetsu.niigata.jp/uploaded/attachment/242248.pdf#page=4)
+
+**实现摘录**
+
+```ts
+if (bundle)
+  return progress.completed.includes(bundle.id) ? undefined : bundle.name;
+return progress.unlocked.includes(group.id) ? undefined : group.name;
+```
+
+- 观象录首次记录某一条目时替换 `omens.records` 对象，按对象复用卷宗统计。凶兆的每日额外 Resolve 使用该日原有的 ledger。
+- 印度卷宗的火祭节省次数记录在 `FacilityState.offeringsPaid`。免料批次以 `offeringWaived` 区分，拆除时不会返还未投入的原料。
+- 既有收集包继续以组进度解锁。新蓝图读取各自的 `completed` 子包 ID。商队继续共用每日一次的投递账本。
+
+**测试**　原 32 条经基线逐条比对。`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 均通过。528 项单测、8 项确定性模拟、13 项 Chrome 生产冒烟全过。Chrome 覆盖卷宗筛选和原文链接、子包即时解锁后建造、三级订单交付、奖励反查、重载与原有存档失败重试。整包 gzip 2,002,873 B，最大 JS 315,223 B。日志位于 `.cache/trimyth-resume/07-*.log`。
+
+**仍待验证**　全程自然采集齐 48 条占辞及商队与神树的长档经济节奏。新增交互的真机与 Firefox/WebKit 待验收。
+
+---
+
 # 12 月 3 日：中印日神话 05–06 复审
 
 **任务与基线**　05 设备为 `cb66418`，06 设施为 `48b264b`。本轮复审针对这两个阶段，包含模块拆分、热源复用、存档失败提示与对应回归。原有的范围外换行差异、模组生成文件及 4 份任务上下文留在工作区。

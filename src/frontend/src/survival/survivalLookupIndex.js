@@ -1,3 +1,4 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
 import { folkloreEncounterIds } from "../systems/myth/mythEncounters.ts";
@@ -39,6 +40,12 @@ export function createSurvivalLookupIndex(run) {
     index.recipe(tech.name, tech.cost, {}, "Research");
   for (const project of Object.values(campProjects))
     index.recipe(project.name, project.cost, {}, "Camp project");
+  for (const group of bundleMilestones.groups) {
+    for (const bundle of group.bundles) {
+      const label = `${group.name} / ${bundle.name} · Choose ${bundle.choose}`;
+      index.recipe(label, bundle.items, bundle.reward, "Collection bundle");
+    }
+  }
   for (const route of campProjectEffects.supplyRoutes) {
     for (const tier of route.tiers) {
       for (const order of tier)

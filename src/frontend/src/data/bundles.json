@@ -107,6 +107,58 @@
           "reward": { "charBlock": 5, "tonic": 2 }
         }
       ]
+    },
+    {
+      "id": "tri_myth_sanctuary",
+      "name": "Three Traditions Sanctuary",
+      "requires": "wildcraft",
+      "unlocks": [
+        { "kind": "gather", "multiplier": 1.05 },
+        { "kind": "repair", "amount": 8 }
+      ],
+      "bundles": [
+        {
+          "id": "emberland-relics",
+          "name": "Emberland Relics",
+          "choose": 3,
+          "items": {
+            "xirang_silt": 1,
+            "peachwood_core": 2,
+            "firewash_fiber": 2,
+            "coal": 6,
+            "stone": 10
+          },
+          "reward": { "fusang_seedling": 1, "dushuo_seedling": 1 }
+        },
+        {
+          "id": "sacred-fire-and-dew",
+          "name": "Sacred Fire and Dew",
+          "choose": 3,
+          "items": {
+            "homa_ghee": 1,
+            "soma_dew": 2,
+            "rudraksha_bead": 2,
+            "driedHerb": 3,
+            "wheat": 6
+          },
+          "reward": { "parijata_seedling": 1, "sacred_ash": 3 },
+          "plans": ["agni_altar", "baoli_stepwell"]
+        },
+        {
+          "id": "snow-country-wards",
+          "name": "Snow Country Wards",
+          "choose": 3,
+          "items": {
+            "washi_paper": 2,
+            "kitsunebi_dust": 2,
+            "yuki_marrow": 1,
+            "ofuda": 1,
+            "shimenawa": 1
+          },
+          "reward": { "washi_paper": 3, "wood": 2, "fiber": 2, "shimenawa": 2 },
+          "plans": ["torii_ward"]
+        }
+      ]
     }
   ]
 }

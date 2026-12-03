@@ -59,6 +59,11 @@
   "festivalDays": [3, 6, 9, 11],
   "rareWeather": ["blizzard"],
   "mastery": 0.15,
+  "traditionPerks": {
+    "cn": { "dailyResolve": 1 },
+    "in": { "hearthFuelMultiplier": 0.9, "freeAltarBatchEvery": 10 },
+    "jp": { "travelMultiplier": 1.06, "fogThreshold": 0.12 }
+  },
   "effectStep": 0.08,
   "synergies": [
     {

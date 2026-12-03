@@ -18,6 +18,8 @@ export function createBundlePanel(deps, refresh) {
 
   function unlockLabel(unlock) {
     if (unlock.kind === "plan") return `${plans[unlock.plan].name} blueprint`;
+    if (unlock.kind === "repair")
+      return `Camp facilities recover ${unlock.amount} durability at dawn`;
     const percent = Math.round((unlock.multiplier - 1) * 100);
     return `+${percent}% ${unlock.kind === "move" ? "movement speed" : "gathering speed"}`;
   }
@@ -55,7 +57,12 @@ export function createBundlePanel(deps, refresh) {
                 return `<li data-lookup-item="${item}"><span>${itemIcon(item)} ${stockLabels[item]} ×${count}</span><button type="button" data-bundle="${bundle.id}" data-donation="${item}" aria-label="Donate ${stockLabels[item]} to ${bundle.name}" ${canSubmit(item, count) ? "" : "disabled"}>${label}</button></li>`;
               })
               .join("");
-            return `<article class="bundle-card"><h4>${bundle.name}</h4><p>${done ? "Complete" : `Choose ${bundle.choose} of ${options.length} · ${submitted.length} / ${bundle.choose} donated`}</p><ul>${rows}</ul><p>Reward · ${costLabel(bundle.reward)}</p><button type="button" data-bundle="${bundle.id}" ${options.some(([id, count]) => canSubmit(id, count)) ? "" : "disabled"}>Donate available</button></article>`;
+            const blueprints =
+              bundle.plans?.map((id) => `${plans[id].name} blueprint`) ?? [];
+            const reward = [costLabel(bundle.reward), ...blueprints].join(
+              " · ",
+            );
+            return `<article class="bundle-card"><h4>${bundle.name}</h4><p>${done ? "Complete" : `Choose ${bundle.choose} of ${options.length} · ${submitted.length} / ${bundle.choose} donated`}</p><ul>${rows}</ul><p>Reward · ${reward}</p><button type="button" data-bundle="${bundle.id}" ${options.some(([id, count]) => canSubmit(id, count)) ? "" : "disabled"}>Donate available</button></article>`;
           })
           .join("");
         const gateLabel = !open ? `Complete ${gate.name} first.` : "";

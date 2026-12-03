@@ -1,5 +1,6 @@
 import { FloodFillAutomationSystem } from "../core/floodFillAutomationSystem.ts";
 import { MachineGroupScheduler } from "../core/machineGroupScheduler.ts";
+import { altarOfferingInterval } from "../systems/omens/traditions.js";
 import {
   automationRules,
   facilities,
@@ -48,11 +49,19 @@ export function automationCellChanged(survival, id, x, y, build) {
 export function tickSurvivalAutomation(survival, recipes, dt) {
   const network = automationFor(survival);
   const states = survival.facilityStates;
+  const freeOfferingEvery = altarOfferingInterval(survival.omens);
   return network.scheduler.step(
     dt,
     ({ id }) => {
-      const spec = facilities[survival.builds[id]];
-      return { state: states[id], spec, recipe: recipes[spec.recipe] };
+      const kind = survival.builds[id];
+      const spec = facilities[kind];
+      return {
+        state: states[id],
+        spec,
+        recipe: recipes[spec.recipe],
+        freeOfferingEvery:
+          kind === "agni_altar" ? freeOfferingEvery : undefined,
+      };
     },
     ({ id }) => states[id],
   );

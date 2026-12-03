@@ -13,6 +13,8 @@ export type MachineState = {
   stock: MachineStock;
   job?: MachineJob;
   offeringIndex?: number;
+  offeringsPaid?: number;
+  offeringWaived?: true;
   direction?: ContainerDirection;
 };
 type Capacity = { stackSize: number; chestTypes: number };
@@ -105,6 +107,7 @@ export function advanceMachine(
   containers: readonly MachineState[],
   dt: number,
   capacity: Capacity,
+  freeOfferingEvery?: number,
 ): void {
   if (state.job === "ready") {
     if (storeOutput(state, containers, spec.recipe, recipe.count, capacity))
@@ -113,7 +116,13 @@ export function advanceMachine(
   }
   if (!(state.hp > 0) || !(dt > 0)) return;
   if (!state.job) {
-    if (!reserve(state, containers, recipe.cost)) {
+    if (
+      freeOfferingEvery &&
+      (state.offeringsPaid ?? 0) >= freeOfferingEvery - 1
+    ) {
+      state.offeringsPaid = 0;
+      state.offeringWaived = true;
+    } else if (!reserve(state, containers, recipe.cost)) {
       const index = recipe.alternatives?.findIndex((cost) =>
         reserve(state, containers, cost),
       );
@@ -126,6 +135,9 @@ export function advanceMachine(
   if (state.progress < spec.seconds) return;
   state.hp = Math.max(0, state.hp - spec.wear);
   state.job = "ready";
+  if (state.offeringWaived) state.offeringWaived = undefined;
+  else if (freeOfferingEvery)
+    state.offeringsPaid = (state.offeringsPaid ?? 0) + 1;
   if (state.offeringIndex !== undefined) state.offeringIndex = undefined;
   if (storeOutput(state, containers, spec.recipe, recipe.count, capacity))
     clearMachineOutput(state);
@@ -143,7 +155,7 @@ export function machineSalvage(
   recipe: ProcessRecipe,
 ): MachineStock {
   const loot = { ...state.stock };
-  if (state.job === "working") {
+  if (state.job === "working" && !state.offeringWaived) {
     const cost =
       recipe.alternatives?.[state.offeringIndex ?? -1] ?? recipe.cost;
     for (const [id, count] of Object.entries(cost)) add(loot, id, count);
