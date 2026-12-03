@@ -40,6 +40,7 @@ export function wireSurvivalWorld(run) {
       player: run.player,
       weatherMods: run.weatherMods,
       plantRegistry: run.plantRegistry,
+      dailyClock: run.dailyClock,
       elementGrid: run.elementGrid,
       obstacleVersion: run.obstacleVersion,
       reducedMotion: run.reducedMotion,

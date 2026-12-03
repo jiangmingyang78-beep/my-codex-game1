@@ -170,7 +170,13 @@
     "tundra_grass",
     "frost_herb_cluster",
     "mire_reed",
-    "glow_cap"
+    "glow_cap",
+    "fusang_sapling",
+    "dushuo_peach",
+    "parijata_tree",
+    "ashvattha_banyan",
+    "shinboku_cedar",
+    "kodama_cedar"
   ],
   "weatherIds": [
     "clear",

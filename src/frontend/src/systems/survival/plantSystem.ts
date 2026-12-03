@@ -91,7 +91,7 @@ export function chopPlantAt(
 ) {
   const key = tileKey(tx, ty);
   const plant = registry.get(key);
-  if (!plant) return null;
+  if (!plant || plant.plantId === "shinboku_cedar") return null;
   const def = getPlantDef(plant.plantId)!;
   if (def.harvestMode === "gather_regrow" || plant.stage < 2) {
     const drops =

@@ -20,6 +20,9 @@ type TreeProgress = {
   lastHarvestDay?: number;
   lastWishDay?: number;
   lastDawnDropDay?: number;
+  lastLoggingDay?: number;
+  loggingCount?: number;
+  mistUntilDay?: number;
 };
 type FacilityProgress =
   | { id: "kamakura_dome"; embersUntilAgeSec: number }
@@ -98,6 +101,9 @@ const validatedMyth = shape({
         lastHarvestDay: optional(count),
         lastWishDay: optional(count),
         lastDawnDropDay: optional(count),
+        lastLoggingDay: optional(count),
+        loggingCount: optional(count),
+        mistUntilDay: optional(count),
       }),
     ),
   ),

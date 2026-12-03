@@ -21,12 +21,21 @@ import {
   thermalFalloff,
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
+import {
+  hasSacredInfluence,
+  sacredTree,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
 import { canProcess, facilities } from "../systems/survival/facilities.ts";
 import {
   insideSurvivalCamp,
   survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, point } from "./config.js";
+
+const fusang = sacredTree("fusang_sapling").effect;
+const parijata = sacredTree("parijata_tree").effect;
+const shinboku = sacredTree("shinboku_cedar").effect;
 
 export function applyFoodCondition(survival, id, player, hot) {
   const state = survival.survivalCondition;
@@ -78,6 +87,7 @@ export function advanceSurvivalPressure(
   const y = Math.floor(position.y / SIZE);
   const events = [];
   const nextRaid = survival.peacefulNight ? 0 : survival.raid.day;
+  const trees = trackedSacredTrees(run.plantRegistry, survival.age);
   if (!sleeping)
     advancePressure(
       before <= 0 ? 0 : Math.floor(before / run.DAY_SECONDS) + 1,
@@ -93,6 +103,7 @@ export function advanceSurvivalPressure(
     run.survivalCamp,
     (tx, ty) =>
       insideSurvivalCamp(tx, ty) &&
+      !hasSacredInfluence(trees, tx, ty, "shelterRadius") &&
       run.elementTerrain.flammable(tx, ty) &&
       run.navigation.ignite(tx, ty, events),
   );
@@ -106,7 +117,10 @@ export function advanceSurvivalPressure(
   const ground = submerged
     ? wetSurfaceAttributes
     : run.elementTerrain.attributes(x, y);
-  const heat = buildingHeat(run, position);
+  const warm = !night && hasSacredInfluence(trees, x, y, "warmthRadius");
+  const ward = hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar");
+  const canopy = hasSacredInfluence(trees, x, y, "shelterRadius");
+  const heat = Math.max(buildingHeat(run, position), warm ? fusang.heat : 0);
   const light = night
     ? run.syncSurvivalLight().getLightLevel(position.x, position.y, true)
     : null;
@@ -114,7 +128,7 @@ export function advanceSurvivalPressure(
     survival.survivalCondition,
     {
       air: effectiveAir(
-        climateForDay(day).air,
+        climateForDay(day).air + (ward ? shinboku.airBonus : 0),
         ground.temperature,
         night,
         weatherMods.snowfall,
@@ -138,7 +152,13 @@ export function advanceSurvivalPressure(
       protected: survival.warmUntil > age,
       shelter:
         sleeping ||
+        canopy ||
         (shelteredByHeat(heat) && run.campProjectDone("windHearth")),
+      sanityRecovery:
+        night && hasSacredInfluence(trees, x, y, "sanityRadius")
+          ? parijata.sanityRecovery
+          : 0,
+      sanityStrainMultiplier: ward ? shinboku.sanityStrainMultiplier : 1,
     },
     survival.stock,
     dt,

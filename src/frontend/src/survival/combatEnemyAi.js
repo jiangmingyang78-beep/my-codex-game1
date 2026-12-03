@@ -1,8 +1,11 @@
 import { stepSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
+import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import { hearth } from "../systems/survival/campProjects.ts";
 import { raidRules } from "../systems/survival/rhythm.js";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, clamp, distance, point } from "./config.js";
+
+const shadowSpeed = sacredTree("dushuo_peach").effect.shadowSpeedMultiplier;
 
 export function createCombatEnemyAi(deps) {
   const {
@@ -21,6 +24,9 @@ export function createCombatEnemyAi(deps) {
     if (e.hp <= 0) return;
     const { player, survival, navigation } = state;
     let stepDt = dt;
+    if ((e.raid || e._def?.faction === "shadow") && deps.sacredWardAt(e)) {
+      stepDt *= shadowSpeed;
+    }
     const hasStakes = deps.campProjectDone("stakes");
     const range =
       hasStakes || e.raid

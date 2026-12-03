@@ -1,4 +1,8 @@
 // @ts-check
+import {
+  hasSacredInfluence,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { createSurvivalCombat } = entryImports;
@@ -73,6 +77,13 @@ export function wireSurvivalCombat(run) {
     /** @type {typeof run.healingDrop} */
     healingDrop: (at) => run.healingDrop(at),
     loadout: () => run.loadout(),
+    /** @param {{x: number, y: number}} enemy */
+    sacredWardAt: (enemy) => {
+      if (!run.survival) return false;
+      const { x, y } = run.worldCell(enemy);
+      const trees = trackedSacredTrees(run.plantRegistry, run.survival.age);
+      return hasSacredInfluence(trees, x, y, "wardRadius");
+    },
     combatWeapon: () => run.combatWeapon(),
     maxHealth: () => run.maxHealth(),
     renderAdventureQuests: () => run.renderAdventureQuests(),

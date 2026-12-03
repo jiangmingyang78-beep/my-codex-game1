@@ -1,5 +1,7 @@
 import { currentPass } from "../render/lighting/SurvivalLightingBridge";
+import { trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import { collectPlantLights } from "../systems/survival/plantSystem.ts";
+import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, rgb } from "./config.js";
 import {
   VIEWPORT_WIDTH,
@@ -68,6 +70,7 @@ export function createSurvivalLighting({
       plantRegistry,
       elementGrid,
       obstacleVersion,
+      dailyClock,
     } = getState();
     const heat = survivalHeatSources();
     const scale = weatherMods.lightRadiusMult;
@@ -111,6 +114,21 @@ export function createSurvivalLighting({
         ...light,
         id: `plant:${light.x},${light.y}`,
         color: light.plantId === "glow_cap" ? [110, 225, 255] : [255, 130, 70],
+      });
+    }
+    const night =
+      winterPhase(dailyClock, survival.age % DAY_SECONDS) === "night";
+    for (const tree of trackedSacredTrees(plantRegistry, survival.age)) {
+      const warmth = tree.plantId === "fusang_sapling" && !night;
+      const bloom = tree.plantId === "parijata_tree" && night;
+      const spirit = tree.plantId === "kodama_cedar" && night;
+      if (!warmth && !bloom && !spirit) continue;
+      sources.push({
+        id: `sacred:${tree.key}`,
+        x: (tree.tx + 0.5) * SIZE,
+        y: (tree.ty + 0.5) * SIZE,
+        radius: spirit ? 18 : 42,
+        color: warmth ? [255, 152, 62] : [154, 200, 255],
       });
     }
     const ambient = lightAt(survival.age % DAY_SECONDS).ambient[0];

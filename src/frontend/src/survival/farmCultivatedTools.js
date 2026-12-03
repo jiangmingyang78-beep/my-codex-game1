@@ -1,5 +1,10 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
+  invalidateSacredTrees,
+  recordSacredLogging,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
+import {
   chopPlantAt,
   fertilizePlantAt,
   getFertilizerDef,
@@ -20,6 +25,8 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     dropGroundItems,
     getWildlife,
     heldQuickItem,
+    getState,
+    igniteBesideTorch,
   } = deps;
   function actPlant(cell, tick, plantRegistry, x, y, id, at, s, plot, build) {
     const itemId = heldQuickItem()?.key;
@@ -103,6 +110,12 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
   }
 
   function actChopPlant(survival, tick, plantRegistry, x, y, id, at) {
+    const target = deps.cultivatedAt(x, y);
+    if (target?.plantId === "shinboku_cedar") {
+      if (actionState.pointerPress) actionState.pointerPress.workedCell = true;
+      links.say("A Shinboku Cedar is protected by its sacred rope.", "denied");
+      return false;
+    }
     incrementObstacleVersion(x, y);
     const result = chopPlantAt(plantRegistry, x, y);
     if (!result) {
@@ -118,10 +131,23 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     if (result.action === "hit") {
       const max = result.plant.stump ? def.stumpHp : def.chopHp;
       links.say(
-        `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
+        def.id === "fusang_sapling"
+          ? "Felling the Fusang will scatter burning embers."
+          : `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
         "hit",
       );
     } else {
+      if (result.action === "felled") {
+        recordSacredLogging(
+          survival,
+          trackedSacredTrees(plantRegistry, survival.age),
+          x,
+          y,
+          getState().dailyClock.day,
+        );
+        if (def.id === "fusang_sapling") igniteBesideTorch(x, y);
+      }
+      invalidateSacredTrees(plantRegistry);
       if (actionState.pointerPress) actionState.pointerPress.workedCell = true;
       if (
         result.action === "removed" &&

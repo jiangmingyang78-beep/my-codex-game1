@@ -1,3 +1,27 @@
+# 12 月 3 日：中印日神话 02 神树生态
+
+**任务与基线**　从 01 提交 `a89d003` 落地六种神树的生态与 Survival 接线。功能分支继续采用四象古仪基线。其余原有的换行、模组和任务上下文文件留在工作区。
+
+**复现**　运行 `pnpm build`。在 Survival 中创建种子 52，按 `tests/e2e/myth-trees.smoke.spec.ts` 的方式放置成年松树夹具。把注连绳配到快捷栏，在朝向成年松树时按 E。保存并重载，检查注连木、库存扣除和影响覆盖。原生选点测试使用第 6 代夹具，生产入口当前创建第 5 代世界。
+
+**验收**　扶桑在日间融雪并加速作物，波利质多夜间发光和恢复理智，破晓掉露受当天账本保护。圣榕提供避雨与单日供奉，度朔桃木削弱范围内的暗影移动。注连木的转化和护场跟随植物登记持久化。木灵记录周边伐木，控制再生奖励、雾中移速与供果平息。注连绳配方随 02 提前开放。
+
+**实现摘录**
+
+```js
+tickSacredTrees(day, before, newSecond);
+if (item === "shimenawa" && consecrateTree(survival, plant)) {
+  invalidateSacredTrees(plantRegistry);
+  // 更新障碍、界面和存档。
+}
+```
+
+**验证**　`pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（510/510）、`pnpm build`、`pnpm check:bundle` 和 `pnpm knip` 通过。生产 gzip 1,985,822 B，最大脚本 315,223 B。Chrome 两项神话冒烟通过。01 的补充浏览器回归另有 11 项通过。
+
+**仍待验证**　第 6 代原生步行路线、怪物在结界附近的路径表现、长时间区块流送和专用美术。此步的浏览器用例验证人工放置的成年松树和保存重载。
+
+---
+
 # 12 月 3 日：中印日神话 01 数据与存档基座
 
 **任务与基线**　按 TriMyth 提示词顺序交付 01。在独立分支 `codex/emberwood-trimyth` 建立经确认的四象古仪基线 `9d553f3`。此步独立提交四张神话表、目录 ID、共享校验、R/U 来源和存档接线。工作区另有原有的换行差异、`mods/` 和任务上下文文件。

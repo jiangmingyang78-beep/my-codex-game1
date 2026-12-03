@@ -1,6 +1,7 @@
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
 import { indexMythSources } from "../systems/myth/mythLookup.ts";
+import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import {
   campProjectEffects,
   campProjects,
@@ -77,6 +78,7 @@ export function createSurvivalLookupIndex(run) {
       });
   }
   for (const plant of plants.plants) {
+    if (sacredTree(plant.id)) continue;
     const seed = survivalStockKey(plant.seedItemId);
     const yields = [
       ...plant.drops,

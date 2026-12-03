@@ -9,6 +9,8 @@ export function indexMythSources(
 ): void {
   for (const tree of trees) {
     if (!treeIds.has(tree.id)) continue;
+    if (tree.seedItemId)
+      index.usage(tree.seedItemId, { kind: "Planting", label: tree.name });
     for (const drop of tree.drops)
       index.source(drop.itemId, {
         kind: "Harvest",

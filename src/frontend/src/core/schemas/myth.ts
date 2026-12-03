@@ -32,6 +32,16 @@ const treeEffect = shape({
   minDistance: optional(count),
   maxDistance: optional(count),
   offering: optional(string),
+  cropGrowthMultiplier: optional(positive),
+  heat: optional(ratio),
+  shadowSpeedMultiplier: optional(ratio),
+  sanityRecovery: optional(positive),
+  sanityStrainMultiplier: optional(ratio),
+  airBonus: optional(positive),
+  wildGrowthMultiplier: optional(positive),
+  mistSpeedMultiplier: optional(ratio),
+  loggingThreshold: optional(count),
+  mistDays: optional(count),
 });
 const tree = { ...named, drops: list(drop), effect: treeEffect };
 const event = {
@@ -67,6 +77,7 @@ export const mythSchemas = {
         biomes: list(number(0, 11, true), 1),
         seedItemId: id,
         introducedIn,
+        spawnChance: optional(ratio),
         harvestDays: optional(count),
       },
       conversion: tree,

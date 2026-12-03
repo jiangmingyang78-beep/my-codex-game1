@@ -29,6 +29,7 @@ interface SpawnContext {
   view: View;
   tile: number;
   guarded: boolean;
+  warded?: (x: number, y: number) => boolean;
   routes: ReadonlyMap<string, unknown>;
   grid: LightGrid;
   tuning: SpawnSettings;
@@ -132,7 +133,8 @@ export function raidSpawnPoints(ctx: SpawnContext) {
     const at = { x: (tx + 0.5) * ctx.tile, y: (ty + 0.5) * ctx.tile };
     if (
       raidDirectionAt(ctx.center, at) !== direction ||
-      !inRing(at, ctx.center, director.ring, ctx.view)
+      !inRing(at, ctx.center, director.ring, ctx.view) ||
+      ctx.warded?.(tx, ty)
     )
       continue;
     if (

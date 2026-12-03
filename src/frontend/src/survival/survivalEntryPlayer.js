@@ -1,6 +1,7 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
 import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
+import { sacredTerrainSpeed } from "./mythTreeRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { winterMovementMultiplier, supportsSnowFootprint, SIZE, distance, PT } =
@@ -78,6 +79,11 @@ export function createSurvivalEntryPlayer(run) {
       const travelSpeed =
         speed *
         comfort *
+        sacredTerrainSpeed(
+          run,
+          Math.floor(previousX / SIZE),
+          Math.floor(previousY / SIZE),
+        ) *
         bundleMilestones.perks(run.survival?.bundleProgress).move;
       run.move(run.player, x * travelSpeed * dt, y * travelSpeed * dt, 4);
       const travel = Math.hypot(

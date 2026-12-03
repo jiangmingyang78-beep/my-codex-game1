@@ -7,6 +7,7 @@
     "biomes": [11],
     "seedItemId": "fusang_seedling",
     "introducedIn": 6,
+    "spawnChance": 0.018,
     "harvestDays": 3,
     "drops": [
       {
@@ -22,7 +23,9 @@
     ],
     "effect": {
       "warmthRadius": 2,
-      "meltRadius": 2
+      "meltRadius": 2,
+      "cropGrowthMultiplier": 1.25,
+      "heat": 0.6
     }
   },
   {
@@ -33,6 +36,7 @@
     "biomes": [1],
     "seedItemId": "dushuo_seedling",
     "introducedIn": 6,
+    "spawnChance": 0.018,
     "harvestDays": 2,
     "drops": [
       {
@@ -42,7 +46,8 @@
       }
     ],
     "effect": {
-      "wardRadius": 4
+      "wardRadius": 4,
+      "shadowSpeedMultiplier": 0.72
     }
   },
   {
@@ -53,6 +58,7 @@
     "biomes": [10],
     "seedItemId": "parijata_seedling",
     "introducedIn": 6,
+    "spawnChance": 0.018,
     "harvestDays": 1,
     "drops": [
       {
@@ -62,7 +68,8 @@
       }
     ],
     "effect": {
-      "sanityRadius": 3
+      "sanityRadius": 3,
+      "sanityRecovery": 1.5
     }
   },
   {
@@ -95,7 +102,9 @@
     "drops": [],
     "effect": {
       "wardRadius": 5,
-      "offering": "shimenawa"
+      "offering": "shimenawa",
+      "sanityStrainMultiplier": 0.6,
+      "airBonus": 3
     }
   },
   {
@@ -106,9 +115,14 @@
     "biomes": [5],
     "seedItemId": "kodama_seedling",
     "introducedIn": 6,
+    "spawnChance": 0.018,
     "drops": [],
     "effect": {
-      "ecologyRadius": 4
+      "ecologyRadius": 4,
+      "wildGrowthMultiplier": 1.5,
+      "mistSpeedMultiplier": 0.75,
+      "loggingThreshold": 3,
+      "mistDays": 2
     }
   }
 ]

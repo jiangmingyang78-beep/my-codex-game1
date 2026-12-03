@@ -4,9 +4,11 @@ import { tickFacilities } from "../systems/survival/facilities.ts";
 import {
   CHUNK_RADIUS,
   CHUNK_SIZE,
+  survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, WATER_CAPACITY, distance, point } from "./config.js";
 import { tickFarmPlot } from "./farmPlotClock.js";
+import { growNearSacredTrees } from "./mythTreeRuntime.js";
 import { tickSurvivalAutomation } from "./survivalAutomation.js";
 
 export function createSurvivalEntryFarmTick(run) {
@@ -41,8 +43,15 @@ export function createSurvivalEntryFarmTick(run) {
     if (facilitiesChanged) {
       run.facilityCoverageRevision = (run.facilityCoverageRevision ?? 0) + 1;
     }
-    for (const plot of Object.values(run.survival.plots)) {
-      tickFarmPlot(plot, dt, night, run.weatherMods);
+    for (const id in plots) {
+      const [x, y] = survivalCellCoordinates(id);
+      tickFarmPlot(
+        plots[id],
+        dt,
+        night,
+        run.weatherMods,
+        growNearSacredTrees(run, x, y, night, false),
+      );
     }
     for (const [i, a] of run.survival.animals.entries()) {
       run.progressAnimal(a, dt);

@@ -35,6 +35,7 @@ export function createFarmPointer(deps, actionState, links) {
     const tool = heldTool();
     const item = heldQuickItem();
     if (tool !== "hand") return tool;
+    if (item?.key === "shimenawa") return "hand";
     if (!item) return "hoe";
     return provisions[item.key] ? "provision" : null;
   }

@@ -50,6 +50,21 @@ for (const [key, [shape, color]] of Object.entries(
   );
 }
 
+for (const [id, art] of Object.entries({
+  fusang_fruit: "berry",
+  golden_twig: "wood",
+  peachwood_core: "wood",
+  soma_dew: "water",
+  rudraksha_bead: "resin",
+  shimenawa: "rope",
+  fusang_seedling: "birch_sapling",
+  dushuo_seedling: "birch_sapling",
+  parijata_seedling: "birch_sapling",
+  ashvattha_seedling: "birch_sapling",
+  kodama_seedling: "birch_sapling",
+}))
+  itemArt[id] = itemArt[art];
+
 const itemIconSources = new Map();
 export function itemIcon(id) {
   if (!itemIconSources.has(id)) {

@@ -1,4 +1,5 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
+import { sacredTree, trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import {
   campProjectEffects,
   campProjects,
@@ -191,6 +192,21 @@ export function createCoverageDataLayer(run) {
         }
       }
       if (mode === "auto" || mode === "influence") {
+        if (mode === "influence") {
+          for (const tree of trackedSacredTrees(
+            run.plantRegistry,
+            survival.age,
+          )) {
+            if (tree.plantId !== "shinboku_cedar") continue;
+            const radius = sacredTree(tree.plantId).effect.wardRadius;
+            grid.add(
+              (tree.tx + 0.5) * SIZE,
+              (tree.ty + 0.5) * SIZE,
+              radius * SIZE,
+              layerFor.ward,
+            );
+          }
+        }
         for (const id in survival.facilityStates) {
           if (survival.facilityStates[id].hp <= 0) continue;
           const kind = survival.builds[id];

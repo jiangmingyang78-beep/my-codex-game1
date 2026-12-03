@@ -1,4 +1,5 @@
 {
+  "shimenawa": { "cost": { "fiber": 2, "reed": 1 }, "count": 1 },
   "warm_stone": {
     "cost": { "stone": 2, "wood": 1 },
     "camp": true,

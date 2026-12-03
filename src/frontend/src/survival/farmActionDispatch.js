@@ -1,4 +1,10 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import {
+  consecrateTree,
+  gatherSacredTree,
+  invalidateSacredTrees,
+  sacredTree,
+} from "../systems/myth/sacredTrees.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
 
@@ -8,6 +14,8 @@ export function createFarmActionDispatch(deps, actionState, links) {
     terrainTile,
     survivalHud,
     writeSave,
+    dropGroundItems,
+    incrementObstacleVersion,
     iceFishingSpotAt,
     fishAt,
     nightGuests,
@@ -20,7 +28,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
     heldTool,
   } = deps;
   function actSurvival(cell = links.interactCell(), tool = heldTool()) {
-    const { survival, tick, plantRegistry } = getState();
+    const { survival, tick, plantRegistry, dailyClock } = getState();
     if (getCraftJob()) return;
     if (tool === "fish") {
       const spot = iceFishingSpotAt(cell);
@@ -49,6 +57,33 @@ export function createFarmActionDispatch(deps, actionState, links) {
     const plot = survival.plots[id];
     const build = survival.builds[id];
     const plant = cultivatedAt(x, y);
+    if (plant && (tool === "hand" || tool === "gather")) {
+      const item = heldQuickItem()?.key;
+      const tree = sacredTree(plant.plantId);
+      if (item === "shimenawa" && consecrateTree(survival, plant)) {
+        invalidateSacredTrees(plantRegistry);
+        incrementObstacleVersion(x, y);
+        links.say(
+          "The Shinboku Cedar now wards the surrounding ground.",
+          "cue",
+        );
+        survivalHud();
+        writeSave();
+        return;
+      }
+      if (tree) {
+        const drops = gatherSacredTree(survival, plant, dailyClock.day);
+        if (!drops) {
+          links.say(`${tree.name} has no offering to exchange right now.`);
+          return;
+        }
+        if (Object.keys(drops).length) dropGroundItems(at, drops);
+        links.say(`${tree.name} accepted your visit.`, "cue");
+        survivalHud();
+        writeSave();
+        return;
+      }
+    }
     switch (tool) {
       case "plant":
         if (

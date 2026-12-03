@@ -6,6 +6,7 @@ import {
   frontierHabitat,
 } from "../systems/survival/frontierEcology.ts";
 import { activeFrontierVisits } from "./frontierWildlife.js";
+import { growNearSacredTrees, makeSacredTreeTick } from "./mythTreeRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { advanceSurvivalPressure } from "./survivalPressure.js";
 
@@ -38,10 +39,18 @@ function nearHeatSource(player, sources) {
 
 export function createSurvivalEntryTick(run) {
   const habitatsByPlant = new WeakMap();
+  const tickSacredTrees = makeSacredTreeTick(run);
   let visits = [];
   function localPlantGrowth(plant) {
     const world = run.seededWorld;
-    if (!world) return 1;
+    const myth = growNearSacredTrees(
+      run,
+      plant.tx,
+      plant.ty,
+      winterPhase(run.dailyClock, run.dayTime) === "night",
+      plant.wild,
+    );
+    if (!world) return myth;
     const pos = { x: plant.tx, y: plant.ty };
     if (!habitatsByPlant.has(plant)) {
       habitatsByPlant.set(
@@ -50,9 +59,12 @@ export function createSurvivalEntryTick(run) {
       );
     }
     const habitat = habitatsByPlant.get(plant);
-    return habitat
-      ? frontierGrowth(habitat, plant.plantId, run.weatherMods, pos, visits)
-      : 1;
+    return (
+      myth *
+      (habitat
+        ? frontierGrowth(habitat, plant.plantId, run.weatherMods, pos, visits)
+        : 1)
+    );
   }
 
   function updateSurvival(dt) {
@@ -87,6 +99,7 @@ export function createSurvivalEntryTick(run) {
     run.weatherMods.moveSpeedMult *= modifier(run.survival, "CloudQi");
     run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
+    tickSacredTrees(day, before, newSecond);
     if (
       newSecond &&
       run.dailyClock.day === Math.floor(run.survival.age / run.DAY_SECONDS) + 1
@@ -111,7 +124,7 @@ export function createSurvivalEntryTick(run) {
       run.survivalHeatSources(),
       SIZE,
       run.canMatureSurvivalPlant,
-      frontierWorld ? localPlantGrowth : undefined,
+      localPlantGrowth,
     );
     run.dayTime = run.survival.age % run.DAY_SECONDS;
     if (

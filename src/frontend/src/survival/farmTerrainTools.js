@@ -5,6 +5,10 @@ import {
   survivalTileAttributes,
 } from "../core/elementAttributes.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
+import {
+  recordSacredLogging,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
 import { modifier } from "../systems/omens/almanac.js";
 import {
   ripeCrop,
@@ -44,6 +48,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     harvestResource,
     dropGroundItems,
     miningPulse,
+    getState,
   } = deps;
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
@@ -115,6 +120,16 @@ export function createFarmTerrainTools(deps, actionState, links) {
     survival.removed.push(id);
     actionState.naturalHits.delete(id);
     const loot = { [resource.product]: resource.count };
+    if (type === 0) {
+      const { dailyClock, plantRegistry } = getState();
+      recordSacredLogging(
+        survival,
+        trackedSacredTrees(plantRegistry, survival.age),
+        x,
+        y,
+        dailyClock.day,
+      );
+    }
     if (type === 0 && hash(x, y, survival.seed ?? 0) > 0.5) loot.seed = 1;
     if (type === 0 && survival.cozyMode) loot.pineNeedles = 1;
     if (ore) loot[material] = 1;

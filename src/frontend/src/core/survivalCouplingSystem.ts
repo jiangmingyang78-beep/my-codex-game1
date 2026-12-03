@@ -27,6 +27,8 @@ export interface SurvivalExposure {
   elite: boolean;
   protected?: boolean;
   shelter?: boolean;
+  sanityRecovery?: number;
+  sanityStrainMultiplier?: number;
 }
 
 type Position = { x: number; y: number };
@@ -183,7 +185,13 @@ export function advanceSurvivalCondition(
   if (exposure.hunger !== undefined && exposure.hunger < sanity.lowHungerAt)
     strain += sanity.lowHungerPerSec;
   state.sanity = clamp(
-    state.sanity + dt * (heat * sanity.fireRecovery - strain),
+    state.sanity +
+      dt *
+        (heat * sanity.fireRecovery +
+          (exposure.sanityRecovery ?? 0) -
+          (strain > 0
+            ? strain * (exposure.sanityStrainMultiplier ?? 1)
+            : strain)),
   );
   updateTier(state, at, events);
 }
