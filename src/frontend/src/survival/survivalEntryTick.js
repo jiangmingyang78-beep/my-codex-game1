@@ -109,17 +109,18 @@ export function createSurvivalEntryTick(run) {
       localPlantGrowth,
     );
     run.dayTime = run.survival.age % run.DAY_SECONDS;
+    let raidReceipt = "";
     if (
       run.dailyClock.day !==
       Math.floor(run.survival.age / run.DAY_SECONDS) + 1
     ) {
-      const reward = run.beginWinterDay();
-      run.announceWinter(
-        reward ||
-          (run.survival.peacefulNight
+      raidReceipt = run.beginWinterDay();
+      if (!raidReceipt)
+        run.announceWinter(
+          run.survival.peacefulNight
             ? "Dawn. The night visitors have gone home."
-            : "Dawn is here, Nightwalkers return to the woods."),
-      );
+            : "Dawn is here, Nightwalkers return to the woods.",
+        );
       run.writeSave();
     }
     const night = winterPhase(run.dailyClock, run.dayTime) === "night";
@@ -226,6 +227,7 @@ export function createSurvivalEntryTick(run) {
       }
     } else run.emberBrazierTime = 0;
     run.updateSurvivalFarms(dt, night, fire);
+    if (raidReceipt) run.announceWinter(raidReceipt);
   }
 
   return { updateSurvival, localPlantGrowth };

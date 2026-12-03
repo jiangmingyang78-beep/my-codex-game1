@@ -287,7 +287,10 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify Washi Paper unlocks at the Windbreak Hearth and test switching system reduced motion while F9 is open.
 - [x] Complete a fresh Standard seed 52 run through day 18 dawn. Repel five raids, reach Ridge Caravan rank three, earn a Kodama seedling, complete all three sanctuary bundles and reload.
 - [x] Verify the hearth spends fullness to recover a critically injured player who still has wheat. Bake bread as usual after recovery.
-- [ ] Check lighting readability, reduced motion and raid input on physical phones and desktop GPUs. Compare Standard raid and Ridge progression in more seeds.
+- [x] Run a fresh seed 73 Standard camp with manual combat inputs through day 12. Repel the west and south raids, withdraw from the east raid without earning ash, and spend water to ice the marked north approach.
+- [x] Fish up the Old Pocket Watch and Old Copper Bell, collect Yuki Marrow and Xirang Silt, deliver the four Ridge orders, and reload rank three with nine deliveries.
+- [x] Verify movement returns keyboard attack to the canvas after the camp panel closes. Follow the cold-wave snow visitor clue and verify it clears after the persisted claim.
+- [ ] Check lighting readability, reduced motion and raid input on physical phones and desktop GPUs.
 
 ## Coupled survival and forecast
 
@@ -297,7 +300,8 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Load a cold, soaked Survival save and verify warming, drying, sanity recovery and Warm Stone charging. Confirm the first raid forecast from a fresh Adventure run. Both production cases pass in Chrome, Firefox and WebKit.
 - [x] Run seed 52 through all four seasons and back to Mild season with default rates, a prepared pantry, and Peaceful nights. Grow and bake wheat through the UI, recover from an extinguished hearth in a cold wave, and confirm a dry lightning fire in camp.
 - [x] Validate distinct cold and storm Web Audio cues, quiet behavior when muted, and continued simulation after the sanity whisper. Measure the three cues as browser-generated PCM.
-- [ ] Complete a fresh Standard run with earned supplies and scheduled raids, and check the cues on physical speakers and headphones.
+- [x] Complete a fresh Standard run with earned supplies and scheduled raids.
+- [ ] Check the cues on physical speakers and headphones.
 - Reproduction and production browser results are recorded in [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ## Dual-device phase 1 (Codex, 2026-12-02)

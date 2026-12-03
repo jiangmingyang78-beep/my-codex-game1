@@ -160,9 +160,7 @@ export function createRaidsAndEncounters(deps) {
       writeSave();
     }
     if (finishRaid(raid, countLivingRaiders(enemies))) {
-      announceWinter(
-        "The attackers have all been defeated. The ashes will be harvested at dawn).",
-      );
+      announceWinter("Raid repelled. Collect Ember Dust at dawn.");
       writeSave();
     }
   }

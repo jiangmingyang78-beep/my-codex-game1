@@ -16,7 +16,7 @@
 <p id="message" role="status" aria-label="Journey log" aria-live="polite">Leave from camp. Rest near the campfire to recover health.</p>
 <div class="vitals"><span>Health</span><span id="hearts" class="hearts"></span></div>
 </div>
-<div class="scene"><canvas id="game" width="384" height="224" aria-label="Emberwood game map"></canvas>
+<div class="scene"><canvas id="game" width="384" height="224" tabindex="-1" aria-label="Emberwood game map"></canvas>
 <div id="survivalMindLayer" class="survival-mind" aria-hidden="true"></div>
 <div id="coverageStatus" class="coverage-status" role="status" hidden><strong></strong><span> · G</span><span class="coverage-legend"><span class="water">Water</span><span class="ward">Ward</span><span class="defense">Defense</span><span class="process">Processing</span></span></div>
 <div id="quickbar" class="quickbar" hidden>
@@ -48,7 +48,7 @@
 <p class="world-meta"><span id="worldSeed"></span><button id="openWorld" type="button">World</button><button id="survivalSettings" type="button">Settings</button></p>
 <div class="hunger-line"><label for="hunger">Fullness</label><progress id="hunger" max="100" value="100"></progress><span id="hungerValue">100%</span></div>
 <div id="temperatureLine" class="hunger-line" hidden><label for="temperature">Warmth</label><progress id="temperature" max="100" value="100"></progress><span id="temperatureValue">100%</span></div>
-<div class="condition-summary" id="survivalCondition" aria-label="Survival condition"><p id="survivalSeason"></p><p id="survivalVitals"></p><p id="thermalItems"></p><p id="survivalForecast" class="pressure-forecast" role="status"></p></div>
+<div class="condition-summary" id="survivalCondition" aria-label="Survival condition"><p id="survivalSeason"></p><p id="survivalVitals"></p><p id="thermalItems"></p><p id="survivalForecast" class="pressure-forecast" role="status"></p><p id="snowVisitorHint" class="pressure-forecast" role="status" hidden></p></div>
 <p id="shiverStatus" role="status" hidden>Shivering · 70% move speed · Rest by the fire or have something hot.</p>
 <div id="stock" class="resource-grid"></div>
 <div class="farm-actions"><button id="openPack"><kbd>I</kbd> Inventory</button><button id="eat">Eat</button><button id="saveFarm">Save</button></div>

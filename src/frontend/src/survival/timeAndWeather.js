@@ -196,7 +196,11 @@ export function createTimeAndWeather({
         tuning.spawnFrequency,
       );
     }
-    if (!ash) return "";
+    if (!ash) {
+      return raid.stage === "active" && raid.day < updatedClock.day
+        ? "The raid ended at dawn. No Ember Dust earned."
+        : "";
+    }
     survival.stock.ember_dust += ash;
     return `Raid repelled! Dawn reward: ${ash} Ember Dust.`;
   }

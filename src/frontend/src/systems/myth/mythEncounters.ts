@@ -139,6 +139,18 @@ export const mythEncounterRoll = (
   y: number,
 ) => seededValue(seed, x, y, 2170 + day);
 
+export const yukiHearthRange = 7;
+
+export function yukiKnockAt(
+  seed: number,
+  day: number,
+  x: number,
+  y: number,
+  range: number,
+) {
+  return range >= 4 && range <= 9 && mythEncounterRoll(seed, day, x, y) < 0.25;
+}
+
 export function foxLanternTracks(seed: number, day: number) {
   const edge = seededValue(seed, day, 0, 2171) < 0.5 ? -1 : 1;
   const north = seededValue(seed, day, 1, 2171) < 0.5 ? -1 : 1;

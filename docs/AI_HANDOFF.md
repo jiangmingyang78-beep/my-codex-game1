@@ -1,3 +1,55 @@
+# 12 月 3 日 Standard 手动输入与 Ridge 三级订单补验收
+
+**任务与基线**　从 `0f53a2d` 接续，换种子做 Standard 新档，核对袭击预警、战斗走位、补给及四张 Ridge 三级订单。开工时有三份仅换行的差异，以及未跟踪的 `mods/` 和 `task6-context.md` 至 `task9-context.md`，均留在工作区。
+
+**复现**　进入 Survival，新建种子 73，使用 Standard，关闭 Auto-attack。第 1 天交 Trail repairs 后去 `(6,23)` 钓冰鱼，看见咬钩提示再点击。第四竿得 Old Pocket Watch，第十二竿得 Old Copper Bell。第 2、3 天交 Lamp crew 和 Beacon tins。第 4 天寒潮入夜，保持营火有燃料，按 Snow visitor 坐标靠近并点击，拾取 Yuki Marrow。第 5、6 天交 Survey lenses 和 Beacon tins，升至三级。第 7 天到东边的 Jingwei’s Shoal `(118,15)`，点击并靠近拾取。回营按日交下表订单。第 9 天用采煤与订单铁矿解锁冶炼并制作铁刃。
+
+**验收**　预警能用于选择应战方向和准备补给。用键鼠主动走位、挥击、使用道具，观察击退、撤退与黎明结算。四张订单通过营地板各交一次，保存重进后保持账本和库存。营地板按钮可用空格直接操作，收到移动输入后空格恢复攻击。寒潮线索指向可交互格，领取后消失，重载不补发。退守到黎明时看到未领奖的回执。
+
+| 游戏日 | Ridge 三级订单 | 提交 | 回报 |
+| --- | --- | --- | --- |
+| 8 | Chronometer parts | Old Pocket Watch ×1 | Iron Ore ×2、Ember Dust ×2 |
+| 9 | Levee builders | Xirang Silt ×1 | Clay ×6、Iron Ore ×3 |
+| 11 | Snow pass provisions | Yuki Marrow ×1 | Frost Crystal ×3、Roasted Icefish ×3 |
+| 12 | Bell restoration | Old Copper Bell ×1 | Iron Ore ×3、Frost Crystal ×1 |
+
+种子 73 在第 2 天交第 2 单，升至二级。第 6 天交第 5 单，升至三级。第 7 天从精卫浅滩实得息壤 3 份，交付后余 2 份。第 12 天重载显示 Ridge 9 单、Hearth 0 单、Old Pocket Watch 余 3、Xirang Silt 余 2、Yuki Marrow 和 Old Copper Bell 各 0、Frost Crystal 4、Ember Dust 10。两条商队路线均显示 Tomorrow 且按钮不可用。灰烬包含两场黎明奖励共 8 及旧表订单奖励 2。第 4 天为了两次铜料订单另钓了第二个旧铃，从背包换 2 铜，保留原铃用于第 12 天。
+
+| 游戏日 | 预警与战斗 | 实际补给及结算 |
+| --- | --- | --- |
+| 3 | 首日提前两天预告，袭击当日指西，弱点薄冰。用起始武器、侧移和回撤击退 4 只。 | 交战至黎明烧 1 木柴、用 1 绷带。黎明生命 5.95，新增 3 灰烬。 |
+| 6 | 东侧火弱点，画面依次读到 31 秒、12 秒和到场后的剩余数量。击倒 3/5 只，最低观测生命 0.81，从西北脱离剩余两只冻卫士。 | 一份订单绷带和一份以订单羊毛制作的绷带均用尽，撤退时吃 1 烤鱼。预警前燃料 69、到场 48、黎明回营时熄灭。无灰烬，次日补柴后营火恢复生命 2.81 → 6。 |
+| 9 | 南侧薄冰弱点，最后预警读到 5 秒。远近混合的 7 只均击退，铁刃配合横移、回撤和绕到远程敌人侧面。 | 交战中用 4 次营火治疗与 2 份烤鱼，无绷带。最低观测生命 1.91，结束生命 3.95。黎明新增 5 灰烬。 |
+| 12 | 北侧薄冰，站 `(2,12)` 对标记 `(2,11)` 倒水。 | 成功生成薄冰并扣 1 水，重载后冰格和余水 5 均正确。验收停在该日白天。 |
+
+至第 12 天北侧布防累计实际烧 37 木柴、吃 12 面包和 11 烤鱼、用 3 绷带、触发 6 次营火治疗。木柴计燃料，建造和交易另外记账。第 9 天从较远处试浇未扣水，第 12 天贴近标记验证了玩法。
+
+**源码摘录**　移动键经过正常游戏输入判定后将焦点交回画布。雪女线索与真实交互共用原有种子判定；候选格在营火可保护的距离，避开阻挡和固定交互物。线索与黎明回执均使用现有状态，存档格式、遭遇几率及订单表沿用原值。
+
+```js
+if (
+  phase === "play" &&
+  movementKeys.has(key) &&
+  event.target.closest?.("button")
+) {
+  $("game").focus({ preventScroll: true });
+}
+```
+
+```ts
+return range >= 4 && range <= 9 && mythEncounterRoll(seed, day, x, y) < 0.25;
+```
+
+黎明结算先检查击退并计算奖励。仍为 `active` 且已跨日时，报告 `The raid ended at dawn. No Ember Dust earned.`。回执在同一帧的预警、天气与农事处理之后显示，避免当天的寒潮预警盖掉结算。预报栏仍显示后续风险。
+
+**测试与记录**　自然档使用本机无头 Chrome。战斗按读到的局面逐段发送真实键鼠输入，Auto-attack 关闭。赶路借助只读地形寻路，等待以正常帧步长快进。自然档的库存、战斗、天气、订单和存档均由游戏运行得出。第 4 天先用旧界面取得雪女髓，随后在独立的寒潮测试档验证新提示。检查点保存在 `.cache/trimyth-resume/ridge73-manual.json`，自然档控制台无页面异常。
+
+`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 通过。529 项单测、8 项模拟通过。整包 gzip 2,007,734 B，最大 JS 315,223 B。Chrome 扩展冒烟记录在 `.cache/trimyth-resume/ridge73-chrome.log`，其中触屏钓鱼在双 worker 等待咬钩超时后通过串行复跑。黎明回执与寒潮预警同时发生的用例复跑通过，见 `ridge73-dawn.log`。最终构建 19 项 Chrome 定向冒烟全通过，见 `ridge73-chrome-final.log`。
+
+**仍待验证**　第 12 天夜间实际战斗、实体触控和 GPU、真人实时反应与实际音频设备。自然档的游戏时钟由工具推进。
+
+---
+
 # 12 月 3 日 Standard、Ridge Caravan 与三境圣所补验收
 
 **任务与基线**　从 `c88bc5e` 接续，用 Standard 新档核对营地袭击、Ridge Caravan 和三境圣所。开工时已有三份仅换行的差异、未跟踪的 `mods/` 和四份任务上下文，提交范围为本轮两份代码与测试改动及交接文档。

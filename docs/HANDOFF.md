@@ -1,26 +1,29 @@
-# Standard、Ridge Caravan 与三境圣所补验收
+# Standard 手动输入与 Ridge 三级订单补验收
 
 ## 1. 工具与改动文件
 
-Codex，分支 `codex/emberwood-trimyth`，基线 `c88bc5e`。此次改动文件均少于 240 行。
+Codex，分支 `codex/emberwood-trimyth`，基线 `0f53a2d`。
 
-- Survival　`farmHandActions.js` 171。测试　`survival-sleep-and-hearth.smoke.spec.ts` 108。
-- 文档　`AI_HANDOFF.md`、`ARCHITECTURE_REVIEW.md`、`MVP_CHECKLIST.md`。
+- Survival　`survival.html` 188，`inputKeyboard.js` 141，`folkloreInteractions.js` 76，`folkloreRuntime.js` 158，`snowVisitorHint.js` 63，`mythEncounters.ts` 169，`raidsAndEncounters.js` 175，`timeAndWeather.js` 219，`survivalEntryTick.js` 234。
+- 测试　`myth-weather.smoke.spec.ts` 57，`survival-camp-rhythm.smoke.spec.ts` 109，`survival-sleep-and-hearth.smoke.spec.ts` 118。
+- 文档　`HANDOFF.md` 29，`ARCHITECTURE_REVIEW.md` 226，`AI_HANDOFF.md` 1660 与 `MVP_CHECKLIST.md` 315（后两份 ≥ 240 行）。
 
 ## 2. 已验证
 
-种子 52 Standard 从新档走到第 18 天黎明并成功重载。守住第 3、6、9、12、15 天袭击，领到 26 Ember Dust。Ridge Caravan 第 4 天二级、第 7 天三级，共交 8 单，第 12 天获木灵杉树苗。三境圣所第 7、12、16 天依次完成印、日、中子包。逐夜补给、复现路线和日志见 [AI 交接](AI_HANDOFF.md)。
+Standard 种子 73 从新档到第 12 天。手动击退第 3 天西侧 4 只和第 9 天南侧 7 只，黎明分别得 3 和 5 灰烬。第 6 天东侧预警到场，击倒 3/5 只后低血撤退，黎明无灰烬。第 12 天北侧标记贴近浇水扣 1 水，重载保留薄冰。
 
-全部门禁、529 项单测、8 项模拟及 26 项 Chrome 生产冒烟通过。寒潮回温用例通过隔离复跑。整包 gzip 2,007,346 B，最大 JS 315,223 B。
+Ridge 第 6 天三级，第 8、9、11、12 天分别交旧表、息壤、雪女髓、旧铃，重载累计 9 单。两路线的当日交付均锁定。来源、库存、补给和复现见 [AI 交接](AI_HANDOFF.md)。
+
+代码门禁、529 项单测、8 项模拟和最终构建的 19 项 Chrome 冒烟均通过。完整记录见 [AI 交接](AI_HANDOFF.md)。
 
 ## 3. 待验证与风险
 
-真机触控与 GPU、其他种子和三级订单分支、玩家手动战斗的反应与可读性。第 18 天袭击仅核对重载排程。
+第 12 天只验到白天布防。自然档通过浏览器实际键鼠输入，但使用工具推进时钟和辅助赶路。实体触控、真人实时反应、设备音频和 GPU 仍待实测。
 
 ## 4. 接口约束
 
-营火已点燃且生命不超过一半时，饱食至少 42 可优先治疗，扣 12 点饱食并保留小麦。普通营火烘烤、轻伤处理、袭击排程、商队共同每日限制及存档接口沿用原路径。
+移动输入在 play 阶段将按钮焦点交还画布，Space 可直接操作尚未离焦的按钮。雪女提示共用原始种子判定及每日领取记录。袭击黎明回执使用现有结算与通知，未改变奖励或存档结构。
 
 ## 5. 下一步
 
-换种子、用实体设备手动走一次 Standard 袭击与收集路线。核对三级商队对雪女髓、旧铃、旧表和息壤的分流。
+使用实体设备实时体验后期袭击，比较提示、武器进阶与续航。第 12 天的北侧围防可作为下一次重点。

@@ -21,15 +21,18 @@ import {
 import { journal } from "../systems/omens/almanac.js";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, point } from "./config.js";
+import { createSnowVisitorHint } from "./snowVisitorHint.js";
 
 export function makeFolkloreTick(run) {
   let owner;
   let presented;
   const events = [];
+  const updateSnowVisitorHint = createSnowVisitorHint(run);
   return (day, before, newSecond) => {
     const { survival, player, dailyClock, weatherMods } = run;
     const { season, hazard } = climateForDay(day);
     const phase = winterPhase(dailyClock, survival.age % run.DAY_SECONDS);
+    updateSnowVisitorHint(day, season, phase);
     const x = Math.floor(player.x / SIZE);
     const y = Math.floor(player.y / SIZE);
     const previousDay = Math.floor(before / run.DAY_SECONDS) + 1;

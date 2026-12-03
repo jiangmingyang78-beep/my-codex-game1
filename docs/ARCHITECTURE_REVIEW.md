@@ -209,6 +209,8 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - The renderer reuses cultivated plant entries and fixed sacred-tree and shelter light descriptions. Reduced motion suppresses light pulsing in the Canvas fallback. The ownership and browser checks are recorded in the [AI handoff](AI_HANDOFF.md).
 - Survival tracks the system motion preference until the player sets an explicit override. The world camera and F9 both read that effective value. The Windbreak Hearth supports a local wood-pulp recipe for Washi Paper alongside the seasonal encounter reward. The natural progression route is recorded in the [AI handoff](AI_HANDOFF.md).
 - A lit Survival hearth prioritizes recovery at half health or below when the player can pay the fullness cost. The existing hand interaction still bakes at healthy levels and uses the existing save path. Seed 52 on Standard exercised five raids, the Ridge Caravan paper order and the full sanctuary milestone. The supply ledger and measured consumption are recorded in the [AI handoff](AI_HANDOFF.md).
+- Survival's accepted movement keys return focus from HUD buttons to the game canvas in play. Space can activate a focused button before the player moves.
+- The winter blizzard hint and the snow visitor interaction share the seeded eligibility rule. Survival's hint picks a nearby passable tile within the hearth's protection and reads the existing daily claim. Dawn reports an unfinished raid through the same receipt path used to grant ash for a repelled wave. Seed 73 covers both outcomes and all four rare Ridge inputs. [AI handoff](AI_HANDOFF.md)
 
 ## Survival coupling and scheduled pressure
 

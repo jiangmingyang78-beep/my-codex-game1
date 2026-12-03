@@ -4,6 +4,8 @@ import {
   foxLanternTracks,
   mythEncounterRoll,
   settleFolkloreEncounter,
+  yukiHearthRange,
+  yukiKnockAt,
 } from "../systems/myth/mythEncounters.ts";
 import { ghostLanternLit } from "../systems/myth/mythEquipment.ts";
 
@@ -31,9 +33,7 @@ export function interactFolklore(deps, links, cell, at) {
   else if (
     night &&
     weatherMods.blizzard &&
-    range >= 4 &&
-    range <= 9 &&
-    roll < 0.25
+    yukiKnockAt(survival.seed ?? 0, day, cell.x, cell.y, range)
   )
     id = "yuki_knock";
   else if (trail) id = "kitsune_parade";
@@ -54,7 +54,7 @@ export function interactFolklore(deps, links, cell, at) {
     season: season.id,
     x: cell.x,
     y: cell.y,
-    light: survival.fuel >= 12 && range <= 7,
+    light: survival.fuel >= 12 && range <= yukiHearthRange,
     daring: state.keys.has("shift"),
     trueClue: trail?.genuine === true,
   });

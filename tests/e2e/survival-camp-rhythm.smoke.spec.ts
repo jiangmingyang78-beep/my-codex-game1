@@ -92,3 +92,18 @@ test("A non-raid dusk shows night timing and the HUD switches to dawn at night",
   await restoreAtCamp(page, "raid");
   await expect(page.locator("#forecastText")).toHaveText(/^Tonight: .*Weak to /);
 });
+
+test("Movement after closing the camp board returns Space to the game", async ({ page }) => {
+  await restoreAtCamp(page, "bed");
+  const camp = page.locator("#openTech");
+  const dialog = page.locator("#techDialog");
+  await camp.focus();
+  await page.keyboard.press("Space");
+  await expect(dialog).toBeVisible();
+  await page.locator("#closeTech").click();
+  await expect(camp).toBeFocused();
+  await page.keyboard.press("w");
+  await expect(page.locator("#game")).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(dialog).toBeHidden();
+});
