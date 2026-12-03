@@ -4,6 +4,7 @@ import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBi
 import { animalFeedTime } from "./characterSprites.js";
 import { MAX_HP } from "./config.js";
 import { provisionProblem } from "./provisionEffects.js";
+import { withSaveWarning } from "./saveWarning.js";
 import { applyFoodCondition } from "./survivalPressure.js";
 
 const warmFood = [
@@ -148,7 +149,11 @@ export function createFarmCareAndFood(deps, links) {
     reportProvision(message, phase, "heal");
     sparks(player.x, player.y - 2, healed ? "#a6dfba" : "#f0cd93", 8, "magic");
     survivalHud();
-    writeSave();
+    if (writeSave() === false) {
+      const warning = withSaveWarning(message, false);
+      deps.setMessage(warning);
+      if (phase === "pack") $("packStatus").textContent = warning;
+    }
     if (phase === "pack") {
       paintPack();
       const next =
