@@ -12,6 +12,7 @@ import { paintCraftIngredientTray } from "./craftIngredientTray.js";
 import { itemIcon } from "./itemSprites.js";
 import { bindPackSplitInput, packCell } from "./packSplitInput.js";
 import { createPackTransfer } from "./packTransfer.js";
+import { paintStorageContents } from "./paintStorageContents.js";
 import { bindStorageAutomation } from "./storageAutomationUi.js";
 
 export const lookupAttr = (id) => `data-lookup-item="${id}"`;
@@ -85,13 +86,7 @@ export function createInventoryCraftUX(deps) {
       paintAutomation(state, def);
       $("storageTitle").textContent = plans[survival.builds[storageId]].name;
       $("stackIntoChest").hidden = def.kind !== "storage";
-      chest.innerHTML = Object.entries(state.stock)
-        .filter(([, count]) => count > 0)
-        .map(
-          ([id, count]) =>
-            `<button type="button" data-storage-item="${id}" ${lookupAttr(id)}>${itemIcon(id)} ${stockLabels[id]} ×${count}</button>`,
-        )
-        .join("");
+      paintStorageContents(chest, state.stock, stockLabels);
       if (def.kind === "process") {
         const recipe = recipes[def.recipe];
         $("storageStatus").textContent =
