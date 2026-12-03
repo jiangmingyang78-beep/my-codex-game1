@@ -6,6 +6,7 @@ import {
 } from "../core/elementAttributes.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
 import {
+  ripeCrop,
   waterFarmPlot,
   waterPlantAt,
 } from "../systems/survival/plantSystem.ts";
@@ -217,7 +218,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     }
     if (!waterFarmPlot(plot)) {
       links.say(
-        plot.growth >= 24
+        ripeCrop(plot)
           ? "Wheat is mature and harvestable."
           : "The soil is already wet.",
       );

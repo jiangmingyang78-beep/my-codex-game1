@@ -2,6 +2,7 @@ import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { ADVENTURE_SPECIAL_IDS } from "@/core/specialEnemyIds";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
+import { fixtureRadius } from "@/systems/campCircle";
 
 interface SpecialHitContext {
   state: RunState;
@@ -147,7 +148,7 @@ registerAdventureSpecial({
 registerAdventureSpecial({
   id: "light_phase",
   onBeforeHit(enemy, incomingDamage, { state, sys, events }) {
-    const lampRadius = 4.5 * sys.data.tileSize;
+    const lampRadius = fixtureRadius("mirror_lamp", sys);
     const illuminated = sys.world.objectList.some(
       (o) =>
         o.kind === "mirror_lamp" &&

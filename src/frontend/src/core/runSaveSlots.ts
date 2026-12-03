@@ -107,19 +107,13 @@ export function readSlots(
     [secondary, true],
   ] as const) {
     if (!envelope) continue;
-    if (!envelope.ok) {
-      if (envelope.reason === "future_version")
-        return { savedAt, result: "future_version" };
-      if (!fromBackup) reason = envelope.reason;
-      continue;
-    }
-    const parsed = parseSnapshot(envelope, systems);
+    const parsed = envelope.ok ? parseSnapshot(envelope, systems) : envelope;
     if (parsed.ok) {
       return {
         savedAt,
         result: {
           snapshot: parsed.snapshot,
-          snapshotSavedAt: envelope.savedAt ?? 0,
+          snapshotSavedAt: envelope.ok ? (envelope.savedAt ?? 0) : 0,
           fromBackup,
         },
       };

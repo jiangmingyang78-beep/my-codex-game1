@@ -41,6 +41,9 @@ it("reuses parsed bytes without sharing loaded state or masking external slot ed
     runKey,
     JSON.stringify({ schemaVersion: RUN_SCHEMA_VERSION + 1 }),
   );
+  const future = loadRun(storage, sys);
+  assert.equal(future.snapshot, null);
+  assert.match(future.notice ?? "", /newer version/);
   assert.deepEqual(saveRun(storage, run, sys, saved.savedAt), {
     ok: false,
     reason: "future_version",

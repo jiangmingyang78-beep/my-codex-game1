@@ -2,10 +2,9 @@ import { version } from "../../package.json";
 import { loadDataFiles } from "../core/gameData.ts";
 import { toVfxEvent } from "../core/vfxBridge.ts";
 import { createWeatherRenderer } from "../game/atmosphere/weatherRenderer.ts";
-import { playContextSfx } from "../game/audio/sfx.ts";
 import { SurvivalWind } from "../game/audio/survivalWind.ts";
 import { loadWorldTuning } from "../game/dev/worldTuningHotReload.ts";
-import { breadcrumb, setSnapshotReader } from "../game/diagnostics/report.ts";
+import { breadcrumb } from "../game/diagnostics/report.ts";
 import { JuiceBus } from "../game/feedback/juiceBus.ts";
 import { createSurvivalRainArt } from "../game/textures/survivalRainArt.ts";
 import { createCampfireToastManager } from "../game/ui/toastCampfire.ts";
@@ -30,7 +29,6 @@ import {
   hearth,
   tickHearth,
 } from "../systems/survival/campProjects.ts";
-import { tickCampfireEvent } from "../systems/survival/campfireEvents.ts";
 import {
   raidForecast,
   scheduleRaid,
@@ -94,7 +92,6 @@ import {
 import { createContentRegistry } from "./contentRegistry.js";
 import { createEcologyAndWildlife } from "./ecologyAndWildlife.js";
 import { createFarmingAndActions } from "./farmingAndActions.js";
-import { bindSurvivalInputs } from "./inputBindings.js";
 import { createSurvivalLighting } from "./lighting.js";
 import { createMinimapAndHud } from "./minimapAndHud.js";
 import { PT, createSurvivalParticles } from "./particles.js";
@@ -109,10 +106,8 @@ export const entryImports = {
   version,
   loadDataFiles,
   toVfxEvent,
-  playContextSfx,
   SurvivalWind,
   breadcrumb,
-  setSnapshotReader,
   JuiceBus,
   createSurvivalRainArt,
   createCampfireToastManager,
@@ -132,7 +127,6 @@ export const entryImports = {
   campProjectEffects,
   hearth,
   tickHearth,
-  tickCampfireEvent,
   raidForecast,
   scheduleRaid,
   createPlantRegistry,
@@ -186,7 +180,6 @@ export const entryImports = {
   createContentRegistry,
   createEcologyAndWildlife,
   createFarmingAndActions,
-  bindSurvivalInputs,
   createSurvivalLighting,
   createMinimapAndHud,
   PT,

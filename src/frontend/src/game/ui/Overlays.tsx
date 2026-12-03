@@ -57,7 +57,6 @@ export function PromptBubble() {
     return () => observer.disconnect();
   }, [visible]);
   if (!prompt) return null;
-  const key = prompt.text.match(/^E(?: \/ Attack)? /)?.[0];
   return (
     <button
       type="button"
@@ -76,12 +75,10 @@ export function PromptBubble() {
       }
       className="pixel-panel-flat font-pixel pointer-events-auto absolute w-max max-w-[min(16rem,calc(100%_-_1rem))] break-words px-3 py-1 text-xs text-ember-glow [@media(pointer:coarse)]:min-h-11"
     >
-      {key && (
-        <kbd className="mr-2 rounded border border-current px-1 [@media(pointer:coarse)]:hidden">
-          {key.trim()}
-        </kbd>
-      )}
-      {prompt.text.slice(key?.length ?? 0)}
+      <kbd className="mr-2 rounded border border-current px-1 [@media(pointer:coarse)]:hidden">
+        {prompt.key}
+      </kbd>
+      {prompt.text}
     </button>
   );
 }

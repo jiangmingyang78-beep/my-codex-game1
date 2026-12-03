@@ -1,6 +1,14 @@
 import type { ObjectChange } from "@/core/types";
 import { TILE, type World } from "./worldTypes";
 
+function closedGateAt(
+  world: World,
+  changes: Record<string, ObjectChange>,
+  index: number,
+): boolean {
+  return !changes[world.gateTiles.get(index) ?? ""]?.opened;
+}
+
 /** True when the tile blocks movement. Out-of-map tiles are solid; an opened gate is passable. */
 export function solidAt(
   world: World,
@@ -12,8 +20,7 @@ export function solidAt(
     return true;
   const index = ty * world.widthTiles + tx;
   const tile = world.tiles[index];
-  if (tile === TILE.door)
-    return !changes[world.gateTiles.get(index) ?? ""]?.opened;
+  if (tile === TILE.door) return closedGateAt(world, changes, index);
   return tile === TILE.tree || tile === TILE.wall || tile === TILE.fireBase;
 }
 
@@ -100,8 +107,7 @@ export function opaqueAt(
   const i = y * world.widthTiles + x;
   const t = world.tiles[i];
   return (
-    t === TILE.wall ||
-    (t === TILE.door && !changes[world.gateTiles.get(i) ?? ""]?.opened)
+    t === TILE.wall || (t === TILE.door && closedGateAt(world, changes, i))
   );
 }
 const revisions = new WeakMap<object, number>();

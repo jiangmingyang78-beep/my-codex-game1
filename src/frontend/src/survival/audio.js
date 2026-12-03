@@ -120,12 +120,17 @@ export function createSurvivalAudio({ clamp, isMuted }) {
     } catch {}
   }
 
+  function playFeedback(cue, pitch) {
+    if (!isMuted() && audio?.state === "running")
+      playContextSfx(audio, audioMix, cue, pitch);
+  }
+
   function sound(name, pan = 0) {
-    if (isMuted() || !audioMix || audio.state === "closed") return;
     if (Object.hasOwn(survivalSounds, name)) {
-      if (audio.state === "running") playContextSfx(audio, audioMix, name);
+      playFeedback(name);
       return;
     }
+    if (isMuted() || !audioMix || audio.state === "closed") return;
     if (name === "bowRelease") {
       playZzfx(audio, audioMix, name);
       return;
@@ -175,6 +180,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
   return {
     unlockAudio,
     sound,
+    playFeedback,
     setMuted,
     getContext: () => audio,
     getMix: () => audioMix,

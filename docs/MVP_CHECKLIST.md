@@ -2,6 +2,16 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## 代码简化回归
+
+| 操作 | 预期 |
+| --- | --- |
+| 冒险中打开制作面板，核对缺料配方，备齐材料后再开面板并制作 | 材料提示、可制作状态和命令结果一致，材料只扣一次。赴任务地点并核对日志中的完成状态。 |
+| 在触屏冒险暂停菜单中禁用再恢复触控，返回游玩 | 禁用后控件从画面移除，恢复后沿用所选手侧，暂停或离开画面时释放持有输入。 |
+| Survival 持木材选 Fence 并放置，换成煤、徒手和工具 | 木材与煤各显示适用的蓝图，两种输入选择同步到放置状态。徒手或工具隐藏蓝图区。保存后只出现一格新栅栏。 |
+| Survival 种植、浇水、等待小麦达到目标再收获 | 外观、提示与采收资格同步。拾取与故事同帧触发时，重读能同时看到库存和进度。 |
+| 导出 Adventure 存档，依次尝试取消导入、导入篡改副本、导入原文件 | 取消和无效文件保留主备档。原文件可导入，原主档转为备份。未来版本保留在原槽位。 |
+
 ## 照明检视
 
 | 操作 | 预期 |

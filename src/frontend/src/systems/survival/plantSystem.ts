@@ -1,3 +1,4 @@
+import config from "@/data/survivalConfig.json";
 import { tileNeighborhood } from "../world/elementGrid";
 import { advanceStages } from "./plantGrowth";
 import type { Plant, PlantDef, PlantRegistry } from "./plantRegistry";
@@ -33,9 +34,14 @@ export function waterPlantAt(registry: PlantRegistry, tx: number, ty: number) {
 }
 
 type FarmPlot = { crop: string | null; water: number; growth: number };
+const farmGrowthTarget = config.wheatGrowth.target;
+
+export function ripeCrop(plot: FarmPlot | undefined): boolean {
+  return !!plot?.crop && plot.growth >= farmGrowthTarget;
+}
 
 export function needsFarmWater(plot: FarmPlot | undefined): plot is FarmPlot {
-  return !!plot?.crop && plot.growth < 24 && plot.water <= 2;
+  return !!plot?.crop && !ripeCrop(plot) && plot.water <= 2;
 }
 
 export function waterFarmPlot(plot: FarmPlot | undefined): boolean {
@@ -131,14 +137,13 @@ function harvestPlantAt(
 }
 
 const HARVEST_CHAIN_RADIUS_TILES = 1.5;
-type WheatPlot = { crop: string | null; growth: number; water: number };
 
 /** Takes only the clicked tile and its immediate radius. Each crop is harvested once. */
 export function harvestCropChain(
   registry: PlantRegistry,
   tx: number,
   ty: number,
-  plotAt?: (x: number, y: number) => WheatPlot | undefined,
+  plotAt?: (x: number, y: number) => FarmPlot | undefined,
   rng = Math.random,
 ) {
   const take = (x: number, y: number) => {
@@ -147,7 +152,7 @@ export function harvestCropChain(
       return picked && { x, y, drops: picked.drops };
     }
     const plot = plotAt?.(x, y);
-    if (!plot?.crop || plot.growth < 24) return null;
+    if (!plot || !ripeCrop(plot)) return null;
     plot.crop = null;
     plot.growth = 0;
     plot.water = 0;

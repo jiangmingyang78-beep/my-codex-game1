@@ -135,10 +135,15 @@ export function createRun(
       contractArchive(snapshot as RunState),
     );
   }
+  prepareRunPopulation(state, sys);
+  return state;
+}
+
+/** Finishes setup on the session's owned, validated run from loadRun. */
+export function prepareRunPopulation(state: RunState, sys: Systems): void {
   spawnResidents(state, sys);
   if (state.phase === "day") despawnNightRaid(state);
   else trimNightRaid(state, sys);
-  return state;
 }
 
 function phaseTransition(

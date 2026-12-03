@@ -37,6 +37,15 @@ export function createCampPackUi(deps) {
     new URLSearchParams(globalThis.location?.search).get("copperIcon") ===
       "study";
 
+  function canEquipQuickItem(entry, bar, count) {
+    return (
+      !!entry &&
+      (entry.id === wateringCanId ||
+        bar.includes(entry.id) ||
+        (count ?? quickItemCount(entry)) > 0)
+    );
+  }
+
   function paintPackQuickbar() {
     const { survival } = getState();
     $("packQuickSlots").innerHTML = quickSlotMarkup(packQuickSlot, true);
@@ -44,12 +53,8 @@ export function createCampPackUi(deps) {
     const options = ['<option value="">Space</option>'];
     const appendChoice = (id) => {
       const entry = quickItem(id);
-      const count = quickItemCount(entry);
-      if (
-        entry.id === wateringCanId ||
-        count > 0 ||
-        survival.quickbar.includes(entry.id)
-      ) {
+      const count = entry ? quickItemCount(entry) : 0;
+      if (canEquipQuickItem(entry, survival.quickbar, count)) {
         options.push(
           `<option value="${entry.id}">${entry.name} ×${count}</option>`,
         );
@@ -79,15 +84,7 @@ export function createCampPackUi(deps) {
     if (!editableQuickSlot(index)) return;
     const bar = survival.quickbar;
     const entry = quickItem(id);
-    if (
-      id &&
-      (!entry ||
-        (id !== wateringCanId &&
-          !bar.includes(id) &&
-          quickItemCount(entry) <= 0))
-    ) {
-      return;
-    }
+    if (id && !canEquipQuickItem(entry, bar)) return;
     const previous = bar[index];
     const source = id ? bar.indexOf(id) : -1;
     if (source > 0) bar[source] = previous;

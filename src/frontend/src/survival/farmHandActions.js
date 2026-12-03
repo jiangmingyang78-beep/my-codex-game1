@@ -9,7 +9,7 @@ import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { getWeatherModifiers } from "../systems/survival/weatherSystem.ts";
 import { MAX_HP, distance } from "./config.js";
-import { tickFarmPlot } from "./farmPlotClock.js";
+import { farmPlotProgress, tickFarmPlot } from "./farmPlotClock.js";
 import { materialShortfall } from "./materialShortfall.js";
 import { tickSurvivalAutomation } from "./survivalAutomation.js";
 
@@ -184,7 +184,7 @@ export function createFarmHandActions(deps, links) {
     }
     if (plot?.crop) {
       if (links.harvestPlant(cell)) return true;
-      const progress = Math.floor((plot.growth / 24) * 100);
+      const progress = farmPlotProgress(plot);
       const soil =
         plot.water > 0
           ? "Soil is moist."

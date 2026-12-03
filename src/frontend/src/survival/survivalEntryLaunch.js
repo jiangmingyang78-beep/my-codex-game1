@@ -1,8 +1,7 @@
 // @ts-check
-import { entryImports } from "./survivalEntryImports.js";
+import { setSnapshotReader } from "../game/diagnostics/report";
+import { bindSurvivalInputs } from "./inputBindings.js";
 import { bindSurvivalLifecycle } from "./survivalEntryLifecycle.js";
-
-const { setSnapshotReader, bindSurvivalInputs } = entryImports;
 
 /** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function launchSurvivalEntry(run) {

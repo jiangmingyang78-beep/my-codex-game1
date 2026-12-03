@@ -3,41 +3,18 @@ import { makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { AdventureSpecialBehavior } from "@/entities/adventureSpecialEnemies";
 import type { Point } from "@/entities/enemySeeds";
-import { chillSpeed } from "../buffs";
 import { isEternalRun } from "../eternal/eternalRuntime";
 import { HERO_RADIUS, chaseDisplacement } from "../movement";
-import { moveWithCollision } from "../world/collision";
 import { runContext } from "../world/runContext";
 import { heldTorchRadius, syncRunLight } from "../world/runLight";
 import type { updateBossCombat } from "./bossCombat";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { difficultyModifiers } from "./difficultyContracts";
 import { PLAYER } from "./ecology";
+import { moveEnemyBy } from "./enemyMovement";
 import { clearPath, spawnThreat, strike } from "./enemyThreats";
 import { torchBand } from "./stealthFlank";
 import { positionAtTorchEdge, tacticalPursuit } from "./tacticalMovement";
-
-const scratch = { x: 0, y: 0 };
-function moveBy(
-  state: RunState,
-  sys: Systems,
-  enemy: EnemyState,
-  dx: number,
-  dy: number,
-) {
-  moveWithCollision(
-    sys.world,
-    state.changesByObjectId,
-    enemy.x,
-    enemy.y,
-    dx * chillSpeed(enemy, state.elapsedSec),
-    dy * chillSpeed(enemy, state.elapsedSec),
-    ENEMY_RADIUS,
-    scratch,
-  );
-  enemy.x = scratch.x;
-  enemy.y = scratch.y;
-}
 
 export function rangedEnemy(config: EnemyDef) {
   return (
@@ -64,7 +41,7 @@ export function createEnemyUpdateContext(
   const tileSize = sys.data.tileSize;
 
   const move = (enemy: EnemyState, dx: number, dy: number) =>
-    moveBy(state, sys, enemy, dx, dy);
+    moveEnemyBy(state, sys, enemy, dx, dy);
   const context = runContext(state, sys);
   const light = syncRunLight(state, sys);
   const adventure = !isEternalRun(state);

@@ -1,4 +1,3 @@
-import { playContextSfx } from "../game/audio/sfx.ts";
 import { drawWinterDial } from "../game/world/SnowClockArt.ts";
 import {
   RAID_DIRECTIONS,
@@ -43,7 +42,7 @@ export function createTimeAndWeather({
   setDailyClock,
   setLighting,
   setMessage,
-  getAudio,
+  playFeedback,
   approaches,
   inView,
   inBeaconProtection,
@@ -162,12 +161,9 @@ export function createTimeAndWeather({
   }
 
   function announceWinter(message, cue) {
-    const { muted } = getState();
     setMessage(message);
     showEncounterToast(message, raidRules.toastMs);
-    const { context, mix } = getAudio();
-    if (cue && !muted && context?.state === "running")
-      playContextSfx(context, mix, cue);
+    if (cue) playFeedback(cue);
   }
 
   function beginWinterDay() {

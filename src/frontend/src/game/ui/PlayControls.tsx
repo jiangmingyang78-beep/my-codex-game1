@@ -1,5 +1,5 @@
 import { useUi } from "./store";
-import { setTouchPreference, useTouchPreference } from "./touchPreference";
+import { setTouchPreference, useTouchControls } from "./touchPreference";
 
 const CONTROLS = [
   ["Move", "WASD / Arrow keys"],
@@ -12,20 +12,20 @@ const CONTROLS = [
 
 export function PlayControls() {
   const adventure = useUi((s) => Boolean(s.hud && !s.hud.eternal));
-  const touch = useTouchPreference();
+  const touch = useTouchControls();
   return (
     <details className="pixel-panel-flat px-3 text-xs">
       <summary className="cursor-pointer py-2 font-bold text-frost [@media(pointer:coarse)]:min-h-11">
         Controls
       </summary>
-      <p
-        className={`pb-2 text-frost ${touch.mode === "on" ? "block" : "hidden [@media(pointer:coarse)]:block"}`}
-      >
-        Touch: Hold the arrows to move. Tap Attack or Dash.{" "}
-        {adventure
-          ? "Tap a world prompt to gather or interact, or a quick slot to use an item."
-          : "Tap a quick slot to use an item."}
-      </p>
+      {touch.enabled && (
+        <p className="pb-2 text-frost">
+          Touch: Hold the arrows to move. Tap Attack or Dash.{" "}
+          {adventure
+            ? "Tap a world prompt to gather or interact, or a quick slot to use an item."
+            : "Tap a quick slot to use an item."}
+        </p>
+      )}
       <div className="mb-2 grid grid-cols-2 gap-2">
         <label className="grid gap-1">
           Touch controls

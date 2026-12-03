@@ -78,7 +78,7 @@ export function hasCapacity(
       count++;
   return count + amount <= settings.categoryCap[category];
 }
-function protectedMob(mob: Mob) {
+export function protectedMob(mob: Mob) {
   return Boolean(
     mob.boss || mob.persistent || mob.taskLocked || mob.playerInteracted,
   );

@@ -33,8 +33,9 @@ function fillRect(
   tileIndex(g, x0, y0);
   tileIndex(g, x1, y1);
   if (x0 > x1 || y0 > y1) throw new Error("Invalid map rectangle");
-  for (let y = y0; y <= y1; y++)
-    for (let x = x0; x <= x1; x++) g.tiles[at(g, x, y)] = tile;
+  for (let y = y0; y <= y1; y++) {
+    g.tiles.fill(tile, at(g, x0, y), at(g, x1, y) + 1);
+  }
 }
 
 export function carveTerrain(g: Grid, layout: WorldLayout): void {

@@ -1,7 +1,12 @@
+import config from "../data/survivalConfig.json";
+import { ripeCrop } from "../systems/survival/plantSystem.ts";
+
+const { target, perSecond } = config.wheatGrowth;
+
 /** Advances soil and crop time under the same rules in play and sleep. */
 export function tickFarmPlot(plot, dt, night, weather) {
   if (weather.autoWater) plot.water = Math.max(plot.water, 12);
-  if (!plot.crop || plot.growth >= target) return;
+  if (!plot.crop || ripeCrop(plot)) return;
   if (!night && plot.water > 0) {
     plot.growth = Math.min(
       target,
@@ -12,9 +17,8 @@ export function tickFarmPlot(plot, dt, night, weather) {
     plot.water = Math.max(0, plot.water - dt * (night ? 0.28 : 1));
   }
 }
-import config from "../data/survivalConfig.json";
-
-const { target, perSecond } = config.wheatGrowth;
+export const farmPlotProgress = (plot) =>
+  Math.floor((plot.growth / target) * 100);
 
 export function farmPlotGrowth(plot, night, weather) {
   const watered = weather.autoWater || plot.water > 0;

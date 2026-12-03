@@ -15,13 +15,7 @@ export function presentSceneOutput(
   },
   preHero?: { x: number; y: number },
 ): void {
-  handleOutput(
-    out,
-    session,
-    view.scenery,
-    { ...hooks, hurt: () => undefined },
-    view.juice,
-  );
+  handleOutput(out, session, view.scenery, hooks, view.juice);
   if (
     out.events.some(
       (event) =>

@@ -7,6 +7,7 @@ import {
   TILE,
   type World,
   type WorldObject,
+  sortedWorldObjects,
 } from "./worldTypes";
 
 export function buildWorldFromLdtk(
@@ -175,7 +176,7 @@ export function buildWorldFromLdtk(
     tiles,
     regions,
     objects,
-    objectList: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    objectList: sortedWorldObjects(objects),
     spawns,
     gateTiles,
     heroStart,

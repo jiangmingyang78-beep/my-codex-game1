@@ -37,7 +37,6 @@ export function wireSurvivalEnvironment(run) {
       weatherMods: run.weatherMods,
       dailyClock: run.dailyClock,
       dayTime: run.dayTime,
-      muted: run.muted,
     }),
     setDailyClock: (nextClock) => {
       run.dailyClock = nextClock;
@@ -46,7 +45,7 @@ export function wireSurvivalEnvironment(run) {
       run.lighting = nextLight;
     },
     setMessage: (msg) => run.setMessage(msg),
-    getAudio: () => ({ context: run.getContext(), mix: run.getMix() }),
+    playFeedback: run.playFeedback,
     approaches: () => run.approaches(),
     inView: (x, y) => run.inView(x, y),
     inBeaconProtection: () => run.inBeaconProtection(),

@@ -98,6 +98,7 @@ interface TitleView {
 }
 
 export interface Prompt {
+  key: string;
   text: string;
   x: number;
   y: number;

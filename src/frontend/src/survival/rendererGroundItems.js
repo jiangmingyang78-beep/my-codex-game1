@@ -1,3 +1,4 @@
+import { ripeCrop } from "../systems/survival/plantSystem.ts";
 import { lerp } from "../systems/survival/survivalNoise.ts";
 import { DROP_TIME, clamp, easeOut } from "./config.js";
 import { itemArt } from "./itemSprites.js";
@@ -49,14 +50,13 @@ export function createRendererGroundItems(deps, links) {
       const top = y - 8;
       ctx.drawImage(plotSoilArt[Number(plot.water > 0)], left, top);
       if (!plot.crop) continue;
-      const stage =
-        plot.growth >= 24
-          ? 3
-          : plot.growth >= 15
-            ? 2
-            : plot.growth >= 6
-              ? 1
-              : 0;
+      const stage = ripeCrop(plot)
+        ? 3
+        : plot.growth >= 15
+          ? 2
+          : plot.growth >= 6
+            ? 1
+            : 0;
       ctx.drawImage(wheatStages[stage], left, top);
     }
   }

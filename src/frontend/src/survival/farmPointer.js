@@ -1,3 +1,4 @@
+import { ripeCrop } from "../systems/survival/plantSystem.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import {
   survivalCellKey as cellKey,
@@ -109,10 +110,6 @@ export function createFarmPointer(deps, actionState, links) {
       !wildPlantAt(x, y) &&
       !getWildlife().some((animal) => animal.id === id)
     );
-  }
-
-  function ripeCrop(plot) {
-    return plot?.crop && plot.growth >= 24;
   }
 
   function heldTerrainAction(press, cell, id) {

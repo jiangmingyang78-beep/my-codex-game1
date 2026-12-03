@@ -5,7 +5,6 @@ import {
   itemName,
   reasonMessage,
 } from "@/core";
-import { playSfx } from "../audio/sfx";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
 import {
@@ -164,7 +163,7 @@ function describe(e: GameEvent, sys: Systems): Feedback | null {
       return {
         toast: {
           kind: "gain",
-          label: "Guard broken · 1.6× damage for 3 s",
+          label: `Guard broken · ${e.payload.damageMultiplier}× damage for ${e.payload.durationSec} s`,
           key: `guard:${text(p.id)}`,
         },
         sfx: "guard_break",
@@ -257,7 +256,7 @@ function emitToast(t: FeedbackToast): void {
 export function presentEvents(
   events: readonly GameEvent[],
   sys: Systems,
-  juice?: JuiceBus,
+  juice: JuiceBus,
 ): void {
   let played = false;
   const guardBreaks: GameEvent[] = [];
@@ -266,12 +265,11 @@ export function presentEvents(
     if (!fb) continue;
     if (fb.toast) emitToast(fb.toast);
     if (fb.sfx && !(played && fb.sfx === "hit")) {
-      if (juice && fb.sfx === "guard_break") guardBreaks.push(e);
-      else if (juice) juice.playEventSound(fb.sfx, e);
-      else playSfx(fb.sfx);
+      if (fb.sfx === "guard_break") guardBreaks.push(e);
+      else juice.playEventSound(fb.sfx, e);
       played = played || fb.sfx === "hit";
     }
   }
   // A guard break takes precedence over the weaker parry impact from the same tick.
-  for (const event of guardBreaks) juice?.playEventSound("guard_break", event);
+  for (const event of guardBreaks) juice.playEventSound("guard_break", event);
 }

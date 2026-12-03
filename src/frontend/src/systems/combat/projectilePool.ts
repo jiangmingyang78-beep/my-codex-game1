@@ -1,4 +1,4 @@
-import type { Projectile } from "@/core/types";
+import type { EnemyState, Projectile, RunState, Systems } from "@/core/types";
 export class ObjectPool<T> {
   private readonly free: T[] = [];
   constructor(
@@ -26,3 +26,29 @@ export const projectilePool = new ObjectPool<Projectile>(
   },
   64,
 );
+
+export function spawnEnemyProjectile(
+  state: RunState,
+  sys: Systems,
+  enemy: EnemyState,
+  vx: number,
+  vy: number,
+  lifeSec: number,
+  damage: number,
+  bossStrike?: Projectile["bossStrike"],
+): void {
+  if (state.projectiles.length >= sys.data.balance.limits.activeProjectiles)
+    return;
+  const shot = projectilePool.acquire();
+  shot.id = `proj_${state.idCounter++}`;
+  shot.x = enemy.x;
+  shot.y = enemy.y;
+  shot.vx = vx;
+  shot.vy = vy;
+  shot.lifeSec = lifeSec;
+  shot.sourceId = enemy.id;
+  shot.targetId = enemy.targetId;
+  shot.damage = damage;
+  shot.bossStrike = bossStrike;
+  state.projectiles.push(shot);
+}

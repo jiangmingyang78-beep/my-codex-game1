@@ -6,11 +6,12 @@ import { lootProbability } from "@/core/spatialGradient";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { discoverRecipes } from "@/systems/recipeBook";
-import { addItem, canAdd } from "../inventory";
+import { addItem } from "../inventory";
 import { countBeaconSeals } from "../world/beacon";
 import { runTerrain } from "../world/runTerrain";
 import { rewardAdventureBoon } from "./adventureBoonRewards";
 import { difficultyModifiers } from "./difficultyContracts";
+import { spawnLoot } from "./groundLoot";
 import { enemyPool } from "./spawnPopulation";
 import { categoryOf } from "./spawnRules";
 import {
@@ -20,26 +21,6 @@ import {
 } from "./tensionDirector";
 
 const PICKUP_RADIUS_PX = 20;
-
-function spawnLoot(
-  state: RunState,
-  itemId: string,
-  count: number,
-  x: number,
-  y: number,
-  pickupId: string | null,
-): void {
-  const id = pickupId ?? `loot_${state.idCounter++}`;
-  state.groundLoot[id] = {
-    id,
-    itemId,
-    count,
-    x,
-    y,
-    pickupId,
-    refusedNotified: false,
-  };
-}
 
 function fixedDropIssued(state: RunState, pickupId: string): boolean {
   return (
@@ -191,7 +172,7 @@ export function collectGroundLoot(
       loot.refusedNotified = false;
       continue;
     }
-    if (!canAdd(sys.data, state.inventory, loot.itemId, loot.count)) {
+    if (!addItem(sys.data, state.inventory, loot.itemId, loot.count)) {
       if (!loot.refusedNotified) {
         loot.refusedNotified = true;
         events.push(
@@ -203,7 +184,6 @@ export function collectGroundLoot(
       }
       continue;
     }
-    addItem(sys.data, state.inventory, loot.itemId, loot.count);
     discoverRecipes(state, sys, events);
     delete state.groundLoot[id];
     events.push(

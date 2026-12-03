@@ -1,5 +1,4 @@
 import { EVT, type GameEvent, type Systems, itemName } from "@/core";
-import { TENSION } from "@/systems/combat/tensionDirector";
 import type { SfxName } from "../audio/sfx";
 
 export type FeedbackToast =
@@ -69,8 +68,12 @@ export function describePressureFeedback(
         };
       return null;
     case EVT.tensionReward: {
-      const loot = TENSION.reward
-        .map(({ itemId, count }) => `${itemName(sys.data, itemId)} ×${count}`)
+      if (!Array.isArray(p.items)) return null;
+      const loot = p.items
+        .map(
+          ({ itemId, count }: { itemId: string; count: number }) =>
+            `${itemName(sys.data, itemId)} ×${count}`,
+        )
         .join(" · ");
       return {
         toast: {

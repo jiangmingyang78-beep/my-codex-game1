@@ -1,5 +1,6 @@
 import { type FireCircle, createCampEntryTracker } from "@/systems/campCircle";
 import { blendCampShelter } from "@/systems/survival/weatherSystem";
+import { createHarvestCombo } from "../feedback/harvestCombo";
 import type { JuiceBus } from "../feedback/juiceBus";
 import {
   type CanvasScaleTarget,
@@ -10,7 +11,6 @@ import {
 } from "../feedback/springTween";
 
 const PICKUP_SPACING_MS = 50;
-const PICKUP_COMBO_GAP_MS = 700;
 const BUILD_SPRING_MS = 180;
 const WARM_TEXT_MS = 1100;
 
@@ -30,8 +30,7 @@ export class SurvivalEntityViews {
   >();
   private trackEntry = createCampEntryTracker();
   private nextLaunchMs = 0;
-  private lastArrivalMs = Number.NEGATIVE_INFINITY;
-  private comboIndex = 0;
+  private readonly pickupCombo = createHarvestCombo();
   private warmText?: Point & { untilMs: number };
   private circle?: FireCircle;
   shelterStrength = 0;
@@ -52,8 +51,7 @@ export class SurvivalEntityViews {
     this.springs.clear();
     this.trackEntry = createCampEntryTracker();
     this.nextLaunchMs = 0;
-    this.lastArrivalMs = Number.NEGATIVE_INFINITY;
-    this.comboIndex = 0;
+    this.pickupCombo.reset();
     this.warmText = undefined;
     this.circle = undefined;
     this.shelterStrength = 0;
@@ -183,13 +181,10 @@ export class SurvivalEntityViews {
             arrivalSound(flight);
             return;
           }
-          const now = this.pickups.timeMs;
-          this.comboIndex =
-            now - this.lastArrivalMs > PICKUP_COMBO_GAP_MS
-              ? 0
-              : this.comboIndex + 1;
-          this.lastArrivalMs = now;
-          this.juice.emitHarvestPickup(this.comboIndex, flight);
+          this.juice.emitHarvestPickup(
+            this.pickupCombo.next(this.pickups.timeMs),
+            flight,
+          );
         },
         {
           delayMs: startMs - this.pickups.timeMs,
