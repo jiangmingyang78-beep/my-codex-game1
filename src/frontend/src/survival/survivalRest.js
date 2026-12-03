@@ -1,5 +1,6 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { burnDiya, rainWeightForDay } from "../systems/myth/mythEquipment.ts";
 import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import {
   campProjectEffects,
@@ -68,7 +69,14 @@ export function restUntilDawn(deps, links, cell, at) {
   while (sleeping > 0) {
     const step = Math.min(sleeping, 1);
     const before = sleepStart + rest - sleeping;
-    advanceCycleWeather(weatherState, step, before, DAY_SECONDS);
+    advanceCycleWeather(
+      weatherState,
+      step,
+      before,
+      DAY_SECONDS,
+      rainWeightForDay(survival.myth, dailyClock.day),
+    );
+    burnDiya(survival, step);
     latestMods = getWeatherModifiers(weatherState, season.growth);
     setWeatherMods(latestMods);
     survivalElementStep(step, false, true);

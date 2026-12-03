@@ -38,6 +38,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     dropGroundItems,
     miningPulse,
     getState,
+    heldQuickItem,
   } = deps;
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
@@ -51,13 +52,15 @@ export function createFarmTerrainTools(deps, actionState, links) {
     const isPick = resource.tool === "pick";
     const material = isPick ? rockMaterial(x, y, type) : null;
     const ore = material && oreTypes[material];
-    const upgraded = isPick && s.copperPick > 0;
+    const vajra =
+      isPick && s.vajra_rod > 0 && heldQuickItem()?.key === "vajra_rod";
+    const upgraded = isPick && (s.copperPick > 0 || vajra);
     const tool = upgraded ? "copperPick" : resource.tool;
     const work = assessHarvest(
       tool,
       material ? mineralAttributes(material) : survivalTileAttributes(type),
     );
-    if (!work.allowed) {
+    if (!work.allowed && !vajra) {
       links.say(
         `${ore?.name ?? "This resource"} needs a stronger tool.`,
         "denied",

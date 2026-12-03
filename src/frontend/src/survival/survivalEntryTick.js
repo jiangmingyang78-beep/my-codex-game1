@@ -1,9 +1,11 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { rainWeightForDay } from "../systems/myth/mythEquipment.ts";
 import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import { modifier } from "../systems/omens/almanac.js";
 import { makeFolkloreTick } from "./folkloreRuntime.js";
 import { createLocalPlantGrowth } from "./localPlantGrowth.js";
+import { tickMythGear } from "./mythGearRuntime.js";
 import { makeSacredTreeTick } from "./mythTreeRuntime.js";
 import { tickRitualFacilities } from "./ritualFacilityRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
@@ -66,6 +68,10 @@ export function createSurvivalEntryTick(run) {
       dt,
       before,
       run.DAY_SECONDS,
+      rainWeightForDay(
+        run.survival.myth,
+        Math.floor(before / run.DAY_SECONDS) + 1,
+      ),
     );
     run.weatherMods = getWeatherModifiers(
       run.weatherState,
@@ -75,6 +81,7 @@ export function createSurvivalEntryTick(run) {
     run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
     const folklore = tickFolklore(day, before, newSecond);
+    tickMythGear(run, before, day, dt);
     tickSacredTrees(day, before, newSecond);
     tickRitualFacilities(run, before, day, newSecond);
     if (

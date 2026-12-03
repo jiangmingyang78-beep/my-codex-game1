@@ -86,23 +86,38 @@ export function createCombatStrikes(deps) {
 
   function strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility) {
     const { player, survival, drops, navigation } = getState();
+    const charm =
+      !fromFacility &&
+      carriesMythItem(survival.stock, "peachwood_charm") &&
+      (enemy.raid || enemy._def?.faction === "shadow")
+        ? gearEffect("peachwood_charm")
+        : undefined;
     enemy.playerInteracted = true;
-    applyEnemyHit(enemy, damage, player, {
-      config: enemy._def,
-      emitEvent(type, x, y, payload) {
-        if (type === "combat.hit") {
-          sparkCombatHit(x, y - 4, payload.kind !== "strike", dx, dy);
-        }
+    applyEnemyHit(
+      enemy,
+      damage * (charm?.shadowDamageMultiplier ?? 1),
+      player,
+      {
+        config: enemy._def,
+        emitEvent(type, x, y, payload) {
+          if (type === "combat.hit") {
+            sparkCombatHit(x, y - 4, payload.kind !== "strike", dx, dy);
+          }
+        },
+        onEnemyKilled(targetEnemy) {
+          defeatFeedback(targetEnemy);
+          const max = targetEnemy.baseMax ?? targetEnemy.max;
+          const loot = survivalEnemyLoot(max);
+          deps.dropGroundItems(targetEnemy, loot.stock);
+          if (loot.healing) drops.push(deps.healingDrop(targetEnemy));
+        },
       },
-      onEnemyKilled(targetEnemy) {
-        defeatFeedback(targetEnemy);
-        const max = targetEnemy.baseMax ?? targetEnemy.max;
-        const loot = survivalEnemyLoot(max);
-        deps.dropGroundItems(targetEnemy, loot.stock);
-        if (loot.healing) drops.push(deps.healingDrop(targetEnemy));
-      },
-    });
+    );
     enemy.hp = Math.max(0, enemy.hp);
+    if (charm) {
+      enemy.knockbackVx *= charm.knockbackMultiplier;
+      enemy.knockbackVy *= charm.knockbackMultiplier;
+    }
     if (enemy.hp === 0 && (enemy.encounterEnemyKey || enemy.raid)) {
       if (enemy.raid) deps.tickRaid();
       deps.writeSave();
@@ -216,3 +231,4 @@ export function createCombatStrikes(deps) {
     drawArrows,
   };
 }
+import { carriesMythItem, gearEffect } from "../systems/myth/mythEquipment.ts";

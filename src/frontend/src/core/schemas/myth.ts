@@ -121,12 +121,13 @@ export const mythSchemas = {
         parameters: shape({
           shadowDamageMultiplier: positive,
           spawnMultiplier: ratio,
+          knockbackMultiplier: positive,
         }),
       },
       fire_protection: {
         ...named,
         activation: passive,
-        parameters: shape({ wetnessMultiplier: ratio }),
+        parameters: shape({ wetnessMultiplier: ratio, airBonus: positive }),
       },
       sure_footing: {
         ...named,
@@ -144,12 +145,22 @@ export const mythSchemas = {
       storm_charge: {
         ...named,
         activation: active,
-        parameters: shape({ maxCharges: ranks }),
+        parameters: shape({
+          maxCharges: ranks,
+          chargeIntervalSec: positive,
+          arcRadius: positive,
+          arcDamage: positive,
+        }),
       },
       weatherproof_light: {
         ...named,
         activation: toggle,
-        parameters: shape({ fuelItemId: string }),
+        parameters: shape({
+          fuelItemId: string,
+          fuelSec: positive,
+          lightRadius: positive,
+          dryingBonus: positive,
+        }),
       },
       ghost_light: {
         ...named,
@@ -164,6 +175,7 @@ export const mythSchemas = {
           hungerCost: positive,
           clearFogSec: positive,
           knockbackTiles: positive,
+          rangeTiles: positive,
         }),
       },
       rain_bias: {

@@ -1,5 +1,6 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
+import { carriesMythItem } from "../systems/myth/mythEquipment.ts";
 import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import { winterMovementMultiplier } from "../systems/survival.ts";
 import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
@@ -18,13 +19,15 @@ export function survivalTravelSpeed(run, previousX, previousY) {
     surface?.biomeId === FIRST_FRONTIER_BIOME &&
     surface.material === "mud" &&
     run.weatherMods.autoWater;
+  const sandals = carriesMythItem(run.survival?.stock, "yubu_sandals");
   const stabilized =
     surface?.material === "mud" &&
-    hasXirang(
-      run.survival?.myth,
-      Math.floor(previousX / SIZE),
-      Math.floor(previousY / SIZE),
-    );
+    (sandals ||
+      hasXirang(
+        run.survival?.myth,
+        Math.floor(previousX / SIZE),
+        Math.floor(previousY / SIZE),
+      ));
   const walk =
     (stabilized
       ? (surface.walkSpeedMultiplier ?? 1) / 0.88
@@ -38,7 +41,7 @@ export function survivalTravelSpeed(run, previousX, previousY) {
           Math.floor(run.player.x / SIZE),
           Math.floor(run.player.y / SIZE),
           walk,
-          surface?.snowDepth ?? 0,
+          sandals ? 0 : (surface?.snowDepth ?? 0),
         )
       : walk);
   const thermalComfort = temperatureComfort(run.survival?.survivalCondition);

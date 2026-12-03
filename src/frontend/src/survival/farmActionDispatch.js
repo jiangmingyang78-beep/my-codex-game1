@@ -28,6 +28,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
     getCraftJob,
     heldQuickItem,
     heldTool,
+    activateMythTool,
   } = deps;
   function actSurvival(cell = links.interactCell(), tool = heldTool()) {
     const { survival, tick, plantRegistry, dailyClock, seededWorld } =
@@ -104,6 +105,9 @@ export function createFarmActionDispatch(deps, actionState, links) {
       }
     }
     switch (tool) {
+      case "mythUse":
+        activateMythTool(heldQuickItem()?.key, cell);
+        return;
       case "plant":
         if (
           !links.actPlant(

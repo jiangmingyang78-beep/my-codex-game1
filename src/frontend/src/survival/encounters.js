@@ -124,7 +124,7 @@ export function createEncounters({
       survival.encounterProgress,
       site,
       survival.seed,
-      survival.stock.copperPick > 0,
+      survival.stock.copperPick > 0 || survival.stock.vajra_rod > 0,
     );
     if (!result) return false;
     if (result.status === "needs-pickaxe") {

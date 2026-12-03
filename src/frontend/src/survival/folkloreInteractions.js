@@ -5,6 +5,7 @@ import {
   mythEncounterRoll,
   settleFolkloreEncounter,
 } from "../systems/myth/mythEncounters.ts";
+import { ghostLanternLit } from "../systems/myth/mythEquipment.ts";
 
 export function interactFolklore(deps, links, cell, at) {
   const state = deps.getState();
@@ -43,6 +44,10 @@ export function interactFolklore(deps, links, cell, at) {
   )
     id = "samudra_pool";
   if (!id) return false;
+  if (id === "kitsune_parade" && !trail.genuine && ghostLanternLit(survival)) {
+    links.say("The cold flame reveals a false trail.", "cue");
+    return true;
+  }
   const result = settleFolkloreEncounter(survival.myth, survival.stock, id, {
     seed: survival.seed ?? 0,
     day,

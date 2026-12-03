@@ -31,6 +31,10 @@ export interface SurvivalExposure {
   sanityStrainMultiplier?: number;
   daylightRain?: boolean;
   shelteredFromCold?: boolean;
+  wetGainMultiplier?: number;
+  dryingMultiplier?: number;
+  extraDrying?: number;
+  sanityRecoveryMultiplier?: number;
 }
 
 type Position = { x: number; y: number };
@@ -152,7 +156,11 @@ export function advanceSurvivalCondition(
     soaked * wetness.groundPerSec;
   state.wetness = clamp(
     state.wetness +
-      dt * (incoming - wetness.dryPerSec - heat * wetness.fireDryPerSec),
+      dt *
+        (incoming * (exposure.wetGainMultiplier ?? 1) -
+          wetness.dryPerSec * (exposure.dryingMultiplier ?? 1) -
+          heat * wetness.fireDryPerSec -
+          (exposure.extraDrying ?? 0)),
   );
   const damp = state.wetness / limits.max;
   const charge = heatFromCarriedItems(state, inventory, air, heat, dt);
@@ -189,14 +197,15 @@ export function advanceSurvivalCondition(
   if (exposure.elite) strain += sanity.elitePerSec;
   if (exposure.hunger !== undefined && exposure.hunger < sanity.lowHungerAt)
     strain += sanity.lowHungerPerSec;
+  const recoveryMultiplier = exposure.sanityRecoveryMultiplier ?? 1;
   state.sanity = clamp(
     state.sanity +
       dt *
-        (heat * sanity.fireRecovery +
-          (exposure.sanityRecovery ?? 0) -
+        ((heat * sanity.fireRecovery + (exposure.sanityRecovery ?? 0)) *
+          recoveryMultiplier -
           (strain > 0
             ? strain * (exposure.sanityStrainMultiplier ?? 1)
-            : strain)),
+            : strain * recoveryMultiplier)),
   );
   updateTier(state, at, events);
 }

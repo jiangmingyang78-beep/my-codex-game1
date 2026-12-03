@@ -37,10 +37,10 @@ export type MythState = {
   facilitiesByTile?: TileMap<FacilityProgress>;
   xirangTiles?: TileMap<true>;
   equipment?: {
-    vajra_rod?: { charges: number };
+    vajra_rod?: { charges: number; lastStormDay?: number };
     agni_diya?: { fuelSec: number; lit: boolean };
     kitsunebi_lantern?: { mode: LanternMode };
-    tengu_uchiwa?: { readyAtAgeSec: number };
+    tengu_uchiwa?: { readyAtAgeSec: number; fogUntilAgeSec?: number };
   };
   weatherBias?: {
     current: WeatherBias;
@@ -122,7 +122,9 @@ const validatedMyth = shape({
   xirangTiles: optional(tileMap(flag)),
   equipment: optional(
     shape({
-      vajra_rod: optional(shape({ charges: number(0, 3, true) })),
+      vajra_rod: optional(
+        shape({ charges: number(0, 3, true), lastStormDay: optional(count) }),
+      ),
       agni_diya: optional(
         shape({
           fuelSec: nonnegative,
@@ -134,7 +136,12 @@ const validatedMyth = shape({
           mode: oneOf("off", "ghost"),
         }),
       ),
-      tengu_uchiwa: optional(shape({ readyAtAgeSec: nonnegative })),
+      tengu_uchiwa: optional(
+        shape({
+          readyAtAgeSec: nonnegative,
+          fogUntilAgeSec: optional(nonnegative),
+        }),
+      ),
     }),
   ),
   weatherBias: optional(

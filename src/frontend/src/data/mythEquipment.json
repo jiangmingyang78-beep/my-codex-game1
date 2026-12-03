@@ -7,7 +7,8 @@
     "activation": "passive",
     "parameters": {
       "shadowDamageMultiplier": 1.35,
-      "spawnMultiplier": 0.5
+      "spawnMultiplier": 0.5,
+      "knockbackMultiplier": 1.4
     }
   },
   {
@@ -17,7 +18,8 @@
     "effect": "fire_protection",
     "activation": "passive",
     "parameters": {
-      "wetnessMultiplier": 0.65
+      "wetnessMultiplier": 0.65,
+      "airBonus": 4
     }
   },
   {
@@ -48,7 +50,10 @@
     "effect": "storm_charge",
     "activation": "active",
     "parameters": {
-      "maxCharges": 3
+      "maxCharges": 3,
+      "chargeIntervalSec": 8,
+      "arcRadius": 4,
+      "arcDamage": 6
     }
   },
   {
@@ -58,7 +63,10 @@
     "effect": "weatherproof_light",
     "activation": "toggle",
     "parameters": {
-      "fuelItemId": "homa_ghee"
+      "fuelItemId": "homa_ghee",
+      "fuelSec": 90,
+      "lightRadius": 4,
+      "dryingBonus": 0.2
     }
   },
   {
@@ -81,7 +89,8 @@
       "cooldownSec": 6,
       "hungerCost": 4,
       "clearFogSec": 15,
-      "knockbackTiles": 2.5
+      "knockbackTiles": 2.5,
+      "rangeTiles": 4
     }
   },
   {

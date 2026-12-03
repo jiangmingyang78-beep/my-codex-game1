@@ -22,6 +22,11 @@ import {
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
 import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
+import {
+  carriesMythItem,
+  diyaLit,
+  gearEffect,
+} from "../systems/myth/mythEquipment.ts";
 import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import {
   hasSacredInfluence,
@@ -39,6 +44,10 @@ import { respondToVatFires } from "./ritualFacilityRuntime.js";
 const fusang = sacredTree("fusang_sapling").effect;
 const parijata = sacredTree("parijata_tree").effect;
 const shinboku = sacredTree("shinboku_cedar").effect;
+const cloak = gearEffect("firewash_cloak");
+const sandals = gearEffect("yubu_sandals");
+const mala = gearEffect("rudraksha_mala");
+const diya = gearEffect("agni_diya");
 
 export function applyFoodCondition(survival, id, player, hot) {
   const state = survival.survivalCondition;
@@ -126,6 +135,9 @@ export function advanceSurvivalPressure(
   const ward = hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar");
   const canopy = hasSacredInfluence(trees, x, y, "shelterRadius");
   const shelter = snowShelterAt(survival.myth, x, y, age);
+  const wearingCloak = carriesMythItem(survival.stock, "firewash_cloak");
+  const wearingSandals = carriesMythItem(survival.stock, "yubu_sandals");
+  const wearingMala = carriesMythItem(survival.stock, "rudraksha_mala");
   const folklore = climateForDay(day).hazard
     ? undefined
     : currentFolklore(survival.myth, age);
@@ -141,7 +153,9 @@ export function advanceSurvivalPressure(
     survival.survivalCondition,
     {
       air: effectiveAir(
-        climateForDay(day).air + (ward ? shinboku.airBonus : 0),
+        climateForDay(day).air +
+          (ward ? shinboku.airBonus : 0) +
+          (wearingCloak ? cloak.airBonus : 0),
         ground.temperature,
         night,
         weatherMods.snowfall,
@@ -174,7 +188,13 @@ export function advanceSurvivalPressure(
           : 0,
       sanityStrainMultiplier:
         (ward ? shinboku.sanityStrainMultiplier : 1) *
-        (folklore?.effect.sanityDrain ?? 1),
+        (folklore?.effect.sanityDrain ?? 1) *
+        (wearingMala ? mala.drainMultiplier : 1),
+      sanityRecoveryMultiplier:
+        wearingMala && (canopy || heat > 0) ? mala.recoveryMultiplier : 1,
+      wetGainMultiplier: wearingCloak ? cloak.wetnessMultiplier : 1,
+      dryingMultiplier: wearingSandals ? sandals.dryingMultiplier : 1,
+      extraDrying: diyaLit(survival) ? diya.dryingBonus : 0,
       daylightRain: folklore?.id === "kitsune_sunshower",
       shelteredFromCold: folklore?.id === "vadavagni_mist",
     },

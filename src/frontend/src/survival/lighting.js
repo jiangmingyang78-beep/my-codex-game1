@@ -10,6 +10,7 @@ import {
   createSizedCanvas,
   radialInView,
 } from "./lightingPostFx.js";
+import { mythGearLights } from "./mythGearRuntime.js";
 import { ritualLightSources } from "./ritualFacilityRuntime.js";
 
 import { createLitTilePainter } from "./litTilePainter.js";
@@ -111,6 +112,7 @@ export function createSurvivalLighting({
     const sources = survivalLamps;
     sources.length = 0;
     ritualLightSources(survival, sources);
+    mythGearLights(survival, player, sources);
     folkloreLanternLights(
       survival,
       dailyClock,
