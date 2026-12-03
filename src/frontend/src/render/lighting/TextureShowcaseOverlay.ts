@@ -1,19 +1,11 @@
 import { atmosphere } from "./AtmosphereColorCurve";
 import { LightingAndAtmosphereSystem } from "./LightingAndAtmosphereSystem";
+import { auditShowcase } from "./ShowcaseAudit";
 import { catalogRows, groups } from "./ShowcaseCatalog";
+import { createShowcaseEnvironment } from "./ShowcaseEnvironment";
 import { SurvivalPostFX } from "./SurvivalPostFX";
 export function openShowcase(onClose: () => void) {
   const dialog = document.createElement("dialog");
-  const d = {
-    enabled: false,
-    speed: 1,
-    day: 0.5,
-    rain: false,
-    cold: false,
-    sanity: 100,
-    fire: true,
-    storm: false,
-  };
   let timer = 0;
   let closed = false;
   let lights: LightingAndAtmosphereSystem | undefined;
@@ -33,8 +25,6 @@ export function openShowcase(onClose: () => void) {
     "width:min(950px,92vw);max-height:85vh;overflow:auto;background:#252938;color:#f4ebcb;border:1px solid #777f93;padding:16px;color-scheme:dark;";
   dialog.innerHTML =
     '<h2>Texture and Lighting Showcase</h2><nav></nav><p role="status"></p><div style="overflow-x:auto"><canvas style="width:100%;image-rendering:pixelated"></canvas></div>';
-  document.body.append(dialog);
-  dialog.showModal();
   dialog.addEventListener("cancel", (e) => {
     e.preventDefault();
     close();
@@ -58,6 +48,11 @@ export function openShowcase(onClose: () => void) {
   }
   const category = select(groups);
   const mode = select(["Diffuse", "Normals", "Point light"]);
+  const search = document.createElement("input");
+  search.type = "search";
+  search.placeholder = "Filter assets";
+  search.setAttribute("aria-label", "Filter asset names");
+  nav.append(search);
   function button(title: string, click: () => void) {
     const b = document.createElement("button");
     b.textContent = title;
@@ -93,100 +88,61 @@ export function openShowcase(onClose: () => void) {
     lamp.y = ((e.clientY - r.top) * 288) / r.height;
   };
   let page = 0;
-  let rows = catalogRows(0);
+  let sourceRows = catalogRows(0);
+  let rows = sourceRows;
   let tick = 0;
   let previous = performance.now();
   let generation = 0;
   let audit = "";
   const cache = new Map<string, ReturnType<(typeof rows)[number]["frame"]>>();
   let variant = 0;
-  function reset() {
-    rows = catalogRows(category.selectedIndex, variant);
+  function updatePager() {
+    previousPage.disabled = page === 0;
+    nextPage.disabled = (page + 1) * 18 >= rows.length;
+  }
+  function filterRows() {
+    const needle = search.value.trim().toLowerCase();
+    rows = needle
+      ? sourceRows.filter((row) => row.label.toLowerCase().includes(needle))
+      : sourceRows;
     page = 0;
     cache.clear();
     audit = "";
     generation++;
+    updatePager();
+  }
+  function reset() {
+    sourceRows = catalogRows(category.selectedIndex, variant);
+    filterRows();
   }
   category.onchange = reset;
+  search.oninput = filterRows;
   const variation = button("Terrain variant 1/4", () => {
     variant = (variant + 1) % 4;
     category.selectedIndex = 1;
     reset();
     variation.textContent = `Terrain variant ${variant + 1}/4`;
   });
-  button("Previous page", () => {
-    page = Math.max(0, page - 1);
+  function movePage(delta: number) {
+    const focus = document.activeElement;
+    page += delta;
     cache.clear();
-  });
-  button("Next page", () => {
-    page = Math.min(Math.ceil(rows.length / 18) - 1, page + 1);
-    cache.clear();
-  });
-  button("Day cycle ×60", () => {
-    d.enabled = true;
-    d.speed = d.speed === 60 ? 1 : 60;
-  });
-  button("Campfire", () => {
-    d.enabled = true;
-    d.fire = !d.fire;
-  });
-  button("Rain", () => {
-    d.enabled = true;
-    d.rain = !d.rain;
-  });
-  button("Thunderstorm", () => {
-    d.enabled = true;
-    d.storm = !d.storm;
-  });
-  button("Cold", () => {
-    d.enabled = true;
-    d.cold = !d.cold;
-  });
-  button("Sanity 100/59/29/14", () => {
-    d.enabled = true;
-    d.sanity = ({ 100: 59, 59: 29, 29: 14, 14: 100 } as Record<number, number>)[
-      d.sanity
-    ];
-  });
+    updatePager();
+    if (focus === previousPage && previousPage.disabled) nextPage.focus();
+    if (focus === nextPage && nextPage.disabled) previousPage.focus();
+  }
+  const previousPage = button("Previous page", () => movePage(-1));
+  const nextPage = button("Next page", () => movePage(1));
+  updatePager();
+  const d = createShowcaseEnvironment(button);
   button("Check all", async () => {
     const current = ++generation;
-    let ok = 0;
-    let total = 0;
-    const bad: string[] = [];
-    for (let group = 0; group < groups.length; group++)
-      for (const row of catalogRows(group)) {
-        if (current !== generation || closed) return;
-        try {
-          const pair = row.frame(0);
-          if (
-            !pair.image.width ||
-            pair.image.width !== pair._n.width ||
-            pair.image.height !== pair._n.height
-          )
-            throw new Error("Mismatched frame sizes");
-          const bytes = pair.image
-            .getContext("2d")!
-            .getImageData(0, 0, pair.image.width, pair.image.height).data;
-          const normal = pair._n
-            .getContext("2d")!
-            .getImageData(0, 0, pair.image.width, pair.image.height).data;
-          let visible = false;
-          for (let k = 3; k < bytes.length; k += 4) {
-            if (bytes[k] !== normal[k]) throw new Error("Mismatched alpha");
-            if (bytes[k]) visible = true;
-          }
-          if (!visible) throw new Error("Frame has no visible pixels");
-          ok++;
-        } catch {
-          bad.push(row.label);
-        }
-        total++;
-        if (total % 12 === 0) {
-          audit = `Checking ${total}`;
-          await new Promise(requestAnimationFrame);
-        }
-      }
-    audit = `First-frame diffuse and normal pairs ${ok}/${total}, missing ${bad.length}${bad.length ? ` ${bad.join(", ")}` : ""}`;
+    await auditShowcase(
+      () => current === generation && !closed,
+      (message) => {
+        audit = message;
+      },
+    );
   });
   button("Close", close);
   function draw() {
@@ -242,7 +198,9 @@ export function openShowcase(onClose: () => void) {
         96,
       );
     const update = [
-      `${page + 1}/${Math.ceil(rows.length / 18)}`,
+      rows.length
+        ? `${page + 1}/${Math.ceil(rows.length / 18)}`
+        : "No assets match this filter.",
       mode.selectedIndex === 2
         ? lights?.ready
           ? "Phaser Light2D"
@@ -255,6 +213,9 @@ export function openShowcase(onClose: () => void) {
       .join(" · ");
     if (status.textContent !== update) status.textContent = update;
   }
+  document.body.append(dialog);
+  dialog.showModal();
+  category.focus();
   timer = window.setInterval(draw, 150);
   draw();
   return { close };
