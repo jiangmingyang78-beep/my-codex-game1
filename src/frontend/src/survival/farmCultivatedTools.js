@@ -6,6 +6,7 @@ import {
 } from "../systems/myth/sacredTrees.ts";
 import {
   chopPlantAt,
+  fertilizeFarmPlot,
   fertilizePlantAt,
   getFertilizerDef,
   getPlantBySeed,
@@ -73,7 +74,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     return true;
   }
 
-  function actFertilize(tick, plantRegistry, x, y, at, s, plant) {
+  function actFertilize(tick, plantRegistry, x, y, at, s, plant, plot) {
     const itemId = heldQuickItem()?.key;
     const fertilizer = getFertilizerDef(itemId);
     if (!fertilizer || !s[itemId]) {
@@ -89,7 +90,10 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       return;
     }
     incrementObstacleVersion(x, y);
-    if (!fertilizePlantAt(plantRegistry, x, y, itemId)) {
+    if (
+      !fertilizePlantAt(plantRegistry, x, y, itemId) &&
+      !fertilizeFarmPlot(plot, itemId)
+    ) {
       links.say(
         "Fertilizer is only used in the form of plants that are not yet mature.",
         "denied",
@@ -101,9 +105,11 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     actionAt("reach", at, "hand");
     sparks(at.x, at.y - 3, "#ffc887", 10, "ember");
     links.say(
-      fertilizer.advanceFullStage
-        ? "The rest of the remains are warm and fattening up one step and fighting against the snow  seconds."
-        : "Ash compost drives 45 seconds to grow and accelerates the next 180 seconds.",
+      itemId === "sacred_ash"
+        ? "Sacred Ash greatly advanced this crop's growth."
+        : fertilizer.advanceFullStage
+          ? "The rest of the remains are warm and fattening up one step and fighting against the snow  seconds."
+          : "Ash compost drives 45 seconds to grow and accelerates the next 180 seconds.",
       "heal",
     );
     return true;

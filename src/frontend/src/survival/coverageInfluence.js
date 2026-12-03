@@ -1,3 +1,4 @@
+import { altarWorking, toriiRules } from "../systems/myth/mythAutomation.ts";
 import { ritualRadius } from "../systems/myth/ritualFacilities.ts";
 import { sacredTree, trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import {
@@ -5,10 +6,20 @@ import {
   campProjects,
 } from "../systems/survival/campProjects.ts";
 import { facilities } from "../systems/survival/facilities.ts";
-import { survivalCellCoordinates } from "../systems/survival/survivalBiomes.ts";
+import {
+  survivalCellKey as cellKey,
+  survivalCellCoordinates,
+} from "../systems/survival/survivalBiomes.ts";
 import { SIZE, buildLightRadius } from "./config.js";
 
 const layerFor = { water: 1, ward: 2, defense: 3, process: 4 };
+const ritualLayer = {
+  taiping_vat: layerFor.water,
+  baoli_stepwell: layerFor.water,
+  torii_ward: layerFor.ward,
+  agni_altar: layerFor.process,
+  kamakura_dome: layerFor.defense,
+};
 const wellCosts = Object.entries(campProjects.wellhead.cost);
 
 export const coverageRadius = (kind) =>
@@ -26,22 +37,35 @@ export function wellRestored(progress) {
 export function paintCoverageInfluence(
   grid,
   run,
-  { mode, held, well, showPreview, x, y, scale },
+  { mode, held, well, showPreview, x, y, scale, wards },
 ) {
   const { survival } = run;
   if (mode === "auto" || mode === "influence") {
     for (const key in survival.myth.facilitiesByTile) {
       const state = survival.myth.facilitiesByTile[key];
+      if (state.id === "torii_ward") continue;
       if (mode === "auto" && state.id !== held) continue;
       const [tx, ty] = key.split(",").map(Number);
-      const layer =
-        state.id === "taiping_vat" ? layerFor.water : layerFor.defense;
+      if (
+        state.id === "agni_altar" &&
+        !altarWorking(survival.facilityStates, String(cellKey(tx, ty)))
+      )
+        continue;
       grid.add(
         (tx + 0.5) * SIZE,
         (ty + 0.5) * SIZE,
         ritualRadius(state.id) * SIZE,
-        layer,
+        ritualLayer[state.id],
       );
+    }
+    if (wards) {
+      for (const { x, y } of wards.circles)
+        grid.add(
+          (x + 0.5) * SIZE,
+          (y + 0.5) * SIZE,
+          toriiRules.radius * SIZE,
+          layerFor.ward,
+        );
     }
     if (mode === "influence") {
       for (const tree of trackedSacredTrees(run.plantRegistry, survival.age)) {
@@ -59,7 +83,12 @@ export function paintCoverageInfluence(
       if (survival.facilityStates[id].hp <= 0) continue;
       const kind = survival.builds[id];
       const def = facilities[kind];
-      if (!def?.radius || (mode === "auto" && kind !== held)) continue;
+      if (
+        !def?.radius ||
+        kind === "agni_altar" ||
+        (mode === "auto" && kind !== held)
+      )
+        continue;
       const [tx, ty] = survivalCellCoordinates(id);
       grid.add(
         (tx + 0.5) * SIZE,
@@ -83,14 +112,25 @@ export function paintCoverageInfluence(
     if (mode !== "influence" && buildLightRadius[held])
       grid.add(px, py, Math.round(buildLightRadius[held] * scale), 0);
     const def = facilities[held];
-    if (mode !== "light" && def?.radius)
-      grid.add(px, py, def.radius, layerFor[def.kind]);
-    if (mode !== "light" && !def && ritualRadius(held))
-      grid.add(
-        px,
-        py,
-        ritualRadius(held) * SIZE,
-        held === "taiping_vat" ? layerFor.water : layerFor.defense,
-      );
+    if (mode === "light") return;
+    if (ritualLayer[held] !== undefined)
+      grid.add(px, py, ritualRadius(held) * SIZE, ritualLayer[held]);
+    else if (def?.radius) grid.add(px, py, def.radius, layerFor[def.kind]);
+  }
+}
+
+export function paintToriiCorridors(ctx, corridors, left, top) {
+  const width = toriiRules.halfWidth * SIZE;
+  for (const { a, dx, dy, lengthSq } of corridors) {
+    ctx.save();
+    ctx.translate((a.x - left + 0.5) * SIZE, (a.y - top + 0.5) * SIZE);
+    ctx.rotate(Math.atan2(dy, dx));
+    const length = Math.sqrt(lengthSq) * SIZE;
+    ctx.fillStyle = "#be8dff38";
+    ctx.strokeStyle = "#d5aaffba";
+    ctx.lineWidth = 1;
+    ctx.fillRect(0, -width, length, width * 2);
+    ctx.strokeRect(0, -width, length, width * 2);
+    ctx.restore();
   }
 }

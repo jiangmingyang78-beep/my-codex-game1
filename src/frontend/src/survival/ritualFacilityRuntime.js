@@ -1,5 +1,11 @@
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import {
+  altarRules,
+  altarSites,
+  altarWorking,
+  stepwellAt,
+} from "../systems/myth/mythAutomation.ts";
+import {
   refillTaipingVat,
   shelterShouldThaw,
   suppressTaipingFire,
@@ -37,7 +43,11 @@ export function tickRitualFacilities(run, before, day, newSecond) {
       const nearWell =
         run.campProjectDone("wellhead") &&
         Math.hypot(x - run.well.x, y - run.well.y) <= 4;
-      if (nearWell || weatherMods.particleKind === "rain") {
+      if (
+        nearWell ||
+        weatherMods.particleKind === "rain" ||
+        stepwellAt(survival.myth, x, y, true)
+      ) {
         changed = refillTaipingVat(state, before, survival.age) || changed;
       }
     } else if (
@@ -62,9 +72,26 @@ export function tickRitualFacilities(run, before, day, newSecond) {
   if (changed) run.writeSave();
 }
 
+const altarLights = new WeakMap();
+
 export function ritualLightSources(survival, sources) {
   const sites = survival.myth.facilitiesByTile;
   if (!sites) return;
+  for (const site of altarSites(survival.myth)) {
+    if (!altarWorking(survival.facilityStates, site.cell)) continue;
+    let light = altarLights.get(site);
+    if (!light) {
+      light = {
+        id: `altar:${site.cell}`,
+        x: (site.x + 0.5) * SIZE,
+        y: (site.y + 0.5) * SIZE,
+        radius: altarRules.radius * SIZE,
+        color: [255, 185, 104],
+      };
+      altarLights.set(site, light);
+    }
+    sources.push(light);
+  }
   for (const key in sites) {
     const state = sites[key];
     if (state.id !== "kamakura_dome" || state.embersUntilAgeSec <= survival.age)

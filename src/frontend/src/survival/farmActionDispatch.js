@@ -126,7 +126,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
           return;
         break;
       case "fertilize":
-        if (!links.actFertilize(tick, plantRegistry, x, y, at, s, plant))
+        if (!links.actFertilize(tick, plantRegistry, x, y, at, s, plant, plot))
           return;
         break;
       case "chopPlant":

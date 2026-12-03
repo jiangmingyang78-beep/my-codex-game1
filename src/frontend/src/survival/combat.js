@@ -51,16 +51,17 @@ export function createSurvivalCombat(deps) {
     clearNightThreats,
     releaseRaidProjectiles,
   } = threatOps;
+  const strikeOps = createCombatStrikes({
+    ...deps,
+    ATTACK_PATH_STEP,
+  });
   const enemyAiOps = createCombatEnemyAi({
     ...deps,
     chaseStep,
     clearCombatPath,
     survivalEnemyHooks,
     hurtFromEnemy,
-  });
-  const strikeOps = createCombatStrikes({
-    ...deps,
-    ATTACK_PATH_STEP,
+    strikeEnemy: strikeOps.strikeEnemy,
   });
 
   function automaticAttack() {

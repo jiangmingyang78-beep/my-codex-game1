@@ -1,4 +1,8 @@
 import { machineSalvage } from "../core/machineProcessing.ts";
+import {
+  addAutomationFacility,
+  removeAutomationFacility,
+} from "../systems/myth/mythAutomation.ts";
 import { startRitualFacility } from "../systems/myth/ritualFacilities.ts";
 import { facilities, readFacility } from "../systems/survival/facilities.ts";
 import {
@@ -62,6 +66,7 @@ export function createFarmBuildingTools(deps, actionState, links) {
     actionState.fenceMasks.changed(x, y, build, chosenPlan);
     survival.builds[id] = chosenPlan;
     startRitualFacility(survival, chosenPlan, x, y, DAY_SECONDS);
+    addAutomationFacility(survival.myth, chosenPlan, x, y);
     automationCellChanged(survival, id, x, y, chosenPlan);
     invalidateHeatSources();
     clearRaidPaths();
@@ -111,8 +116,7 @@ export function createFarmBuildingTools(deps, actionState, links) {
     delete survival.facilityStates[id];
     actionState.fenceMasks.changed(x, y, build);
     Reflect.deleteProperty(survival.builds, id);
-    if (survival.myth.facilitiesByTile)
-      Reflect.deleteProperty(survival.myth.facilitiesByTile, `${x},${y}`);
+    removeAutomationFacility(survival.myth, x, y);
     automationCellChanged(survival, id, x, y);
     Reflect.deleteProperty(survival.open, id);
     invalidateHeatSources();

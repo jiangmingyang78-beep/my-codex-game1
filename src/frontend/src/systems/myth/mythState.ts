@@ -4,6 +4,7 @@ import {
   count,
   dict,
   invalid,
+  natural,
   nonnegative,
   number,
   oneOf,
@@ -27,6 +28,8 @@ type TreeProgress = {
 type FacilityProgress =
   | { id: "kamakura_dome"; embersUntilAgeSec: number; offeredDay?: number }
   | { id: "taiping_vat"; water: number }
+  | { id: "agni_altar" }
+  | { id: "baoli_stepwell" }
   | { id: "torii_ward"; wardExpiresDay: number };
 type WeatherBias = -1 | 0 | 1;
 type LanternMode = "off" | "ghost";
@@ -115,7 +118,9 @@ const validatedMyth = shape({
           offeredDay: optional(count),
         },
         taiping_vat: { water: number(0, 3, true) },
-        torii_ward: { wardExpiresDay: count },
+        agni_altar: {},
+        baoli_stepwell: {},
+        torii_ward: { wardExpiresDay: natural },
       }),
     ),
   ),

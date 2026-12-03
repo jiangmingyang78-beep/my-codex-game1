@@ -1,4 +1,13 @@
 {
+  "sacred_ash": {
+    "cost": { "homa_ghee": 1 },
+    "alternatives": [
+      { "wheat": 2, "driedHerb": 1 },
+      { "wood": 4, "driedHerb": 1 }
+    ],
+    "count": 1,
+    "machineOnly": true
+  },
   "warm_stone": {
     "cost": { "stone": 2, "wood": 1 },
     "camp": true,

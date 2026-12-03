@@ -45,6 +45,22 @@ export function waterFarmPlot(plot: FarmPlot | undefined): boolean {
   return true;
 }
 
+export function fertilizeFarmPlot(plot: FarmPlot | undefined, itemId: string) {
+  const fertilizer = getFertilizerDef(itemId);
+  if (
+    !plot?.crop ||
+    ripeCrop(plot) ||
+    !fertilizer ||
+    !("plotGrowthFraction" in fertilizer)
+  )
+    return false;
+  plot.growth = Math.min(
+    farmGrowthTarget,
+    plot.growth + farmGrowthTarget * fertilizer.plotGrowthFraction,
+  );
+  return true;
+}
+
 export function fertilizePlantAt(
   registry: PlantRegistry,
   tx: number,

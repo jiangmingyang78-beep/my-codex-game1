@@ -2,6 +2,7 @@ import {
   createSurvivalSeedEnemy,
   getSharedSurvivalEnemies,
 } from "../shared/monsterCatalog.js";
+import { toriiWardAt } from "../systems/myth/mythAutomation.ts";
 import {
   hasSacredInfluence,
   trackedSacredTrees,
@@ -70,6 +71,7 @@ export function createRaidsAndEncounters(deps) {
       routes: defense.approaches().spawnRoutes,
       grid: syncSurvivalLight(),
       warded: (x, y) =>
+        Boolean(toriiWardAt(survival.myth, x, y, day)) ||
         hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar"),
       tuning,
       enemies,

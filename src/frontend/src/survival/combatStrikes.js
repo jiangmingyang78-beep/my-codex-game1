@@ -96,7 +96,7 @@ export function createCombatStrikes(deps) {
     applyEnemyHit(
       enemy,
       damage * (charm?.shadowDamageMultiplier ?? 1),
-      player,
+      fromFacility === "ward" ? enemy : player,
       {
         config: enemy._def,
         emitEvent(type, x, y, payload) {

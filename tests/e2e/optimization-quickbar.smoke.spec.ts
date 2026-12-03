@@ -60,6 +60,7 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
     "processor",
     "miniBeacon",
     "kamakura_dome",
+    "torii_ward",
   ]);
   await page.locator("#blueprintBtn").tap();
   await expect(

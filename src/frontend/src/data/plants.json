@@ -251,6 +251,14 @@
       "durationSec": 240,
       "advanceFullStage": true,
       "frostProofSec": 240
+    },
+    "sacred_ash": {
+      "instantGrowthSec": 180,
+      "growthMult": 2.6,
+      "durationSec": 240,
+      "advanceFullStage": false,
+      "frostProofSec": 240,
+      "plotGrowthFraction": 0.65
     }
   }
 }

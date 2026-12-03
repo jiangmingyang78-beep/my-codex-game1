@@ -2,7 +2,6 @@ import {
   type Check,
   boolean,
   count,
-  dict,
   invalid,
   list,
   natural,
@@ -73,7 +72,6 @@ const passive = oneOf("passive");
 const active = oneOf("active");
 const toggle = oneOf("toggle");
 const ranks = number(1, 3, true);
-const stockCost = dict(count);
 
 const validateEncounter: Check = (value, path, report) => {
   const row = record(value, path);
@@ -212,9 +210,8 @@ export const mythSchemas = {
         ...named,
         parameters: shape({
           radius: positive,
-          seconds: positive,
-          offerings: list(stockCost, 1),
-          output: stockCost,
+          heat: ratio,
+          sanityRecovery: positive,
         }),
       },
       water: {
@@ -223,6 +220,8 @@ export const mythSchemas = {
           radius: positive,
           vatRefillRadius: positive,
           chargeItemId: string,
+          summerCooling: positive,
+          chargePerSec: positive,
         }),
       },
       ward: {
@@ -234,6 +233,8 @@ export const mythSchemas = {
           halfWidth: positive,
           durationDays: count,
           offering: string,
+          speedMultiplier: ratio,
+          damagePerSec: positive,
         }),
       },
     }),

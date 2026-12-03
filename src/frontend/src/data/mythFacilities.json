@@ -32,19 +32,8 @@
     "kind": "process",
     "parameters": {
       "radius": 6,
-      "seconds": 12,
-      "offerings": [
-        {
-          "homa_ghee": 1
-        },
-        {
-          "wheat": 2,
-          "driedHerb": 1
-        }
-      ],
-      "output": {
-        "sacred_ash": 1
-      }
+      "heat": 0.55,
+      "sanityRecovery": 1.2
     }
   },
   {
@@ -55,7 +44,9 @@
     "parameters": {
       "radius": 5,
       "vatRefillRadius": 3,
-      "chargeItemId": "frost_crystal"
+      "chargeItemId": "frost_crystal",
+      "summerCooling": 16,
+      "chargePerSec": 4
     }
   },
   {
@@ -69,7 +60,9 @@
       "maxSpan": 8,
       "halfWidth": 2,
       "durationDays": 11,
-      "offering": "ofuda"
+      "offering": "ofuda",
+      "speedMultiplier": 0.55,
+      "damagePerSec": 1
     }
   }
 ]

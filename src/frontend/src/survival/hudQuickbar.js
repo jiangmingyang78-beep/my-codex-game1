@@ -1,4 +1,5 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { campProjectComplete } from "../systems/survival/campProjects.ts";
 import {
   getFertilizerDef,
   getPlantBySeed,
@@ -151,7 +152,10 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     );
     const lock = required
       ? `Complete ${required} to unlock this blueprint.`
-      : unlockProblem(plan.tech, plan.metaUnlock);
+      : ui.chosenPlan === "baoli_stepwell" &&
+          !campProjectComplete(survival.campProjects, "wellhead")
+        ? "Repair the camp well to unlock the Baoli Stepwell."
+        : unlockProblem(plan.tech, plan.metaUnlock);
     if (lock) {
       $("buildCost").textContent = lock;
     } else {

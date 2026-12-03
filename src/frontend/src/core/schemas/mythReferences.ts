@@ -73,28 +73,13 @@ export function validateMythReferences(
     const spec = row.parameters;
     reference(builds, row.id, `${path}.id`);
     if (spec.offering)
-      reference(item, spec.offering, `${path}.parameters.offering`);
+      reference(stock, spec.offering, `${path}.parameters.offering`);
     if (spec.chargeItemId)
       reference(item, spec.chargeItemId, `${path}.parameters.chargeItemId`);
     if ((spec.minSpan ?? 0) > (spec.maxSpan ?? Number.POSITIVE_INFINITY))
       invalid(`${path}.parameters.maxSpan`, "maximum below minimum");
-    spec.offerings?.forEach((cost, j) => {
-      const field = `${path}.parameters.offerings[${j}]`;
-      if (typeof cost === "string") {
-        reference(stock, cost, field);
-        return;
-      }
-      if (Object.keys(cost).length === 0)
-        invalid(field, "expected an offering");
-      for (const id of Object.keys(cost))
-        reference(stock, id, `${field}.${id}`);
-    });
-    if (spec.output) {
-      const field = `${path}.parameters.output`;
-      if (Object.keys(spec.output).length === 0)
-        invalid(field, "expected an output");
-      for (const id of Object.keys(spec.output))
-        reference(item, id, `${field}.${id}`);
-    }
+    spec.offerings?.forEach((id, j) =>
+      reference(stock, id, `${path}.parameters.offerings[${j}]`),
+    );
   });
 }

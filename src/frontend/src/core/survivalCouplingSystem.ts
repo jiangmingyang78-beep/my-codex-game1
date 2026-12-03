@@ -34,6 +34,7 @@ export interface SurvivalExposure {
   wetGainMultiplier?: number;
   dryingMultiplier?: number;
   extraDrying?: number;
+  coldChargeRate?: number;
   sanityRecoveryMultiplier?: number;
 }
 
@@ -81,6 +82,7 @@ function heatFromCarriedItems(
   air: number,
   heat: number,
   dt: number,
+  coldChargeRate: number,
 ): number {
   if (!inventory[thermal.warmItem]) state.warmCharge = 0;
   else if (heat > 0)
@@ -90,9 +92,14 @@ function heatFromCarriedItems(
       thermal.chargeMax,
     );
   if (!inventory[thermal.coldItem]) state.coldCharge = 0;
-  else if (air < thermal.coldChargeBelow)
+  else if (coldChargeRate > 0 || air < thermal.coldChargeBelow)
     state.coldCharge = clamp(
-      state.coldCharge + thermal.coldChargePerSec * dt,
+      state.coldCharge +
+        Math.max(
+          coldChargeRate,
+          thermal.coldChargePerSec * Number(air < thermal.coldChargeBelow),
+        ) *
+          dt,
       0,
       thermal.chargeMax,
     );
@@ -107,7 +114,11 @@ function heatFromCarriedItems(
     state.warmCharge -= released;
     return (thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
   }
-  if (state.temperature > limits.comfort && air > limits.neutralAir) {
+  if (
+    !coldChargeRate &&
+    state.temperature > limits.comfort &&
+    air > limits.neutralAir
+  ) {
     const released = Math.min(state.coldCharge, thermal.releasePerSec * dt);
     state.coldCharge -= released;
     return (-thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
@@ -163,7 +174,14 @@ export function advanceSurvivalCondition(
           (exposure.extraDrying ?? 0)),
   );
   const damp = state.wetness / limits.max;
-  const charge = heatFromCarriedItems(state, inventory, air, heat, dt);
+  const charge = heatFromCarriedItems(
+    state,
+    inventory,
+    air,
+    heat,
+    dt,
+    exposure.coldChargeRate ?? 0,
+  );
   const cold = Math.max(0, (limits.neutralAir - air) / limits.neutralAir);
   const ambientTarget =
     limits.comfort +

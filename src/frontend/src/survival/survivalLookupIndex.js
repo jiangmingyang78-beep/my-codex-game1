@@ -16,7 +16,8 @@ export function createSurvivalLookupIndex(run) {
   const { enemies, plants, iceFishingLoot, encounters } = loadDataFiles();
   const { stockLabels, plans, recipes, technologies, survivalStockKey } = run;
   for (const [id, recipe] of Object.entries(recipes)) {
-    index.recipe(stockLabels[id], recipe.cost, { [id]: recipe.count });
+    if (!recipe.machineOnly)
+      index.recipe(stockLabels[id], recipe.cost, { [id]: recipe.count });
   }
   for (const [id, plan] of Object.entries(plans)) {
     index.recipe(plan.name, plan.cost, {}, "Blueprint");
@@ -25,12 +26,13 @@ export function createSurvivalLookupIndex(run) {
     const def = facilities[id];
     if (def?.kind === "process") {
       const recipe = recipes[def.recipe];
-      index.recipe(
-        plan.name,
-        recipe.cost,
-        { [def.recipe]: recipe.count },
-        "Automatic processing",
-      );
+      for (const cost of [recipe.cost, ...(recipe.alternatives ?? [])])
+        index.recipe(
+          plan.name,
+          cost,
+          { [def.recipe]: recipe.count },
+          "Automatic processing",
+        );
     }
   }
   for (const tech of Object.values(technologies))

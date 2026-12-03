@@ -23,6 +23,12 @@ import {
 import balance from "../data/survival_balance.json";
 import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
 import {
+  altarAuraAt,
+  altarRules,
+  stepwellClimate,
+  toriiWardAt,
+} from "../systems/myth/mythAutomation.ts";
+import {
   carriesMythItem,
   diyaLit,
   gearEffect,
@@ -138,13 +144,27 @@ export function advanceSurvivalPressure(
   const wearingCloak = carriesMythItem(survival.stock, "firewash_cloak");
   const wearingSandals = carriesMythItem(survival.stock, "yubu_sandals");
   const wearingMala = carriesMythItem(survival.stock, "rudraksha_mala");
-  const folklore = climateForDay(day).hazard
+  const climate = climateForDay(day);
+  const folklore = climate.hazard
     ? undefined
     : currentFolklore(survival.myth, age);
+  const bx = position.x / SIZE - 0.5;
+  const by = position.y / SIZE - 0.5;
+  const altar = altarAuraAt(survival.myth, survival.facilityStates, bx, by);
+  const stepwell = stepwellClimate(
+    survival.myth,
+    bx,
+    by,
+    climate.season.id,
+    survival.stock,
+  );
+  const protectedFromMist =
+    folklore?.id === "hyakki_mist" && toriiWardAt(survival.myth, bx, by, day);
   const heat = Math.max(
     buildingHeat(run, position),
     shelter.heat,
     warm ? fusang.heat : 0,
+    altar ? altarRules.heat : 0,
   );
   const light = night
     ? run.syncSurvivalLight().getLightLevel(position.x, position.y, true)
@@ -153,7 +173,8 @@ export function advanceSurvivalPressure(
     survival.survivalCondition,
     {
       air: effectiveAir(
-        climateForDay(day).air +
+        climate.air -
+          (stepwell?.cooling ?? 0) +
           (ward ? shinboku.airBonus : 0) +
           (wearingCloak ? cloak.airBonus : 0),
         ground.temperature,
@@ -183,18 +204,20 @@ export function advanceSurvivalPressure(
         canopy ||
         (shelteredByHeat(heat) && run.campProjectDone("windHearth")),
       sanityRecovery:
-        night && hasSacredInfluence(trees, x, y, "sanityRadius")
+        (altar ? altarRules.sanityRecovery : 0) +
+        (night && hasSacredInfluence(trees, x, y, "sanityRadius")
           ? parijata.sanityRecovery
-          : 0,
+          : 0),
       sanityStrainMultiplier:
         (ward ? shinboku.sanityStrainMultiplier : 1) *
-        (folklore?.effect.sanityDrain ?? 1) *
+        (protectedFromMist ? 1 : (folklore?.effect.sanityDrain ?? 1)) *
         (wearingMala ? mala.drainMultiplier : 1),
       sanityRecoveryMultiplier:
         wearingMala && (canopy || heat > 0) ? mala.recoveryMultiplier : 1,
       wetGainMultiplier: wearingCloak ? cloak.wetnessMultiplier : 1,
       dryingMultiplier: wearingSandals ? sandals.dryingMultiplier : 1,
       extraDrying: diyaLit(survival) ? diya.dryingBonus : 0,
+      coldChargeRate: stepwell?.chargePerSec,
       daylightRain: folklore?.id === "kitsune_sunshower",
       shelteredFromCold: folklore?.id === "vadavagni_mist",
     },

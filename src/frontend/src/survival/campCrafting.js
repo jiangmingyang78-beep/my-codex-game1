@@ -40,6 +40,7 @@ export function createCampCrafting(deps) {
   function recipeProblem(id) {
     const { survival } = getState();
     const recipe = recipes[id];
+    if (recipe.machineOnly) return "Produced automatically at a facility.";
     const learnedInField =
       recipe.learnAt &&
       survival.encounterProgress.spent.some((id) =>

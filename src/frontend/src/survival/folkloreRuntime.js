@@ -4,6 +4,7 @@ import {
   currentFolklore,
   selectFolkloreWeather,
 } from "../systems/myth/folkloreWeather.ts";
+import { toriiWardAt } from "../systems/myth/mythAutomation.ts";
 import {
   claimMythToday,
   mythClaimedToday,
@@ -74,9 +75,19 @@ export function makeFolkloreTick(run) {
           }
         if (events.length) run.presentElements(events);
       }
+      const ward =
+        active.id === "hyakki_mist" &&
+        toriiWardAt(
+          survival.myth,
+          player.x / SIZE - 0.5,
+          player.y / SIZE - 0.5,
+          day,
+        );
+      if (ward) weatherMods.fogAlpha = 0;
       if (active.id === "hyakki_mist" && phase === "night" && newSecond) {
         const trees = trackedSacredTrees(run.plantRegistry, survival.age);
         if (
+          ward ||
           run
             .survivalHeatSources()
             .some(

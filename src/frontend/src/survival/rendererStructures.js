@@ -1,6 +1,10 @@
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellCoordinates as cellCoordinates } from "../systems/survival/survivalBiomes.ts";
-import { drawEarlyRitualFacility } from "./ritualFacilityArt.js";
+import { SIZE } from "./config.js";
+import {
+  drawAutomationFacility,
+  drawEarlyRitualFacility,
+} from "./ritualFacilityArt.js";
 import { tilePoint } from "./worldMap.js";
 
 export function createRendererStructures(deps, links) {
@@ -20,7 +24,7 @@ export function createRendererStructures(deps, links) {
   }
 
   function drawStructure(kind, id) {
-    const { survival } = getState();
+    const { survival, dailyClock } = getState();
     const { fenceTexture, flame } = getTerrainHelpers();
     const at = structurePosition(id);
     const { x, y } = at;
@@ -53,6 +57,21 @@ export function createRendererStructures(deps, links) {
         y,
         survival.age,
       );
+      return;
+    }
+    if (
+      kind === "agni_altar" ||
+      kind === "baoli_stepwell" ||
+      kind === "torii_ward"
+    ) {
+      const active =
+        kind === "agni_altar"
+          ? survival.facilityStates[id]?.job === "working"
+          : kind === "torii_ward" &&
+            survival.myth.facilitiesByTile?.[
+              `${Math.floor(x / SIZE)},${Math.floor(y / SIZE)}`
+            ]?.wardExpiresDay > dailyClock.day;
+      drawAutomationFacility(links.rect, kind, active, flame, x, y);
       return;
     }
     const facility = facilities[kind];

@@ -19,7 +19,11 @@ export function createFarmWatering(deps, links) {
       links.say(`Taiping Vat refilled. Water: ${vat.water}.`, "frost");
       return true;
     }
-    if (type === 5 || links.sameTile(cell, getWell())) {
+    if (
+      vat?.id === "baoli_stepwell" ||
+      type === 5 ||
+      links.sameTile(cell, getWell())
+    ) {
       actionAt("reach", at, "can");
       s.water = WATER_CAPACITY;
       links.say("The canteen is full.", "heal");

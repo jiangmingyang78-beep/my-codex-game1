@@ -74,6 +74,7 @@ export const survivalSchemas = {
         growthMult: positive,
         durationSec: positive,
         advanceFullStage: boolean,
+        plotGrowthFraction: optional(ratio),
         frostProofSec: nonnegative,
       }),
     ),
@@ -130,6 +131,8 @@ export const survivalSchemas = {
   survivalRecipes: dict(
     shape({
       cost: stock,
+      alternatives: optional(list(stock, 1)),
+      machineOnly: optional(boolean),
       count,
       camp: optional(boolean),
       tech: optional(string),

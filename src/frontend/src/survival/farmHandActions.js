@@ -1,3 +1,4 @@
+import { offerTorii } from "../systems/myth/mythAutomation.ts";
 import { shelterOffering } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
@@ -94,6 +95,27 @@ export function createFarmHandActions(deps, links) {
       return true;
     }
     const lodge = survival.myth.facilitiesByTile?.[`${cell.x},${cell.y}`];
+    if (lodge?.id === "torii_ward") {
+      if (
+        offerTorii(
+          survival.myth,
+          survival.stock,
+          cell.x,
+          cell.y,
+          dailyClock.day,
+        )
+      ) {
+        links.say("The Ofuda has consecrated the Torii Ward.", "heal");
+        return true;
+      }
+      links.say(
+        lodge.wardExpiresDay > dailyClock.day
+          ? `Torii Ward lasts until day ${lodge.wardExpiresDay}.`
+          : "Offer an Ofuda to consecrate the Torii Ward.",
+        "cue",
+      );
+      return false;
+    }
     if (
       lodge?.id === "kamakura_dome" &&
       shelterOffering(

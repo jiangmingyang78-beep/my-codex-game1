@@ -1,4 +1,5 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
+import { wardCoverage } from "../systems/myth/mythAutomation.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { paintAutomationCoverage } from "./automationCoverage.js";
@@ -6,6 +7,7 @@ import { SIZE, buildLightRadius } from "./config.js";
 import {
   coverageRadius,
   paintCoverageInfluence,
+  paintToriiCorridors,
   wellRestored,
 } from "./coverageInfluence.js";
 import { automationFor } from "./survivalAutomation.js";
@@ -39,6 +41,8 @@ export function createCoverageDataLayer(run) {
   let previousNetwork;
   let previousTopology;
   let previousActivity;
+  let previousWards;
+  let previousInfluenceActivity;
   let pointerX = Number.NaN;
   let pointerY = Number.NaN;
   function pointAt(event) {
@@ -127,6 +131,12 @@ export function createCoverageDataLayer(run) {
       : undefined;
     const well =
       mode === "influence" && wellRestored(survival.campProjects.wellhead);
+    const showWards =
+      mode === "influence" || (mode === "auto" && held === "torii_ward");
+    const wards = showWards && wardCoverage(survival.myth, run.dailyClock.day);
+    const influenceActivity =
+      (mode === "influence" || held === "agni_altar") &&
+      automationFor(survival).scheduler.activityRevision;
     const scale = run.weatherMods.lightRadiusMult;
     const heat =
       mode === "light" || (mode === "auto" && buildLightRadius[held])
@@ -143,6 +153,8 @@ export function createCoverageDataLayer(run) {
       scale !== previousWeather ||
       heat !== previousHeat ||
       well !== previousWell ||
+      wards !== previousWards ||
+      influenceActivity !== previousInfluenceActivity ||
       held !== previewKind ||
       x !== previewX ||
       y !== previewY
@@ -155,6 +167,8 @@ export function createCoverageDataLayer(run) {
       previousWeather = scale;
       previousHeat = heat;
       previousWell = well;
+      previousWards = wards;
+      previousInfluenceActivity = influenceActivity;
       previewKind = held;
       previewX = x;
       previewY = y;
@@ -184,6 +198,7 @@ export function createCoverageDataLayer(run) {
         x,
         y,
         scale,
+        wards,
       });
       ctx.clearRect(0, 0, surface.width, surface.height);
       grid.paint((tx, ty, color, alpha) => {
@@ -197,6 +212,7 @@ export function createCoverageDataLayer(run) {
         );
       });
       ctx.globalAlpha = 1;
+      if (wards) paintToriiCorridors(ctx, wards.corridors, left, top);
     }
     run.ctx.drawImage(surface, left * SIZE - camera.x, top * SIZE - camera.y);
   }
