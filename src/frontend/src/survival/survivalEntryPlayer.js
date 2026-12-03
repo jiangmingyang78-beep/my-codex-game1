@@ -1,3 +1,6 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
+import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { winterMovementMultiplier, supportsSnowFootprint, SIZE, distance, PT } =
@@ -42,7 +45,11 @@ export function createSurvivalEntryPlayer(run) {
         Math.floor(run.player.x / SIZE),
         Math.floor(run.player.y / SIZE),
       );
-      const walk = surface?.walkSpeedMultiplier ?? 1;
+      const flooded =
+        surface?.biomeId === FIRST_FRONTIER_BIOME &&
+        surface.material === "mud" &&
+        run.weatherMods.autoWater;
+      const walk = (surface?.walkSpeedMultiplier ?? 1) * (flooded ? 0.8 : 1);
       const speed =
         baseSpeed *
         run.weatherMods.moveSpeedMult *
@@ -54,19 +61,25 @@ export function createSurvivalEntryPlayer(run) {
               surface?.snowDepth ?? 0,
             )
           : walk);
-      const comfort = run.survival
+      const thermalComfort = temperatureComfort(
+        run.survival?.survivalCondition,
+      );
+      const cozyComfort = run.survival
         ? winterMovementMultiplier(
             run.survival,
             run.survival.cozyMode,
             run.keys.has("shift"),
           )
         : 1;
-      run.move(
-        run.player,
-        x * speed * comfort * dt,
-        y * speed * comfort * dt,
-        4,
-      );
+      const comfort =
+        thermalComfort < 1
+          ? Math.min(thermalComfort, cozyComfort)
+          : cozyComfort;
+      const travelSpeed =
+        speed *
+        comfort *
+        bundleMilestones.perks(run.survival?.bundleProgress).move;
+      run.move(run.player, x * travelSpeed * dt, y * travelSpeed * dt, 4);
       const travel = Math.hypot(
         run.player.x - previousX,
         run.player.y - previousY,

@@ -116,6 +116,7 @@ export interface RunState {
   elements: import("../systems/world/elementGrid").ElementGrid;
   weather: import("../systems/survival/weatherSystem").WeatherState;
   trailSnow: number;
+  survivalCondition?: import("./survivalCouplingSystem").SurvivalCondition;
   schemaVersion: number;
   runId: string;
   seed: number;

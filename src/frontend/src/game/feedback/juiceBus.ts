@@ -6,13 +6,11 @@ import { type SfxName, playSfx } from "../audio/sfx";
 import { MAX_HARVEST_PITCH_INDEX } from "../audio/zzfxPresets";
 import type { CombatFeelController } from "./CombatFeelController";
 import { COMBAT_FEEL_PRESETS } from "./combatFeelPresets";
+import { createHarvestCombo } from "./harvestCombo";
 import type { Point } from "./springTween";
 
-const HARVEST_CHAIN_MS = 700;
-
 export class JuiceBus {
-  private harvestPitch = 0;
-  private lastHarvestMs = Number.NEGATIVE_INFINITY;
+  private readonly harvestCombo = createHarvestCombo(MAX_HARVEST_PITCH_INDEX);
 
   constructor(
     private readonly feel?: Pick<CombatFeelController, "triggerImpact">,
@@ -58,12 +56,7 @@ export class JuiceBus {
   }
 
   emitHarvestChain(at?: Point, timeMs = performance.now()): void {
-    this.harvestPitch =
-      timeMs - this.lastHarvestMs > HARVEST_CHAIN_MS
-        ? 0
-        : Math.min(MAX_HARVEST_PITCH_INDEX, this.harvestPitch + 1);
-    this.lastHarvestMs = timeMs;
-    this.playSound("harvestPop", this.harvestPitch);
+    this.playSound("harvestPop", this.harvestCombo.next(timeMs));
     if (at) this.burst(EVT.collected, at, { material: "plant", count: 4 });
   }
 

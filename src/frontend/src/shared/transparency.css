@@ -1,0 +1,233 @@
+.touch-transparency:not([hidden]) {
+  display: none;
+}
+@media (any-pointer: coarse) {
+  .touch-transparency:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .touch-transparency:is(button),
+  .touch-transparency button,
+  .item-lookup button,
+  #recipeList .craft-batch-button {
+    min-height: 44px;
+  }
+  .pack-touch-actions {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-block: 0.4rem;
+  }
+  .inventory-mouse-help {
+    display: none;
+  }
+}
+.adventure-coverage-touch {
+  position: absolute;
+  z-index: 15;
+  top: 5rem;
+  right: 0.6rem;
+  color: #f4e7cd;
+  background: #111c26e6;
+  border: 1px solid #526978;
+  padding: 0.25rem 0.5rem;
+}
+
+.item-lookup,
+.world-lookup {
+  color: #f4e7cd;
+  background: #111c26;
+  border: 2px solid #536673;
+  padding: 0.8rem;
+  font: 0.875rem / 1.4 system-ui, sans-serif;
+}
+.item-lookup {
+  width: min(34rem, calc(100% - 1.5rem));
+  max-height: 78dvh;
+  margin: auto;
+}
+.item-lookup::backdrop {
+  background: #070d148c;
+}
+.item-lookup header,
+.world-lookup header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.item-lookup h2,
+.world-lookup h2 {
+  color: #ffcf81;
+  font-size: 1.1rem;
+  margin: 0.35rem 0;
+}
+.item-lookup button,
+.world-lookup button {
+  border: 1px solid #526978;
+  background: #1b2b36;
+  color: inherit;
+  padding: 0.25rem 0.5rem;
+  min-height: 1.75rem;
+  cursor: pointer;
+}
+.item-lookup button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.item-lookup [aria-pressed="true"] {
+  border-color: #ffcf81;
+  color: #ffcf81;
+}
+.item-lookup ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.item-lookup li {
+  border-top: 1px solid #35434d;
+  padding: 0.5rem 0;
+}
+.lookup-tabs,
+.lookup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.lookup-links {
+  margin-top: 0.3rem;
+  color: #a7d6c8;
+}
+.world-lookup {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 10;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: min(19rem, 75%);
+  max-height: calc(100% - 4rem);
+  overflow: auto;
+}
+.world-lookup dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.7rem;
+}
+.world-lookup dt {
+  color: #a7d6c8;
+}
+.world-lookup dd {
+  margin: 0;
+  text-align: right;
+}
+.coverage-status {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  pointer-events: none;
+  z-index: 9;
+  background: #111c26e6;
+  color: #f4e7cd;
+  padding: 0.25rem 0.5rem;
+  font: 0.75rem / 1.5 system-ui, sans-serif;
+}
+.world-lookup[hidden],
+.coverage-status[hidden] {
+  display: none;
+}
+.coverage-legend {
+  display: none;
+}
+[data-mode="influence"] .coverage-legend {
+  display: flex;
+  gap: 0.45rem;
+}
+.coverage-legend span {
+  border-bottom: 2px solid currentColor;
+}
+.coverage-legend .water {
+  color: #57d3f3;
+}
+.coverage-legend .ward {
+  color: #be8dff;
+}
+.coverage-legend .defense {
+  color: #ff7364;
+}
+.coverage-legend .process {
+  color: #96ea7d;
+}
+#packStackSlots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.15rem, 1fr));
+  gap: 0.25rem;
+}
+#packStackSlots button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 0.1rem;
+  min-height: 2.05rem;
+}
+@media (any-pointer: coarse) {
+  #packStackSlots {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  #packStackSlots button {
+    min-height: 44px;
+  }
+}
+#packStackSlots b {
+  position: absolute;
+  bottom: 0;
+  right: 0.2rem;
+  font-size: 0.65rem;
+}
+#packStackSlots [aria-pressed="true"],
+#packStackSlots .pack-drag-target {
+  border-color: #ffcf81;
+  background: #473f38;
+}
+#storageSlots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+.inventory-help {
+  font-size: 0.8rem;
+  color: #b4bac3;
+}
+.recipe-list {
+  max-height: 15rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#craftSlots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.craft-slot {
+  position: relative;
+  padding: 0.25rem;
+  border: 1px solid #526978;
+}
+.craft-slot-missing {
+  border-style: dashed;
+  border-color: #ed958a;
+}
+.craft-slot-missing img {
+  opacity: 0.35;
+}
+.craft-slot-missing b {
+  color: #ffaaa0;
+  margin-left: 0.25rem;
+}
+
+#recipeList [data-recipe] {
+  flex-wrap: wrap;
+}

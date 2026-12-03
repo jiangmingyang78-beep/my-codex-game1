@@ -224,6 +224,8 @@ test("gold tell plus landed counter breaks the correct target even before the fi
 	assert.ok(guard);
 	assert.equal(guard.payload.id, boss.id);
 	assert.equal(guard.payload.perfect, true);
+	assert.equal(guard.payload.durationSec, BOSS_TIMING.staggerSec);
+	assert.equal(guard.payload.damageMultiplier, BOSS_TIMING.damageMultiplier);
 
 	const sounds: string[] = [];
 	const effects: [number, number][] = [];

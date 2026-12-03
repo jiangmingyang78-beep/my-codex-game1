@@ -154,3 +154,14 @@ test.describe("Crafting on a touch viewport", () => {
     await expect(dialog).toBeHidden();
   });
 });
+
+
+test("Viewing a new recipe without filters leaves keyboard focus on that recipe", async ({ page }) => {
+  await startAtCraftingCamp(page);
+  const panel = page.getByRole("region", { name: "Campfire crafting" });
+  const name = "Propagate a Snowberry Cutting";
+  const view = panel.getByRole("button", { name: "View new recipe: " + name });
+  await view.press("Enter");
+  await expect(view).toHaveCount(0);
+  await expect(panel.getByRole("heading", { name })).toBeFocused();
+});

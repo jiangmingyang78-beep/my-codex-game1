@@ -35,6 +35,7 @@ export interface RecipeRow {
   hint: string;
   id: string;
   name: string;
+  outputItemId: string | null;
   description: string;
   category: RecipeCategory;
   materials: MaterialRow[];
@@ -97,6 +98,7 @@ interface TitleView {
 }
 
 export interface Prompt {
+  key: string;
   text: string;
   x: number;
   y: number;

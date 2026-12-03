@@ -10,7 +10,6 @@ import { presentEvents } from "./eventFeedback";
 export interface OutputHooks {
   openCraft(): void;
   ended(): void;
-  hurt(): void;
 }
 
 const reportedEvents = new Set<string>([
@@ -37,7 +36,6 @@ export function handleOutput(
     if (reportedEvents.has(e.type)) breadcrumb(`Game event ${e.type}`);
     if (e.type === EVT.openCraft) hooks.openCraft();
     else if (e.type === EVT.runEnded) hooks.ended();
-    else if (e.type === EVT.hit && e.payload.kind === "hurt") hooks.hurt();
   }
   if (out.autosaved) {
     void out.autosaved.then((result) => {

@@ -35,7 +35,7 @@ test("Batch 3 JSON data invariants hold", () => {
     assert.ok(terrainData.waterThresholds[i] > terrainData.waterThresholds[i - 1]);
   }
   assert.equal(terrainData.bayer.length, 4);
-  assert.equal(terrainData.treePalettes.length, 9);
+  assert.equal(terrainData.treePalettes.length, SURVIVAL_BIOMES.length);
 });
 
 test("createSurvivalParticles sparks, ambient, physics, draw, and clear behave cleanly", () => {

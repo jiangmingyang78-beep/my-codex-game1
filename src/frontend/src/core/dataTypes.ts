@@ -1,7 +1,13 @@
 /** Types describing the JSON configuration files (the source of truth for rules). */
 
-import type { ItemDef, RecipeDef } from "./itemTypes";
+import type {
+  CampfireEventDef,
+  LootTableDef,
+  TileDef,
+  TileId,
+} from "./registryTypes";
 
+export type { GameData } from "./gameDataTypes";
 export type { ItemDef, ItemEffect, RecipeDef } from "./itemTypes";
 
 export interface AttackMove {
@@ -267,34 +273,4 @@ export interface LoreData {
     "won" | "dead" | "storm_lost",
     { title: string; epilogue: string }
   >;
-}
-
-/** Indexed, read-only game data built once from the JSON files. */
-export interface GameData {
-  difficultyContracts: ReadonlyMap<
-    string,
-    import("../systems/combat/difficultyContracts").DifficultyContract
-  >;
-  emberBoons: ReadonlyMap<
-    string,
-    import("../systems/combat/emberBoons").EmberBoon
-  >;
-  balance: BalanceData;
-  items: ReadonlyMap<string, ItemDef>;
-  itemList: readonly ItemDef[];
-  recipes: ReadonlyMap<string, RecipeDef>;
-  recipeList: readonly RecipeDef[];
-  enemies: ReadonlyMap<string, EnemyDef>;
-  encounters: ReadonlyMap<string, EncounterRewardDef>;
-  regions: ReadonlyMap<string, RegionDef>;
-  regionList: readonly RegionDef[];
-  heroes: ReadonlyMap<string, HeroDef>;
-  defaultHeroId: string;
-  lore: LoreData;
-  worldObjects: RegionsFile["worldObjects"];
-  dawnRenewal: RegionsFile["dawnRenewal"];
-  catalog: CatalogDefinitions;
-  tileSize: number;
-  /** Relay socket ids declared by regions.json (total slots in the whole game). */
-  relaySocketIds: readonly string[];
 }

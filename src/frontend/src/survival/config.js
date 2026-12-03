@@ -1,4 +1,5 @@
 import configData from "../data/survivalConfig.json";
+import facilityData from "../data/survivalFacilities.json";
 
 export const WIDTH = 50;
 export const HEIGHT = 32;
@@ -6,10 +7,9 @@ export const SIZE = 16;
 export const MAX_HP = 6;
 export const WATER_CAPACITY = 6;
 
-export const LEGACY_STAGE_SECONDS = 12;
-export const STAGE_SECONDS = 24;
 export const CLOCK_STEP_MINUTES = 5;
-export const BEACON_PROTECTION_TILES = 18;
+export const BEACON_PROTECTION_TILES =
+  facilityData.facilities.miniBeacon.radius / SIZE;
 
 export const INTERACT_REACH = 5 * SIZE;
 export const PICKUP_REACH = 3 * SIZE;

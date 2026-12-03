@@ -7,7 +7,9 @@ import type { WorldObject } from "@/systems/world/worldTypes";
 
 it("memoizes two chunk rectangles without missing light changes or a camera crossing", () => {
   const grid = new LightGrid(16);
-  const chunk = (grid as unknown as { chunkVersions: Map<number, number> }).chunkVersions;
+  const chunk = (grid as unknown as {
+    versions: { versions: Map<number, number> };
+  }).versions.versions;
   const get = chunk.get.bind(chunk);
   let reads = 0;
   chunk.get = (key) => {

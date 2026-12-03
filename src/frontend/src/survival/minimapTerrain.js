@@ -5,6 +5,7 @@ import {
   survivalCellKey as cellKey,
 } from "../systems/survival/survivalBiomes.ts";
 import { HEIGHT, SIZE, WIDTH, clamp } from "./config.js";
+import { createMinimapFog } from "./minimapFog.js";
 
 const miniColors = [
   "#101e28",
@@ -41,6 +42,7 @@ export function createMinimapTerrain(
   } = deps;
   let miniOrigin = null;
   let selectedOre = "";
+  const paintFog = createMinimapFog(WIDTH, HEIGHT);
   function updateMiniLayer(left, top) {
     const { mode, survival } = getState();
     const well = getWell();
@@ -128,7 +130,7 @@ export function createMinimapTerrain(
   }
 
   function drawMini() {
-    const { mode, survival, player, lit } = getState();
+    const { mode, survival, player, lit, exploration } = getState();
     const { x: playerX, y: playerY } = worldCell(player);
     const left =
       mode === "survival"
@@ -141,7 +143,10 @@ export function createMinimapTerrain(
     updateMiniLayer(left, top);
     mini.drawImage(miniLayer, 0, 0);
     if (mode === "survival" && survival) {
-      $("mapCoordinates").textContent = `${playerX}, ${playerY}`;
+      paintFog(mini, exploration, left, top);
+      const coordinates = $("mapCoordinates");
+      const label = `${playerX}, ${playerY}`;
+      if (coordinates.textContent !== label) coordinates.textContent = label;
       drawLandmarks(left, top, { x: playerX, y: playerY });
       mini.fillStyle = "#b2f1ff";
       for (const spot of getFishingSpots()) {

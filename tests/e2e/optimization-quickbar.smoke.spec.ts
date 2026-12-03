@@ -52,6 +52,12 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
     "researchDesk",
     "brazier",
     "emberBrazier",
+    "chest",
+    "sprinkler",
+    "sentry",
+    "grainMill",
+    "campKitchen",
+    "processor",
     "miniBeacon",
   ]);
   await page.locator("#blueprintBtn").tap();

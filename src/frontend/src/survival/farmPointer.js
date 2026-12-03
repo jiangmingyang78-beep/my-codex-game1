@@ -1,3 +1,4 @@
+import { ripeCrop } from "../systems/survival/plantSystem.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import {
   survivalCellKey as cellKey,
@@ -59,7 +60,10 @@ export function createFarmPointer(deps, actionState, links) {
     return press.tool;
   }
 
-  function pointedEnemy(at) {
+  function pointedEnemy(position) {
+    const mouse = actionState.mousePosition;
+    const at = position ?? (mouse && links.canvasWorldPoint(mouse.x, mouse.y));
+    if (!at) return null;
     const { enemies } = getState();
     let nearest = null;
     let best = Number.POSITIVE_INFINITY;
@@ -106,10 +110,6 @@ export function createFarmPointer(deps, actionState, links) {
       !wildPlantAt(x, y) &&
       !getWildlife().some((animal) => animal.id === id)
     );
-  }
-
-  function ripeCrop(plot) {
-    return plot?.crop && plot.growth >= 24;
   }
 
   function heldTerrainAction(press, cell, id) {

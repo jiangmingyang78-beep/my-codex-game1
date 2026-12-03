@@ -56,13 +56,14 @@ export function createCombatEnemyAi(deps) {
         }
       }
     }
-    const senses = navigation.senses(e, player);
+    const senses = navigation.senses(e, player, e.awareness);
     if (!e.raid && !e.alerted && !senses) return;
     if (senses) e.alerted = true;
     if (
       e.raid &&
       (e.raidApproachReached === false ||
-        distance(e, player) > raidRules.heroAggroTiles * SIZE ||
+        distance(e, player) >
+          raidRules.heroAggroTiles * SIZE * (e.awareness ?? 1) ||
         !e.alerted)
     ) {
       if (range <= raidRules.siegeRangeTiles) {

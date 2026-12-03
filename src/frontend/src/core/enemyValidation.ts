@@ -6,12 +6,18 @@ import type {
   EnemyPhaseStage,
   ItemDef,
 } from "./dataTypes";
-import { invalid, positive } from "./schemaChecks";
+import {
+  type IssueReporter,
+  checkData,
+  invalid,
+  positive,
+} from "./schemaChecks";
 
 export function validateEnemyDrops(
   enemies: readonly EnemyDef[],
   encounters: readonly EncounterRewardDef[],
   items: ReadonlyMap<string, ItemDef>,
+  report?: IssueReporter,
 ) {
   const fixed = new Set<string>();
   for (const [group, rows] of [
@@ -19,35 +25,40 @@ export function validateEnemyDrops(
     ["encounterRewards", encounters],
   ] as const) {
     rows.forEach((source, i) =>
-      source.drops.forEach((drop, j) => {
-        const path = `enemies.json.${group}[${i}].drops[${j}]`;
-        const item = items.get(drop.itemId);
-        if (!item) invalid(`${path}.itemId`, `unknown item ${drop.itemId}`);
-        if (
-          !Number.isSafeInteger(drop.count) ||
-          drop.count < 1 ||
-          drop.count > item.maxStack
-        )
-          invalid(`${path}.count`, "invalid stack size");
-        if (
-          !Number.isFinite(drop.probability) ||
-          drop.probability < 0 ||
-          drop.probability > 1
-        )
-          invalid(`${path}.probability`, "expected 0..1");
-        if ((drop.oncePerRun === true) !== Boolean(drop.pickupId))
-          invalid(`${path}.oncePerRun`, "must match presence of pickupId");
-        if (item.type === "quest" && (!drop.pickupId || drop.probability !== 1))
-          invalid(
-            path + (drop.pickupId ? ".probability" : ".pickupId"),
-            "quest drop must be guaranteed and identifiable",
-          );
-        if (drop.pickupId) {
-          if (fixed.has(drop.pickupId))
-            invalid(`${path}.pickupId`, `duplicate pickup ${drop.pickupId}`);
-          fixed.add(drop.pickupId);
-        }
-      }),
+      source.drops.forEach((drop, j) =>
+        checkData(() => {
+          const path = `enemies.json.${group}[${i}].drops[${j}]`;
+          const item = items.get(drop.itemId);
+          if (!item) invalid(`${path}.itemId`, `unknown item ${drop.itemId}`);
+          if (
+            !Number.isSafeInteger(drop.count) ||
+            drop.count < 1 ||
+            drop.count > item.maxStack
+          )
+            invalid(`${path}.count`, "invalid stack size");
+          if (
+            !Number.isFinite(drop.probability) ||
+            drop.probability < 0 ||
+            drop.probability > 1
+          )
+            invalid(`${path}.probability`, "expected 0..1");
+          if ((drop.oncePerRun === true) !== Boolean(drop.pickupId))
+            invalid(`${path}.oncePerRun`, "must match presence of pickupId");
+          if (
+            item.type === "quest" &&
+            (!drop.pickupId || drop.probability !== 1)
+          )
+            invalid(
+              path + (drop.pickupId ? ".probability" : ".pickupId"),
+              "quest drop must be guaranteed and identifiable",
+            );
+          if (drop.pickupId) {
+            if (fixed.has(drop.pickupId))
+              invalid(`${path}.pickupId`, `duplicate pickup ${drop.pickupId}`);
+            fixed.add(drop.pickupId);
+          }
+        }, report),
+      ),
     );
   }
   return fixed;

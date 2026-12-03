@@ -15,8 +15,8 @@
         "tests/**/*.test.{ts,js}",
         "tests/e2e/**/*.spec.ts",
         "tests/lighting-stress.mjs",
-        "tests/run-ldtk-test.mjs",
-        "tools/**/*.{mjs,cjs,js}"
+        "tools/**/*.{mjs,cjs,js}",
+        "tools/map-viewer/adapters/survivalAdapter.ts"
       ],
       "project": [
         "scripts/**/*.mjs",

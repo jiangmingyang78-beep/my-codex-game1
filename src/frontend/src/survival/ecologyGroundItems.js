@@ -52,7 +52,7 @@ export function createEcologyGroundItems(deps, terrainResources) {
     $("pickupList").innerHTML = Array.from(
       pickupNotices,
       ([id, { count }]) =>
-        `<li>${itemIcon(id)}${stockLabels[id]} <b>×${count}</b></li>`,
+        `<li data-lookup-item="${id}">${itemIcon(id)}${stockLabels[id]} <b>×${count}</b></li>`,
     ).join("");
   }
 

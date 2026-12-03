@@ -1,8 +1,43 @@
-import { entryImports } from "./survivalEntryImports.js";
-
-const { createEcologyAndWildlife } = entryImports;
+import { winterPhase } from "../systems/survival/rhythm.js";
+import { createEcologyAndWildlife } from "./ecologyAndWildlife.js";
 
 export function wireSurvivalEcology(run, oreSheet) {
+  // Readers destructure live state; only wildlife needs the phase.
+  const state = {
+    get mode() {
+      return run.mode;
+    },
+    get player() {
+      return run.player;
+    },
+    get survival() {
+      return run.survival;
+    },
+    get enemies() {
+      return run.enemies;
+    },
+    get seededWorld() {
+      return run.seededWorld;
+    },
+    get plantRegistry() {
+      return run.plantRegistry;
+    },
+    get survivalBaseTerrain() {
+      return run.survivalBaseTerrain;
+    },
+    get survivalRoads() {
+      return run.survivalRoads;
+    },
+    get tick() {
+      return run.tick;
+    },
+    get weatherMods() {
+      return run.weatherMods;
+    },
+    get phaseOfDay() {
+      return winterPhase(run.dailyClock, run.survival.age % run.DAY_SECONDS);
+    },
+  };
   ({
     wildPlants: run.wildPlants,
     oreTypes: run.oreTypes,
@@ -42,17 +77,7 @@ export function wireSurvivalEcology(run, oreSheet) {
     removedResources: run.removedResources,
     tuning: run.tuning,
     defineContentGroup: run.defineContentGroup,
-    getState: () => ({
-      mode: run.mode,
-      player: run.player,
-      survival: run.survival,
-      enemies: run.enemies,
-      seededWorld: run.seededWorld,
-      plantRegistry: run.plantRegistry,
-      survivalBaseTerrain: run.survivalBaseTerrain,
-      survivalRoads: run.survivalRoads,
-      tick: run.tick,
-    }),
+    getState: () => state,
     incrementObstacleVersion: () => {
       run.obstacleVersion++;
     },

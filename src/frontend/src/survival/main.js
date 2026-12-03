@@ -1,5 +1,6 @@
 // @ts-check
 import { loadQuarryVeins } from "../game/textures/survivalRockArt";
+import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -24,36 +25,41 @@ import { initializeSurvivalEntrySession } from "./survivalEntrySession.js";
 import { initializeSurvivalEntryState } from "./survivalEntryState.js";
 import { createSurvivalEntryTick } from "./survivalEntryTick.js";
 import { wireSurvivalWorld } from "./survivalEntryWorld.js";
+import { wireSurvivalTransparency } from "./survivalTransparency.js";
 
-const run =
-  /** @type {import("./survivalRunContext").SurvivalRunContext} */ ({});
+const assembly =
+  /** @type {import("./survivalEntryStages").SurvivalEntryAssembly} */ ({});
+prepareSurvivalEntryData(assembly);
 // Make the original hoisted functions available before any startup side effects.
-Object.assign(run, createSurvivalEntryFeedback(run));
-Object.assign(run, createSurvivalEntryElements(run));
-Object.assign(run, createSurvivalEntryMovement(run));
-Object.assign(run, createSurvivalEntryPlayer(run));
-Object.assign(run, createSurvivalEntryModes(run));
-Object.assign(run, createSurvivalEntryModeChange(run));
-Object.assign(run, createSurvivalEntryTick(run));
-Object.assign(run, createSurvivalEntryFarmTick(run));
-Object.assign(run, createSurvivalEntryFrame(run));
-prepareSurvivalEntryData(run);
+Object.assign(assembly, createSurvivalEntryFeedback(assembly));
+Object.assign(assembly, createSurvivalEntryElements(assembly));
+Object.assign(assembly, createSurvivalEntryMovement(assembly));
+Object.assign(assembly, createSurvivalEntryPlayer(assembly));
+Object.assign(assembly, createSurvivalEntryModes(assembly));
+Object.assign(assembly, createSurvivalEntryModeChange(assembly));
+Object.assign(assembly, createSurvivalEntryTick(assembly));
+Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
+Object.assign(assembly, createSurvivalEntryFrame(assembly));
 const { loadWorldTuning } = entryImports;
 const [tuning, oreSheet] = await Promise.all([
-  loadWorldTuning(() => run.clearRaidPaths()),
+  // Activities replace the placeholder after tuning has loaded.
+  loadWorldTuning(() => assembly.clearRaidPaths()),
   loadQuarryVeins(),
 ]);
-run.tuning = tuning;
-initializeSurvivalEntryState(run);
-initializeSurvivalEntrySession(run);
-wireSurvivalEnvironment(run);
-wireSurvivalWorld(run);
-wireSurvivalSaveGear(run);
-wireSurvivalProjects(run);
-wireSurvivalActivities(run);
-wireSurvivalCombat(run);
-wireSurvivalEcology(run, oreSheet);
-wireSurvivalHud(run);
-wireSurvivalFarming(run);
+assembly.tuning = tuning;
+const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
+initializeSurvivalEntrySession(state);
+wireSurvivalEnvironment(state);
+wireSurvivalWorld(state);
+wireSurvivalSaveGear(state);
+wireSurvivalProjects(state);
+wireSurvivalActivities(state);
+wireSurvivalCombat(state);
+wireSurvivalEcology(state, oreSheet);
+wireSurvivalHud(state);
+const run = Object.assign(state, wireSurvivalFarming(state));
+wireSurvivalTransparency(run);
 wireSurvivalRenderer(run);
 launchSurvivalEntry(run);
+
+installShowcaseShortcut();

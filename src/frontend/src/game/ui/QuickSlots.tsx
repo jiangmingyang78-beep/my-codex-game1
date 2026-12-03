@@ -47,6 +47,7 @@ export const QuickSlots = memo(
         {slots.map((slot) => (
           <button
             key={slot.slot}
+            data-lookup-item={slot.itemId}
             type="button"
             aria-label={`Quick slot ${slot.slot}: ${slot.name}, quantity ${slot.count}`}
             disabled={slot.count === 0}

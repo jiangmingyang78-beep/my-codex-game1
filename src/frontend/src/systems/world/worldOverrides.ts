@@ -1,5 +1,5 @@
 import type { GameData } from "@/core/dataTypes";
-import type { World, WorldObject } from "./worldTypes";
+import { type World, type WorldObject, sortedWorldObjects } from "./worldTypes";
 
 type Tile = { tx: number; ty: number };
 type Renewal = { renewalLimit?: number; respawnCooldownSec?: number };
@@ -84,9 +84,7 @@ export function applyWorldOverrides(world: World, o?: WorldOverrides): World {
     };
     spawns.set(s.id, point);
   }
-  const objectList = [...objects.values()].sort((a, b) =>
-    a.id < b.id ? -1 : 1,
-  );
+  const objectList = sortedWorldObjects(objects);
   return { ...world, objects, objectList, spawns };
 }
 

@@ -2,6 +2,7 @@ import { clampStep } from "@/core/clock";
 import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
 import type { GameEvent, RunState, Systems } from "@/core/types";
+import { spawnLoot } from "../combat/groundLoot";
 import { heroMaxHp } from "../itemEffects";
 import { grantStartingSupplies, lockLoadoutForCombat } from "./eternalLoadout";
 import { createEternalRuntime, getEternalRuntime } from "./eternalRuntime";
@@ -74,16 +75,7 @@ function dropSupply(state: RunState, x: number, y: number): void {
   }
   const ids = Object.keys(state.groundLoot);
   if (ids.length >= MAX_GROUND_LOOT) delete state.groundLoot[ids[0]];
-  const id = `loot_${state.idCounter++}`;
-  state.groundLoot[id] = {
-    id,
-    itemId,
-    count: 1,
-    x,
-    y,
-    pickupId: null,
-    refusedNotified: false,
-  };
+  spawnLoot(state, itemId, 1, x, y, null);
 }
 
 /** Counts kills from this frame's events and rolls the 28% sustain drop at each kill. */

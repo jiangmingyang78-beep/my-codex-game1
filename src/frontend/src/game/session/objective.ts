@@ -1,17 +1,28 @@
 import { type RunState, type Systems, itemName } from "@/core";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
 
+export function adventureProgress(state: RunState, sys: Systems) {
+  const millGate = sys.data.regions.get("old_mill")?.entry.gateId;
+  return {
+    campUpgraded: state.campLevel >= 2,
+    millGateOpen:
+      !!millGate && state.changesByObjectId[millGate]?.opened === true,
+    sealCount: countBeaconSeals(state),
+    beaconLit: state.status === "won",
+  };
+}
+
 /** Current objective derived from run progress, including the seal count. */
-export function objectiveLine(state: RunState, sys: Systems): string {
-  const sealCount = countBeaconSeals(state);
+export function objectiveLine(
+  state: RunState,
+  sys: Systems,
+  progress = adventureProgress(state, sys),
+): string {
+  const { sealCount } = progress;
   const seals = `Ember Seal ${sealCount}/${BEACON_SEAL_IDS.length}`;
   if (sealCount === BEACON_SEAL_IDS.length)
     return `Objective: Reach the east end of the ridge and light the beacon  ·  ${seals}`;
-  const millGate = sys.data.regions.get("old_mill")?.entry.gateId;
-  const gateOpen = millGate
-    ? state.changesByObjectId[millGate]?.opened === true
-    : false;
-  if (state.campLevel < 2) {
+  if (!progress.campUpgraded) {
     const upgrade = sys.data.recipes.get("raise_camp_2");
     if (upgrade) {
       const materials = Object.entries(upgrade.inputs);
@@ -27,7 +38,7 @@ export function objectiveLine(state: RunState, sys: Systems): string {
     }
     return `Objective: Gather wood and stone and upgrade the campfire to Level 2  ·  ${seals}`;
   }
-  if (!gateOpen)
+  if (!progress.millGateOpen)
     return `Objective: Head east to the Old Mill and open its gate  ·  ${seals}`;
   if (state.seals.includes("old_mill_ember_seal"))
     return `Objective: Head east through the woods and defeat the Summit Pyre Warden  ·  ${seals}`;

@@ -71,7 +71,9 @@
     ["cailiao-0038", "stock", "charBlock", "Kiln Charcoal"],
     ["cailiao-0039", "stock", "oldCopperBell", "Old Copper Bell"],
     ["cailiao-0040", "stock", "oldPocketWatch", "Old Pocket Watch"],
-    ["cailiao-0041", "stock", "driftBottle", "Drift Bottle"]
+    ["cailiao-0041", "stock", "driftBottle", "Drift Bottle"],
+    ["cailiao-0042", "stock", "warm_stone", "Warm Stone"],
+    ["cailiao-0043", "stock", "frost_crystal", "Frost Crystal"]
   ],
   "Food": [
     ["shiwu-0001", "stock", "egg", "Egg"],
@@ -88,7 +90,11 @@
     ["shiwu-0012", "stock", "roastSweetPotato", "Roasted Sweet Potato"],
     ["shiwu-0013", "stock", "hotBerrySoup", "Hot Berry Soup"],
     ["shiwu-0014", "stock", "glowIcefish", "Glow Icefish"],
-    ["shiwu-0015", "stock", "roastIcefish", "Roasted Icefish"]
+    ["shiwu-0015", "stock", "roastIcefish", "Roasted Icefish"],
+    ["shiwu-0016", "stock", "grainPorridge", "Hearthgrain Porridge"],
+    ["shiwu-0017", "stock", "icefishChowder", "Icefish Chowder"],
+    ["shiwu-0018", "stock", "surveyGriddlecake", "Survey Griddlecake"],
+    ["shiwu-0019", "stock", "winterleafInfusion", "Winterleaf Infusion"]
   ],
   "Healing items": [
     ["zhiliao-0001", "stock", "bandage", "Bandage"],
@@ -149,7 +155,10 @@
     ["shengwu-0016", "creature", "squirrel", "Squirrel"],
     ["shengwu-0017", "creature", "lizard", "Sand Lizard"],
     ["shengwu-0018", "creature", "bee", "Flower Bee"],
-    ["shengwu-0019", "creature", "beetle", "Fungus Beetle"]
+    ["shengwu-0019", "creature", "beetle", "Fungus Beetle"],
+    ["shengwu-0020", "creature", "reedFrog", "Reedback Frog"],
+    ["shengwu-0021", "creature", "lanternMoth", "Lantern Moth"],
+    ["shengwu-0022", "creature", "glassGoat", "Glasshorn Goat"]
   ],
   "Buildable structures": [
     ["jianzhu-0001", "build", "floor", "Wood Floor"],
@@ -162,7 +171,13 @@
     ["jianzhu-0008", "build", "researchDesk", "Research Table"],
     ["jianzhu-0009", "build", "brazier", "Camp Brazier"],
     ["jianzhu-0010", "build", "emberBrazier", "Ember Brazier"],
-    ["jianzhu-0011", "build", "miniBeacon", "Miniature Beacon"]
+    ["jianzhu-0011", "build", "miniBeacon", "Miniature Beacon"],
+    ["jianzhu-0012", "build", "chest", "Storage Chest"],
+    ["jianzhu-0013", "build", "sprinkler", "Sprinkler"],
+    ["jianzhu-0014", "build", "sentry", "Watch Sentry"],
+    ["jianzhu-0015", "build", "processor", "Automatic Charcoal Kiln"],
+    ["jianzhu-0016", "build", "grainMill", "Grain Mill"],
+    ["jianzhu-0017", "build", "campKitchen", "Camp Kitchen"]
   ],
   "Fixed facilities": [
     ["sheshi-0001", "site", "camp", "Campfire"],

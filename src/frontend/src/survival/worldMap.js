@@ -1,5 +1,6 @@
 import { survivalFireNodes } from "../game/world/CampFires.ts";
 import { hearthRadiusPx } from "../systems/survival/campProjects.ts";
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import { getOrCreateSurvivalChunk } from "../systems/survival/legacySurvivalGen.ts";
 import {
   CHUNK_RADIUS,
@@ -15,6 +16,7 @@ import {
 import { chunkCellIndex } from "../systems/survival/survivalNoise.ts";
 import { coldCampApproach } from "../systems/survival/weatherSystem.ts";
 import { SIZE, buildLightRadius, distance, point } from "./config.js";
+import { terrainOverride } from "./worldGridPersistence.js";
 
 const ecologyTiles = [1, 2, 3, 4, 7];
 // Horizontal reach of the radius-two circle at dy = -2, -1, 0, 1, 2.
@@ -83,7 +85,8 @@ export function createWorldMap({
 
   function unloadDistantChunks() {
     if (!isSurvival) return;
-    const { player } = getState();
+    const { player, seededWorld } = getState();
+    if (seededWorld) return;
     const x = Math.floor(player.x / chunkSpan);
     const y = Math.floor(player.y / chunkSpan);
     if (activeChunk?.x === x && activeChunk.y === y) return;
@@ -103,8 +106,9 @@ export function createWorldMap({
     if (!canReadGeneratedTile(survival, x, y)) return 0;
     const chunk = survivalChunk(x, y);
     const i = chunkCellIndex(chunk, x, y);
-    return removedResources.has(String(cellKey(x, y)))
-      ? biomes[chunk.regions[i]].floor
+    const id = cellKey(x, y);
+    return removedResources.has(String(id))
+      ? (terrainOverride(survival, id) ?? biomes[chunk.regions[i]].floor)
       : chunk.terrain[i];
   }
 
@@ -128,6 +132,9 @@ export function createWorldMap({
     if (!ecologyTiles.includes(tile)) return null;
     if (survival.plots[cellKey(tx, ty)]) return "farmland";
     const biome = ecologyBiome(tx, ty);
+    const habitat = frontierHabitat(biomes.indexOf(biome));
+    if (habitat)
+      return habitat.ground === "swamp" && !nearWater ? "soil" : habitat.ground;
     if (biome === biomes[2]) return "swamp";
     if (biome === biomes[8]) return nearWater ? "swamp" : "soil";
     if (nearWater) return "shore";

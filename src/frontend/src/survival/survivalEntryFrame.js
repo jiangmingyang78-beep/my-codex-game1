@@ -2,6 +2,8 @@ import { createAmbientBudget } from "../systems/survival/ambientBudget.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 import { SIZE } from "./config.js";
 
+const monotonicTime = () => performance.now();
+
 export function createSurvivalEntryFrame(run) {
   const ambience = createAmbientBudget();
   run.ambientQuality = 1;
@@ -13,12 +15,11 @@ export function createSurvivalEntryFrame(run) {
     }
     const frameMs = run.last ? now - run.last : 0;
     const dt = Math.min(0.035, frameMs / 1000);
-    if (
+    const streaming =
       run.mode === "survival" &&
       run.phase === "play" &&
-      !globalThis.document?.hidden
-    )
-      run.ambientQuality = ambience.sample(frameMs);
+      !globalThis.document?.hidden;
+    if (streaming) run.ambientQuality = ambience.sample(frameMs);
     else ambience.resetSamples();
     run.last = now;
     run.clock += dt;
@@ -76,6 +77,17 @@ export function createSurvivalEntryFrame(run) {
       Boolean(inPines),
     );
     run.draw();
+    run.updateWorldLookup?.(now);
+    if (streaming && run.phase === "play" && run.seededWorld) {
+      const { x, y, dx, dy } = run.player;
+      run.seededWorld.advanceChunkStream(
+        Math.floor(x / SIZE),
+        Math.floor(y / SIZE),
+        dx,
+        dy,
+        monotonicTime,
+      );
+    }
     requestAnimationFrame(frame);
   }
   return { frame };

@@ -2,8 +2,42 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## 代码简化回归
+
+| 操作 | 预期 |
+| --- | --- |
+| 冒险中打开制作面板，核对缺料配方，备齐材料后再开面板并制作 | 材料提示、可制作状态和命令结果一致，材料只扣一次。赴任务地点并核对日志中的完成状态。 |
+| 在触屏冒险暂停菜单中禁用再恢复触控，返回游玩 | 禁用后控件从画面移除，恢复后沿用所选手侧，暂停或离开画面时释放持有输入。 |
+| Survival 持木材选 Fence 并放置，换成煤、徒手和工具 | 木材与煤各显示适用的蓝图，两种输入选择同步到放置状态。徒手或工具隐藏蓝图区。保存后只出现一格新栅栏。 |
+| Survival 种植、浇水、等待小麦达到目标再收获 | 外观、提示与采收资格同步。拾取与故事同帧触发时，重读能同时看到库存和进度。 |
+| 导出 Adventure 存档，依次尝试取消导入、导入篡改副本、导入原文件 | 取消和无效文件保留主备档。原文件可导入，原主档转为备份。未来版本保留在原槽位。 |
+
+## 照明检视
+
+| 操作 | 预期 |
+| --- | --- |
+| 打开 `/survival.html?atlas=1`，选择 **Check all** | 全部首帧漫反射与法线配对通过尺寸、可见像素和透明度检查。切换分类、地形变体和分页可看到不同样本。 |
+| 选择 **Point light**，移动指针并切换 **Day cycle ×60** 与 **Campfire** | 支持 WebGL 时显示 Phaser Light2D，高光随指针和环境色变化。切换 **Rain**、**Thunderstorm**、**Cold** 和理智档位可单独预览边缘效果。 |
+| 按 F9 或 Esc 关闭检视台，继续玩并保存 | 回到原游戏界面，预览状态复位。Adventure 进入实际场景后也可按 F9。 |
+| 打开 `/survival.html?renderer=canvas` | 世界画布的 `data-lighting` 为 `lightGrid`，继续可以保存和重读。浏览器丢失 WebGL 上下文时也应切回此状态。 |
+
+## 背包、合成与世界信息验收
+
+| 输入 | 复现与预期 |
+| --- | --- |
+| `I` → 悬停物品 → `R` | 打开 Survival 背包，悬停种子。来源中能看到由小麦合成；点小麦打开关联条目，按 Back 回到种子。 |
+| 悬停物品 → `U` | 检查木材用途，核对合成、营火燃料、蓝图、营地项目与运输需求。弹窗内用 `R` / `U` 切换页签，用 `Esc` 回到原面板。Adventure 快捷栏也支持查询。 |
+| 点击配方、`Shift` + 点击 | 普通点击合成一批。按住 Shift 点击种子配方，以两份小麦得到四份种子。材料扣完后点配方标题或 Preview，材料槽出现小麦虚影和 `−1`。满包时批量数量以可容纳的成品为准，材料先计入能释放的空间。 |
+| 左键选中堆叠 → 右键拖过格子 → 释放 | 物品尽量平分，重复经过只计一次，其他物品占用的格子跳过。刷新后布局仍在。 |
+| 手持木材 → 蓝图选择 Storage Chest → 右键建造 | 徒手点击箱子打开储物区。Shift 点击一个背包堆叠先存入对应物品，再点 Stack matching items。只有箱里已有的同类物品入箱，超出容量的数量仍在背包。点击箱中的物品可取回。 |
+| 悬停世界实体 → `F1` | 作物显示当前倍率、进度和剩余时间估算。敌人显示当前掉落表，Survival 使用固定保底掉落，Adventure 显示受区域影响的概率。设施显示耐久或状态，加工设备可显示进度与等待原因。再次按 F1 或按 Esc 关闭。 |
+| 手持材料并选择功能蓝图；按 `G` | 悬停世界格时看到放置预览。Survival 依次切换光照、影响与关闭，影响层的图例对应灌溉、驱怪、防御与加工设施操作范围。Adventure 用 `H` 在光照和关闭之间切换，持有中继套件时可预览未点亮的基座。 |
+| 保存、刷新、继续 | 在旧存档载入后建设设施。验证箱内物品、加工进度和整理布局保留。对比范围重叠处，颜色混合且透明度加深。 |
+
 ## 0. Setup
 
+- [ ] Run `pnpm test:simulation`, `pnpm validate:data`, and `pnpm typecheck` from the repository root. Verify the 1,000-tick replay, the startup registries, and the browser and headless typechecks.
+- [ ] Run `node tests/run-unit-tests.mjs tests/attributeProgression.test.ts`. Verify rain extinction, heat conduction, tool hardness, and near/far loot using the same seeded draw.
 - [ ] Run `pnpm typecheck` and `pnpm fix` from `src/frontend`.
 - [ ] Check the developer console for errors at startup and during gameplay.
 - [ ] Click **New Game** once to begin.
@@ -12,6 +46,7 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 ## 1. Main gameplay loop
 
 1. [ ] Start a game near the campfire. Verify the health, fullness, and torch bars and values, the clock and day, Fireside Woods region, and objective with 0/2 Ember Seals.
+   - After collecting ore, craft an Anchor Compass at a level 2 campfire with one iron ingot and one ember dust. Verify its bearing and glow as you approach the Eastern Beacon.
 2. [ ] Approach wood, stone, fiber, and berry nodes. Press E or click the interaction prompt. Verify the pickup notification, inventory increase, and disappearance of each node.
 3. [ ] Press E at the campfire or click **Campfire: Craft**. In the original MVP, the panel shows nine recipes. Verify missing materials disable crafting and show the shortfall.
 4. [ ] Craft an item such as a Baked Berry Cake. Materials are deducted once, counts update, and crafting and autosave notifications appear.
@@ -222,6 +257,26 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Complete both development Adventure regressions through victory, including save scope, shield block, gathering and raids.
 - [x] Verify HUD input after settings/focus restoration, workshop prerequisites, donation, Eternal quotas, icon cooldown, touch construction, map filtering and save restoration in production Chromium.
 - [ ] Verify bow sound balance on speakers/headphones and real-device frame timing, Android vibration, Firefox/WebKit and long sessions. Local operation counts do not establish an overall FPS improvement.
+
+## Bundle milestones and automation
+
+- [x] At the campfire, open the technology panel and donate four of six Forest Goods. Complete Homestead Kit to unlock Grain Mill. Verify reload leaves completion and rewards intact.
+- [x] Hover an eligible item and press U. Check the highlight and bundle usage against the authored quantity.
+- [x] Run a machine with input-only and output-only chests. Verify full storage leaves one complete batch at the machine, and opening capacity transfers it once.
+- [x] Hold left-click to remove a connecting Wood Floor and confirm the disconnected container stops feeding the machine. Replace the floor and confirm processing resumes.
+- [x] Cycle G or the Coverage button through Light, Influence, Automation and Off. In Automation, green is working and amber is blocked.
+- [ ] Play the economy through all four bundle groups and check path readability on physical touch hardware.
+
+## Coupled survival and forecast
+
+- [x] Replay winter rain, chilling and campfire recovery through the fixed-step simulation. Reload the condition and thermal charge.
+- [x] Cross the sanity thresholds and recover through light, fire and meals. Compare seeded combat variation.
+- [x] Verify first raid and disaster warnings two days ahead, no early raid, the four seasonal modifiers and deterministic dry-lightning pulses.
+- [x] Load a cold, soaked Survival save and verify warming, drying, sanity recovery and Warm Stone charging. Confirm the first raid forecast from a fresh Adventure run. Both production cases pass in Chrome, Firefox and WebKit.
+- [x] Run seed 52 through all four seasons and back to Mild season with default rates, a prepared pantry, and Peaceful nights. Grow and bake wheat through the UI, recover from an extinguished hearth in a cold wave, and confirm a dry lightning fire in camp.
+- [x] Validate distinct cold and storm Web Audio cues, quiet behavior when muted, and continued simulation after the sanity whisper. Measure the three cues as browser-generated PCM.
+- [ ] Complete a fresh Standard run with earned supplies and scheduled raids, and check the cues on physical speakers and headphones.
+- Reproduction and production browser results are recorded in [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ## Dual-device phase 1 (Codex, 2026-12-02)
 - [x] Keep Phaser logical canvas pixels on DPR 3, pixelated CSS scaling, 100dvh viewport and canvas touch/selection/callout protection.

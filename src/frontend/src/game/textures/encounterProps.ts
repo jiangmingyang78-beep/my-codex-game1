@@ -41,6 +41,101 @@ const art: Record<string, string[]> = {
     "hhbbbhh",
   ],
   spring: [".h.h...", "..h.h..", ".......", ".bhhhb.", "bhdddhb", ".bhhhb."],
+  buried_waymarker: [
+    "..hhh..",
+    ".hbbbd.",
+    ".bhdbd.",
+    ".bbddd.",
+    "..bdb..",
+    ".bbdbb.",
+    "bdbbbdb",
+  ],
+  frost_seal: [
+    "...h...",
+    "..hbh..",
+    ".hbdbh.",
+    "hbdhdbh",
+    ".bhdhb.",
+    "b.bdb.b",
+    ".bbbbb.",
+  ],
+  survey_satchel: [
+    "..hhh..",
+    "..b.b..",
+    ".hhhhh.",
+    "bbdbdbb",
+    "bbhhhbb",
+    ".bbdbb.",
+  ],
+  sluice_wheel: [
+    "..hhh..",
+    ".hbdbh.",
+    "hbdddbh",
+    "hddhddh",
+    "hbdddbh",
+    ".hbdbh.",
+    "..hhh..",
+  ],
+  signal_bell: [
+    ".hhhhh.",
+    ".d.b.d.",
+    ".dhbhd.",
+    ".dbbbd.",
+    ".hbbbh.",
+    ".hhdhh.",
+    "bb.d.bb",
+  ],
+  reed_crate: [
+    "..h.h..",
+    ".bbhbb.",
+    "hhhhhbh",
+    "bbdbdbb",
+    "bbbbbbb",
+    "hbbhbbh",
+  ],
+  spore_basket: [
+    "...h...",
+    ".h.h.h.",
+    ".bbbbb.",
+    "hbdhdbh",
+    "hbdbdbh",
+    ".hhhhh.",
+  ],
+  quarry_cradle: [
+    "h.....h",
+    "bh...hb",
+    "bbhhhbb",
+    ".bdbdb.",
+    "hbbdbbh",
+    "hh...hh",
+  ],
+  herb_basin: [
+    ".h...h.",
+    ".bh.hb.",
+    "..bhb..",
+    "hhhhhhh",
+    "bbdddbb",
+    ".bbbbb.",
+    "..bbb..",
+  ],
+};
+const excavatedArt: Record<string, string[]> = {
+  buried_waymarker: [
+    ".......",
+    ".h.....",
+    ".bb.h..",
+    ".bddb..",
+    "hddddhb",
+    ".bbbbb.",
+  ],
+  frost_seal: [
+    ".......",
+    "...h...",
+    ".hh.h..",
+    ".bdddh.",
+    "hdddddb",
+    ".bbbbb.",
+  ],
 };
 export function drawEncounterProp(
   ctx: CanvasRenderingContext2D,
@@ -58,7 +153,9 @@ export function drawEncounterProp(
       return;
     }
   }
-  const rows = art[kind === "ice_chest" ? "sled" : kind];
+  const silhouette = kind === "ice_chest" ? "sled" : kind;
+  const rows =
+    (spent ? excavatedArt[silhouette] : undefined) ?? art[silhouette];
   if (!rows) return;
   const scale = interactive ? 2 : 1;
   const palette: Record<string, string> = {

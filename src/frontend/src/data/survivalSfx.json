@@ -1,4 +1,46 @@
 {
+  "sanityWhisper": [
+    {
+      "type": "wind",
+      "freq": 1300,
+      "endFreq": 460,
+      "start": 0,
+      "dur": 0.75,
+      "attackSec": 0.18,
+      "gain": 0.08
+    }
+  ],
+  "coldWarning": [
+    {
+      "type": "sine",
+      "freq": 620,
+      "endFreq": 540,
+      "start": 0,
+      "dur": 1.3,
+      "attackSec": 0.3,
+      "gain": 0.075
+    }
+  ],
+  "stormWarning": [
+    {
+      "type": "triangle",
+      "freq": 145,
+      "endFreq": 65,
+      "start": 0,
+      "dur": 1.4,
+      "attackSec": 0.3,
+      "gain": 0.12
+    },
+    {
+      "type": "wind",
+      "freq": 580,
+      "endFreq": 240,
+      "start": 0.06,
+      "dur": 1.05,
+      "attackSec": 0.1,
+      "gain": 0.1
+    }
+  ],
   "dusk": [
     {
       "type": "sine",

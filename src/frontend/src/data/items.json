@@ -378,6 +378,30 @@
       "maxStack": 15,
       "effects": [],
       "description": "Advances growth by one stage and accelerates ripening and protects against blizzards for 240 seconds."
+    },
+    {
+      "id": "anchor_compass",
+      "name": "Anchor Compass",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "Points toward the Eastern Beacon. Its glow strengthens as you approach."
+    },
+    {
+      "id": "warm_stone",
+      "name": "Warm Stone",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "Charges near a fire and releases warmth when carried into cold air."
+    },
+    {
+      "id": "frost_crystal",
+      "name": "Frost Crystal",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "Stores cold outdoors and cools you down when carried into hot air."
     }
   ]
 }

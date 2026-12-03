@@ -93,6 +93,7 @@ const EquipmentBadge = memo(
       <li className="group pointer-events-auto relative shrink-0 hover:z-10 focus-within:z-10">
         <button
           type="button"
+          data-lookup-item={item.id}
           aria-label={item.name}
           aria-describedby={tooltipId}
           onClick={(event) => event.currentTarget.focus()}

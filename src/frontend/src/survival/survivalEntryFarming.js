@@ -1,15 +1,21 @@
-// @ts-check
 import { entryImports } from "./survivalEntryImports.js";
+// @ts-check
+import { advanceSurvivalPressure } from "./survivalPressure.js";
 
 const { createFarmingAndActions } = entryImports;
 
-/** @param {import("./survivalRunContext").SurvivalRunContext} run */
+/**
+ * @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run
+ * @returns {Pick<import("./survivalRunContext").SurvivalRunContext, "canReachCell">}
+ */
 export function wireSurvivalFarming(run) {
+  let canReachCell;
   ({
-    canReachCell: run.canReachCell,
+    canReachCell,
     worldCell: run.worldCell,
     canvasTile: run.canvasTile,
     hoverCell: run.hoverCell,
+    pointedEnemy: run.pointedEnemy,
     facingCell: run.facingCell,
     interactCell: run.interactCell,
     clearPointer: run.clearPointer,
@@ -88,7 +94,12 @@ export function wireSurvivalFarming(run) {
     setEmberBrazierTime: (nextTime) => {
       run.emberBrazierTime = nextTime;
     },
-    incrementObstacleVersion: () => {
+    incrementObstacleVersion: (
+      /** @type {number=} */ x,
+      /** @type {number=} */ y,
+    ) => {
+      if (x !== undefined && y !== undefined)
+        run.elementGrid.terrainChanged(x, y);
       run.obstacleVersion++;
     },
     clearWildlifeSector: () => run.clearWildlifeSector(),
@@ -116,6 +127,11 @@ export function wireSurvivalFarming(run) {
     /** @type {typeof run.survivalElementStep} */
     survivalElementStep: (dt, freeze, sleeping) =>
       run.survivalElementStep(dt, freeze, sleeping),
+    advanceSleepingCondition: (
+      /** @type {number} */ dt,
+      /** @type {number} */ before,
+      /** @type {{ x: number, y: number }} */ at,
+    ) => advanceSurvivalPressure(run, dt, before, dt > 0, at, dt > 0),
     /** @type {typeof run.igniteBesideTorch} */
     igniteBesideTorch: (x, y) => run.igniteBesideTorch(x, y),
     updateTime: () => run.updateTime(),
@@ -137,6 +153,8 @@ export function wireSurvivalFarming(run) {
     /** @type {typeof run.actionAt} */
     actionAt: (...args) => run.actionAt(...args),
     openTechTree: () => run.openTechTree(),
+    /** @type {typeof run.openPack} */
+    openPack: (id) => run.openPack(id),
     /** @type {typeof run.beginCraft} */
     beginCraft: (id) => run.beginCraft(id),
     /** @type {typeof run.stockCanPay} */
@@ -198,4 +216,5 @@ export function wireSurvivalFarming(run) {
       run.attackBuffer = 0;
     },
   }));
+  return { canReachCell };
 }

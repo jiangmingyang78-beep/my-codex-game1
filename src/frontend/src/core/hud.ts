@@ -1,11 +1,19 @@
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
+import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import type { EternalHud } from "@/systems/eternal/eternalTypes";
 import { bucklerBlockCooldown, heroMaxHp } from "@/systems/itemEffects";
 import { getDashCooldownState, hasDashFullness } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
 import { torchStance } from "@/systems/world/torchStance";
+import { type AnchorCompassReading, readAnchorCompass } from "./anchorCompass";
 import { clockLabel, phaseLabel, remainingSec } from "./clock";
+import {
+  climateForDay,
+  pressureForDay,
+  pressureMessage,
+} from "./cyclePressureSystem";
+import { survivalReadout } from "./survivalReadout";
 import { buildSurvivalWarnings } from "./survivalWarnings";
 import type { RunState, Systems } from "./types";
 
@@ -45,11 +53,20 @@ export interface HudModel {
   survivalWarnings: ReturnType<typeof buildSurvivalWarnings>;
   dashCooldown: number;
   canFuelDash: boolean;
+  compass?: AnchorCompassReading;
+  coupling?: ReturnType<typeof survivalReadout> & {
+    season: string;
+    forecast: string;
+  };
   /** Present only in Eternal Mode: replaces the storm clock and objective. */
   eternal?: EternalHud;
 }
 
-function buildEquipment(state: RunState, sys: Systems): HudEquipmentItem[] {
+function buildEquipment(
+  state: RunState,
+  sys: Systems,
+  dash: ReturnType<typeof getDashCooldownState>,
+): HudEquipmentItem[] {
   return sys.data.itemList
     .filter(
       (item) =>
@@ -66,8 +83,11 @@ function buildEquipment(state: RunState, sys: Systems): HudEquipmentItem[] {
         };
       }
       if (id === "iron_boots") {
-        const { remainingSec, maxSec } = getDashCooldownState(state, sys);
-        return { ...view, cooldownSec: remainingSec, maxCooldownSec: maxSec };
+        return {
+          ...view,
+          cooldownSec: dash.remainingSec,
+          maxCooldownSec: dash.maxSec,
+        };
       }
       return { ...view, cooldownSec: null, maxCooldownSec: null };
     })
@@ -102,6 +122,7 @@ function buildQuickSlots(
 /** Read-only view data for the HUD (allocates; call at HUD refresh rate, not per physics step). */
 export function buildHudModel(state: RunState, sys: Systems): HudModel {
   const { balance } = sys.data;
+  const dash = getDashCooldownState(state, sys);
   let buff = 0;
   let attackSpeedBuff = 0;
   for (const active of Object.values(state.buffs)) {
@@ -132,9 +153,20 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
     quickSlots: buildQuickSlots(state, sys),
     buffSecondsLeft: buff,
     attackSpeedBuffSecondsLeft: attackSpeedBuff,
-    equipment: buildEquipment(state, sys),
+    equipment: buildEquipment(state, sys, dash),
     survivalWarnings: buildSurvivalWarnings(state, sys),
-    dashCooldown: getDashCooldownState(state, sys).remainingSec,
+    dashCooldown: dash.remainingSec,
     canFuelDash: hasDashFullness(state),
+    compass: readAnchorCompass(state, sys),
+    coupling:
+      state.survivalCondition && !isEternalRun(state)
+        ? {
+            ...survivalReadout(state.survivalCondition, state.inventory),
+            season: climateForDay(state.day).season.name,
+            forecast: pressureForDay(state.day)
+              .map((entry) => pressureMessage(entry, state.day))
+              .join(" "),
+          }
+        : undefined,
   };
 }

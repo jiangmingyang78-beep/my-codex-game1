@@ -1,3 +1,8 @@
+import balance from "../data/survival_balance.json";
+import {
+  beginWorld,
+  currentPass,
+} from "../render/lighting/SurvivalLightingBridge";
 import { WORLD_MAX, WORLD_MIN } from "../systems/survival/survivalBiomes.ts";
 import { createBasinFogArt } from "./basinFogArt.js";
 import { HEIGHT, SIZE, WIDTH, clamp, tileColors } from "./config.js";
@@ -67,6 +72,7 @@ export function createRendererFrame(deps, actionState, links) {
         Math.sin(tick * 47 + 1.2) * 5 * shaking,
     );
     links.rect(tileColors[0], 0, 0, 384, 224);
+    if (survival) beginWorld(ctx);
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
     links.tiles();
@@ -85,12 +91,21 @@ export function createRendererFrame(deps, actionState, links) {
     links.drawFrameActors(drops, enemies, mode, survival, player, tick);
     ctx.restore();
     applyLighting();
+    deps.drawCoverage?.();
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
     links.drawImpactRings();
     drawParticles(true);
     ctx.restore();
     postProcess();
+    const condition = survival?.survivalCondition;
+    if (condition && mode === "survival")
+      currentPass(ctx)?.post(
+        tick,
+        Math.max(0, 1 - condition.temperature / balance.limits.coldStress),
+        condition.sanity,
+        reducedMotion,
+      );
     links.drawScreenEffects(
       weatherMods,
       phase,

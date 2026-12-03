@@ -1,4 +1,15 @@
 {
+  "warm_stone": {
+    "cost": { "stone": 2, "wood": 1 },
+    "camp": true,
+    "unique": true,
+    "count": 1
+  },
+  "frost_crystal": {
+    "cost": { "quartz": 1, "water": 1 },
+    "unique": true,
+    "count": 1
+  },
   "charBlock": {
     "cost": { "wood": 2 },
     "project": "kiln",
@@ -94,6 +105,34 @@
     "count": 1,
     "camp": true,
     "provision": { "hunger": 32, "warmth": 20 }
+  },
+  "grainPorridge": {
+    "cost": { "wheat": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 18, "warmth": 18 }
+  },
+  "icefishChowder": {
+    "cost": { "glowIcefish": 1, "herb": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 40, "warmth": 40 }
+  },
+  "surveyGriddlecake": {
+    "cost": { "berry": 2, "wheat": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 38, "warmth": 25 },
+    "tech": "foraging",
+    "learnAt": "abandoned_survey_camp"
+  },
+  "winterleafInfusion": {
+    "cost": { "herb": 1, "honey": 1, "water": 1 },
+    "count": 1,
+    "camp": true,
+    "provision": { "hunger": 14, "warmth": 75 },
+    "tech": "herbalism",
+    "learnAt": "winterleaf_shelter"
   },
   "trailBoots": {
     "tech": "trailgear",

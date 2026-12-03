@@ -1,39 +1,73 @@
 import { drawBurnStatus } from "./burnStatusArt.js";
 import { itemArt } from "./itemSprites.js";
 
+const byActorY = (a, b) => a.y - b.y;
+
 export function createRendererFrameActors(deps, links) {
   const { survivalViews, drawParticles, drawArrows, addGearActors } = deps;
-  function drawFrameActors(drops, enemies, mode, survival, player, tick) {
+  const actors = [];
+  const enemyActors = new WeakMap();
+  let player;
+  let survival;
+  const playerActor = {
+    y: 0,
+    draw: () =>
+      links.squashed(
+        player.x,
+        player.y + 3,
+        player.sqx ?? 1,
+        player.sqy ?? 1,
+        links.hero,
+      ),
+  };
+
+  function enemyActor(enemy) {
+    let actor = enemyActors.get(enemy);
+    if (!actor) {
+      const drawEnemy = () => links.drawEnemy(enemy);
+      actor = {
+        y: 0,
+        draw: () => {
+          const hit = Math.min(1, (enemy.hurtTimer ?? enemy.stun ?? 0) * 3.5);
+          links.squashed(
+            enemy.x,
+            enemy.y + 4,
+            1 + 0.1 * hit,
+            1 - 0.1 * hit,
+            drawEnemy,
+          );
+          if (survival) drawBurnStatus(links.rect, enemy, survival.age);
+        },
+      };
+      enemyActors.set(enemy, actor);
+    }
+    actor.y = enemy.y;
+    return actor;
+  }
+
+  function drawFrameActors(
+    drops,
+    enemies,
+    mode,
+    frameSurvival,
+    framePlayer,
+    tick,
+  ) {
+    player = framePlayer;
+    survival = frameSurvival;
     for (const drop of drops) {
       if (!drop.taken) {
         const y = drop.y - 6 + (Math.floor(tick * 5) % 2);
         links.sprite(itemArt.heal, drop.x - 4, y);
       }
     }
-    const actors = enemies.map((e) => ({
-      y: e.y,
-      draw: () => {
-        const hit = Math.min(1, (e.hurtTimer ?? e.stun ?? 0) * 3.5);
-        links.squashed(e.x, e.y + 4, 1 + 0.1 * hit, 1 - 0.1 * hit, () =>
-          links.drawEnemy(e),
-        );
-        if (survival) drawBurnStatus(links.rect, e, survival.age);
-      },
-    }));
+    actors.length = 0;
+    for (const enemy of enemies) actors.push(enemyActor(enemy));
     if (mode === "survival" && survival) links.addSurvivalActors(actors);
     else addGearActors(actors);
-    actors.push({
-      y: player.y,
-      draw: () =>
-        links.squashed(
-          player.x,
-          player.y + 3,
-          player.sqx ?? 1,
-          player.sqy ?? 1,
-          links.hero,
-        ),
-    });
-    for (const actor of actors.sort((a, b) => a.y - b.y)) actor.draw();
+    playerActor.y = player.y;
+    actors.push(playerActor);
+    for (const actor of actors.sort(byActorY)) actor.draw();
     if (survival) {
       survivalViews.drawPickups((id, x, y) => links.sprite(itemArt[id], x, y));
     }

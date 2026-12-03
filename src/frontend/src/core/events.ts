@@ -50,5 +50,8 @@ export const EVT = {
   boonOffered: "boon.offered",
   boonSelected: "boon.selected",
   tensionReward: "tension.reward",
+  survivalStress: "survival.stress",
+  pressureWarning: "pressure.warning",
+  pressureArrived: "pressure.arrived",
   notice: "ui.notice",
 } as const;

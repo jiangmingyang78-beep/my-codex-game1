@@ -3,12 +3,13 @@ import { entryImports } from "./survivalEntryImports.js";
 
 const { createSurvivalCombat } = entryImports;
 
-/** @param {import("./survivalRunContext").SurvivalRunContext} run */
+/** @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run */
 export function wireSurvivalCombat(run) {
   ({
     clearCombatPath: run.clearCombatPath,
     automaticAttack: run.automaticAttack,
     attack: run.attack,
+    strikeEnemy: run.strikeEnemy,
     target: run.target,
     interact: run.interact,
     updateEnemyThreats: run.updateEnemyThreats,

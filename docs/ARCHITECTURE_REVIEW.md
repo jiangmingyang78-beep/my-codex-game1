@@ -2,6 +2,25 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## 代码简化复核
+
+- `systems/crafting.ts` 提供纯查询 `craftAvailability`，配方面板与命令共用营火等级、材料和成品容量判定。日志与目标共用事件进度，界面仍各自负责显示文案。
+- `systems/combat/groundLoot.ts` 统一掉落编号和地面容量。概率、权重和随机数推进仍由冒险掉落和永恒补给各自负责。农场成熟阈值来自 Survival 数据表，动画和交互读取同一判定。
+- Adventure 继续游戏接管本次读取新建的快照及难度契约。Survival 保存时捕获天气、植物、网格和钓鱼状态，遭遇记录在读、写各规范化一次。存档版本与现有迁移路径沿用，纯模拟层的依赖边界通过 Depcruise。
+
+## Survival 照明与贴图检视台
+
+- 独立 Survival 仍由 Canvas 绘制原有地形、角色动作和设施。WebGL 就绪后，`render/lighting/` 生成同帧法线层，并把漫反射与法线交给 Phaser Light2D。静态地形缓存同步复制对应的法线图块，Canvas 路径继续使用原来的 LightGrid 光照。
+- 光照通道从现有火源、植物、昼夜与天气派生渲染参数，最多向 Phaser 提交八盏灯。矿物辉光只用于渲染，出生判定、墙体遮光和生存压力继续由模拟系统计算。WebGL 的材质高光仍使用径向灯光，视觉边界可与 Canvas 逐格遮光不同。
+- F9 检视台在打开时加载，预览时钟、雨、雷暴、严寒及理智状态各自留在面板内。除非预览被请求，Adventure 的原有场景和 Survival 的正常入口都不会载入检视目录。
+
+## 背包、合成与世界信息
+
+- 查询在入口初始化时建立以物品和敌人 ID 为键的 `Map`。取出单个结果数组为均摊 `O(1)`，呈现结果列表随行数增长。配方、燃料、营地项目和供货订单直接读取维护中的表，Survival 战利品表同时供战斗与详情卡使用。
+- Survival 的 `stock` 仍是库存数量的唯一来源。整理格只记录这些数量的分布，打开背包时将布局与实际库存对齐。箱内物品和设施运行参数是独立的世界状态，按世界格和稳定物品 ID 存档。丢失旧存档新增字段时，用当前建筑和空布局恢复。
+- 合成容量、拆堆、箱内转移和功能设施推进在引擎无关的系统中结算。详情卡读取同一套生长、耐久与掉落规则，放置范围由对应设施表给出。Phaser 使用一个 Graphics，Canvas Survival 使用一张可复用的离屏画布。光源、设施状态、放置格或缓存视窗范围改变时才重新生成网格。
+- Survival 的批量合成和出箱遵守背包格数与堆叠上限，采集沿用旧的补给计数规则。因此既有存档或采集形成的溢出可呈现在整理区，并可通过使用或入箱释放容量。既有静态建筑显示完好状态，有耐久参数的功能设施显示实时数值。
+
 ## Scope and baseline
 
 - Intake HEAD: `b8588d7` (Task 1). Tasks 2–5 were implemented but uncommitted on `codex/winter-feedback-and-optimizations`; the existing target branch pointed to the same HEAD. Closeout preserves those changes on `refactor/architecture-v1`.
@@ -154,7 +173,34 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 ## Phase 2 backlog
 
 1. Preserve the zero-runtime-cycle error gate and zero-warning ratchet. Strict composition/type-layer isolation remains separate architectural work; do not confuse erased type cycles with runtime imports.
-2. Split oversized `game/world/EntityViews.ts` and `core/snapshotReaders.ts` by responsibility before adding features. Resolve mixed rule/view ownership in `entities/` without reverse imports.
+2. Resolve mixed rule/view ownership in `entities/` without reverse imports.
 3. Add comprehensive schemas for both presentation preset tables, retaining values, exports and centralized render depths.
 4. Turn useful local `.cache/task2-overlays` through `.cache/task5-adapters` parity probes into portable checked-in regressions; local baseline caches are not CI guarantees.
 5. Maintain CI and extend Firefox/WebKit and physical desktop/mobile lifecycle tests; review sound balance, collisions/coordinates/game feel and long-session CPU/GPU/heap behavior. Headless software rendering does not certify hardware performance.
+
+## Fixed-step simulation and startup registries
+
+- `core/simulation.ts` drives the established rule step through `SimulationClock`. The default tick is 1/60 second, capped by the configured maximum rule step. A browser session caps unusually long frames before they reach the accumulator. Tests can advance arbitrary elapsed time or call `stepTicks(n)` directly.
+- `state/simulationState.ts` owns the run and its pending simulation events. `snapshot()` returns a detached, read-only projection of the run, world and event queue. The Phaser session reads the live view for rendering and drains events after each accepted frame or command. Browser persistence remains in the session adapter.
+- `GameScene.update()` samples input and presents the simulation output. The Adventure and Eternal modes share the fixed-step driver. The separate Canvas Survival entry shares the validated data registry and keeps its existing frame loop.
+- `loadGameData()` validates and indexes gameplay JSON before boot. The browser and CLI use `validateGameData()`, including item and recipe references, tile codes, independent and weighted loot, and campfire events. Shape failures block publication and reference checks use validated shapes. The CLI also checks auxiliary data and image metadata.
+- `tsconfig.simulation.json` typechecks the simulation dependency graph without DOM libraries. Network fetching for the optional Survival override is owned by the browser runtime adapter.
+
+## Bundle milestones and automation
+
+- The bundle catalog validates existing Survival item and blueprint references and builds a reverse item index. Progress and rewards commit together, and movement and gathering bonuses derive from persisted completed groups. The camp panel and item lookup read the same catalog.
+- Each loaded Survival world owns a lazily restored automation index. Building updates reindex only affected components, and the fixed-interval scheduler visits registered processing groups. Building layout is authoritative for topology. Reserved input and pending output are authoritative in machine save state.
+- The automation layer reuses the coverage canvas and redraws for topology, activity or viewport changes. The UI exposes container direction, manual collection and stalled-machine status. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Survival coupling and scheduled pressure
+
+- The Phaser Adventure and Canvas Survival entries sample terrain, weather, lights and hazards for the same pure coupling rules. The save readers normalize the additive condition record, while HUDs project the simulation state and render threshold transitions.
+- The startup validator checks the authored season loop, forecast lead time, stable weather and item references, and numeric bounds. Scheduled weather is excluded from ordinary weather draws in Adventure and Survival. The core scheduler crosses calendar boundaries to announce warnings and uses a separate seed-derived stream for camp-centered dry-lightning attempts. Survival checks flammability and crop moisture before applying the existing fire protection rules for terrain and structures.
+- Adventure retains its core fixed-step path. Canvas Survival advances conditions during both active play and sleep using its existing time integration. See [AI_HANDOFF.md](AI_HANDOFF.md) for test results and manual balance checks.
+
+## Material reactions and spatial progression
+
+- `elementAttributes.json` maps terrain, world objects and excavation targets to material profiles. The shared `core/elementGrid.ts` samples moisture, conductivity and temperature and publishes the existing element events. Adventure and Canvas Survival supply terrain properties through their adapters.
+- `spatialGradient.json` defines continuous distance, depth, threat and rarity curves. Adventure enemy profiles sample their home cell. Drop rolls sample the cell where the enemy died. Survival mineral positions use the seeded world roll and the local mineral pool. Landmark probabilities use the landmark position.
+- `core/anchorCompass.ts` resolves the beacon or farthest region, then returns the bearing, distance and signal. The inventory and recipe tables grant the item. `AnchorCompassHud.tsx` paints the reading.
+- Enemy rendering and save readers now live in `EnemyViews.ts` and `enemySnapshot.ts`. Restored health is validated against the same spatial maximum used at spawn. Existing serialized health and element cells are preserved through the current save reader.

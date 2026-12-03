@@ -1,6 +1,9 @@
 import { inRing, spawnRadii } from "../systems/combat/spawnRules.ts";
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import {
+  CHUNK_RADIUS,
   CHUNK_SIZE,
+  SURVIVAL_BIOMES,
   survivalCellKey as cellKey,
   inOriginalMap,
   insideSurvivalCamp as insideCamp,
@@ -11,6 +14,7 @@ import {
   seededValue,
 } from "../systems/survival/survivalNoise.ts";
 import { SIZE, point } from "./config.js";
+import { createFrontierWildlife } from "./frontierWildlife.js";
 
 export function createEcologyWildlife(
   deps,
@@ -31,8 +35,13 @@ export function createEcologyWildlife(
     say,
     heldQuickItem,
   } = deps;
+  const frontier = createFrontierWildlife(
+    { cultivatedAt },
+    { ecologyBiome, clearAt, worldCell },
+  );
   let wildlife = [];
   let wildlifeSector = "";
+  let terrainRevision = -1;
 
   function wildlifeGround(x, y) {
     const { survivalBaseTerrain } = getState();
@@ -41,19 +50,25 @@ export function createEcologyWildlife(
     return chunk.terrain[chunkCellIndex(chunk, x, y)];
   }
 
-  function updateWildlife() {
-    const { player, survival, seededWorld } = getState();
+  function updateWildlife(dt = 0) {
+    const { player, survival, seededWorld, weatherMods, phaseOfDay } =
+      getState();
     const { x, y } = worldCell(player);
     const step = seededWorld ? CHUNK_SIZE : 7;
     const seed = survival.seed ?? 0;
     const sx = Math.floor(x / step);
     const sy = Math.floor(y / step);
     const sector = `${sx},${sy}`;
-    if (sector !== wildlifeSector) {
+    const revision = seededWorld?.chunkRevision() ?? 0;
+    if (sector !== wildlifeSector || revision !== terrainRevision) {
       wildlifeSector = sector;
+      terrainRevision = revision;
       const view = spawnView();
       const ring = spawnRadii(tuning, SIZE, view);
-      const range = Math.min(12, Math.ceil(ring.max / SIZE / step));
+      const range = Math.min(
+        seededWorld ? CHUNK_RADIUS : 12,
+        Math.ceil(ring.max / SIZE / step),
+      );
       const known = new Set(wildlife.map((a) => a.id));
       const eligible = (id, home) =>
         !known.has(id) &&
@@ -68,7 +83,9 @@ export function createEcologyWildlife(
       for (let row = sy - range; row <= bottom; row++) {
         for (let col = left; col <= right; col++) {
           if (seededWorld) {
-            for (const anchor of seededWorld.getChunk(col, row).anchors) {
+            const chunk = seededWorld.peekChunk(col, row);
+            if (!chunk) continue;
+            for (const anchor of chunk.anchors) {
               if (anchor.kind !== "nest" || !validCell(anchor.x, anchor.y)) {
                 continue;
               }
@@ -81,8 +98,9 @@ export function createEcologyWildlife(
               ) {
                 continue;
               }
-              const species =
-                wildSpecies[ecologyBiome(anchor.x, anchor.y).animal];
+              const biome = ecologyBiome(anchor.x, anchor.y);
+              const habitat = frontierHabitat(SURVIVAL_BIOMES.indexOf(biome));
+              const species = wildSpecies[biome.animal];
               if (!eligible(id, home)) continue;
               wildlife.push({
                 id,
@@ -91,6 +109,7 @@ export function createEcologyWildlife(
                 ...home,
                 home,
                 cycle: seededValue(seed, col, row, 43) * 49,
+                habitat,
               });
             }
             continue;
@@ -127,6 +146,27 @@ export function createEcologyWildlife(
       }
     }
     for (const animal of wildlife) {
+      if (
+        seededWorld &&
+        (Math.abs(Math.floor(animal.home.x / (SIZE * CHUNK_SIZE)) - sx) >
+          CHUNK_RADIUS ||
+          Math.abs(Math.floor(animal.home.y / (SIZE * CHUNK_SIZE)) - sy) >
+            CHUNK_RADIUS)
+      ) {
+        animal.foraging = false;
+        continue;
+      }
+      if (animal.habitat) {
+        frontier.step(
+          animal,
+          animal.habitat,
+          dt,
+          survival.age,
+          weatherMods,
+          phaseOfDay,
+        );
+        continue;
+      }
       const angle = survival.age * 0.8 + animal.cycle;
       animal.x = animal.home.x + Math.cos(angle) * 3;
       animal.y = animal.home.y + Math.sin(angle) * 3;

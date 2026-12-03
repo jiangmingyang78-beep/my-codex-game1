@@ -1,4 +1,12 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
+  assessHarvest,
+  mineralAttributes,
+  survivalTileAttributes,
+} from "../core/elementAttributes.ts";
+import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
+import {
+  ripeCrop,
   waterFarmPlot,
   waterPlantAt,
 } from "../systems/survival/plantSystem.ts";
@@ -49,13 +57,30 @@ export function createFarmTerrainTools(deps, actionState, links) {
     const material = isPick ? rockMaterial(x, y, type) : null;
     const ore = material && oreTypes[material];
     const upgraded = isPick && s.copperPick > 0;
+    const tool = upgraded ? "copperPick" : resource.tool;
+    const work = assessHarvest(
+      tool,
+      material ? mineralAttributes(material) : survivalTileAttributes(type),
+    );
+    if (!work.allowed) {
+      links.say(
+        `${ore?.name ?? "This resource"} needs a stronger tool.`,
+        "denied",
+      );
+      return;
+    }
     const need = resource.hits;
     const hits = Math.min(
       need,
       (actionState.naturalHits.get(id) || 0) + (upgraded ? 2 : 1),
     );
-    actionState.nextWork = tick + HARVEST_INTERVAL;
-    actionAt("chop", at, upgraded ? "copperPick" : resource.tool);
+    actionState.nextWork =
+      tick +
+      (HARVEST_INTERVAL *
+        work.timeMultiplier *
+        wetWorkMultiplier(survival.survivalCondition)) /
+        bundleMilestones.perks(survival.bundleProgress).gather;
+    actionAt("chop", at, tool);
     const completed = hits === need;
     const chips = material
       ? rockArt.chipColor(completed ? material : "stone")
@@ -80,7 +105,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
       setMessage(`${ore ? ore.name : resource.action} ${hits} / ${need}`);
       return true;
     }
-    incrementObstacleVersion();
+    incrementObstacleVersion(x, y);
     if (inOriginalMap(x, y)) world[y][x] = groundTile(x, y);
     else removedResources.add(String(id));
     invalidateMiniLayer();
@@ -193,7 +218,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     }
     if (!waterFarmPlot(plot)) {
       links.say(
-        plot.growth >= 24
+        ripeCrop(plot)
           ? "Wheat is mature and harvestable."
           : "The soil is already wet.",
       );

@@ -10,9 +10,6 @@
     "exposedNightHunger": 0.055
   },
   "raid": {
-    "firstDay": 2,
-    "intervalDays": 3,
-    "jitterDays": 1,
     "arrivalFractions": [0, 0.5],
     "warningMinSec": 30,
     "warningMaxSec": 45,

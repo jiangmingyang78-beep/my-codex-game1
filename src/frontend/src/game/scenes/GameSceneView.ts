@@ -1,5 +1,6 @@
 import type { GameEvent } from "@/core/types";
 import Phaser from "phaser";
+import { installShowcaseShortcut } from "../../render/lighting/ShowcaseShortcut";
 import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
@@ -22,6 +23,7 @@ import { configureCamera } from "../world/cameraRig";
 import { darknessAt } from "../world/darkness";
 import { AtmosphereRig } from "./AtmosphereRig";
 import { CombatPresentationRig } from "./CombatPresentationRig";
+import { createAdventureTransparency } from "./adventureTransparency";
 import type { PlayScreen } from "./bindSceneCommands";
 
 /** Assembles the Phaser view and synchronizes it from the current run. */
@@ -34,6 +36,7 @@ export class GameSceneView {
   readonly combatMotion: CombatMotionVfxLayer;
   readonly torchStancePulse: TorchStancePulse;
   readonly iceImpacts: IceImpactLayer;
+  private readonly transparency: ReturnType<typeof createAdventureTransparency>;
   private readonly atmosphere: AtmosphereRig;
   private readonly combat: CombatPresentationRig;
   private readonly poseStudy?: StrikePoseStudy;
@@ -44,6 +47,7 @@ export class GameSceneView {
     private readonly session: RunSession,
     onCleanup: (cleanup: () => void) => void,
   ) {
+    onCleanup(installShowcaseShortcut());
     const { state, sys, eternal } = session;
     const gen = scene.registry.get(
       REGISTRY.textureGenerator,
@@ -99,6 +103,8 @@ export class GameSceneView {
     }
     this.juice = this.combat.createJuice(this.scenery.fx.emit);
     this.keys = new InputController(scene);
+    this.transparency = createAdventureTransparency(scene, session);
+    onCleanup(this.transparency.destroy);
     onCleanup(lockNearestFilter(scene));
     onCleanup(
       configureCamera(scene, sys, this.entities.hero, eternal ? undefined : 1),
@@ -120,6 +126,7 @@ export class GameSceneView {
     const darkness = darknessAt(state.elapsedSec, sys.data.balance.clock);
     const timeMs = timeSec * 1000;
     this.entities.sync(state, timeSec, this.poseStudy?.beforeSync(timeMs));
+    this.transparency.update(screen, timeMs);
     this.poseStudy?.afterSync(timeMs, this.entities);
     const visibleLight = this.atmosphere.syncTorchlight(
       state,

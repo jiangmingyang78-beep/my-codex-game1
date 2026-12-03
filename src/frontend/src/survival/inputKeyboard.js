@@ -48,6 +48,15 @@ export function bindInputKeyboard(deps) {
     if (event.target.id === "oreFilter") return;
     const key = event.key.toLowerCase();
     if (phase === "worlds" || phase === "settings") return;
+    const nativeSelectOwnsKey =
+      (event.target.tagName === "SELECT" ||
+        event.target.tagName === "OPTION") &&
+      !(
+        event.target.id === "blueprint" &&
+        phase === "play" &&
+        blueprintKeys.has(key)
+      );
+    if (phase === "play" && nativeSelectOwnsKey) return;
     if (
       mode === "survival" &&
       key === "t" &&
@@ -76,18 +85,13 @@ export function bindInputKeyboard(deps) {
       }
       return;
     }
+    if (nativeSelectOwnsKey) return;
     if (
-      (event.target.tagName === "SELECT" ||
-        event.target.tagName === "OPTION") &&
-      !(
-        event.target.id === "blueprint" &&
-        phase === "play" &&
-        blueprintKeys.has(key)
+      key === " " &&
+      event.target.closest?.(
+        "button:not([data-key]),#quickSlots,#mapLandmarks,#blueprintBtn",
       )
     ) {
-      return;
-    }
-    if (key === " " && event.target.closest?.("#quickSlots,#mapLandmarks")) {
       return;
     }
     if (mode === "survival" && phase === "play") {

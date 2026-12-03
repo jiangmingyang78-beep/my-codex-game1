@@ -1,3 +1,4 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
   getFertilizerDef,
   getPlantBySeed,
@@ -99,7 +100,8 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
               ? ' draggable="true"'
               : ""
           : "";
-        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
+        const lookup = entry ? ` data-lookup-item="${entry.key}"` : "";
+        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${lookup}${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
       })
       .join("");
   }
@@ -132,7 +134,6 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     }
     const material = heldMaterial();
     const options = placementOptions(material);
-    const blueprint = $("blueprint");
     $("buildControls").hidden = !material;
     if (!material) {
       closeBlueprintMenu();
@@ -141,16 +142,16 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     if (!options.some(([key]) => key === ui.chosenPlan)) {
       ui.chosenPlan = options[0][0];
     }
-    if (blueprint.dataset.material !== material) {
-      blueprint.dataset.material = material;
-      blueprint.innerHTML = options
-        .map(([key, plan]) => `<option value="${key}">${plan.name}</option>`)
-        .join("");
-    }
-    blueprint.value = ui.chosenPlan;
+    syncBlueprintMenu(material, options);
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
-    const lock = unlockProblem(plan.tech, plan.metaUnlock);
+    const required = bundleMilestones.planRequirement(
+      survival.bundleProgress,
+      ui.chosenPlan,
+    );
+    const lock = required
+      ? `Complete ${required} to unlock this blueprint.`
+      : unlockProblem(plan.tech, plan.metaUnlock);
     if (lock) {
       $("buildCost").textContent = lock;
     } else {
@@ -159,7 +160,6 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
         ? label
         : `${label}  ·  ${materialShortfall(cost, survival.stock, stockLabels) || "Not enough"}`;
     }
-    syncBlueprintMenu();
   }
 
   function closeBlueprintMenu() {
@@ -167,16 +167,39 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     $("blueprintBtn").setAttribute("aria-expanded", "false");
   }
 
-  function syncBlueprintMenu() {
+  let shownMaterial;
+  let shownPlan;
+
+  function syncBlueprintMenu(material, options) {
     const select = $("blueprint");
     const list = $("blueprintList");
-    $("blueprintBtn").textContent =
-      select.selectedOptions[0]?.textContent ?? "";
-    list.innerHTML = Array.from(
-      select.options,
-      (option) =>
-        `<li role="option" data-plan="${option.value}" aria-selected="${option.value === select.value}">${option.textContent}</li>`,
-    ).join("");
+    const plan = ui.chosenPlan;
+    if (material !== shownMaterial) {
+      select.innerHTML = options
+        .map(
+          ([key, option]) => `<option value="${key}">${option.name}</option>`,
+        )
+        .join("");
+      list.innerHTML = Array.from(
+        select.options,
+        (option) =>
+          `<li role="option" tabindex="-1" data-plan="${option.value}" aria-selected="${option.value === plan}">${option.textContent}</li>`,
+      ).join("");
+    } else if (plan !== shownPlan) {
+      list
+        .querySelector('[aria-selected="true"]')
+        ?.setAttribute("aria-selected", "false");
+      list
+        .querySelector(`[data-plan="${plan}"]`)
+        ?.setAttribute("aria-selected", "true");
+    }
+    if (material !== shownMaterial || plan !== shownPlan) {
+      select.value = plan;
+      $("blueprintBtn").textContent =
+        select.selectedOptions[0]?.textContent ?? "";
+      shownMaterial = material;
+      shownPlan = plan;
+    }
   }
 
   return {
@@ -189,6 +212,5 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     quickSlotMarkup,
     paintQuickbar,
     closeBlueprintMenu,
-    syncBlueprintMenu,
   };
 }

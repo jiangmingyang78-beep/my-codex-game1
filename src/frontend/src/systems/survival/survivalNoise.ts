@@ -118,6 +118,12 @@ export interface Climate {
   moisture: number;
 }
 
+export const STARTER_CLIMATE: Climate = {
+  elevation: 0.52,
+  temperature: 0.55,
+  moisture: 0.48,
+};
+
 /** Zero for the first nine tiles, one from tile 34. The same envelope
  * damps terrain variation and the chance of ordinary solid features. */
 export function campWildness(
@@ -134,10 +140,11 @@ export function sampleClimate(
   x: number,
   y: number,
   camp: { x: number; y: number },
+  minimumWildness = 0,
 ): Climate {
   const wx = x + 21 * gradient2D(seed, x / 57 + 0.31, y / 57 + 0.64, 101);
   const wy = y + 21 * gradient2D(seed, x / 57 + 0.73, y / 57 + 0.17, 102);
-  const wild = campWildness(x, y, camp);
+  const wild = Math.max(minimumWildness, campWildness(x, y, camp));
   function channel(scale: number, salt: number, campValue: number) {
     const u = wx / scale + 0.37;
     const v = wy / scale + 0.63;
@@ -147,8 +154,8 @@ export function sampleClimate(
     return lerp(campValue, unit(0.5 + noise), wild);
   }
   return {
-    elevation: channel(38, 111, 0.52),
-    temperature: channel(72, 121, 0.55),
-    moisture: channel(53, 131, 0.48),
+    elevation: channel(38, 111, STARTER_CLIMATE.elevation),
+    temperature: channel(72, 121, STARTER_CLIMATE.temperature),
+    moisture: channel(53, 131, STARTER_CLIMATE.moisture),
   };
 }

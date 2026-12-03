@@ -1,0 +1,169 @@
+import {
+  advancePressure,
+  climateForDay,
+  pressureForDay,
+  pressureMessage,
+  thunderStrikes,
+} from "../core/cyclePressureSystem.ts";
+import { wetSurfaceAttributes } from "../core/elementAttributes.ts";
+import { EVT } from "../core/events.ts";
+import {
+  advanceSurvivalCondition,
+  restoreBodyWarmth,
+  restoreFoodSanity,
+  shelteredByHeat,
+} from "../core/survivalCouplingSystem.ts";
+import {
+  effectiveAir,
+  hasNearbyElite,
+  heatAt,
+  isPitchDark,
+  thermalFalloff,
+} from "../core/survivalExposure.ts";
+import balance from "../data/survival_balance.json";
+import { canProcess, facilities } from "../systems/survival/facilities.ts";
+import {
+  insideSurvivalCamp,
+  survivalCellCoordinates,
+} from "../systems/survival/survivalBiomes.ts";
+import { SIZE, point } from "./config.js";
+
+export function applyFoodCondition(survival, id, player, hot) {
+  const state = survival.survivalCondition;
+  if (!state) return 0;
+  const events = [];
+  const gain = restoreFoodSanity(state, id, player, events);
+  if (hot && survival.cozyMode) restoreBodyWarmth(state, survival.temperature);
+  return gain;
+}
+
+function buildingHeat(run, player) {
+  let heat = heatAt(player, run.survivalHeatSources());
+  const states = run.survival.facilityStates;
+  for (const cell in states) {
+    const state = states[cell];
+    const def = facilities[run.survival.builds[cell]];
+    if (
+      def?.kind !== "process" ||
+      !def.heated ||
+      !canProcess(state, def.recipe, run.recipes[def.recipe])
+    )
+      continue;
+    const at = point(...survivalCellCoordinates(cell));
+    heat = Math.max(
+      heat,
+      thermalFalloff(player, {
+        ...at,
+        radius: balance.thermal.furnaceRadiusTiles * SIZE,
+        strength: balance.thermal.furnaceStrength,
+      }),
+    );
+  }
+  return heat;
+}
+
+export function advanceSurvivalPressure(
+  run,
+  dt,
+  before,
+  night,
+  position = run.player,
+  sleeping = false,
+) {
+  const { survival, weatherMods } = run;
+  const age = sleeping ? before + dt : survival.age;
+  const day = Math.floor(age / run.DAY_SECONDS) + 1;
+  const dawn = (day - 1) * run.DAY_SECONDS;
+  const x = Math.floor(position.x / SIZE);
+  const y = Math.floor(position.y / SIZE);
+  const events = [];
+  const nextRaid = survival.peacefulNight ? 0 : survival.raid.day;
+  if (!sleeping)
+    advancePressure(
+      before <= 0 ? 0 : Math.floor(before / run.DAY_SECONDS) + 1,
+      day,
+      events,
+      nextRaid,
+    );
+  thunderStrikes(
+    survival.seed,
+    day,
+    (before - dawn) / run.DAY_SECONDS,
+    (age - dawn) / run.DAY_SECONDS,
+    run.survivalCamp,
+    (tx, ty) =>
+      insideSurvivalCamp(tx, ty) &&
+      run.elementTerrain.flammable(tx, ty) &&
+      run.navigation.ignite(tx, ty, events),
+  );
+
+  const tile = run.terrainTile(x, y);
+  const puddled =
+    weatherMods.autoWater &&
+    run.seededWorld?.getTileMeta(x, y).material === "mud";
+  const submerged =
+    puddled || tile === 5 || run.elementGrid.surfaceAt(x, y, false) === "water";
+  const ground = submerged
+    ? wetSurfaceAttributes
+    : run.elementTerrain.attributes(x, y);
+  const heat = buildingHeat(run, position);
+  const light = night
+    ? run.syncSurvivalLight().getLightLevel(position.x, position.y, true)
+    : null;
+  advanceSurvivalCondition(
+    survival.survivalCondition,
+    {
+      air: effectiveAir(
+        climateForDay(day).air,
+        ground.temperature,
+        night,
+        weatherMods.snowfall,
+      ),
+      groundMoisture: run.elementGrid.moistureAt(x, y, ground.moisture),
+      rain: weatherMods.particleKind === "rain" ? weatherMods.moisture : 0,
+      hunger: survival.hunger,
+      submerged,
+      heat,
+      dark: Boolean(
+        light && heat <= 0 && isPitchDark(night, light.sky, light.block),
+      ),
+      elite:
+        !sleeping &&
+        hasNearbyElite(
+          position,
+          run.enemies,
+          SIZE,
+          (enemy) => (enemy.baseMax ?? enemy.max) > balance.sanity.eliteHp,
+        ),
+      protected: survival.warmUntil > age,
+      shelter:
+        sleeping ||
+        (shelteredByHeat(heat) && run.campProjectDone("windHearth")),
+    },
+    survival.stock,
+    dt,
+    position,
+    events,
+  );
+  if (!events.length) return;
+  run.presentElements(events);
+  if (sleeping) return;
+  for (const event of events) {
+    if (
+      event.type === EVT.pressureWarning ||
+      event.type === EVT.pressureArrived
+    )
+      run.announceWinter(event.payload.message, event.payload.cue);
+    else if (event.type === EVT.survivalStress && event.payload.cue)
+      run.sound(event.payload.cue);
+  }
+}
+
+export function survivalPressureHud(survival, day) {
+  return {
+    text: pressureForDay(day, survival.peacefulNight ? 0 : survival.raid.day)
+      .map((forecast) => pressureMessage(forecast, day))
+      .join(" "),
+    season: climateForDay(day).season.name,
+  };
+}

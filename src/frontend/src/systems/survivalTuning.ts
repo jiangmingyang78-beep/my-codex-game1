@@ -1,5 +1,3 @@
-import balance from "@/data/balance.json";
-import { resolveSurvivalTuning } from "./survivalOverrides";
 export const resourceRoll = (roll: number, density: number) =>
   density > 0 ? roll / density : Number.POSITIVE_INFINITY;
 type Stock = Record<string, number>;
@@ -18,22 +16,6 @@ export function waveSlot(
   count: number,
 ) {
   return Math.floor(((age - dusk) * count) / length);
-}
-
-export async function loadSurvivalTuning(
-  request?: typeof fetch,
-  url = "/survival-balance.json",
-) {
-  try {
-    const response = await (request ?? globalThis.fetch)(url, {
-      cache: "no-store",
-    });
-    if (response.ok)
-      return resolveSurvivalTuning(balance.survival, await response.json());
-  } catch {
-    // Offline, malformed or invalid overrides use the complete built-in profile.
-  }
-  return { ...balance.survival };
 }
 
 export interface SurvivalComfortSettings {

@@ -1,6 +1,11 @@
 import { isDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
+import {
+  type SurvivalCondition,
+  coldStressed,
+  hungerPressure,
+} from "@/core/survivalCouplingSystem";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
@@ -159,7 +164,10 @@ export function tickSurvival(
   hero.hunger = Math.max(
     0,
     hero.hunger -
-      (perMinute / 60) * sec * difficultyModifiers(state).hungerDrainMultiplier,
+      (perMinute / 60) *
+        sec *
+        hungerPressure(state.survivalCondition) *
+        difficultyModifiers(state).hungerDrainMultiplier,
   );
   if (hero.hunger <= 0) {
     hero.hungerDamageSec += sec;
@@ -234,31 +242,49 @@ export function tickWinterNeeds(
     foodRate,
     coldRate,
     atHearth,
+    condition,
   }: {
     cozyMode: boolean;
     foodRate: number;
     coldRate: number;
     atHearth: boolean;
+    condition?: SurvivalCondition;
   },
 ): boolean {
-  needs.hunger = Math.max(0, needs.hunger - dt * foodRate);
+  needs.hunger = Math.max(
+    0,
+    needs.hunger - dt * foodRate * hungerPressure(condition),
+  );
   if (!cozyMode) {
     needs.hunger = Math.max(0, needs.hunger - dt * coldRate);
     return needs.hunger === 0;
   }
 
-  if (coldRate > 0)
+  if (condition) needs.temperature = condition.temperature;
+  else if (coldRate > 0)
     needs.temperature = Math.max(
       0,
       needs.temperature - dt * coldRate * COZY_HEARTH.temperaturePerCold,
     );
-  if (needs.hunger === 0 || needs.temperature === 0) needs.shivering = true;
-  if (atHearth)
+  if (
+    needs.hunger === 0 ||
+    needs.temperature === 0 ||
+    (condition && coldStressed(condition))
+  )
+    needs.shivering = true;
+  if (atHearth && !condition)
     needs.temperature = Math.min(
       100,
       needs.temperature + dt * COZY_HEARTH.restingHeatPerSec,
     );
   needs.warmRestSec = needs.shivering && atHearth ? needs.warmRestSec + dt : 0;
-  if (needs.warmRestSec >= COZY_HEARTH.recoverySec) recoverWarmth(needs);
+  if (needs.warmRestSec >= COZY_HEARTH.recoverySec) {
+    recoverWarmth(needs);
+    if (condition)
+      condition.temperature = Math.max(
+        condition.temperature,
+        COZY_HEARTH.recoveryTemperature,
+      );
+  }
   return false;
 }

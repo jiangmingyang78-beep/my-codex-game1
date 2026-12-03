@@ -281,9 +281,11 @@ function startRun(
   return createTestRun({ seed: 1, ...overrides });
 }
 
-function raids(config: typeof rules = {}): number[] {
+function raids(config: typeof rules = {}, day = 3): number[] {
+  const { daySec, nightSec } = sys.data.balance.clock;
   const state = startRun(config, {
-    elapsedSec: sys.data.balance.clock.daySec - 0.025,
+    day,
+    elapsedSec: (day - 1) * (daySec + nightSec) + daySec - 0.025,
   });
   return Array.from({ length: 8 }, () => {
     step(state, { sec: 0.05 }, sys);
@@ -415,6 +417,10 @@ describe("The map controller runs the time rule", () => {
       assert.equal(raids(config).at(-1), expected);
     },
   );
+
+  it("Adventure skips camp raid waves on nights without a forecast", () => {
+    assert.deepEqual(raids({ waves: { count: 2, intervalSec: 0.1 } }, 1), Array(8).fill(0));
+  });
 
   it("Shortening the interval between night strikes can trigger wave two ahead of time", () => {
     const fast = raids({ waves: { count: 2, intervalSec: 0.1 } });

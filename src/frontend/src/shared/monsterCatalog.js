@@ -1,4 +1,10 @@
 import { loadDataFiles } from "@/core/gameData";
+import { scaleEnemyDefinition } from "@/core/spatialEncounters";
+import { spatialScale, spatialTier } from "@/core/spatialGradient";
+import {
+  SURVIVAL_CAMP,
+  SURVIVAL_TILE_SIZE,
+} from "@/systems/survival/survivalBiomes";
 import { applyEnemyHit, enemySeeds } from "../entities/enemySeeds";
 import { ENEMY_TEXTURE_DEFS } from "../vfx/enemyTextures.js";
 
@@ -26,14 +32,22 @@ export function getSharedSurvivalEnemies(day = 1) {
 }
 
 export function createSurvivalSeedEnemy(enemyId, x, y, index, enemy = {}) {
-  const def = getEnemyDef(enemyId);
-  if (def?.scope !== "shared" || def.seedType === "warden_phase")
+  const base = getEnemyDef(enemyId);
+  if (base?.scope !== "shared" || base.seedType === "warden_phase")
     throw new Error(`The survival pattern is not available: ${enemyId}`);
+  const tier = spatialTier(
+    { x: x / SURVIVAL_TILE_SIZE, y: y / SURVIVAL_TILE_SIZE },
+    SURVIVAL_CAMP,
+    "survival",
+  );
+  const def = scaleEnemyDefinition(base, tier);
 
   enemy.id = `night:${enemyId}:${index}`;
   enemy.enemyId = enemyId;
   enemy.seedType = def.seedType;
   enemy._def = def;
+  enemy.baseMax = base.maxHp;
+  enemy.awareness = spatialScale("awareness", tier);
   enemy.x = x;
   enemy.y = y;
   enemy.index = index;

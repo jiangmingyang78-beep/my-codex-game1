@@ -1,16 +1,20 @@
+import { normalImage } from "../render/lighting/NormalSurface";
+import { currentPass } from "../render/lighting/SurvivalLightingBridge";
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import {
   COAL_VEIN,
   SURVIVAL_BIOMES as biomes,
   survivalCellKey as cellKey,
+  insideStarterCamp,
   solidSurvivalTerrain as solidTerrain,
 } from "../systems/survival/survivalBiomes.ts";
 import { seededValue } from "../systems/survival/survivalNoise.ts";
 import { SIZE, clamp, hash, tileColors } from "./config.js";
+import { tileInViewport, tileTuft } from "./rendererTileStyle.js";
 import {
   createStaticTerrainCache,
   drawTerrainDither,
 } from "./staticTerrainCache.js";
-import { tone } from "./terrainSprites.js";
 import { createWetMudArt } from "./wetMudArt.js";
 
 export function createRendererTerrain(deps, links) {
@@ -67,6 +71,12 @@ export function createRendererTerrain(deps, links) {
           type,
           biome,
           icyBank,
+          biomeId: biomes.indexOf(biome),
+          r: type === 5 || type === 9 ? 0 : hash(tx, ty),
+          tuft:
+            type === 5 || type === 6 || type === COAL_VEIN || type === 9
+              ? null
+              : tileTuft(biome, tx, ty),
           land,
           detail,
           variant,
@@ -103,6 +113,7 @@ export function createRendererTerrain(deps, links) {
     const naturalHits = getNaturalHits();
     const walkTiles = (window) => terrainCells(window, seededWorld, edgeInfo);
     // Wet mud sits between the base and dither passes on its two tiles.
+    const lighting = currentPass(ctx);
     const cached =
       survival && seededWorld && !wetMud.active()
         ? staticCache?.prepare(
@@ -111,6 +122,7 @@ export function createRendererTerrain(deps, links) {
             walkTiles,
             groundTexture,
             edgeDither,
+            lighting?.active,
           )
         : undefined;
     if (cached)
@@ -124,37 +136,47 @@ export function createRendererTerrain(deps, links) {
         type,
         biome,
         icyBank,
+        biomeId,
+        r,
+        tuft,
         land,
         detail,
         variant,
         floor,
         edge,
       } = tile;
+      const visible = tileInViewport(x, y, camera);
       if (type === 5) {
-        ctx.drawImage(waterTexture(variant & 1, waterFrame), x, y);
+        if (!visible) continue;
+        const water = waterTexture(variant & 1, waterFrame);
+        if (lighting?.active) normalImage(water, true);
+        ctx.drawImage(water, x, y);
       } else if (!cached) {
-        ctx.drawImage(groundTexture(land, detail, floor, variant), x, y);
+        const ground = groundTexture(land, detail, floor, variant);
+        if (lighting?.active) normalImage(ground, true);
+        ctx.drawImage(ground, x, y);
         wetMud.draw(tx, ty, type);
         drawTerrainDither(ctx, tile, edgeDither);
       }
       if (type === 9) continue;
-      const r = hash(tx, ty);
-      drawShores(
-        ctx,
-        x,
-        y,
-        type,
-        edge,
-        waterFrame,
-        icyBank ? biomes[4] : biome,
-        variant,
-      );
-      if (type === 5) {
-        continue;
-      }
+      if (visible)
+        drawShores(
+          ctx,
+          x,
+          y,
+          type,
+          edge,
+          waterFrame,
+          icyBank ? biomes[4] : biome,
+          variant,
+        );
+      if (type === 5) continue;
       if (type === 6 || type === COAL_VEIN) {
         const material = rockMaterial(tx, ty, type, biome);
-        const rockVariant = seededValue(survival?.seed ?? 0, tx, ty, 104);
+        if (visible && (material === "frostOre" || material === "quartz"))
+          lighting?.ore(x + SIZE / 2, y + SIZE / 2);
+        const rockSeed = insideStarterCamp(tx, ty) ? 0 : (survival?.seed ?? 0);
+        const rockVariant = seededValue(rockSeed, tx, ty, 104);
         const hits = naturalHits.get(cellKey(tx, ty)) ?? 0;
         ctx.drawImage(rockArt.frame(material, rockVariant, hits), x, y);
       } else if (type === 7 && (!biome || seededWorld)) {
@@ -177,28 +199,33 @@ export function createRendererTerrain(deps, links) {
           links.rect("#dfc481", x + 11, y + 10, 2, 2);
           links.rect("#fff0e0", x + 4, y + 5, 1, 1);
         }
+        const habitat = frontierHabitat(biomeId);
+        if (habitat && type === biome.floor && r > 0.63) {
+          links.rect(habitat.accent, x + 5, y + 9, 1, 1);
+          links.rect(
+            habitat.accent,
+            x + 9,
+            y + 6,
+            habitat.activity === "clearDay" ? 3 : 1,
+            1,
+          );
+        }
         if (type === 0 && (r > 0.25 || mode === "survival")) {
-          trees.push([x, y, r, biome]);
-        } else if (biome && biome.floor !== 3 && hash(tx, ty, 41) > 0.38) {
-          tufts.push([tx, ty, x, y, biome]);
+          trees.push(tile);
+        } else if (tuft) {
+          tufts.push(tile);
         }
         const wildPlant = wildPlantAt(tx, ty, type, biome);
         if (wildPlant) links.sprite(plantArt[wildPlant], x + 8, y + 9);
       }
     }
-    for (const [tx, ty, x, y, biome] of tufts) {
+    for (const { tx, ty, x, y, tuft } of tufts) {
       const f = getFoliage(tx, ty);
       const wind = windAt(x, y) * 1.2 + (f ? f.x : 0);
       const lean = Math.round(clamp(wind, -3, 3));
-      const ox = Math.floor(hash(tx, ty, 42) * 9);
-      const oy = Math.floor(hash(tx, ty, 43) * 6);
-      const color =
-        hash(tx, ty, 44) > 0.5 ? tone(biome.detail, 0.12) : biome.detail;
-      ctx.drawImage(tuftSprite(color, lean), x + ox - 3, y + oy + 3);
+      ctx.drawImage(tuftSprite(tuft.color, lean), tuft.x, tuft.y);
     }
-    for (const [x, y, r] of trees) {
-      const ty = y / SIZE;
-      const tx = x / SIZE;
+    for (const { tx, ty, x, y, r } of trees) {
       if (
         !solidTerrain(terrainTile(tx - 1, ty)) ||
         !solidTerrain(terrainTile(tx + 1, ty)) ||
@@ -208,8 +235,8 @@ export function createRendererTerrain(deps, links) {
         castShadow(x + 8, y + 11, 10, 4, r * 0.5 + 0.5);
       }
     }
-    for (const [x, y, r, biome] of trees) {
-      drawTree(x, y, r, biomes.indexOf(biome), x / SIZE, y / SIZE);
+    for (const { x, y, r, biomeId, tx, ty } of trees) {
+      drawTree(x, y, r, biomeId, tx, ty);
     }
   }
 

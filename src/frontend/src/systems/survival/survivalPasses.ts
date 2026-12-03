@@ -1,31 +1,21 @@
-import {
-  type PlacedEncounter,
-  districtOffset,
-  planEncounters,
-} from "./encounterPlan";
+import { createEncounterPlanner, districtOffset } from "./encounterPlan";
 import {
   COAL_VEIN,
+  CURRENT_SURVIVAL_GENERATION,
+  FIRST_FRONTIER_BIOME,
   CHUNK_SIZE as SIZE,
+  STARTER_BERRIES,
+  STARTER_CAMP_BOUNDS,
   SURVIVAL_BIOMES,
   SURVIVAL_CAMP as camp,
-  climateBiome,
   solidSurvivalTerrain,
 } from "./survivalBiomes";
-import {
-  campWildness,
-  chunkHash,
-  sampleClimate,
-  seededValue,
-} from "./survivalNoise";
+import { campWildness, chunkHash, seededValue } from "./survivalNoise";
+
+import { biomePass, terrainPass } from "./survivalClimatePass";
+export { biomePass, terrainPass, MICROCLIMATES } from "./survivalClimatePass";
 
 const AREA = SIZE * SIZE;
-export const MICROCLIMATES = [
-  "temperate",
-  "frost",
-  "wet",
-  "exposed",
-  "arid",
-] as const;
 export const FEATURE = {
   none: 0,
   tree: 1,
@@ -56,68 +46,9 @@ const indexAt = (c: ChunkOrigin, x: number, y: number) =>
 const owns = (c: ChunkOrigin, x: number, y: number) =>
   Math.floor(x / SIZE) === c.x && Math.floor(y / SIZE) === c.y;
 
-export function terrainPass(seed: number, x: number, y: number) {
-  const terrain = new Uint8Array(AREA);
-  const elevation = new Float32Array(AREA);
-  const temperature = new Float32Array(AREA);
-  const moisture = new Float32Array(AREA);
-  for (let i = 0; i < AREA; i++) {
-    const climate = sampleClimate(
-      seed,
-      x * SIZE + (i % SIZE),
-      y * SIZE + Math.floor(i / SIZE),
-      camp,
-    );
-    elevation[i] = climate.elevation;
-    temperature[i] = climate.temperature;
-    moisture[i] = climate.moisture;
-    terrain[i] =
-      elevation[i] < 0.25 + (moisture[i] - 0.5) * 0.14
-        ? 5
-        : elevation[i] > 0.84
-          ? 9
-          : 1;
-  }
-  return { seed, x, y, terrain, elevation, temperature, moisture };
-}
-
-export function biomePass(c: ReturnType<typeof terrainPass>) {
-  const microclimate = new Uint8Array(AREA);
-  const terrain = c.terrain.slice();
-  const regions = new Uint8Array(AREA);
-  const snow = new Uint8Array(AREA);
-  for (let i = 0; i < AREA; i++) {
-    const region = climateBiome(
-      c.elevation[i],
-      c.temperature[i],
-      c.moisture[i],
-    );
-    regions[i] = region;
-    snow[i] = Math.round(
-      255 *
-        Math.min(
-          1,
-          Math.max(0, (0.55 - c.temperature[i]) * 2.5) * (0.45 + c.moisture[i]),
-        ),
-    );
-    microclimate[i] =
-      c.temperature[i] < 0.36
-        ? 1
-        : c.moisture[i] > 0.68
-          ? 2
-          : c.elevation[i] > 0.74
-            ? 3
-            : c.moisture[i] < 0.32
-              ? 4
-              : 0;
-    if (terrain[i] === 1) terrain[i] = SURVIVAL_BIOMES[region].floor;
-  }
-  return { ...c, terrain, regions, snow, microclimate };
-}
-
 // Four chunks share one district. Each edge portal belongs to the west or
 // north edge of one district, so its two sides agree without loading neighbors.
-function roadPass(c: ReturnType<typeof biomePass>) {
+function roadPass(c: ReturnType<typeof biomePass>, generation: number) {
   const terrain = c.terrain.slice();
   const reserved = new Uint8Array(AREA);
   const landmarks: Landmark[] = [];
@@ -185,32 +116,32 @@ function roadPass(c: ReturnType<typeof biomePass>) {
   }
   if (atCamp) {
     // The starting well, pen, gate and gathering area share this clearing.
-    rect(2, 11, 16, 22, RESERVATION.camp);
-    segment(hx, hy, 23, hy);
-    segment(23, hy, 23, 8);
-    pad(23, 8, "encounter");
+    const { left, top, right, bottom } = STARTER_CAMP_BOUNDS;
+    rect(left, top, right, bottom, RESERVATION.camp);
+    if (generation >= 5) {
+      segment(hx, hy, right, hy);
+    } else {
+      segment(hx, hy, 23, hy);
+      segment(23, hy, 23, 8);
+      pad(23, 8, "encounter");
+    }
   }
   pad(hx, hy, atCamp ? "camp" : "encounter");
   return { ...c, terrain, reserved, landmarks };
 }
 
-const plans = new Map<number, PlacedEncounter[]>();
-export function encounterPlan(seed: number) {
-  let plan = plans.get(seed);
-  if (!plan) {
-    plan = planEncounters(seed, (world, x, y) =>
-      roadPass(biomePass(terrainPass(world, x, y))),
-    );
-    if (plans.size >= 4) plans.delete(plans.keys().next().value!);
-    plans.set(seed, plan);
-  }
-  return plan;
-}
+export const encounterPlan = createEncounterPlanner((world, x, y, generation) =>
+  roadPass(
+    biomePass(terrainPass(world, x, y, generation), generation),
+    generation,
+  ),
+);
 export function landmarkPass(
   c: ReturnType<typeof biomePass>,
   pieces = encounterPlan(c.seed),
+  generation = CURRENT_SURVIVAL_GENERATION,
 ) {
-  const result = roadPass(c);
+  const result = roadPass(c, generation);
   const left = c.x * SIZE;
   const top = c.y * SIZE;
   for (const p of pieces) {
@@ -235,6 +166,7 @@ export function landmarkPass(
 export function featurePass(
   c: ReturnType<typeof landmarkPass>,
   resourceDensity = 1,
+  generation = CURRENT_SURVIVAL_GENERATION,
 ) {
   const terrain = c.terrain.slice();
   const features = new Uint8Array(AREA);
@@ -272,10 +204,20 @@ export function featurePass(
       } else if (roll < biome.tree + biome.rock + 0.045) {
         features[i] = FEATURE.rubble;
         terrain[i] = 7;
-      } else if (roll < biome.tree + biome.rock + 0.115)
+      } else if (
+        roll <
+        biome.tree +
+          biome.rock +
+          (c.regions[i] >= FIRST_FRONTIER_BIOME ? 0.172 : 0.115)
+      )
         features[i] = FEATURE.flora;
       else features[i] = h & 8 ? FEATURE.berry : FEATURE.forage;
     }
+  if (generation >= 5) {
+    for (const { x, y } of STARTER_BERRIES) {
+      if (owns(c, x, y)) features[indexAt(c, x, y)] = FEATURE.berry;
+    }
+  }
   return { ...c, terrain, features };
 }
 
@@ -297,7 +239,9 @@ export function spawnAnchorPass(c: ReturnType<typeof featurePass>) {
     }
   // The odd stride visits every candidate exactly once. A nest needs a free
   // approach tile inside its chunk, and never occupies a landmark or feature.
+  const preferFrontier = c.regions.some((id) => id >= FIRST_FRONTIER_BIOME);
   const start = chunkHash(c.seed, c.x, c.y, 401) % AREA;
+  let nest = -1;
   for (let k = 0; k < AREA; k++) {
     const i = (start + 37 * k) % AREA;
     const lx = i % SIZE;
@@ -318,8 +262,23 @@ export function spawnAnchorPass(c: ReturnType<typeof featurePass>) {
       )
     )
       continue;
-    anchors.push({ x: c.x * SIZE + lx, y: c.y * SIZE + ly, kind: "nest" });
-    break;
+    if (
+      c.regions[i] === FIRST_FRONTIER_BIOME &&
+      ![i - 1, i + 1, i - SIZE, i + SIZE].some((n) => terrain[n] === 5)
+    )
+      continue;
+    if (nest < 0) nest = i;
+    if (!preferFrontier || c.regions[i] >= FIRST_FRONTIER_BIOME) {
+      nest = i;
+      break;
+    }
+  }
+  if (nest >= 0) {
+    anchors.push({
+      x: c.x * SIZE + (nest % SIZE),
+      y: c.y * SIZE + Math.floor(nest / SIZE),
+      kind: "nest",
+    });
   }
   return { ...c, terrain, anchors };
 }

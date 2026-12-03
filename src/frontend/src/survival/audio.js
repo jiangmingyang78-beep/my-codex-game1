@@ -1,5 +1,7 @@
 import wetSnowLeft from "../assets/survival/wet-snow-left.ogg";
 import wetSnowRight from "../assets/survival/wet-snow-right.ogg";
+import survivalSounds from "../data/survivalSfx.json";
+import { playContextSfx } from "../game/audio/sfx.ts";
 import { playZzfx } from "../game/audio/zzfx.ts";
 
 const wetSnowClips = { wetSnowLeft, wetSnowRight };
@@ -118,7 +120,16 @@ export function createSurvivalAudio({ clamp, isMuted }) {
     } catch {}
   }
 
+  function playFeedback(cue, pitch) {
+    if (!isMuted() && audio?.state === "running")
+      playContextSfx(audio, audioMix, cue, pitch);
+  }
+
   function sound(name, pan = 0) {
+    if (Object.hasOwn(survivalSounds, name)) {
+      playFeedback(name);
+      return;
+    }
     if (isMuted() || !audioMix || audio.state === "closed") return;
     if (name === "bowRelease") {
       playZzfx(audio, audioMix, name);
@@ -169,6 +180,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
   return {
     unlockAudio,
     sound,
+    playFeedback,
     setMuted,
     getContext: () => audio,
     getMix: () => audioMix,

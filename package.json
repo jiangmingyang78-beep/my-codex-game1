@@ -12,6 +12,7 @@
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "node tests/run-unit-tests.mjs",
+    "test:simulation": "node scripts/smoke-simulation.mjs",
     "check": "pnpm -r --if-present run check",
     "check:all": "pnpm typecheck && pnpm check && pnpm test && pnpm build",
     "depcruise": "depcruise src/frontend/src --config .dependency-cruiser.cjs",

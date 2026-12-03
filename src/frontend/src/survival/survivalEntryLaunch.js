@@ -1,15 +1,17 @@
 // @ts-check
-import { entryImports } from "./survivalEntryImports.js";
+import { setSnapshotReader } from "../game/diagnostics/report";
+import { bindSurvivalInputs } from "./inputBindings.js";
 import { bindSurvivalLifecycle } from "./survivalEntryLifecycle.js";
-
-const { setSnapshotReader, bindSurvivalInputs } = entryImports;
 
 /** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function launchSurvivalEntry(run) {
   bindSurvivalInputs({
     $: run.$,
     canvas: run.canvas,
-    getSurvivalCamp: () => run.survivalCamp,
+    campReach: {
+      getSurvivalCamp: () => run.survivalCamp,
+      canReachCell: run.canReachCell,
+    },
     keys: run.keys,
     autoAttackKey: run.autoAttackKey,
     terrainContent: run.terrainContent,
@@ -63,12 +65,14 @@ export function launchSurvivalEntry(run) {
     researchTechnology: (key) => run.researchTechnology(key),
     /** @type {typeof run.contributeCampProject} */
     contributeCampProject: (id) => run.contributeCampProject(id),
+    /** @param {string} route @param {number} day */
+    deliverSupplyOrder: (route, day) => run.deliverSupplyOrder(route, day),
     openGear: () => run.openGear(),
     /** @type {typeof run.equipItem} */
     equipItem: (id) => run.equipItem(id),
     openPack: () => run.openPack(),
     /** @type {typeof run.beginCraft} */
-    beginCraft: (id) => run.beginCraft(id),
+    beginCraft: (id, batch) => run.beginCraft(id, batch),
     cancelCraft: () => run.cancelCraft(),
     /** @type {typeof run.consumeProvision} */
     consumeProvision: (id) => run.consumeProvision(id),
@@ -123,6 +127,8 @@ export function launchSurvivalEntry(run) {
     /** @type {typeof run.saveLandmarkTarget} */
     saveLandmarkTarget: (id) => run.saveLandmarkTarget(id),
     paintLandmarkControls: () => run.paintLandmarkControls(),
+    /** @param {string} message */
+    setMessage: (message) => run.setMessage(message),
     clearGameplayInput: () => run.clearGameplayInput(),
     /** @type {typeof run.canvasTile} */
     canvasTile: (x, y) => run.canvasTile(x, y),

@@ -1,19 +1,46 @@
-import { tickFarmPlot } from "./farmPlotClock.js";
-import { entryImports } from "./survivalEntryImports.js";
-
-const {
-  campProjectEffects,
-  tickCampfireEvent,
+import { campProjectEffects } from "../systems/survival/campProjects.ts";
+import { tickCampfireEvent } from "../systems/survival/campfireEvents.ts";
+import { tickFacilities } from "../systems/survival/facilities.ts";
+import {
   CHUNK_RADIUS,
   CHUNK_SIZE,
-  SIZE,
-  WATER_CAPACITY,
-  distance,
-  point,
-} = entryImports;
+} from "../systems/survival/survivalBiomes.ts";
+import { SIZE, WATER_CAPACITY, distance, point } from "./config.js";
+import { tickFarmPlot } from "./farmPlotClock.js";
+import { tickSurvivalAutomation } from "./survivalAutomation.js";
 
 export function createSurvivalEntryFarmTick(run) {
+  function hit(enemy, damage, x, y) {
+    const dx = enemy.x - x;
+    const dy = enemy.y - y;
+    const range = Math.hypot(dx, dy) || 1;
+    run.strikeEnemy(enemy, damage, dx / range, dy / range, true);
+  }
+  function waterPlant(x, y, moisture) {
+    const plant = run.cultivatedAt(x, y);
+    if (plant && !plant.stump && plant.stage < 2) {
+      plant.wateredSec = Math.max(plant.wateredSec, moisture);
+    }
+  }
   function updateSurvivalFarms(dt, night, fire) {
+    const { facilityStates, builds, plots } = run.survival;
+    const worn = tickSurvivalAutomation(run.survival, run.recipes, dt);
+    const facilitiesChanged =
+      tickFacilities(
+        facilityStates,
+        builds,
+        plots,
+        run.recipes,
+        run.enemies,
+        hit,
+        dt,
+        SIZE,
+        waterPlant,
+        false,
+      ) || worn;
+    if (facilitiesChanged) {
+      run.facilityCoverageRevision = (run.facilityCoverageRevision ?? 0) + 1;
+    }
     for (const plot of Object.values(run.survival.plots)) {
       tickFarmPlot(plot, dt, night, run.weatherMods);
     }
@@ -70,15 +97,12 @@ export function createSurvivalEntryFarmTick(run) {
         !run.enemyProjectiles.some((e) => distance(e, run.player) < 3 * SIZE) &&
         !run.enemyAoeZones.some((e) => distance(e, run.player) <= e.radius),
     });
-    if (story) {
-      run.campfireToast.show(story.text, story.speaker);
-      run.writeSave();
-    }
+    if (story) run.campfireToast.show(story.text, story.speaker);
     run.saveTime += dt;
-    if (run.collectGroundItems() || autoRefill || run.saveTime >= 5) {
-      run.saveTime = 0;
-      run.writeSave();
-    }
+    const checkpoint =
+      run.collectGroundItems() || autoRefill || run.saveTime >= 5;
+    if (checkpoint) run.saveTime = 0;
+    if (checkpoint || story || facilitiesChanged) run.writeSave();
     run.survivalHud();
   }
   return { updateSurvivalFarms };

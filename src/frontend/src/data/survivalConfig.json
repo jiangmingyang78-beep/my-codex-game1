@@ -107,6 +107,12 @@
     "emberBrazier": 105,
     "miniBeacon": 140
   },
+  "wheatGrowth": { "target": 24, "perSecond": 1.32 },
+  "enemyLoot": [
+    { "maxHp": 2, "item": "berry", "count": 1 },
+    { "maxHp": 4, "item": "wood", "count": 1 },
+    { "item": "fur", "count": 1, "healing": 1 }
+  ],
   "altars": [
     ["moss", 9, 7, "#8bdfaa", "Mosswood", "sealMoss"],
     ["stone", 26, 6, "#f7bd80", "Redstone", "sealStone"],
@@ -184,6 +190,21 @@
     "emberBrazier": {
       "metaUnlock": "unlock_ember_brazier",
       "cost": { "wood": 3, "stone": 3, "coal": 2 }
+    },
+    "chest": { "cost": { "wood": 3 } },
+    "sprinkler": {
+      "tech": "workshop",
+      "cost": { "wood": 2, "stone": 2, "copper": 1 }
+    },
+    "sentry": {
+      "tech": "smithing",
+      "cost": { "wood": 3, "stone": 2, "iron": 2 }
+    },
+    "grainMill": { "cost": { "wood": 4, "stone": 2 } },
+    "campKitchen": { "cost": { "wood": 4, "stone": 4, "clay": 2 } },
+    "processor": {
+      "tech": "metallurgy",
+      "cost": { "wood": 4, "stone": 4, "copper": 2 }
     },
     "miniBeacon": {
       "metaUnlock": "unlock_summit_beacon",

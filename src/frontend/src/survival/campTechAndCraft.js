@@ -63,6 +63,7 @@ export function createCampTechAndCraft(deps) {
     unlockProblem: techPanel.unlockProblem,
     campProjectDone: techPanel.campProjectDone,
     paintPack: () => packUi.paintPack(),
+    showCraftSlots: (id) => packUi.showCraftSlots(id),
   });
   const { clearCraftResult, ...craftingApi } = crafting;
 

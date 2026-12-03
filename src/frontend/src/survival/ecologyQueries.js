@@ -1,6 +1,10 @@
+import { chooseOre, spatialTier } from "../core/spatialGradient.ts";
+import { frontierHabitat } from "../systems/survival/frontierEcology.ts";
 import { tileKey } from "../systems/survival/plantSystem.ts";
 import {
   COAL_VEIN,
+  SURVIVAL_BIOMES,
+  SURVIVAL_CAMP,
   survivalCellKey as cellKey,
   insideSurvivalCamp as insideCamp,
   solidSurvivalTerrain as solidTerrain,
@@ -24,7 +28,10 @@ export function createEcologyQueries(deps, content) {
     const names = biome.veins.map((key) => oreTypes[key].name);
     if (biome.coal) names.push(terrainContent[COAL_VEIN].name);
     names.unshift(wildSpecies[biome.animal].name, wildPlants[biome.plant].name);
-    return names.join(" · ");
+    const habitat = frontierHabitat(SURVIVAL_BIOMES.indexOf(biome));
+    return habitat
+      ? `${names.join(" · ")}. ${habitat.hint}`
+      : names.join(" · ");
   }
 
   function wildPlantAt(x, y, tile = terrainTile(x, y), biome = undefined) {
@@ -33,12 +40,12 @@ export function createEcologyQueries(deps, content) {
       mode !== "survival" ||
       !survival ||
       solidTerrain(tile) ||
-      insideCamp(x, y) ||
       !containsTile(x, y)
     ) {
       return null;
     }
     const feature = seededWorld?.getTileMeta(x, y).feature;
+    if (insideCamp(x, y) && feature !== FEATURE.berry) return null;
     if (
       seededWorld
         ? feature !== FEATURE.berry && feature !== FEATURE.forage
@@ -66,9 +73,12 @@ export function createEcologyQueries(deps, content) {
       return null;
     }
     const roll = seededValue(survival.seed ?? 0, x, y, 42);
-    if (roll >= 0.72) return null;
     const { veins } = ecologyBiome(x, y, biome);
-    return veins[Math.floor((roll / 0.72) * veins.length)];
+    return chooseOre(
+      veins,
+      roll,
+      spatialTier({ x, y }, SURVIVAL_CAMP, "survival"),
+    );
   }
 
   function rockMaterial(x, y, tile, biome) {

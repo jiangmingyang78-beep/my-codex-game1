@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && pnpm copy:env",
     "copy:env": "node -e \"require('node:fs').copyFileSync('env.json', 'dist/env.json')\"",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.simulation.json",
     "check": "biome check src",
     "fix": "biome check --write src"
   },

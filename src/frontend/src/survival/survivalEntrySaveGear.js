@@ -1,9 +1,12 @@
 import { entryImports } from "./survivalEntryImports.js";
+import { bindSurvivalWorldFiles } from "./survivalWorldFiles.js";
 
 const { createAdventureGear, createSurvivalSave } = entryImports;
 
 export function wireSurvivalSaveGear(run) {
+  let files;
   ({
+    files,
     SAVE_VERSION: run.SAVE_VERSION,
     validWorldId: run.validWorldId,
     getActiveWorld: run.getActiveWorld,
@@ -25,6 +28,7 @@ export function wireSurvivalSaveGear(run) {
     initialStock: run.initialStock,
     stockLabels: run.stockLabels,
     defaultQuickbar: run.defaultQuickbar,
+    terrainTile: (x, y) => run.terrainTile(x, y),
     wateringCanId: run.wateringCanId,
     plotId: run.plotId,
     wheatCropId: run.wheatCropId,
@@ -50,6 +54,8 @@ export function wireSurvivalSaveGear(run) {
     setMessage: (msg) => run.setMessage(msg),
     clearGameplayInput: () => run.clearGameplayInput(),
   }));
+
+  bindSurvivalWorldFiles(run.$, files, (id) => run.changeMode("survival", id));
 
   ({
     itemValue: run.itemValue,

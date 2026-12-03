@@ -1,9 +1,14 @@
 import { feedHearth } from "../systems/survival/campProjects.ts";
 
-export function bindInputCampPanels(deps, canReachCell) {
+/**
+ * @typedef {{ x: number, y: number }} CampCell
+ * @typedef {{ getSurvivalCamp: () => CampCell, canReachCell: (cell: CampCell) => boolean | null }} CampReach
+ */
+
+/** @param {CampReach} campReach */
+export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
   const {
     $,
-    getSurvivalCamp,
     getState,
     setPhase,
     openTechTree,
@@ -51,6 +56,11 @@ export function bindInputCampPanels(deps, canReachCell) {
       writeSave();
     }
   });
+  $("supplyOrders").addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-route]");
+    if (button)
+      deps.deliverSupplyOrder(button.dataset.route, Number(button.dataset.day));
+  });
   $("campProjectList").addEventListener("click", (event) => {
     const id = event.target.closest("button[data-donate]")?.dataset.donate;
     if (id) contributeCampProject(id);
@@ -63,8 +73,12 @@ export function bindInputCampPanels(deps, canReachCell) {
     $("openPack").focus();
   });
   $("recipeList").addEventListener("click", (event) => {
-    const id = event.target.closest("button[data-craft]")?.dataset.craft;
-    if (id) beginCraft(id);
+    const id = event.target.closest("[data-recipe]")?.dataset.recipe;
+    if (id)
+      beginCraft(
+        id,
+        event.shiftKey || Boolean(event.target.closest("[data-craft-batch]")),
+      );
   });
   $("packStock").addEventListener("click", (event) => {
     const id = event.target.closest(

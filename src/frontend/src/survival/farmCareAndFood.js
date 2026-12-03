@@ -4,12 +4,17 @@ import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBi
 import { animalFeedTime } from "./characterSprites.js";
 import { MAX_HP } from "./config.js";
 import { provisionProblem } from "./provisionEffects.js";
+import { applyFoodCondition } from "./survivalPressure.js";
 
 const warmFood = [
   "pineTea",
   "hotBerrySoup",
   "roastSweetPotato",
   "roastIcefish",
+  "grainPorridge",
+  "icefishChowder",
+  "surveyGriddlecake",
+  "winterleafInfusion",
 ];
 const shiveringFood = [...warmFood, "driedHerb"];
 const hungerFood = [
@@ -98,7 +103,7 @@ export function createFarmCareAndFood(deps, links) {
       reportProvision(`No ${stockLabels[id]} left.`, phase, "denied");
       return;
     }
-    const problem = provisionProblem(provision, survival, player);
+    const problem = provisionProblem(provision, survival, player, id);
     if (problem) {
       reportProvision(problem, phase, "denied");
       return;
@@ -116,6 +121,7 @@ export function createFarmCareAndFood(deps, links) {
       survival.warmUntil = Math.max(survival.warmUntil ?? 0, until);
       applyHotProvision(survival, survival.cozyMode);
     }
+    const sanity = applyFoodCondition(survival, id, player, provision.warmth);
     s[id]--;
     if (healed) {
       player.hp = Math.min(MAX_HP, player.hp + provision.health);
@@ -130,6 +136,7 @@ export function createFarmCareAndFood(deps, links) {
     const effects = [
       health > 0 && `Health +${health}`,
       fullness > 0 && `Fullness +${fullness}`,
+      sanity > 0 && `Sanity +${Math.round(sanity)}`,
       warmth > 0 && `Warmth +${warmth}`,
       before.shivering && !survival.shivering && "Shivering cleared",
       provision.warmth &&
@@ -147,7 +154,9 @@ export function createFarmCareAndFood(deps, links) {
       const next =
         $("packStock").querySelector(
           `[data-use="${id}"][aria-disabled="false"]`,
-        ) ?? $("closePack");
+        ) ??
+        $("packStock").querySelector('[data-use][aria-disabled="false"]') ??
+        $("closePack");
       next.focus();
     }
   }

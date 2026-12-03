@@ -1,14 +1,4 @@
 import type { GameEvent } from "@/core/types";
-import {
-  type Mob,
-  type SpawnSettings,
-  type View,
-  categoryOf,
-  hasCapacity,
-  inRing,
-  spawnLightAllowed,
-  spawnRadii,
-} from "../combat/spawnRules";
 import type { ElementGrid, ElementTerrain } from "./elementGrid";
 import { FlowField, withLightAvoidance } from "./flowField";
 import { VisibilityMask } from "./fovShadowcast";
@@ -36,39 +26,13 @@ export interface IWorldContext extends WorldAdapter {
   clearCrowd(): void;
   addActor(actor: Point): void;
   visible(x: number, y: number): boolean;
-  senses(observer: Point, target: Point): boolean;
+  senses(observer: Point, target: Point, awareness?: number): boolean;
   ignite(x: number, y: number, events: GameEvent[]): boolean;
   freeze(x: number, y: number, events: GameEvent[]): void;
 }
-export interface ISpawnDirector {
-  readonly ring: ReturnType<typeof spawnRadii>;
-  hasRoom(id: string, boss?: boolean, amount?: number): boolean;
-  allowsLocation(at: Point, id: string): boolean;
-  accepts(at: Point, id: string, boss?: boolean): boolean;
-}
-/** Snapshot the shared ring and light rules once per spawn attempt batch. */
-export function spawnDirector(
-  grid: LightGrid,
-  center: Point,
-  settings: SpawnSettings,
-  view: View | undefined,
-  mobs: Iterable<Mob>,
-  clear: (at: Point) => boolean,
-): ISpawnDirector {
-  const ring = spawnRadii(settings, grid.tileSize, view);
-  const hasRoom = (id: string, boss = false, amount = 1) =>
-    boss || hasCapacity(mobs, categoryOf(id), settings, amount);
-  const allowsLocation = (at: Point, id: string) =>
-    inRing(at, center, ring, view) &&
-    clear(at) &&
-    spawnLightAllowed(grid, at, id);
-  return {
-    ring,
-    hasRoom,
-    allowsLocation,
-    accepts: (at, id, boss) => hasRoom(id, boss) && allowsLocation(at, id),
-  };
-}
+export { spawnDirector } from "./worldSpawnDirector";
+/** @public Retained for world-context consumers at the original module path. */
+export type { ISpawnDirector } from "./worldSpawnDirector";
 
 export class WorldContext implements IWorldContext {
   readonly flow = new FlowField();
@@ -208,9 +172,9 @@ export class WorldContext implements IWorldContext {
   visible(x: number, y: number) {
     return this.sight.has(x, y);
   }
-  senses(observer: Point, target: Point) {
+  senses(observer: Point, target: Point, awareness = 1) {
     const size = this.tileSize;
-    const hearing = this.tuning.hearingTiles * size;
+    const hearing = this.tuning.hearingTiles * size * awareness;
     const dx = observer.x - target.x;
     const dy = observer.y - target.y;
     if (

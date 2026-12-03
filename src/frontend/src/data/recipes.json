@@ -343,6 +343,36 @@
       "inputs": { "ingot": 2, "iron_scrap": 2, "charcoal": 1 },
       "output": { "type": "item", "id": "iron_helm", "count": 1 },
       "constraints": { "uniqueOutput": true }
+    },
+    {
+      "id": "craft_anchor_compass",
+      "unlockOnPickup": ["ore"],
+      "name": "Make an Anchor Compass",
+      "stationId": "main_campfire",
+      "minCampLevel": 2,
+      "inputs": { "ingot": 1, "ember_dust": 1 },
+      "output": { "type": "item", "id": "anchor_compass", "count": 1 },
+      "constraints": { "uniqueOutput": true }
+    },
+    {
+      "id": "make_warm_stone",
+      "name": "Make a Warm Stone",
+      "unlockOnPickup": ["stone"],
+      "stationId": "main_campfire",
+      "minCampLevel": 1,
+      "inputs": { "stone": 2, "wood": 1 },
+      "output": { "type": "item", "id": "warm_stone", "count": 1 },
+      "constraints": { "uniqueOutput": true }
+    },
+    {
+      "id": "make_frost_crystal",
+      "name": "Make a Frost Crystal",
+      "unlockOnPickup": ["frostcap"],
+      "stationId": "main_campfire",
+      "minCampLevel": 1,
+      "inputs": { "stone": 1, "frostcap": 1 },
+      "output": { "type": "item", "id": "frost_crystal", "count": 1 },
+      "constraints": { "uniqueOutput": true }
     }
   ]
 }

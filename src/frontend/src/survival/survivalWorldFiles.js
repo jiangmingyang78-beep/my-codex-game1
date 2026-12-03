@@ -1,0 +1,142 @@
+import { playtestSaveGeneration } from "../core/playtestSaveScope.ts";
+import {
+  exportSurvivalFile,
+  parseSurvivalFile,
+  survivalSaveLimit,
+} from "../core/survivalSaveTransfer.ts";
+import { saveRetryHelp } from "./saveWarning.js";
+
+class StaleWorldImportError extends Error {}
+
+export function createWorldFiles(
+  readRaw,
+  writeRaw,
+  hydrateLoadedSave,
+  writeSave,
+  activeId,
+) {
+  function exportWorld(id) {
+    if (id === activeId() && !writeSave())
+      throw new Error(
+        `Could not save the active world. ${saveRetryHelp} Then retry Export World.`,
+      );
+    const raw = readRaw(id);
+    if (!raw) throw new Error("There is no world to export.");
+    return exportSurvivalFile(JSON.parse(raw), playtestSaveGeneration);
+  }
+
+  function prepareWorld(json) {
+    let decoded;
+    try {
+      decoded = parseSurvivalFile(json, playtestSaveGeneration);
+      if (!hydrateLoadedSave(structuredClone(decoded.payload)))
+        throw new Error("This save needs a compatible build.");
+    } catch (error) {
+      if (error instanceof SyntaxError)
+        throw new Error("The file is not valid JSON.");
+      throw error;
+    }
+    return { ...decoded, previous: readRaw(decoded.id) };
+  }
+
+  function commitWorld(prepared) {
+    if (prepared.id !== activeId() && !writeSave())
+      throw new Error("Could not save the active world before switching.");
+    if (readRaw(prepared.id) !== prepared.previous)
+      throw new StaleWorldImportError(
+        "This world changed in another tab. Select the file again.",
+      );
+    writeRaw(prepared.id, JSON.stringify(prepared.payload));
+  }
+  return { exportWorld, prepareWorld, commitWorld };
+}
+
+export function bindSurvivalWorldFiles($, files, loadWorld) {
+  const input = $("worldImport");
+  const review = $("worldImportReview");
+  const status = $("worldFileStatus");
+  const dialog = $("worldDialog");
+  let pending = null;
+  let choice = 0;
+
+  function clear() {
+    choice++;
+    pending = null;
+    review.hidden = true;
+  }
+
+  function feedback(error) {
+    status.textContent =
+      error instanceof Error
+        ? error.message
+        : "Could not access the world save.";
+  }
+
+  dialog.addEventListener("close", () => {
+    clear();
+    status.textContent = "";
+  });
+
+  $("exportWorld").addEventListener("click", () => {
+    const id = $("savedWorlds").value;
+    try {
+      const json = files.exportWorld(id);
+      const url = URL.createObjectURL(
+        new Blob([json], { type: "application/json" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `emberwood-survival-${id}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = "Survival world exported.";
+    } catch (error) {
+      feedback(error);
+    }
+  });
+
+  input.addEventListener("change", async () => {
+    clear();
+    const selected = choice;
+    const file = input.files[0];
+    input.value = "";
+    if (!file) return;
+    if (file.size > survivalSaveLimit) {
+      status.textContent = "This file exceeds the 512 KB limit.";
+      return;
+    }
+    try {
+      const json = await file.text();
+      if (!dialog.open || selected !== choice) return;
+      pending = files.prepareWorld(json);
+      $("worldImportPrompt").textContent = pending.previous
+        ? `Replace local world ${pending.id} with ${file.name}?`
+        : `Import world ${pending.id} from ${file.name}?`;
+      status.textContent = "";
+      review.hidden = false;
+      $("cancelWorldImport").focus();
+    } catch (error) {
+      if (dialog.open && selected === choice) feedback(error);
+    }
+  });
+
+  $("cancelWorldImport").addEventListener("click", () => {
+    clear();
+    input.focus();
+  });
+  $("confirmWorldImport").addEventListener("click", () => {
+    if (!pending) return;
+    try {
+      files.commitWorld(pending);
+      const id = pending.id;
+      dialog.close();
+      loadWorld(id);
+    } catch (error) {
+      if (error instanceof StaleWorldImportError) {
+        clear();
+        input.focus();
+      }
+      feedback(error);
+    }
+  });
+}

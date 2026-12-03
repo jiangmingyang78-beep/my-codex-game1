@@ -20,10 +20,11 @@ function showError(report: DiagnosticReport) {
 installDiagnosticListeners(showError);
 breadcrumb("The entrance to adventure with eternal night");
 try {
-  const { default: App } = await import("./App");
   const { loadGameData } = await import("./core/gameData");
+  const data = loadGameData();
   const { loadWorldTuning } = await import("./game/dev/worldTuningHotReload");
-  loadGameData().balance.survival = await loadWorldTuning();
+  data.balance.survival = await loadWorldTuning();
+  const { default: App } = await import("./App");
   if (!failed)
     root.render(
       <ErrorBoundary>

@@ -1,16 +1,18 @@
+import { assessHarvest, objectAttributes } from "@/core/elementAttributes";
 import { EVT, makeEvent } from "@/core/events";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
-import { addItem, canAdd, countOf, removeItems } from "../inventory";
+import { addItem, removeItems } from "../inventory";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "./beacon";
+import { obstaclesChanged } from "./collision";
 import { recordHarvest } from "./dawn";
+import { gateAccess } from "./gateAccess";
 import { materialFor } from "./materials";
 import { detonateResinBarrel } from "./regionEffects";
 import { appearanceChanged } from "./worldTypes";
 import type { WorldObject } from "./worldTypes";
 
-/** Nearest interactable object within balance.hero.interactRangeTiles, or null. */
 export function nearestInteractable(
   state: RunState,
   sys: Systems,
@@ -23,7 +25,6 @@ export function nearestInteractable(
     if (o.kind === "oil_barrel") continue;
     const dx = o.x - x;
     const dy = o.y - y;
-    // A candidate outside this square cannot beat the current circular range.
     if (Math.abs(dx) > bestD || Math.abs(dy) > bestD) continue;
     if (o.kind === "node" && state.changesByObjectId[o.id]?.gathered) continue;
     if (o.kind === "explosive_barrel" && state.changesByObjectId[o.id]?.opened)
@@ -59,18 +60,23 @@ function refused(
 }
 
 function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
+  if (!assessHarvest("hand", objectAttributes(o.kind, o.itemId)).allowed)
+    return refused(o, EVT.interactRefused, "tool_too_weak");
   const change = state.changesByObjectId[o.id];
   if (change?.gathered)
     return refused(o, EVT.interactRefused, "already_gathered");
   const itemId = o.itemId ?? "";
   const count = o.yield ?? 1;
-  if (!canAdd(sys.data, state.inventory, itemId, count)) {
+  if (!addItem(sys.data, state.inventory, itemId, count)) {
     return refused(o, EVT.pickupRefused, "inventory_full", { itemId });
   }
-  addItem(sys.data, state.inventory, itemId, count);
   recordHarvest(state, o);
   appearanceChanged(state);
   state.changesByObjectId[o.id] = { ...change, gathered: true };
+  state.elements.terrainChanged(
+    Math.floor(o.x / sys.world.tileSize),
+    Math.floor(o.y / sys.world.tileSize),
+  );
   const events: GameEvent[] = [
     makeEvent(EVT.collected, o.x, o.y, {
       objectId: o.id,
@@ -83,22 +89,6 @@ function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
   ];
   discoverRecipes(state, sys, events);
   return { ok: true, events };
-}
-
-import { obstaclesChanged } from "./collision";
-/** Shared by the gate action and its pre-action prompt. */
-export function gateAccess(state: RunState, sys: Systems, id: string) {
-  const region = sys.data.regionList.find((r) => r.entry.gateId === id);
-  if (!region) return null;
-  const required = region.entry.requiredPickupIds;
-  return {
-    region,
-    minCampLevel: region.entry.minCampLevel,
-    campReady: state.campLevel >= region.entry.minCampLevel,
-    sealsRequired: required.length,
-    sealsOwned: required.filter((sealId) => state.seals.includes(sealId))
-      .length,
-  };
 }
 
 function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
@@ -120,6 +110,10 @@ function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
     ...state.changesByObjectId[o.id],
     opened: true,
   };
+  state.elements.terrainChanged(
+    Math.floor(o.x / sys.world.tileSize),
+    Math.floor(o.y / sys.world.tileSize),
+  );
   return {
     ok: true,
     events: [
@@ -138,9 +132,8 @@ function igniteRelay(
 ): ActionResult {
   if (state.changesByObjectId[o.id]?.lit)
     return refused(o, EVT.interactRefused, "already_lit");
-  if (countOf(state.inventory, "relay_kit") < 1)
+  if (!removeItems(state.inventory, { relay_kit: 1 }))
     return refused(o, EVT.interactRefused, "no_relay_kit");
-  removeItems(state.inventory, { relay_kit: 1 });
   state.changesByObjectId[o.id] = {
     ...state.changesByObjectId[o.id],
     lit: true,
@@ -201,8 +194,7 @@ function inspectStoryProp(
   }
   if (o.itemId && o.pickupId && !state.collectedPickups.includes(o.pickupId)) {
     const count = o.yield ?? 1;
-    if (canAdd(sys.data, state.inventory, o.itemId, count)) {
-      addItem(sys.data, state.inventory, o.itemId, count);
+    if (addItem(sys.data, state.inventory, o.itemId, count)) {
       discoverRecipes(state, sys, events);
       state.collectedPickups.push(o.pickupId);
       events.push(

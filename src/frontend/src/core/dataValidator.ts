@@ -1,5 +1,6 @@
 import type { DifficultyContract } from "@/systems/combat/difficultyContracts";
 import type { EmberBoon } from "@/systems/combat/emberBoons";
+import { DataIssues } from "./dataIssues";
 import { catalogIds, index, keys, reference, refs } from "./dataReferences";
 import { schemas } from "./dataSchemas";
 import type {
@@ -15,7 +16,9 @@ import type {
 } from "./dataTypes";
 import { validateEnemyDrops, validateEnemySeeds } from "./enemyValidation";
 import type { dataFiles } from "./gameData";
-import { invalid } from "./schemaChecks";
+import { validateProgressionReferences } from "./progressionReferences";
+import { buildRegistries, validateRecipeItems } from "./registryChecks";
+import { DataIssue, invalid } from "./schemaChecks";
 import { validateEncounterReferences } from "./schemas/encounterPieces";
 import { ADVENTURE_SPECIAL_IDS } from "./specialEnemyIds";
 import { validateSurvivalReferences } from "./survivalDataValidator";
@@ -41,15 +44,24 @@ type Files = Omit<
 };
 type Inputs = Record<keyof Files, unknown>;
 export function validateGameData(input: Inputs): GameData {
+  const issues = new DataIssues();
   // Check raw JSON before reading a field or publishing a runtime index.
   for (const file of Object.keys(schemas) as (keyof Files)[])
-    schemas[file](input[file], `${file}.json`);
-  const files = input as Files;
-  index(
-    files.campfireEvents.nodes,
-    (node) => node.id,
-    "campfireEvents.json.nodes",
-  );
+    issues.check(() =>
+      schemas[file](input[file], `${file}.json`, issues.report),
+    );
+  issues.finish(input);
+  try {
+    return validateReferences(input as Files, issues);
+  } catch (error) {
+    if (!(error instanceof DataIssue)) throw error;
+    issues.report(error);
+    issues.finish(input);
+    throw error;
+  }
+}
+
+function validateReferences(files: Files, issues: DataIssues): GameData {
   const balance = files.balance as BalanceData;
   const ring = balance.survival;
   if (
@@ -71,15 +83,39 @@ export function validateGameData(input: Inputs): GameData {
     attack: enemy.attack ?? {},
   }));
   const rewards = files.enemies.encounterRewards;
-  const items = index(itemList, (r) => r.id, "items.json.items");
-  const recipes = index(recipeList, (r) => r.id, "recipes.json.recipes");
-  const enemies = index(enemyList, (r) => r.id, "enemies.json.enemies");
+  const items = index(
+    itemList,
+    (r) => r.id,
+    "items.json.items",
+    "id",
+    issues.report,
+  );
+  const recipes = index(
+    recipeList,
+    (r) => r.id,
+    "recipes.json.recipes",
+    "id",
+    issues.report,
+  );
+  const enemies = index(
+    enemyList,
+    (r) => r.id,
+    "enemies.json.enemies",
+    "id",
+    issues.report,
+  );
   const encounters = index(
     rewards,
     (r) => r.encounterId,
     "enemies.json.encounterRewards",
     "encounterId",
+    issues.report,
   );
+  const registries = buildRegistries(files, enemyList, rewards, issues);
+  validateRecipeItems(recipeList, items, issues);
+  const pickups = validateEnemyDrops(enemyList, rewards, items, issues.report);
+  issues.check(() => validateProgressionReferences(files, items, regionList));
+  issues.finish(files);
   const regions = index(regionList, (r) => r.id, "regions.json.regions");
   const heroes = index(files.heroes.heroes, (r) => r.id, "heroes.json.heroes");
   const plants = index(files.plants.plants, (r) => r.id, "plants.json.plants");
@@ -112,7 +148,6 @@ export function validateGameData(input: Inputs): GameData {
   ] as const)
     catalogIds(catalog[field], table, field);
 
-  const pickups = validateEnemyDrops(enemyList, rewards, items);
   validateEnemySeeds(enemyList);
   const specialIds = new Set<string>(ADVENTURE_SPECIAL_IDS);
   enemyList.forEach((e, i) => {
@@ -172,7 +207,6 @@ export function validateGameData(input: Inputs): GameData {
     const p = `recipes.json.recipes[${i}]`;
     if (r.stationId !== worldObjects.mainCampfireId)
       invalid(`${p}.stationId`, "unknown crafting station");
-    if (r.unlockOnPickup) refs(items, r.unlockOnPickup, `${p}.unlockOnPickup`);
     for (const project of r.unlockOnCampProject ?? []) {
       if (
         recipes.get(project)?.output.type !== "camp_level" &&
@@ -180,9 +214,6 @@ export function validateGameData(input: Inputs): GameData {
       )
         invalid(`${p}.unlockOnCampProject`, `unknown camp upgrade ${project}`);
     }
-    keys(items, r.inputs, `${p}.inputs`);
-    if (r.output.type === "item")
-      reference(items, r.output.id, `${p}.output.id`);
   });
   refs(
     items,
@@ -230,6 +261,7 @@ export function validateGameData(input: Inputs): GameData {
   );
   validateSurvivalReferences(files, items, enemies, plants, weather, pickups);
   return {
+    ...registries,
     balance,
     difficultyContracts: index(
       files.difficultyContracts.contracts,

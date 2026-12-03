@@ -1,5 +1,6 @@
 import { getBrowserStorage } from "@/core/storage";
 import { useSyncExternalStore } from "react";
+import { useUi } from "./store";
 
 type Mode = "auto" | "on" | "off";
 type Side = "left" | "right";
@@ -37,5 +38,31 @@ const subscribe = (listener: () => void) => {
   return () => listeners.delete(listener);
 };
 const getPreference = () => current;
-export const useTouchPreference = () =>
-  useSyncExternalStore(subscribe, getPreference, () => defaults);
+const coarsePointer = "(pointer: coarse)";
+function subscribeToPointer(listener: () => void) {
+  const pointer = window.matchMedia(coarsePointer);
+  pointer.addEventListener("change", listener);
+  return () => pointer.removeEventListener("change", listener);
+}
+
+export function useTouchControls() {
+  const preference = useSyncExternalStore(
+    subscribe,
+    getPreference,
+    () => defaults,
+  );
+  const available = useUi((s) =>
+    Boolean(s.hud && s.hud.eternal?.phase !== "prep"),
+  );
+  const coarse = useSyncExternalStore(
+    subscribeToPointer,
+    () => window.matchMedia(coarsePointer).matches,
+    () => false,
+  );
+  return {
+    ...preference,
+    enabled:
+      available &&
+      (preference.mode === "on" || (preference.mode === "auto" && coarse)),
+  };
+}

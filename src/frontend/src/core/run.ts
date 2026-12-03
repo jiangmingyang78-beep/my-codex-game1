@@ -13,6 +13,7 @@ import {
   trimNightRaid,
 } from "@/systems/combat/enemySpawn";
 import { recycleDistant } from "@/systems/combat/spawnPopulation";
+import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import { consumeItem } from "@/systems/inventory";
 import { heroMaxHp } from "@/systems/itemEffects";
 import { moveHero } from "@/systems/movement";
@@ -30,11 +31,14 @@ import {
   stepRunEnvironment,
 } from "@/systems/world/runElements";
 import { toggleTorchStance } from "@/systems/world/torchStance";
+import { updateAdventurePressure } from "./adventureSurvivalPressure";
 import { clampStep, dayAt, phaseAt } from "./clock";
 import { runCommands } from "./commands";
+import { nextRaidDay } from "./cyclePressureSystem";
 import { EVT, makeEvent } from "./events";
 import { getHero } from "./gameData";
 import { RUN_SCHEMA_VERSION, sanitizeRunState } from "./snapshot";
+import { readSurvivalCondition } from "./survivalCouplingSystem";
 import { getSystems, systemsForArena } from "./systems";
 import type {
   GameEvent,
@@ -57,6 +61,7 @@ function freshState(sys: Systems, config: RunConfig, seed: number): RunState {
     elements: new ElementGrid(sys.data.tileSize, seed),
     weather: createWeatherState(seed),
     trailSnow: 0,
+    survivalCondition: readSurvivalCondition(),
     schemaVersion: RUN_SCHEMA_VERSION,
     runId: config.runId ?? newRunId(seed),
     seed,
@@ -130,10 +135,15 @@ export function createRun(
       contractArchive(snapshot as RunState),
     );
   }
+  prepareRunPopulation(state, sys);
+  return state;
+}
+
+/** Finishes setup on the session's owned, validated run from loadRun. */
+export function prepareRunPopulation(state: RunState, sys: Systems): void {
   spawnResidents(state, sys);
   if (state.phase === "day") despawnNightRaid(state);
   else trimNightRaid(state, sys);
-  return state;
 }
 
 function phaseTransition(
@@ -150,7 +160,8 @@ function phaseTransition(
   state.phase = next;
   state.day = day;
   if (next === "night") {
-    spawnNightRaid(state, sys, events);
+    if (isEternalRun(state) || nextRaidDay(day) === day)
+      spawnNightRaid(state, sys, events);
     events.push(makeEvent(EVT.dusk, null, null, { day }));
   } else {
     despawnNightRaid(state);
@@ -240,13 +251,21 @@ export function step(
     events,
   );
 
-  const previousSecond = Math.floor(state.elapsedSec);
+  const before = state.elapsedSec;
+  const previousDay = state.day;
+  const previousSecond = Math.floor(before);
   state.elapsedSec += sec;
   if (Math.floor(state.elapsedSec) !== previousSecond)
     recycleDistant(state, sys);
   const sameNight = state.phase === "night";
   phaseTransition(state, sys, events);
-  if (sameNight && state.phase === "night" && (rules.waves?.count ?? 1) > 1) {
+  const scheduled = isEternalRun(state) || nextRaidDay(state.day) === state.day;
+  if (
+    scheduled &&
+    sameNight &&
+    state.phase === "night" &&
+    (rules.waves?.count ?? 1) > 1
+  ) {
     const clock = sys.data.balance.clock;
     const age =
       (state.elapsedSec % (clock.daySec + clock.nightSec)) - clock.daySec;
@@ -261,12 +280,14 @@ export function step(
   }
   renewTimed(state, sys);
   tickSurvival(state, sys, sec, events);
+  updateAdventurePressure(state, sys, sec, before, previousDay, events);
   state.autosaveSec += sec;
   if (state.autosaveSec >= sys.data.balance.storage.autosaveIntervalSec) {
     state.autosaveSec = 0;
     events.push(makeEvent(EVT.saveDue, null, null, { reason: "interval" }));
   }
   checkEnd(state, sys, events);
-  stepAdventureTension(state, sys, sec, events);
+  if (scheduled && state.phase === "night")
+    stepAdventureTension(state, sys, sec, events);
   return events;
 }

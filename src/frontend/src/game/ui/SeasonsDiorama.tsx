@@ -38,14 +38,16 @@ export function SeasonsDiorama() {
     if (!canvas || !ctx) return;
     ctx.imageSmoothingEnabled = false;
 
-    const reduced =
-      globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-      false;
-    let rafId = 0;
+    const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let reduced = motion?.matches ?? false;
+    let visible = true;
+    let mounted = true;
+    let rafId: number | null = null;
     const startMs = performance.now();
     startMsRef.current = startMs;
 
     const renderFrame = (nowMs: number) => {
+      rafId = null;
       const elapsedSec = (nowMs - startMs) / 1000;
       const cycleSec = offsetSecRef.current + (reduced ? 0 : elapsedSec);
       const st = sampleDioramaState(cycleSec);
@@ -55,14 +57,39 @@ export function SeasonsDiorama() {
       }
       drawSeasonalScene(ctx, st, elapsedSec);
       drawSeasonalAtmosphere(ctx, st, elapsedSec);
-      if (!reduced) {
-        rafId = requestAnimationFrame(renderFrame);
-      }
+      syncAnimation();
     };
 
+    function syncAnimation() {
+      if (mounted && visible && !reduced) {
+        if (rafId === null) rafId = requestAnimationFrame(renderFrame);
+      } else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    const changeMotion = (event: MediaQueryListEvent) => {
+      if (event.matches === reduced) return;
+      const elapsedSec = (performance.now() - startMs) / 1000;
+      offsetSecRef.current += event.matches ? elapsedSec : -elapsedSec;
+      reduced = event.matches;
+      syncAnimation();
+    };
+    const observer = globalThis.IntersectionObserver
+      ? new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          syncAnimation();
+        })
+      : null;
     renderFrame(startMs);
+    observer?.observe(canvas);
+    motion?.addEventListener("change", changeMotion);
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      mounted = false;
+      observer?.disconnect();
+      motion?.removeEventListener("change", changeMotion);
+      syncAnimation();
     };
   }, []);
 
@@ -119,7 +146,34 @@ export function SeasonsDiorama() {
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => jumpToSeason(idx)}
+                onKeyDown={(event) => {
+                  if (event.altKey || event.ctrlKey || event.metaKey) return;
+                  const total = SEASONS.length;
+                  let next: number;
+                  switch (event.key) {
+                    case "ArrowLeft":
+                      next = (idx + total - 1) % total;
+                      break;
+                    case "ArrowRight":
+                      next = (idx + 1) % total;
+                      break;
+                    case "Home":
+                      next = 0;
+                      break;
+                    case "End":
+                      next = total - 1;
+                      break;
+                    default:
+                      return;
+                  }
+                  event.preventDefault();
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                    [next]?.focus();
+                  jumpToSeason(next);
+                }}
                 className={`font-pixel border px-1.5 py-0.5 text-xs transition-colors ${
                   active
                     ? "border-ember bg-ember/20 text-ember"

@@ -3,7 +3,6 @@ import { bindMiningHaptics } from "./miningHaptics.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
-  playContextSfx,
   SurvivalWind,
   JuiceBus,
   createCampfireToastManager,
@@ -18,6 +17,7 @@ export function initializeSurvivalEntrySession(run) {
   ({
     unlockAudio: run.unlockAudio,
     sound: run.sound,
+    playFeedback: run.playFeedback,
     setMuted: run.setMuted,
     getContext: run.getContext,
     getMix: run.getMix,
@@ -111,12 +111,7 @@ export function initializeSurvivalEntrySession(run) {
         ember ? "ember" : payload.material === "water" ? "water" : "wood",
       );
     },
-    (cue, pitch) => {
-      const ctxAudio = run.getContext();
-      if (!run.muted && ctxAudio?.state === "running") {
-        playContextSfx(ctxAudio, run.getMix(), cue, pitch);
-      }
-    },
+    run.playFeedback,
   );
 
   run.survivalViews = new SurvivalEntityViews(

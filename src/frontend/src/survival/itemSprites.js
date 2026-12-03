@@ -55,5 +55,5 @@ export function itemIcon(id) {
   if (!itemIconSources.has(id)) {
     itemIconSources.set(id, itemArt[id].image.toDataURL());
   }
-  return `<img class="item-icon" alt="" width="24" height="24" src="${itemIconSources.get(id)}">`;
+  return `<img class="item-icon" ${id === "hand" ? "" : `data-lookup-item="${id}"`} alt="" width="24" height="24" src="${itemIconSources.get(id)}">`;
 }

@@ -11,6 +11,7 @@ import {
   TILE,
   type World,
   type WorldObject,
+  sortedWorldObjects,
 } from "./worldTypes";
 
 const px = (tile: number, size: number) => (tile + 0.5) * size;
@@ -29,7 +30,6 @@ function reserve(
   }
 }
 
-/** Picks free tiles with a seeded RNG; `taken` holds tile indices that are not available. */
 function placeNodes(
   data: GameData,
   g: Grid,
@@ -281,7 +281,7 @@ export function generateWorld(
     tiles: g.tiles,
     regions: layout.regions.map(({ bounds }) => bounds),
     objects,
-    objectList: [...objects.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    objectList: sortedWorldObjects(objects),
     spawns,
     gateTiles,
     heroStart: pos(heroStart),

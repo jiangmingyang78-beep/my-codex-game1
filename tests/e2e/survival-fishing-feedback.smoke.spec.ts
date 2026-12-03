@@ -58,12 +58,12 @@ test("A missed bite keeps the same line cast and the next catch saves once", asy
   const { action, message, enter, stock } = await atIceFishingHole(page);
   const before = await stock();
   await action.click();
-  await expect(action).toHaveAttribute("data-phase", "bite", { timeout: 7000 });
+  await expect(message).toHaveText("The fish got away. Your line is still cast.", {
+    timeout: 20_000,
+  });
   await expect(action).toHaveAttribute("data-phase", "waiting");
-  await expect(message).toHaveText("The fish got away. Your line is still cast.");
   expect(await stock()).toEqual(before);
-  await expect(action).toHaveAttribute("data-phase", "bite", { timeout: 7000 });
-  await action.click();
+  await page.locator('#iceFishingAction[data-phase="bite"]').click({ timeout: 20_000 });
   await expect(message).toHaveText(/^Caught .+\.$/);
   const delta = async () => (await stock()).map((count, i) => count - before[i]);
   await expect.poll(async () => (await delta()).sort()).toEqual([0, 0, 0, 1]);

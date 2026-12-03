@@ -18,6 +18,7 @@ const REASONS: Record<string, string> = {
   no_free_relay_slot: "No unused fire stations for a Relay Brazier",
   station_too_far: "Move closer to the campfire",
   already_gathered: "It's empty here",
+  tool_too_weak: "This resource needs a stronger tool",
   nothing_nearby: "Nothing to interact with nearby",
   no_relay_kit: "A Relay Brazier is required to light this station",
   already_lit: "The fire station is already lit",

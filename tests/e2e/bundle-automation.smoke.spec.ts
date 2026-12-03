@@ -1,0 +1,146 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+async function loadCamp(page: Page, scenario: "bundles" | "automation") {
+  await page.goto("/survival.html");
+  await page.locator("#openWorld").click();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").click();
+  await page.locator("#saveFarm").click();
+  await page.goto("/env.json");
+  const key = await page.evaluate((scenario) => {
+    const key = Object.keys(localStorage).find((name) =>
+      name.includes("emberwood-survival-1") && name.endsWith("-52"));
+    if (!key) throw new Error("Could not find the temporary Survival save");
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const { survival } = save;
+    if (scenario === "bundles") {
+      Object.assign(survival.stock, {
+        "cailiao-0001": 10,
+        "cailiao-0002": 6,
+        "shiwu-0004": 4,
+        "cailiao-0014": 2,
+        "shiwu-0009": 3,
+        "shiwu-0001": 2,
+        "cailiao-0007": 2,
+      });
+    } else {
+      Object.assign(survival.builds, {
+        "804": "jianzhu-0012", "754": "jianzhu-0001",
+        "704": "jianzhu-0015", "703": "jianzhu-0012",
+      });
+      Object.assign(survival.facilityStates, {
+        "804": { hp: 40, direction: "input", stock: { "cailiao-0001": 4 } },
+        "704": { hp: 100, progress: 7.5, job: "working", stock: {} },
+        "703": { hp: 40, direction: "output", stock: { "cailiao-0038": 99 } },
+      });
+    }
+    localStorage.setItem(key, JSON.stringify(save));
+    return key;
+  }, scenario);
+  await page.goto("/survival.html");
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  return async (takeSave = false) => {
+    if (takeSave) await page.locator("#saveFarm").click();
+    return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival, key);
+  };
+}
+
+async function canvasPoint(page: Page, dx: number, dy: number) {
+  const box = (await page.locator("#game").boundingBox())!;
+  return { x: box.x + (192 + dx) * box.width / 384, y: box.y + (112 + dy) * box.height / 224 };
+}
+
+test("the camp board consumes only chosen items, unlocks the mill and remembers the reward", async ({ page }) => {
+  const read = await loadCamp(page, "bundles");
+  await page.locator("#openPack").click();
+  const wood = page.locator('#packStock .stock-label[data-lookup-item="wood"]');
+  await wood.hover();
+  await expect(wood).toHaveAttribute("data-bundle-needed", "");
+  await expect(page.getByRole("tooltip", { name: "Bundle needed" })).toBeVisible();
+  await page.keyboard.press("u");
+  await expect(page.getByRole("dialog", { name: "Item lookup" })).toContainText("Bundle needed · Wildwood Gatherers / Forest Goods");
+  await page.keyboard.press("Escape");
+  await page.locator("#closePack").click();
+
+  await page.locator("#openTech").click();
+  await page.locator("#bundleBoardSummary").click();
+  const forest = page.locator(".bundle-card").filter({ has: page.getByRole("heading", { name: "Forest Goods" }) });
+  await forest.getByRole("button", { name: "Donate available" }).click();
+  await expect(forest).toContainText("Complete");
+  const field = page.locator(".bundle-card").filter({ has: page.getByRole("heading", { name: "Homestead Kit" }) });
+  await field.getByRole("button", { name: "Donate Egg to Homestead Kit" }).click();
+  await expect(field).toContainText("1 / 2 donated");
+  await field.getByRole("button", { name: "Donate Wool to Homestead Kit" }).click();
+  await expect(page.locator("#bundleStatus")).toContainText("Permanent unlock");
+  const saved = await read();
+  expect(saved.stock["shiwu-0009"]).toBe(3);
+  expect(saved.stock["shiwu-0002"]).toBe(4);
+  expect(saved.bundleProgress.unlocked).toContain("wildcraft");
+  await page.locator("#closeTech").click();
+  await page.reload();
+  await page.locator("#openTech").click();
+  await page.locator("#bundleBoardSummary").click();
+  const wildwood = page.locator(".bundle-group").filter({
+    has: page.getByRole("heading", { name: "Wildwood Gatherers" }),
+  });
+  await expect(wildwood).toContainText("Unlocked · +8% movement speed · Grain Mill blueprint");
+  await expect(forest.getByRole("button", { name: "Donate available" })).toBeDisabled();
+  expect((await read()).stock["shiwu-0002"]).toBe(4);
+  await page.locator("#closeTech").click();
+  await page.keyboard.press("4");
+  await page.locator("#blueprintBtn").click();
+  await page.locator('#blueprintList [data-plan="grainMill"]').click();
+  await expect(page.locator("#buildCost")).not.toContainText("Complete Wildwood Gatherers");
+  const at = await canvasPoint(page, 16, 16);
+  await page.mouse.click(at.x, at.y, { button: "right" });
+  await expect(page.locator("#message")).toHaveText("Built Grain Mill.");
+  expect((await read()).builds["856"]).toBe("jianzhu-0016");
+});
+
+test("a full output survives and removing a real floor isolates the input chest", async ({ page }) => {
+  const read = await loadCamp(page, "automation");
+  await expect.poll(async () => (await read(true)).facilityStates["704"].job).toBe("ready");
+  expect((await read()).facilityStates["703"].stock["cailiao-0038"]).toBe(99);
+  await page.reload();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("g");
+  await expect(page.locator("#coverageStatus")).toHaveAttribute("data-mode", "automation");
+  await expect(page.locator("#coverageStatus")).toContainText("amber blocked");
+  const kiln = await canvasPoint(page, -16, -32);
+  await page.mouse.move(kiln.x, kiln.y);
+  await page.keyboard.press("F1");
+  await expect(page.getByRole("complementary", { name: "World details" })).toContainText("Output blocked");
+  await page.keyboard.press("Escape");
+  const input = await canvasPoint(page, -16, 0);
+  await page.mouse.click(input.x, input.y);
+  const role = page.getByLabel("Automation role");
+  await expect(role).toHaveValue("input");
+  await role.selectOption("output");
+  expect((await read()).facilityStates["804"].direction).toBe("output");
+  await role.selectOption("input");
+  await page.locator("#closePack").click();
+
+  const floor = await canvasPoint(page, -16, -16);
+  await page.mouse.move(floor.x, floor.y);
+  await page.mouse.down();
+  await expect(page.locator("#message")).toContainText(/Dismantled.*Wood Floor/);
+  await page.mouse.up();
+  expect((await read()).builds["754"]).toBeUndefined();
+
+  const output = await canvasPoint(page, -32, -32);
+  await page.mouse.click(output.x, output.y);
+  await expect(role).toHaveValue("output");
+  await page.locator('#storageSlots [data-storage-item="charBlock"]').click();
+  await page.locator("#closePack").click();
+  await expect.poll(async () => (await read(true)).facilityStates["703"].stock["cailiao-0038"]).toBe(1);
+  expect((await read()).facilityStates["804"].stock["cailiao-0001"]).toBe(4);
+  expect((await read()).facilityStates["704"].job).toBeUndefined();
+
+  await page.keyboard.press("4");
+  await page.locator("#blueprintBtn").click();
+  await page.locator('#blueprintList [data-plan="floor"]').click();
+  await page.mouse.click(floor.x, floor.y, { button: "right" });
+  await expect.poll(async () => (await read(true)).facilityStates["804"].stock["cailiao-0001"]).toBe(2);
+  expect((await read()).facilityStates["704"].job).toBe("working");
+});

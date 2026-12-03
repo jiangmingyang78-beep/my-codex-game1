@@ -125,6 +125,27 @@ export function createSurvivalShoreArt(
     }
   }
 
+  const landStamps = new Map<string, HTMLCanvasElement>();
+  function paintLand(
+    g: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    water: number,
+    diagonal: number,
+    art: typeof shoreline.grass,
+    variant: number,
+  ) {
+    for (const side of SIDES) {
+      if (water & (1 << side)) g.drawImage(art.edges[variant & 1][side], x, y);
+    }
+    for (const side of SIDES) {
+      const pair = (1 << side) | (1 << ((side + 1) % SIDES.length));
+      if ((water & pair) === pair) g.drawImage(art.point[side], x, y);
+      else if (!(water & pair) && diagonal & (1 << side))
+        g.drawImage(art.inlet[side], x, y);
+    }
+  }
+
   return function drawShores(
     g: CanvasRenderingContext2D,
     x: number,
@@ -140,16 +161,36 @@ export function createSurvivalShoreArt(
       return;
     }
     if (!(edge.water || edge.diagonal)) return;
-    const art = shoreline[shoreMaterial(biome, tile)];
-    for (const side of SIDES) {
-      if (edge.water & (1 << side))
-        g.drawImage(art.edges[variant & 1][side], x, y);
+    const { water, diagonal } = edge;
+    const material = shoreMaterial(biome, tile);
+    const art = shoreline[material];
+    const masks = water | diagonal;
+    if (
+      (masks & (masks - 1)) === 0 ||
+      g.globalAlpha !== 1 ||
+      g.globalCompositeOperation !== "source-over" ||
+      g.filter !== "none" ||
+      g.shadowBlur !== 0 ||
+      g.shadowOffsetX !== 0 ||
+      g.shadowOffsetY !== 0
+    ) {
+      paintLand(g, x, y, water, diagonal, art, variant);
+      return;
     }
-    for (const side of SIDES) {
-      const pair = (1 << side) | (1 << ((side + 1) % SIDES.length));
-      if ((edge.water & pair) === pair) g.drawImage(art.point[side], x, y);
-      else if (!(edge.water & pair) && edge.diagonal & (1 << side))
-        g.drawImage(art.inlet[side], x, y);
+    const parity = variant & 1;
+    const key = `${material}:${water}:${diagonal}:${parity}`;
+    let stamp = landStamps.get(key);
+    if (!stamp) {
+      stamp = makeCanvas(SIZE, SIZE);
+      const bake = stamp.getContext("2d");
+      if (!bake) {
+        paintLand(g, x, y, water, diagonal, art, variant);
+        return;
+      }
+      paintLand(bake, 0, 0, water, diagonal, art, parity);
+      if (landStamps.size >= 96) landStamps.clear();
+      landStamps.set(key, stamp);
     }
+    g.drawImage(stamp, x, y);
   };
 }

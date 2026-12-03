@@ -1,10 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
 import { createServer } from "../src/frontend/node_modules/vite/dist/node/index.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dataDir = resolve(root, "src/frontend/src/data");
+const heroSheetDir = resolve(root, "src/frontend/public/assets/sprites/heroes");
 const survivalBalancePath = resolve(
   root,
   "src/frontend/public/survival-balance.json",
@@ -22,12 +24,17 @@ const server = await createServer({
 });
 
 try {
-  const [{ dataFiles }, { validateGameData }, { resolveSurvivalTuning }] =
-    await Promise.all([
-      server.ssrLoadModule("/src/frontend/src/core/gameData.ts"),
-      server.ssrLoadModule("/src/frontend/src/core/dataValidator.ts"),
-      server.ssrLoadModule("/src/frontend/src/systems/survivalOverrides.js"),
-    ]);
+  const [
+    { dataFiles },
+    { validateGameData },
+    { resolveSurvivalTuning },
+    { validateAuxiliaryData },
+  ] = await Promise.all([
+    server.ssrLoadModule("/src/frontend/src/core/gameData.ts"),
+    server.ssrLoadModule("/src/frontend/src/core/dataValidator.ts"),
+    server.ssrLoadModule("/src/frontend/src/systems/survivalOverrides.js"),
+    server.ssrLoadModule("/scripts/data-validation/auxiliary.ts"),
+  ]);
 
   const data = validateGameData(dataFiles);
 
@@ -38,14 +45,45 @@ try {
   const auxFiles = readdirSync(dataDir)
     .filter((name) => name.endsWith(".json") && !coreKeys.has(name))
     .sort();
-  for (const name of auxFiles) {
-    JSON.parse(readFileSync(resolve(dataDir, name), "utf8"));
-  }
+  const tables = new Map(
+    auxFiles.map((name) => {
+      try {
+        return [name, JSON.parse(readFileSync(resolve(dataDir, name), "utf8"))];
+      } catch (error) {
+        throw new Error(
+          `${name}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }),
+  );
+  const heroSheets = new Set(readdirSync(heroSheetDir));
+  const checked = validateAuxiliaryData(
+    tables,
+    data,
+    dataFiles,
+    (file, path) => {
+      if (!/^[\w-]+\.png$/.test(file) || !heroSheets.has(file))
+        throw new Error(`${path}: missing hero PNG ${JSON.stringify(file)}`);
+      try {
+        const { width, height } = PNG.sync.read(
+          readFileSync(resolve(heroSheetDir, file)),
+        );
+        return { width, height };
+      } catch (error) {
+        throw new Error(`${path}: invalid hero PNG ${JSON.stringify(file)}`, {
+          cause: error,
+        });
+      }
+    },
+  );
+  const syntaxOnly = tables.size - checked;
+  const extra = syntaxOnly
+    ? ` + ${syntaxOnly} syntax-only auxiliary JSONs`
+    : "";
 
   const ms = Math.round(performance.now() - t0);
   console.log(
-    `[validate:data] OK (${ms}ms): ${coreKeys.size} validated game tables + survival-balance.json + ${auxFiles.length} auxiliary JSONs` +
-      ` (items=${data.items.size}, recipes=${data.recipes.size}, enemies=${data.enemies.size}, regions=${data.regions.size}, heroes=${data.heroes.size})`,
+    `[validate:data] OK (${ms}ms): ${coreKeys.size} validated game tables + survival-balance.json + ${checked} semantically checked auxiliary JSONs${extra} (items=${data.items.size}, recipes=${data.recipes.size}, tiles=${data.tiles.size}, lootTables=${data.lootTables.size}, events=${data.events.size})`,
   );
 } catch (error) {
   console.error(

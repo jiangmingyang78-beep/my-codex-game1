@@ -964,8 +964,13 @@ aside {
   cursor: pointer;
   white-space: nowrap;
 }
-.bp-list li:hover {
+.bp-list li:hover,
+.bp-list li:focus-visible {
   background: #29404b;
+}
+.bp-list li:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
 }
 .bp-list li[aria-selected="true"] {
   color: #ffcf81;
