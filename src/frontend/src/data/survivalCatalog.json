@@ -71,7 +71,9 @@
     ["cailiao-0038", "stock", "charBlock", "Kiln Charcoal"],
     ["cailiao-0039", "stock", "oldCopperBell", "Old Copper Bell"],
     ["cailiao-0040", "stock", "oldPocketWatch", "Old Pocket Watch"],
-    ["cailiao-0041", "stock", "driftBottle", "Drift Bottle"]
+    ["cailiao-0041", "stock", "driftBottle", "Drift Bottle"],
+    ["cailiao-0042", "stock", "warm_stone", "Warm Stone"],
+    ["cailiao-0043", "stock", "frost_crystal", "Frost Crystal"]
   ],
   "Food": [
     ["shiwu-0001", "stock", "egg", "Egg"],
@@ -169,7 +171,13 @@
     ["jianzhu-0008", "build", "researchDesk", "Research Table"],
     ["jianzhu-0009", "build", "brazier", "Camp Brazier"],
     ["jianzhu-0010", "build", "emberBrazier", "Ember Brazier"],
-    ["jianzhu-0011", "build", "miniBeacon", "Miniature Beacon"]
+    ["jianzhu-0011", "build", "miniBeacon", "Miniature Beacon"],
+    ["jianzhu-0012", "build", "chest", "Storage Chest"],
+    ["jianzhu-0013", "build", "sprinkler", "Sprinkler"],
+    ["jianzhu-0014", "build", "sentry", "Watch Sentry"],
+    ["jianzhu-0015", "build", "processor", "Automatic Charcoal Kiln"],
+    ["jianzhu-0016", "build", "grainMill", "Grain Mill"],
+    ["jianzhu-0017", "build", "campKitchen", "Camp Kitchen"]
   ],
   "Fixed facilities": [
     ["sheshi-0001", "site", "camp", "Campfire"],

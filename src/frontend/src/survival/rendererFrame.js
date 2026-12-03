@@ -85,6 +85,7 @@ export function createRendererFrame(deps, actionState, links) {
     links.drawFrameActors(drops, enemies, mode, survival, player, tick);
     ctx.restore();
     applyLighting();
+    deps.drawCoverage?.();
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
     links.drawImpactRings();

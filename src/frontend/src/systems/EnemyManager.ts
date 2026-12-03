@@ -1,3 +1,4 @@
+import { adventureEnemyDefinition } from "@/core/spatialEncounters";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { enemySeeds } from "@/entities/enemySeeds";
@@ -51,8 +52,11 @@ export function updateEnemies(
   } = frame;
   for (const id in state.enemiesById) {
     const enemy = state.enemiesById[id];
-    const config = sys.data.enemies.get(enemy.enemyId);
-    if (!config || enemy.hp <= 0) continue;
+    const definition = sys.data.enemies.get(enemy.enemyId);
+    if (!definition || enemy.hp <= 0) continue;
+    const config = adventure
+      ? adventureEnemyDefinition(sys, enemy, definition)
+      : definition;
     const special = getAdventureSpecial(enemy.enemyId, config.specialKey);
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
     tickEnemyImpact(enemy, dt, move);

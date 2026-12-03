@@ -1,4 +1,4 @@
-import { loadSurvivalTuning } from "@/systems/survivalTuning";
+import { loadSurvivalTuning } from "../runtime/loadSurvivalTuning";
 
 /** In development Alt+Shift+R rereads spatial rules from the same JSON override in all modes. */
 export async function loadWorldTuning(onChange?: () => void) {

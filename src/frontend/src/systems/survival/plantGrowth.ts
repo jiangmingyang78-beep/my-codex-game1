@@ -6,6 +6,47 @@ import {
 } from "./plantRegistry";
 import type { getWeatherModifiers } from "./weatherSystem";
 
+type Climate = Partial<ReturnType<typeof getWeatherModifiers>>;
+type HeatSource = { x: number; y: number; radius: number };
+
+export function plantWarmth(
+  plant: Plant,
+  heat: readonly HeatSource[],
+  tile: number,
+): boolean {
+  const x = (plant.tx + 0.5) * tile;
+  const y = (plant.ty + 0.5) * tile;
+  return heat.some(
+    (source) => (source.x - x) ** 2 + (source.y - y) ** 2 <= source.radius ** 2,
+  );
+}
+
+export function plantGrowthFactors(
+  plant: Plant,
+  def: PlantDef,
+  weather: Climate,
+  warm: boolean,
+  habitat = 1,
+) {
+  const protectedFromFrost = warm || plant.frostProofSec > 0;
+  const blizzard = weather.blizzard || weather.weatherId === "blizzard";
+  const base = weather.plantGrowthMult ?? 1;
+  const climate = blizzard && protectedFromFrost ? Math.max(1, base) : base;
+  const warmth = protectedFromFrost ? (def.heatGrowthBonus ?? 1) : 1;
+  const favorite = def.preferredWeather === weather.weatherId ? 1.25 : 1;
+  const moisture = weather.autoWater || plant.wateredSec > 0 ? 1.35 : 1;
+  const fertilizer = plant.fertilizeMult;
+  return {
+    protectedFromFrost,
+    climate,
+    warmth,
+    favorite,
+    moisture,
+    fertilizer,
+    habitat,
+  };
+}
+
 export function advanceStages(
   plant: Plant,
   def: PlantDef,
@@ -49,12 +90,7 @@ export function tickPlants(
     if (!plant.stump && plant.stage < 2) {
       const def = getPlantDef(plant.plantId)!;
       const habitat = localGrowth?.(plant) ?? 1;
-      const x = (plant.tx + 0.5) * tileSize;
-      const y = (plant.ty + 0.5) * tileSize;
-      const warm = heatSources.some(
-        (source) =>
-          (source.x - x) ** 2 + (source.y - y) ** 2 <= source.radius ** 2,
-      );
+      const warm = plantWarmth(plant, heatSources, tileSize);
       if (weatherMods.autoWater)
         plant.wateredSec = Math.max(plant.wateredSec, 60);
       while (remaining > 0 && plant.stage < 2) {
@@ -65,25 +101,10 @@ export function tickPlants(
           plant.fertilizedSec || Number.POSITIVE_INFINITY,
           plant.frostProofSec || Number.POSITIVE_INFINITY,
         );
-        const protectedFromFrost = warm || plant.frostProofSec > 0;
-        const blizzard =
-          weatherMods.blizzard || weatherMods.weatherId === "blizzard";
-        const weather = weatherMods.plantGrowthMult ?? 1;
-        const climate =
-          blizzard && protectedFromFrost ? Math.max(1, weather) : weather;
-        const warmth = protectedFromFrost ? (def.heatGrowthBonus ?? 1) : 1;
-        const favorite =
-          def.preferredWeather === weatherMods.weatherId ? 1.25 : 1;
-        const moisture =
-          weatherMods.autoWater || plant.wateredSec > 0 ? 1.35 : 1;
+        const { climate, warmth, favorite, moisture, fertilizer } =
+          plantGrowthFactors(plant, def, weatherMods, warm);
         plant.growthSec +=
-          step *
-          climate *
-          warmth *
-          favorite *
-          moisture *
-          plant.fertilizeMult *
-          habitat;
+          step * climate * warmth * favorite * moisture * fertilizer * habitat;
         elapseBuffs(plant, step);
         remaining -= step;
         advanceStages(plant, def, canMature);

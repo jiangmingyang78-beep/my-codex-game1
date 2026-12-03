@@ -1,3 +1,4 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
   chopPlantAt,
   fertilizePlantAt,
@@ -80,7 +81,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       links.say("Please leave the tree seedlings in the grid.", "denied");
       return;
     }
-    incrementObstacleVersion();
+    incrementObstacleVersion(x, y);
     if (!fertilizePlantAt(plantRegistry, x, y, itemId)) {
       links.say(
         "Fertilizer is only used in the form of plants that are not yet mature.",
@@ -102,14 +103,16 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
   }
 
   function actChopPlant(survival, tick, plantRegistry, x, y, id, at) {
-    incrementObstacleVersion();
+    incrementObstacleVersion(x, y);
     const result = chopPlantAt(plantRegistry, x, y);
     if (!result) {
       links.say("This category has no vegetation to clear.", "denied");
       return;
     }
     const def = getPlantDef(result.plant.plantId);
-    actionState.nextWork = tick + HARVEST_INTERVAL;
+    actionState.nextWork =
+      tick +
+      HARVEST_INTERVAL / bundleMilestones.perks(survival.bundleProgress).gather;
     actionAt("chop", at, def.harvestMode === "fell" ? "axe" : "hoe");
     sparks(at.x, at.y - 4, "#c8a67e", result.action === "hit" ? 6 : 12, "wood");
     if (result.action === "hit") {

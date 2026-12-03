@@ -152,9 +152,6 @@ export const survivalSchemas = {
       exposedNightHunger: nonnegative,
     }),
     raid: shape({
-      firstDay: count,
-      intervalDays: count,
-      jitterDays: natural,
       arrivalFractions: list(number(0, 1 - Number.EPSILON), 1),
       warningMinSec: number(30, 45),
       warningMaxSec: number(30, 45),

@@ -9,6 +9,7 @@ import {
   natural,
   nonnegative,
   number,
+  oneOf,
   optional,
   positive,
   ratio,
@@ -144,6 +145,18 @@ export function validateSurvivalConfig(
     const unlock = record(entry, `${plansPath}.${id}`).metaUnlock;
     if (typeof unlock === "string" && unlockPlans.get(unlock) !== id)
       invalid(field, "unlock targets a different plan");
+  }
+  shape({ target: positive, perSecond: positive })(config.wheatGrowth, `${path}.wheatGrowth`);
+  const lootPath = `${path}.enemyLoot`;
+  list(shape({ maxHp: optional(count), item: stock, count, healing: optional(count) }), 1)(config.enemyLoot, lootPath);
+  const loot = config.enemyLoot as { maxHp?: number }[];
+  let previousHp = 0;
+  for (const [index, row] of loot.entries()) {
+    const cap = row.maxHp ?? Number.POSITIVE_INFINITY;
+    if (cap <= previousHp || (row.maxHp === undefined) !== (index === loot.length - 1)) {
+      invalid(`${lootPath}[${index}].maxHp`, "expected ascending limits and an uncapped last entry");
+    }
+    previousHp = cap;
   }
   keyed(config.basicStock, `${path}.basicStock`, stock, natural);
   keyed(

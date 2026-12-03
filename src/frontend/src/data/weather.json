@@ -180,6 +180,27 @@
         "ember_rain": 4,
         "light_snow": 1
       }
+    },
+    {
+      "id": "dry_thunder",
+      "name": "Dry Thunderstorm",
+      "minDay": 1,
+      "durationSec": [40, 70],
+      "winterShift": 0.04,
+      "lightRadiusMult": 0.82,
+      "fireDrainMult": 1.45,
+      "moveSpeedMult": 0.96,
+      "plantGrowthMult": 0.8,
+      "spawnRateMult": 1,
+      "autoWater": false,
+      "particleKind": "fog",
+      "particleCount": 30,
+      "windX": 96,
+      "fallSpeed": 10,
+      "fogAlpha": 0.21,
+      "tintColor": [130, 110, 153],
+      "tintAlpha": 0.24,
+      "transitions": { "clear": 6, "light_snow": 1, "ember_rain": 2 }
     }
   ]
 }

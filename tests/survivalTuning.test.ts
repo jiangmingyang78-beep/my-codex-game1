@@ -48,7 +48,7 @@ it("Increasing resource density increases the resource base in the survival patt
 });
 
 import balance from "@/data/balance.json";
-import { loadSurvivalTuning } from "@/systems/survivalTuning";
+import { loadSurvivalTuning } from "@/game/runtime/loadSurvivalTuning";
 it("Root path has no cacher heat reading, with a zero-fold rate valid at each time you merge from the default", async () => {
   const first = await loadSurvivalTuning(async (url, init) => {
     assert.equal(url, "/survival-balance.json");

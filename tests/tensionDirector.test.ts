@@ -122,15 +122,22 @@ function arena() {
 }
 
 test("the Adventure step uses the selected stance and skips Eternal", () => {
+  const raidNight = () => {
+    const fixture = arena();
+    const { daySec, nightSec } = fixture.sys.data.balance.clock;
+    fixture.state.elapsedSec += 2 * (daySec + nightSec);
+    fixture.state.day = 3;
+    return fixture;
+  };
   const run = (stance: "flare" | "normal" | "dim") => {
-    const { state, sys } = arena();
+    const { state, sys } = raidNight();
     if (stance !== "normal") toggleTorchStance(state, stance, []);
     step(state, { sec: 0.05 }, sys);
     return state.tension!.value;
   };
   assert.ok(run("flare") > run("normal"));
   assert.ok(run("dim") < run("normal"));
-  const { state, sys } = arena();
+  const { state, sys } = raidNight();
   createEternalRuntime(state);
   step(state, { sec: 0.05 }, sys);
   assert.equal(state.tension, undefined);

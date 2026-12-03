@@ -1,4 +1,6 @@
+import { tickFacilities } from "../systems/survival/facilities.ts";
 import { tickFarmPlot } from "./farmPlotClock.js";
+import { tickSurvivalAutomation } from "./survivalAutomation.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -13,7 +15,39 @@ const {
 } = entryImports;
 
 export function createSurvivalEntryFarmTick(run) {
+  function hit(enemy, damage, x, y) {
+    const dx = enemy.x - x;
+    const dy = enemy.y - y;
+    const range = Math.hypot(dx, dy) || 1;
+    run.strikeEnemy(enemy, damage, dx / range, dy / range, true);
+  }
+  function waterPlant(x, y, moisture) {
+    const plant = run.cultivatedAt(x, y);
+    if (plant && !plant.stump && plant.stage < 2) {
+      plant.wateredSec = Math.max(plant.wateredSec, moisture);
+    }
+  }
   function updateSurvivalFarms(dt, night, fire) {
+    const { facilityStates, builds, plots } = run.survival;
+    const worn = tickSurvivalAutomation(run.survival, run.recipes, dt);
+    if (
+      tickFacilities(
+        facilityStates,
+        builds,
+        plots,
+        run.recipes,
+        run.enemies,
+        hit,
+        dt,
+        SIZE,
+        waterPlant,
+        false,
+      ) ||
+      worn
+    ) {
+      run.facilityCoverageRevision = (run.facilityCoverageRevision ?? 0) + 1;
+      run.writeSave();
+    }
     for (const plot of Object.values(run.survival.plots)) {
       tickFarmPlot(plot, dt, night, run.weatherMods);
     }

@@ -2,12 +2,15 @@ import {
   playtestSaveGeneration,
   scopedSaveKey,
 } from "../core/playtestSaveScope.ts";
+import { serializeWorld } from "../core/rleSaveCodec.ts";
 import { critterGroundForSave } from "../systems/survival/campCritterWork.ts";
 import { serializePlants } from "../systems/survival/plantSystem.ts";
 import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.ts";
 import { seedFromText as parseSeedFromText } from "../systems/survival/survivalNoise.ts";
 import { serializeWeather } from "../systems/survival/weatherSystem.ts";
 import { createSaveCodec } from "./saveCodec.js";
+import { createWorldFiles } from "./survivalWorldFiles.js";
+import { packTerrainChanges } from "./worldGridPersistence.js";
 
 const worldIdLimit = 2 ** 32;
 
@@ -81,7 +84,6 @@ export function createSurvivalSave(deps) {
     try {
       const { x, y, hp, dx, dy } = player;
       survival.iceFishingRng = fishing.rngState;
-      survival.elements = elementGrid.toJSON();
       survival.weather = serializeWeather(weatherState);
       survival.plants = serializePlants(plantRegistry);
       const encounterEntries = [];
@@ -105,9 +107,10 @@ export function createSurvivalSave(deps) {
           });
         }
       }
+      const { elements: _legacyElements, removed, ...dynamic } = survival;
       const savedSurvival = codec.convertSurvivalSave(
         {
-          ...survival,
+          ...dynamic,
           stock: survivalViews.stockForSave(survival.stock),
           groundItems: critterGroundForSave(
             critterWork,
@@ -123,11 +126,19 @@ export function createSurvivalSave(deps) {
         },
         true,
       );
-      const serialized = JSON.stringify({
-        version: SAVE_VERSION,
-        survival: savedSurvival,
-        hero: { x, y, hp, dx, dy },
-      });
+      const serialized = JSON.stringify(
+        serializeWorld(
+          {
+            version: SAVE_VERSION,
+            survival: savedSurvival,
+            hero: { x, y, hp, dx, dy },
+          },
+          {
+            ...elementGrid.saveLayers(),
+            terrain: packTerrainChanges(removed, deps.terrainTile),
+          },
+        ),
+      );
       worldBackups.set(activeWorld, serialized);
       localStorage.setItem(worldSlot(activeWorld), serialized);
       if (report) setMessage("Survival progress saved.");
@@ -142,15 +153,23 @@ export function createSurvivalSave(deps) {
     }
   }
 
+  function readRaw(id) {
+    return (
+      localStorage.getItem(worldSlot(id)) ??
+      (playtestSaveGeneration === null
+        ? localStorage.getItem(releaseSlot(id))
+        : null)
+    );
+  }
+
+  function replaceRaw(id, raw) {
+    localStorage.setItem(worldSlot(id), raw);
+    worldBackups.set(id, raw);
+  }
+
   function readSave(id = activeWorld) {
     try {
-      const raw =
-        worldBackups.get(id) ??
-        localStorage.getItem(worldSlot(id)) ??
-        (playtestSaveGeneration === null
-          ? localStorage.getItem(releaseSlot(id))
-          : null);
-      return hydrateLoadedSave(JSON.parse(raw));
+      return hydrateLoadedSave(JSON.parse(worldBackups.get(id) ?? readRaw(id)));
     } catch {}
     return null;
   }
@@ -208,5 +227,12 @@ export function createSurvivalSave(deps) {
     readSave,
     registerWorld,
     openWorldPicker,
+    files: createWorldFiles(
+      readRaw,
+      replaceRaw,
+      hydrateLoadedSave,
+      writeSave,
+      () => activeWorld,
+    ),
   };
 }

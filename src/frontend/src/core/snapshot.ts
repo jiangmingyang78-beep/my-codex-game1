@@ -3,6 +3,8 @@ import { deserializeWeather } from "@/systems/survival/weatherSystem";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { dayAt, phaseAt } from "./clock";
+import { readEnemies } from "./enemySnapshot";
+import { deserializeWorld } from "./rleSaveCodec";
 import {
   RUN_SCHEMA_VERSION,
   SnapshotError,
@@ -14,11 +16,11 @@ import { int, num, rec, str } from "./snapshotFields";
 import {
   pickupIds,
   readChanges,
-  readEnemies,
   readExtras,
   readHero,
   readInventory,
 } from "./snapshotReaders";
+import { readSurvivalCondition } from "./survivalCouplingSystem";
 import { systemsForArena } from "./systems";
 import type { RunState, RunStatus, Systems } from "./types";
 
@@ -101,13 +103,19 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
       sys.data.items.get("ember_seal")?.maxStack ?? 3,
     );
   else Reflect.deleteProperty(inventory, "ember_seal");
+  const layers =
+    r.elements instanceof ElementGrid
+      ? r.elements.saveLayers()
+      : deserializeWorld(r.worldGrid);
   const state: RunState = {
-    elements: ElementGrid.restore(
-      r.elements instanceof ElementGrid ? r.elements.toJSON() : r.elements,
+    elements: ElementGrid.fromLayers(
+      r.elements,
+      layers,
       sys.data.tileSize,
       Number(r.seed),
     ),
     weather: deserializeWeather(r.weather, Number(r.seed)),
+    survivalCondition: readSurvivalCondition(r.survivalCondition),
     trailSnow:
       typeof r.trailSnow === "number" && Number.isFinite(r.trailSnow)
         ? Math.max(0, Math.min(1, r.trailSnow))

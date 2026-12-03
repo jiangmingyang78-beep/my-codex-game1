@@ -1,3 +1,5 @@
+import { advanceCycleWeather } from "@/core/advanceCycleWeather";
+import { tileCoordinate } from "@/core/dirtyChunkManager";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { tickExposure } from "../buffs";
 import { bossDamageMultiplier } from "../combat/bossFsm";
@@ -50,17 +52,20 @@ export function stepRunEnvironment(
   dt: number,
   events: GameEvent[],
 ) {
-  tickWeather(state.weather, dt, state.day);
-  if (!isEternalRun(state)) {
+  const { daySec, nightSec } = sys.data.balance.clock;
+  if (isEternalRun(state)) tickWeather(state.weather, dt, state.day);
+  else {
+    advanceCycleWeather(state.weather, dt, state.elapsedSec, daySec + nightSec);
     const snowfall = getWeatherDef(state.weather.weatherId).snowfall ?? 0;
     const change = snowfall > 0 ? snowfall * 3 : -1 / 48;
     state.trailSnow = Math.max(0, Math.min(1, state.trailSnow + change * dt));
   }
   const grid = state.elements;
   const size = sys.world.tileSize;
-  const x = Math.floor(state.hero.x / size);
-  const y = Math.floor(state.hero.y / size);
+  const x = tileCoordinate(state.hero.x, size);
+  const y = tileCoordinate(state.hero.y, size);
   const terrain = runTerrain(state, sys);
+  grid.observePlayer(x, y, terrain);
   // Frost forms locally on ice, or underfoot in a blizzard, once per second.
   if (torchStance(state).stance === "flare") {
     for (const [dx, dy] of tileNeighborhood) {

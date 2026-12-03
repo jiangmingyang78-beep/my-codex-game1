@@ -39,6 +39,7 @@ export function wireSurvivalProjects(run) {
     basicStock: run.basicStock,
     provisions: run.provisions,
     recipes: run.recipes,
+    plans: run.plans,
     technologies: run.technologies,
     technologyBranches: run.technologyBranches,
     wateringCanId: run.wateringCanId,

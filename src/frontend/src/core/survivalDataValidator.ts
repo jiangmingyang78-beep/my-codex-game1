@@ -22,6 +22,7 @@ type SurvivalFiles = Pick<
   | "iceFishingLoot"
   | "survivalRecipes"
   | "survivalRhythm"
+  | "survival_balance"
   | "metaUnlocks"
 >;
 export function validateSurvivalReferences(
@@ -83,6 +84,18 @@ export function validateSurvivalReferences(
       if (group === "stock") stock.add(key);
       if (group === "build") builds.add(key);
     });
+  const { thermal, sanity, cycle } = files.survival_balance;
+  for (const id of [thermal.warmItem, thermal.coldItem]) {
+    reference(stock, id, "survival_balance.json.thermal");
+    reference(items, id, "survival_balance.json.thermal");
+  }
+  keys(
+    { has: (id) => stock.has(id) || items.has(id) },
+    sanity.foods,
+    "survival_balance.json.sanity.foods",
+  );
+  for (const hazard of Object.values(cycle.hazards))
+    reference(weather, hazard.weatherId, "survival_balance.json.cycle.hazards");
   const { catches, exchanges } = files.iceFishingLoot;
   const catchItems = index(
     catches,
@@ -104,11 +117,6 @@ export function validateSurvivalReferences(
     )
   )
     invalid("survivalRhythm.json.raid", "invalid warning stages");
-  if (raid.jitterDays >= raid.intervalDays)
-    invalid(
-      "survivalRhythm.json.raid.jitterDays",
-      "must be less than intervalDays",
-    );
   const routes = files.survivalCampProjects.supplyRoutes;
   index(routes, (r) => r.id, "survivalCampProjects.json.supplyRoutes");
   routes.forEach((route, i) =>

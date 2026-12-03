@@ -1,3 +1,4 @@
+import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellCoordinates as cellCoordinates } from "../systems/survival/survivalBiomes.ts";
 import { tilePoint } from "./worldMap.js";
 
@@ -41,6 +42,19 @@ export function createRendererStructures(deps, links) {
       return;
     }
     castShadow(x, y + 4, 13, 4, 0.62);
+    const facility = facilities[kind];
+    if (facility && kind !== "miniBeacon") {
+      const active = survival.facilityStates?.[id]?.hp > 0;
+      links.rect("#20242a", x - 6, y - 7, 12, 11);
+      links.rect(active ? facility.color : "#66666c", x - 5, y - 8, 10, 5);
+      links.rect("#3f4248", x - 5, y - 2, 10, 5);
+      links.rect(facility.color, x - 1, y - 3, 2, 3);
+      if (facility.kind === "defense") {
+        links.rect("#473b3b", x - 2, y - 13, 4, 5);
+        links.rect(facility.color, x - 1, y - 13, 7, 2);
+      }
+      return;
+    }
     if (kind === "researchDesk") {
       links.rect("#513a32", x - 7, y - 8, 14, 12);
       links.rect("#a2704a", x - 8, y - 9, 16, 4);

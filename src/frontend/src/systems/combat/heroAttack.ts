@@ -1,5 +1,7 @@
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
+import { rollRun } from "@/core/rng";
+import { combatFocus, wetWorkMultiplier } from "@/core/survivalCouplingSystem";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { applyBurn, attackSpeedMultiplier, restoreTorchFuel } from "../buffs";
 import { countOf } from "../inventory";
@@ -68,7 +70,8 @@ export function heroAttack(
   const { hero } = state;
   if (hero.attackCooldownSec > 0) return false;
   const w = currentWeapon(state, sys);
-  hero.attackCooldownSec = w.cooldownSec;
+  hero.attackCooldownSec =
+    w.cooldownSec * wetWorkMultiplier(state.survivalCondition);
   hero.attackAnimSec = 0.18;
   const riposte = consumeRiposte(state);
   if (riposte) lungeForRiposte(state, sys, riposte);
@@ -128,7 +131,8 @@ export function heroAttack(
     const dealt = critical
       ? Math.ceil(damage * (1 + dimBackstabDamage))
       : damage;
-    if (!hitEnemy(state, sys, e, dealt, events)) continue;
+    const focus = combatFocus(state.survivalCondition, () => rollRun(state));
+    if (!hitEnemy(state, sys, e, dealt * focus, events)) continue;
     if (riposte) {
       landed.push(e);
       finishPerfectCounter(e, riposte, events);

@@ -1,8 +1,10 @@
+import { canRestoreSanity } from "../core/survivalCouplingSystem.ts";
 import { useHotProvision as applyHotProvision } from "../systems/survival.ts";
 import { MAX_HP } from "./config.js";
 
-export function provisionProblem(provision, survival, player) {
+export function provisionProblem(provision, survival, player, id) {
   if (
+    canRestoreSanity(survival.survivalCondition, id) ||
     (provision.health && player.hp < MAX_HP) ||
     (provision.hunger && survival.hunger < 100)
   )

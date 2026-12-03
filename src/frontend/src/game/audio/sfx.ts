@@ -27,6 +27,9 @@ type LegacySfxName =
   | "raidWind"
   | "raidGrowl"
   | "raidClose"
+  | "sanityWhisper"
+  | "coldWarning"
+  | "stormWarning"
   | "riposte_arm"
   | "riposte_strike"
   | "ui";

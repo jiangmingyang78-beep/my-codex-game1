@@ -2,6 +2,7 @@ import balance from "@/data/balance.json";
 import campfireEvents from "@/data/campfireEvents.json";
 import catalogDefinitions from "@/data/catalogDefinitions.json";
 import difficultyContracts from "@/data/difficultyContracts.json";
+import elementAttributes from "@/data/elementAttributes.json";
 import emberBoons from "@/data/emberBoons.json";
 import encounters from "@/data/encounters.json";
 import enemies from "@/data/enemies.json";
@@ -13,10 +14,13 @@ import metaUnlocks from "@/data/metaUnlocks.json";
 import plants from "@/data/plants.json";
 import recipes from "@/data/recipes.json";
 import regions from "@/data/regions.json";
+import spatialGradient from "@/data/spatialGradient.json";
 import survivalCampProjects from "@/data/survivalCampProjects.json";
 import survivalCatalog from "@/data/survivalCatalog.json";
 import survivalRecipes from "@/data/survivalRecipes.json";
 import survivalRhythm from "@/data/survivalRhythm.json";
+import survival_balance from "@/data/survival_balance.json";
+import tiles from "@/data/tiles.json";
 import weather from "@/data/weather.json";
 import type { EnemyDef, GameData, HeroDef } from "./dataTypes";
 import { validateGameData } from "./dataValidator";
@@ -27,6 +31,7 @@ export const dataFiles = {
   campfireEvents,
   catalogDefinitions,
   difficultyContracts,
+  elementAttributes,
   emberBoons,
   encounters,
   enemies,
@@ -38,10 +43,13 @@ export const dataFiles = {
   plants,
   recipes,
   regions,
+  spatialGradient,
   survivalCampProjects,
   survivalCatalog,
   survivalRecipes,
   survivalRhythm,
+  survival_balance,
+  tiles,
   weather,
 };
 export function buildGameData(): GameData {

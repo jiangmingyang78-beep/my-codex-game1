@@ -1,15 +1,5 @@
 /** Tile ids in World.tiles. Solid tiles block movement (the door only while closed). */
-export const TILE = {
-  snow: 0,
-  path: 1,
-  tree: 2,
-  wall: 3,
-  floor: 4,
-  door: 5,
-  ice: 6,
-  fireBase: 7,
-  bog: 8,
-} as const;
+export { default as TILE } from "@/data/tiles.json";
 
 export type ObjectKind =
   | "campfire"

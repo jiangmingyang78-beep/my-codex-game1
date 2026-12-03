@@ -59,9 +59,10 @@ export function createFrontierWildlife(
 }
 
 export function activeFrontierVisits(wildlife, worldCell) {
-  return wildlife.flatMap((animal) =>
-    animal.foraging
-      ? [{ animal: animal.habitat.animal, at: worldCell(animal) }]
-      : [],
-  );
+  const visits = [];
+  for (const animal of wildlife) {
+    if (animal.foraging)
+      visits.push({ animal: animal.habitat.animal, at: worldCell(animal) });
+  }
+  return visits;
 }

@@ -1,4 +1,5 @@
 import { getHero } from "@/core/gameData";
+import { temperatureComfort } from "@/core/survivalCouplingSystem";
 import type { RunState, StepInputState, Systems } from "@/core/types";
 import { chillSpeed } from "./buffs";
 import { isPostureBroken } from "./combat/riposteState";
@@ -211,6 +212,7 @@ export function moveHero(
     (getHero(data, state.heroId).traits.moveSpeedMult ?? 1) *
     heroMoveSpeedMultiplier(data, state.inventory) *
     torchMovementMultiplier(state, sys) *
+    temperatureComfort(state.survivalCondition) *
     mods.speedMult *
     chillSpeed(hero, state.elapsedSec) *
     state.elements.speed(

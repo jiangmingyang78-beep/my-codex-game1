@@ -1,0 +1,37 @@
+.survival-mind {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.survival-mind[data-sanity-tier="1"] {
+  box-shadow: inset 0 0 5rem 0.5rem #29123970;
+}
+.survival-mind[data-sanity-tier="2"] {
+  box-shadow: inset 0 0 6rem 1rem #21102ea9;
+  backdrop-filter: blur(0.55px) saturate(0.8);
+}
+.survival-mind[data-sanity-tier="3"] {
+  box-shadow: inset 0 0 7rem 1.25rem #1b082be5;
+  backdrop-filter: blur(1px) saturate(0.65);
+}
+.survival-mind[data-sanity-tier="2"],
+.survival-mind[data-sanity-tier="3"] {
+  mask-image: radial-gradient(ellipse, transparent 38%, black 90%);
+}
+.condition-summary {
+  color: #efe1cf;
+  max-width: min(21rem, 66vw);
+  font-variant-numeric: tabular-nums;
+}
+.condition-summary p {
+  margin: 0;
+}
+.condition-summary p:empty {
+  display: none;
+}
+.pressure-forecast {
+  display: block;
+  border-inline-start: 2px solid #f3b96f;
+  padding-inline-start: 0.45rem;
+  color: #ffdcaa;
+}

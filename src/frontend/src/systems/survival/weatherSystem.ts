@@ -1,3 +1,4 @@
+import { precipitationMoisture } from "@/core/elementAttributes";
 import { loadDataFiles } from "@/core/gameData";
 import { isRecord } from "@/core/saveMigration";
 const weatherData = loadDataFiles().weather;
@@ -71,22 +72,28 @@ export function createWeatherState(seed = 0) {
   return state;
 }
 
+type WeatherCycle = { rain: number; scheduled: ReadonlySet<string> };
+
 function nextWeather(
   def: WeatherDef,
   day: number,
   state: WeatherState,
   rng?: () => number,
+  cycle?: WeatherCycle,
 ) {
+  const weight = (entry: WeatherDef) =>
+    (def.transitions[entry.id] ?? 0) *
+    (entry.particleKind === "rain" ? (cycle?.rain ?? 1) : 1);
   const candidates = weathers.filter(
-    (entry) => entry.minDay <= day && (def.transitions[entry.id] ?? 0) > 0,
+    (entry) =>
+      entry.minDay <= day &&
+      !cycle?.scheduled.has(entry.id) &&
+      weight(entry) > 0,
   );
-  const total = candidates.reduce(
-    (sum, entry) => sum + (def.transitions[entry.id] ?? 0),
-    0,
-  );
+  const total = candidates.reduce((sum, entry) => sum + weight(entry), 0);
   let roll = nextRoll(state, rng) * total;
   for (const entry of candidates) {
-    roll -= def.transitions[entry.id] ?? 0;
+    roll -= weight(entry);
     if (roll < 0) return entry;
   }
   return getWeatherDef();
@@ -97,6 +104,7 @@ export function tickWeather(
   dt: number,
   day: number,
   rng?: () => number,
+  cycle?: WeatherCycle,
 ) {
   if (!Number.isFinite(dt) || dt <= 0) return null;
   state.gustPhase = (state.gustPhase + dt * 0.8) % TAU;
@@ -117,7 +125,13 @@ export function tickWeather(
     remaining -= step;
     if (state.remainingSec > 0) break;
 
-    const def = nextWeather(getWeatherDef(state.weatherId), day, state, rng);
+    const def = nextWeather(
+      getWeatherDef(state.weatherId),
+      day,
+      state,
+      rng,
+      cycle,
+    );
     state.remainingSec = duration(def, state, rng);
     if (def.id === state.weatherId) continue;
     state.previousWeatherId = state.weatherId;
@@ -128,7 +142,20 @@ export function tickWeather(
   return event;
 }
 
-export function getWeatherModifiers(state: WeatherState) {
+export function forceCycleWeather(
+  state: WeatherState,
+  id: string,
+  dayRemaining: number,
+) {
+  if (state.weatherId !== id) {
+    state.previousWeatherId = state.weatherId;
+    state.weatherId = id;
+    state.transitionAlpha = 0;
+  }
+  state.remainingSec = dayRemaining;
+}
+
+export function getWeatherModifiers(state: WeatherState, seasonalGrowth = 1) {
   const current = getWeatherDef(state.weatherId);
   const previous = getWeatherDef(state.previousWeatherId);
   const alpha = state.transitionAlpha;
@@ -144,11 +171,16 @@ export function getWeatherModifiers(state: WeatherState) {
     fireDecay: mix(previous.fireDecay ?? 1, current.fireDecay ?? 1),
     spreadMult: mix(previous.spreadMult ?? 1, current.spreadMult ?? 1),
     snowfall: mix(previous.snowfall ?? 0, current.snowfall ?? 0),
+    moisture: mix(
+      precipitationMoisture(previous.id),
+      precipitationMoisture(current.id),
+    ),
     winterShift: mix(previous.winterShift, current.winterShift),
     lightRadiusMult: mix(previous.lightRadiusMult, current.lightRadiusMult),
     fireDrainMult: mix(previous.fireDrainMult, current.fireDrainMult),
     moveSpeedMult: mix(previous.moveSpeedMult, current.moveSpeedMult),
-    plantGrowthMult: mix(previous.plantGrowthMult, current.plantGrowthMult),
+    plantGrowthMult:
+      mix(previous.plantGrowthMult, current.plantGrowthMult) * seasonalGrowth,
     spawnRateMult: mix(previous.spawnRateMult, current.spawnRateMult),
     autoWater: current.autoWater,
     blizzard: previous.id === "blizzard" || current.id === "blizzard",

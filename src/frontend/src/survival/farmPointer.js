@@ -59,7 +59,10 @@ export function createFarmPointer(deps, actionState, links) {
     return press.tool;
   }
 
-  function pointedEnemy(at) {
+  function pointedEnemy(position) {
+    const mouse = actionState.mousePosition;
+    const at = position ?? (mouse && links.canvasWorldPoint(mouse.x, mouse.y));
+    if (!at) return null;
     const { enemies } = getState();
     let nearest = null;
     let best = Number.POSITIVE_INFINITY;

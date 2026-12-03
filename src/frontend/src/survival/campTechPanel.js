@@ -1,4 +1,5 @@
 import { getUnlockDef } from "../shared/metaUnlocks.js";
+import { createBundlePanel } from "./bundlePanel.js";
 import {
   createCampProjectsPanel,
   hearthFixtures,
@@ -55,6 +56,7 @@ export function createCampTechPanel(deps) {
 
   const board = createSupplyBoard(deps, saveAndRefreshTech);
   let projects;
+  let bundles;
   function paintTechTree() {
     const { survival } = getState();
     const nearDesk = nearResearchDesk();
@@ -77,6 +79,8 @@ export function createCampTechPanel(deps) {
       `${node("workshop")}${techArrow}<div class="tech-branches">${branches}</div>`;
     projects.paintCampProjects(nearDesk);
     board.paint();
+    bundles ??= createBundlePanel(deps, saveAndRefreshTech);
+    bundles.paint();
   }
 
   function saveAndRefreshTech() {

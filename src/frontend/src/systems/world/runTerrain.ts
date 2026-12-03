@@ -1,9 +1,15 @@
+import {
+  adventureTileAttributes,
+  objectAttributes,
+  snowAttributes,
+  surfaceWithObject,
+} from "@/core/elementAttributes";
 import type { RunState, Systems } from "@/core/types";
-import { getPlantDef } from "../survival/plantRegistry";
 import { type ElementTerrain, elementalRules } from "./elementGrid";
 import { TILE, type WorldObject } from "./worldTypes";
 
 const terrains = new WeakMap<RunState, ElementTerrain>();
+const tileIds = new Map(Object.entries(TILE).map(([id, code]) => [code, id]));
 export function baseIceAt(sys: Systems, x: number, y: number): boolean {
   const { widthTiles, heightTiles, tiles } = sys.world;
   return (
@@ -20,12 +26,12 @@ export function runTerrain(state: RunState, sys: Systems): ElementTerrain {
   if (cached) return cached;
   const { world } = sys;
   const size = world.tileSize;
-  const plants = new Map<number, WorldObject>();
+  const objects = new Map<number, WorldObject>();
   const protectedTiles = new Set<number>();
   for (const o of world.objectList) {
     const index =
       Math.floor(o.y / size) * world.widthTiles + Math.floor(o.x / size);
-    if (o.kind === "node") plants.set(index, o);
+    objects.set(index, o);
     if (
       o.fireproof ||
       [
@@ -41,7 +47,48 @@ export function runTerrain(state: RunState, sys: Systems): ElementTerrain {
   }
   const inside = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < world.widthTiles && y < world.heightTiles;
+  const attributes = (x: number, y: number) => {
+    if (!inside(x, y)) return adventureTileAttributes("wall");
+    const index = y * world.widthTiles + x;
+    const tile = adventureTileAttributes(tileIds.get(world.tiles[index]) ?? "");
+    const base =
+      tile.meltAt === undefined &&
+      (world.getTileMeta?.(x, y).snowDepth ?? 0) > 0
+        ? { ...snowAttributes, flammability: tile.flammability }
+        : tile;
+    const object = objects.get(index);
+    if (!object) return base;
+    const change = state.changesByObjectId[object.id];
+    if (change?.gathered || change?.opened) return base;
+    return surfaceWithObject(
+      base,
+      objectAttributes(object.kind, object.itemId),
+    );
+  };
   const terrain: ElementTerrain = {
+    attributes,
+    flowHeight(x, y) {
+      if (!inside(x, y)) return -1;
+      const code = world.tiles[y * world.widthTiles + x];
+      if (code === TILE.wall || code === TILE.tree || code === TILE.fireBase)
+        return -1;
+      if (code === TILE.door) {
+        const door = objects.get(y * world.widthTiles + x);
+        if (!door || !state.changesByObjectId[door.id]?.opened) return -1;
+      }
+      return code === TILE.bog || code === TILE.ice
+        ? 0
+        : code === TILE.snow
+          ? 2
+          : 1;
+    },
+    waterSource(x, y) {
+      return (
+        inside(x, y) &&
+        world.getTileMeta?.(x, y).material === "water" &&
+        !baseIceAt(sys, x, y)
+      );
+    },
     fireproof(x, y) {
       if (!inside(x, y)) return true;
       const index = y * world.widthTiles + x;
@@ -60,19 +107,7 @@ export function runTerrain(state: RunState, sys: Systems): ElementTerrain {
         : world.tiles[y * world.widthTiles + x] === TILE.snow;
     },
     flammable(x, y) {
-      if (!inside(x, y)) return false;
-      const i = y * world.widthTiles + x;
-      const node = plants.get(i);
-      if (node && state.changesByObjectId[node.id]?.gathered) return false;
-      const plant =
-        world.tiles[i] === TILE.tree || node?.itemId === "wood"
-          ? "frost_pine"
-          : node?.itemId === "berry"
-            ? "snow_berry_bush"
-            : node?.itemId === "fiber"
-              ? "tundra_grass"
-              : "";
-      return getPlantDef(plant)?.flammable === true;
+      return attributes(x, y).flammability > 0;
     },
   };
   terrains.set(state, terrain);

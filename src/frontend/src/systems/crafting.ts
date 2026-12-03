@@ -68,6 +68,7 @@ export function craft(
   state: RunState,
   sys: Systems,
   recipeId: string,
+  batch = false,
 ): ActionResult {
   const { data, world } = sys;
   const recipe = data.recipes.get(recipeId);
@@ -127,12 +128,42 @@ export function craft(
     }
   }
 
-  removeItems(state.inventory, recipe.inputs);
+  let batches = 1;
+  if (batch && out.type === "item" && !recipe.constraints?.uniqueOutput) {
+    const room = freeSpace(data, state.inventory, out.id);
+    const added = out.count - (recipe.inputs[out.id] ?? 0);
+    const limits = Object.entries(recipe.inputs).map(([id, need]) =>
+      Math.floor(countOf(state.inventory, id) / need),
+    );
+    if (added > 0) limits.push(Math.floor(room / added));
+    if (recipe.constraints?.inventoryCapSource === "unlit_relay_socket_count") {
+      limits.push(
+        Math.floor(
+          (unlitRelaySlots(state, sys) - countOf(state.inventory, out.id)) /
+            out.count,
+        ),
+      );
+    }
+    const maximum = Math.min(...limits);
+    if (Number.isFinite(maximum)) batches = Math.max(1, maximum);
+  }
+  const costs =
+    batches === 1
+      ? recipe.inputs
+      : Object.fromEntries(
+          Object.entries(recipe.inputs).map(([id, count]) => [
+            id,
+            count * batches,
+          ]),
+        );
+  const output =
+    out.type === "item" ? { ...out, count: out.count * batches } : out;
+  removeItems(state.inventory, costs);
   const { hero } = state;
   const events: GameEvent[] = [];
   if (out.type === "item") {
     const prevMaxHp = heroMaxHp(data, state.inventory, state.heroId);
-    addItem(data, state.inventory, out.id, out.count);
+    addItem(data, state.inventory, out.id, out.count * batches);
     const nextMaxHp = heroMaxHp(data, state.inventory, state.heroId);
     if (nextMaxHp > prevMaxHp) {
       hero.hp = Math.min(nextMaxHp, hero.hp + (nextMaxHp - prevMaxHp));
@@ -146,9 +177,7 @@ export function craft(
       }),
     );
   }
-  events.push(
-    makeEvent(EVT.craftDone, hero.x, hero.y, { recipeId, output: out }),
-  );
+  events.push(makeEvent(EVT.craftDone, hero.x, hero.y, { recipeId, output }));
   discoverRecipes(state, sys, events);
   return { ok: true, events };
 }

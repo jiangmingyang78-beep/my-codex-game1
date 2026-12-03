@@ -1,3 +1,4 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
   getFertilizerDef,
   getPlantBySeed,
@@ -99,7 +100,8 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
               ? ' draggable="true"'
               : ""
           : "";
-        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
+        const lookup = entry ? ` data-lookup-item="${entry.key}"` : "";
+        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${lookup}${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
       })
       .join("");
   }
@@ -150,7 +152,13 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     blueprint.value = ui.chosenPlan;
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
-    const lock = unlockProblem(plan.tech, plan.metaUnlock);
+    const required = bundleMilestones.planRequirement(
+      survival.bundleProgress,
+      ui.chosenPlan,
+    );
+    const lock = required
+      ? `Complete ${required} to unlock this blueprint.`
+      : unlockProblem(plan.tech, plan.metaUnlock);
     if (lock) {
       $("buildCost").textContent = lock;
     } else {

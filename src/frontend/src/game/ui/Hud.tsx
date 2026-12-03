@@ -11,9 +11,11 @@ import {
 } from "lucide-react";
 import { type ReactNode, memo } from "react";
 import { toggleMuted } from "../audio/sfx";
+import { AnchorCompassHud } from "./AnchorCompassHud";
 import { EquipmentRingRail } from "./EquipmentRingRail";
 import { PixelButton } from "./PixelButton";
 import { QuickSlots } from "./QuickSlots";
+import { SurvivalPressureHud } from "./SurvivalPressureHud";
 import { commands } from "./commands";
 import { useUi } from "./store";
 
@@ -73,6 +75,7 @@ export function Hud() {
         : "");
   return (
     <>
+      {hud.coupling && <SurvivalPressureHud condition={hud.coupling} />}
       <div className="absolute left-2 top-2 flex w-[min(11rem,42vw)] flex-col gap-2 sm:left-3 sm:top-3 sm:w-48">
         <div data-hud-top-left className="flex flex-col gap-2">
           <div className="pixel-panel flex flex-col gap-2 p-2">
@@ -144,6 +147,7 @@ export function Hud() {
           <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
             {objective}
           </p>
+          {hud.compass && <AnchorCompassHud compass={hud.compass} />}
         </div>
         {hud.equipment.length > 0 && (
           <EquipmentRingRail items={hud.equipment} />

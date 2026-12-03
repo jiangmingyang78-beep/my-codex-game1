@@ -5,12 +5,14 @@ import {
 } from "../systems/survival/survivalWorldGen.ts";
 import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
 import { entryImports } from "./survivalEntryImports.js";
+import { terrainOverride } from "./worldGridPersistence.js";
 
 const {
   readCrossModeUnlocks,
   readWinterNeeds,
   winterPhase,
   cellCoordinates,
+  cellKey: cellKeyFor,
   inOriginalMap,
   createSurvivalWorld,
   generateCoreSurvivalTerrain,
@@ -70,7 +72,10 @@ export function createSurvivalEntryModes(run) {
       const [x, y] = cellCoordinates(id);
       run.removedResources.add(String(id));
       run.obstacleVersion++;
-      if (inOriginalMap(x, y)) run.world[y][x] = run.groundTile(x, y);
+      if (inOriginalMap(x, y))
+        run.world[y][x] =
+          terrainOverride(run.survival, cellKeyFor(x, y)) ??
+          run.groundTile(x, y);
     }
     run.initIceFishing(savedHero);
   }

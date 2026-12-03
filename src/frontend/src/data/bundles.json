@@ -1,0 +1,112 @@
+{
+  "groups": [
+    {
+      "id": "wildcraft",
+      "name": "Wildwood Gatherers",
+      "unlocks": [
+        { "kind": "move", "multiplier": 1.08 },
+        { "kind": "plan", "plan": "grainMill" }
+      ],
+      "bundles": [
+        {
+          "id": "forest-goods",
+          "name": "Forest Goods",
+          "choose": 4,
+          "items": {
+            "wood": 8,
+            "stone": 6,
+            "berry": 4,
+            "herb": 2,
+            "pineNeedles": 3,
+            "wheat": 4
+          },
+          "reward": { "bread": 2, "charBlock": 1 }
+        },
+        {
+          "id": "field-kit",
+          "name": "Homestead Kit",
+          "choose": 2,
+          "items": { "egg": 2, "wool": 2, "seed": 6 },
+          "reward": { "wood": 6, "stone": 2 }
+        }
+      ]
+    },
+    {
+      "id": "deep-forge",
+      "name": "Deep Mine Forge",
+      "requires": "wildcraft",
+      "unlocks": [{ "kind": "gather", "multiplier": 1.18 }],
+      "bundles": [
+        {
+          "id": "first-ores",
+          "name": "The Ore Cart",
+          "choose": 3,
+          "items": { "copper": 4, "coal": 4, "quartz": 3, "clay": 3 },
+          "reward": { "charBlock": 3 }
+        },
+        {
+          "id": "deep-veins",
+          "name": "Below the Frost",
+          "choose": 2,
+          "items": { "iron": 4, "frostOre": 2, "salt": 3 },
+          "reward": { "stone": 8, "iron": 2 }
+        }
+      ]
+    },
+    {
+      "id": "four-seasons",
+      "name": "Four Seasons Table",
+      "requires": "deep-forge",
+      "unlocks": [{ "kind": "plan", "plan": "campKitchen" }],
+      "bundles": [
+        {
+          "id": "warm-table",
+          "name": "Warm Table",
+          "choose": 2,
+          "items": {
+            "bread": 3,
+            "hotBerrySoup": 2,
+            "grainPorridge": 2,
+            "roastSweetPotato": 2
+          },
+          "reward": { "wheat": 4, "wood": 4 }
+        },
+        {
+          "id": "frontier-pantry",
+          "name": "Frontier Pantry",
+          "choose": 3,
+          "items": {
+            "frostBerry": 4,
+            "sandFruit": 4,
+            "honey": 3,
+            "trailmix": 2,
+            "roastIcefish": 2
+          },
+          "reward": { "charBlock": 4, "bread": 3 }
+        }
+      ]
+    },
+    {
+      "id": "shadow-hunt",
+      "name": "Shadow Hunt",
+      "requires": "four-seasons",
+      "unlocks": [{ "kind": "move", "multiplier": 1.1 }],
+      "bundles": [
+        {
+          "id": "hunter-trophies",
+          "name": "Hunter Trophies",
+          "choose": 2,
+          "items": { "fur": 4, "shell": 4, "antler": 2 },
+          "reward": { "bandage": 3, "bread": 2 }
+        },
+        {
+          "id": "night-remnants",
+          "name": "Night Remnants",
+          "choose": 2,
+          "items": { "ember_dust": 4, "frostOre": 4, "iron": 6 },
+          "reward": { "charBlock": 5, "tonic": 2 }
+        }
+      ]
+    }
+  ]
+}

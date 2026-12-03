@@ -1,4 +1,4 @@
-import { loadSurvivalTuning } from "@/systems/survivalTuning";
+import { loadSurvivalTuning } from "@/game/runtime/loadSurvivalTuning";
 import assert from "node:assert/strict";
 import { LightGrid } from "@/systems/world/lightGrid";
 import {

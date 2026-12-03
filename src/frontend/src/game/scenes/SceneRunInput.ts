@@ -1,0 +1,82 @@
+import type { StepInputState } from "@/core/types";
+import { campRadiusPx } from "@/systems/campCircle";
+import { isPostureBroken } from "@/systems/combat/riposte";
+import { getDashCooldownState } from "@/systems/movement";
+import { nearestInteractable } from "@/systems/world/interact";
+import type Phaser from "phaser";
+import { CombatInputBuffer } from "../feedback/InputBuffer";
+import type { InputController } from "../input/InputController";
+import { touchInput } from "../input/touchInput";
+import type { RunSession, SessionOutput } from "../session/RunSession";
+import type { GameSceneView } from "./GameSceneView";
+
+export class SceneRunInput {
+  private readonly buffer = new CombatInputBuffer();
+  private wasFrozen = false;
+  private torchStance: StepInputState["torchStancePressed"];
+
+  clear(): void {
+    this.buffer.clear();
+    this.torchStance = undefined;
+    this.wasFrozen = false;
+  }
+
+  advance(
+    session: RunSession,
+    view: GameSceneView,
+    camera: Phaser.Cameras.Scene2D.Camera,
+    input: ReturnType<InputController["poll"]>,
+    queued: { attack: boolean; interact: boolean },
+    deltaMs: number,
+    present: (out: SessionOutput, before: { x: number; y: number }) => void,
+  ): void {
+    const { state, sys, eternal } = session;
+    const touch = touchInput.poll();
+    this.torchStance = input.torchStancePressed ?? this.torchStance;
+    const raw: StepInputState = {
+      moveX: Math.sign(input.moveX + touch.x),
+      moveY: Math.sign(input.moveY + touch.y),
+      attackPressed: input.attackPressed || touch.attack || queued.attack,
+      interactPressed: input.interactPressed || queued.interact,
+      dashPressed: (input.dashPressed || touch.dash) && !isPostureBroken(state),
+      torchStancePressed: this.torchStance,
+      itemId: null,
+      pausePressed: false,
+    };
+    queued.attack = queued.interact = false;
+    const stepMs = view.combatFeel.consumeStepDt(deltaMs);
+    this.buffer.record(raw, this.wasFrozen ? 0 : stepMs);
+    this.wasFrozen = stepMs <= 0;
+    if (stepMs <= 0) return;
+    this.torchStance = undefined;
+    const resolved = this.buffer.resolve(raw, {
+      canAttack: state.hero.attackCooldownSec <= 0,
+      canDash:
+        this.buffer.hasPendingDash &&
+        !isPostureBroken(state) &&
+        getDashCooldownState(state, sys).remainingSec <= 0,
+      canInteract:
+        this.buffer.hasPendingInteract &&
+        nearestInteractable(state, sys) !== null,
+    });
+    const zoom = view.combatFeel.baseCameraZoom;
+    const width = camera.width / zoom;
+    const height = camera.height / zoom;
+    const before = { x: state.hero.x, y: state.hero.y };
+    const output = session.advance(stepMs / 1000, resolved, undefined, {
+      x: camera.scrollX + (camera.width - width) / 2,
+      y: camera.scrollY + (camera.height - height) / 2,
+      width,
+      height,
+    });
+    present(output, before);
+    if (eternal) return;
+    const camp = sys.world.campfire;
+    const radius = campRadiusPx(state, sys);
+    if (
+      Math.hypot(state.hero.x - camp.x, state.hero.y - camp.y) <= radius &&
+      Math.hypot(before.x - camp.x, before.y - camp.y) > radius
+    )
+      view.juice.emitCampEntered(camp);
+  }
+}

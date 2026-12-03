@@ -35,6 +35,7 @@ export interface RecipeRow {
   hint: string;
   id: string;
   name: string;
+  outputItemId: string | null;
   description: string;
   category: RecipeCategory;
   materials: MaterialRow[];

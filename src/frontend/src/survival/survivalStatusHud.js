@@ -1,4 +1,5 @@
 import { itemIcon } from "./itemSprites.js";
+import { paintSurvivalPressure } from "./survivalPressureView.js";
 
 function sameItems(a, b) {
   if (a.length !== b.length) return false;
@@ -42,7 +43,7 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
       list.innerHTML = shown
         .map(
           (id) =>
-            `<div class="stock-item"><span class="stock-label">${itemIcon(id)}${stockLabels[id]}</span><b>${stock[id]}</b></div>`,
+            `<div class="stock-item" data-lookup-item="${id}"><span class="stock-label">${itemIcon(id)}${stockLabels[id]}</span><b>${stock[id]}</b></div>`,
         )
         .join("");
       shownStock = shown;
@@ -63,6 +64,7 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     stockIds ??= Object.keys(stockLabels);
     const { stock, cozyMode, quickbar, research } = survival;
     const day = Math.floor(survival.age / DAY_SECONDS) + 1;
+    if (survival.survivalCondition) paintSurvivalPressure($, survival, day);
     const hunger = Math.ceil(survival.hunger);
     const { x, y } = worldCell(player);
     const biome = ecologyBiome(x, y);

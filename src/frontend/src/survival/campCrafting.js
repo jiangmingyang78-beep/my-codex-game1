@@ -1,5 +1,7 @@
 import { campProjects } from "../systems/survival/campProjects.ts";
 import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import { packRules } from "../systems/survival/facilities.ts";
+import { craftQuantity } from "../systems/survival/packStorage.ts";
 import { point } from "./config.js";
 import { itemArt } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
@@ -131,19 +133,39 @@ export function createCampCrafting(deps) {
     return point(c.x, c.y);
   };
 
-  function beginCraft(id) {
-    const { mode, phase, player } = getState();
+  function quantity(survival, id, batch) {
+    return craftQuantity(
+      survival.stock,
+      survival.packSlots,
+      recipes[id],
+      id,
+      batch,
+      packRules.slots,
+      packRules.stackSize,
+    );
+  }
+
+  function beginCraft(id, batch = false) {
+    const { mode, phase, player, survival } = getState();
     const recipe = recipes[id];
     if (
       mode !== "survival" ||
       !recipe ||
       craftJob ||
-      (phase !== "play" && phase !== "pack") ||
-      recipeProblem(id)
+      (phase !== "play" && phase !== "pack")
     ) {
       return false;
     }
-    craftJob = { id, elapsed: 0, frame: -1 };
+    if (phase === "pack") deps.showCraftSlots(id);
+    const problem = recipeProblem(id);
+    const count = problem ? 0 : quantity(survival, id, batch);
+    if (!count) {
+      const message = problem || "Pack is full.";
+      if (phase === "pack") $("packStatus").textContent = message;
+      else say(message, "denied");
+      return false;
+    }
+    craftJob = { id, batch, count, elapsed: 0, frame: -1 };
     craftResult = null;
     const message = `Crafting ${stockLabels[id]}…`;
     if (phase === "pack") {
@@ -194,12 +216,20 @@ export function createCampCrafting(deps) {
     }
     if (job.elapsed < craftDuration) return;
     cancelCraft();
-    const problem = recipeProblem(job.id);
+    const blocked = recipeProblem(job.id);
+    const count = blocked
+      ? 0
+      : Math.min(job.count, quantity(survival, job.id, job.batch));
+    const problem = blocked || (count ? "" : "Pack is full.");
     const message =
-      problem || `Crafted ${recipe.count} ${stockLabels[job.id]}.`;
+      problem || `Crafted ${count * recipe.count} ${stockLabels[job.id]}.`;
     if (!problem) {
-      stockPay(recipe.cost);
-      survival.stock[job.id] += recipe.count;
+      stockPay(
+        Object.fromEntries(
+          Object.entries(recipe.cost).map(([id, cost]) => [id, cost * count]),
+        ),
+      );
+      survival.stock[job.id] += recipe.count * count;
       craftResult = job.id;
       sparks(player.x, player.y - 4, "#ffd898", 12, "magic");
       survivalHud();

@@ -36,7 +36,7 @@ export interface GameCommands {
   toTitle(discardUnsaved?: boolean): Promise<boolean>;
   restart(): void;
   viewRecipe(recipeId: string): void;
-  craft(recipeId: string): void;
+  craft(recipeId: string, batch?: boolean): void;
   quickUse(slot: number): void;
   interact(): void;
   attack(): void;

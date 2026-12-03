@@ -1,3 +1,4 @@
+import { DataValidationError } from "@/core/dataIssues";
 import { GITHUB_REPOSITORY } from "./config";
 
 const MAX_BREADCRUMBS = 25;
@@ -65,7 +66,7 @@ export function captureDiagnostic(
   );
   const { detail, stack } = errorDetails(error, message);
   return {
-    message,
+    message: error instanceof DataValidationError ? detail : message,
     title: `[Game error] ${[...detail.replace(/\s+/g, " ")].slice(0, 80).join("")}`,
     context: [
       "## Error",

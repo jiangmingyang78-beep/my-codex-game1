@@ -89,17 +89,14 @@ export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
       });
     },
     viewRecipe: (id) => {
-      if (
-        hooks.getScreen() === "craft" &&
-        session.state.unreadRecipeIds.delete(id)
-      ) {
+      if (hooks.getScreen() === "craft" && session.markRecipeRead(id)) {
         void session.save();
         hooks.refreshCraft();
       }
     },
-    craft: (id) => {
+    craft: (id, batch) => {
       if (hooks.getScreen() !== "craft") return;
-      hooks.present(session.craft(id));
+      hooks.present(session.craft(id, batch));
       hooks.refreshCraft();
     },
     quickUse: (slot) => hooks.quickUse(slot),

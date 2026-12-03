@@ -1,11 +1,19 @@
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
+import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import type { EternalHud } from "@/systems/eternal/eternalTypes";
 import { bucklerBlockCooldown, heroMaxHp } from "@/systems/itemEffects";
 import { getDashCooldownState, hasDashFullness } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
 import { torchStance } from "@/systems/world/torchStance";
+import { type AnchorCompassReading, readAnchorCompass } from "./anchorCompass";
 import { clockLabel, phaseLabel, remainingSec } from "./clock";
+import {
+  climateForDay,
+  pressureForDay,
+  pressureMessage,
+} from "./cyclePressureSystem";
+import { survivalReadout } from "./survivalReadout";
 import { buildSurvivalWarnings } from "./survivalWarnings";
 import type { RunState, Systems } from "./types";
 
@@ -45,6 +53,11 @@ export interface HudModel {
   survivalWarnings: ReturnType<typeof buildSurvivalWarnings>;
   dashCooldown: number;
   canFuelDash: boolean;
+  compass?: AnchorCompassReading;
+  coupling?: ReturnType<typeof survivalReadout> & {
+    season: string;
+    forecast: string;
+  };
   /** Present only in Eternal Mode: replaces the storm clock and objective. */
   eternal?: EternalHud;
 }
@@ -136,5 +149,16 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
     survivalWarnings: buildSurvivalWarnings(state, sys),
     dashCooldown: getDashCooldownState(state, sys).remainingSec,
     canFuelDash: hasDashFullness(state),
+    compass: readAnchorCompass(state, sys),
+    coupling:
+      state.survivalCondition && !isEternalRun(state)
+        ? {
+            ...survivalReadout(state.survivalCondition, state.inventory),
+            season: climateForDay(state.day).season.name,
+            forecast: pressureForDay(state.day)
+              .map((entry) => pressureMessage(entry, state.day))
+              .join(" "),
+          }
+        : undefined,
   };
 }

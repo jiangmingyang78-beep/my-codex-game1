@@ -1,0 +1,128 @@
+
+import { deserializeWorld, unpackSparse } from "../../src/frontend/src/core/rleSaveCodec";
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+const sounds = JSON.parse(
+  readFileSync(new URL("../../src/frontend/src/data/survivalSfx.json", import.meta.url), "utf8"),
+) as Record<"coldWarning" | "stormWarning" | "sanityWhisper", { freq: number }[]>;
+
+const daySeconds = 120 + 72;
+type Scenario = "cold-warning" | "storm-warning" | "muted-storm" | "darkness" | "lightning";
+
+async function prepareCamp(page: Page, scenario: Scenario) {
+  await page.addInitScript(() => {
+    const heard: number[] = [];
+    Reflect.set(window, "seasonCuePitches", heard);
+    const Audio = window.AudioContext ??
+      Reflect.get(window, "webkitAudioContext") as typeof AudioContext | undefined;
+    if (!Audio) return;
+    const createGain = Audio.prototype.createGain;
+    let watching = false;
+    Audio.prototype.createGain = function (this: AudioContext) {
+      const node = createGain.call(this);
+      if (!watching) {
+        watching = true;
+        const param = Object.getPrototypeOf(node.gain) as AudioParam;
+        const setValueAtTime = param.setValueAtTime;
+        param.setValueAtTime = function (frequency, at) {
+          heard.push(frequency);
+          return setValueAtTime.call(this, frequency, at);
+        };
+      }
+      return node;
+    };
+  });
+  const title = page.locator('[data-ocid="title.survival_button"]');
+  await page.goto("/");
+  await title.click();
+  await page.locator("#openWorld").click();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").click();
+  await page.locator("#saveFarm").click();
+  await page.goto("/");
+  const key = await page.evaluate(({ daySeconds, scenario }) => {
+    const id = Object.keys(localStorage).find((candidate) =>
+      candidate.includes("emberwood-survival-1") && candidate.endsWith("-52"),
+    );
+    if (!id) throw new Error("The temporary world was not saved");
+    const save = JSON.parse(localStorage.getItem(id)!);
+    const state = save.survival;
+    state.peacefulNight = true;
+    state.weather = { weatherId: "clear", remainingSec: 90 };
+    state.fuel = 0;
+    if (scenario === "darkness") {
+      state.age = 160;
+      state.survivalCondition.sanity = 66;
+      state.survivalCondition.tier = 0;
+    } else if (scenario === "lightning") {
+      state.age = daySeconds * (7 + 0.22) - 2;
+      Object.assign(save.hero, { x: 312, y: 264 });
+      state.elements = [];
+    } else {
+      state.age = daySeconds * (scenario === "cold-warning" ? 1 : 5) - 4;
+    }
+    localStorage.setItem(id, JSON.stringify(save));
+    return id;
+  }, { daySeconds, scenario });
+  await title.click();
+  // An explicit gesture unlocks audio on the restarted page.
+  await page.locator("#saveFarm").click();
+  if (scenario === "muted-storm") await page.locator("#mute").click();
+  const freqs = () => page.evaluate(() => Reflect.get(window, "seasonCuePitches") as number[]);
+  const hasAudio = await page.evaluate(() =>
+    Boolean(window.AudioContext ?? Reflect.get(window, "webkitAudioContext")),
+  );
+  if (!hasAudio) test.info().annotations.push({
+    type: "audio capability",
+    description: "This browser build has no Web Audio. HUD and gameplay checks still run.",
+  });
+  return { key, freqs, hasAudio };
+}
+
+for (const { scenario, cue, forecast } of [
+  { scenario: "cold-warning", cue: "coldWarning", forecast: "In 2 days · Cold wave (Day 4)" },
+  { scenario: "storm-warning", cue: "stormWarning", forecast: "In 2 days · Thunderstorm (Day 8)" },
+] as const) {
+  test("Survival schedules " + scenario + " audio when the two-day forecast begins", async ({ page }) => {
+    const { freqs, hasAudio } = await prepareCamp(page, scenario);
+    await expect(page.locator("#survivalForecast")).toContainText(forecast, { timeout: 15000 });
+    if (hasAudio)
+      await expect.poll(freqs).toEqual(expect.arrayContaining(sounds[cue].map(({ freq }) => freq)));
+  });
+}
+
+test("The forecast stays visible while Survival warning audio is muted", async ({ page }) => {
+  const { freqs } = await prepareCamp(page, "muted-storm");
+  await expect(page.locator("#mute")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#survivalForecast")).toContainText("In 2 days · Thunderstorm (Day 8)", { timeout: 15000 });
+  const output = await freqs();
+  for (const { freq } of sounds.stormWarning) expect(output).not.toContain(freq);
+});
+
+test("Low sanity plays the synthesized whisper and the live simulation continues", async ({ page }) => {
+  const { freqs, hasAudio } = await prepareCamp(page, "darkness");
+  await expect(page.locator("#survivalMindLayer")).toHaveAttribute("data-sanity-tier", "1", { timeout: 15000 });
+  if (hasAudio) await expect.poll(freqs).toContain(sounds.sanityWhisper[0].freq);
+  const fuel = page.locator('#hearthControls button[data-fuel="wood"]');
+  await page.locator("#openTech").click();
+  await fuel.click();
+  await page.locator("#closeTech").click();
+  await expect(page.locator("#survivalMindLayer")).toHaveAttribute("data-sanity-tier", "0", { timeout: 12000 });
+});
+
+test("Dry lightning reaches the camp even while the player is away from the hearth", async ({ page }) => {
+  const { key } = await prepareCamp(page, "lightning");
+  await expect(page.locator("#weatherLabel")).toContainText(/Thunderstorm/);
+  async function scorchCells() {
+    await page.locator("#saveFarm").click();
+    const file = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), key);
+    const rows = [...unpackSparse(deserializeWorld(file.worldGrid).elements ?? [], 3)];
+    return rows.filter(([, , embers]) => embers > 0).map(([x, y]) => ({ x, y }));
+  }
+  await expect.poll(scorchCells, { timeout: 15000 }).not.toHaveLength(0);
+  const burns = await scorchCells();
+  expect(burns.every(({ x, y }) => x >= 2 && x <= 16 && y >= 12 && y <= 22)).toBe(true);
+  expect(burns).not.toContainEqual({ x: 6, y: 16 });
+});

@@ -43,7 +43,10 @@
     "reed_root",
     "spore_cap",
     "ash_compost",
-    "ember_mulch"
+    "ember_mulch",
+    "anchor_compass",
+    "warm_stone",
+    "frost_crystal"
   ],
   "recipeIds": [
     "smelt_iron",
@@ -68,7 +71,10 @@
     "craft_iron_buckler",
     "craft_iron_armor",
     "craft_iron_boots",
-    "craft_iron_helm"
+    "craft_iron_helm",
+    "craft_anchor_compass",
+    "make_warm_stone",
+    "make_frost_crystal"
   ],
   "enemyIds": [
     "snow_weasel",
@@ -144,6 +150,7 @@
     "blizzard",
     "freezing_fog",
     "ember_rain",
-    "heavy_rain"
+    "heavy_rain",
+    "dry_thunder"
   ]
 }

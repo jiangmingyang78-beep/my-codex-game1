@@ -255,6 +255,8 @@
     }
   },
   "ecologyItemArt": {
+    "warm_stone": ["stone", "#ef8b50"],
+    "frost_crystal": ["stone", "#83dcee"],
     "berry": ["egg", "#de6b8b"],
     "herb": ["wheat", "#92c9ae"],
     "reed": ["wheat", "#d9ba75"],

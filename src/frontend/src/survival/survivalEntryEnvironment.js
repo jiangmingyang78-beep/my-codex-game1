@@ -1,10 +1,14 @@
+import {
+  snowAttributes,
+  survivalTileAttributes,
+  vegetationAttributes,
+} from "../core/elementAttributes.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
   getPlantDef,
   isPlantSolidAt,
   cellKey,
-  insideCamp,
   solidTerrain,
   LightGrid,
   WorldContext,
@@ -51,7 +55,7 @@ export function wireSurvivalEnvironment(run) {
     showEncounterToast: run.showEncounterToast,
   }));
 
-  run.survivalGrid = new LightGrid(SIZE, run.opaqueTile);
+  run.survivalGrid = new LightGrid(SIZE, run.opaqueTile, "player");
 
   run.navigation = new WorldContext({
     tileSize: SIZE,
@@ -74,33 +78,59 @@ export function wireSurvivalEnvironment(run) {
   });
 
   run.elementTerrain = {
+    attributes(x, y) {
+      if (!run.containsTile(x, y)) return survivalTileAttributes(6);
+      const tile = survivalTileAttributes(run.terrainTile(x, y));
+      const base =
+        tile.moisture < 1 && run.elementTerrain.snowy(x, y)
+          ? { ...snowAttributes, flammability: tile.flammability }
+          : tile;
+      const plant = run.cultivatedAt(x, y);
+      if (plant) {
+        return {
+          ...base,
+          moisture: plant.wateredSec > 0 ? 1 : base.moisture,
+          flammability:
+            !plant.stump && getPlantDef(plant.plantId)?.flammable
+              ? vegetationAttributes.flammability
+              : 0,
+        };
+      }
+      const plot = run.survival.plots[cellKey(x, y)];
+      if (plot?.crop) {
+        return {
+          ...base,
+          flammability: vegetationAttributes.flammability,
+          moisture: plot.water > 0 ? 1 : base.moisture,
+        };
+      }
+      return run.wildPlantAt(x, y) === "berry"
+        ? { ...base, flammability: vegetationAttributes.flammability }
+        : base;
+    },
+    flowHeight(x, y) {
+      if (!run.containsTile(x, y) || run.buildingBlocks(x, y)) return -1;
+      const tile = run.terrainTile(x, y);
+      if (tile === 5) return 1;
+      if (solidTerrain(tile) || isPlantSolidAt(run.plantRegistry, x, y))
+        return -1;
+      const material = run.seededWorld?.getTileMeta(x, y).material;
+      return material === "mud" ? 0 : tile === 4 ? 2 : 1;
+    },
+    waterSource(x, y) {
+      return run.containsTile(x, y) && run.terrainTile(x, y) === 5;
+    },
     fireproof(x, y) {
       return (
         !run.containsTile(x, y) ||
-        insideCamp(x, y) ||
         run.featureAt({ x, y }) ||
         Boolean(run.survival.builds[cellKey(x, y)]) ||
         run.terrainTile(x, y) === 5
       );
     },
     flammable(x, y) {
-      if (!run.containsTile(x, y)) return false;
-      const plant = run.cultivatedAt(x, y);
-      if (plant) {
-        return (
-          !plant.stump &&
-          plant.wateredSec <= 0 &&
-          getPlantDef(plant.plantId)?.flammable === true
-        );
-      }
-      const tile = run.terrainTile(x, y);
-      const id =
-        tile === 0
-          ? "frost_pine"
-          : run.wildPlantAt(x, y) === "berry"
-            ? "snow_berry_bush"
-            : null;
-      return id !== null && getPlantDef(id)?.flammable === true;
+      const attributes = run.elementTerrain.attributes(x, y);
+      return attributes.flammability > 0 && attributes.moisture < 1;
     },
     snowy(x, y) {
       return (

@@ -2,6 +2,10 @@ import type { GameData } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
 import { reasonMessage } from "@/core/messages";
+import {
+  canRestoreSanity,
+  restoreFoodSanity,
+} from "@/core/survivalCouplingSystem";
 import type {
   ActionResult,
   GameEvent,
@@ -129,7 +133,8 @@ export function consumeItem(
     if (
       e.type === "restore_stat" &&
       e.requiresBelowMax &&
-      hero[e.stat] >= statMax(e.stat)
+      hero[e.stat] >= statMax(e.stat) &&
+      !canRestoreSanity(state.survivalCondition, itemId)
     ) {
       return fail("stat_full");
     }
@@ -151,6 +156,13 @@ export function consumeItem(
   const events: GameEvent[] = [
     makeEvent(EVT.itemUsed, hero.x, hero.y, { itemId }),
   ];
+  const sanity = restoreFoodSanity(
+    state.survivalCondition,
+    itemId,
+    hero,
+    events,
+  );
+  if (sanity > 0) events[0].payload.sanity = sanity;
   if (itemId === "resin_torch")
     igniteRunTile(
       state,

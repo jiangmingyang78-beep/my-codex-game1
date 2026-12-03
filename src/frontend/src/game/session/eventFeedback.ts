@@ -5,10 +5,14 @@ import {
   itemName,
   reasonMessage,
 } from "@/core";
-import { TENSION } from "@/systems/combat/tensionDirector";
-import { type SfxName, playSfx } from "../audio/sfx";
+import { playSfx } from "../audio/sfx";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
+import {
+  type Feedback,
+  type FeedbackToast,
+  describePressureFeedback,
+} from "./pressureEventFeedback";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -18,74 +22,9 @@ function refusalText(e: GameEvent): string {
   return text(e.payload.message) || reasonMessage(text(e.payload.reason));
 }
 
-type FeedbackToast =
-  | { kind: "loot"; itemId: string; label: string; delta: number }
-  | { kind: "warn"; label: string; key?: string }
-  | { kind: "info"; label: string; key?: string }
-  | { kind: "gain"; label: string; key?: string };
-
-interface Feedback {
-  toast?: FeedbackToast;
-  sfx?: SfxName;
-}
-
 function describe(e: GameEvent, sys: Systems): Feedback | null {
   const p = e.payload;
   switch (e.type) {
-    case EVT.tensionPhase:
-      if (p.phase === "build")
-        return {
-          toast: {
-            kind: "warn",
-            label: "Shadows are gathering beyond the firelight.",
-            key: "tension:build",
-          },
-          sfx: "raidWind",
-        };
-      if (p.phase === "peak")
-        return {
-          toast: {
-            kind: "warn",
-            label: "Ambush! Defeat the attackers to recover their cache.",
-            key: "tension:peak",
-          },
-          sfx: "raidClose",
-        };
-      if (p.phase === "relief")
-        return {
-          toast: {
-            kind: "info",
-            label: "The shadows lost your trail.",
-            key: "tension:relief",
-          },
-        };
-      return null;
-    case EVT.tensionReward: {
-      const loot = TENSION.reward
-        .map(({ itemId, count }) => `${itemName(sys.data, itemId)} ×${count}`)
-        .join(" · ");
-      return {
-        toast: {
-          kind: "gain",
-          label: `Ambush broken · ${loot}`,
-          key: "tension:reward",
-        },
-        sfx: "campChord",
-      };
-    }
-    case EVT.boonSelected:
-      return {
-        toast: {
-          kind: "gain",
-          label: `${text(p.name)} · Rank ${Number(p.rank)}`,
-          key: `boon:${text(p.id)}`,
-        },
-        sfx: "campChord",
-      };
-    case EVT.arenaBlast:
-      return { sfx: "torchFlare" };
-    case EVT.torchStance:
-      return p.stance === "flare" ? { sfx: "torchFlare" } : null;
     case EVT.collected:
     case EVT.itemPicked: {
       const isPickup = e.type === EVT.itemPicked;
@@ -323,7 +262,7 @@ export function presentEvents(
   let played = false;
   const guardBreaks: GameEvent[] = [];
   for (const e of events) {
-    const fb = describe(e, sys);
+    const fb = describePressureFeedback(e, sys) ?? describe(e, sys);
     if (!fb) continue;
     if (fb.toast) emitToast(fb.toast);
     if (fb.sfx && !(played && fb.sfx === "hit")) {

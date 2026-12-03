@@ -1,6 +1,7 @@
 import type { GameData } from "@/core/dataTypes";
 import type { dataFiles } from "@/core/gameData";
-import { type Check, boolean, count, invalid, list, number, oneOf, optional, ratio, shape, string } from "@/core/schemaChecks";
+import { readBundleGroups } from "@/core/schemas/bundles";
+import { type Check, boolean, count, invalid, list, number, oneOf, optional, ratio, record, shape, string } from "@/core/schemaChecks";
 import {
   type ReadHeroSheet,
   validateEquipmentIcons,
@@ -30,6 +31,7 @@ import {
   validateSurvivalSprites,
   validateTerrainArt,
 } from "./survival-art";
+import { validateSurvivalFacilities } from "./automation";
 import { validateEncounterLevels, validateWorldOverrides } from "./world";
 
 export function validateAuxiliaryData(
@@ -52,6 +54,7 @@ export function validateAuxiliaryData(
     "adventureLandmarks.json": (v, p) => validateLandmarks(v, p, data),
     "atmospherePresets.json": validateAtmosphere,
     "combatFeelPresets.json": validateCombatFeel,
+    "bundles.json": (v, p) => { readBundleGroups(v, catalog.get("stock") ?? new Set(), catalog.get("build") ?? new Set(), p); },
     "elements.json": validateElements,
     "encounterLevels.json": validateEncounterLevels,
     "equipmentIcons.json": (v, p) => validateEquipmentIcons(v, p, data),
@@ -60,6 +63,10 @@ export function validateAuxiliaryData(
     "survivalAnimationFrames.json": validateAnimationFrames,
     "survivalConfig.json": (v, p) =>
       validateSurvivalConfig(v, p, catalog, data, files),
+    "survivalFacilities.json": (v, p) => {
+      const config = record(tables.get("survivalConfig.json"), "survivalConfig.json");
+      validateSurvivalFacilities(v, p, new Set(Object.keys(record(config.plans, "survivalConfig.json.plans"))), files);
+    },
     "survivalEcologyArt.json": (v, p) => validateEcologyArt(v, p, catalog),
     "survivalFrontier.json": (value, path) => {
       const ref = (group: string) => idIn(catalog.get(group) ?? new Set<string>());
