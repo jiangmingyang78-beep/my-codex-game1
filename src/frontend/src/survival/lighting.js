@@ -50,6 +50,7 @@ export function createSurvivalLighting({
   let preparedHeatBase = null;
   let preparedHeatScale = Number.NaN;
   let preparedHeatLights = [];
+  let preparedElementLights = [];
 
   function buildLampClip(grid, lamp) {
     const clip = new Path2D();
@@ -97,6 +98,15 @@ export function createSurvivalLighting({
     previousWeather = weatherMods;
     previousX = tx;
     previousY = ty;
+    if (
+      previousElementGrid !== elementGrid ||
+      previousElementRevision !== elementGrid.lightRevision
+    ) {
+      preparedElementLights = Array.from(elementGrid.lights, (light) => ({
+        ...light,
+        color: [238, 161, 85],
+      }));
+    }
     previousElementGrid = elementGrid;
     previousElementRevision = elementGrid.lightRevision;
     previousObstacleVersion = obstacleVersion;
@@ -161,11 +171,7 @@ export function createSurvivalLighting({
     survivalGrid.invalidate(obstacleVersion);
     survivalGrid.sync((ambient - 85) / 10 - 12 * weatherMods.fogAlpha, sources);
     survivalGrid.syncElements(elementGrid);
-    if (elementGrid.size) {
-      for (const light of elementGrid.lights) {
-        sources.push({ ...light, color: [238, 161, 85] });
-      }
-    }
+    for (const light of preparedElementLights) sources.push(light);
     return survivalGrid;
   }
 

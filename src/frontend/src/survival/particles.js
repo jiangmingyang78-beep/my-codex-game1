@@ -56,28 +56,26 @@ export function createSurvivalParticles(deps) {
       replaced = p.type;
       if (p.amb) ambientCount--;
     }
-    Object.assign(p, {
-      type,
-      x,
-      y,
-      z,
-      dx,
-      dy,
-      dz,
-      life,
-      dur: life,
-      s0,
-      s1,
-      grav,
-      drag,
-      bounce,
-      glow,
-      amb: 0,
-      ramp: renderer.colorRamp(c0, c1),
-      gs: renderer.spriteFor(type, c0, glow),
-      seed: Math.random() * 6.283,
-      rot: Math.random() * 4,
-    });
+    p.type = type;
+    p.x = x;
+    p.y = y;
+    p.z = z;
+    p.dx = dx;
+    p.dy = dy;
+    p.dz = dz;
+    p.life = life;
+    p.dur = life;
+    p.s0 = s0;
+    p.s1 = s1;
+    p.grav = grav;
+    p.drag = drag;
+    p.bounce = bounce;
+    p.glow = glow;
+    p.amb = 0;
+    p.ramp = renderer.colorRamp(c0, c1);
+    p.gs = renderer.spriteFor(type, c0, glow);
+    p.seed = Math.random() * 6.283;
+    p.rot = Math.random() * 4;
     observeSpawn?.(particles.length, replaced);
     return p;
   }

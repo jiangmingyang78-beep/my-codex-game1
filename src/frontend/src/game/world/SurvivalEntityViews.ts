@@ -33,6 +33,7 @@ export class SurvivalEntityViews {
   private readonly pickupCombo = createHarvestCombo();
   private warmText?: Point & { untilMs: number };
   private circle?: FireCircle;
+  private readonly shelterView = { x: 0, y: 0, radius: 0, strength: 0 };
   shelterStrength = 0;
 
   constructor(
@@ -89,15 +90,15 @@ export class SurvivalEntityViews {
     }
   }
 
+  /** The renderer consumes this view within the current frame. */
   screenShelter(camera: Point) {
     if (!this.circle || this.shelterStrength < 0.005) return undefined;
     const { x, y, radius } = this.circle;
-    return {
-      x: x - camera.x,
-      y: y - camera.y,
-      radius,
-      strength: this.shelterStrength,
-    };
+    this.shelterView.x = x - camera.x;
+    this.shelterView.y = y - camera.y;
+    this.shelterView.radius = radius;
+    this.shelterView.strength = this.shelterStrength;
+    return this.shelterView;
   }
 
   drawWarmText(ctx: CanvasRenderingContext2D, camera: Point): void {

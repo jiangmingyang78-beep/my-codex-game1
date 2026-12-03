@@ -313,3 +313,10 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify vendor cache isolation and production hook absence. Budget baseline uses fixed KiB ceilings and cannot rise relative to the Git base.
 - [ ] Run the new workflow on GitHub and measure real phones/Safari, network caching and long-session memory. Emulation wall time varies around the 20-second target.
 - Measurements and reproduction: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).
+
+## Emberwood archive rendering optimizations
+
+- [x] Compare warmed shelter pixels against the baseline while changing opacity, camera offset and radius, and resetting edge fog.
+- [x] Verify fire lamps refresh after extinction or a world swap, and plants that mature in place still begin to emit light.
+- [x] Verify animal and visitor draw reuse, depth updates, animation and visibility, plus the existing particle pool regression.
+- [x] Run production Chrome smoke for Light2D, WebGL context loss, Canvas fallback, F9, folklore weather, camp recovery and save reload. [AI_HANDOFF.md](AI_HANDOFF.md)

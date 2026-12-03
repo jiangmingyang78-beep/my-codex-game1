@@ -224,3 +224,8 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - `spatialGradient.json` defines continuous distance, depth, threat and rarity curves. Adventure enemy profiles sample their home cell. Drop rolls sample the cell where the enemy died. Survival mineral positions use the seeded world roll and the local mineral pool. Landmark probabilities use the landmark position.
 - `core/anchorCompass.ts` resolves the beacon or farthest region, then returns the bearing, distance and signal. The inventory and recipe tables grant the item. `AnchorCompassHud.tsx` paints the reading.
 - Enemy rendering and save readers now live in `EnemyViews.ts` and `enemySnapshot.ts`. Restored health is validated against the same spatial maximum used at spawn. Existing serialized health and element cells are preserved through the current save reader.
+
+## Emberwood archive rendering optimizations
+
+- Warm-shelter drawing reuses the screen view for the current frame and caches its gradient by geometry within the current canvas. Fire lamps use the ElementGrid identity and light revision. Plant light membership still reads live maturity and stump state because both can change in place.
+- Survival's animal and visitor entries are weakly keyed by entity. Each frame supplies the current draw depth and visitor animation inputs. Pooled particles initialize their fields directly. In Chrome, the shelter rendered identical pixels across 40 comparison frames while gradient creation fell from 40 to 4. [AI_HANDOFF.md](AI_HANDOFF.md)

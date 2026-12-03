@@ -1,3 +1,37 @@
+# 12 月 3 日 Emberwood 优化包增量合并
+
+**任务与基线**　将 `Emberwood-optimized-2026-12-03.zip` 中有明确收益的优化合入 `codex/emberwood-trimyth`。当前基线为 `4e7c310`。按文件内容比较，归档与历史提交 `9d553f3` 最接近，相对该提交有九个源码文件存在差异。
+
+**开工时的未提交改动**　`ShowcaseEnvironment.ts`、`InventoryCraftUX.js` 和 `farmCareAndFood.js` 有换行差异。`mods/` 与 `task6-context.md` 至 `task9-context.md` 未跟踪。上述路径均保留在工作区。此次新增一份回归文件，并修改五份源码、一份既有测试与四份交接文档。
+
+**复现**　运行 `node tests/run-unit-tests.mjs tests/survivalRenderCaches.test.js tests/survivalActorReuse.test.js tests/survivalBatch3.test.js`。构建后运行 Playwright 的 `survival-light2d-showcase`、`survival-atlas-navigation`、`survival-chunk-stream`、`myth-motion`、`myth-weather`、`myth-survival-loop`、`survival-sleep-and-hearth` 冒烟套件。玩家侧可在寒夜靠近点燃的营火，停下后移动镜头，检查暖光随位置变化。按 F9 检查筛选、分页、灯光演示和素材审计。
+
+**验收**　暖光随镜头、半径与取暖强度变化。火焰熄灭和切换世界时刷新灯光，原地成熟的发光植物会点亮。野生动物、家畜与夜访客逐帧更新深度或动画。Light2D、Canvas 回退、F9 和存档重载通过生产入口验证。
+
+**合并取舍**　采用营火暖光渐变、取暖视图、元素火焰灯光、动物绘制条目和粒子初始化的复用。归档的植物缓存按容器大小失效，会漏掉原地成熟、变成树桩等变化。地形方案仍为每个缓存新格复制对象，现有重叠复用已覆盖主要渲染路径。F9 差异移除了搜索、焦点管理和拆分模块。归档的独立 Stardew 模组说明及 CI 属于另一项目范围。
+
+**主要源码摘录**　元素火焰灯光缓存与已存在的元素光照修订号同步。神话、作物、生存及存档规则继续由原模块负责。
+
+```js
+if (
+  previousElementGrid !== elementGrid ||
+  previousElementRevision !== elementGrid.lightRevision
+) {
+  preparedElementLights = Array.from(elementGrid.lights, (light) => ({
+    ...light,
+    color: [238, 161, 85],
+  }));
+}
+```
+
+`screenShelter()` 返回当前帧内同步消费的视图。渐变按画布上下文、尺寸和几何复用，透明度逐帧读取。绘制条目以实体为 `WeakMap` 键，每帧写入本帧深度及夜访客绘制参数。粒子直接写入池内对象，保留图像查询和随机数调用次序。
+
+**验证结果**　工程门禁 `typecheck`、`fix`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build` 全部通过。532 项单测、8 项模拟、23 项生产 Chrome 冒烟通过。`knip`、`check:production` 和 `check:bundle` 均通过。Windows 沙箱中的 SWC 原生模块缓存权限检查失败，依赖审计和完整单测改在当前 Windows 用户环境运行。既有流场计时用例与浏览器并跑时超阈值，单独重跑通过。
+
+**画面对照与待验证**　以当前基线的天气渲染器作参照，在 Chrome 连续比较 40 帧、3,440,640 个 RGBA 像素。逐帧改变透明度，并切换位置、半径和重置雾效，像素相同，暖光渐变创建 40 → 4 次。整体帧率、长局表现、实体手机和其他浏览器仍待测量。
+
+---
+
 # 12 月 3 日 Standard 手动输入与 Ridge 三级订单补验收
 
 **任务与基线**　从 `0f53a2d` 接续，换种子做 Standard 新档，核对袭击预警、战斗走位、补给及四张 Ridge 三级订单。开工时有三份仅换行的差异，以及未跟踪的 `mods/` 和 `task6-context.md` 至 `task9-context.md`，均留在工作区。
