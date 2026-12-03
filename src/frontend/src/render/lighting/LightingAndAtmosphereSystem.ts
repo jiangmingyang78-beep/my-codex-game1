@@ -11,6 +11,8 @@ export class LightingAndAtmosphereSystem {
   private scene?: Phaser.Scene;
   private texture?: Phaser.Textures.CanvasTexture;
   private pool: Phaser.GameObjects.Light[] = [];
+  private readonly tints: number[] = [];
+  private ambientRGB?: number;
   private host = document.createElement("div");
   private lost = false;
   constructor(
@@ -96,7 +98,10 @@ export class LightingAndAtmosphereSystem {
     const { game, scene, texture } = this;
     if (!this.ready || !scene || !game || !texture) return false;
     try {
-      scene.lights.setAmbientColor(ambient);
+      if (this.ambientRGB !== ambient) {
+        scene.lights.setAmbientColor(ambient);
+        this.ambientRGB = ambient;
+      }
       let used = 0;
       for (let i = 0; i < lamps.length && used < this.pool.length; i++) {
         const a = lamps[i];
@@ -114,15 +119,24 @@ export class LightingAndAtmosphereSystem {
           ? 0
           : Math.sin(time * 5.3 + x * 0.013) * 0.035 +
             Math.sin(time * 8.7 + y * 0.017) * 0.018;
-        this.pool[used++]
-          .setVisible(true)
-          .setPosition(x, y)
-          .setRadius(r * (1 + pulse))
-          .setIntensity(glow * (1 + pulse))
-          .setColor((a.color[0] << 16) | (a.color[1] << 8) | a.color[2]);
+        const light = this.pool[used];
+        if (!light.visible) light.setVisible(true);
+        if (light.x !== x || light.y !== y) light.setPosition(x, y);
+        const radius = r * (1 + pulse);
+        if (light.radius !== radius) light.setRadius(radius);
+        const intensity = glow * (1 + pulse);
+        if (light.intensity !== intensity) light.setIntensity(intensity);
+        const tint = (a.color[0] << 16) | (a.color[1] << 8) | a.color[2];
+        if (this.tints[used] !== tint) {
+          light.setColor(tint);
+          this.tints[used] = tint;
+        }
+        used++;
       }
-      for (let i = used; i < this.pool.length; i++)
-        this.pool[i].setVisible(false);
+      for (let i = used; i < this.pool.length; i++) {
+        const light = this.pool[i];
+        if (light.visible) light.setVisible(false);
+      }
       texture.refresh();
       texture.dataSource[0].update();
       game.step(time * 1000, 16);
