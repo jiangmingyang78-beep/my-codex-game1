@@ -8,7 +8,8 @@
   }
   .touch-transparency:is(button),
   .touch-transparency button,
-  .item-lookup button {
+  .item-lookup button,
+  #recipeList .craft-batch-button {
     min-height: 44px;
   }
   .pack-touch-actions {
@@ -18,9 +19,6 @@
   }
   .inventory-mouse-help {
     display: none;
-  }
-  #recipeList [data-recipe] {
-    flex-wrap: wrap;
   }
 }
 .adventure-coverage-touch {
@@ -228,4 +226,8 @@
 .craft-slot-missing b {
   color: #ffaaa0;
   margin-left: 0.25rem;
+}
+
+#recipeList [data-recipe] {
+  flex-wrap: wrap;
 }

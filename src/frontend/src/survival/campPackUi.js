@@ -1,3 +1,5 @@
+import { packRules } from "../systems/survival/facilities.ts";
+import { craftQuantity } from "../systems/survival/packStorage.ts";
 import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
 import { itemIcon } from "./itemSprites.js";
 import { provisionProblem } from "./provisionEffects.js";
@@ -139,8 +141,24 @@ export function createCampPackUi(deps) {
     $("recipeList").innerHTML = Object.entries(recipes)
       .map(([id, recipe]) => {
         const problem = recipeProblem(id);
-        const action = craftJob?.id === id ? "Crafting…" : problem || "Craft";
-        return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${action}</button>${!problem && !craftJob && !recipe.unique ? '<button type="button" class="touch-transparency" data-craft-batch>Craft batch</button>' : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
+        const fits = (batch) =>
+          craftQuantity(
+            stock,
+            survival.packSlots,
+            recipe,
+            id,
+            batch,
+            packRules.slots,
+            packRules.stackSize,
+          ) > 0;
+        const canCraft = !problem && !craftJob && fits(false);
+        const canBatch =
+          !problem && !craftJob && !recipe.unique && (canCraft || fits(true));
+        const action =
+          craftJob?.id === id
+            ? "Crafting…"
+            : problem || (!craftJob && !canCraft ? "Pack is full." : "Craft");
+        return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${!canCraft ? " disabled" : ""}>${action}</button>${canBatch ? `<button type="button" class="craft-batch-button" aria-label="Craft batch: ${stockLabels[id]}" data-craft-batch>Craft batch</button>` : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
       })
       .join("");
     inventoryUX().paintSlots();
@@ -154,7 +172,7 @@ export function createCampPackUi(deps) {
     packQuickSlot = Math.max(1, activeQuickSlot);
     clearCraftResult();
     $("packStatus").textContent =
-      "Click a recipe to craft. Shift-click to craft a batch.";
+      "Choose Craft for one recipe or Craft batch for as many as will fit.";
     paintPack();
     drawCraftPreview();
     $("packDialog").showModal();
