@@ -1,0 +1,69 @@
+[
+  {
+    "id": "kamakura_dome",
+    "name": "Kamakura Snow Shelter",
+    "tradition": "jp",
+    "kind": "shelter",
+    "parameters": {
+      "radius": 1.5,
+      "heat": 0.65
+    }
+  },
+  {
+    "id": "taiping_vat",
+    "name": "Taiping Fire Vat",
+    "tradition": "cn",
+    "kind": "firebreak",
+    "parameters": {
+      "radius": 3,
+      "capacity": 3
+    }
+  },
+  {
+    "id": "agni_altar",
+    "name": "Agni Altar",
+    "tradition": "in",
+    "kind": "process",
+    "parameters": {
+      "radius": 6,
+      "seconds": 12,
+      "offerings": [
+        {
+          "homa_ghee": 1
+        },
+        {
+          "wheat": 2,
+          "driedHerb": 1
+        }
+      ],
+      "output": {
+        "sacred_ash": 1
+      }
+    }
+  },
+  {
+    "id": "baoli_stepwell",
+    "name": "Baoli Stepwell",
+    "tradition": "in",
+    "kind": "water",
+    "parameters": {
+      "radius": 5,
+      "vatRefillRadius": 3,
+      "chargeItemId": "frost_crystal"
+    }
+  },
+  {
+    "id": "torii_ward",
+    "name": "Torii Ward",
+    "tradition": "jp",
+    "kind": "ward",
+    "parameters": {
+      "radius": 3,
+      "minSpan": 3,
+      "maxSpan": 8,
+      "halfWidth": 2,
+      "durationDays": 11,
+      "offering": "ofuda"
+    }
+  }
+]

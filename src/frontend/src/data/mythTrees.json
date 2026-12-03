@@ -1,0 +1,114 @@
+[
+  {
+    "id": "fusang_sapling",
+    "name": "Fusang",
+    "tradition": "cn",
+    "establishment": "wild",
+    "biomes": [11],
+    "seedItemId": "fusang_seedling",
+    "introducedIn": 6,
+    "harvestDays": 3,
+    "drops": [
+      {
+        "itemId": "fusang_fruit",
+        "count": 1,
+        "probability": 1
+      },
+      {
+        "itemId": "golden_twig",
+        "count": 1,
+        "probability": 1
+      }
+    ],
+    "effect": {
+      "warmthRadius": 2,
+      "meltRadius": 2
+    }
+  },
+  {
+    "id": "dushuo_peach",
+    "name": "Dushuo Peach",
+    "tradition": "cn",
+    "establishment": "wild",
+    "biomes": [1],
+    "seedItemId": "dushuo_seedling",
+    "introducedIn": 6,
+    "harvestDays": 2,
+    "drops": [
+      {
+        "itemId": "peachwood_core",
+        "count": 1,
+        "probability": 1
+      }
+    ],
+    "effect": {
+      "wardRadius": 4
+    }
+  },
+  {
+    "id": "parijata_tree",
+    "name": "Parijata",
+    "tradition": "in",
+    "establishment": "wild",
+    "biomes": [10],
+    "seedItemId": "parijata_seedling",
+    "introducedIn": 6,
+    "harvestDays": 1,
+    "drops": [
+      {
+        "itemId": "soma_dew",
+        "count": 1,
+        "probability": 1
+      }
+    ],
+    "effect": {
+      "sanityRadius": 3
+    }
+  },
+  {
+    "id": "ashvattha_banyan",
+    "name": "Ashvattha Banyan",
+    "tradition": "in",
+    "establishment": "wild",
+    "biomes": [7],
+    "seedItemId": "ashvattha_seedling",
+    "introducedIn": 6,
+    "harvestDays": 1,
+    "drops": [
+      {
+        "itemId": "rudraksha_bead",
+        "count": 1,
+        "probability": 1
+      }
+    ],
+    "effect": {
+      "shelterRadius": 3,
+      "minDistance": 18,
+      "maxDistance": 36
+    }
+  },
+  {
+    "id": "shinboku_cedar",
+    "name": "Shinboku Cedar",
+    "tradition": "jp",
+    "establishment": "conversion",
+    "drops": [],
+    "effect": {
+      "wardRadius": 5,
+      "offering": "shimenawa"
+    }
+  },
+  {
+    "id": "kodama_cedar",
+    "name": "Kodama Cedar",
+    "tradition": "jp",
+    "establishment": "wild",
+    "biomes": [5],
+    "seedItemId": "kodama_seedling",
+    "introducedIn": 6,
+    "drops": [],
+    "effect": {
+      "ecologyRadius": 4
+    }
+  }
+]

@@ -402,6 +402,209 @@
       "maxStack": 1,
       "effects": [],
       "description": "Stores cold outdoors and cools you down when carried into hot air."
+    },
+    {
+      "id": "xirang_silt",
+      "name": "Xirang Silt",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A dense loam that firms muddy ground."
+    },
+    {
+      "id": "peachwood_core",
+      "name": "Peachwood Heart",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "Heartwood pruned from the Dushuo Peach."
+    },
+    {
+      "id": "firewash_fiber",
+      "name": "Firewash Fiber",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A fiber that survives searing heat."
+    },
+    {
+      "id": "soma_dew",
+      "name": "Soma Dew",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "Pale dew gathered around a night-blooming tree."
+    },
+    {
+      "id": "rudraksha_bead",
+      "name": "Rudraksha Bead",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A seed bead from the sacred banyan."
+    },
+    {
+      "id": "homa_ghee",
+      "name": "Homa Ghee",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "Clarified butter for offerings and oil lamps."
+    },
+    {
+      "id": "kitsunebi_dust",
+      "name": "Kitsunebi Dust",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A blue powder left by drifting foxfire."
+    },
+    {
+      "id": "washi_paper",
+      "name": "Washi Paper",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "Handmade paper for lanterns and offerings."
+    },
+    {
+      "id": "yuki_marrow",
+      "name": "Yuki Marrow",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "An icy fragment left after a winter visitor."
+    },
+    {
+      "id": "sacred_ash",
+      "name": "Sacred Ash",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "Ash collected after a hearth offering."
+    },
+    {
+      "id": "shimenawa",
+      "name": "Shimenawa Rope",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A braided rope for marking sacred ground."
+    },
+    {
+      "id": "ofuda",
+      "name": "Ofuda Talisman",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A paper token used to maintain a ward."
+    },
+    {
+      "id": "fusang_fruit",
+      "name": "Fusang Fruit",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A red fruit from a sun-warmed grove."
+    },
+    {
+      "id": "golden_twig",
+      "name": "Golden Twig",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A warm branch shed by the Fusang tree."
+    },
+    {
+      "id": "fusang_seedling",
+      "name": "Fusang Seedling",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A young Fusang ready for planting."
+    },
+    {
+      "id": "dushuo_seedling",
+      "name": "Dushuo Peach Seedling",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A young Dushuo Peach ready for planting."
+    },
+    {
+      "id": "parijata_seedling",
+      "name": "Parijata Seedling",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A young night-flowering Parijata ready for planting."
+    },
+    {
+      "id": "ashvattha_seedling",
+      "name": "Ashvattha Seedling",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A young sacred banyan ready for planting."
+    },
+    {
+      "id": "kodama_seedling",
+      "name": "Kodama Cedar Seedling",
+      "type": "material",
+      "maxStack": 99,
+      "effects": [],
+      "description": "A young cedar ready for woodland planting."
+    },
+    {
+      "id": "peachwood_charm",
+      "name": "Peachwood Charm",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "A peachwood carving carried for protection against shadows."
+    },
+    {
+      "id": "firewash_cloak",
+      "name": "Firewash Cloak",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "A cloak woven from heat-resistant fiber."
+    },
+    { "id": "yubu_sandals", "name": "Yubu Sandals", "type": "tool", "maxStack": 1, "effects": [], "description": "Woven sandals for mud and slick ice." },
+    {
+      "id": "rudraksha_mala",
+      "name": "Rudraksha Mala",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "Beads strung together for steady focus."
+    },
+    {
+      "id": "vajra_rod",
+      "name": "Vajra Rod",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "A tool that gathers charge in storm weather."
+    },
+    { "id": "agni_diya", "name": "Agni's Diya", "type": "tool", "maxStack": 1, "effects": [], "description": "A copper lamp fueled by ghee." },
+    {
+      "id": "kitsunebi_lantern",
+      "name": "Kitsunebi Lantern",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "A lantern that casts cold blue foxfire."
+    },
+    { "id": "tengu_uchiwa", "name": "Tengu Fan", "type": "tool", "maxStack": 1, "effects": [], "description": "A broad fan that sends a gust forward." },
+    {
+      "id": "teru_teru_bozu",
+      "name": "Teru Teru Bozu",
+      "type": "tool",
+      "maxStack": 1,
+      "effects": [],
+      "description": "A hanging cloth figure for fair or rainy weather."
     }
   ]
 }

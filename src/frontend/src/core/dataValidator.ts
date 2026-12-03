@@ -20,6 +20,7 @@ import { validateProgressionReferences } from "./progressionReferences";
 import { buildRegistries, validateRecipeItems } from "./registryChecks";
 import { DataIssue, invalid } from "./schemaChecks";
 import { validateEncounterReferences } from "./schemas/encounterPieces";
+import { validateMythReferences } from "./schemas/mythReferences";
 import { ADVENTURE_SPECIAL_IDS } from "./specialEnemyIds";
 import { validateSurvivalReferences } from "./survivalDataValidator";
 
@@ -125,6 +126,7 @@ function validateReferences(files: Files, issues: DataIssues): GameData {
       .filter((row) => row[1] === "stock")
       .map((row) => row[2]),
   );
+  validateMythReferences(files, items, stock);
   validateEncounterReferences(
     files.encounters.setPieces ?? [],
     items,

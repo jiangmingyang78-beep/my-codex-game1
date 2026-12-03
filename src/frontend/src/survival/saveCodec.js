@@ -3,6 +3,7 @@ import { playtestSaveGeneration } from "../core/playtestSaveScope.ts";
 import { deserializeWorld } from "../core/rleSaveCodec.ts";
 import { encounterProgressForSave } from "../core/save.ts";
 import { readSurvivalCondition } from "../core/survivalCouplingSystem.ts";
+import { readMythState } from "../systems/myth/mythState.ts";
 import { readWinterNeeds } from "../systems/survival.ts";
 import { normalizeCampProjects } from "../systems/survival/campProjects.ts";
 import { readCampfireStoryState } from "../systems/survival/campfireEvents.ts";
@@ -83,6 +84,7 @@ export function createSaveCodec({
     return {
       seed,
       generationVersion: CURRENT_SURVIVAL_GENERATION,
+      myth: readMythState(),
       encounterProgress: encounterProgressForSave(null),
       generationDensity: tuning.resourceDensity,
       stock: scaledStock(stock, tuning.startingSupplyMultiplier),
@@ -191,6 +193,7 @@ export function createSaveCodec({
       }
     }
     const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
+    data.myth = readMythState(data.myth);
     state.survival = data;
     const layers = deserializeWorld(state.worldGrid);
     state.layers = layers;

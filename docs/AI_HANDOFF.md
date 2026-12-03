@@ -1,3 +1,24 @@
+# 12 月 3 日：中印日神话 01 数据与存档基座
+
+**任务与基线**　按 TriMyth 提示词顺序交付 01。在独立分支 `codex/emberwood-trimyth` 建立经确认的四象古仪基线 `9d553f3`。此步独立提交四张神话表、目录 ID、共享校验、R/U 来源和存档接线。工作区另有原有的换行差异、`mods/` 和任务上下文文件。
+
+**复现**　运行 `pnpm build` 后用 Chrome 打开 Survival，创建种子 52，保存并重载。当前仍创建第 5 代世界，新档记录 `survival.myth.version = 1`。运行 `pnpm validate:data` 可复核浏览器使用的同一套校验。
+
+**验收**　四张表的字段、枚举、数值、唯一 ID 和跨表引用受校验。配置中的来源随运行时注册进入既有 R/U 索引，当前界面没有新增可合成物品。新档应保存并恢复神话状态，导出文件与 RLE 仍使用已有格式。任务范围采用新开档，后续可在原生生成规则齐备时启用第 6 代。
+
+**实现摘录**
+
+```js
+data.myth = readMythState(data.myth);
+indexMythSources(index, registeredTreeIds, registeredEncounterIds);
+```
+
+**验证**　`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（506/506）、`pnpm build`、`pnpm check:bundle`、`pnpm knip` 通过。生产 gzip 合计 1,982,620 B，最大脚本 315,223 B。Chrome 通过新档回读和种子 52 四象远征。新档用例首次在离页自动保存前写夹具，调整时点后单独复跑通过。
+
+**仍待验证**　后续各切片首次开放内容时应提供可用图标、实际取得路径和对应 R/U 数据。站点之外的情境奇遇需由 04 注册来源。第 6 代原生点和完整神话循环在后续验证。
+
+---
+
 # 12 月 3 日：合并四象古仪
 
 **任务与基线**　将 `Emberwood-four-instruments-source.zip` 中基于 `27ea936` 工作树的四象古仪补丁合入当前 `main` 的 `627b94e`。合并结果留在工作区，尚未提交。更新 Survival 入口、规则、数据、测试与指南。两份交接文档在各自分支均有更新，本节记录合并结果，下面保留 F9 与存档修复的原记录。

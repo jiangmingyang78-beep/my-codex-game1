@@ -1,0 +1,183 @@
+import {
+  type Check,
+  count,
+  dict,
+  invalid,
+  list,
+  number,
+  oneOf,
+  optional,
+  positive,
+  ratio,
+  record,
+  shape,
+  string,
+  variant,
+} from "../schemaChecks";
+
+const id: Check = (value, path) => {
+  if (typeof value !== "string" || !/^[a-z][a-z0-9_]*$/.test(value))
+    invalid(path, "expected a lowercase identifier");
+};
+const named = { id, name: string, tradition: oneOf("cn", "in", "jp") };
+const introducedIn = number(6, 6, true);
+const drop = shape({ itemId: string, count, probability: ratio });
+const treeEffect = shape({
+  warmthRadius: optional(positive),
+  meltRadius: optional(positive),
+  wardRadius: optional(positive),
+  sanityRadius: optional(positive),
+  shelterRadius: optional(positive),
+  ecologyRadius: optional(positive),
+  minDistance: optional(count),
+  maxDistance: optional(count),
+  offering: optional(string),
+});
+const tree = { ...named, drops: list(drop), effect: treeEffect };
+const event = {
+  ...named,
+  seasons: list(oneOf("mild", "winter", "summer", "monsoon"), 1, 4),
+  hint: string,
+};
+
+const passive = oneOf("passive");
+const active = oneOf("active");
+const toggle = oneOf("toggle");
+const ranks = number(1, 3, true);
+const stockCost = dict(count);
+
+const validateEncounter: Check = (value, path, report) => {
+  const row = record(value, path);
+  const site = row.trigger === "site";
+  shape({
+    ...event,
+    kind: oneOf("encounter"),
+    trigger: oneOf("site", "hearth", "water", "sunshower", "cold_wave"),
+    settlement: oneOf(site ? "once" : "daily"),
+    ...(site ? { introducedIn } : {}),
+    rewards: list(drop, 1),
+  })(value, path, report);
+};
+
+export const mythSchemas = {
+  mythTrees: list(
+    variant("establishment", {
+      wild: {
+        ...tree,
+        biomes: list(number(0, 11, true), 1),
+        seedItemId: id,
+        introducedIn,
+        harvestDays: optional(count),
+      },
+      conversion: tree,
+    }),
+    1,
+  ),
+  mythEvents: list((value, path, report) => {
+    if (record(value, path).kind === "encounter")
+      validateEncounter(value, path, report);
+    else shape({ ...event, kind: oneOf("weather") })(value, path, report);
+  }, 1),
+  mythEquipment: list(
+    variant("effect", {
+      shadow_repulsion: {
+        ...named,
+        activation: passive,
+        parameters: shape({
+          shadowDamageMultiplier: positive,
+          spawnMultiplier: ratio,
+        }),
+      },
+      fire_protection: {
+        ...named,
+        activation: passive,
+        parameters: shape({ wetnessMultiplier: ratio }),
+      },
+      sure_footing: {
+        ...named,
+        activation: passive,
+        parameters: shape({ dryingMultiplier: positive }),
+      },
+      sanity_protection: {
+        ...named,
+        activation: passive,
+        parameters: shape({
+          drainMultiplier: ratio,
+          recoveryMultiplier: positive,
+        }),
+      },
+      storm_charge: {
+        ...named,
+        activation: active,
+        parameters: shape({ maxCharges: ranks }),
+      },
+      weatherproof_light: {
+        ...named,
+        activation: toggle,
+        parameters: shape({ fuelItemId: string }),
+      },
+      ghost_light: {
+        ...named,
+        activation: toggle,
+        parameters: shape({ revealRadius: positive }),
+      },
+      gust: {
+        ...named,
+        activation: active,
+        parameters: shape({
+          cooldownSec: positive,
+          hungerCost: positive,
+          clearFogSec: positive,
+          knockbackTiles: positive,
+        }),
+      },
+      rain_bias: {
+        ...named,
+        activation: toggle,
+        parameters: shape({ dryMultiplier: ratio, wetMultiplier: positive }),
+      },
+    }),
+    1,
+  ),
+  mythFacilities: list(
+    variant("kind", {
+      shelter: {
+        ...named,
+        parameters: shape({ radius: positive, heat: positive }),
+      },
+      firebreak: {
+        ...named,
+        parameters: shape({ radius: positive, capacity: ranks }),
+      },
+      process: {
+        ...named,
+        parameters: shape({
+          radius: positive,
+          seconds: positive,
+          offerings: list(stockCost, 1),
+          output: stockCost,
+        }),
+      },
+      water: {
+        ...named,
+        parameters: shape({
+          radius: positive,
+          vatRefillRadius: positive,
+          chargeItemId: string,
+        }),
+      },
+      ward: {
+        ...named,
+        parameters: shape({
+          radius: positive,
+          minSpan: positive,
+          maxSpan: positive,
+          halfWidth: positive,
+          durationDays: count,
+          offering: string,
+        }),
+      },
+    }),
+    1,
+  ),
+};

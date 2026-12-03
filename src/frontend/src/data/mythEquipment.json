@@ -1,0 +1,98 @@
+[
+  {
+    "id": "peachwood_charm",
+    "name": "Peachwood Charm",
+    "tradition": "cn",
+    "effect": "shadow_repulsion",
+    "activation": "passive",
+    "parameters": {
+      "shadowDamageMultiplier": 1.35,
+      "spawnMultiplier": 0.5
+    }
+  },
+  {
+    "id": "firewash_cloak",
+    "name": "Firewash Cloak",
+    "tradition": "cn",
+    "effect": "fire_protection",
+    "activation": "passive",
+    "parameters": {
+      "wetnessMultiplier": 0.65
+    }
+  },
+  {
+    "id": "yubu_sandals",
+    "name": "Yubu Sandals",
+    "tradition": "cn",
+    "effect": "sure_footing",
+    "activation": "passive",
+    "parameters": {
+      "dryingMultiplier": 1.3
+    }
+  },
+  {
+    "id": "rudraksha_mala",
+    "name": "Rudraksha Mala",
+    "tradition": "in",
+    "effect": "sanity_protection",
+    "activation": "passive",
+    "parameters": {
+      "drainMultiplier": 0.6,
+      "recoveryMultiplier": 2
+    }
+  },
+  {
+    "id": "vajra_rod",
+    "name": "Vajra Rod",
+    "tradition": "in",
+    "effect": "storm_charge",
+    "activation": "active",
+    "parameters": {
+      "maxCharges": 3
+    }
+  },
+  {
+    "id": "agni_diya",
+    "name": "Agni's Diya",
+    "tradition": "in",
+    "effect": "weatherproof_light",
+    "activation": "toggle",
+    "parameters": {
+      "fuelItemId": "homa_ghee"
+    }
+  },
+  {
+    "id": "kitsunebi_lantern",
+    "name": "Kitsunebi Lantern",
+    "tradition": "jp",
+    "effect": "ghost_light",
+    "activation": "toggle",
+    "parameters": {
+      "revealRadius": 4
+    }
+  },
+  {
+    "id": "tengu_uchiwa",
+    "name": "Tengu Fan",
+    "tradition": "jp",
+    "effect": "gust",
+    "activation": "active",
+    "parameters": {
+      "cooldownSec": 6,
+      "hungerCost": 4,
+      "clearFogSec": 15,
+      "knockbackTiles": 2.5
+    }
+  },
+  {
+    "id": "teru_teru_bozu",
+    "name": "Teru Teru Bozu",
+    "tradition": "jp",
+    "effect": "rain_bias",
+    "activation": "toggle",
+    "parameters": {
+      "dryMultiplier": 0.45,
+      "wetMultiplier": 2.2
+    }
+  }
+]

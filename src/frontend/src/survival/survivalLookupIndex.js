@@ -1,5 +1,6 @@
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
+import { indexMythSources } from "../systems/myth/mythLookup.ts";
 import {
   campProjectEffects,
   campProjects,
@@ -10,7 +11,7 @@ import { facilities } from "../systems/survival/facilities.ts";
 
 export function createSurvivalLookupIndex(run) {
   const index = new LookupIndex();
-  const { enemies, plants, iceFishingLoot } = loadDataFiles();
+  const { enemies, plants, iceFishingLoot, encounters } = loadDataFiles();
   const { stockLabels, plans, recipes, technologies, survivalStockKey } = run;
   for (const [id, recipe] of Object.entries(recipes)) {
     index.recipe(stockLabels[id], recipe.cost, { [id]: recipe.count });
@@ -129,6 +130,11 @@ export function createSurvivalLookupIndex(run) {
         amount: harvest.count,
       });
   }
+  indexMythSources(
+    index,
+    new Set(plants.plants.map((plant) => plant.id)),
+    new Set(encounters.setPieces.map((site) => site.id)),
+  );
   return index;
 }
 
