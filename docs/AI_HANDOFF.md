@@ -1,3 +1,19 @@
+# 12 月 3 日第 3 批：背包面板保留未变化的 DOM
+
+**任务与基线**　基线 `9b9ad15`，叠加本地已验收的存档、背包和批量制作改动。只减少 Survival 背包四个独立列表的无效写入，不改变游戏数值、事件、顺序或可访问名称。
+
+**复现与验收**　在隔离种子 52 的营地打开箱子，选中缺料配方的预览，然后把箱子自动化角色从 Input 改为 Output。观察库存汇总、配方控件、箱内物品、配方耗材四区的顶层节点。界面内容未变时保留身份，实际拿出木材时两边库存仍立即更新，并保存正确数量。
+
+**实测**　旧生产包分别移除 11、27、1、1 个节点，合计 40；新构建相同操作分别为 0，四区节点保留。仅测这四区的节点重建，不代表全界面零更新或帧率提升。
+
+**实现摘录**　`paintPackMarkup` 用弱引用按容器比较最后一次生成的标记；仅在标记变化时执行 `container.innerHTML = html`。外部交互仍由原有委托和状态管理负责。格式化后：`InventoryCraftUX.js` 233，`campPackUi.js` 200，`craftIngredientTray.js` 24，`paintPackMarkup.js` 7，`paintStorageContents.js` 15，浏览器测试 113 行。
+
+**验证**　Chrome 16/16，494 项单测、8 项模拟和全部生产门禁通过。参考 [Preact diff](https://github.com/preactjs/preact/blob/master/src/diff/index.js) 和 [Snabbdom patch](https://github.com/snabbdom/snabbdom/blob/master/src/init.ts) 的不变节点复用原则。未引入依赖。
+
+**待验**　未量化长期交互的 CPU、GC 或真机帧率；未触碰玩家存档。
+
+---
+
 # 12 月 3 日第 2 批：批量制作的键盘入口与材料预览
 
 **任务与基线**　基线 `9b9ad15`，基于本地既有 12 月 3 日第 1 批及独立精简改动。锁定配方、产出、存档与 VFX 接口，只改 Survival 制作界面的入口和反馈。

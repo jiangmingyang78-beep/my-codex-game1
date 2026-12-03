@@ -2,6 +2,7 @@ import { packRules } from "../systems/survival/facilities.ts";
 import { craftQuantity } from "../systems/survival/packStorage.ts";
 import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
 import { itemIcon } from "./itemSprites.js";
+import { paintPackMarkup } from "./paintPackMarkup.js";
 import { provisionProblem } from "./provisionEffects.js";
 
 export function createCampPackUi(deps) {
@@ -105,62 +106,68 @@ export function createCampPackUi(deps) {
     const { stock } = survival;
     const craftJob = getCraftJob();
     paintPackQuickbar();
-    $("packStock").innerHTML = Object.entries(stockLabels)
-      .filter(([id]) => Object.hasOwn(basicStock, id) || stock[id] > 0)
-      .map(([id, name]) => {
-        const drag =
-          stock[id] > 0
-            ? ` draggable="true" data-quick-item="${contentId("stock", id)}"`
-            : "";
-        const icon =
-          previewCopper && id === "copper"
-            ? `<img class="item-icon" alt="" width="12" height="12" src="${import.meta.env.BASE_URL}src/assets/survival/copper-pack-candidate.png">`
-            : itemIcon(id);
-        const label = `<span class="stock-label" ${lookupAttr(id)}${drag}>${icon}${name}</span><b class="count">${stock[id]}</b>`;
-        const exchange = iceFishingLoot.exchanges[id];
-        if (exchange) {
-          const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;
-          return `<button type="button" class="stock-item" data-exchange="${id}" title="${tradeLabel}" aria-label="${tradeLabel}">${label}</button>`;
-        }
-        if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
-        const effect = provisions[id];
-        const problem = provisionProblem(effect, survival, player, id);
-        const ready = stock[id] > 0 && !craftJob && !problem;
-        const verb = effect.health ? "Use" : "Eat";
-        const value = [
-          effect.warmth && `Cold resistance ${effect.warmth} s`,
-          effect.health && `Heal ${effect.health} Health`,
-          effect.hunger && `Restore ${effect.hunger} Fullness`,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        const title = stock[id] > 0 ? problem || value : `No ${name} left.`;
-        return `<button type="button" class="stock-item" data-use="${id}" title="${title}" aria-label="${verb} ${name}, ${value}" aria-disabled="${!ready}">${label}</button>`;
-      })
-      .join("");
-    $("recipeList").innerHTML = Object.entries(recipes)
-      .map(([id, recipe]) => {
-        const problem = recipeProblem(id);
-        const fits = (batch) =>
-          craftQuantity(
-            stock,
-            survival.packSlots,
-            recipe,
-            id,
-            batch,
-            packRules.slots,
-            packRules.stackSize,
-          ) > 0;
-        const canCraft = !problem && !craftJob && fits(false);
-        const canBatch =
-          !problem && !craftJob && !recipe.unique && (canCraft || fits(true));
-        const action =
-          craftJob?.id === id
-            ? "Crafting…"
-            : problem || (!craftJob && !canCraft ? "Pack is full." : "Craft");
-        return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${!canCraft ? " disabled" : ""}>${action}</button>${canBatch ? `<button type="button" class="craft-batch-button" aria-label="Craft batch: ${stockLabels[id]}" data-craft-batch>Craft batch</button>` : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
-      })
-      .join("");
+    paintPackMarkup(
+      $("packStock"),
+      Object.entries(stockLabels)
+        .filter(([id]) => Object.hasOwn(basicStock, id) || stock[id] > 0)
+        .map(([id, name]) => {
+          const drag =
+            stock[id] > 0
+              ? ` draggable="true" data-quick-item="${contentId("stock", id)}"`
+              : "";
+          const icon =
+            previewCopper && id === "copper"
+              ? `<img class="item-icon" alt="" width="12" height="12" src="${import.meta.env.BASE_URL}src/assets/survival/copper-pack-candidate.png">`
+              : itemIcon(id);
+          const label = `<span class="stock-label" ${lookupAttr(id)}${drag}>${icon}${name}</span><b class="count">${stock[id]}</b>`;
+          const exchange = iceFishingLoot.exchanges[id];
+          if (exchange) {
+            const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;
+            return `<button type="button" class="stock-item" data-exchange="${id}" title="${tradeLabel}" aria-label="${tradeLabel}">${label}</button>`;
+          }
+          if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
+          const effect = provisions[id];
+          const problem = provisionProblem(effect, survival, player, id);
+          const ready = stock[id] > 0 && !craftJob && !problem;
+          const verb = effect.health ? "Use" : "Eat";
+          const value = [
+            effect.warmth && `Cold resistance ${effect.warmth} s`,
+            effect.health && `Heal ${effect.health} Health`,
+            effect.hunger && `Restore ${effect.hunger} Fullness`,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const title = stock[id] > 0 ? problem || value : `No ${name} left.`;
+          return `<button type="button" class="stock-item" data-use="${id}" title="${title}" aria-label="${verb} ${name}, ${value}" aria-disabled="${!ready}">${label}</button>`;
+        })
+        .join(""),
+    );
+    paintPackMarkup(
+      $("recipeList"),
+      Object.entries(recipes)
+        .map(([id, recipe]) => {
+          const problem = recipeProblem(id);
+          const fits = (batch) =>
+            craftQuantity(
+              stock,
+              survival.packSlots,
+              recipe,
+              id,
+              batch,
+              packRules.slots,
+              packRules.stackSize,
+            ) > 0;
+          const canCraft = !problem && !craftJob && fits(false);
+          const canBatch =
+            !problem && !craftJob && !recipe.unique && (canCraft || fits(true));
+          const action =
+            craftJob?.id === id
+              ? "Crafting…"
+              : problem || (!craftJob && !canCraft ? "Pack is full." : "Craft");
+          return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${!canCraft ? " disabled" : ""}>${action}</button>${canBatch ? `<button type="button" class="craft-batch-button" aria-label="Craft batch: ${stockLabels[id]}" data-craft-batch>Craft batch</button>` : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
+        })
+        .join(""),
+    );
     inventoryUX().paintSlots();
   }
 
