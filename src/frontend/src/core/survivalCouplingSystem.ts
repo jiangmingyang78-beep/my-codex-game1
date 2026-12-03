@@ -29,6 +29,8 @@ export interface SurvivalExposure {
   shelter?: boolean;
   sanityRecovery?: number;
   sanityStrainMultiplier?: number;
+  daylightRain?: boolean;
+  shelteredFromCold?: boolean;
 }
 
 type Position = { x: number; y: number };
@@ -180,7 +182,10 @@ export function advanceSurvivalCondition(
   );
 
   let strain = exposure.dark ? sanity.darkPerSec : -sanity.dayRecovery;
-  if (state.wetness > sanity.wetThreshold) strain += sanity.wetPerSec;
+  if (exposure.shelteredFromCold)
+    state.temperature = Math.max(state.temperature, limits.coldStress);
+  if (!exposure.daylightRain && state.wetness > sanity.wetThreshold)
+    strain += sanity.wetPerSec;
   if (exposure.elite) strain += sanity.elitePerSec;
   if (exposure.hunger !== undefined && exposure.hunger < sanity.lowHungerAt)
     strain += sanity.lowHungerPerSec;

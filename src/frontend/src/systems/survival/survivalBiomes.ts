@@ -3,7 +3,7 @@ import frontier from "@/data/survivalFrontier.json";
 export const SURVIVAL_WIDTH = 50;
 export const SURVIVAL_HEIGHT = 32;
 export const SURVIVAL_TILE_SIZE = 16;
-export const CURRENT_SURVIVAL_GENERATION = 5;
+export const CURRENT_SURVIVAL_GENERATION = 6;
 export const COAL_VEIN = 8;
 
 export const CHUNK_SIZE = 16;

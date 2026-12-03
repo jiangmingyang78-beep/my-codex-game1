@@ -1,4 +1,5 @@
 import { rollRun } from "../core/rng.ts";
+import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
 import {
   cancelIceFishing,
   createIceFishing,
@@ -182,7 +183,9 @@ export function createIceFishingActivity(deps) {
         setMessage("Fishing canceled: you moved out of reach.");
       } else {
         const wasBiting = fishing.phase === "bite";
-        if (tickIceFishing(fishing, dt)) {
+        const { survival } = getState();
+        const folklore = currentFolklore(survival.myth, survival.age);
+        if (tickIceFishing(fishing, dt * (folklore?.effect.fishingRate ?? 1))) {
           const { x, y, dx, dy } = fishingSpot;
           const at = point(x, y);
           deps.survivalJuice.emitFishingBite({

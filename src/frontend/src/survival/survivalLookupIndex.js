@@ -1,5 +1,6 @@
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
+import { folkloreEncounterIds } from "../systems/myth/mythEncounters.ts";
 import { indexMythSources } from "../systems/myth/mythLookup.ts";
 import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import {
@@ -135,7 +136,10 @@ export function createSurvivalLookupIndex(run) {
   indexMythSources(
     index,
     new Set(plants.plants.map((plant) => plant.id)),
-    new Set(encounters.setPieces.map((site) => site.id)),
+    new Set([
+      ...folkloreEncounterIds,
+      ...encounters.setPieces.map((site) => site.id),
+    ]),
   );
   return index;
 }

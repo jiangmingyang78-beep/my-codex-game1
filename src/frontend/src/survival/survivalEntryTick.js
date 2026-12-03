@@ -2,6 +2,7 @@ import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import { modifier } from "../systems/omens/almanac.js";
+import { makeFolkloreTick } from "./folkloreRuntime.js";
 import { createLocalPlantGrowth } from "./localPlantGrowth.js";
 import { makeSacredTreeTick } from "./mythTreeRuntime.js";
 import { tickRitualFacilities } from "./ritualFacilityRuntime.js";
@@ -37,6 +38,7 @@ function nearHeatSource(player, sources) {
 
 export function createSurvivalEntryTick(run) {
   const tickSacredTrees = makeSacredTreeTick(run);
+  const tickFolklore = makeFolkloreTick(run);
   const { localPlantGrowth, sampleFrontierVisits } =
     createLocalPlantGrowth(run);
 
@@ -72,6 +74,7 @@ export function createSurvivalEntryTick(run) {
     run.weatherMods.moveSpeedMult *= modifier(run.survival, "CloudQi");
     run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
+    const folklore = tickFolklore(day, before, newSecond);
     tickSacredTrees(day, before, newSecond);
     tickRitualFacilities(run, before, day, newSecond);
     if (
@@ -85,7 +88,8 @@ export function createSurvivalEntryTick(run) {
       newSecond && run.weatherMods.weatherId === "blizzard",
     );
     if (run.phase !== "play") return;
-    if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
+    if (weatherEvent && !folklore)
+      run.$("weatherLabel").textContent = weatherEvent.name;
     run.updateWildlife(dt);
     sampleFrontierVisits();
     tickPlants(
@@ -135,7 +139,7 @@ export function createSurvivalEntryTick(run) {
     run.updateCampCritters(dt);
     run.updateTime();
     run.tickRaid();
-    if (weatherEvent)
+    if (weatherEvent && !folklore)
       run.say(`The weather turns into something: ${weatherEvent.name}`);
     let coldRate = 0;
     if (

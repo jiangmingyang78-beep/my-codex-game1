@@ -44,7 +44,7 @@ test("Excavating a waystation requires a copper pick and persists once across re
   await page.keyboard.press("e");
   await expect(message).toContainText("Excavation requires a Copper Pickaxe");
   expect(await readSave()).toMatchObject({
-    generationVersion: 5,
+    generationVersion: 6,
     encounterProgress: { discovered: [site], spent: [] },
   });
   const resinBefore = (await readSave()).stock["cailiao-0026"];

@@ -3,6 +3,7 @@ import { trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import { collectPlantLights } from "../systems/survival/plantSystem.ts";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, rgb } from "./config.js";
+import { folkloreLanternLights } from "./folkloreRuntime.js";
 import {
   VIEWPORT_WIDTH,
   createLightingPostFx,
@@ -110,6 +111,12 @@ export function createSurvivalLighting({
     const sources = survivalLamps;
     sources.length = 0;
     ritualLightSources(survival, sources);
+    folkloreLanternLights(
+      survival,
+      dailyClock,
+      survival.age % DAY_SECONDS,
+      sources,
+    );
     for (const light of preparedHeatLights) sources.push(light);
     for (const light of collectPlantLights(plantRegistry, SIZE)) {
       sources.push({

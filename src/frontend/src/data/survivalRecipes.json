@@ -1,4 +1,5 @@
 {
+  "ofuda": { "cost": { "washi_paper": 1, "peachwood_core": 1 }, "count": 2 },
   "shimenawa": { "cost": { "fiber": 2, "reed": 1 }, "count": 1 },
   "warm_stone": {
     "cost": { "stone": 2, "wood": 1 },

@@ -5,7 +5,17 @@
     "name": "Fox Wedding Sunshower",
     "tradition": "jp",
     "seasons": ["mild", "summer"],
-    "hint": "Fine rain falls in bright sunlight."
+    "hint": "Fine rain falls in bright sunlight.",
+    "effect": {
+      "chance": 0.1,
+      "durationSec": 36,
+      "cue": "mythFoxBells",
+      "particle": "rain",
+      "particleCount": 36,
+      "tint": [255, 219, 160],
+      "tintAlpha": 0.12,
+      "moisture": 0.24
+    }
   },
   {
     "kind": "weather",
@@ -13,7 +23,18 @@
     "name": "Vadavagni Mist",
     "tradition": "in",
     "seasons": ["winter"],
-    "hint": "Warm mist rises from winter waters."
+    "hint": "Warm mist rises from winter waters.",
+    "effect": {
+      "chance": 0.14,
+      "durationSec": 45,
+      "cue": "mythWarmMist",
+      "particle": "none",
+      "particleCount": 0,
+      "tint": [221, 142, 97],
+      "tintAlpha": 0.17,
+      "fog": 0.38,
+      "fishingRate": 1.33
+    }
   },
   {
     "kind": "weather",
@@ -21,7 +42,20 @@
     "name": "Indra's Downpour",
     "tradition": "in",
     "seasons": ["monsoon"],
-    "hint": "Thunder gathers above the soaking fields."
+    "hint": "Thunder gathers above the soaking fields.",
+    "effect": {
+      "chance": 0.18,
+      "durationSec": 35,
+      "cue": "mythIndra",
+      "particle": "rain",
+      "particleCount": 105,
+      "tint": [83, 87, 158],
+      "tintAlpha": 0.25,
+      "moisture": 0.8,
+      "growth": 1.4,
+      "autoWater": true,
+      "movement": 0.9
+    }
   },
   {
     "kind": "weather",
@@ -29,15 +63,38 @@
     "name": "Auspicious Snow",
     "tradition": "cn",
     "seasons": ["winter"],
-    "hint": "Soft snow settles over old scorch marks."
+    "hint": "Soft snow settles over old scorch marks.",
+    "effect": {
+      "chance": 0.08,
+      "durationSec": 44,
+      "cue": "mythSnowChime",
+      "particle": "snow",
+      "particleCount": 40,
+      "tint": [250, 230, 191],
+      "tintAlpha": 0.12,
+      "snowfall": 0.35,
+      "growth": 1.4
+    }
   },
   {
     "kind": "weather",
     "id": "hyakki_mist",
     "name": "Night Parade Mist",
     "tradition": "jp",
-    "seasons": ["winter", "monsoon"],
-    "hint": "Unfamiliar lanterns gather at the edge of sight."
+    "seasons": ["mild", "winter", "summer", "monsoon"],
+    "hint": "Unfamiliar lanterns gather at the edge of sight.",
+    "effect": {
+      "chance": 0.34,
+      "durationSec": 45,
+      "cue": "mythParadeDrum",
+      "particle": "none",
+      "particleCount": 0,
+      "tint": [110, 77, 151],
+      "tintAlpha": 0.22,
+      "fog": 0.48,
+      "sanityDrain": 1.45,
+      "movement": 0.88
+    }
   },
   {
     "kind": "encounter",

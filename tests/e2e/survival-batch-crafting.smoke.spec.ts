@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-const slot = "emberwood-survival-1:g5-52";
+const slot = "emberwood-survival-1:g6-52";
 const seedRecipe = (page: Page) =>
 	page.locator('#recipeList [data-recipe="seed"]');
 const stock = (page: Page) =>

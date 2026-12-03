@@ -21,6 +21,7 @@ import {
   thermalFalloff,
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
+import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
 import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import {
   hasSacredInfluence,
@@ -125,6 +126,9 @@ export function advanceSurvivalPressure(
   const ward = hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar");
   const canopy = hasSacredInfluence(trees, x, y, "shelterRadius");
   const shelter = snowShelterAt(survival.myth, x, y, age);
+  const folklore = climateForDay(day).hazard
+    ? undefined
+    : currentFolklore(survival.myth, age);
   const heat = Math.max(
     buildingHeat(run, position),
     shelter.heat,
@@ -168,7 +172,11 @@ export function advanceSurvivalPressure(
         night && hasSacredInfluence(trees, x, y, "sanityRadius")
           ? parijata.sanityRecovery
           : 0,
-      sanityStrainMultiplier: ward ? shinboku.sanityStrainMultiplier : 1,
+      sanityStrainMultiplier:
+        (ward ? shinboku.sanityStrainMultiplier : 1) *
+        (folklore?.effect.sanityDrain ?? 1),
+      daylightRain: folklore?.id === "kitsune_sunshower",
+      shelteredFromCold: folklore?.id === "vadavagni_mist",
     },
     survival.stock,
     dt,

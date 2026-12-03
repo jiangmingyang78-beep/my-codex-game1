@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-const slot = "emberwood-survival-1:g5-52";
+const slot = "emberwood-survival-1:g6-52";
 const start = (page: Page) =>
 	page.locator('[data-ocid="title.survival_button"]');
 const retryHelp = /only in the current tab.*save again before leaving/i;

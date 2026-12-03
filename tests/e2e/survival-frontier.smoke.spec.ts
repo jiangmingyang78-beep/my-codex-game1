@@ -4,7 +4,7 @@ test("Released generation-three worlds keep their generation and progress on rel
   test.setTimeout(60_000);
   const title = page.locator('[data-ocid="title.survival_button"]');
   const oldKey = "emberwood-survival-1-52";
-  const currentKey = "emberwood-survival-1:g5-52";
+  const currentKey = "emberwood-survival-1:g6-52";
   await page.goto("/");
   await title.click();
   await page.locator("#openWorld").click();
@@ -22,8 +22,8 @@ test("Released generation-three worlds keep their generation and progress on rel
     localStorage.setItem("emberwood-worlds", '["52"]');
     localStorage.setItem("emberwood-world-choice", "52");
     localStorage.removeItem(currentKey);
-    localStorage.removeItem("emberwood-worlds:g5");
-    localStorage.removeItem("emberwood-world-choice:g5");
+    localStorage.removeItem("emberwood-worlds:g6");
+    localStorage.removeItem("emberwood-world-choice:g6");
     return release;
   }, { oldKey, currentKey });
 
@@ -73,7 +73,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
   for (const site of sites) {
     await page.goto("/");
     const key = await page.evaluate(({ x, y }) => {
-      const key = Object.keys(localStorage).find((id) => id.endsWith("emberwood-survival-1:g5-42"));
+      const key = Object.keys(localStorage).find((id) => id.endsWith("emberwood-survival-1:g6-42"));
       if (!key) throw new Error("Missing seed 42 checkpoint");
       const save = JSON.parse(localStorage.getItem(key)!);
       Object.assign(save.hero, { x: x * 16 + 8, y: y * 16 + 8 });
@@ -88,7 +88,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
     await page.keyboard.press("e");
     await expect(page.locator("#message")).toContainText(site.message);
     const save = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival, key);
-    expect(save.generationVersion).toBe(5);
+    expect(save.generationVersion).toBe(6);
     expect(save.encounterProgress.spent).toContain(site.id);
   }
   expect(await page.evaluate(() => localStorage.getItem("emberwood-survival-1-42"))).toBe(legacy);
@@ -111,7 +111,7 @@ test("Two seeds start at the same camp with a harvestable berry bush beside the 
     await expect(page.locator("#pickupList")).toContainText("Wild Berries");
     await page.locator("#saveFarm").click();
     const saved = await page.evaluate((seed) =>
-      JSON.parse(localStorage.getItem(`emberwood-survival-1:g5-${seed}`)!).survival,
+      JSON.parse(localStorage.getItem(`emberwood-survival-1:g6-${seed}`)!).survival,
       seed,
     );
     expect(saved.stock["shiwu-0004"]).toBe(2);

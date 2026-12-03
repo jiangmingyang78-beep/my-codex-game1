@@ -59,7 +59,7 @@ export const encounterSchema = shape({
   ...stampFields,
   id: string,
   name: string,
-  introducedIn: optional(number(4, 5, true)),
+  introducedIn: optional(number(4, 6, true)),
   allowedBiomes: list(number(0, 11, true), 1, 12),
   minDistanceFromCamp: nonnegative,
   minSpacingSameId: nonnegative,

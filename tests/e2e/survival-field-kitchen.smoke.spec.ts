@@ -96,7 +96,7 @@ test("A camp can cook all four dishes through research and keep them after reloa
   const saved = await page.evaluate((key) =>
     JSON.parse(localStorage.getItem(key)!).survival, key);
   expect(saved).toMatchObject({
-    generationVersion: 5,
+    generationVersion: 6,
     encounterProgress: { spent: [] },
     stock: { "shiwu-0016": 1, "shiwu-0017": 1, "shiwu-0018": 1, "shiwu-0019": 1 },
   });

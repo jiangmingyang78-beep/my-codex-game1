@@ -8,6 +8,7 @@ import {
 } from "../systems/myth/sacredTrees.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
+import { interactFolklore } from "./folkloreInteractions.js";
 
 export function createFarmActionDispatch(deps, actionState, links) {
   const {
@@ -59,6 +60,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
     const plot = survival.plots[id];
     const build = survival.builds[id];
     const plant = cultivatedAt(x, y);
+    if (tool === "hand" && interactFolklore(deps, links, cell, at)) return;
     if (tool === "hand" && heldQuickItem()?.key === "xirang_silt") {
       const eligible =
         Boolean(plot) || seededWorld?.getTileMeta(x, y).material === "mud";

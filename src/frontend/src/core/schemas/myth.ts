@@ -1,9 +1,11 @@
 import {
   type Check,
+  boolean,
   count,
   dict,
   invalid,
   list,
+  natural,
   number,
   oneOf,
   optional,
@@ -49,6 +51,23 @@ const event = {
   seasons: list(oneOf("mild", "winter", "summer", "monsoon"), 1, 4),
   hint: string,
 };
+const weatherEffect = shape({
+  chance: ratio,
+  durationSec: positive,
+  cue: string,
+  particle: oneOf("none", "rain", "snow"),
+  particleCount: natural,
+  tint: list(number(0, 255, true), 3, 3),
+  tintAlpha: ratio,
+  moisture: optional(ratio),
+  fog: optional(ratio),
+  snowfall: optional(ratio),
+  fishingRate: optional(positive),
+  growth: optional(positive),
+  autoWater: optional(boolean),
+  movement: optional(positive),
+  sanityDrain: optional(positive),
+});
 
 const passive = oneOf("passive");
 const active = oneOf("active");
@@ -87,7 +106,12 @@ export const mythSchemas = {
   mythEvents: list((value, path, report) => {
     if (record(value, path).kind === "encounter")
       validateEncounter(value, path, report);
-    else shape({ ...event, kind: oneOf("weather") })(value, path, report);
+    else
+      shape({ ...event, kind: oneOf("weather"), effect: weatherEffect })(
+        value,
+        path,
+        report,
+      );
   }, 1),
   mythEquipment: list(
     variant("effect", {

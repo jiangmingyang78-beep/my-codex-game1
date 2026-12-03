@@ -1,3 +1,4 @@
+import survivalSounds from "@/data/survivalSfx.json";
 import { index, reference } from "../dataReferences";
 import type { dataFiles } from "../gameData";
 import { invalid } from "../schemaChecks";
@@ -47,6 +48,8 @@ export function validateMythReferences(
     );
   });
   files.mythEvents.forEach((row, i) => {
+    if (row.effect && !Object.hasOwn(survivalSounds, row.effect.cue))
+      invalid(`mythEvents.json[${i}].effect.cue`, "unknown synthesized cue");
     row.rewards?.forEach((reward, j) =>
       reference(
         item,

@@ -53,9 +53,18 @@ export function createEncounterPlanner(read: RoadReader) {
     let plan = plans.get(key);
     if (!plan) {
       const templates = encounterTemplates.filter(
-        (piece) => (piece.introducedIn ?? 3) <= generation,
+        (piece) => (piece.introducedIn ?? 3) <= Math.min(generation, 5),
       );
       plan = planEncounters(seed, read, templates, generation);
+      if (generation >= 6) {
+        const additions = encounterTemplates.filter(
+          (piece) =>
+            piece.introducedIn !== undefined &&
+            piece.introducedIn >= 6 &&
+            piece.introducedIn <= generation,
+        );
+        plan = planEncounters(seed, read, additions, generation, plan);
+      }
       if (plans.size >= 4) plans.delete(plans.keys().next().value!);
       plans.set(key, plan);
     }
@@ -219,8 +228,9 @@ export function planEncounters(
   read: RoadReader,
   templates = encounterTemplates,
   generation = CURRENT_SURVIVAL_GENERATION,
+  existing: readonly PlacedEncounter[] = [],
 ) {
-  const placed: PlacedEncounter[] = [];
+  const placed = [...existing];
   const counts = new Map<string, number>();
   const districts = [];
   for (let dy = -10; dy <= 10; dy++)

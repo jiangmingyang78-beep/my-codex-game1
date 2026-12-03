@@ -120,7 +120,7 @@ test("saveCodec normalizes quickbar, round-trips save IDs, and accepts only curr
   const current = {
     version: 8,
     hero: { x: 100, y: 100, hp: 6 },
-    survival: { ...codec.convertSurvivalSave(sample, true), seed: 42, age: 10, generationVersion: 5 },
+    survival: { ...codec.convertSurvivalSave(sample, true), seed: 42, age: 10, generationVersion: 6 },
   };
   assert.deepEqual(codec.hydrateLoadedSave(structuredClone(current)).survival.stock,
     { wood: 5, stone: 2, seed: 0 });

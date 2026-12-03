@@ -1,26 +1,26 @@
-# 中印日神话 03 交接
+# 中印日神话 04 交接
 
 ## 1. 工具与改动文件
 
-Codex，基线 `e431db6`。⚠ 表示达到 240 行。
+Codex，功能分支 `codex/emberwood-trimyth`，03 基线 `898badd`。⚠ 表示达到 240 行。
 
-- 规则与数据　`ritualFacilities.ts` 164、`mythState.ts` 155、`mythFacilities.json` 75、`survivalConfig.json` 269⚠、`schemas/myth.ts` 206、`schemas/mythReferences.ts` 97。
-- 设施与交互　`ritualFacilityRuntime.js` 81、`ritualFacilityArt.js` 16、`farmActionDispatch.js` 173、`farmBuildingTools.js` 135、`farmHandActions.js` 245⚠、`farmPlacement.js` 141、`farmPointer.js` 225、`farmWatering.js` 91、`farmPlotClock.js` 50。
-- 画面与时钟　`CoverageDataLayer.js` 240⚠、`coverageInfluence.js` 93、`itemSprites.js` 75、`lighting.js` 220、`rendererStructures.js` 143、`survivalEntryElements.js` 109、`survivalEntryFarmTick.js` 123、`survivalEntryPlayer.js` 244⚠、`survivalEntryTick.js` 221、`survivalPressure.js` 199。
-- 测试　`mythFacilitiesP0.test.ts` 83、`myth-p0.smoke.spec.ts` 41、`survivalFarmCheckpoint.test.js` 72。
+- 核心规则　`mythClaims.ts` 12、`folkloreWeather.ts` 106、`mythEncounters.ts` 157、`encounterPlan.ts` 296⚠、`survivalBiomes.ts` 264⚠、`survivalCouplingSystem.ts` 236。
+- 校验与数据　`feedback.ts` 127、`playtestSaveScope.ts` 11、`schemas/encounterPieces.ts` 153、`schemas/myth.ts` 230、`schemas/mythReferences.ts` 100、`encounters.json` 1135⚠、`mythEvents.json` 218、`survivalRecipes.json` 177、`survivalSfx.json` 197。
+- 生存入口　`encounters.js` 181、`folkloreRuntime.js` 131、`folkloreInteractions.js` 71、`farmActionDispatch.js` 175、`iceFishingActivity.js` 240⚠、`itemSprites.js` 81、`lighting.js` 227、`survivalEntryTick.js` 225、`survivalLookupIndex.js` 151、`survivalPressure.js` 207。
+- 测试　`encounterPieces.test.ts` 243⚠、`survivalBatch2.test.js` 159、`mythWeatherEncounters.test.ts` 76、`myth-weather.smoke.spec.ts` 26。另有 12 份原 Chrome 夹具切到第 6 代，长度 63–179 行。
 
 ## 2. 已验证
 
-类型、格式、依赖、数据、卫生、513 项单测、生产构建、包体、Knip 通过。Chrome 结果见 [AI 交接](AI_HANDOFF.md)。
+类型、格式、依赖、数据、卫生、516 项单测、生产构建、包体、Knip 和 3 项 Chrome 冒烟通过。详见 [AI 交接](AI_HANDOFF.md)。
 
 ## 3. 待验证与风险
 
-息壤在 04 开放获取。雪洞真机手感和最终美术待后续验证。
+新异象自然出场节奏、实机操作及长期远征尚待验证。
 
 ## 4. 接口约束
 
-建筑身份继续写入 `survival.builds`，雪洞暖炭及太平缸水量写入 `survival.myth.facilitiesByTile`，息壤地块写入 `survival.myth.xirangTiles`。
+第 6 代的新遗址作为第二轮规划，沿用原遗址的间距与可通行检查。民俗天气接在基础天气之后，排程灾害优先。存档中的地图遗址实例 ID 和每日一次账本需要稳定。
 
 ## 5. 下一步
 
-完成 04 民俗天象和神话奇遇，原生选点通过后启用第 6 代。
+执行 03–04 的 99 号复审，再进入步骤 05。

@@ -13,7 +13,7 @@ test("four archived instruments render distinct pixel silhouettes over the real 
 	await page.locator("#saveFarm").click();
 	await page.goto("/");
 	await page.evaluate(() => {
-		const key = "emberwood-survival-1:g5-52";
+		const key = "emberwood-survival-1:g6-52";
 		const save = JSON.parse(localStorage.getItem(key)!);
 		const keys = ["LeyLine", "CloudQi", "Celestial", "Starlight"];
 		save.survival.omens.facilities = Object.fromEntries(
