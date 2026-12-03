@@ -137,3 +137,27 @@ test("the camp trades a rank-three order, unlocks blueprints per bundle, and sav
   await page.keyboard.press("r");
   await expect(lookup).toContainText("Three Traditions Sanctuary / Sacred Fire and Dew");
 });
+
+test("a windbreak hearth lets the camp make Washi Paper without a fox procession", async ({ page }) => {
+  await seedCamp(page, "progression");
+  await page.goto("/env.json");
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.survival.stock["cailiao-0051"] = 0;
+    saved.survival.stock["cailiao-0001"] = 12;
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, slot);
+  await page.goto("/survival.html");
+  await page.locator("#openPack").click();
+  const craft = page.locator('[data-craft="washi_paper"]');
+  await expect(craft).toHaveText(/Build Stone Windbreak Hearth/);
+  await page.locator("#closePack").click();
+  await page.locator("#openTech").click();
+  await page.locator('[data-donate="windHearth"]').click();
+  await expect(page.locator('[data-project="windHearth"]')).toHaveAttribute("data-learned", "true");
+  await page.locator("#closeTech").click();
+  await page.locator("#openPack").click();
+  await craft.click();
+  await expect(page.locator("#packStatus")).toContainText("Washi Paper");
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival.stock["cailiao-0051"], slot)).toBe(1);
+});

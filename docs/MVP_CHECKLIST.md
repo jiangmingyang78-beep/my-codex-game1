@@ -283,7 +283,9 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Build and offer bread at a Kamakura. Compare seeded dry lightning with and without a Taiping Vat. Run Agni through connected input and output chests and verify Sacred Ash after reload.
 - [x] Check all 48 mythology samples in F9, verify name filtering, diffuse and normal modes, pointer-controlled Light2D, and Canvas fallback after WebGL context loss.
 - [x] Interrupt a collection bundle checkpoint, recover the in-session transaction and reload without duplicating the reward. Verify pointer changes leave the F9 texture upload count stable.
-- [ ] Check lighting readability and reduced motion on physical phones and desktop GPUs, then play natural progression through all three traditions and caravan ranks.
+- [x] Grow a seed 52 Cozy Hearth camp with earned supplies. Complete all three sanctuary bundles, reach Hearth Caravan rank three, record omens from all three traditions and reload a mature Parijata on day 17.
+- [x] Verify Washi Paper unlocks at the Windbreak Hearth and test switching system reduced motion while F9 is open.
+- [ ] Check lighting readability and reduced motion on physical phones and desktop GPUs. Verify Ridge Caravan advancement and the same progression under Standard raids.
 
 ## Coupled survival and forecast
 

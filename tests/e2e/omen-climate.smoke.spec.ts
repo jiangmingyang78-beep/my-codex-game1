@@ -13,7 +13,7 @@ async function enterDay(
 	legacy = false,
 ) {
 	await page.locator("#saveFarm").click();
-	await page.goto("/");
+	await page.goto("/env.json");
 	await page.evaluate(
 		({ day, cell, seconds, slot, legacy }) => {
 			const save = JSON.parse(localStorage.getItem(slot)!);
@@ -27,7 +27,7 @@ async function enterDay(
 		},
 		{ day, cell, seconds, slot, legacy },
 	);
-	await page.goto(url);
+	await page.goto(url, { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(
 		() => window.emberwoodSurvey?.snapshot().journal?.sites?.length,
 	);

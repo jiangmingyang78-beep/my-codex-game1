@@ -69,11 +69,8 @@ export function bindInputGameControls(deps) {
   });
   updateShakeButton();
 
-  paintToggle("motion", "Reduced motion", getState().reducedMotion);
   $("motion").addEventListener("click", () => {
-    const next = !getState().reducedMotion;
-    setReducedMotion(next);
-    paintToggle("motion", "Reduced motion", next);
+    setReducedMotion(!getState().reducedMotion);
   });
 
   $("mute").addEventListener("click", () => {

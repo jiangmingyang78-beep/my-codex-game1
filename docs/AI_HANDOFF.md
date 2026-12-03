@@ -1,3 +1,40 @@
+# 12 月 3 日：三境跨浏览器与自然长档补验收
+
+**任务与基线**　从 `ec9aaa4` 接续。补跑 Firefox、WebKit 和新档自然推进，重点检查日夜画面、Reduced motion、占辞、收集包、商队和神树。开工时已有三份仅换行的差异、未跟踪的 `mods/` 和四份任务上下文。
+
+**复现**　新建种子 52 的 Cozy Hearth，白天采木、石、野果和针叶，完成 Forest Goods。Hearth Caravan 先交 Roadside lunch 和 Cookfire bundle，后者的鸡蛋和原先采得的种子可交 Homestead Kit。靠正常种植、水井补水和熬粥完成 Hot breakfast。每天到 Dragon Seismoscope 读取当日活跃占辞。第 6 天交火祭油、野生 Parijata 的黎明露水与小麦，领回树苗并种在 `(4,14)`。在营地修好 Stone Windbreak Hearth，保持火燃烧，用木材和水做和纸，再制 Ofuda。配合夜雾所得狐火尘完成 Snow Country Wards。收集两个 Dushuo Peach 的桃木芯、煤和石头，补齐 Emberland Relics。保存并重载，核对树龄、卷宗、蓝图和商队账本。
+
+**验收**　相同空地在日间比夜间亮，夜间仍有可见细节。打开 F9 后切换系统 Reduced motion，夜间 Parijata 从变化画帧切为静帧。游戏内开关优先于系统设置，并在重载后保留。Firefox 的 Windows 无头配置走 Canvas；支持 WebGL 的验收浏览器还需通过指针照明及无重复上传测试。新档通过正常行动推进到第 17 天，并恢复三境圣所的三份奖励、三种传统的记录、三级商队奖励和成熟神树。
+
+| 自然档游戏日 | 实际结果 |
+| --- | --- |
+| 1–3 | 第 1 天完成 Forest Goods 和首次 Hearth 交付。第 2 天完成 Homestead Kit。第 3 天观象仪达三级。 |
+| 5–6 | 第 5 天首批 Hot breakfast 与火祭祭品入账。第 6 天完成 Sacred Fire and Dew，种植 Parijata。 |
+| 8–12 | 第 8、11 天再交 Hot breakfast。第 12 天商队进入三级，完成风墙营火、和纸、Ofuda 和 Snow Country Wards，解锁鸟居。 |
+| 15–17 | 第 15 天用露水换圣榕树苗并记录印度占辞，第 16 天记录日本占辞并完成 Emberland Relics 和圣所整组。第 17 天保存重载，确认 8 个占辞 ID、Hearth 的 8 次交付、三个子包和 `(4,14)` 的成熟 Parijata。 |
+
+**实施与差异**　自然跑档借 Playwright 暂停真实时钟，再按游戏正常的最长 35 ms 步长调用更新并保留渲染与地图流送。移动、拾取、浇水、祭礼、捐献和商队结算使用现有输入或命令入口。库存、规则时间和解锁状态均由新档实际推进。预修复路线到第 17 天没有和纸；狐婚产物继续保留，风墙营火提供确定的 `2 Wood + 1 Water → 1 Washi Paper`。系统动效设置在运行时同步到当前页与 F9，显式开关保存在原有偏好键。相机滤掉 Reduce 状态下的震动和偏移。
+
+```js
+const canShake = shakeEnabled && !reducedMotion;
+```
+
+WebKit 的旧档占辞用例在首页与游戏页往返时曾卡在 `load`。写入测试存档改用同源 `/env.json`，返回游戏后等勘测数据就绪。Firefox 验证 Point light 的漫反射回退与 Diffuse 样品一致，同时保留法线和 48 项素材审计。
+
+**门禁与日志**　`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 均通过。529 项单测、8 项模拟通过。整包 gzip 2,007,335 B，最大 JS 315,223 B。并行预跑时既有流场耗时断言超限，关闭浏览器负载后完整重跑通过，阈值原样保留。本机浏览器路径和日志位于 `.cache/portable-save-browsers` 与 `.cache/trimyth-resume/accept-*.log`。长档记录见 `accept-natural-final.log`。
+
+最终生产构建的定向冒烟为 Firefox 13 项、WebKit 13 项、Chrome 14 项。Firefox 和 WebKit 各按配置跳过一个 Chromium 专用 WebGL 上下文丢失用例，Chrome 通过该用例。Firefox 验证 Canvas 回退，WebKit 和 Chrome 验证指针驱动的 Light2D。三者的 F9 神话漫反射及法线审计均通过。
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD/.cache/portable-save-browsers"
+$env:E2E_BROWSER = 'webkit' # or 'firefox' or 'chromium'
+pnpm exec playwright test myth-motion myth-progression myth-survival-loop omen-climate omen-instruments survival-light2d-showcase --timeout=90000 --workers=1
+```
+
+**仍待验证**　Ridge Caravan 的自然升阶、Standard 袭击压力下的资源节奏、各神树跨季种植、真机触控、物理 GPU 与长时间内存。自然档本轮记录了三传统各至少一条占辞。
+
+---
+
 # 12 月 3 日：中印日神话 07–08 第 99 号复审
 
 **任务与基线**　复审 07 `6cc1f80` 与 08 `cf54e85`，以 07 前的 `22d3a2e` 统计改动范围。核对事务幂等、旧档读取、逐帧分配、贴图上传和包体。范围外的换行差异、未跟踪的 `mods/` 和四份任务上下文留在工作区。

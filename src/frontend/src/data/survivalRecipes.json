@@ -31,6 +31,12 @@
     "camp": true,
     "count": 1
   },
+  "washi_paper": {
+    "cost": { "wood": 2, "water": 1 },
+    "project": "windHearth",
+    "camp": true,
+    "count": 1
+  },
   "bread": {
     "cost": {
       "wheat": 2

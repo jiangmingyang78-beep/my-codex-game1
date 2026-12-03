@@ -14,23 +14,29 @@ function sample(canvas: Locator, x: number, y: number) {
   }, { x, y });
 }
 
-test("Audits texture pairs and previews a moving Light2D source", async ({ page }) => {
+test("Audits texture pairs and previews the available lighting mode", async ({ page, browserName }) => {
   await page.goto("/survival.html?atlas=1");
   const dialog = page.getByRole("dialog", { name: showcase });
   await expect(dialog).toBeVisible();
   const status = dialog.getByRole("status");
   const mode = dialog.getByRole("combobox", { name: "Display mode" });
   const canvas = dialog.locator("canvas");
+  const diffuse = await sample(canvas, 44, 29);
   await mode.selectOption({ label: "Normals" });
   const normals = await sample(canvas, 44, 29);
   await mode.selectOption({ label: "Point light" });
-  await expect(status).toContainText("Phaser Light2D");
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.91, box.y + box.height * 0.7);
-  await expect.poll(() => sample(canvas, 44, 29)).not.toBe(normals);
-  const far = await sample(canvas, 44, 29);
-  await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.1);
-  await expect.poll(() => sample(canvas, 44, 29)).toBeGreaterThan(far + 10);
+  if (browserName === "firefox") {
+    await expect(status).toContainText("WebGL unavailable · diffuse fallback");
+    await expect.poll(() => sample(canvas, 44, 29)).toBe(diffuse);
+  } else {
+    await expect(status).toContainText("Phaser Light2D");
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.91, box.y + box.height * 0.7);
+    await expect.poll(() => sample(canvas, 44, 29)).not.toBe(normals);
+    const far = await sample(canvas, 44, 29);
+    await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.1);
+    await expect.poll(() => sample(canvas, 44, 29)).toBeGreaterThan(far + 10);
+  }
 
   await dialog.getByRole("button", { name: "Terrain variant 1/4" }).click();
   await expect(dialog.getByRole("combobox", { name: "Asset category" })).toHaveValue("Terrain");

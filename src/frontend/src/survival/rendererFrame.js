@@ -44,7 +44,8 @@ export function createRendererFrame(deps, actionState, links) {
     } = state;
     const { flame } = getTerrainHelpers();
     unloadDistantChunks();
-    const shaking = shakeEnabled ? trauma * trauma : 0;
+    const canShake = shakeEnabled && !reducedMotion;
+    const shaking = canShake ? trauma * trauma : 0;
     const min = mode === "survival" ? WORLD_MIN * SIZE : 0;
     const right = (mode === "survival" ? WORLD_MAX : WIDTH) * SIZE;
     const bottom = (mode === "survival" ? WORLD_MAX : HEIGHT) * SIZE;
@@ -64,12 +65,12 @@ export function createRendererFrame(deps, actionState, links) {
     }
     camera.x = Math.round(
       actionState.camSX +
-        (shakeEnabled ? impulseX : 0) +
+        (canShake ? impulseX : 0) +
         Math.sin(tick * 61) * 6.5 * shaking,
     );
     camera.y = Math.round(
       actionState.camSY +
-        (shakeEnabled ? impulseY : 0) +
+        (canShake ? impulseY : 0) +
         Math.sin(tick * 47 + 1.2) * 5 * shaking,
     );
     links.rect(tileColors[0], 0, 0, 384, 224);

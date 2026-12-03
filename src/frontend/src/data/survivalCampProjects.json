@@ -2,7 +2,7 @@
   "projects": {
     "windHearth": {
       "name": "Stone Windbreak Hearth",
-      "detail": "Stone walls reduce fuel use in storms and extend the campfire's light radius.",
+      "detail": "Stone walls save fuel in storms and extend the fire's light. The sheltered hearth lets you make Washi Paper from wood pulp.",
       "tier": 1,
       "requires": [],
       "cost": { "stone": 6, "wood": 2 }

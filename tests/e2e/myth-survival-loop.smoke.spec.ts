@@ -116,7 +116,7 @@ test("a vat quenches a dry lightning strike while a connected Agni Altar sends a
   expect(restored.facilityStates["753"].stock["cailiao-0053"]).toBe(1);
 });
 
-test("F9 finds mythology assets, shades their normals with the pointer, and audits all 48 entries", async ({ page }) => {
+test("F9 finds mythology assets, previews lighting or diffuse fallback, and audits all 48 entries", async ({ page, browserName }) => {
   await page.addInitScript(() => {
     const gl = WebGLRenderingContext.prototype;
     Reflect.set(window, "atlasUploads", 0);
@@ -143,6 +143,10 @@ test("F9 finds mythology assets, shades their normals with the pointer, and audi
     await search.fill(name);
     await expect(status).toHaveText("1/1");
   }
+  await search.clear();
+  await expect(status).toHaveText("1/3");
+  await search.fill("VAJRA ROD");
+  await expect(status).toHaveText("1/1");
   const mode = atlas.getByRole("combobox", { name: "Display mode" });
   const canvas = atlas.getByLabel("Texture and point light preview");
   const sample = () => canvas.evaluate((node: HTMLCanvasElement) =>
@@ -152,16 +156,21 @@ test("F9 finds mythology assets, shades their normals with the pointer, and audi
   await mode.selectOption("Normals");
   await expect.poll(sample).not.toBe(diffuse);
   await mode.selectOption("Point light");
-  await expect(status).toContainText("Phaser Light2D");
-  const uploads = () => page.evaluate(() => Reflect.get(window, "atlasUploads"));
-  const initialUploads = await uploads();
-  expect(initialUploads).toBeGreaterThanOrEqual(2);
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.7);
-  const unlit = await sample();
-  await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.12);
-  await expect.poll(sample).toBeGreaterThan(unlit);
-  expect(await uploads()).toBe(initialUploads);
+  if (browserName === "firefox") {
+    await expect(status).toContainText("WebGL unavailable · diffuse fallback");
+    await expect.poll(sample).toBe(diffuse);
+  } else {
+    await expect(status).toContainText("Phaser Light2D");
+    const uploads = () => page.evaluate(() => Reflect.get(window, "atlasUploads"));
+    const initialUploads = await uploads();
+    expect(initialUploads).toBeGreaterThanOrEqual(2);
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.7);
+    const unlit = await sample();
+    await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.12);
+    await expect.poll(sample).toBeGreaterThan(unlit);
+    expect(await uploads()).toBe(initialUploads);
+  }
   await atlas.getByRole("button", { name: "Check all" }).click();
   await expect(status).toHaveText(/pairs (\d+)\/\1, missing 0 · Mythology 48\/48/, { timeout: 35_000 });
 });

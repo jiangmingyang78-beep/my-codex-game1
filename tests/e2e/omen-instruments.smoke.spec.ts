@@ -11,7 +11,7 @@ test("four archived instruments render distinct pixel silhouettes over the real 
 		() => window.emberwoodSurvey?.snapshot().journal?.sites?.length,
 	);
 	await page.locator("#saveFarm").click();
-	await page.goto("/");
+	await page.goto("/env.json");
 	await page.evaluate(() => {
 		const key = "emberwood-survival-1:g6-52";
 		const save = JSON.parse(localStorage.getItem(key)!);
@@ -22,7 +22,7 @@ test("four archived instruments render distinct pixel silhouettes over the real 
 		Object.assign(save.hero, { x: 10 * 16 + 8, y: 16 * 16 + 8 });
 		localStorage.setItem(key, JSON.stringify(save));
 	});
-	await page.goto("/survival.html?omenDebug=1");
+	await page.goto("/survival.html?omenDebug=1", { waitUntil: "domcontentloaded" });
 	await page.waitForFunction(
 		() => window.emberwoodSurvey?.snapshot().journal?.sites?.length,
 	);
