@@ -108,7 +108,10 @@ export function createCampCrafting(deps) {
     }
     craftJob = { id, batch, count, elapsed: 0, frame: -1 };
     craftResult = null;
-    const message = `Crafting ${stockLabels[id]}…`;
+    const product = batch
+      ? `${count * recipe.count} ${stockLabels[id]}`
+      : stockLabels[id];
+    const message = `Crafting ${product}…`;
     if (phase === "pack") {
       $("packStatus").textContent = message;
       paintPack();

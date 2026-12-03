@@ -8,6 +8,7 @@ import {
   stackIntoChest,
   syncPack,
 } from "../systems/survival/packStorage.ts";
+import { paintCraftIngredientTray } from "./craftIngredientTray.js";
 import { itemIcon } from "./itemSprites.js";
 import { bindPackSplitInput, packCell } from "./packSplitInput.js";
 import { createPackTransfer } from "./packTransfer.js";
@@ -46,18 +47,16 @@ export function createInventoryCraftUX(deps) {
 
   function craftSlots(id) {
     selectedRecipe = id;
-    const { stock } = getState().survival;
-    const tray = $("craftSlots");
-    tray.innerHTML = id
-      ? Object.entries(recipes[id].cost)
-          .map(([item, need]) => {
-            const missing = Math.max(0, need - stock[item]);
-            return `<li class="craft-slot${missing ? " craft-slot-missing" : ""}" ${lookupAttr(item)} aria-label="${stockLabels[item]}, need ${need}, missing ${missing}">${itemIcon(item)}<span>${stockLabels[item]} ×${need}</span>${missing ? `<b>−${missing}</b>` : ""}</li>`;
-          })
-          .join("")
-      : "";
+    const job = getCraftJob();
+    paintCraftIngredientTray(
+      $("craftSlots"),
+      id,
+      job?.id === id ? (job?.count ?? 1) : 1,
+      recipes,
+      stockLabels,
+      getState().survival.stock,
+    );
   }
-
   function slotsFor(survival) {
     survival.packSlots = syncPack(
       survival.packSlots,
