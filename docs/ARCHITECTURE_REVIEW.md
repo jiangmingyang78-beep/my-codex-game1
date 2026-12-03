@@ -202,6 +202,12 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - Each loaded Survival world owns a lazily restored automation index. Building updates reindex only affected components, and the fixed-interval scheduler visits registered processing groups. Building layout is authoritative for topology. Reserved input and pending output are authoritative in machine save state.
 - The automation layer reuses the coverage canvas and redraws for topology, activity or viewport changes. The UI exposes container direction, manual collection and stalled-machine status. [AI_HANDOFF.md](AI_HANDOFF.md)
 
+## TriMyth stages 07–08 review
+
+- Bundle submission commits materials, reward and completion together after checking inventory capacity. The completed bundle ID blocks a repeat donation. A failed checkpoint keeps that transaction in the active session and displays the retry guidance next to its receipt.
+- A bounded sprite cache serves both Survival and F9. The existing normal baker pairs each Canvas frame with its `_n` surface. F9 uploads when the visible sheet changes and keeps the pointer light independent from texture updates.
+- The renderer reuses cultivated plant entries and fixed sacred-tree and shelter light descriptions. Reduced motion suppresses light pulsing in the Canvas fallback. The ownership and browser checks are recorded in the [AI handoff](AI_HANDOFF.md).
+
 ## Survival coupling and scheduled pressure
 
 - The Phaser Adventure and Canvas Survival entries sample terrain, weather, lights and hazards for the same pure coupling rules. The save readers normalize the additive condition record, while HUDs project the simulation state and render threshold transitions.

@@ -36,6 +36,7 @@ export function createSurvivalLighting({
 
   const paintLitTiles = createLitTilePainter();
   const lampClips = new Map();
+  const sacredLights = new WeakMap();
   let clipRevision = -1;
   const survivalLamps = [];
   let previousAge = Number.NaN;
@@ -134,13 +135,18 @@ export function createSurvivalLighting({
       const bloom = tree.plantId === "parijata_tree" && night;
       const spirit = tree.plantId === "kodama_cedar" && night;
       if (!warmth && !bloom && !spirit) continue;
-      sources.push({
-        id: `sacred:${tree.key}`,
-        x: (tree.tx + 0.5) * SIZE,
-        y: (tree.ty + 0.5) * SIZE,
-        radius: spirit ? 18 : 42,
-        color: warmth ? [255, 152, 62] : [154, 200, 255],
-      });
+      let light = sacredLights.get(tree);
+      if (!light) {
+        light = {
+          id: `sacred:${tree.key}`,
+          x: (tree.tx + 0.5) * SIZE,
+          y: (tree.ty + 0.5) * SIZE,
+          radius: spirit ? 18 : 42,
+          color: warmth ? [255, 152, 62] : [154, 200, 255],
+        };
+        sacredLights.set(tree, light);
+      }
+      sources.push(light);
     }
     const ambient = lightAt(survival.age % DAY_SECONDS).ambient[0];
     if (188 - ambient > 0) {
@@ -195,8 +201,8 @@ export function createSurvivalLighting({
         const sx = lamp.x - camera.x;
         const sy = lamp.y - camera.y;
         if (!radialInView(sx, sy, lamp.radius)) continue;
-        const strength =
-          lighting.glow * (0.91 + 0.05 * Math.sin(tick * 8 + lamp.x));
+        const pulse = reducedMotion ? 0 : 0.05 * Math.sin(tick * 8 + lamp.x);
+        const strength = lighting.glow * (0.91 + pulse);
         let clip = lampClips.get(lamp.id);
         if (!clip) {
           clip = buildLampClip(grid, lamp);

@@ -25,6 +25,8 @@ export function createRendererSurvivalActors(deps, links) {
     getCritterGiftBubble,
     getWildlife,
   } = deps;
+  const plantActors = new WeakMap();
+
   function addSurvivalActors(actors) {
     const { survival, player, seededWorld, plantRegistry, reducedMotion } =
       getState();
@@ -60,13 +62,15 @@ export function createRendererSurvivalActors(deps, links) {
       }
     }
     for (const plant of plantRegistry.values()) {
-      const at = point(plant.tx, plant.ty);
-      if (links.inView(at.x, at.y)) {
-        actors.push({
-          y: at.y,
-          draw: () => links.drawCultivatedPlant(plant, at.x, at.y),
-        });
+      const x = (plant.tx + 0.5) * SIZE;
+      const y = (plant.ty + 0.5) * SIZE;
+      if (!links.inView(x, y)) continue;
+      let actor = plantActors.get(plant);
+      if (!actor) {
+        actor = { y, draw: () => links.drawCultivatedPlant(plant, x, y) };
+        plantActors.set(plant, actor);
       }
+      actors.push(actor);
     }
     const { x, y } = point(well.x, well.y);
     actors.push({

@@ -73,6 +73,7 @@ export function tickRitualFacilities(run, before, day, newSecond) {
 }
 
 const altarLights = new WeakMap();
+const shelterLights = new WeakMap();
 
 export function ritualLightSources(survival, sources) {
   const sites = survival.myth.facilitiesByTile;
@@ -96,13 +97,18 @@ export function ritualLightSources(survival, sources) {
     const state = sites[key];
     if (state.id !== "kamakura_dome" || state.embersUntilAgeSec <= survival.age)
       continue;
-    const [x, y] = key.split(",").map(Number);
-    sources.push({
-      id: `shelter:${key}`,
-      x: (x + 0.5) * SIZE,
-      y: (y + 0.5) * SIZE,
-      radius: 32,
-      color: [255, 174, 90],
-    });
+    let light = shelterLights.get(state);
+    if (!light) {
+      const [x, y] = key.split(",").map(Number);
+      light = {
+        id: `shelter:${key}`,
+        x: (x + 0.5) * SIZE,
+        y: (y + 0.5) * SIZE,
+        radius: 32,
+        color: [255, 174, 90],
+      };
+      shelterLights.set(state, light);
+    }
+    sources.push(light);
   }
 }

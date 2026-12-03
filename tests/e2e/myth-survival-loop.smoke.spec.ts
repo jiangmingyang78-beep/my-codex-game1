@@ -117,6 +117,19 @@ test("a vat quenches a dry lightning strike while a connected Agni Altar sends a
 });
 
 test("F9 finds mythology assets, shades their normals with the pointer, and audits all 48 entries", async ({ page }) => {
+  await page.addInitScript(() => {
+    const gl = WebGLRenderingContext.prototype;
+    Reflect.set(window, "atlasUploads", 0);
+    gl.texImage2D = new Proxy(gl.texImage2D, {
+      apply(target, context, args) {
+        const pixels = args.at(-1);
+        if (pixels instanceof HTMLCanvasElement && pixels.width === 600 && pixels.height === 288) {
+          Reflect.set(window, "atlasUploads", Reflect.get(window, "atlasUploads") + 1);
+        }
+        return Reflect.apply(target, context, args);
+      },
+    });
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/survival.html");
   await page.keyboard.press("F9");
@@ -140,11 +153,15 @@ test("F9 finds mythology assets, shades their normals with the pointer, and audi
   await expect.poll(sample).not.toBe(diffuse);
   await mode.selectOption("Point light");
   await expect(status).toContainText("Phaser Light2D");
+  const uploads = () => page.evaluate(() => Reflect.get(window, "atlasUploads"));
+  const initialUploads = await uploads();
+  expect(initialUploads).toBeGreaterThanOrEqual(2);
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.7);
   const unlit = await sample();
   await page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.12);
   await expect.poll(sample).toBeGreaterThan(unlit);
+  expect(await uploads()).toBe(initialUploads);
   await atlas.getByRole("button", { name: "Check all" }).click();
   await expect(status).toHaveText(/pairs (\d+)\/\1, missing 0 · Mythology 48\/48/, { timeout: 35_000 });
 });

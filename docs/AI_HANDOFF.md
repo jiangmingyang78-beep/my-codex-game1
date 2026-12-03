@@ -1,3 +1,54 @@
+# 12 月 3 日：中印日神话 07–08 第 99 号复审
+
+**任务与基线**　复审 07 `6cc1f80` 与 08 `cf54e85`，以 07 前的 `22d3a2e` 统计改动范围。核对事务幂等、旧档读取、逐帧分配、贴图上传和包体。范围外的换行差异、未跟踪的 `mods/` 和四份任务上下文留在工作区。
+
+**复现**　启动种子 52，打开营地收集包。阻断该存档槽的 `Storage.setItem` 后提交 Emberland Relics，结果旁会显示再次保存的提示。恢复写入后提交下一子包，重载核对奖励与已完成 ID。开启 Reduced motion 后，打开 F9 的 Mythology，搜索 `Vajra Rod`，切到 Point light。移动指针时样品明暗更新，已上传贴图继续复用。
+
+**验收**　复审范围内 53 个新增或修改的 JS/TS 均少于 240 行。捐献失败保留当前标签页的进度，随后成功写入同一份进度和奖励。神树及雪洞复用稳定的光源，植物保留原有深度和生长状态，Canvas 在 Reduced motion 下使用恒定的光源亮度。F9 保留键盘操作、原素材分类和 WebGL 回退。
+
+| 位置 | 发现 | 修复与验证 |
+| --- | --- | --- |
+| `campTechPanel.js` 的 `saveAndRefreshTech` | 捐献写档失败时提示显示在科技状态区 | 将提示附在捐献结果上。Chrome 先拒绝存档，再重试并确认奖励只结算一次 |
+| `rendererSurvivalActors.js` 的 `addSurvivalActors` 与 `rendererWildlife.js` 的 `drawCultivatedPlant` | 每次绘制植物都会创建坐标和回调，缩放幼株还会创建一个回调 | 在 `WeakMap` 中复用排序条目，缩放直接写入画布。单测检查对象身份、排序深度和实时成长状态 |
+| `lighting.js` 的 `syncSurvivalLight` 与 `ritualFacilityRuntime.js` 的 `ritualLightSources` | 神树和雪洞每次同步重建灯光描述，雪洞反复解析坐标 | 按树木对象或设施状态复用灯光描述，保留原有激活条件、坐标、色值和半径 |
+| `lighting.js` 的 `applyLighting` | Canvas 回退忽略 Reduced motion 的亮度限制 | 在减少动态效果时保持恒定亮度，回归覆盖 Canvas 和 WebGL 上下文丢失 |
+
+**复核摘录**
+
+```js
+bundles ??= createBundlePanel(deps, () => saveAndRefreshTech("bundleStatus"));
+```
+
+- 子包以 `completed` 阻止重复提交，背包容量门禁先于扣料与奖励提交。商队共用 `supplyLedger.lastDay`。观象卷宗使用每日 `omens.ledger`。神树分别保存 `lastWishDay`、`lastHarvestDay` 和 `lastDawnDropDay`。奇遇继续使用 `encounterProgress.spent`。缺少 `survival.myth` 的第 6 代开发档补齐空状态，正式第 3 代仍由原发布版路径读取。
+- 静态 F9 样品保留原 Canvas 和法线，生产用例监测 600 × 288 预览的 `texImage2D`。指针改变照明时验证上传次数保持稳定。此次未增加依赖或放宽门禁。
+
+**行数清单**　按 Git 文件实际行数计，含空行。08 删除的 `ritualFacilityArt.js` 无现存行数。
+
+- 校验与核心　`auxiliary.ts` 101、`omens.ts` 55、`bundleMilestoneSystem.ts` 201、`machineGroupScheduler.ts` 64、`machineProcessing.ts` 187、`schemas/bundles.ts` 119。
+- F9 与像素　`LightingAndAtmosphereSystem.ts` 163、`ShowcaseAudit.ts` 53、`ShowcaseCatalog.ts` 118、`ShowcaseFrames.ts` 70、`ShowcaseMythAssets.ts` 55、`ShowcaseShortcut.ts` 39、`TextureShowcaseOverlay.ts` 218、`MythFacilitySprites.ts` 87、`MythItemSprites.ts` 176、`MythTreeSprites.ts` 149、`MythWeatherSprites.ts` 77、`PaletteSystem.ts` 12、`mythSpriteBakery.ts` 89。
+- Survival　`bundlePanel.js` 118、`campProjectsPanel.js` 172、`campTechPanel.js` 156、`ecologyContent.js` 107、`farmPlacement.js` 143、`folkloreRuntime.js` 155、`hudQuickbar.js` 215、`itemSprites.js` 80、`lighting.js` 235、`main.js` 78、`mythPixels.js` 94、`omenPanel.js` 204、`omenTraditionView.js` 112、`rendererFrame.js` 126、`rendererScreen.js` 94、`rendererStructures.js` 133、`rendererSurvivalActors.js` 171、`rendererWildlife.js` 101、`ritualFacilityRuntime.js` 114、`survivalAutomation.js` 68、`survivalEntryEnvironment.js` 146、`survivalLookupIndex.js` 160、`survivalTravel.js` 75、`timeAndWeather.js` 215。
+- 规则与测试　`almanac.js` 238、`traditions.js` 77、`bundleBlueprints.ts` 19、`campProjects.ts` 201、`facilities.ts` 221、`myth-legacy-compat.smoke.spec.ts` 49、`myth-progression.smoke.spec.ts` 139、`myth-survival-loop.smoke.spec.ts` 167、`mythProgression.test.ts` 161、`survivalActorReuse.test.js` 127。
+
+**定向回归**
+
+```sh
+pnpm exec playwright test myth-progression myth-survival-loop myth-legacy-compat survival-light2d-showcase --timeout=90000
+```
+
+**完整门禁**
+
+```sh
+pnpm fix && pnpm typecheck && pnpm check && pnpm depcruise && pnpm validate:data && pnpm check:hygiene
+pnpm test && pnpm test:simulation && pnpm build && pnpm check:production && pnpm check:bundle && pnpm knip
+pnpm exec playwright test myth- omen- survival-atlas-navigation survival-action-save-retry bundle-automation survival-season-events survival-light2d-showcase survival-frontier --timeout=90000 --workers=2
+```
+
+**测试结果**　静态门禁、529 项单测、8 项确定性模拟、构建、生产检查、包体和 Knip 通过。39 项 Chrome 生产冒烟一次通过，包括故障注入、种子 52 全链路和 F9 检查。依赖门禁核查 706 个模块和 2,636 条依赖，零违例。整包 gzip 从 2,007,146 B 到 2,007,270 B，最大 JS 315,223 B。日志见 `.cache/trimyth-resume/99-07-08-*.log`。
+
+**仍待验证**　真机 GPU、长时间内存表现、Firefox/WebKit、新素材在自然长档中的可读性、三境占辞与商队的长档进度节奏。
+
+---
+
 # 12 月 3 日：中印日神话 08 像素素材、Light2D 与 F9
 
 **任务与基线**　从 `6cc1f80` 接续，完成步骤 01–07 神话素材的程序化绘制、法线、F9 检视和生产浏览器回归。开工时已有仅换行的差异、未跟踪的 `mods/` 和任务上下文。现行第 6 代开发存档继续使用原世代，已发布的旧档继续使用原迁移路径。
@@ -14,7 +65,7 @@ if (paint(rows, page, reduced ? 0 : tick)) waitingUpload = true;
 
 - `mythSpriteBakery.ts` 按 ID、状态和有限帧数缓存画布。`finish()` 统一烘焙并关联法线，Survival 世界绘制与 F9 共用缓存。
 - `mythPixels.js` 从已有设施、结界与民俗天气状态派生画面。箱子与祭坛的自动化仍由既有规则结算。
-- 缺 `survival.myth` 的第 6 代存档通过原读档逻辑补齐。用发布版第 3 代的独立用例覆盖正式旧档迁移。第 5 代开发存档按交接中的世代约定处理。
+- 缺 `survival.myth` 的第 6 代存档通过原读档逻辑补齐。用发布版第 3 代的独立用例覆盖正式旧档迁移。第 5 代开发存档沿用交接中的弃用约定。
 
 **测试**　`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 均通过。528 项单测、8 项确定性模拟通过。Chrome 的 39 项用例分两次完成，初跑 38 项通过，雷击用例改用同种子无缸／有缸对照后定向重跑通过。F9 的 48/48 对贴图审计、指针照明、Canvas 回退和 WebGL 上下文丢失均通过。整包 gzip 2,007,146 B，最大 JS 315,223 B。日志在 `.cache/trimyth-resume/08-*.log`。
 

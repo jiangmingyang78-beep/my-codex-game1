@@ -277,6 +277,14 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Cycle G or the Coverage button through Light, Influence, Automation and Off. In Automation, green is working and amber is blocked.
 - [ ] Play the economy through all four bundle groups and check path readability on physical touch hardware.
 
+## TriMyth stages 07–08
+
+- [x] Load a generation-six seed 52 checkpoint without mythology state and preserve camp and omen records. Independently reload a released generation-three world and preserve its progress.
+- [x] Build and offer bread at a Kamakura. Compare seeded dry lightning with and without a Taiping Vat. Run Agni through connected input and output chests and verify Sacred Ash after reload.
+- [x] Check all 48 mythology samples in F9, verify name filtering, diffuse and normal modes, pointer-controlled Light2D, and Canvas fallback after WebGL context loss.
+- [x] Interrupt a collection bundle checkpoint, recover the in-session transaction and reload without duplicating the reward. Verify pointer changes leave the F9 texture upload count stable.
+- [ ] Check lighting readability and reduced motion on physical phones and desktop GPUs, then play natural progression through all three traditions and caravan ranks.
+
 ## Coupled survival and forecast
 
 - [x] Replay winter rain, chilling and campfire recovery through the fixed-step simulation. Reload the condition and thermal charge.

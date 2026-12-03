@@ -91,7 +91,25 @@ test("the camp trades a rank-three order, unlocks blueprints per bundle, and sav
   await expect(page.locator("#message")).toHaveText("Built Baoli Stepwell.");
 
   await page.locator("#openTech").click();
-  await card("Emberland Relics").getByRole("button", { name: "Donate available" }).click();
+  await page.evaluate((key) => {
+    const setItem = Storage.prototype.setItem;
+    Reflect.set(window, "bundleWriteBlocked", true);
+    Storage.prototype.setItem = function (item, value) {
+      if (this === localStorage && item === key && Reflect.get(window, "bundleWriteBlocked")) {
+        throw new DOMException("Disposable test quota reached", "QuotaExceededError");
+      }
+      setItem.call(this, item, value);
+    };
+  }, slot);
+  const emberland = card("Emberland Relics");
+  const donate = emberland.getByRole("button", { name: "Donate available" });
+  await donate.click();
+  await expect(page.locator("#bundleStatus")).toContainText("save again before leaving");
+  await expect(emberland).toContainText("Complete");
+  await expect(donate).toBeDisabled();
+  const beforeRetry = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival.bundleProgress.completed, slot);
+  expect(beforeRetry).not.toContain("emberland-relics");
+  await page.evaluate(() => Reflect.set(window, "bundleWriteBlocked", false));
   await card("Snow Country Wards").getByRole("button", { name: "Donate available" }).click();
   await expect(page.locator("#bundleStatus")).toContainText("Permanent unlock");
   await page.locator("#closeTech").click();
@@ -101,6 +119,7 @@ test("the camp trades a rank-three order, unlocks blueprints per bundle, and sav
   const saved = await page.evaluate((slot) => JSON.parse(localStorage.getItem(slot)!).survival, slot);
   expect(saved.bundleProgress.unlocked).toContain("tri_myth_sanctuary");
   expect(saved.bundleProgress.completed).toEqual(expect.arrayContaining(["sacred-fire-and-dew", "snow-country-wards", "emberland-relics"]));
+  expect(saved.bundleProgress.completed.filter((id: string) => id === "emberland-relics")).toHaveLength(1);
   expect(saved.stock["cailiao-0052"]).toBe(0);
   expect(saved.stock["cailiao-0053"]).toBe(3);
   expect(saved.stock["cailiao-0054"]).toBe(2);

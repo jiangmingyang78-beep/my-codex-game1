@@ -6,6 +6,7 @@ import { mythFrameIndex } from "./mythPixels.js";
 
 export function createRendererWildlife(deps, links) {
   const {
+    ctx,
     cultivatedPlantArt,
     cultivatedPlantStages,
     wildAnimalArt,
@@ -85,8 +86,15 @@ export function createRendererWildlife(deps, links) {
     castShadow(x, y + 3, plant.stage === 2 && !plant.stump ? 13 : 8, 2, 0.38);
     const drawX = x + sway;
     if (scale === 1) links.sprite(art, drawX, y);
-    else
-      links.squashed(drawX, y, scale, scale, () => links.sprite(art, drawX, y));
+    else {
+      ctx.drawImage(
+        art.image,
+        drawX - art.anchorX * scale,
+        y - art.anchorY * scale,
+        art.image.width * scale,
+        art.image.height * scale,
+      );
+    }
   }
 
   return { drawAnimal, drawWildAnimal, drawCultivatedPlant };

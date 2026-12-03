@@ -80,14 +80,16 @@ export function createCampTechPanel(deps) {
       `${node("workshop")}${techArrow}<div class="tech-branches">${branches}</div>`;
     projects.paintCampProjects(nearDesk);
     board.paint();
-    bundles ??= createBundlePanel(deps, saveAndRefreshTech);
+    bundles ??= createBundlePanel(deps, () =>
+      saveAndRefreshTech("bundleStatus"),
+    );
     bundles.paint();
   }
 
-  function saveAndRefreshTech() {
+  function saveAndRefreshTech(statusId = "techStatus") {
     deps.survivalHud();
     if (deps.writeSave() === false) {
-      const status = $("techStatus");
+      const status = $(statusId);
       status.textContent = withSaveWarning(status.textContent, false);
     }
     paintTechTree();
