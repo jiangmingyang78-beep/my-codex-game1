@@ -111,6 +111,8 @@ export function makeFolkloreTick(run) {
   };
 }
 
+const lanternLightsByWorld = new WeakMap();
+
 export function folkloreLanternLights(survival, clock, time, sources) {
   const day = clock.day;
   if (
@@ -119,13 +121,17 @@ export function folkloreLanternLights(survival, clock, time, sources) {
     mythClaimedToday(survival.myth, day, "kitsune_parade")
   )
     return;
-  for (const track of foxLanternTracks(survival.seed ?? 0, day)) {
-    sources.push({
+  let record = lanternLightsByWorld.get(survival);
+  if (record?.day !== day) {
+    const lights = foxLanternTracks(survival.seed ?? 0, day).map((track) => ({
       id: `fox-lantern:${track.x},${track.y}`,
       x: (track.x + 0.5) * SIZE,
       y: (track.y + 0.5) * SIZE,
       radius: 26,
       color: track.genuine ? [108, 222, 211] : [164, 192, 220],
-    });
+    }));
+    record = { day, lights };
+    lanternLightsByWorld.set(survival, record);
   }
+  sources.push(...record.lights);
 }

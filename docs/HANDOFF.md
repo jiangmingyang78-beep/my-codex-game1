@@ -1,26 +1,24 @@
-# 中印日神话 04 交接
+# 中印日神话 03–04 精简交接
 
 ## 1. 工具与改动文件
 
-Codex，功能分支 `codex/emberwood-trimyth`，03 基线 `898badd`。⚠ 表示达到 240 行。
+Codex，99 模板基线 `e1890b2`。
 
-- 核心规则　`mythClaims.ts` 12、`folkloreWeather.ts` 106、`mythEncounters.ts` 157、`encounterPlan.ts` 296⚠、`survivalBiomes.ts` 264⚠、`survivalCouplingSystem.ts` 236。
-- 校验与数据　`feedback.ts` 127、`playtestSaveScope.ts` 11、`schemas/encounterPieces.ts` 153、`schemas/myth.ts` 230、`schemas/mythReferences.ts` 100、`encounters.json` 1135⚠、`mythEvents.json` 218、`survivalRecipes.json` 177、`survivalSfx.json` 197。
-- 生存入口　`encounters.js` 181、`folkloreRuntime.js` 131、`folkloreInteractions.js` 71、`farmActionDispatch.js` 175、`iceFishingActivity.js` 240⚠、`itemSprites.js` 81、`lighting.js` 227、`survivalEntryTick.js` 225、`survivalLookupIndex.js` 151、`survivalPressure.js` 207。
-- 测试　`encounterPieces.test.ts` 243⚠、`survivalBatch2.test.js` 159、`mythWeatherEncounters.test.ts` 76、`myth-weather.smoke.spec.ts` 26。另有 12 份原 Chrome 夹具切到第 6 代，长度 63–179 行。
+- 世界　`encounterPlan.ts` 140、`encounterPlacement.ts` 168、`survivalBiomes.ts` 118、`survivalBiomeCatalog.ts` 148。
+- 生存　`CoverageDataLayer.js` 239、`coverageInfluence.js` 96、`farmHandActions.js` 147、`survivalRest.js` 107、`folkloreRuntime.js` 137、`iceFishingActivity.js` 216、`fishingExchange.js` 31、`survivalEntryImports.js` 188、`survivalEntryPlayer.js` 183、`survivalTravel.js` 64。
 
 ## 2. 已验证
 
-类型、格式、依赖、数据、卫生、516 项单测、生产构建、包体、Knip 和 3 项 Chrome 冒烟通过。详见 [AI 交接](AI_HANDOFF.md)。
+详细门禁与浏览器结果见 [AI 交接](AI_HANDOFF.md)。
 
 ## 3. 待验证与风险
 
-新异象自然出场节奏、实机操作及长期远征尚待验证。
+民俗天气低概率出场、地图长档与触屏待复验。
 
 ## 4. 接口约束
 
-第 6 代的新遗址作为第二轮规划，沿用原遗址的间距与可通行检查。民俗天气接在基础天气之后，排程灾害优先。存档中的地图遗址实例 ID 和每日一次账本需要稳定。
+原遗址实例和存档结构保持。遗址规划、群系、休息和移动继续从既有游戏入口触发。
 
 ## 5. 下一步
 
-执行 03–04 的 99 号复审，再进入步骤 05。
+按步骤 05 实现九件装备及主动器物，再完成对应门禁与独立提交。

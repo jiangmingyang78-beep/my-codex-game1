@@ -19,11 +19,7 @@ import {
   shouldDespawn,
   spawnRadii,
 } from "../systems/combat/spawnRules.ts";
-import {
-  readWinterNeeds,
-  tickWinterNeeds,
-  winterMovementMultiplier,
-} from "../systems/survival.ts";
+import { readWinterNeeds, tickWinterNeeds } from "../systems/survival.ts";
 import {
   campProjectEffects,
   hearth,
@@ -123,7 +119,6 @@ export const entryImports = {
   spawnRadii,
   readWinterNeeds,
   tickWinterNeeds,
-  winterMovementMultiplier,
   campProjectEffects,
   hearth,
   tickHearth,

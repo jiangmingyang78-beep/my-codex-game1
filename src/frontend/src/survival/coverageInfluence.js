@@ -11,6 +11,9 @@ import { SIZE, buildLightRadius } from "./config.js";
 const layerFor = { water: 1, ward: 2, defense: 3, process: 4 };
 const wellCosts = Object.entries(campProjects.wellhead.cost);
 
+export const coverageRadius = (kind) =>
+  buildLightRadius[kind] || facilities[kind]?.radius || ritualRadius(kind);
+
 export function wellRestored(progress) {
   if (!progress) return false;
   for (let i = 0; i < wellCosts.length; i++) {

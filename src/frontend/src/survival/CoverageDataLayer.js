@@ -1,10 +1,13 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
-import { ritualRadius } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { paintAutomationCoverage } from "./automationCoverage.js";
 import { SIZE, buildLightRadius } from "./config.js";
-import { paintCoverageInfluence, wellRestored } from "./coverageInfluence.js";
+import {
+  coverageRadius,
+  paintCoverageInfluence,
+  wellRestored,
+} from "./coverageInfluence.js";
 import { automationFor } from "./survivalAutomation.js";
 
 const width = 48;
@@ -106,11 +109,7 @@ export function createCoverageDataLayer(run) {
       (blueprint?.cost[material] || blueprint?.alternative?.[material])
         ? plan
         : null;
-    const preview =
-      held &&
-      (buildLightRadius[held] ||
-        facilities[held]?.radius ||
-        ritualRadius(held));
+    const preview = held && coverageRadius(held);
     const showPreview = Boolean(
       preview &&
         Number.isFinite(pointerX) &&
