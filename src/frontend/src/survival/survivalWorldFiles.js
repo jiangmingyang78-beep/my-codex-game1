@@ -4,6 +4,9 @@ import {
   parseSurvivalFile,
   survivalSaveLimit,
 } from "../core/survivalSaveTransfer.ts";
+import { saveRetryHelp } from "./saveWarning.js";
+
+class StaleWorldImportError extends Error {}
 
 export function createWorldFiles(
   readRaw,
@@ -14,7 +17,9 @@ export function createWorldFiles(
 ) {
   function exportWorld(id) {
     if (id === activeId() && !writeSave())
-      throw new Error("Could not save the active world.");
+      throw new Error(
+        `Could not save the active world. ${saveRetryHelp} Then retry Export World.`,
+      );
     const raw = readRaw(id);
     if (!raw) throw new Error("There is no world to export.");
     return exportSurvivalFile(JSON.parse(raw), playtestSaveGeneration);
@@ -38,7 +43,7 @@ export function createWorldFiles(
     if (prepared.id !== activeId() && !writeSave())
       throw new Error("Could not save the active world before switching.");
     if (readRaw(prepared.id) !== prepared.previous)
-      throw new Error(
+      throw new StaleWorldImportError(
         "This world changed in another tab. Select the file again.",
       );
     writeRaw(prepared.id, JSON.stringify(prepared.payload));
@@ -111,11 +116,14 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
       review.hidden = false;
       $("cancelWorldImport").focus();
     } catch (error) {
-      feedback(error);
+      if (dialog.open && selected === choice) feedback(error);
     }
   });
 
-  $("cancelWorldImport").addEventListener("click", clear);
+  $("cancelWorldImport").addEventListener("click", () => {
+    clear();
+    input.focus();
+  });
   $("confirmWorldImport").addEventListener("click", () => {
     if (!pending) return;
     try {
@@ -124,6 +132,10 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
       dialog.close();
       loadWorld(id);
     } catch (error) {
+      if (error instanceof StaleWorldImportError) {
+        clear();
+        input.focus();
+      }
       feedback(error);
     }
   });
