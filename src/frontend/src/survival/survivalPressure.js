@@ -16,9 +16,7 @@ import {
 import {
   effectiveAir,
   hasNearbyElite,
-  heatAt,
   isPitchDark,
-  thermalFalloff,
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
 import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
@@ -39,12 +37,9 @@ import {
   sacredTree,
   trackedSacredTrees,
 } from "../systems/myth/sacredTrees.ts";
-import { canProcess, facilities } from "../systems/survival/facilities.ts";
-import {
-  insideSurvivalCamp,
-  survivalCellCoordinates,
-} from "../systems/survival/survivalBiomes.ts";
-import { SIZE, point } from "./config.js";
+import { insideSurvivalCamp } from "../systems/survival/survivalBiomes.ts";
+import { SIZE } from "./config.js";
+import { buildingHeat } from "./facilityHeat.js";
 import { respondToVatFires } from "./ritualFacilityRuntime.js";
 
 const fusang = sacredTree("fusang_sapling").effect;
@@ -62,31 +57,6 @@ export function applyFoodCondition(survival, id, player, hot) {
   const gain = restoreFoodSanity(state, id, player, events);
   if (hot && survival.cozyMode) restoreBodyWarmth(state, survival.temperature);
   return gain;
-}
-
-function buildingHeat(run, player) {
-  let heat = heatAt(player, run.survivalHeatSources());
-  const states = run.survival.facilityStates;
-  for (const cell in states) {
-    const state = states[cell];
-    const def = facilities[run.survival.builds[cell]];
-    if (
-      def?.kind !== "process" ||
-      !def.heated ||
-      !canProcess(state, def.recipe, run.recipes[def.recipe])
-    )
-      continue;
-    const at = point(...survivalCellCoordinates(cell));
-    heat = Math.max(
-      heat,
-      thermalFalloff(player, {
-        ...at,
-        radius: balance.thermal.furnaceRadiusTiles * SIZE,
-        strength: balance.thermal.furnaceStrength,
-      }),
-    );
-  }
-  return heat;
 }
 
 export function advanceSurvivalPressure(

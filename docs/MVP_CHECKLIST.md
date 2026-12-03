@@ -2,6 +2,16 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## Survival 神话设施验收
+
+| 操作 | 预期 |
+| --- | --- |
+| 用木地板连通火祭坛与进料、出料箱，放入足量酥油或小麦与干药草 | 祭品按完整组合扣除。仪式持续 12 秒，六格内能看到暖光。圣灰送到出料箱。 |
+| 填满出料箱后再跑一轮，保存重载并徒手打开祭坛 | 圣灰可用 **Collect Sacred Ash** 取出。拆掉连接地板后，断开的进料箱不再被扣料。 |
+| 修复营地水井后建造 Baoli Stepwell | 玩家进入五格内时自动补满水壶。冬季邻近太平缸可补水，暑季观察体温与已携带寒晶的充能。 |
+| 相隔 3 至 8 格建两座 Torii Ward，各交一份御札，按两次 G | 影响层显示两端范围及连线。御札效力持续 11 天，中途重载保留剩余天数，任一端到期或拆除后连线消失。 |
+| 模拟浏览器存储写入失败后切换 Agni's Diya | 游戏保留当前标签页的开关状态并提示重试。恢复存储后手动保存，刷新核对。 |
+
 ## 代码简化回归
 
 | 操作 | 预期 |

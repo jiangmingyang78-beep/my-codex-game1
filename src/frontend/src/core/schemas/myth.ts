@@ -15,6 +15,7 @@ import {
   string,
   variant,
 } from "../schemaChecks";
+import { mythFacilitySchema } from "./mythFacilities";
 
 const id: Check = (value, path) => {
   if (typeof value !== "string" || !/^[a-z][a-z0-9_]*$/.test(value))
@@ -184,60 +185,5 @@ export const mythSchemas = {
     }),
     1,
   ),
-  mythFacilities: list(
-    variant("kind", {
-      shelter: {
-        ...named,
-        parameters: shape({
-          radius: positive,
-          heat: positive,
-          buildHungerCost: count,
-          emberDays: count,
-          offerings: list(string, 1),
-          offeringWarmth: positive,
-          offeringSanity: positive,
-        }),
-      },
-      firebreak: {
-        ...named,
-        parameters: shape({
-          radius: positive,
-          capacity: ranks,
-          refillIntervalSec: positive,
-        }),
-      },
-      process: {
-        ...named,
-        parameters: shape({
-          radius: positive,
-          heat: ratio,
-          sanityRecovery: positive,
-        }),
-      },
-      water: {
-        ...named,
-        parameters: shape({
-          radius: positive,
-          vatRefillRadius: positive,
-          chargeItemId: string,
-          summerCooling: positive,
-          chargePerSec: positive,
-        }),
-      },
-      ward: {
-        ...named,
-        parameters: shape({
-          radius: positive,
-          minSpan: positive,
-          maxSpan: positive,
-          halfWidth: positive,
-          durationDays: count,
-          offering: string,
-          speedMultiplier: ratio,
-          damagePerSec: positive,
-        }),
-      },
-    }),
-    1,
-  ),
+  mythFacilities: mythFacilitySchema(named),
 };

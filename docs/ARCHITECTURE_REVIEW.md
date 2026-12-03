@@ -2,6 +2,16 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## 神话装备与营地设施复审
+
+| 位置 | 核查结果与改动 |
+| --- | --- |
+| `core/schemas/myth.ts` | 将设施数据校验拆到 `mythFacilities.ts`。原注册表入口与字段校验保留。 |
+| `core/survivalCouplingSystem.ts`、`survival/survivalPressure.js` | 取暖与散热条件沿用原入口，携带物品的热交换和建筑热源分别提取。已知炉灶坐标复用热源描述，火祭坛也复用其灯光描述。 |
+| `survival/CoverageDataLayer.js` | 覆盖层维护视窗和失效条件，`coverageInfluence.js` 负责将区域与连线画入同一张离屏画布。供奉、拆除和到期会使结界缓存失效。 |
+| `survival/mythGearRuntime.js`、`survival/farmActionDispatch.js` | 浏览器拒绝存档时提示保留在当前标签页并可手动重试。 |
+| `core/machineProcessing.ts`、`systems/myth/mythState.ts` | 备选祭品按完整一组扣料。无处出料时保存待领取圣灰。未供奉鸟居允许到期日为 0，旧档缺少神话节点时沿用空状态。 |
+
 ## 代码简化复核
 
 - `systems/crafting.ts` 提供纯查询 `craftAvailability`，配方面板与命令共用营火等级、材料和成品容量判定。日志与目标共用事件进度，界面仍各自负责显示文案。

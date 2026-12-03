@@ -1,3 +1,31 @@
+# 12 月 3 日：中印日神话 05–06 复审
+
+**任务与基线**　05 设备为 `cb66418`，06 设施为 `48b264b`。本轮复审针对这两个阶段，包含模块拆分、热源复用、存档失败提示与对应回归。原有的范围外换行差异、模组生成文件及 4 份任务上下文留在工作区。
+
+**复现**　按下方 06 的种子 52 路径验证火祭坛、冷泉井和鸟居。打开 `myth-equipment.smoke.spec.ts`，用浏览器阻断当前存档槽的 `Storage.setItem`，再切换油灯，查看重试提示。用 `survival-frontier.smoke.spec.ts` 检查已发布第 3 代世界的坐标及进度。
+
+**验收**　05–06 触及的所有 JS/TS 文件少于 240 行。法线与 VFX 接口沿用原约定。覆盖层、设备热交换、备选祭品、鸟居到期日和正式版存档进度保持同步。当前标签页保留失败操作的内存状态，并明确提示重新保存。
+
+| 核查位置 | 发现与处理 |
+| --- | --- |
+| `core/schemas/myth.ts` | 243 行。将设施参数校验移到 `mythFacilities.ts`，公开注册表保留。 |
+| `core/survivalCouplingSystem.ts`、`survival/survivalPressure.js` | 分别为 263、250 行。提取携带物品的热交换，建筑热源复用按地图格缓存的炉灶数据。 |
+| `survival/CoverageDataLayer.js` | 255 行。拆出区域与结界的绘制，原视窗失效条件保留。 |
+| `survival/mythGearRuntime.js`、`survival/farmActionDispatch.js` | 主动使用和常规地块动作忽略了保存返回值。接入已有的存档重试提示。 |
+| `core/machineProcessing.ts`、`systems/myth/mythState.ts` | 核对满箱、实际祭品返还、未供奉鸟居和缺少神话节点的旧档。沿用 06 的保存字段。 |
+
+**源码摘录**
+
+```js
+run.say(withSaveWarning(message, run.writeSave()), "cue");
+```
+
+**验证**　`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build`、`check:bundle`、`knip`、`test:simulation` 和 `check:production` 均通过。单测 523/523，模拟 8/8。Chrome 生产构建 16/16，覆盖自动化、主动装备、快捷栏、第 3 代正式档重载、新地图和存档失败重试。整包 gzip 由 1,997,794 B 调整至 1,997,921 B（+127 B），最大 JS 维持 315,223 B。浏览器日志在 `.cache/trimyth-resume/99-chrome.log`。
+
+**仍待验证**　真机长档、触屏操作手感、结界战斗节奏，以及 Firefox 和 WebKit 的新增设施路径。
+
+---
+
 # 12 月 3 日：中印日神话 06 营地自动化与结界
 
 **任务与基线**　以 05 提交 `cb66418` 为基线，把火祭坛、阶梯冷泉井和鸟居接入 Survival。原有的换行差异、模组生成文件和 `task6-context.md` 至 `task9-context.md` 留在工作区。

@@ -37,9 +37,26 @@ export function wellRestored(progress) {
 export function paintCoverageInfluence(
   grid,
   run,
-  { mode, held, well, showPreview, x, y, scale, wards },
+  { mode, held, well, showPreview, x, y, scale, wards, heat },
 ) {
   const { survival } = run;
+  if (heat) {
+    const camp = run.mainCampCircle();
+    for (const source of heat) {
+      if (mode === "auto") {
+        const id = cellKey(
+          Math.floor(source.x / SIZE),
+          Math.floor(source.y / SIZE),
+        );
+        if (survival.builds[id] !== held) continue;
+      }
+      const radius =
+        source.x === camp.x && source.y === camp.y
+          ? camp.radius
+          : Math.round(source.radius * scale);
+      grid.add(source.x, source.y, radius, 0);
+    }
+  }
   if (mode === "auto" || mode === "influence") {
     for (const key in survival.myth.facilitiesByTile) {
       const state = survival.myth.facilitiesByTile[key];
@@ -119,7 +136,23 @@ export function paintCoverageInfluence(
   }
 }
 
-export function paintToriiCorridors(ctx, corridors, left, top) {
+export function paintInfluenceSurface(ctx, grid, left, top, wards) {
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  grid.paint((tx, ty, color, alpha) => {
+    ctx.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(
+      (tx - left) * SIZE + 1,
+      (ty - top) * SIZE + 1,
+      SIZE - 1,
+      SIZE - 1,
+    );
+  });
+  ctx.globalAlpha = 1;
+  if (wards) paintToriiCorridors(ctx, wards.corridors, left, top);
+}
+
+function paintToriiCorridors(ctx, corridors, left, top) {
   const width = toriiRules.halfWidth * SIZE;
   for (const { a, dx, dy, lengthSq } of corridors) {
     ctx.save();

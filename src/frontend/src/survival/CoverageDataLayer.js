@@ -1,13 +1,12 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
 import { wardCoverage } from "../systems/myth/mythAutomation.ts";
 import { facilities } from "../systems/survival/facilities.ts";
-import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { paintAutomationCoverage } from "./automationCoverage.js";
 import { SIZE, buildLightRadius } from "./config.js";
 import {
   coverageRadius,
   paintCoverageInfluence,
-  paintToriiCorridors,
+  paintInfluenceSurface,
   wellRestored,
 } from "./coverageInfluence.js";
 import { automationFor } from "./survivalAutomation.js";
@@ -173,23 +172,6 @@ export function createCoverageDataLayer(run) {
       previewX = x;
       previewY = y;
       grid.clear(left, top);
-      if (heat) {
-        const camp = run.mainCampCircle();
-        for (const source of heat) {
-          if (mode === "auto") {
-            const id = cellKey(
-              Math.floor(source.x / SIZE),
-              Math.floor(source.y / SIZE),
-            );
-            if (survival.builds[id] !== held) continue;
-          }
-          const radius =
-            source.x === camp.x && source.y === camp.y
-              ? camp.radius
-              : Math.round(source.radius * scale);
-          grid.add(source.x, source.y, radius, 0);
-        }
-      }
       paintCoverageInfluence(grid, run, {
         mode,
         held,
@@ -199,20 +181,9 @@ export function createCoverageDataLayer(run) {
         y,
         scale,
         wards,
+        heat,
       });
-      ctx.clearRect(0, 0, surface.width, surface.height);
-      grid.paint((tx, ty, color, alpha) => {
-        ctx.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
-        ctx.globalAlpha = alpha;
-        ctx.fillRect(
-          (tx - left) * SIZE + 1,
-          (ty - top) * SIZE + 1,
-          SIZE - 1,
-          SIZE - 1,
-        );
-      });
-      ctx.globalAlpha = 1;
-      if (wards) paintToriiCorridors(ctx, wards.corridors, left, top);
+      paintInfluenceSurface(ctx, grid, left, top, wards);
     }
     run.ctx.drawImage(surface, left * SIZE - camera.x, top * SIZE - camera.y);
   }

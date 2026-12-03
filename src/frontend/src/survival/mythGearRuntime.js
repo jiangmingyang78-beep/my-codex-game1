@@ -16,6 +16,7 @@ import {
 import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
 import { activeSite } from "../systems/omens/investigation.js";
 import { SIZE } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 
 const fan = gearEffect("tengu_uchiwa");
 const vajra = gearEffect("vajra_rod");
@@ -72,8 +73,10 @@ function swingVajra(run, dx, dy) {
     run.strikeEnemy(e, vajra.arcDamage, x, y, true);
   });
   run.sparks(player.x, player.y - 5, "#a2cfff", 12, "magic");
-  run.say("Vajra Rod discharged a storm charge.", "cue");
-  run.writeSave();
+  run.say(
+    withSaveWarning("Vajra Rod discharged a storm charge.", run.writeSave()),
+    "cue",
+  );
   return true;
 }
 
@@ -147,9 +150,8 @@ export function activateMythTool(run, id, cell) {
     default:
       return false;
   }
-  run.say(message, "cue");
   run.survivalHud();
-  run.writeSave();
+  run.say(withSaveWarning(message, run.writeSave()), "cue");
   return true;
 }
 

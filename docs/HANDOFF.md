@@ -1,28 +1,26 @@
-# 中印日神话 06 交接
+# 中印日神话 05–06 复审交接
 
 ## 1. 工具与改动文件
 
-Codex，分支 `codex/emberwood-trimyth`，06 基线为 05 提交 `cb66418`。⚠ 表示达到 240 行。
+Codex，`codex/emberwood-trimyth`。05 `cb66418`，06 `48b264b`，复审从 06 提交接续。
 
-- 核心与校验　`automation.ts` 56、`machineProcessing.ts` 175、`schemas/myth.ts` 243⚠、`mythReferences.ts` 85、`schemas/survival.ts` 237、`survivalCouplingSystem.ts` 263⚠、`survivalDataValidator.ts` 226。
-- 数据　`mythFacilities.json` 68、`plants.json` 264⚠、`survivalConfig.json` 272⚠、`survivalFacilities.json` 71、`survivalRecipes.json` 207、`survivalSprites.json` 304⚠。
-- 系统　`mythAutomation.ts` 236、`mythState.ts` 167、`facilities.ts` 183、`plantSystem.ts` 221。
-- 建造与背包　`campCrafting.js` 211、`campPackUi.js` 203、`farmActionDispatch.js` 179、`farmBuildingTools.js` 139、`farmCultivatedTools.js` 185、`farmHandActions.js` 169、`farmPlacement.js` 149、`farmWatering.js` 95、`hudQuickbar.js` 220、`packTransfer.js` 93、`survivalLookupIndex.js` 153。
-- 回合与渲染　`combat.js` 156、`combatEnemyAi.js` 204、`combatStrikes.js` 234、`CoverageDataLayer.js` 255⚠、`coverageInfluence.js` 136、`folkloreRuntime.js` 148、`raidsAndEncounters.js` 177、`rendererStructures.js` 162、`ritualFacilityArt.js` 38、`ritualFacilityRuntime.js` 108、`survivalEntryCombat.js` 166、`survivalEntryFarmTick.js` 136、`survivalPressure.js` 250⚠、`survivalRunContext.d.ts` 157。
-- 测试　`mythAutomationP2.test.ts` 150、`myth-automation.smoke.spec.ts` 98、`optimization-quickbar.smoke.spec.ts` 157。
+- 核心　`schemas/myth.ts` 189、`schemas/mythFacilities.ts` 70、`survivalCouplingSystem.ts` 214、`survivalThermalItems.ts` 49。
+- 生存　`CoverageDataLayer.js` 226、`coverageInfluence.js` 169、`facilityHeat.js` 30、`farmActionDispatch.js` 180、`mythGearRuntime.js` 198、`survivalPressure.js` 220。
+- 测试　`myth-equipment.smoke.spec.ts` 49。05–06 与复审涉及的 JS/TS 均少于 240 行。
+- 文档　`AI_HANDOFF.md`、`HANDOFF.md`、`ARCHITECTURE_REVIEW.md`、`MVP_CHECKLIST.md`。
 
 ## 2. 已验证
 
-完整门禁、523 项单测、Chrome 9/9 通过。整包 gzip 1,997,794 B，最大 JS 315,223 B。复现路径见 [AI 交接](AI_HANDOFF.md)。
+完整门禁、523 项单测、8 项确定性模拟和 Chrome 16/16 通过。生产双入口和包体预算通过，整包 gzip 1,997,921 B，最大 JS 315,223 B。验收与测试日志见 [AI 交接](AI_HANDOFF.md)。
 
 ## 3. 待验证与风险
 
-真机的祭坛光环、结界战斗节奏和跨季长档仍待试玩。
+真机长档、触屏操作手感、祭坛与结界的视觉可读性及 Firefox/WebKit 尚待验收。
 
 ## 4. 接口约束
 
-`FacilityState.offeringIndex` 在制作间对应备选配方顺序，保留该索引的含义。新设施的地图状态在 `survival.myth.facilitiesByTile`，未充能鸟居到期日为 0。几何缓存按 `MythState` 对象持有，供奉、建造和拆除后失效。
+祭坛通过 `process` 使用既有增量泛洪。`FacilityState.offeringIndex` 写入处理中使用的备选材料索引。鸟居到期日在 `survival.myth.facilitiesByTile`，0 代表未供奉。建造、拆除、供奉或到期后更新对应几何缓存。正式版存档迁移和现行开发存档世代沿用。
 
 ## 5. 下一步
 
-先完成 05–06 的 99 号复审，再继续 07 占辞、收集包和商队订单。
+继续 07 的跨文化占辞、收集包和商队订单。完成后按原顺序接 08 贴图与 F9 审计。

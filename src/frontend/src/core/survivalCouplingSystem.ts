@@ -1,6 +1,7 @@
 import rules from "@/data/survival_balance.json";
 import { EVT, makeEvent } from "./events";
 import { isRecord } from "./saveMigration";
+import { heatFromCarriedItems } from "./survivalThermalItems";
 import type { GameEvent } from "./types";
 
 const { limits, wetness, sanity, thermal } = rules;
@@ -74,56 +75,6 @@ function stressTier(value: number, previous: number): number {
     if (value < threshold + (previous > i ? sanity.hysteresis : 0)) tier++;
   }
   return tier;
-}
-
-function heatFromCarriedItems(
-  state: SurvivalCondition,
-  inventory: Inventory,
-  air: number,
-  heat: number,
-  dt: number,
-  coldChargeRate: number,
-): number {
-  if (!inventory[thermal.warmItem]) state.warmCharge = 0;
-  else if (heat > 0)
-    state.warmCharge = clamp(
-      state.warmCharge + heat * thermal.warmChargePerSec * dt,
-      0,
-      thermal.chargeMax,
-    );
-  if (!inventory[thermal.coldItem]) state.coldCharge = 0;
-  else if (coldChargeRate > 0 || air < thermal.coldChargeBelow)
-    state.coldCharge = clamp(
-      state.coldCharge +
-        Math.max(
-          coldChargeRate,
-          thermal.coldChargePerSec * Number(air < thermal.coldChargeBelow),
-        ) *
-          dt,
-      0,
-      thermal.chargeMax,
-    );
-
-  if (dt === 0) return 0;
-  if (
-    state.temperature < limits.comfort &&
-    air < limits.neutralAir &&
-    heat === 0
-  ) {
-    const released = Math.min(state.warmCharge, thermal.releasePerSec * dt);
-    state.warmCharge -= released;
-    return (thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
-  }
-  if (
-    !coldChargeRate &&
-    state.temperature > limits.comfort &&
-    air > limits.neutralAir
-  ) {
-    const released = Math.min(state.coldCharge, thermal.releasePerSec * dt);
-    state.coldCharge -= released;
-    return (-thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
-  }
-  return 0;
 }
 
 function updateTier(

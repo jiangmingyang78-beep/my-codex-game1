@@ -31,4 +31,19 @@ test("the quickbar toggles and persists Agni's Diya", async ({ page }) => {
   expect(saved.stock["cailiao-0049"]).toBe(0);
   expect(saved.myth.equipment.agni_diya.lit).toBe(true);
   expect(saved.myth.equipment.agni_diya.fuelSec).toBeGreaterThan(0);
+
+  await page.evaluate((slot) => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === slot) throw new DOMException("Storage full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  }, slot);
+  await page.keyboard.press("2");
+  await page.locator("#game").click({ button: "right" });
+  await expect(page.locator("#message")).toContainText("Agni's Diya is out.");
+  await expect(page.locator("#message")).toContainText("then save again before leaving");
+  expect(await page.evaluate((key) =>
+    JSON.parse(localStorage.getItem(key)!).survival.myth.equipment.agni_diya.lit,
+  slot)).toBe(true);
 });

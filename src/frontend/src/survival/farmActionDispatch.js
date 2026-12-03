@@ -9,6 +9,7 @@ import {
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
 import { interactFolklore } from "./folkloreInteractions.js";
+import { saveRetryHelp } from "./saveWarning.js";
 
 export function createFarmActionDispatch(deps, actionState, links) {
   const {
@@ -172,7 +173,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
         if (!links.interactWithHand(cell, id, at, plot, build)) return;
     }
     survivalHud();
-    writeSave();
+    if (writeSave() === false) links.say(saveRetryHelp, "denied");
   }
 
   return { actSurvival };
