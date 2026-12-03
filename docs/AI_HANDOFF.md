@@ -1,3 +1,17 @@
+# 12 月 3 日第 5 批：世界文件取消、冲突与导出恢复
+
+**任务与基线**　基线 `9b9ad15`，保留当天前四批和其他工具已验收改动。仅修改 Survival 世界文件界面与对应生产入口测试。不改文件格式、校验和、存档键或覆盖确认规则。
+
+**复现与验收**　用隔离种子 52 导出临时 JSON。取消导入时回到文件输入；本地世界在预览后被改写，确认时关闭不可再用的旧预览，保留更新后的检查点；旧文件的异步读取失败晚到时不覆盖较新的有效预览；拦截 active 世界的写入后，导出不产生旧进度文件，并明确提示处理浏览器存储再重试，恢复写入后下载带校验和的文件。
+
+**实现摘录**　过期异步结果只在 `dialog.open && selected === choice` 时能更新状态。跨标签冲突通过内部错误类型让确认失效；其他保存错误仍允许原位重试。Biome 格式化后 `survivalWorldFiles.js` 142 行、浏览器测试 145 行。
+
+**验证**　四处旧版缺口均复现；新版 Chrome 11/11，494 项单测、8 项模拟及完整验收门禁通过。参考 [Excalidraw 的覆盖确认](https://github.com/excalidraw/excalidraw/blob/master/excalidraw-app/App.tsx) 和 [Mindustry SaveIO](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/io/SaveIO.java)。
+
+**待验**　未在真实设备重现操作系统配额问题或运行屏幕阅读器。测试只使用一次性档。
+
+---
+
 # 12 月 3 日第 4 批：Survival 按键交给正确的控件
 
 **任务与基线**　基线 `9b9ad15`，保留当前三批和独立精简。Survival 的全局键盘监听原本抢占了聚焦按钮上的 Space，以及地图下拉框的字母选择。
