@@ -1,3 +1,17 @@
+# 12 月 3 日第 8 批：Survival 地标操作回执
+
+**任务与基线**　基线 `9b9ad15`，基于本地已交付七批和独立精简。保留地标坐标、路线、保护规则、存档结构及操作顺序，只在原 Journey log 发布可读结果。
+
+**复现与验收**　种子 52 的出生位置 (5, 16)。添加 The ferry 时确认名字与位置；在同一格切换 Mine → Temporary camp 时提示改了哪两个类型，保留同一条标记；删除当前标记时明确说明已回到营火路线并保留目标控件焦点；从下拉框选另一目的地时提示正在追踪的目标，不建立额外标记。
+
+**实现摘录**　`inputMapControls.js` 将真实的地标状态交给既有 `setMessage`，只说本次动作结果，不承诺存储成功。门面方法与返回键不变。格式化后：`inputMapControls.js` 89 行，`survivalEntryLaunch.js` 171 行，`survivalBatch5a.test.js` 229 行，生产入口测试 86 行。
+
+**验证**　旧版四处均复现没有回执；新版 Chrome 13/13 含跨区、键盘、模拟触屏、旧代世界与读回，495 项单测、8 项模拟及其他门禁通过。参考 [Cataclysm-DDA 地图记录](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/overmapbuffer.cpp) 和 [Luanti HUD 文档](https://github.com/luanti-org/luanti/blob/master/doc/client_lua_api.md)。
+
+**待验**　没有额外做实体设备、屏幕阅读器或远距离路线长期测试。
+
+---
+
 # 12 月 3 日第 7 批：演员渲染队列复用
 
 **任务与基线**　基线 `9b9ad15`，保留已交付的 Light2D 和其余本地优化。仅复用每帧演员队列、敌人绘制条目、玩家绘制条目、Y 轴比较函数，不改变深度排序、受伤缩放、燃烧显示或 VFX。

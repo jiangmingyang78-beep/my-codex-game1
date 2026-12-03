@@ -127,6 +127,8 @@ export function launchSurvivalEntry(run) {
     /** @type {typeof run.saveLandmarkTarget} */
     saveLandmarkTarget: (id) => run.saveLandmarkTarget(id),
     paintLandmarkControls: () => run.paintLandmarkControls(),
+    /** @param {string} message */
+    setMessage: (message) => run.setMessage(message),
     clearGameplayInput: () => run.clearGameplayInput(),
     /** @type {typeof run.canvasTile} */
     canvasTile: (x, y) => run.canvasTile(x, y),
