@@ -13,6 +13,7 @@ import { itemIcon } from "./itemSprites.js";
 import { bindPackSplitInput, packCell } from "./packSplitInput.js";
 import { createPackTransfer } from "./packTransfer.js";
 import { paintStorageContents } from "./paintStorageContents.js";
+import { saveRetryHelp } from "./saveWarning.js";
 import { bindStorageAutomation } from "./storageAutomationUi.js";
 
 export const lookupAttr = (id) => `data-lookup-item="${id}"`;
@@ -127,7 +128,9 @@ export function createInventoryCraftUX(deps) {
     held = null;
     deps.repaint();
     survivalHud();
-    writeSave();
+    if (writeSave() === false)
+      $(storageId === null ? "packStatus" : "storageStatus").textContent =
+        saveRetryHelp;
   }
 
   const transfer = createPackTransfer({

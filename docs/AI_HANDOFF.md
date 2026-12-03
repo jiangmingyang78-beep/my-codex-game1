@@ -1,3 +1,19 @@
+# 12 月 3 日第 9 批：物品操作写档失败时可恢复
+
+**任务与基线**　隔离基线 `9b9ad15`，验收期间独立工作提交为 `7a2205d`，已核对其变更内容与快照一致。保留其余八批与独立改动，不更改玩法或存档。
+
+**复现与验收**　在一次性种子 52 中，只拦截当前存档键，分别实际使用绷带、交换旧铜铃、从箱里取木材、修改快捷栏。失败时说明变更只在当前标签，提示恢复存储后再保存，旧检查点字节保持原样。解除拦截后无需重复动作，点 Save 和重载能保留 HP 3→5、消耗一条绷带、一只铃兑 2 铜、转移 4 木以及快捷栏 Stone，不重复支付或增发。
+
+**实现摘录**　只在原有 `writeSave() === false` 时加提示，不改成功音、绘制、焦点或结算顺序。格式化后：`farmCareAndFood.js` 204、`iceFishingActivity.js` 237、`InventoryCraftUX.js` 236、`campPackUi.js` 202、浏览器测试 139 行。
+
+**验证**　旧版四项均实际操作后缺少写失败提示；新版 Chrome 15/15、495 项单测、8 项模拟及其他验收通过。参考 [Mindustry SaveIO](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/io/SaveIO.java) 和 [WHATWG Web Storage](https://html.spec.whatwg.org/multipage/webstorage.html#dom-storage-setitem)。
+
+**PR 复核**　以 GitHub main 的 `59ad45f` 建立隔离工作区。495 项单测、8 项模拟、两项存档回归套件的 9 个 Chrome 用例和完整构建门禁通过。
+
+**待验**　未在真机上填满浏览器存储或使用屏幕阅读器。测试未使用玩家存档。
+
+---
+
 # 12 月 3 日第 8 批：Survival 地标操作回执
 
 **任务与基线**　基线 `9b9ad15`，基于本地已交付七批和独立精简。保留地标坐标、路线、保护规则、存档结构及操作顺序，只在原 Journey log 发布可读结果。

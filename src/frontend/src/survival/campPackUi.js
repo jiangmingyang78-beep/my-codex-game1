@@ -4,6 +4,7 @@ import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
 import { itemIcon } from "./itemSprites.js";
 import { paintPackMarkup } from "./paintPackMarkup.js";
 import { provisionProblem } from "./provisionEffects.js";
+import { saveRetryHelp } from "./saveWarning.js";
 
 export function createCampPackUi(deps) {
   const {
@@ -98,7 +99,8 @@ export function createCampPackUi(deps) {
       : `Cleared slot ${index + 1}.`;
     paintPackQuickbar();
     survivalHud();
-    writeSave();
+    if (writeSave() === false)
+      $("packStatus").textContent += ` ${saveRetryHelp}`;
   }
 
   function paintPack() {

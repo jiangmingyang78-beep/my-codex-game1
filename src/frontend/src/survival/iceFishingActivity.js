@@ -22,6 +22,7 @@ import {
   distance,
   point,
 } from "./config.js";
+import { saveRetryHelp } from "./saveWarning.js";
 
 const fishingPhaseLabels = {
   idle: "Cast line",
@@ -214,7 +215,8 @@ export function createIceFishingActivity(deps) {
       `Exchanged ${deps.stockLabels[id]} for ${deps.costLabel(reward)}.`;
     deps.sound("seal");
     deps.survivalHud();
-    writeSave();
+    if (writeSave() === false)
+      $("packStatus").textContent += ` ${saveRetryHelp}`;
     deps.paintPack();
     (
       $("packStock").querySelector(`[data-exchange="${id}"]`) ?? $("closePack")
