@@ -1,12 +1,8 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { modifier } from "../systems/omens/almanac.js";
-import {
-  frontierGrowth,
-  frontierHabitat,
-} from "../systems/survival/frontierEcology.ts";
-import { activeFrontierVisits } from "./frontierWildlife.js";
-import { growNearSacredTrees, makeSacredTreeTick } from "./mythTreeRuntime.js";
+import { createLocalPlantGrowth } from "./localPlantGrowth.js";
+import { makeSacredTreeTick } from "./mythTreeRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { advanceSurvivalPressure } from "./survivalPressure.js";
 
@@ -38,34 +34,9 @@ function nearHeatSource(player, sources) {
 }
 
 export function createSurvivalEntryTick(run) {
-  const habitatsByPlant = new WeakMap();
   const tickSacredTrees = makeSacredTreeTick(run);
-  let visits = [];
-  function localPlantGrowth(plant) {
-    const world = run.seededWorld;
-    const myth = growNearSacredTrees(
-      run,
-      plant.tx,
-      plant.ty,
-      winterPhase(run.dailyClock, run.dayTime) === "night",
-      plant.wild,
-    );
-    if (!world) return myth;
-    const pos = { x: plant.tx, y: plant.ty };
-    if (!habitatsByPlant.has(plant)) {
-      habitatsByPlant.set(
-        plant,
-        frontierHabitat(world.getTileMeta(pos.x, pos.y).biomeId),
-      );
-    }
-    const habitat = habitatsByPlant.get(plant);
-    return (
-      myth *
-      (habitat
-        ? frontierGrowth(habitat, plant.plantId, run.weatherMods, pos, visits)
-        : 1)
-    );
-  }
+  const { localPlantGrowth, sampleFrontierVisits } =
+    createLocalPlantGrowth(run);
 
   function updateSurvival(dt) {
     run.observeEncounters();
@@ -113,10 +84,7 @@ export function createSurvivalEntryTick(run) {
     if (run.phase !== "play") return;
     if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
     run.updateWildlife(dt);
-    const frontierWorld = run.seededWorld;
-    visits = frontierWorld
-      ? activeFrontierVisits(run.getWildlife(), run.worldCell)
-      : [];
+    sampleFrontierVisits();
     tickPlants(
       run.plantRegistry,
       dt,
