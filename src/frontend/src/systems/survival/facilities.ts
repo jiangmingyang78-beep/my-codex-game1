@@ -1,0 +1,168 @@
+import {
+  type MachineState,
+  advanceMachine,
+  cyclicMachineRecipes,
+  readContainerDirection,
+} from "@/core/machineProcessing";
+import config from "@/data/survivalFacilities.json";
+import recipes from "@/data/survivalRecipes.json";
+import type { Stock } from "./packStorage";
+import { survivalCellCoordinates, survivalCellKey } from "./survivalBiomes";
+
+export const facilities = config.facilities as Readonly<
+  Record<string, Facility>
+>;
+export const packRules = config.inventory;
+export const automationRules = config.automation;
+
+type Base = { hp: number; color: string };
+export type Facility = Base &
+  (
+    | { kind: "storage" }
+    | { kind: "water"; radius: number; moisture: number }
+    | { kind: "ward"; radius: number }
+    | {
+        kind: "defense";
+        radius: number;
+        seconds: number;
+        damage: number;
+        wear: number;
+      }
+    | {
+        kind: "process";
+        radius: number;
+        seconds: number;
+        recipe: string;
+        wear: number;
+        heated?: true;
+      }
+  );
+export type FacilityState = MachineState;
+type Plots = Record<string, { water: number }>;
+type Enemy = { x: number; y: number; hp: number };
+type WaterPlant = (x: number, y: number, moisture: number) => void;
+type Recipe = { cost: Stock; count: number };
+const machineRecipes = Object.fromEntries(
+  Object.values(facilities).flatMap((def) =>
+    def.kind === "process"
+      ? [[def.recipe, (recipes as Record<string, Recipe>)[def.recipe]]]
+      : [],
+  ),
+);
+if (cyclicMachineRecipes(machineRecipes))
+  throw new Error("Automation recipes contain a production cycle");
+
+export function readFacility(
+  def: Facility,
+  saved?: Partial<FacilityState>,
+): FacilityState {
+  const clamp = (value: unknown, max: number, fallback: number) =>
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.max(0, Math.min(max, value))
+      : fallback;
+  const stock: Stock = {};
+  for (const [key, count] of Object.entries(saved?.stock ?? {})) {
+    const amount = Math.floor(clamp(count, packRules.stackSize, 0));
+    if (amount) stock[key] = amount;
+  }
+  return {
+    hp: clamp(saved?.hp, def.hp, def.hp),
+    progress: clamp(saved?.progress, "seconds" in def ? def.seconds : 0, 0),
+    stock,
+    ...(def.kind === "storage" && {
+      direction: readContainerDirection(saved?.direction),
+    }),
+    ...(def.kind === "process" &&
+      (saved?.job === "working" || saved?.job === "ready") && {
+        job: saved.job,
+      }),
+  };
+}
+
+function irrigate(
+  plots: Plots,
+  x: number,
+  y: number,
+  def: Extract<Facility, { kind: "water" }>,
+  tile: number,
+  waterPlant?: WaterPlant,
+): void {
+  const reach = Math.floor(def.radius / tile);
+  for (let dy = -reach; dy <= reach; dy++) {
+    for (let dx = -reach; dx <= reach; dx++) {
+      if ((dx * dx + dy * dy) * tile * tile > def.radius ** 2) continue;
+      const plot = plots[survivalCellKey(x + dx, y + dy)];
+      if (plot) plot.water = Math.max(plot.water, def.moisture);
+      waterPlant?.(x + dx, y + dy, def.moisture);
+    }
+  }
+}
+
+export function canProcess(
+  state: FacilityState,
+  item: string,
+  recipe: Recipe,
+): boolean {
+  if (state.job) return state.job === "working";
+  return (
+    state.hp > 0 &&
+    (state.stock[item] ?? 0) + recipe.count - (recipe.cost[item] ?? 0) <=
+      packRules.stackSize &&
+    Object.entries(recipe.cost).every(
+      ([id, count]) => (state.stock[id] ?? 0) >= count,
+    )
+  );
+}
+
+export function tickFacilities<T extends Enemy>(
+  states: Record<string, FacilityState>,
+  builds: Record<string, string>,
+  plots: Plots,
+  recipes: Readonly<Record<string, Recipe>>,
+  enemies: readonly T[],
+  hit: (enemy: T, damage: number, x: number, y: number) => void,
+  dt: number,
+  tile: number,
+  waterPlant?: WaterPlant,
+  manualProcessing = true,
+) {
+  let exhausted = false;
+  for (const id in states) {
+    const state = states[id];
+    const def = facilities[builds[id]];
+    if (!def || state.hp <= 0) continue;
+    if (def.kind === "storage" || def.kind === "ward") continue;
+    if (def.kind === "process") {
+      if (manualProcessing) {
+        advanceMachine(state, def, recipes[def.recipe], [], dt, packRules);
+        exhausted ||= !state.hp;
+      }
+      continue;
+    }
+    const [x, y] = survivalCellCoordinates(id);
+    if (def.kind === "water") {
+      irrigate(plots, x, y, def, tile, waterPlant);
+    } else {
+      state.progress = Math.min(def.seconds, state.progress + dt);
+      if (state.progress < def.seconds) continue;
+      const px = (x + 0.5) * tile;
+      const py = (y + 0.5) * tile;
+      let range = def.radius ** 2;
+      let target: T | undefined;
+      for (const enemy of enemies) {
+        if (enemy.hp <= 0) continue;
+        const sq = (enemy.x - px) ** 2 + (enemy.y - py) ** 2;
+        if (sq <= range) {
+          range = sq;
+          target = enemy;
+        }
+      }
+      if (!target) continue;
+      state.progress = 0;
+      state.hp = Math.max(0, state.hp - def.wear);
+      exhausted ||= !state.hp;
+      hit(target, def.damage, px, py);
+    }
+  }
+  return exhausted;
+}

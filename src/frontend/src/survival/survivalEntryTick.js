@@ -1,9 +1,12 @@
+import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
+import { climateForDay } from "../core/cyclePressureSystem.ts";
 import {
   frontierGrowth,
   frontierHabitat,
 } from "../systems/survival/frontierEcology.ts";
 import { activeFrontierVisits } from "./frontierWildlife.js";
 import { entryImports } from "./survivalEntryImports.js";
+import { advanceSurvivalPressure } from "./survivalPressure.js";
 
 const {
   insideFireCircle,
@@ -15,7 +18,6 @@ const {
   winter,
   winterPhase,
   getWeatherModifiers,
-  tickWeather,
   SIZE,
   distance,
 } = entryImports;
@@ -35,6 +37,22 @@ function nearHeatSource(player, sources) {
 
 export function createSurvivalEntryTick(run) {
   const habitatsByPlant = new WeakMap();
+  let visits = [];
+  function localPlantGrowth(plant) {
+    const world = run.seededWorld;
+    if (!world) return 1;
+    const pos = { x: plant.tx, y: plant.ty };
+    if (!habitatsByPlant.has(plant)) {
+      habitatsByPlant.set(
+        plant,
+        frontierHabitat(world.getTileMeta(pos.x, pos.y).biomeId),
+      );
+    }
+    const habitat = habitatsByPlant.get(plant);
+    return habitat
+      ? frontierGrowth(habitat, plant.plantId, run.weatherMods, pos, visits)
+      : 1;
+  }
 
   function updateSurvival(dt) {
     run.observeEncounters();
@@ -53,12 +71,18 @@ export function createSurvivalEntryTick(run) {
         run.getWildlife().filter((a) => !shouldDespawn(a, run.player, radius)),
       );
     }
-    const weatherEvent = tickWeather(
+    const before = run.survival.age - dt;
+    const day = Math.floor(run.survival.age / run.DAY_SECONDS) + 1;
+    const weatherEvent = advanceCycleWeather(
       run.weatherState,
       dt,
-      Math.floor(run.survival.age / run.DAY_SECONDS) + 1,
+      before,
+      run.DAY_SECONDS,
     );
-    run.weatherMods = getWeatherModifiers(run.weatherState);
+    run.weatherMods = getWeatherModifiers(
+      run.weatherState,
+      climateForDay(day).season.growth,
+    );
     const newSecond = lastSecond !== Math.floor(run.survival.age);
     if (
       newSecond &&
@@ -74,7 +98,7 @@ export function createSurvivalEntryTick(run) {
     if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
     run.updateWildlife(dt);
     const frontierWorld = run.seededWorld;
-    const visits = frontierWorld
+    visits = frontierWorld
       ? activeFrontierVisits(run.getWildlife(), run.worldCell)
       : [];
     tickPlants(
@@ -84,29 +108,7 @@ export function createSurvivalEntryTick(run) {
       run.survivalHeatSources(),
       SIZE,
       run.canMatureSurvivalPlant,
-      frontierWorld
-        ? (plant) => {
-            const pos = { x: plant.tx, y: plant.ty };
-            if (!habitatsByPlant.has(plant)) {
-              habitatsByPlant.set(
-                plant,
-                frontierHabitat(
-                  frontierWorld.getTileMeta(pos.x, pos.y).biomeId,
-                ),
-              );
-            }
-            const habitat = habitatsByPlant.get(plant);
-            return habitat
-              ? frontierGrowth(
-                  habitat,
-                  plant.plantId,
-                  run.weatherMods,
-                  pos,
-                  visits,
-                )
-              : 1;
-          }
-        : undefined,
+      frontierWorld ? localPlantGrowth : undefined,
     );
     run.dayTime = run.survival.age % run.DAY_SECONDS;
     if (
@@ -141,6 +143,7 @@ export function createSurvivalEntryTick(run) {
       night,
     );
     if (wasLit !== run.survival.fuel > 0) run.invalidateHeatSources();
+    advanceSurvivalPressure(run, dt, before, night);
     run.updateCampShelter(dt, night);
     run.updateCampCritters(dt);
     run.updateTime();
@@ -179,6 +182,7 @@ export function createSurvivalEntryTick(run) {
         : run.rates.idleHungerPerSec,
       coldRate,
       atHearth: insideFireCircle(run.player, fire),
+      condition: run.survival.survivalCondition,
     });
     if (run.survival.cozyMode && wasShivering !== run.survival.shivering) {
       run.setMessage(
@@ -219,5 +223,5 @@ export function createSurvivalEntryTick(run) {
     run.updateSurvivalFarms(dt, night, fire);
   }
 
-  return { updateSurvival };
+  return { updateSurvival, localPlantGrowth };
 }

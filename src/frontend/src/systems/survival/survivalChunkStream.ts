@@ -27,32 +27,40 @@ export function createSurvivalChunkStream<Chunk extends ChunkPosition>(
   let next = 0;
   let revision = 0;
   let lastKey = "";
+  let lastX: number;
+  let lastY: number;
+  let lastChunk: Chunk | undefined;
 
   function peekChunk(x: number, y: number) {
     return resident.get(keyOf(x, y));
   }
 
+  function evict(key: string) {
+    resident.delete(key);
+    if (key === lastKey) lastChunk = undefined;
+  }
+
   function getChunk(x: number, y: number) {
+    if (lastChunk && lastX === x && lastY === y) return lastChunk;
     const key = keyOf(x, y);
     const cached = resident.get(key);
-    if (cached) {
-      if (lastKey !== key) {
-        resident.delete(key);
-        resident.set(key, cached);
-        lastKey = key;
-      }
-      return cached;
-    }
-    const chunk = generate(x, y);
+    const chunk = cached ?? generate(x, y);
+    // A demand read promotes this entry, including reads of a resident chunk.
+    if (cached) resident.delete(key);
     resident.set(key, chunk);
     lastKey = key;
-    revision++;
-    if (resident.size > capacity) {
-      // Keep the local window intact. A distant query can still be answered.
-      for (const [oldKey, old] of resident) {
-        if (center && near(old, center, preloadRadius)) continue;
-        resident.delete(oldKey);
-        break;
+    lastX = x;
+    lastY = y;
+    lastChunk = chunk;
+    if (!cached) {
+      revision++;
+      if (resident.size > capacity) {
+        // Keep the local window intact. A distant query can still be answered.
+        for (const [oldKey, old] of resident) {
+          if (center && near(old, center, preloadRadius)) continue;
+          evict(oldKey);
+          break;
+        }
       }
     }
     return chunk;
@@ -60,7 +68,14 @@ export function createSurvivalChunkStream<Chunk extends ChunkPosition>(
 
   function prepare(x: number, y: number, dx: number, dy: number) {
     const moved = center?.x !== x || center.y !== y;
-    if (!moved && headingX === dx && headingY === dy) return;
+    if (!moved) {
+      if (headingX === dx && headingY === dy) return;
+      if (next >= queue.length) {
+        headingX = dx;
+        headingY = dy;
+        return;
+      }
+    }
     const origin = { x, y };
     center = origin;
     headingX = dx;
@@ -68,7 +83,7 @@ export function createSurvivalChunkStream<Chunk extends ChunkPosition>(
     if (moved) {
       for (const [key, chunk] of resident) {
         if (!near(chunk, origin, retainRadius)) {
-          resident.delete(key);
+          evict(key);
           revision++;
         }
       }
@@ -117,6 +132,7 @@ export function createSurvivalChunkStream<Chunk extends ChunkPosition>(
       Math.sign(dx),
       Math.sign(dy),
     );
+    if (next >= queue.length) return 0;
     const deadline = now() + 1.5;
     let generated = 0;
     while (next < queue.length && generated < 2) {

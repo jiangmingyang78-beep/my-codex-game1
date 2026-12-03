@@ -1,4 +1,5 @@
 import { EVT, makeEvent } from "@/core/events";
+import { enemyMaxHealth } from "@/core/spatialEncounters";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { isEternalRun } from "../eternal/eternalRuntime";
 import { rules } from "../runtimeRules";
@@ -41,7 +42,7 @@ export function spawnResidents(state: RunState, sys: Systems): void {
         s.spawnId,
         point.x,
         point.y,
-        def.maxHp,
+        enemyMaxHealth(def.maxHp, sys, point.x, point.y),
         null,
       );
     }
@@ -59,10 +60,7 @@ function aliveEnemyCount(state: RunState, sys: Systems): number {
   return n;
 }
 
-/**
- * Nightfall: spawns the current region's nightSpawns at their fixed entrance points,
- * limited by limits.activeEnemies. Instance ids derive from round + spawn id.
- */
+/** Spawns the current region's night raid within the active enemy cap. */
 export function spawnNightRaid(
   state: RunState,
   sys: Systems,
@@ -104,7 +102,7 @@ export function spawnNightRaid(
       s.spawnId,
       at.x,
       at.y,
-      def.maxHp,
+      enemyMaxHealth(def.maxHp, sys, at.x, at.y),
       round,
     );
     state.enemiesById[id].persistent = wave === 0 && i < slots.length;
@@ -176,7 +174,7 @@ export function spawnTensionWave(
         spawnId,
         x,
         y,
-        def.maxHp,
+        enemyMaxHealth(def.maxHp, sys, x, y),
         state.day,
       );
       enemy.phase = "chase";

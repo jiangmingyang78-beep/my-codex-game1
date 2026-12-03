@@ -16,6 +16,7 @@ import {
 import { chunkCellIndex } from "../systems/survival/survivalNoise.ts";
 import { coldCampApproach } from "../systems/survival/weatherSystem.ts";
 import { SIZE, buildLightRadius, distance, point } from "./config.js";
+import { terrainOverride } from "./worldGridPersistence.js";
 
 const ecologyTiles = [1, 2, 3, 4, 7];
 // Horizontal reach of the radius-two circle at dy = -2, -1, 0, 1, 2.
@@ -105,8 +106,9 @@ export function createWorldMap({
     if (!canReadGeneratedTile(survival, x, y)) return 0;
     const chunk = survivalChunk(x, y);
     const i = chunkCellIndex(chunk, x, y);
-    return removedResources.has(String(cellKey(x, y)))
-      ? biomes[chunk.regions[i]].floor
+    const id = cellKey(x, y);
+    return removedResources.has(String(id))
+      ? (terrainOverride(survival, id) ?? biomes[chunk.regions[i]].floor)
       : chunk.terrain[i];
   }
 

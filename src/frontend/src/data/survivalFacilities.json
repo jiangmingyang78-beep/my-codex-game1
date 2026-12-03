@@ -1,0 +1,62 @@
+{
+  "inventory": { "slots": 48, "stackSize": 99, "chestTypes": 12 },
+  "automation": {
+    "neighborhood": 4,
+    "connector": "floor",
+    "intervalSec": 0.25
+  },
+  "facilities": {
+    "chest": { "kind": "storage", "hp": 40, "color": "#b98b54" },
+    "sprinkler": {
+      "kind": "water",
+      "hp": 50,
+      "radius": 48,
+      "moisture": 12,
+      "color": "#63cbd0"
+    },
+    "miniBeacon": {
+      "kind": "ward",
+      "hp": 80,
+      "radius": 288,
+      "color": "#be93ed"
+    },
+    "sentry": {
+      "kind": "defense",
+      "hp": 100,
+      "radius": 80,
+      "seconds": 2,
+      "damage": 1,
+      "wear": 1,
+      "color": "#fa866e"
+    },
+    "grainMill": {
+      "kind": "process",
+      "hp": 80,
+      "radius": 16,
+      "seconds": 5,
+      "recipe": "seed",
+      "wear": 1,
+      "color": "#dbc289"
+    },
+    "campKitchen": {
+      "kind": "process",
+      "hp": 90,
+      "radius": 16,
+      "seconds": 7,
+      "recipe": "bread",
+      "heated": true,
+      "wear": 1,
+      "color": "#ec996b"
+    },
+    "processor": {
+      "kind": "process",
+      "hp": 100,
+      "radius": 16,
+      "seconds": 8,
+      "recipe": "charBlock",
+      "heated": true,
+      "wear": 1,
+      "color": "#9bd481"
+    }
+  }
+}

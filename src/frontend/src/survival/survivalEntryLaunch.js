@@ -73,7 +73,7 @@ export function launchSurvivalEntry(run) {
     equipItem: (id) => run.equipItem(id),
     openPack: () => run.openPack(),
     /** @type {typeof run.beginCraft} */
-    beginCraft: (id) => run.beginCraft(id),
+    beginCraft: (id, batch) => run.beginCraft(id, batch),
     cancelCraft: () => run.cancelCraft(),
     /** @type {typeof run.consumeProvision} */
     consumeProvision: (id) => run.consumeProvision(id),

@@ -17,6 +17,8 @@
 <div class="vitals"><span>Health</span><span id="hearts" class="hearts"></span></div>
 </div>
 <div class="scene"><canvas id="game" width="384" height="224" aria-label="Emberwood game map"></canvas>
+<div id="survivalMindLayer" class="survival-mind" aria-hidden="true"></div>
+<div id="coverageStatus" class="coverage-status" role="status" hidden><strong></strong><span> · G</span><span class="coverage-legend"><span class="water">Water</span><span class="ward">Ward</span><span class="defense">Defense</span><span class="process">Processing</span></span></div>
 <div id="quickbar" class="quickbar" hidden>
 <div id="quickSlots" class="quick-slots" role="group" aria-label="Survival quick bar"></div>
 <div id="buildControls" class="build-controls" hidden><select id="blueprint" aria-label="Building recipes for the material in hand" hidden tabindex="-1"></select><div class="bp-menu"><button type="button" id="blueprintBtn" class="bp-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="Building recipes for the material in hand" tabindex="-1"></button><ul id="blueprintList" class="bp-list" role="listbox" hidden></ul></div><small id="buildCost"></small></div>
@@ -28,7 +30,7 @@
 <button type="button" id="iceFishingAction" aria-live="polite" hidden></button>
 <div id="overlay" class="overlay" hidden><div class="card"><small id="eyebrow">EMBERWOOD</small><h2 id="overlayTitle">Emberwood</h2><p id="overlayText">Build and manage your camp in the woods.</p><div class="card-buttons"><button id="primary">Adventure Mode</button><button id="survivalStart" class="secondary">Continue Survival</button></div></div></div></div>
 <div class="keys"><span><kbd>WASD</kbd><kbd>↑↓←→</kbd> Move</span><span><kbd>Space</kbd> Attack · Hold left-click to attack repeatedly</span><span><kbd>E</kbd> Interact</span><span><kbd>Esc</kbd> Pause</span></div>
-<p id="survivalKeys" hidden><kbd>1–8</kbd> Select a quick slot · Click to interact · Hold left-click to gather or demolish · Right-click to use or build, and hold to keep building · <kbd>I</kbd> Inventory · <kbd>F</kbd> Eat · <kbd>T</kbd> Technology tree · Right-click to use seedlings and fertilizer, <kbd>Shift + E</kbd> Clear vegetation</p><div class="touch"><div class="dpad" aria-label="Arrow keys"><button data-key="arrowup" aria-label="Up">↑</button><button data-key="arrowleft" aria-label="Left">←</button><button data-key="arrowdown" aria-label="Down">↓</button><button data-key="arrowright" aria-label="Right">→</button></div><div class="actions"><button data-key=" ">Attack</button><button data-key="e">Interact</button></div></div>
+<p id="survivalKeys" hidden><kbd>1–8</kbd> Select a quick slot · Click to interact · Hold left-click to gather or demolish · Right-click to use or build, and hold to keep building · <kbd>I</kbd> Inventory · <kbd>F</kbd> Eat · <kbd>T</kbd> Technology tree · Right-click to use seedlings and fertilizer, <kbd>Shift + E</kbd> Clear vegetation</p><div class="touch"><div class="dpad" aria-label="Arrow keys"><button data-key="arrowup" aria-label="Up">↑</button><button data-key="arrowleft" aria-label="Left">←</button><button data-key="arrowdown" aria-label="Down">↓</button><button data-key="arrowright" aria-label="Right">→</button></div><div class="actions"><button data-key=" ">Attack</button><button data-key="e">Interact</button><button type="button" id="cycleCoverage" hidden>Coverage</button></div></div>
 </section>
 <aside aria-label="Survival status">
 <section id="adventurePanel" class="panel" hidden><div class="panel-title"><h2>Altar Marks</h2><b id="count">0 / 3</b></div><ol id="seals"><li style="--seal:#8bdfaa">Mosswood Altar</li><li style="--seal:#f7bd80">Redstone Altar</li><li style="--seal:#90cfff">Frost Pool Altar</li></ol>
@@ -46,6 +48,7 @@
 <p class="world-meta"><span id="worldSeed"></span><button id="openWorld" type="button">World</button><button id="survivalSettings" type="button">Settings</button></p>
 <div class="hunger-line"><label for="hunger">Fullness</label><progress id="hunger" max="100" value="100"></progress><span id="hungerValue">100%</span></div>
 <div id="temperatureLine" class="hunger-line" hidden><label for="temperature">Warmth</label><progress id="temperature" max="100" value="100"></progress><span id="temperatureValue">100%</span></div>
+<div class="condition-summary" id="survivalCondition" aria-label="Survival condition"><p id="survivalSeason"></p><p id="survivalVitals"></p><p id="thermalItems"></p><p id="survivalForecast" class="pressure-forecast" role="status"></p></div>
 <p id="shiverStatus" role="status" hidden>Shivering · 70% move speed · Rest by the fire or have something hot.</p>
 <div id="stock" class="resource-grid"></div>
 <div class="farm-actions"><button id="openPack"><kbd>I</kbd> Inventory</button><button id="eat">Eat</button><button id="saveFarm">Save</button></div>
@@ -54,6 +57,7 @@
 <p id="localEcology"></p>
 <details id="ecologyGuide" class="farm-guide"><summary>Biome guide</summary><dl id="ecologyEntries"></dl></details>
 <details class="farm-guide"><summary>Survival guide</summary><ul>
+<li>Hover a world object and press F1 to inspect it. Press G to cycle coverage layers.</li>
 <li>Dropped items are picked up automatically within 3 tiles.</li>
 <li>Hold left-click to gather plants, harvest crops, pick up items within 5 tiles, or demolish structures. Click to plant seeds, open doors, or use facilities.</li>
 <li>Hold a material, select a recipe, and right-click an empty tile to build. Hold right-click and drag to build repeatedly. On touchscreens, tap an empty tile.</li>
@@ -93,11 +97,13 @@
 <div id="packQuickSlots" class="quick-slots" role="group" aria-label="Edit quick bar"></div>
 <div class="pack-slot-control"><label for="packQuickItem" id="packQuickLabel">Slot 2</label><select id="packQuickItem"></select></div>
 <p>Select a slot, then select an item. You can also drag an item into a slot or drag one slot onto another to swap them.</p></fieldset>
+<div class="craft-preview"><canvas id="craftCanvas" width="48" height="28" aria-hidden="true"></canvas><div><p id="packStatus" role="status" aria-live="polite"></p><ul id="craftSlots" aria-label="Crafting slots"></ul></div></div>
 <div class="pack-grid">
 <section aria-labelledby="packStockTitle"><h3 id="packStockTitle">Items</h3><div id="packStock" class="resource-grid"></div></section>
 <section aria-labelledby="recipesTitle"><h3 id="recipesTitle">Craft</h3><ul id="recipeList" class="recipe-list"></ul></section>
 </div>
-<div class="craft-preview"><canvas id="craftCanvas" width="48" height="28" aria-hidden="true"></canvas><p id="packStatus" role="status" aria-live="polite"></p></div>
+<section aria-labelledby="packSlotsTitle"><h3 id="packSlotsTitle">Pack stacks</h3><p class="inventory-help inventory-mouse-help">Select a stack, then right-drag over slots to split it. Hover an item and press R for sources or U for uses.</p><p class="inventory-help touch-transparency">Select a stack. To split it, tap the destination slots and apply the split.</p><div id="packTouchActions" class="touch-transparency pack-touch-actions" role="group" aria-label="Selected stack actions"><button type="button" id="packTouchLookup" data-lookup-trigger>Item details</button><button type="button" id="packTouchSplit">Split stack</button><button type="button" id="packTouchCancel" hidden>Cancel split</button><button type="button" id="packTouchDeposit" hidden>Deposit stack</button></div><div id="packStackSlots" aria-label="Pack slots"></div></section>
+<section id="storagePanel" aria-labelledby="storageTitle" hidden><h3 id="storageTitle"></h3><p id="storageStatus"></p><p class="inventory-help inventory-mouse-help">Shift-click a pack stack to deposit. Click a stored item to withdraw.</p><button type="button" id="stackIntoChest">Stack matching items</button><label id="storageDirectionLabel" hidden>Automation role <select id="storageDirection"><option value="both">Input and output</option><option value="input">Input only</option><option value="output">Output only</option></select></label><button id="storageCollectOutput" type="button" hidden>Collect output</button><div id="storageSlots"></div></section>
 </dialog>
 <dialog id="techDialog" aria-labelledby="techTitle">
 <div class="gear-heading"><h2 id="techTitle">Technology tree</h2><button id="closeTech" type="button" autofocus>Return to game</button></div>
@@ -108,12 +114,16 @@
 <div id="hearthControls"></div>
 <div id="campProjectList" class="camp-project-grid"></div>
 </details>
+<details id="bundleMilestones"><summary id="bundleBoardSummary">Bundle milestones</summary><p id="bundleReach"></p><p id="bundleStatus" aria-live="polite"></p><div id="bundleBoard"></div></details>
 <div id="techTree" class="tech-tree"></div>
 </dialog>
 <dialog id="worldDialog" aria-labelledby="worldTitle">
 <div class="gear-heading"><h2 id="worldTitle">Survival worlds</h2><button id="closeWorld" type="button" autofocus>Return to game</button></div>
 <label for="savedWorlds">Existing worlds</label>
 <div class="world-controls"><select id="savedWorlds"></select><button id="loadWorld" type="button">Load</button></div>
+<div class="world-controls"><button id="exportWorld" type="button">Export World</button><label for="worldImport">Import World</label><input id="worldImport" type="file" accept=".json,application/json"></div>
+<p id="worldFileStatus" role="status"></p>
+<div id="worldImportReview" hidden><p id="worldImportPrompt"></p><button id="cancelWorldImport" type="button">Cancel</button><button id="confirmWorldImport" type="button">Confirm Import</button></div>
 <label for="survivalPreset">New world preset</label>
 <select id="survivalPreset"><option value="standard">Standard</option><option value="cozy">Cozy Hearth</option></select>
 <label for="seedInput">Seed (leave blank for a random world)</label>

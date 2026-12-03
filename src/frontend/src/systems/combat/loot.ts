@@ -1,6 +1,8 @@
 import type { DropDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
+import { adventureTier } from "@/core/spatialEncounters";
+import { lootProbability } from "@/core/spatialGradient";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { discoverRecipes } from "@/systems/recipeBook";
@@ -49,16 +51,18 @@ function fixedDropIssued(state: RunState, pickupId: string): boolean {
 /** Each entry rolls independently; fixed drops keep the same ID until collected. */
 function rollDrops(
   state: RunState,
+  sys: Systems,
   drops: readonly DropDef[],
   x: number,
   y: number,
 ): void {
+  const tier = adventureTier(sys, x, y);
   for (const drop of drops) {
     if (drop.pickupId && fixedDropIssued(state, drop.pickupId)) continue;
-    if (
-      drop.probability < 1 &&
-      !(drop.probability > 0 && rollRun(state) < drop.probability)
-    )
+    const probability = drop.pickupId
+      ? drop.probability
+      : lootProbability(drop.probability, drop.itemId, tier);
+    if (probability < 1 && !(probability > 0 && rollRun(state) < probability))
       continue;
     spawnLoot(state, drop.itemId, drop.count, x, y, drop.pickupId ?? null);
   }
@@ -88,7 +92,7 @@ function checkEncounter(
   const fresh = reward.drops.some(
     (d) => !d.pickupId || !fixedDropIssued(state, d.pickupId),
   );
-  rollDrops(state, reward.drops, x, y);
+  rollDrops(state, sys, reward.drops, x, y);
   if (fresh)
     events.push(
       makeEvent("encounter.cleared", x, y, {
@@ -128,7 +132,7 @@ export function defeatEnemy(
       true,
     );
   }
-  if (def) rollDrops(state, def.drops, enemy.x, enemy.y);
+  if (def) rollDrops(state, sys, def.drops, enemy.x, enemy.y);
   const peakCleared =
     enemy.spawnId === TENSION_PEAK_SPAWN &&
     state.tension !== undefined &&

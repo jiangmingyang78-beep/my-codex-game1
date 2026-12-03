@@ -83,7 +83,7 @@ try {
 
   const ms = Math.round(performance.now() - t0);
   console.log(
-    `[validate:data] OK (${ms}ms): ${coreKeys.size} validated game tables + survival-balance.json + ${checked} semantically checked auxiliary JSONs${extra} (items=${data.items.size}, recipes=${data.recipes.size}, enemies=${data.enemies.size}, regions=${data.regions.size}, heroes=${data.heroes.size})`,
+    `[validate:data] OK (${ms}ms): ${coreKeys.size} validated game tables + survival-balance.json + ${checked} semantically checked auxiliary JSONs${extra} (items=${data.items.size}, recipes=${data.recipes.size}, tiles=${data.tiles.size}, lootTables=${data.lootTables.size}, events=${data.events.size})`,
   );
 } catch (error) {
   console.error(

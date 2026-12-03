@@ -25,7 +25,7 @@ const cue = shape({
 });
 
 export function validateSounds(value: unknown, path: string) {
-  shape(fields("dusk raidWind raidGrowl raidClose", list(cue, 1)))(value, path);
+  shape(fields("dusk raidWind raidGrowl raidClose sanityWhisper coldWarning stormWarning", list(cue, 1)))(value, path);
   for (const [key, tones] of Object.entries(record(value, path))) {
     for (const [i, tone] of (
       tones as { attackSec?: number; dur: number }[]

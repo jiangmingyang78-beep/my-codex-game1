@@ -1,26 +1,19 @@
 {
   "maxLines": 300,
   "oversizedFiles": {
-    "src/frontend/src/core/dataTypes.ts": 301,
     "src/frontend/src/core/save.ts": 445,
     "src/frontend/src/core/schemas/adventure.ts": 306,
-    "src/frontend/src/core/snapshotReaders.ts": 345,
     "src/frontend/src/entities/enemySeeds.ts": 307,
     "src/frontend/src/game/atmosphere/CombatMotionVfxLayer.ts": 472,
     "src/frontend/src/game/atmosphere/TorchlightAtmosphereLayer.ts": 314,
     "src/frontend/src/game/feedback/TelegraphLayer.ts": 382,
-    "src/frontend/src/game/scenes/GameScene.ts": 428,
     "src/frontend/src/game/session/eventFeedback.ts": 339,
     "src/frontend/src/game/ui/TitleScreen.tsx": 359,
     "src/frontend/src/game/ui/ToastManager.ts": 318,
-    "src/frontend/src/game/world/EntityViews.ts": 350,
     "src/frontend/src/game/world/SnowClockArt.ts": 322,
-    "src/frontend/src/systems/combat/enemySpawn.ts": 301,
     "src/frontend/src/systems/survival/plantSystem.ts": 357,
     "src/frontend/src/systems/survival/survivalPasses.ts": 326,
-    "src/frontend/src/systems/world/elementGrid.ts": 382,
     "src/frontend/src/systems/world/lightGrid.ts": 373,
-    "src/frontend/src/systems/world/worldContext.ts": 309,
     "src/frontend/src/systems/world/worldGen.ts": 323,
     "src/frontend/src/vfx/particles.js": 371
   },
@@ -60,10 +53,6 @@
     "src/frontend/src/survival/survivalEntrySession.js": {
       "escapeHatches": 0,
       "emptyCatches": 3
-    },
-    "src/frontend/src/systems/survivalTuning.ts": {
-      "escapeHatches": 0,
-      "emptyCatches": 1
     }
   }
 }

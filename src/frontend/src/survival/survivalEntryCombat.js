@@ -9,6 +9,7 @@ export function wireSurvivalCombat(run) {
     clearCombatPath: run.clearCombatPath,
     automaticAttack: run.automaticAttack,
     attack: run.attack,
+    strikeEnemy: run.strikeEnemy,
     target: run.target,
     interact: run.interact,
     updateEnemyThreats: run.updateEnemyThreats,

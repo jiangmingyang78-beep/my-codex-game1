@@ -1,3 +1,5 @@
+import { assessHarvest, interactionAttributes } from "@/core/elementAttributes";
+import { lootProbability, spatialTier } from "@/core/spatialGradient";
 import type { PlacedEncounter } from "./encounterPlan";
 import { WORLD_MAX, WORLD_MIN } from "./survivalBiomes";
 import { seededValue } from "./survivalNoise";
@@ -122,14 +124,24 @@ export function activateEncounter(
     progress.spent.includes(site.id)
   )
     return null;
-  if (site.trigger.event.kind === "excavate" && !hasCopperPickaxe) {
+  if (
+    !assessHarvest(
+      hasCopperPickaxe ? "copperPick" : "hand",
+      interactionAttributes(site.trigger.event.kind),
+    ).allowed
+  ) {
     return { status: "needs-pickaxe" } as const;
   }
   progress.spent.push(site.id);
   const loot: Record<string, number> = {};
+  const tier = spatialTier(site, SURVIVAL_CAMP, "survival");
   site.trigger.loot.forEach((e, i) => {
-    if (seededValue(seed, site.x, site.y, 912 + i) < e.probability)
+    if (
+      seededValue(seed, site.x, site.y, 912 + i) <
+      lootProbability(e.probability, e.itemId, tier)
+    )
       loot[e.itemId] = (loot[e.itemId] ?? 0) + e.count;
   });
   return { status: "resolved", event: site.trigger.event, loot } as const;
 }
+import { SURVIVAL_CAMP } from "./survivalBiomes";

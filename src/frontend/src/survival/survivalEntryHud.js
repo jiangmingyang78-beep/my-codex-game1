@@ -53,6 +53,7 @@ export function wireSurvivalHud(run) {
       elapsed: run.elapsed,
       keys: run.keys,
       seededWorld: run.seededWorld,
+      exploration: run.elementGrid?.exploration,
     }),
     setPhase: (nextPhase) => {
       run.phase = nextPhase;

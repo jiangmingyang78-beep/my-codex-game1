@@ -1,4 +1,6 @@
 import type { EnemyDef, Faction } from "@/core/dataTypes";
+import { adventureTier } from "@/core/spatialEncounters";
+import { spatialScale } from "@/core/spatialGradient";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { rules } from "../runtimeRules";
 
@@ -25,8 +27,14 @@ export function actor(state: RunState, id?: string) {
   return id ? state.enemiesById[id] : undefined;
 }
 
-const perception = (sys: Systems) =>
-  (rules.perception?.aggroTiles ?? 8) * sys.data.tileSize;
+const awareness = (sys: Systems, enemy: EnemyState) =>
+  enemy.spawnId === "eternal"
+    ? 1
+    : spatialScale("awareness", adventureTier(sys, enemy.homeX, enemy.homeY));
+const perception = (sys: Systems, enemy: EnemyState) =>
+  (rules.perception?.aggroTiles ?? 8) *
+  sys.data.tileSize *
+  awareness(sys, enemy);
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -104,7 +112,7 @@ export function provoke(
   alert(e);
   const def = sys.data.enemies.get(e.enemyId);
   if (def && factionOf(def) === "neutral") {
-    const radius = perception(sys);
+    const radius = perception(sys, e);
     const context = runContext(state, sys);
     neighborhood(state, sys).visit(e, ["neutral"], radius, (ally) => {
       if (
@@ -141,7 +149,7 @@ export function selectTarget(
   e.nextSense = state.elapsedSec + 0.2;
   const previous = e.targetId;
   e.targetId = undefined;
-  const radius = perception(sys);
+  const radius = perception(sys, e);
   const home = { x: e.homeX, y: e.homeY };
   const territory =
     (def.territoryRadius ?? rules.perception?.leashTiles ?? 16) *
@@ -176,7 +184,9 @@ export function selectTarget(
   if (e.targetId) return actor(state, e.targetId);
   const pursuing = e.phase !== "idle" && (!previous || previous === PLAYER);
   const reach = pursuing
-    ? (rules.perception?.leashTiles ?? 16) * sys.data.tileSize
+    ? (rules.perception?.leashTiles ?? 16) *
+      sys.data.tileSize *
+      awareness(sys, e)
     : radius;
   // Raids arrive with an assigned objective. Only new creature targets require a spatial query.
   const heroDistance = distance(e, state.hero);

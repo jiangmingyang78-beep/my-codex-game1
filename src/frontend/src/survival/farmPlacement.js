@@ -1,3 +1,5 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { facilities } from "../systems/survival/facilities.ts";
 import { STARTER_BERRIES } from "../systems/survival/survivalBiomes.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { point } from "./config.js";
@@ -10,6 +12,7 @@ const solidBuildKinds = new Set([
   "brazier",
   "emberBrazier",
   "miniBeacon",
+  ...Object.keys(facilities),
 ]);
 const buildableTiles = [1, 2, 3, 4, 7];
 export function createFarmPlacement(deps, actionState, links) {
@@ -62,7 +65,14 @@ export function createFarmPlacement(deps, actionState, links) {
 
   function checkBuildPlacement(cell, type, material) {
     const { survival, player, enemies } = getState();
-    const plan = plans[getChosenPlan()];
+    const key = getChosenPlan();
+    const required = bundleMilestones.planRequirement(
+      survival.bundleProgress,
+      key,
+    );
+    if (required)
+      return { problem: `Complete ${required} to unlock this blueprint.` };
+    const plan = plans[key];
     const locked = unlockProblem(plan.tech, plan.metaUnlock);
     if (locked) return { problem: locked };
     const { x, y } = cell;

@@ -1,16 +1,17 @@
+import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
+import { climateForDay } from "../core/cyclePressureSystem.ts";
 import {
   campProjectEffects,
   tickHearth,
 } from "../systems/survival/campProjects.ts";
+import { facilities } from "../systems/survival/facilities.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
-import {
-  getWeatherModifiers,
-  tickWeather,
-} from "../systems/survival/weatherSystem.ts";
+import { getWeatherModifiers } from "../systems/survival/weatherSystem.ts";
 import { MAX_HP, distance } from "./config.js";
 import { tickFarmPlot } from "./farmPlotClock.js";
 import { materialShortfall } from "./materialShortfall.js";
+import { tickSurvivalAutomation } from "./survivalAutomation.js";
 
 export function createFarmHandActions(deps, links) {
   const {
@@ -28,11 +29,13 @@ export function createFarmHandActions(deps, links) {
     clearRaidPaths,
     invalidateHeatSources,
     survivalElementStep,
+    advanceSleepingCondition,
     updateTime,
     beginWinterDay,
     renderHud,
     actionAt,
     openTechTree,
+    openPack,
     beginCraft,
     stockCanPay,
     campProjectDone,
@@ -90,7 +93,7 @@ export function createFarmHandActions(deps, links) {
       actionAt("reach", at, "hand");
       survival.open[id] = !survival.open[id];
       clearRaidPaths();
-      incrementObstacleVersion();
+      incrementObstacleVersion(cell.x, cell.y);
       links.say(
         survival.open[id] ? "The gate is open." : "The fence is closed.",
         "stone",
@@ -100,6 +103,15 @@ export function createFarmHandActions(deps, links) {
     if (build === "researchDesk") {
       openTechTree();
       return false;
+    }
+    const def = facilities[build];
+    if (def?.kind === "storage" || def?.kind === "process") {
+      if (def.kind === "process" && distance(player, at) > def.radius) {
+        links.say("Move closer to access the processor.", "denied");
+        return false;
+      }
+      openPack(id);
+      return true;
     }
     if (build === "bed") {
       if (dayTime < dailyClock.nightStart) {
@@ -127,12 +139,15 @@ export function createFarmHandActions(deps, links) {
           : 0;
       // Resolve fuel, weather and the furnace during the skipped night as in play.
       let sleeping = rest;
+      const sleepStart = survival.age;
+      const season = climateForDay(dailyClock.day).season;
       const plots = Object.values(survival.plots);
       let latestMods = getState().weatherMods;
       while (sleeping > 0) {
         const step = Math.min(sleeping, 1);
-        tickWeather(weatherState, step, dailyClock.day);
-        latestMods = getWeatherModifiers(weatherState);
+        const before = sleepStart + rest - sleeping;
+        advanceCycleWeather(weatherState, step, before, DAY_SECONDS);
+        latestMods = getWeatherModifiers(weatherState, season.growth);
         setWeatherMods(latestMods);
         survivalElementStep(step, false, true);
         tickHearth(
@@ -142,6 +157,8 @@ export function createFarmHandActions(deps, links) {
           tuning.fuelConsumptionMultiplier,
           true,
         );
+        tickSurvivalAutomation(survival, recipes, step);
+        advanceSleepingCondition?.(step, before, at);
         for (const plot of plots) tickFarmPlot(plot, step, true, latestMods);
         sleeping -= step;
       }
@@ -150,6 +167,7 @@ export function createFarmHandActions(deps, links) {
       survival.age = dailyClock.day * DAY_SECONDS;
       setDayTime(0);
       const reward = beginWinterDay();
+      advanceSleepingCondition?.(0, sleepStart, at);
       setEmberBrazierTime(0);
       const hpBefore = player.hp;
       const fullnessBefore = Math.ceil(survival.hunger);

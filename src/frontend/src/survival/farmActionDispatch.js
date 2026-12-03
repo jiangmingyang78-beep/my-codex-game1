@@ -1,3 +1,4 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
 
@@ -76,7 +77,10 @@ export function createFarmActionDispatch(deps, actionState, links) {
         break;
       case "gather":
         if (!links.harvestPlant(cell)) return;
-        actionState.nextWork = tick + HARVEST_INTERVAL;
+        actionState.nextWork =
+          tick +
+          HARVEST_INTERVAL /
+            bundleMilestones.perks(survival.bundleProgress).gather;
         break;
       case "pickup":
         if (!collectGroundItems(id)) return;

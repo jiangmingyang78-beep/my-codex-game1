@@ -1,0 +1,58 @@
+#bundleMilestones {
+  margin-block: 0.75rem;
+  border: 1px solid #7a6a57;
+  border-radius: 6px;
+  padding: 0.65rem;
+}
+#bundleBoardSummary {
+  cursor: pointer;
+  color: #ffde9c;
+  font-weight: 700;
+}
+#bundleReach:empty,
+#bundleStatus:empty {
+  display: none;
+}
+.bundle-group {
+  margin-block: 0.9rem;
+}
+.bundle-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.55rem;
+}
+.bundle-card {
+  background: #252a31;
+  border-radius: 4px;
+  padding: 0.6rem;
+}
+.bundle-card h4,
+.bundle-card p {
+  margin-block: 0.25rem;
+}
+.bundle-card ul {
+  list-style: none;
+  padding: 0;
+}
+.bundle-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-block: 0.15rem;
+}
+[data-bundle-needed] {
+  outline: 1px solid #fdd593;
+  outline-offset: 2px;
+}
+.bundle-needed-tip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  padding: 0.25rem 0.45rem;
+  background: #2d2117;
+  color: #ffdc95;
+  border: 1px solid #e1ad63;
+  border-radius: 3px;
+  font-size: 0.75rem;
+}

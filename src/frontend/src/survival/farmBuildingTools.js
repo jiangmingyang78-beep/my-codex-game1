@@ -1,3 +1,5 @@
+import { machineSalvage } from "../core/machineProcessing.ts";
+import { facilities, readFacility } from "../systems/survival/facilities.ts";
 import {
   HARVEST_INTERVAL,
   PLACE_INTERVAL,
@@ -5,11 +7,13 @@ import {
   distance,
   point,
 } from "./config.js";
+import { automationCellChanged } from "./survivalAutomation.js";
 
 export function createFarmBuildingTools(deps, actionState, links) {
   const {
     henId,
     plans,
+    recipes,
     incrementObstacleVersion,
     clearWildlifeSector,
     clearRaidPaths,
@@ -51,11 +55,14 @@ export function createFarmBuildingTools(deps, actionState, links) {
       return;
     }
     stockPay(placement.cost);
+    if (facilities[chosenPlan])
+      survival.facilityStates[id] = readFacility(facilities[chosenPlan]);
     actionState.fenceMasks.changed(x, y, build, chosenPlan);
     survival.builds[id] = chosenPlan;
+    automationCellChanged(survival, id, x, y, chosenPlan);
     invalidateHeatSources();
     clearRaidPaths();
-    incrementObstacleVersion();
+    incrementObstacleVersion(x, y);
     if (buildLightRadius[chosenPlan]) igniteBesideTorch(x, y);
     invalidateMiniLayer();
     clearVisibleCells();
@@ -88,13 +95,24 @@ export function createFarmBuildingTools(deps, actionState, links) {
       links.say("The sheds in use cannot be demolished.", "denied");
       return;
     }
-    dropGroundItems(at, { wood: Math.ceil(plans[build].cost.wood / 2) });
+    const state = survival.facilityStates[id];
+    const def = facilities[build];
+    const stored =
+      state && def?.kind === "process"
+        ? machineSalvage(state, def, recipes[def.recipe])
+        : state?.stock;
+    dropGroundItems(at, {
+      ...stored,
+      wood: (stored?.wood ?? 0) + Math.ceil((plans[build].cost.wood ?? 0) / 2),
+    });
+    delete survival.facilityStates[id];
     actionState.fenceMasks.changed(x, y, build);
     Reflect.deleteProperty(survival.builds, id);
+    automationCellChanged(survival, id, x, y);
     Reflect.deleteProperty(survival.open, id);
     invalidateHeatSources();
     clearRaidPaths();
-    incrementObstacleVersion();
+    incrementObstacleVersion(x, y);
     invalidateMiniLayer();
     clearVisibleCells();
     actionState.nextWork = tick + HARVEST_INTERVAL;

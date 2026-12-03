@@ -12,20 +12,17 @@ import {
   winterDay,
   winterPhase,
 } from "../systems/survival/rhythm.js";
-import { lerp } from "../systems/survival/survivalNoise.ts";
 import {
   CLOCK_STEP_MINUTES,
-  clamp,
-  dayStages,
   point,
   raidAdvice,
   raidWeakness,
 } from "./config.js";
 
+import { createLightAt } from "./lightInterpolation.js";
+
 const phaseLabels = { day: "Day", dusk: "Dusk", night: "Long night" };
 const twoDigits = (value) => String(value).padStart(2, "0");
-const blendStageColor = (from, to, field, blend) =>
-  from[field].map((value, i) => lerp(value, to[field][i], blend));
 const setIfChanged = (element, key, value) => {
   if (element[key] !== value) element[key] = value;
 };
@@ -71,31 +68,7 @@ export function createTimeAndWeather({
     );
   }
 
-  function lightAt(seconds) {
-    const { dailyClock } = getState();
-    const elapsed = ((seconds % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
-    const { duskStart, nightStart } = dailyClock;
-    const step =
-      elapsed < duskStart
-        ? (4 * elapsed) / duskStart
-        : elapsed < nightStart
-          ? 4 + (2 * (elapsed - duskStart)) / (nightStart - duskStart)
-          : 6 + (2 * (elapsed - nightStart)) / (DAY_SECONDS - nightStart);
-    const index = Math.floor(step);
-    const a = dayStages[index];
-    const b = dayStages[(index + 1) % dayStages.length];
-    const blend = clamp((step - index - 0.13) / 0.87, 0, 1);
-    const ease = blend * blend * blend * (blend * (blend * 6 - 15) + 10);
-    return {
-      name: a.name,
-      ambient: blendStageColor(a, b, "ambient", ease),
-      sky: blendStageColor(a, b, "sky", ease),
-      sx: lerp(a.sx, b.sx, ease),
-      sy: lerp(a.sy, b.sy, ease),
-      shade: lerp(a.shade, b.shade, ease),
-      glow: lerp(a.glow, b.glow, ease),
-    };
-  }
+  const lightAt = createLightAt(DAY_SECONDS, () => getState().dailyClock);
 
   function updateTime() {
     const { dailyClock, dayTime } = getState();

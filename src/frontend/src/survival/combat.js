@@ -1,3 +1,5 @@
+import { rollRun } from "../core/rng.ts";
+import { combatFocus } from "../core/survivalCouplingSystem.ts";
 import { lerp } from "../systems/survival/survivalNoise.ts";
 import { createCombatEnemyAi } from "./combatEnemyAi.js";
 import { createCombatInteract } from "./combatInteract.js";
@@ -86,13 +88,18 @@ export function createSurvivalCombat(deps) {
   }
 
   function attack(dx, dy) {
-    const { phase, player, enemies, craftJob } = getState();
+    const { phase, player, enemies, craftJob, survival } = getState();
     const dirX = dx ?? player.dx;
     const dirY = dy ?? player.dy;
     if (phase !== "play" || player.cooldown > 0 || craftJob) return;
     const stats = loadout()?.stats;
     const weapon = combatWeapon();
-    const damage = stats?.damage ?? weapon.power;
+    const damage =
+      (stats?.damage ?? weapon.power) *
+      combatFocus(survival?.survivalCondition, () => {
+        survival.rngState ??= survival.seed >>> 0;
+        return rollRun(survival);
+      });
     player.cooldown = stats?.delay ?? weapon.delay;
     startAction(
       weapon.ranged ? "shoot" : "attack",

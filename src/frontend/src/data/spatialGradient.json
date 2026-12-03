@@ -1,0 +1,42 @@
+{
+  "tier": { "min": 1, "max": 5 },
+  "distance": {
+    "adventure": { "start": 16, "end": 140 },
+    "survival": { "start": 14, "end": 160 }
+  },
+  "depth": { "start": 0, "end": 5 },
+  "regionDepth": { "old_mill": 1, "ice_gorge": 2, "beacon": 5 },
+  "curves": {
+    "health": { "start": 1, "end": 1.65 },
+    "attack": { "start": 1, "end": 1.45 },
+    "awareness": { "start": 1, "end": 1.4 },
+    "ore": { "start": 1, "end": 3 },
+    "loot": { "start": 1, "end": 2.6 }
+  },
+  "oreChance": 0.72,
+  "oreRarity": {
+    "copper": 0.3,
+    "quartz": 0.5,
+    "clay": 0,
+    "salt": 0.2,
+    "iron": 0.75,
+    "frostOre": 1
+  },
+  "lootRarity": {
+    "wood": 0,
+    "berry": 0,
+    "raw_meat": 0.25,
+    "pelt": 0.45,
+    "ore": 0.5,
+    "iron_scrap": 0.55,
+    "spore_cap": 0.75,
+    "ember_dust": 0.9
+  },
+  "defaultRarity": 0.2,
+  "compass": {
+    "itemId": "anchor_compass",
+    "title": "Eastern Beacon",
+    "feedbackRange": 70,
+    "falloff": 1.4
+  }
+}

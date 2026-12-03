@@ -15,12 +15,14 @@ import {
   isHeroUnlocked,
   loadMeta,
   saveMeta,
-  step,
 } from "@/core";
+import { clampStep } from "@/core/clock";
+import { Simulation } from "@/core/simulation";
 import { systemsForArena } from "@/core/systems";
 import { consumeItem, craft as craftRecipe } from "@/systems";
 import { chooseAdventureBoon } from "@/systems/combat/adventureBoonRewards";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
+import { releasePopulation } from "@/systems/combat/spawnPopulation";
 import type { EternalRecord } from "@/systems/eternal/eternalMeta";
 import { buildResultView } from "./resultView";
 import {
@@ -55,9 +57,7 @@ const AUTOSAVE_EVENTS = new Set<string>([
 
 /** Owns one run: the core RunState, persistence, meta notes and run statistics. */
 export class RunSession {
-  readonly sys: Systems;
   readonly storage: StorageLike | null = getBrowserStorage();
-  readonly state: RunState;
   readonly meta: MetaState;
   /** Eternal Mode is a single-run mode: it never reads or writes the adventure save. */
   readonly eternal: boolean;
@@ -65,6 +65,7 @@ export class RunSession {
   /** One-time player notice for a corrupt save or unavailable storage. */
   readonly startNotice: string | null;
   private readonly adapter: IRunModeAdapter;
+  private readonly simulation: Simulation;
   enemiesDefeated: number;
   lastCause: string | null = null;
   eternalRecord: EternalRecord | null = null;
@@ -87,13 +88,31 @@ export class RunSession {
     this.meta = loadMeta(this.storage);
     const selected =
       heroId && isHeroUnlocked(this.meta, heroId) ? heroId : undefined;
-    this.state = createRun(
+    const state = createRun(
       { ...start.config, heroId: selected },
       start.snapshot ?? undefined,
     );
-    this.enemiesDefeated = contractArchive(this.state)?.kills ?? 0;
-    this.sys = systemsForArena(start.base, this.state.arenaSeed);
-    this.adapter.initialize?.(this.state, this.sys);
+    this.enemiesDefeated = contractArchive(state)?.kills ?? 0;
+    const systems = systemsForArena(start.base, state.arenaSeed);
+    this.adapter.initialize?.(state, systems);
+    this.simulation = new Simulation(state, systems, this.adapter.afterStep);
+  }
+
+  get state(): Readonly<RunState> {
+    return this.simulation.state.view;
+  }
+
+  get sys(): Readonly<Systems> {
+    return this.simulation.state.systems;
+  }
+
+  setPaused(paused: boolean): void {
+    this.simulation.clock.setPaused(paused);
+    if (paused) this.simulation.clearInput();
+  }
+
+  release(): void {
+    releasePopulation(this.state);
   }
 
   get playing(): boolean {
@@ -110,9 +129,14 @@ export class RunSession {
     sec: number,
     input: StepRequest["input"],
     commands: StepRequest["commands"],
+    spawnView?: Systems["spawnView"],
   ): SessionOutput {
-    const events = step(this.state, { sec, input, commands }, this.sys);
-    this.adapter.afterStep?.(this.state, this.sys, sec, events);
+    this.simulation.state.systems.spawnView = spawnView;
+    this.simulation.advanceFrame(
+      clampStep(sec, this.sys.data.balance),
+      input,
+      commands,
+    );
     if (
       import.meta.env.DEV &&
       (!Number.isFinite(this.state.hero.x) ||
@@ -122,19 +146,32 @@ export class RunSession {
         `Invalid hero position: (${this.state.hero.x}, ${this.state.hero.y})`,
       );
     }
-    return this.settle(events);
+    return this.settle(this.simulation.state.drainEvents());
   }
 
   selectBoon(id: string): SessionOutput {
-    return this.settle(chooseAdventureBoon(this.state, this.sys, id));
+    return this.apply((state, sys) => chooseAdventureBoon(state, sys, id));
   }
 
-  craft(recipeId: string): SessionOutput {
-    return this.settle(craftRecipe(this.state, this.sys, recipeId).events);
+  craft(recipeId: string, batch = false): SessionOutput {
+    return this.apply(
+      (state, sys) => craftRecipe(state, sys, recipeId, batch).events,
+    );
   }
 
   consumeItem(itemId: string): SessionOutput {
-    return this.settle(consumeItem(this.state, this.sys, itemId).events);
+    return this.apply((state, sys) => consumeItem(state, sys, itemId).events);
+  }
+
+  markRecipeRead(id: string): boolean {
+    return this.state.unreadRecipeIds.delete(id);
+  }
+
+  private apply(
+    update: (state: RunState, sys: Systems) => GameEvent[],
+  ): SessionOutput {
+    this.simulation.state.apply(update);
+    return this.settle(this.simulation.state.drainEvents());
   }
 
   /** Uses this run's own latest successful write as the next save revision. */

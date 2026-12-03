@@ -7,6 +7,8 @@ import {
   radialInView,
 } from "./lightingPostFx.js";
 
+import { createLitTilePainter } from "./litTilePainter.js";
+
 const tileCenter = (pixel) => (Math.floor(pixel / SIZE) + 0.5) * SIZE;
 
 export function createSurvivalLighting({
@@ -26,14 +28,18 @@ export function createSurvivalLighting({
   const lightCtx = lightLayer.getContext("2d");
   const postFx = createLightingPostFx({ canvas, ctx, getLighting });
 
-  const weakLightPaint = [
-    null,
-    rgb([130, 118, 145], 0.02),
-    rgb([130, 118, 145], 0.04),
-  ];
+  const paintLitTiles = createLitTilePainter();
   const lampClips = new Map();
   let clipRevision = -1;
-  let survivalLamps = [];
+  const survivalLamps = [];
+  let previousAge = Number.NaN;
+  let previousWeather;
+  let previousOwner;
+  let previousElementGrid;
+  let previousElementRevision = -1;
+  let previousObstacleVersion = -1;
+  let previousX;
+  let previousY;
   let preparedHeatBase = null;
   let preparedHeatScale = Number.NaN;
   let preparedHeatLights = [];
@@ -64,6 +70,28 @@ export function createSurvivalLighting({
     } = getState();
     const heat = survivalHeatSources();
     const scale = weatherMods.lightRadiusMult;
+    const tx = tileCenter(player.x);
+    const ty = tileCenter(player.y);
+    if (
+      previousOwner === survival &&
+      previousAge === survival.age &&
+      previousWeather === weatherMods &&
+      previousX === tx &&
+      previousY === ty &&
+      preparedHeatBase === heat &&
+      previousElementGrid === elementGrid &&
+      previousElementRevision === elementGrid.lightRevision &&
+      previousObstacleVersion === obstacleVersion
+    )
+      return survivalGrid;
+    previousOwner = survival;
+    previousAge = survival.age;
+    previousWeather = weatherMods;
+    previousX = tx;
+    previousY = ty;
+    previousElementGrid = elementGrid;
+    previousElementRevision = elementGrid.lightRevision;
+    previousObstacleVersion = obstacleVersion;
     if (preparedHeatBase !== heat || preparedHeatScale !== scale) {
       preparedHeatBase = heat;
       preparedHeatScale = scale;
@@ -74,7 +102,9 @@ export function createSurvivalLighting({
         color: [255, 176, 82],
       }));
     }
-    const sources = preparedHeatLights.slice();
+    const sources = survivalLamps;
+    sources.length = 0;
+    for (const light of preparedHeatLights) sources.push(light);
     for (const light of collectPlantLights(plantRegistry, SIZE)) {
       sources.push({
         ...light,
@@ -86,8 +116,8 @@ export function createSurvivalLighting({
     if (188 - ambient > 0) {
       sources.push({
         id: "player",
-        x: tileCenter(player.x),
-        y: tileCenter(player.y),
+        x: tx,
+        y: ty,
         radius: 62 * scale,
         color: [175, 197, 255],
       });
@@ -100,7 +130,6 @@ export function createSurvivalLighting({
         sources.push({ ...light, color: [238, 161, 85] });
       }
     }
-    survivalLamps = sources;
     return survivalGrid;
   }
 
@@ -115,22 +144,7 @@ export function createSurvivalLighting({
     if (survival) {
       const grid = syncSurvivalLight();
       lightCtx.globalCompositeOperation = "lighter";
-      lightCtx.save();
-      lightCtx.beginPath();
-      let glowPaint;
-      let lastPaint;
-      grid.forEachLitTile(spawnView(), (x, y, level) => {
-        if (level > 2 && !glowPaint) {
-          glowPaint = rgb([255, 184, 100], lighting.glow * 0.05);
-        }
-        const paint = level <= 2 ? weakLightPaint[level] : glowPaint;
-        if (paint !== lastPaint) {
-          lightCtx.fillStyle = paint;
-          lastPaint = paint;
-        }
-        lightCtx.fillRect(x - camera.x, y - camera.y, SIZE, SIZE);
-      });
-      lightCtx.restore();
+      paintLitTiles(lightCtx, grid, spawnView(), lighting.glow);
       if (clipRevision !== grid.revision) {
         lampClips.clear();
         clipRevision = grid.revision;

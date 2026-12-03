@@ -1,8 +1,16 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { playtestSaveGeneration } from "../core/playtestSaveScope.ts";
+import { deserializeWorld } from "../core/rleSaveCodec.ts";
 import { encounterProgressForSave } from "../core/save.ts";
+import { readSurvivalCondition } from "../core/survivalCouplingSystem.ts";
 import { readWinterNeeds } from "../systems/survival.ts";
 import { normalizeCampProjects } from "../systems/survival/campProjects.ts";
 import { readCampfireStoryState } from "../systems/survival/campfireEvents.ts";
+import {
+  facilities,
+  packRules,
+  readFacility,
+} from "../systems/survival/facilities.ts";
 import {
   CAMP_LANDMARK,
   landmarkId,
@@ -20,6 +28,7 @@ import {
   scaledStock,
 } from "../systems/survivalTuning.ts";
 import { point } from "./config.js";
+import { readTerrainChanges } from "./worldGridPersistence.js";
 
 const mapRecordEntries = (record, toEntry) =>
   Object.fromEntries(Object.entries(record).map(toEntry));
@@ -88,6 +97,7 @@ export function createSaveCodec({
       raidIce: [],
       ...preset,
       ...readWinterNeeds({}),
+      survivalCondition: readSurvivalCondition(),
       peacefulVisit: readPeacefulVisit(),
       campfireStory: readCampfireStoryState(),
       hunger: 100,
@@ -97,6 +107,9 @@ export function createSaveCodec({
       removed: [],
       open: {},
       groundItems: {},
+      packSlots: [],
+      facilityStates: {},
+      bundleProgress: bundleMilestones.read(),
       animals: [animal(henId, 12, 19), animal(sheepId, 13, 20)],
     };
   }
@@ -121,12 +134,24 @@ export function createSaveCodec({
       cell,
       { ...pile, items: mapStock(pile.items) },
     ]);
+    const packSlots = (data.packSlots ?? []).map((stack) =>
+      stack ? { ...stack, id: convert("stock", stack.id) } : null,
+    );
+    const facilityStates = mapRecordEntries(
+      data.facilityStates ?? {},
+      ([cell, state]) => [
+        cell,
+        { ...state, stock: mapStock(state.stock ?? {}) },
+      ],
+    );
     return {
       ...data,
       encounterProgress: encounterProgressForSave(data.encounterProgress),
       stock: mapStock(data.stock),
       builds,
       groundItems,
+      packSlots,
+      facilityStates,
     };
   }
 
@@ -168,7 +193,29 @@ export function createSaveCodec({
     }
     const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
     state.survival = data;
+    const layers = deserializeWorld(state.worldGrid);
+    state.layers = layers;
+    data.removed = layers.terrain
+      ? readTerrainChanges(data, layers.terrain)
+      : (data.removed ?? []);
     for (const key of Object.keys(stockLabels)) data.stock[key] ??= 0;
+    data.packSlots = (data.packSlots ?? []).map((stack) =>
+      stack &&
+      Object.hasOwn(stockLabels, stack.id) &&
+      Number.isSafeInteger(stack.count) &&
+      stack.count > 0
+        ? { id: stack.id, count: Math.min(stack.count, packRules.stackSize) }
+        : null,
+    );
+    data.facilityStates = Object.fromEntries(
+      Object.entries(data.builds ?? {}).flatMap(([cell, kind]) => {
+        const def = facilities[kind];
+        return def
+          ? [[cell, readFacility(def, data.facilityStates?.[cell])]]
+          : [];
+      }),
+    );
+    data.bundleProgress = bundleMilestones.read(data.bundleProgress);
     data.quickbar = normalizeQuickbar(data.quickbar);
     data.research ??= [];
     data.supplyLedger = readSupplyLedger(data.supplyLedger);
@@ -185,6 +232,10 @@ export function createSaveCodec({
     data.wildFeed ??= {};
     data.raidIce ??= [];
     Object.assign(data, readSurvivalComfort(data), readWinterNeeds(data));
+    data.survivalCondition = readSurvivalCondition(
+      data.survivalCondition ??
+        (data.cozyMode ? { temperature: data.temperature } : undefined),
+    );
     data.peacefulVisit = readPeacefulVisit(data.peacefulVisit);
     data.campfireStory = readCampfireStoryState(data.campfireStory);
     data.weather ??= null;

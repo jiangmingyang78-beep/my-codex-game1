@@ -1,25 +1,29 @@
-# 生存源码合并与植物修复交接
+# Emberwood Playable-40 合并交接
 
-**1. 工具与文件**　Codex。当前基线为 `25c957f`，源码包基线为 `d996e16`。括号内为行数，⚠ 标记达到 240 行的文件。
+## 1. 工具与文件
 
-- 项目根目录：生存模式修改建议.md (30)、knip.json (34)
-- docs：AI_HANDOFF.md (564⚠)、LDTK_MAP_GUIDE.md (81)、HANDOFF.md (25)
-- scripts/data-validation：auxiliary.ts (91)
-- src/frontend：survival.html (173)
-- src/frontend/src/core：survivalDataValidator.ts (206)
-- src/frontend/src/core/schemas：encounterPieces.ts (153)、survival.ts (237)
-- src/frontend/src/data：encounters.json (1073⚠)、survivalCampProjects.json (207)、survivalCatalog.json (224)、survivalEcologyArt.json (149)、survivalFrontier.json (66)、survivalRecipes.json (164)、survivalSprites.json (301⚠)、survivalTerrain.json (52)
-- src/frontend/src/game/textures：encounterProps.ts (192)
-- src/frontend/src/survival：campCrafting.js (236)、campTechPanel.js (146)、config.js (178)、ecologyPlantSeeding.js (190)、ecologyQueries.js (91)、ecologyWildlife.js (236)、encounters.js (152)、farmCareAndFood.js (196)、farmPlacement.js (108)、frontierWildlife.js (67)、inputBindings.js (102)、inputCampPanels.js (86)、rendererTerrain.js (231)、save.js (212)、saveCodec.js (204)、supplyBoard.js (70)、survivalEntryEcology.js (84)、survivalEntryFrame.js (93)、survivalEntryImports.js (200)、survivalEntryLaunch.js (170)、survivalEntryModes.js (154)、survivalEntryPlayer.js (218)、survivalEntryProjects.js (78)、survivalEntryTick.js (223)、survivalRunContext.d.ts (492⚠)、worldMap.js (227)
-- src/frontend/src/systems/survival：encounterPlan.ts (286⚠)、frontierEcology.ts (43)、landmarks.ts (135)、plantGrowth.ts (96)、plantSystem.ts (276⚠)、supplyRoutes.ts (58)、survivalBiomes.ts (264⚠)、survivalChunkStream.ts (138)、survivalClimatePass.ts (126)、survivalNoise.ts (161)、survivalPasses.ts (284⚠)、survivalWorldGen.ts (251⚠)
-- src/frontend/src/systems/world：setPieceStamp.ts (163)
-- tests：encounterPieces.test.ts (243⚠)、frontierEcology.test.ts (67)、supplyRoutes.test.ts (35)、survivalBatch2.test.js (149)、survivalBatch3.test.js (151)、survivalBatch5e.test.js (105)、survivalChunkStream.test.ts (167)、survivalWorldGen.test.ts (388⚠)
-- tests/e2e：survival-caravans.smoke.spec.ts (77)、survival-chunk-stream.smoke.spec.ts (75)、survival-encounter-expansion.smoke.spec.ts (74)、survival-field-kitchen.smoke.spec.ts (103)、survival-frontier.smoke.spec.ts (120)
+Codex，基线 `2096c0f`。以当前工作区的完整构建为游戏内容，沿用原包的 Windows 启动文件。
 
-**2. 已验证**　类型、Biome、依赖、JSON 数据、卫生、Knip、生产双入口和包体预算通过。437 项单测通过。Chrome 生产回归通过 26/26，覆盖植物跨块和正式版存档重载。
+- `src/frontend/src/core/dirtyChunkManager.ts`（101），构造函数参数由 Biome 换行。
+- `tools/playable-windows/` 收录 `Play-Emberwood.cmd`（13）、`Serve-Emberwood.cjs`（77）和 `README.md`（7）。
+- `docs/AI_HANDOFF.md`（986⚠）、`docs/HANDOFF.md`（29），记录合并范围和实测结果。
+- `output/Emberwood-2026-12-02-Playable-40-Merged.zip` 含 58 个文件。 [试玩包](../output/Emberwood-2026-12-02-Playable-40-Merged.zip)
 
-**3. 未验证**　真机触屏、Firefox/WebKit、长途探索帧时间和人工完整通关。旧存档中已经丢失的植物需要从未受影响的备份恢复。
+## 2. 已验证
 
-**4. 接口与约束**　保留 Phaser 3.90.0 和 VFX 公开接口。新区块用 getChunk 即时读取，peekChunk 仅查驻留数据。存档版本保持 v8，新地图使用第 5 代。正式版旧世界按已记录的代数加载。
+- 类型、Biome、依赖、数据、卫生、489/489 单测、生产构建和包体均通过。首次并行验证时有一项计时断言超限，单独复跑通过。
+- 从成品 ZIP 解压后启动，Chrome 无头通过 18/18。用原包建立的 Survival 存档切换到新包后保留了世界种子和玩家位置。 [详细交接](AI_HANDOFF.md)
 
-**5. 下一步**　量化远距离探索帧时间。后续地图与桥梁远征参见[设计建议](../生存模式修改建议.md)。复现、改动和测试详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+## 3. 待验证与风险
+
+- 其余原包存档状态、四组收集包的全程经济、大型设施网络和实机触屏仍待长档验收。
+
+## 4. 接口与约束
+
+- 包根目录放置 `Play-Emberwood.cmd`、`Serve-Emberwood.cjs` 和启动说明。`game/` 取自单次完整生产构建。
+- 启动地址为 `http://127.0.0.1:4173/`，浏览器继续按同一来源查找本地存档。存档和 VFX 公开接口沿用工作区实现。
+- 设施 `job` 标识已预留原料或待取成品。连通缓存由建筑布局重建，拓扑变化调用 `automationCellChanged`。
+
+## 5. 下一步
+
+- 用自然获取的物资完成四组收集包，并验证更大布局下的设施加工与存档恢复。

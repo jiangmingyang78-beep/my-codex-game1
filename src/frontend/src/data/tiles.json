@@ -1,0 +1,11 @@
+{
+  "snow": 0,
+  "path": 1,
+  "tree": 2,
+  "wall": 3,
+  "floor": 4,
+  "door": 5,
+  "ice": 6,
+  "fireBase": 7,
+  "bog": 8
+}

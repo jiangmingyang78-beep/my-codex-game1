@@ -1,0 +1,131 @@
+{
+  "profiles": {
+    "ground": {
+      "flammability": 0,
+      "conductivity": 0.2,
+      "moisture": 0.05,
+      "hardness": 0,
+      "temperature": 4
+    },
+    "wood": {
+      "flammability": 1,
+      "conductivity": 0.18,
+      "moisture": 0.06,
+      "hardness": 1,
+      "temperature": 4
+    },
+    "plant": {
+      "flammability": 0.8,
+      "conductivity": 0.25,
+      "moisture": 0.15,
+      "hardness": 0,
+      "temperature": 4
+    },
+    "rock": {
+      "flammability": 0,
+      "conductivity": 0.45,
+      "moisture": 0.06,
+      "hardness": 1,
+      "temperature": 2
+    },
+    "hardOre": {
+      "flammability": 0,
+      "conductivity": 0.62,
+      "moisture": 0.04,
+      "hardness": 2,
+      "temperature": 1
+    },
+    "snow": {
+      "flammability": 0,
+      "conductivity": 0.48,
+      "moisture": 0.14,
+      "hardness": 0,
+      "temperature": -2,
+      "meltAt": 0
+    },
+    "ice": {
+      "flammability": 0,
+      "conductivity": 0.9,
+      "moisture": 0.2,
+      "hardness": 1,
+      "temperature": -8,
+      "meltAt": 0
+    },
+    "water": {
+      "flammability": 0,
+      "conductivity": 0.68,
+      "moisture": 1,
+      "hardness": 0,
+      "temperature": 1
+    },
+    "mud": {
+      "flammability": 0,
+      "conductivity": 0.35,
+      "moisture": 0.7,
+      "hardness": 0,
+      "temperature": 3
+    }
+  },
+  "adventureTiles": {
+    "snow": "snow",
+    "path": "ground",
+    "tree": "wood",
+    "wall": "rock",
+    "floor": "ground",
+    "door": "wood",
+    "ice": "ice",
+    "fireBase": "rock",
+    "bog": "mud"
+  },
+  "survivalTiles": {
+    "0": "wood",
+    "4": "snow",
+    "5": "water",
+    "6": "rock",
+    "8": "rock"
+  },
+  "objectKinds": {
+    "campfire": "rock",
+    "node": "ground",
+    "gate": "wood",
+    "relay_socket": "rock",
+    "beacon": "rock",
+    "story_prop": "rock",
+    "explosive_barrel": "wood",
+    "oil_barrel": "wood",
+    "mirror_lamp": "rock"
+  },
+  "nodeItems": {
+    "wood": "wood",
+    "berry": "plant",
+    "fiber": "plant",
+    "stone": "rock",
+    "ore": "rock"
+  },
+  "minerals": {
+    "stone": "rock",
+    "coal": "rock",
+    "copper": "rock",
+    "quartz": "rock",
+    "clay": "ground",
+    "salt": "rock",
+    "iron": "rock",
+    "frostOre": "hardOre"
+  },
+  "interactionKinds": { "excavate": "hardOre" },
+  "weatherMoisture": { "ember_rain": 0.94, "heavy_rain": 1 },
+  "rules": {
+    "wetSpread": 0.9,
+    "wetExtinguish": 0.86,
+    "meltwaterMoisture": 0.55,
+    "heatTransfer": 0.4,
+    "fireTemperature": 100,
+    "workPowerExponent": 1,
+    "minimumWorkMultiplier": 0.45
+  },
+  "tools": { "hand": 1, "axe": 1, "pick": 1, "copperPick": 2 },
+  "fallbackProfile": "ground",
+  "vegetationProfile": "wood",
+  "snowProfile": "snow",
+  "waterProfile": "water"
+}

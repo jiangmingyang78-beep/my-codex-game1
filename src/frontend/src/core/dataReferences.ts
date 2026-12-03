@@ -1,15 +1,20 @@
-import { invalid } from "./schemaChecks";
+import { type IssueReporter, checkData, invalid } from "./schemaChecks";
 export function index<T>(
   rows: readonly T[],
   key: (row: T) => string,
   path: string,
   field = "id",
+  report?: IssueReporter,
 ) {
   const map = new Map<string, T>();
   rows.forEach((row, i) => {
     const id = key(row);
-    if (map.has(id)) invalid(`${path}[${i}].${field}`, `duplicate id ${id}`);
-    map.set(id, row);
+    if (map.has(id))
+      checkData(
+        () => invalid(`${path}[${i}].${field}`, `duplicate id ${id}`),
+        report,
+      );
+    else map.set(id, row);
   });
   return map;
 }

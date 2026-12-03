@@ -1,0 +1,143 @@
+{
+  "limits": {
+    "max": 100,
+    "comfort": 66,
+    "heatStress": 88,
+    "coldStress": 32,
+    "neutralAir": 16,
+    "nightAirLoss": 7,
+    "weatherAirLoss": 9,
+    "airToBody": 1.9,
+    "groundInfluence": 0.13,
+    "heatBoost": 44,
+    "safeHeatTarget": 82,
+    "protectedBoost": 11
+  },
+  "wetness": {
+    "rainPerSec": 4.5,
+    "groundPerSec": 9,
+    "dryPerSec": 0.7,
+    "fireDryPerSec": 15,
+    "soilThreshold": 0.38,
+    "coolingMultiplier": 2.8,
+    "coldTargetLoss": 16,
+    "toolSlowdown": 0.42
+  },
+  "temperature": {
+    "exchangePerSec": 0.034,
+    "fireExchangePerSec": 0.2,
+    "movementPenalty": 0.22,
+    "hungerStressMultiplier": 1.45
+  },
+  "sanity": {
+    "thresholds": [60, 30, 15],
+    "hysteresis": 3,
+    "darkSky": 4,
+    "wetThreshold": 70,
+    "lowHungerAt": 20,
+    "lowHungerPerSec": 0.28,
+    "darkPerSec": 1.25,
+    "wetPerSec": 0.43,
+    "elitePerSec": 0.95,
+    "eliteRangeTiles": 7,
+    "eliteHp": 5,
+    "shelterHeat": 0.5,
+    "dayRecovery": 0.22,
+    "fireRecovery": 2.3,
+    "damageSeverity": [0, 0, 0.15, 0.3],
+    "whisperCue": "sanityWhisper",
+    "foods": {
+      "warm_stew": 23,
+      "ration": 8,
+      "herb_salve": 12,
+      "hotBerrySoup": 23,
+      "winterleafInfusion": 20,
+      "grainPorridge": 16,
+      "trailmix": 10,
+      "tonic": 14
+    }
+  },
+  "thermal": {
+    "warmItem": "warm_stone",
+    "coldItem": "frost_crystal",
+    "chargeMax": 100,
+    "warmChargePerSec": 14,
+    "coldChargePerSec": 5,
+    "releasePerSec": 3,
+    "exchangeBonus": 16,
+    "coldChargeBelow": 3,
+    "furnaceRadiusTiles": 3,
+    "furnaceStrength": 0.8
+  },
+  "cycle": {
+    "warningDays": 2,
+    "raid": {
+      "firstDay": 3,
+      "intervalDays": 3
+    },
+    "disaster": {
+      "firstDay": 4,
+      "intervalDays": 4,
+      "strikeStart": 0.22,
+      "strikeEnd": 0.78,
+      "strikes": 3,
+      "searchRadiusTiles": 9,
+      "weather": ["cold_wave", "thunderstorm"]
+    },
+    "seasons": [
+      {
+        "id": "mild",
+        "name": "Mild season",
+        "days": 3,
+        "air": 16,
+        "rain": 1,
+        "growth": 1
+      },
+      {
+        "id": "winter",
+        "name": "Deep winter",
+        "days": 3,
+        "air": -4,
+        "rain": 0.75,
+        "growth": 0.55
+      },
+      {
+        "id": "summer",
+        "name": "Summer heat",
+        "days": 3,
+        "air": 32,
+        "rain": 0.46,
+        "growth": 1.25
+      },
+      {
+        "id": "monsoon",
+        "name": "Storm season",
+        "days": 2,
+        "air": 13,
+        "rain": 2.4,
+        "growth": 0.85
+      }
+    ],
+    "hazards": {
+      "cold_wave": {
+        "name": "Cold wave",
+        "weatherId": "blizzard",
+        "preparation": "Stock hearth fuel and charge a Warm Stone.",
+        "cue": "coldWarning",
+        "airDelta": -13
+      },
+      "thunderstorm": {
+        "name": "Thunderstorm",
+        "weatherId": "dry_thunder",
+        "preparation": "Clear flammable ground and reinforce shelter.",
+        "cue": "stormWarning",
+        "airDelta": -5
+      }
+    },
+    "raidWarning": {
+      "name": "Camp raid",
+      "preparation": "Refuel the hearth and reinforce the defenses.",
+      "cue": "raidWind"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
 import { itemIcon } from "./itemSprites.js";
 import { provisionProblem } from "./provisionEffects.js";
 
@@ -24,6 +25,11 @@ export function createCampPackUi(deps) {
     clearCraftResult,
     enterCampDialog,
   } = deps;
+  let organizer;
+  function inventoryUX() {
+    organizer ??= createInventoryCraftUX({ ...deps, repaint: paintPack });
+    return organizer;
+  }
 
   let packQuickSlot = 1;
   const previewCopper =
@@ -111,7 +117,7 @@ export function createCampPackUi(deps) {
           previewCopper && id === "copper"
             ? `<img class="item-icon" alt="" width="12" height="12" src="${import.meta.env.BASE_URL}src/assets/survival/copper-pack-candidate.png">`
             : itemIcon(id);
-        const label = `<span class="stock-label"${drag}>${icon}${name}</span><b class="count">${stock[id]}</b>`;
+        const label = `<span class="stock-label" ${lookupAttr(id)}${drag}>${icon}${name}</span><b class="count">${stock[id]}</b>`;
         const exchange = iceFishingLoot.exchanges[id];
         if (exchange) {
           const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;
@@ -119,7 +125,7 @@ export function createCampPackUi(deps) {
         }
         if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
         const effect = provisions[id];
-        const problem = provisionProblem(effect, survival, player);
+        const problem = provisionProblem(effect, survival, player, id);
         const ready = stock[id] > 0 && !craftJob && !problem;
         const verb = effect.health ? "Use" : "Eat";
         const value = [
@@ -137,18 +143,21 @@ export function createCampPackUi(deps) {
       .map(([id, recipe]) => {
         const problem = recipeProblem(id);
         const action = craftJob?.id === id ? "Crafting…" : problem || "Craft";
-        return `<li><span class="gear-item">${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${action}</button></li>`;
+        return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${craftJob || problem ? " disabled" : ""}>${action}</button>${!problem && !craftJob && !recipe.unique ? '<button type="button" class="touch-transparency" data-craft-batch>Craft batch</button>' : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
       })
       .join("");
+    inventoryUX().paintSlots();
   }
 
-  function openPack() {
+  /** @param {string | null} storageId */
+  function openPack(storageId = null) {
     const { mode, phase, activeQuickSlot } = getState();
     if (!enterCampDialog(mode, phase, "pack")) return;
+    inventoryUX().reset(storageId);
     packQuickSlot = Math.max(1, activeQuickSlot);
     clearCraftResult();
     $("packStatus").textContent =
-      "Select the formula to be used, or click on the object.";
+      "Click a recipe to craft. Shift-click to craft a batch.";
     paintPack();
     drawCraftPreview();
     $("packDialog").showModal();
@@ -160,6 +169,7 @@ export function createCampPackUi(deps) {
     assignQuickSlot,
     paintPack,
     openPack,
+    showCraftSlots: (id) => inventoryUX().craftSlots(id),
     getPackQuickSlot: () => packQuickSlot,
     setPackQuickSlot: (index) => {
       packQuickSlot = index;

@@ -1,3 +1,4 @@
+import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -35,8 +36,9 @@ export function createSurvivalEntryModeChange(run) {
     if (!saved && run.getActiveWorld() === "classic")
       run.setActiveWorld(run.randomWorldId());
     run.survival = saved?.survival ?? run.makeDefaultSurvival(preset);
-    run.elementGrid = ElementGrid.restore(
+    run.elementGrid = ElementGrid.fromLayers(
       run.survival.elements,
+      saved?.layers ?? {},
       SIZE,
       run.survival.seed ?? 0,
     );
@@ -49,7 +51,11 @@ export function createSurvivalEntryModeChange(run) {
       run.survival.weather,
       run.survival.seed ?? 0,
     );
-    run.weatherMods = getWeatherModifiers(run.weatherState);
+    const day = Math.floor(run.survival.age / run.DAY_SECONDS) + 1;
+    run.weatherMods = getWeatherModifiers(
+      run.weatherState,
+      climateForDay(day).season.growth,
+    );
     run.weatherRenderer.resetFog();
     run.fishingSplash.clear();
     run.syncDailyClock();

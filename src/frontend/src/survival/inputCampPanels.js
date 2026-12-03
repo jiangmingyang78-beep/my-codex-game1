@@ -73,8 +73,12 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
     $("openPack").focus();
   });
   $("recipeList").addEventListener("click", (event) => {
-    const id = event.target.closest("button[data-craft]")?.dataset.craft;
-    if (id) beginCraft(id);
+    const id = event.target.closest("[data-recipe]")?.dataset.recipe;
+    if (id)
+      beginCraft(
+        id,
+        event.shiftKey || Boolean(event.target.closest("[data-craft-batch]")),
+      );
   });
   $("packStock").addEventListener("click", (event) => {
     const id = event.target.closest(

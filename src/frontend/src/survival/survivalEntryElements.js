@@ -44,13 +44,16 @@ export function createSurvivalEntryElements(run) {
   }
 
   function survivalElementStep(dt, freeze = false, sleeping = false) {
-    if (!freeze && !run.elementGrid.size) return;
+    const x = Math.floor(run.player.x / SIZE);
+    const y = Math.floor(run.player.y / SIZE);
+    run.elementGrid.observePlayer(x, y, run.elementTerrain);
+    if (!freeze && !run.elementGrid.size && !run.elementGrid.water.activeChunks)
+      return;
     const events = [];
-    const cell = run.worldCell(run.player);
-    if (freeze && run.elementTerrain.snowy(cell.x, cell.y)) {
-      run.navigation.freeze(cell.x, cell.y, events);
+    if (freeze && run.elementTerrain.snowy(x, y)) {
+      run.navigation.freeze(x, y, events);
     }
-    if (!run.elementGrid.size) return;
+    if (!run.elementGrid.size && !run.elementGrid.water.activeChunks) return;
     run.elementGrid.advance(
       dt,
       run.weatherMods,

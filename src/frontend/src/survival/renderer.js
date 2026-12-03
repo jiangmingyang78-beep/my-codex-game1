@@ -20,6 +20,7 @@ export function createSurvivalRenderer(deps) {
   const bindings = {};
   for (const key of [
     "ctx",
+    "drawCoverage",
     "basinFogEnabled",
     "clearCombatPath",
     "terrainCacheEnabled",

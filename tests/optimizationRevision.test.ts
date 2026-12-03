@@ -32,8 +32,9 @@ it("nonfinite lights and invalid viewport extents do not get stamped", () => {
 
 it("two light view slots evict the least recently requested rectangle", () => {
   const grid = new LightGrid(16);
-  const chunks = (grid as unknown as { chunkVersions: Map<number, number> })
-    .chunkVersions;
+  const chunks = (grid as unknown as {
+    versions: { versions: Map<number, number> };
+  }).versions.versions;
   const get = chunks.get.bind(chunks);
   let reads = 0;
   chunks.get = (key) => {

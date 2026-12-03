@@ -92,6 +92,7 @@ function rowFor(
   return {
     id: recipe.id,
     name: recipe.name,
+    outputItemId: out.type === "item" ? out.id : null,
     unlocked: state.unlockedRecipeIds.has(recipe.id),
     unread: state.unreadRecipeIds.has(recipe.id),
     hint: [

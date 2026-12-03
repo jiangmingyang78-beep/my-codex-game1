@@ -274,8 +274,9 @@ function main() {
       raidBudget(day,tier,effective.clearNightWaveSize,shift?blizzard.spawnRateMult:1)];
   });
   const pressure=mdTable(["Survival day","Weather at dawn","Camp tier","Day (s)","Dusk (s)","Long night (s)","Extra exposure hunger/s","Raid budget (if triggered)"],pressureRows);
-  const interval=tuning.spawnFrequency>0?[ -1,1 ].map(sign=>Math.max(1,Math.round((raidRules.intervalDays+sign*raidRules.jitterDays)/tuning.spawnFrequency))).join("–")+" days":"Disabled";
-  const raidSummary=`Camp raids: ${interval} between raids, with ${raidRules.warningMinSec}–${raidRules.warningMaxSec}s of warning.`;
+  const cyclePressure=readJson("survival_balance.json").cycle;
+  const interval=tuning.spawnFrequency>0?Math.max(cyclePressure.warningDays+1,Math.round(cyclePressure.raid.intervalDays/tuning.spawnFrequency))+" days":"Disabled";
+  const raidSummary=`Camp raids: ${interval} between raids. Forecast ${cyclePressure.warningDays} days ahead and called out ${raidRules.warningMinSec}–${raidRules.warningMaxSec}s before arrival.`;
   console.log("Survival balance", survivalSummary,"\n"+raidSummary+"\n"+pressure);
   const critN = alerts.filter((a) => a.sev.includes("Critical")).length, warnN = alerts.filter((a) => a.sev.includes("Warning")).length;
   console.log(c.b("\n=== Emberwood: Last Torch — Balance and Economy Summary ==="));

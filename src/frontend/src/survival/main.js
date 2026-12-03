@@ -24,9 +24,11 @@ import { initializeSurvivalEntrySession } from "./survivalEntrySession.js";
 import { initializeSurvivalEntryState } from "./survivalEntryState.js";
 import { createSurvivalEntryTick } from "./survivalEntryTick.js";
 import { wireSurvivalWorld } from "./survivalEntryWorld.js";
+import { wireSurvivalTransparency } from "./survivalTransparency.js";
 
 const assembly =
   /** @type {import("./survivalEntryStages").SurvivalEntryAssembly} */ ({});
+prepareSurvivalEntryData(assembly);
 // Make the original hoisted functions available before any startup side effects.
 Object.assign(assembly, createSurvivalEntryFeedback(assembly));
 Object.assign(assembly, createSurvivalEntryElements(assembly));
@@ -37,7 +39,6 @@ Object.assign(assembly, createSurvivalEntryModeChange(assembly));
 Object.assign(assembly, createSurvivalEntryTick(assembly));
 Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
 Object.assign(assembly, createSurvivalEntryFrame(assembly));
-prepareSurvivalEntryData(assembly);
 const { loadWorldTuning } = entryImports;
 const [tuning, oreSheet] = await Promise.all([
   // Activities replace the placeholder after tuning has loaded.
@@ -56,5 +57,6 @@ wireSurvivalCombat(state);
 wireSurvivalEcology(state, oreSheet);
 wireSurvivalHud(state);
 const run = Object.assign(state, wireSurvivalFarming(state));
+wireSurvivalTransparency(run);
 wireSurvivalRenderer(run);
 launchSurvivalEntry(run);

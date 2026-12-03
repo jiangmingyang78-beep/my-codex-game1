@@ -7,21 +7,21 @@ module.exports = {
     {
       name: "no-core-or-systems-to-engine",
       comment:
-        "core/ and systems/ must stay independent of Phaser, React, UI components, and legacy survival/.",
+        "core/, state/ and systems/ must stay independent of Phaser, React, UI components, and legacy survival/.",
       severity: "error",
       from: {
-        path: "^src/frontend/src/(core|systems)/",
+        path: "^src/frontend/src/(core|state|systems)/",
       },
       to: {
-        path: "(^node_modules/(phaser|react|react-dom)/|^src/frontend/src/(components|survival)/)",
+        path: "((^|/)node_modules/(phaser|react|react-dom)/|^src/frontend/src/(components|survival)/)",
       },
     },
     {
       name: "no-core-or-systems-to-game",
-      comment: "core/ and systems/ must not import game/.",
+      comment: "core/, state/ and systems/ must not import game/.",
       severity: "error",
       from: {
-        path: "^src/frontend/src/(core|systems)/",
+        path: "^src/frontend/src/(core|state|systems)/",
       },
       to: {
         path: "^src/frontend/src/game/",

@@ -1,4 +1,5 @@
 import { applyEnemyHit } from "../shared/monsterCatalog.js";
+import { survivalEnemyLoot } from "../systems/survival/enemyLoot.ts";
 import { distance } from "./config.js";
 
 export function createCombatStrikes(deps) {
@@ -39,8 +40,9 @@ export function createCombatStrikes(deps) {
     sparks(enemy.x, enemy.y, "#fd9c72", 13, "ember");
   }
 
-  function strikeEnemy(enemy, damage, dx, dy) {
-    if (enemy._def) return strikeSurvivalEnemy(enemy, damage, dx, dy);
+  function strikeEnemy(enemy, damage, dx, dy, fromFacility = false) {
+    if (enemy._def)
+      return strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility);
     const { drops } = getState();
     const angle = enemy.shieldAngle ?? Math.PI;
     if (
@@ -82,7 +84,7 @@ export function createCombatStrikes(deps) {
     return { power, x: enemy.x, y: enemy.y };
   }
 
-  function strikeSurvivalEnemy(enemy, damage, dx, dy) {
+  function strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility) {
     const { player, survival, drops, navigation } = getState();
     enemy.playerInteracted = true;
     applyEnemyHit(enemy, damage, player, {
@@ -94,14 +96,10 @@ export function createCombatStrikes(deps) {
       },
       onEnemyKilled(targetEnemy) {
         defeatFeedback(targetEnemy);
-        const loot =
-          targetEnemy.max <= 2
-            ? { berry: 1 }
-            : targetEnemy.max <= 4
-              ? { wood: 1 }
-              : { fur: 1 };
-        deps.dropGroundItems(targetEnemy, loot);
-        if (targetEnemy.max > 4) drops.push(deps.healingDrop(targetEnemy));
+        const max = targetEnemy.baseMax ?? targetEnemy.max;
+        const loot = survivalEnemyLoot(max);
+        deps.dropGroundItems(targetEnemy, loot.stock);
+        if (loot.healing) drops.push(deps.healingDrop(targetEnemy));
       },
     });
     enemy.hp = Math.max(0, enemy.hp);
@@ -109,7 +107,7 @@ export function createCombatStrikes(deps) {
       if (enemy.raid) deps.tickRaid();
       deps.writeSave();
     }
-    if (survival.stock.emberBlade > 0) {
+    if (!fromFacility && survival.stock.emberBlade > 0) {
       const cell = deps.worldCell(enemy);
       const events = [];
       navigation.ignite(cell.x, cell.y, events);

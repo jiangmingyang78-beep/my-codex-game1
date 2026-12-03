@@ -38,7 +38,7 @@ export function ErrorScreen({
         <h2 className="font-pixel text-center text-2xl font-bold text-hp text-pixel-shadow">
           The game cannot continue
         </h2>
-        <p role="alert" className="text-center text-sm text-foreground">
+        <p role="alert" className="whitespace-pre-wrap text-sm text-foreground">
           {report.message}
         </p>
         <a

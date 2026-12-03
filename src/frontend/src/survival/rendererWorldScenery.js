@@ -10,6 +10,12 @@ import { hearth } from "../systems/survival/campProjects.ts";
 import { hearthFixtures } from "./campTechAndCraft.js";
 import { SIZE, point } from "./config.js";
 
+// Leave room for project sprites and their short build-bounce animation.
+const campMargin =
+  Math.max(hearth.stakeInnerTiles, ...hearth.beaconOffsetTiles.map(Math.abs)) *
+    SIZE +
+  32;
+
 export function createRendererWorldScenery(deps, links) {
   const {
     ctx,
@@ -66,45 +72,47 @@ export function createRendererWorldScenery(deps, links) {
     }
     ctx.globalAlpha = 1;
     const c = point(camp.x, camp.y);
-    if (survival && campProjectDone("restCorner")) {
-      drawCampProject("restCorner", () => drawRestMat(links.rect, c.x, c.y));
-    }
-    if (survival) {
-      for (const id of hearthFixtures) {
-        if (campProjectDone(id)) {
-          drawCampProject(id, () =>
-            drawHearthFixtures(links.rect, c.x, c.y, (key) => key === id),
-          );
+    if (!survival || links.inView(c.x, c.y, campMargin)) {
+      if (survival && campProjectDone("restCorner")) {
+        drawCampProject("restCorner", () => drawRestMat(links.rect, c.x, c.y));
+      }
+      if (survival) {
+        for (const id of hearthFixtures) {
+          if (campProjectDone(id)) {
+            drawCampProject(id, () =>
+              drawHearthFixtures(links.rect, c.x, c.y, (key) => key === id),
+            );
+          }
         }
       }
-    }
-    if (!survival || survival.fuel > 0) flame(c.x, c.y, "#f49a59");
-    else links.rect("#605658", c.x - 5, c.y, 10, 3);
-    if (survival && campProjectDone("watchPyre")) {
-      const p = point(
-        camp.x + hearth.beaconOffsetTiles[0],
-        camp.y + hearth.beaconOffsetTiles[1],
-      );
-      drawCampProject("watchPyre", () => {
-        links.rect("#80684e", p.x - 2, p.y - 9, 4, 11);
-        if (survival.fuel > 0) flame(p.x, p.y - 9, "#f4bb73", 0.7);
-      });
-    }
-    if (survival && campProjectDone("stakes")) {
-      drawCampProject("stakes", () =>
-        drawStakeRing(links.rect, c.x, c.y, hearth.stakeInnerTiles * SIZE),
-      );
-    }
-    if (survival && campProjectDone("feedingTrough")) {
-      drawCampProject("feedingTrough", () =>
-        drawFeedingTrough(links.rect, c.x + 1, c.y + 1),
-      );
-    }
-    if (survival && campProjectDone("berryFeeder")) {
-      const feeder = campProjectPoint("berryFeeder");
-      drawCampProject("berryFeeder", () =>
-        drawBerryFeeder(links.rect, feeder.x, feeder.y),
-      );
+      if (!survival || survival.fuel > 0) flame(c.x, c.y, "#f49a59");
+      else links.rect("#605658", c.x - 5, c.y, 10, 3);
+      if (survival && campProjectDone("watchPyre")) {
+        const p = point(
+          camp.x + hearth.beaconOffsetTiles[0],
+          camp.y + hearth.beaconOffsetTiles[1],
+        );
+        drawCampProject("watchPyre", () => {
+          links.rect("#80684e", p.x - 2, p.y - 9, 4, 11);
+          if (survival.fuel > 0) flame(p.x, p.y - 9, "#f4bb73", 0.7);
+        });
+      }
+      if (survival && campProjectDone("stakes")) {
+        drawCampProject("stakes", () =>
+          drawStakeRing(links.rect, c.x, c.y, hearth.stakeInnerTiles * SIZE),
+        );
+      }
+      if (survival && campProjectDone("feedingTrough")) {
+        drawCampProject("feedingTrough", () =>
+          drawFeedingTrough(links.rect, c.x + 1, c.y + 1),
+        );
+      }
+      if (survival && campProjectDone("berryFeeder")) {
+        const feeder = campProjectPoint("berryFeeder");
+        drawCampProject("berryFeeder", () =>
+          drawBerryFeeder(links.rect, feeder.x, feeder.y),
+        );
+      }
     }
     if (mode === "adventure") {
       for (let i = 0; i < altars.length; i++) links.altarDraw(altars[i], i);

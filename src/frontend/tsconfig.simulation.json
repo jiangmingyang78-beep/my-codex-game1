@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "tsBuildInfoFile": "./node_modules/.cache/simulation.tsbuildinfo"
+  },
+  "files": ["src/core/simulation.ts"],
+  "include": []
+}

@@ -77,6 +77,7 @@ export function createSurvivalEntryFrame(run) {
       Boolean(inPines),
     );
     run.draw();
+    run.updateWorldLookup?.(now);
     if (streaming && run.phase === "play" && run.seededWorld) {
       const { x, y, dx, dy } = run.player;
       run.seededWorld.advanceChunkStream(

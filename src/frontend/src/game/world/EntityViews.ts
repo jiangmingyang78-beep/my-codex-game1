@@ -1,8 +1,5 @@
 import type { RunState, Systems } from "@/core";
 import { getPlayerFeedback } from "@/core/playerFeedback";
-import { EnemyEntity } from "@/entities/EnemyEntity";
-import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
-import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import { isHeroDashActive, isHeroDashInvulnerable } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import type Phaser from "phaser";
@@ -14,6 +11,7 @@ import {
   originOf,
   registerLootTextures,
 } from "../textures/registerTextures";
+import { EnemyViews } from "./EnemyViews";
 import { HeroArtLayers } from "./HeroArtLayers";
 import {
   type HeroAnimSignals,
@@ -21,9 +19,6 @@ import {
   syncHeroAnimation,
 } from "./heroAnimations";
 import { LOOT_TINT } from "./lootTints";
-import { getSpecialEnemyOverlay } from "./specialEnemyOverlays";
-
-const BAR_VIEW_MARGIN = 16;
 
 /** Hero, enemies, ground loot and projectiles synchronized from RunState. */
 export class EntityViews {
@@ -31,8 +26,7 @@ export class EntityViews {
   private readonly heroArt: HeroArtLayers;
   private readonly heroShadow: Phaser.GameObjects.Image;
   private readonly heroShield: Phaser.GameObjects.Graphics;
-  private readonly bars: Phaser.GameObjects.Graphics;
-  private readonly barGeometry: number[] = [];
+  private readonly enemies: EnemyViews;
   private lastX = Number.NaN;
   private lastY = Number.NaN;
   private lastHeroId = "";
@@ -48,12 +42,10 @@ export class EntityViews {
     moving: false,
     facingX: 0,
   };
-  private readonly enemies = new Map<string, EnemyEntity>();
   private readonly loot = new Map<string, Phaser.GameObjects.Image>();
   private readonly freeLoot: Phaser.GameObjects.Image[] = [];
   private readonly freeShots: Phaser.GameObjects.Image[] = [];
   private readonly liveShots = new Set<string>();
-  private readonly freeEnemies = new Map<string, EnemyEntity[]>();
   private readonly shots = new Map<string, Phaser.GameObjects.Image>();
 
   constructor(
@@ -80,7 +72,7 @@ export class EntityViews {
     );
     this.heroShadow = this.shadow();
     this.heroShield = scene.add.graphics();
-    this.bars = scene.add.graphics().setDepth(RENDER_DEPTH.enemyHealth);
+    this.enemies = new EnemyViews(scene, sys);
   }
 
   get torchOrigin(): Readonly<{ x: number; y: number }> {
@@ -92,12 +84,12 @@ export class EntityViews {
   }
 
   enemySprite(enemyId: string): Phaser.GameObjects.Sprite | null {
-    return this.enemies.get(enemyId)?.sprite ?? null;
+    return this.enemies.sprite(enemyId);
   }
 
   sync(state: RunState, timeSec: number, heldTarget?: string): void {
     this.syncHero(state, timeSec, heldTarget !== undefined);
-    this.syncEnemies(state, heldTarget);
+    this.enemies.sync(state, heldTarget);
     this.syncLoot(state, timeSec);
     this.liveShots.clear();
     for (const shot of state.projectiles) {
@@ -221,95 +213,6 @@ export class EntityViews {
         .arc(px, bodyY - 6, 9, faceAngle - halfArc, faceAngle + halfArc, false)
         .strokePath();
     }
-  }
-
-  private syncEnemies(state: RunState, heldTarget?: string): void {
-    const geometry = this.barGeometry;
-    let barSize = 0;
-    let barsChanged = false;
-    const view = this.scene.cameras.main.worldView;
-    const hasView = view.width > 0 && view.height > 0;
-    const { data, spawnView } = this.sys;
-    const { tileSize } = data;
-    const worldHeightPx = this.sys.world.heightTiles * tileSize;
-    const { despawn } = spawnRadii(data.balance.survival, tileSize, spawnView);
-    for (const [id, body] of this.enemies) {
-      if (state.enemiesById[id]) continue;
-      const key = body.sprite.texture.key;
-      let bucket = this.freeEnemies.get(key);
-      if (!bucket) {
-        bucket = [];
-        this.freeEnemies.set(key, bucket);
-      }
-      body.setActive(false);
-      bucket.push(body);
-      this.enemies.delete(id);
-    }
-    for (const id in state.enemiesById) {
-      const e = state.enemiesById[id];
-      let body = this.enemies.get(e.id);
-      if (!body) {
-        const key = TEX.enemy(e.enemyId);
-        const o = originOf(key);
-        body =
-          this.freeEnemies.get(key)?.pop() ??
-          new EnemyEntity(
-            this.scene,
-            key,
-            o,
-            TEX.shadow,
-            data.enemies.get(e.enemyId),
-          );
-        body.setActive(true);
-        this.enemies.set(e.id, body);
-      }
-      const alpha = despawnAlpha(e, state.hero, despawn, tileSize);
-      body.sync(
-        e,
-        tileSize,
-        worldHeightPx,
-        alpha,
-        e.id === heldTarget,
-        getSpecialEnemyOverlay(e, body.definition?.specialKey, state, this.sys),
-      );
-      if (
-        hasView &&
-        (e.x < view.left - BAR_VIEW_MARGIN ||
-          e.x > view.right + BAR_VIEW_MARGIN ||
-          e.y < view.top - BAR_VIEW_MARGIN ||
-          e.y > view.bottom + BAR_VIEW_MARGIN)
-      )
-        continue;
-      const max =
-        eternalEnemyMaxHp(e) ?? data.enemies.get(e.enemyId)?.maxHp ?? e.hp;
-      if (!(e.hp < max)) continue;
-      const x = e.x;
-      const y = e.y - 14;
-      const ratio = e.hp / max;
-      if (
-        geometry[barSize] !== x ||
-        geometry[barSize + 1] !== y ||
-        geometry[barSize + 2] !== ratio
-      ) {
-        barsChanged = true;
-        geometry[barSize] = x;
-        geometry[barSize + 1] = y;
-        geometry[barSize + 2] = ratio;
-      }
-      barSize += 3;
-    }
-    if (!barsChanged && geometry.length === barSize) return;
-    geometry.length = barSize;
-    this.bars.clear();
-    for (let i = 0; i < barSize; i += 3)
-      this.drawBar(geometry[i], geometry[i + 1], geometry[i + 2]);
-  }
-
-  private drawBar(x: number, y: number, ratio: number): void {
-    this.bars.fillStyle(0x1e1d2e, 1).fillRect(x - 7, y, 14, 3);
-    this.bars
-      .fillStyle(0xe0485a, 1)
-      .fillRect(x - 6, y + 1, Math.max(0, 12 * ratio), 1);
   }
 
   private syncLoot(state: RunState, timeSec: number): void {

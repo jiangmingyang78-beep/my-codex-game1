@@ -97,12 +97,9 @@ it("The seed schedule can be repeated, with the warning beginning 30 - 45 second
     const next = scheduleRaid(seed, raid.day, 1);
     gaps.add(next.day - raid.day);
     assert.deepEqual(next, scheduleRaid(seed, raid.day, 1));
-    assert.ok(
-      Math.abs(next.day - raid.day - raidRules.intervalDays) <=
-        raidRules.jitterDays,
-    );
   }
-  assert.ok(gaps.size > 1 && arrivals.size === 2);
+  assert.deepEqual([...gaps], [3]);
+  assert.equal(arrivals.size, 2);
   assert.equal(scheduleRaid(5, 0, 0).day, 0);
 });
 

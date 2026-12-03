@@ -1,3 +1,4 @@
+import { nextRaidDay } from "@/core/cyclePressureSystem";
 import { nightWaves, waveSlot } from "../survivalTuning";
 import { raidRules, type winterDay } from "./rhythm";
 import { seededValue } from "./survivalNoise";
@@ -44,17 +45,11 @@ export interface RaidState {
 }
 
 export function scheduleRaid(
-  seed: number,
+  _seed: number,
   afterDay: number,
   frequency: number,
 ): RaidState {
-  const jitter = Math.round(
-    (seededValue(seed, afterDay, 0, 0) * 2 - 1) * raidRules.jitterDays,
-  );
-  const gap =
-    afterDay === 0 ? raidRules.firstDay : raidRules.intervalDays + jitter;
-  const day =
-    frequency > 0 ? afterDay + Math.max(1, Math.round(gap / frequency)) : 0;
+  const day = nextRaidDay(afterDay + 1, frequency);
   return {
     day,
     stage: "waiting",
