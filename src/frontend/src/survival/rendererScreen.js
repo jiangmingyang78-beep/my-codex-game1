@@ -1,4 +1,5 @@
 import { clamp, point } from "./config.js";
+import { drawMythWeather } from "./mythPixels.js";
 import { drawProjectileEdgeCues } from "./projectileEdgeCue.js";
 
 export function createRendererScreen(deps, links) {
@@ -28,13 +29,17 @@ export function createRendererScreen(deps, links) {
       ctx,
       canvas.width,
       canvas.height,
-      rain && phase !== "play" ? 0 : frameDt,
+      rain && phase !== "play"
+        ? 0
+        : frameDt * (reducedMotion && weatherMods.folkloreSprite ? 0.3 : 1),
       weatherMods,
       reducedMotion,
       rain && survival ? links.landRain : undefined,
       survivalViews.screenShelter(camera),
       survival,
     );
+    if (survival)
+      drawMythWeather(ctx, weatherMods, survival.age, reducedMotion);
     if (survival) survivalViews.drawWarmText(ctx, camera);
     if (mode === "survival" && phase === "play") {
       drawProjectileEdgeCues({

@@ -75,4 +75,4 @@ run.draw = () => {
 };
 launchSurvivalEntry(run);
 
-installShowcaseShortcut();
+installShowcaseShortcut(() => run.reducedMotion);

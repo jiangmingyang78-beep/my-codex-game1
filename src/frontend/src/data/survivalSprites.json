@@ -298,7 +298,6 @@
     "reed_root": ["wheat", "#cfac74"],
     "spore_cap": ["egg", "#8ce0f1"],
     "ash_compost": ["coal", "#b49baf"],
-    "ember_mulch": ["coal", "#ffc077"],
-    "sacred_ash": ["coal", "#d8d7cc"]
+    "ember_mulch": ["coal", "#ffc077"]
   }
 }

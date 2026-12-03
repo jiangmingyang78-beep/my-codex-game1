@@ -1,3 +1,27 @@
+# 12 月 3 日：中印日神话 08 像素素材、Light2D 与 F9
+
+**任务与基线**　从 `6cc1f80` 接续，完成步骤 01–07 神话素材的程序化绘制、法线、F9 检视和生产浏览器回归。开工时已有仅换行的差异、未跟踪的 `mods/` 和任务上下文。现行第 6 代开发存档继续使用原世代，已发布的旧档继续使用原迁移路径。
+
+**复现**　打开 `/survival.html` 并按 F9，选 Mythology，可以搜索 `Ashvattha Banyan`、`Sacred Ash`、`Vajra Rod` 或 `Indra's Downpour`。切换 Diffuse、Normals 和 Point light，移动鼠标观察明暗变化，再点 Check all。在设置中切换 Reduced motion 后，可比较神树、纸垂、狐火和天象表现。生产浏览器使用种子 52 的定向存档走雪洞献食、太平缸灭火、祭坛输入和箱中收灰，然后重载核对状态。
+
+**验收**　6 种神树各含昼夜状态，5 座设施各含两种展示状态，9 件装备、12 种材料和 5 种天象合计 48 项 F9 条目。游戏和检视台使用同一套 Canvas 画帧。法线由原有烘焙与关联函数生成，首帧尺寸和逐像素 alpha 一致。神话天气在 Reduced motion 下使用静态或低频效果。F9 对未变的贴图跳过 GPU 上传。
+
+**实现摘录**
+
+```ts
+if (paint(rows, page, reduced ? 0 : tick)) waitingUpload = true;
+```
+
+- `mythSpriteBakery.ts` 按 ID、状态和有限帧数缓存画布。`finish()` 统一烘焙并关联法线，Survival 世界绘制与 F9 共用缓存。
+- `mythPixels.js` 从已有设施、结界与民俗天气状态派生画面。箱子与祭坛的自动化仍由既有规则结算。
+- 缺 `survival.myth` 的第 6 代存档通过原读档逻辑补齐。用发布版第 3 代的独立用例覆盖正式旧档迁移。第 5 代开发存档按交接中的世代约定处理。
+
+**测试**　`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 均通过。528 项单测、8 项确定性模拟通过。Chrome 的 39 项用例分两次完成，初跑 38 项通过，雷击用例改用同种子无缸／有缸对照后定向重跑通过。F9 的 48/48 对贴图审计、指针照明、Canvas 回退和 WebGL 上下文丢失均通过。整包 gzip 2,007,146 B，最大 JS 315,223 B。日志在 `.cache/trimyth-resume/08-*.log`。
+
+**仍待验证**　物理 GPU 与触控设备、Firefox/WebKit、本轮素材在完整自然长档中的夜间可读性。
+
+---
+
 # 12 月 3 日：中印日神话 07 占辞、收集包与商队
 
 **任务与基线**　从第 99 号复审提交 `22d3a2e` 接续。第 07 阶段扩展四象观象录、三境神木与古仪收集包及两条商队。既有换行差异、模组生成文件和任务上下文都留在工作区。现行游戏仍使用第 6 代世界与原开发存档世代。

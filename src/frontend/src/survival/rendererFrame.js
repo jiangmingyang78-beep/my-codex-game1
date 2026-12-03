@@ -6,6 +6,7 @@ import {
 import { WORLD_MAX, WORLD_MIN } from "../systems/survival/survivalBiomes.ts";
 import { createBasinFogArt } from "./basinFogArt.js";
 import { HEIGHT, SIZE, WIDTH, clamp, tileColors } from "./config.js";
+import { drawMythScenery } from "./mythPixels.js";
 
 export function createRendererFrame(deps, actionState, links) {
   const {
@@ -88,6 +89,7 @@ export function createRendererFrame(deps, actionState, links) {
       flame,
     );
     if (survival && deps.basinFogEnabled !== false) basinFog(state);
+    if (survival) drawMythScenery(ctx, state, links.inView);
     links.drawFrameActors(drops, enemies, mode, survival, player, tick);
     ctx.restore();
     applyLighting();

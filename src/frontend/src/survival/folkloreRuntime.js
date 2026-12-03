@@ -65,6 +65,7 @@ export function makeFolkloreTick(run) {
       : currentFolklore(survival.myth, survival.age);
     if (active) {
       applyFolkloreWeather(weatherMods, active);
+      weatherMods.folkloreSprite = active.id;
       if (newSecond && active.id === "auspicious_snow") {
         events.length = 0;
         for (let dy = -3; dy <= 3; dy++)
@@ -123,15 +124,21 @@ export function makeFolkloreTick(run) {
 }
 
 const lanternLightsByWorld = new WeakMap();
+const noLanterns = [];
 
 export function folkloreLanternLights(survival, clock, time, sources) {
+  for (const light of folkloreLanternSites(survival, clock, time))
+    sources.push(light);
+}
+
+export function folkloreLanternSites(survival, clock, time) {
   const day = clock.day;
   if (
     time < clock.duskStart ||
     !mythClaimedToday(survival.myth, day, "kitsune_sunshower") ||
     mythClaimedToday(survival.myth, day, "kitsune_parade")
   )
-    return;
+    return noLanterns;
   let record = lanternLightsByWorld.get(survival);
   if (record?.day !== day) {
     const lights = foxLanternTracks(survival.seed ?? 0, day).map((track) => ({
@@ -144,5 +151,5 @@ export function folkloreLanternLights(survival, clock, time, sources) {
     record = { day, lights };
     lanternLightsByWorld.set(survival, record);
   }
-  sources.push(...record.lights);
+  return record.lights;
 }

@@ -47,15 +47,6 @@ export function createEcologyContent(deps) {
       pixelArt(def.pattern, def.palette, def.anchorX, def.anchorY),
     ]),
   );
-  for (const [id, art] of Object.entries({
-    fusang_sapling: "ember_birch",
-    dushuo_peach: "ember_birch",
-    parijata_tree: "frost_pine",
-    ashvattha_banyan: "ember_birch",
-    shinboku_cedar: "frost_pine",
-    kodama_cedar: "frost_pine",
-  }))
-    cultivatedPlantArt[id] = cultivatedPlantArt[art];
   const cultivatedPlantStages = createSurvivalPlantStages(
     PLANT_TEXTURE_DEFS,
     pixelArt,

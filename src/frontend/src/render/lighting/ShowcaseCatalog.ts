@@ -12,6 +12,13 @@ import { Surface } from "../textures/PixelDrawPrimitives";
 import { playerSprite } from "../textures/PlayerSprites";
 import { finish } from "../textures/SpritePaint";
 import { propSprite } from "../textures/WorldPropSprites";
+import type { ShowcaseSample } from "./ShowcaseFrames";
+import {
+  mythFacilityIds,
+  mythShowcaseItemIds,
+  mythShowcaseRows,
+  mythTreeIds,
+} from "./ShowcaseMythAssets";
 export const groups = [
   "Materials",
   "Terrain",
@@ -21,11 +28,8 @@ export const groups = [
   "Resources",
   "Facilities",
   "Items",
+  "Mythology",
 ];
-type Sample = {
-  label: string;
-  frame: (f: number) => { image: HTMLCanvasElement; _n: HTMLCanvasElement };
-};
 function pixels(img: ImageData, solid = false) {
   const s = new Surface(img.width);
   s.image.data.set(img.data);
@@ -33,17 +37,23 @@ function pixels(img: ImageData, solid = false) {
   if (solid) pair._n.getContext("2d")!.putImageData(normals(img, true), 0, 0);
   return pair;
 }
-export function catalogRows(group: number, variant = 0): Sample[] {
-  const rows: Sample[] = [];
-  const add = (label: string, frame: Sample["frame"]) =>
-    rows.push({ label, frame });
+export function catalogRows(group: number, variant = 0): ShowcaseSample[] {
+  if (group === 8) return mythShowcaseRows();
+  const rows: ShowcaseSample[] = [];
+  const add = (
+    label: string,
+    frame: ShowcaseSample["frame"],
+    frames?: number,
+  ) => rows.push({ label, frame, frames });
   if (group === 0)
-    frames.forEach((id, i) => add(id, () => pixels(paint(i), i < 4)));
+    frames.forEach((id, i) => add(id, () => pixels(paint(i), i < 4), 1));
   if (group === 1)
     for (const id of Object.keys(terrain) as Ground[])
       for (let m = 0; m < 16; m++)
-        add(`${id} · ${m}`, (f) =>
-          pixels(autotile(id, m, variant, f & 3), true),
+        add(
+          `${id} · ${m}`,
+          (f) => pixels(autotile(id, m, variant, f & 3), true),
+          4,
         );
   if (group === 2)
     for (const id of [
@@ -54,7 +64,7 @@ export function catalogRows(group: number, variant = 0): Sample[] {
       "melt",
       "coverage",
     ] as Overlay[])
-      add(id, (f) => pixels(overlay(id, f & 3)));
+      add(id, (f) => pixels(overlay(id, f & 3)), 4);
   if (group === 3)
     for (const dir of ["down", "up", "left", "right"] as const)
       for (const pose of ["idle", "walk", "use"] as const)
@@ -74,9 +84,11 @@ export function catalogRows(group: number, variant = 0): Sample[] {
     for (const id of new Set([
       ...plants.plants.map((p) => p.id),
       ...catalog.Crops.map((row) => row[2]),
-    ]))
+    ])) {
+      if (mythTreeIds.has(id)) continue;
       for (let t = 0; t < 4; t++)
-        add(`${id} · ${t}`, () => propSprite("crop", id, t, 0));
+        add(`${id} · ${t}`, () => propSprite("crop", id, t, 0), 1);
+    }
   }
   if (group === 6)
     for (const id of new Set([
@@ -89,13 +101,18 @@ export function catalogRows(group: number, variant = 0): Sample[] {
       "altar",
       ...catalog["Buildable structures"].map((r) => r[2]),
       ...catalog["Fixed facilities"].map((r) => r[2]),
-    ]))
+    ])) {
+      if (mythFacilityIds.has(id)) continue;
       for (const on of [false, true])
         add(id + (on ? " · Running" : " · Idle"), (f) =>
           facilitySprite(id, on, f, 3),
         );
+    }
   if (group === 7)
-    for (const id of entries.keys())
-      add(id, (f) => itemSprite(id, /compass/i.test(id) ? f & 7 : 0));
+    for (const id of entries.keys()) {
+      if (mythShowcaseItemIds.has(id)) continue;
+      const count = /compass/i.test(id) ? 8 : 1;
+      add(id, (f) => itemSprite(id, f), count);
+    }
   return rows;
 }
