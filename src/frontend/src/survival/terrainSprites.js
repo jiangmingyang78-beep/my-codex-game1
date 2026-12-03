@@ -31,6 +31,8 @@ const px = (g, color, x, y, w = 1, h = 1) => {
 const plainPixelArt = (pattern, palette) =>
   pixelArt(pattern, palette, 0, 0, 0, false).image;
 
+/** @typedef {import("../game/textures/survivalTreeArt").TreeSheet} TreeSheet */
+
 export const tone = (color, amt) => toHex(shiftColor(color, amt));
 
 export function createTerrainSprites({
@@ -41,6 +43,7 @@ export function createTerrainSprites({
   terrainTile,
   biomeAt,
   iceFishingSpotAt,
+  treeSheet = /** @type {TreeSheet | null} */ (null),
 }) {
   const texCache = new Map();
   const drawShores = createSurvivalShoreArt(plainPixelArt, makeCanvas);
@@ -228,6 +231,7 @@ export function createTerrainSprites({
     plainPixelArt,
     windAt,
     getFoliage: field.getFoliage,
+    treeSheet,
   });
 
   return {

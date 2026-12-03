@@ -1,6 +1,19 @@
+import treeSheetUrl from "@/assets/survival/tree-sprites.png";
+import treeSheetData from "@/data/survivalTreeSheet.json";
+
 interface NativeTreeForm {
   palette: Record<string, string>;
   parts: readonly (readonly [x: number, y: number, pattern: string])[];
+}
+
+/** Frames of tools/tree-art/build.mjs, split into a trunk band and three canopy bands. */
+export interface TreeSheet {
+  image: HTMLImageElement;
+  tile: number;
+  columns: number;
+  bands: number;
+  variants: number;
+  trees: number[][];
 }
 
 const NATIVE_TREES: Record<number, NativeTreeForm> = {
@@ -105,6 +118,44 @@ const NATIVE_TREES: Record<number, NativeTreeForm> = {
     ],
   },
 };
+
+export async function loadTreeSheet(): Promise<TreeSheet | null> {
+  const image = new Image();
+  image.src = treeSheetUrl;
+  try {
+    await image.decode();
+  } catch {
+    // The pixel patterns below keep Survival playable without the sheet.
+    return null;
+  }
+  const { tile, columns, bands, variants, trees } = treeSheetData;
+  const cells = trees.length * variants * bands;
+  const rows = Math.ceil(cells / columns);
+  if (image.naturalWidth !== columns * tile || image.naturalHeight !== rows * tile)
+    return null;
+  return { image, tile, columns, bands, variants, trees };
+}
+
+/** Draws the imported frames; the contract matches the hand-drawn tree painter. */
+export function createSheetTreePainter(sheet: TreeSheet) {
+  const { image, tile, columns, bands, trees } = sheet;
+  return function paintSheetTree(
+    biomeIndex: number,
+    variant: number,
+    surfaces: CanvasRenderingContext2D[],
+  ): boolean {
+    const variants = trees[biomeIndex];
+    if (!variants || surfaces.length !== bands) return false;
+    const tree = variants[variant % variants.length];
+    for (let band = 0; band < bands; band++) {
+      const index = tree * bands + band;
+      const sx = (index % columns) * tile;
+      const sy = Math.floor(index / columns) * tile;
+      surfaces[band].drawImage(image, sx, sy, tile, tile, 0, 0, tile, tile);
+    }
+    return true;
+  };
+}
 
 export function createSurvivalTreePainter(
   pixelArt: (

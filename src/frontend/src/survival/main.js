@@ -1,6 +1,7 @@
 // @ts-check
 
 import { loadQuarryVeins } from "../game/textures/survivalRockArt";
+import { loadTreeSheet } from "../game/textures/survivalTreeArt";
 import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
 import { installOmenSurvey } from "./omenRuntime.js";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
@@ -43,16 +44,17 @@ Object.assign(assembly, createSurvivalEntryTick(assembly));
 Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
 Object.assign(assembly, createSurvivalEntryFrame(assembly));
 const { loadWorldTuning } = entryImports;
-const [tuning, oreSheet] = await Promise.all([
+const [tuning, oreSheet, treeSheet] = await Promise.all([
   // Activities replace the placeholder after tuning has loaded.
   loadWorldTuning(() => assembly.clearRaidPaths()),
   loadQuarryVeins(),
+  loadTreeSheet(),
 ]);
 assembly.tuning = tuning;
 const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
 initializeSurvivalEntrySession(state);
 wireSurvivalEnvironment(state);
-wireSurvivalWorld(state);
+wireSurvivalWorld(state, treeSheet);
 wireSurvivalSaveGear(state);
 wireSurvivalProjects(state);
 wireSurvivalActivities(state);

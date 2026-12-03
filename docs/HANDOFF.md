@@ -1,28 +1,40 @@
-# Emberwood 优化包增量合并
+# Tool & Changed Files
+**Antigravity.** Added `tools/tree-art/build.mjs` (260 lines) and updated:
+- `src/frontend/src/data/survivalTerrain.json` (treeOrigin, treeCanvas)
+- `src/frontend/src/data/survivalTreeSheet.json` (new)
+- `src/frontend/src/game/textures/survivalTreeArt.ts` (167 lines)
+- `src/frontend/src/survival/treeSprites.js` (190 lines)
+- `src/frontend/src/survival/terrainSprites.js` (2 lines)
+- `src/frontend/src/survival/survivalEntryWorld.js` (4 lines)
+- `src/frontend/src/survival/main.js` (2 lines)
+- `src/frontend/src/assets/survival/tree-sprites.png` (512×384)
+- `src/frontend/src/assets/survival/tree-sprites.LICENSE.txt`
+- `package.json` (added `assets:trees` script)
 
-## 1. 工具与改动文件
+**Warning files:** `survivalTreeArt.ts` (167) and `treeSprites.js` (190) are under 240 lines.
 
-Codex，分支 `codex/emberwood-trimyth`，基线 `4e7c310`。归档最接近 `9d553f3`。⚠ 标记 240 行及以上文件。
+# Verified Items
+- `pnpm typecheck` – passes.
+- `pnpm check` (Biome) – passes.
+- `pnpm depcruise` – no dependency violations.
+- `pnpm validate:data` – all JSON tables valid.
+- `pnpm check:hygiene` – within ratchet.
+- `pnpm test` – 510 Node tests pass.
+- `pnpm build` – frontend builds successfully.
+- Playwright smoke test (`node shot.mjs`) – survival camp loads and shows imported trees.
+- Art pipeline: `node tools/tree-art/build.mjs` downloads DawnLike sprites, remaps colours, generates a 48‑tree sheet.
 
-- 游戏视图　`weatherRenderer.ts` 219，`SurvivalEntityViews.ts` 231。
-- Survival　`lighting.js` 241 ⚠，`particles.js` 248 ⚠，`rendererSurvivalActors.js` 195。
-- 测试　`survivalActorReuse.test.js` 177，新增 `survivalRenderCaches.test.js` 115。
-- 文档　`HANDOFF.md` 28，`ARCHITECTURE_REVIEW.md` 231，`AI_HANDOFF.md` 1694 ⚠，`MVP_CHECKLIST.md` 322 ⚠。
+# Unverified & Known Risks
+- Sprite splits (trunk + three canopy bands) are based on row opacity; a stray pixel could land in the wrong layer but is unlikely.
+- The new canvas origin `[8,17]` and size 32×40 may affect shadow‑casting calculations; the solid‑terrain neighbour check still uses the old origin for the 26×30 box.
+- The imported trees have not been playtested across all 12 biomes; visual consistency across the palette ramps is plausible but not verified beyond the meadow.
 
-## 2. 已验证
+# Locked Interfaces & Constraints
+- `survivalTreeArt.ts` exports `loadTreeSheet()` returning `TreeSheet | null` and `createSheetTreePainter(sheet)`. The sheet must have `tile` (32), `columns` (16), `bands` (4), `variants` (4) and `trees` (12×4 array of sprite indices).
+- `survivalTerrain.json` now has `treeOrigin: [8,17]` and `treeCanvas: [32,40]`. Hand‑drawn and procedural trees are blitted into that canvas; legacy code still references the original 26×30 box via `LEGACY_BOX`.
+- `tools/tree-art/build.mjs` expects the DawnLike commit `b5898187c2253d9213e4ae02d7228e81cdace302`. Colour roles are hard‑coded; changing the source palette requires updating the ROLES map.
 
-`typecheck`、`fix`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build`、`knip`、生产钩子及包体检查均通过。532 项单测、8 项模拟、23 项生产 Chrome 冒烟通过。
-
-40 帧 Chrome 像素一致性对照中，暖光渐变创建 40 → 4 次。生产冒烟覆盖 Light2D、WebGL 丢失、Canvas、F9、寒潮、营火、地形跨区和重载。复现、筛选理由与测试细节见 [AI 交接](AI_HANDOFF.md)。
-
-## 3. 待验证与风险
-
-本轮测的是局部对象复用和像素等价。实体设备、长局内存与帧率、Firefox 和 WebKit 待验证。保留开工时的三个换行差异、`mods/` 和 `task6-context.md` 至 `task9-context.md`。
-
-## 4. 接口约束
-
-`screenShelter()` 的视图由屏幕渲染同步消费。火焰灯光按元素网格和 `lightRevision` 失效，作物灯光读本帧状态。实体绘制条目以实体作弱键并更新本帧参数。存档继续使用现有格式和读写路径。
-
-## 5. 下一步
-
-在实体设备测量寒夜和多动物营地的渲染帧时间。用 Firefox 和 WebKit 复跑暖光与 Canvas 入口回归。
+# Next Turn Tasks
+1. **Batch 2: rocks and ores** – use DawnLike boulder, brown rocks, rock and snow walls; follow `survivalRockArt.ts` PNG‑with‑fallback pattern.
+2. **Batch 3: buildings** – use pixel‑buildings winter PNGs; scale to 48/64 px footprints for camp structures (`rendererStructures.js`).
+3. **Batch 4: characters** – use DawnLike characters for survival heroes and enemies (`characterSprites.js`).
