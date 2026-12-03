@@ -2,6 +2,7 @@ import {
   SURVIVAL_PRESETS,
   readSurvivalComfort,
 } from "../systems/survivalTuning.ts";
+import { saveRetryHelp } from "./saveWarning.js";
 
 export function bindInputWorldDialogs(deps) {
   const {
@@ -27,6 +28,7 @@ export function bindInputWorldDialogs(deps) {
   } = deps;
 
   const settingsDialog = $("survivalSettingsDialog");
+  let settingsSaveStatus;
   $("survivalSettings").addEventListener("click", () => {
     const { phase, survival } = getState();
     if (phase !== "play" || getCraftJob()) return;
@@ -34,6 +36,12 @@ export function bindInputWorldDialogs(deps) {
     clearGameplayInput();
     $("cozyMode").checked = survival.cozyMode;
     $("peacefulNight").checked = survival.peacefulNight;
+    if (!settingsSaveStatus) {
+      settingsSaveStatus = settingsDialog.ownerDocument.createElement("div");
+      settingsSaveStatus.id = "survivalSettingsSaveStatus";
+      settingsSaveStatus.setAttribute("role", "status");
+      settingsDialog.append(settingsSaveStatus);
+    }
     settingsDialog.showModal();
   });
 
@@ -61,7 +69,7 @@ export function bindInputWorldDialogs(deps) {
     survivalHud();
     paintNightForecast();
     paintVisitorOffer();
-    writeSave();
+    settingsSaveStatus.textContent = writeSave() === false ? saveRetryHelp : "";
   };
   $("cozyMode").addEventListener("change", saveComfortSettings);
   $("peacefulNight").addEventListener("change", saveComfortSettings);
