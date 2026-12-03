@@ -10,6 +10,7 @@ import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.
 import { seedFromText as parseSeedFromText } from "../systems/survival/survivalNoise.ts";
 import { serializeWeather } from "../systems/survival/weatherSystem.ts";
 import { createSaveCodec } from "./saveCodec.js";
+import { saveRetryHelp } from "./saveWarning.js";
 import { createWorldFiles } from "./survivalWorldFiles.js";
 import { packTerrainChanges } from "./worldGridPersistence.js";
 
@@ -18,14 +19,10 @@ const worldIdLimit = 2 ** 32;
 export function createSurvivalSave(deps) {
   const { $, mode, getState, setPhase, setMessage, clearGameplayInput } = deps;
   const SAVE_VERSION = 8;
-  const storageGeneration = `g${CURRENT_SURVIVAL_GENERATION}`;
-  const saveKey = scopedSaveKey(`emberwood-survival-1:${storageGeneration}`);
-  const worldCatalogKey = scopedSaveKey(
-    `emberwood-worlds:${storageGeneration}`,
-  );
-  const worldChoiceKey = scopedSaveKey(
-    `emberwood-world-choice:${storageGeneration}`,
-  );
+  const generation = `g${CURRENT_SURVIVAL_GENERATION}`;
+  const saveKey = scopedSaveKey(`emberwood-survival-1:${generation}`);
+  const worldCatalogKey = scopedSaveKey(`emberwood-worlds:${generation}`);
+  const worldChoiceKey = scopedSaveKey(`emberwood-world-choice:${generation}`);
   const worldSlot = (id) => (id === "classic" ? saveKey : `${saveKey}-${id}`);
   const releaseSlot = (id) =>
     id === "classic" ? "emberwood-survival-1" : `emberwood-survival-1-${id}`;
@@ -148,11 +145,8 @@ export function createSurvivalSave(deps) {
       if (report) setMessage("Survival progress saved.");
       return true;
     } catch {
-      if (report) {
-        setMessage(
-          "The browser cannot write to the archive. You can continue during this opening.",
-        );
-      }
+      if (report)
+        setMessage(`The browser cannot write to the archive. ${saveRetryHelp}`);
       return false;
     }
   }

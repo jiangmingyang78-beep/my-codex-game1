@@ -1,3 +1,19 @@
+# 12 月 3 日接力：第 10 批存档反馈合入本地
+
+**任务与基线**　把 12 月 2 日已交付的四项 Survival 存档反馈合入本地 `refactor/architecture-v1`，基线 `9b9ad15`。开工时工作区已有独立的代码简化改动，涉及农场、快捷栏和存档序列化。隔离验收按原样带入这些改动，保留前序 Light2D、现有 RLE 存档及收集包代码。
+
+**复现与验收**　在隔离的生产构建里新建种子 52，仅拦截该世界的写入。手动保存、完成一次 Seeds 制作、交付 Hearth 商队及修改舒适选项时，提示检查存储并在离开前重试。验证已写入的检查点字节不变；解除拦截后经正常保存和重新加载，产物只记一次。额外核对批量制作、世界导入导出、收集包、设施及 Light2D。
+
+**代码范围（Biome 格式化后）**　`save.js` 236 行，`campCrafting.js` 207 行，`campCraftPreview.js` 67 行，`campTechPanel.js` 154 行，`inputWorldDialogs.js` 126 行，`saveWarning.js` 6 行。制作预览仅提取原绘制逻辑；批量上限、扣料顺序、收集包和 RLE 序列化不变。设置错误显示在现有弹窗的状态区。
+
+**源码摘录**　制作完成后保留已有提示，且只在实际写入返回失败时追加恢复建议：`message = withSaveWarning(message, writeSave());`。
+
+**验证**　类型、Biome、依赖、数据、卫生、8 项模拟测试、494 项单测、生产构建、入口与包体门禁通过。既有流场计时用例首次受运行波动失败，未改测试或阈值，完整重跑通过。浏览器：隔离 Chrome 生产入口 21 项通过，另 1 项在另一轮补齐既有设施清单后原构建重验通过；覆盖写档失败重试、原有批量制作、RLE、收集包和 Light2D 回归。参考 [Mindustry SaveIO](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/io/SaveIO.java) 和 [WHATWG Web Storage](https://html.spec.whatwg.org/multipage/webstorage.html#dom-storage-setitem)。
+
+**待验**　未在真机上复现系统级存储配额或测试长期存档。本次仅补齐上一日交付的源码，不计为 12 月 3 日新优化。
+
+---
+
 # 余烬林代码简化与行为回归
 
 **任务与基线**　依《余烬林-游戏代码简化意见汇总》的阅读指南，先处理永恒补给掉落、主档与备份、矩形地形填充，再按 01 至 07 章处理其余建议。工作区基线为 `9b9ad156b5559e7a939b4ddeac8ea6934f027a64`，开工时只有四份未跟踪的本地任务笔记。逐项以当前源码为准，包含已经拆成独立模块的存档与反馈路径。

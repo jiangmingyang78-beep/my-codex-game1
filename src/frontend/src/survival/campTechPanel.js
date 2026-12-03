@@ -5,6 +5,7 @@ import {
   hearthFixtures,
 } from "./campProjectsPanel.js";
 import { INTERACT_REACH, distance } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 import { createSupplyBoard } from "./supplyBoard.js";
 import { tilePoint } from "./worldMap.js";
 
@@ -85,7 +86,10 @@ export function createCampTechPanel(deps) {
 
   function saveAndRefreshTech() {
     deps.survivalHud();
-    deps.writeSave();
+    if (deps.writeSave() === false) {
+      const status = $("techStatus");
+      status.textContent = withSaveWarning(status.textContent, false);
+    }
     paintTechTree();
   }
 
