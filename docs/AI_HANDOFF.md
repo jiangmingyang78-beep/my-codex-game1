@@ -1,3 +1,50 @@
+# 12 月 3 日 Standard、Ridge Caravan 与三境圣所补验收
+
+**任务与基线**　从 `c88bc5e` 接续，用 Standard 新档核对营地袭击、Ridge Caravan 和三境圣所。开工时已有三份仅换行的差异、未跟踪的 `mods/` 和四份任务上下文，提交范围为本轮两份代码与测试改动及交接文档。
+
+**复现**　新建种子 52 的 Standard，采木、石、野果并种麦，在围栏内喂鸡取蛋。第 1 天以木、石、野果、小麦完成 Forest Goods，以种子和蛋完成 Homestead Kit。白天备面包与木柴，守夜使用走位、起始武器、订单所得绷带，并在第 8 天完成冶炼和锻造研究后制作铁刃。每日先查 Ridge Caravan 当天订单，再准备贸易材料。第 12 天先留 3 张和纸交 Cedar shrine papers，另备和纸与 Ofuda 加狐火尘完成日系子包。第 7 天以火祭油、露水、小麦完成印系子包，第 16 天以桃木芯、煤和石头完成中系子包。第 18 天黎明保存并重载。
+
+**验收**　原版 Standard 规则下击退第 3、6、9、12、15 天的袭击，晨间灰烬只入账一次。Ridge 从第 4 天的二级推进到第 7 天的三级。三境圣所整组、三级商队奖励和袭击排程可重载。生命不超过一半、饱食至少 42 时，点燃的营火优先急救，消耗 12 点饱食并保留烘烤材料。
+
+| 游戏日 | 进度 |
+| --- | --- |
+| 1 | Forest Goods、Homestead Kit 当天完成，解锁圣所板。Camp rigging 暂缺粗纤维。 |
+| 2–6 | Ridge 先后交 Trail repairs、Lamp crew、Survey lenses、Beacon tins、Foundry seals。第 4 天进入二级，第 6 天交付第 5 单。 |
+| 7–9 | 第 7 天进入三级并完成 Sacred Fire and Dew，第 8 天制作铁刃，第 9 天用灰烬和石英交 Beacon relays。 |
+| 12–15 | 第 12 天交 Cedar shrine papers 获木灵杉树苗，同日完成 Snow Country Wards 并解锁鸟居。第 15 天再交 Beacon relays，累计 8 单，全数来自 Ridge。 |
+| 16–18 | 第 16 天完成 Emberland Relics 和圣所整组。第 18 天黎明重载，保留三子包、木灵杉树苗及下一场袭击排程，生命 6。 |
+
+**袭击夜补给**　按测试记录的入夜检查点至黎明统计，含日常炉耗、夜间饥饿和战斗阶段。第 6、9 天的入夜检查点落在袭击开始后，因此木柴等数字属于记录窗内用量。累计数量只计燃料或实际吃用，建设、制作和捐献另行支出。
+
+| 游戏日 | 敌人预算 | 木柴 | 面包 | 绷带 | 最低生命 | 黎明灰烬 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 4 | 1 | 1 | 0 | 6.00 | 3 |
+| 6 | 5 | 2 | 1 | 1 | 3.95 | 4 |
+| 9 | 7 | 2 | 1 | 1 | 3.92 | 5 |
+| 12 | 10 | 2 | 1 | 0 | 2.89 | 7 |
+| 15 | 10 | 2 | 1 | 0 | 6.00 | 7 |
+
+第 18 天黎明前累计烧 63 木柴，食用 33 面包，使用 2 绷带和 1 次营火急救。五场袭击共得 26 Ember Dust，两次 Beacon relays 各用 2，重载余 22。三级板还有雪女髓、旧铃、旧表和息壤订单，样本路线缺对应物品时等待轮换。第 12 天的和纸订单与圣所各需预留材料。
+
+**修复摘录**　首轮以起始武器守住前 3 场后，只剩约 1.94 点生命，持有小麦时营火会继续优先烤面包，第 12 天袭击死亡。修复后从全新存档重跑，完成铁刃并在第 13 天使用营火急救。正常状态仍可点营火烘烤，轻伤且已有足够小麦时也保留烘烤行为。
+
+```js
+const canBake = stockCanPay(recipes.bread.cost);
+const canRecover = survival.hunger >= 42 && player.hp < MAX_HP;
+if (canRecover && (player.hp <= MAX_HP / 2 || !canBake)) {
+  player.hp = MAX_HP;
+  survival.hunger -= 12;
+}
+```
+
+**测试与日志**　自然档使用 Playwright 暂停浏览器时钟，将规则按正常的最多 35 ms 步长推进。动作通过键盘状态或正式命令入口执行，采集、消耗、库存、波次和进度均由游戏规则结算。基线和最终记录位于 `.cache/trimyth-resume/standard-baseline.log` 与 `standard-final.log`。
+
+`pnpm fix`、`typecheck`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`test:simulation`、`build`、`check:production`、`check:bundle`、`knip` 通过。529 项单测和 8 项模拟通过。26 项 Chrome 生产用例全部验证，其中寒潮回温在并行跑时读到 25% 并超时，隔离复跑跨过原有温度门槛。新回归验证急救消耗饱食并保留小麦，下一次互动仍可烘烤。整包 gzip 2,007,346 B，最大 JS 315,223 B。生产日志见 `standard-chrome.log` 与 `standard-chrome-pressure-retry.log`。
+
+**仍待验证**　实体触控与 GPU、玩家手动走位和反应时间、其他种子与三级订单分支。第 18 天袭击的排程通过存档回读，战斗超出本轮从新档到第 18 天黎明的范围。
+
+---
+
 # 12 月 3 日：三境跨浏览器与自然长档补验收
 
 **任务与基线**　从 `ec9aaa4` 接续。补跑 Firefox、WebKit 和新档自然推进，重点检查日夜画面、Reduced motion、占辞、收集包、商队和神树。开工时已有三份仅换行的差异、未跟踪的 `mods/` 和四份任务上下文。

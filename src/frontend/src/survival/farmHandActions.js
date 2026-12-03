@@ -43,13 +43,15 @@ export function createFarmHandActions(deps, links) {
         openTechTree();
         return false;
       }
-      if (stockCanPay(recipes.bread.cost)) {
-        beginCraft("bread");
-      } else if (survival.hunger >= 42 && player.hp < MAX_HP) {
+      const canBake = stockCanPay(recipes.bread.cost);
+      const canRecover = survival.hunger >= 42 && player.hp < MAX_HP;
+      if (canRecover && (player.hp <= MAX_HP / 2 || !canBake)) {
         player.hp = MAX_HP;
         survival.hunger -= 12;
         renderHud();
         links.say("Life has been restored by the bonfire.", "heal");
+      } else if (canBake) {
+        beginCraft("bread");
       } else {
         const needed = materialShortfall(
           recipes.bread.cost,

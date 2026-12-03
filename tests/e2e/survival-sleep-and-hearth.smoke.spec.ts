@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Scenario = "sleep" | "raid" | "bread";
+type Scenario = "sleep" | "raid" | "bread" | "healing";
 
 async function campAtNight(page: Page, scenario: Scenario) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
@@ -23,7 +23,7 @@ async function campAtNight(page: Page, scenario: Scenario) {
   await page.evaluate(({ key, scenario }) => {
     const file = JSON.parse(localStorage.getItem(key) ?? "null");
     const { survival } = file;
-    file.hero.hp = scenario === "bread" ? 6 : 3;
+    file.hero.hp = scenario === "bread" ? 6 : scenario === "healing" ? 2 : 3;
     survival.hunger = 80;
     survival.peacefulNight = false;
     survival.cozyMode = false;
@@ -40,7 +40,7 @@ async function campAtNight(page: Page, scenario: Scenario) {
     if (scenario === "raid") {
       Object.assign(survival.raid, { stage: "active", budget: 2, remaining: 2, retryAt: 300 });
     }
-    survival.stock["cailiao-0006"] = 1;
+    survival.stock["cailiao-0006"] = scenario === "healing" ? 2 : 1;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario });
   await title().click();
@@ -84,6 +84,19 @@ test("The lit campfire tells the player exactly what baking lacks", async ({ pag
   await clickNearby(16);
   await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Press T for campfire options.");
   expect((await read()).survival.stock["cailiao-0006"]).toBe(1);
+});
+
+test("A critically injured survivor can recover at the lit hearth while carrying baking supplies", async ({ page }) => {
+  const { clickNearby, message, read } = await campAtNight(page, "healing");
+  await clickNearby(16);
+  await expect(message).toHaveText("Life has been restored by the bonfire.");
+  const healed = await read();
+  expect(healed.hero.hp).toBe(6);
+  expect(healed.survival.hunger).toBeGreaterThan(65);
+  expect(healed.survival.hunger).toBeLessThanOrEqual(68);
+  expect(healed.survival.stock["cailiao-0006"]).toBe(2);
+  await clickNearby(16);
+  await expect.poll(async () => (await read()).survival.stock["cailiao-0006"]).toBe(0);
 });
 
 test("The Survival HUD names the current day and advances its label at dawn", async ({ page }) => {

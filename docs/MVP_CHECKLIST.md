@@ -285,7 +285,9 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Interrupt a collection bundle checkpoint, recover the in-session transaction and reload without duplicating the reward. Verify pointer changes leave the F9 texture upload count stable.
 - [x] Grow a seed 52 Cozy Hearth camp with earned supplies. Complete all three sanctuary bundles, reach Hearth Caravan rank three, record omens from all three traditions and reload a mature Parijata on day 17.
 - [x] Verify Washi Paper unlocks at the Windbreak Hearth and test switching system reduced motion while F9 is open.
-- [ ] Check lighting readability and reduced motion on physical phones and desktop GPUs. Verify Ridge Caravan advancement and the same progression under Standard raids.
+- [x] Complete a fresh Standard seed 52 run through day 18 dawn. Repel five raids, reach Ridge Caravan rank three, earn a Kodama seedling, complete all three sanctuary bundles and reload.
+- [x] Verify the hearth spends fullness to recover a critically injured player who still has wheat. Bake bread as usual after recovery.
+- [ ] Check lighting readability, reduced motion and raid input on physical phones and desktop GPUs. Compare Standard raid and Ridge progression in more seeds.
 
 ## Coupled survival and forecast
 

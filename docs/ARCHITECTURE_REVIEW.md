@@ -208,6 +208,7 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - A bounded sprite cache serves both Survival and F9. The existing normal baker pairs each Canvas frame with its `_n` surface. F9 uploads when the visible sheet changes and keeps the pointer light independent from texture updates.
 - The renderer reuses cultivated plant entries and fixed sacred-tree and shelter light descriptions. Reduced motion suppresses light pulsing in the Canvas fallback. The ownership and browser checks are recorded in the [AI handoff](AI_HANDOFF.md).
 - Survival tracks the system motion preference until the player sets an explicit override. The world camera and F9 both read that effective value. The Windbreak Hearth supports a local wood-pulp recipe for Washi Paper alongside the seasonal encounter reward. The natural progression route is recorded in the [AI handoff](AI_HANDOFF.md).
+- A lit Survival hearth prioritizes recovery at half health or below when the player can pay the fullness cost. The existing hand interaction still bakes at healthy levels and uses the existing save path. Seed 52 on Standard exercised five raids, the Ridge Caravan paper order and the full sanctuary milestone. The supply ledger and measured consumption are recorded in the [AI handoff](AI_HANDOFF.md).
 
 ## Survival coupling and scheduled pressure
 
