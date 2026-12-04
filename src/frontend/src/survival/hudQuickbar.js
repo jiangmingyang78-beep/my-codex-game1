@@ -1,4 +1,4 @@
-import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { bundleBlueprintProblem } from "../systems/survival/bundleBlueprints.ts";
 import {
   getFertilizerDef,
   getPlantBySeed,
@@ -145,13 +145,12 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
     syncBlueprintMenu(material, options);
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
-    const required = bundleMilestones.planRequirement(
-      survival.bundleProgress,
-      ui.chosenPlan,
-    );
-    const lock = required
-      ? `Complete ${required} to unlock this blueprint.`
-      : unlockProblem(plan.tech, plan.metaUnlock);
+    const lock =
+      bundleBlueprintProblem(
+        survival.bundleProgress,
+        survival.campProjects,
+        ui.chosenPlan,
+      ) || unlockProblem(plan.tech, plan.metaUnlock);
     if (lock) {
       $("buildCost").textContent = lock;
     } else {

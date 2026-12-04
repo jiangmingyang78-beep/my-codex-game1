@@ -179,6 +179,18 @@ export function validateSurvivalReferences(
     const path = `survivalRecipes.json.${id}`;
     reference(stock, id, path);
     keys(stock, recipe.cost, `${path}.cost`);
+    if ("alternatives" in recipe) {
+      if (!("machineOnly" in recipe) || !recipe.machineOnly)
+        invalid(
+          `${path}.machineOnly`,
+          "alternative costs require machine processing",
+        );
+      recipe.alternatives.forEach((cost, i) => {
+        const field = `${path}.alternatives[${i}]`;
+        if (!Object.keys(cost).length) invalid(field, "expected an offering");
+        keys(stock, cost, field);
+      });
+    }
     if ("learnAt" in recipe) {
       reference(sites, recipe.learnAt, `${path}.learnAt`);
       if (!("tech" in recipe))

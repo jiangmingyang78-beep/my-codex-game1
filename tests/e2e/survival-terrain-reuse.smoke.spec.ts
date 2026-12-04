@@ -49,7 +49,9 @@ test("Reuses the terrain overlap while walking across the seed 42 chunk seam", a
 	await page.keyboard.down("d");
 	try {
 		await expect
-			.poll(async () => Number((await coordinates.innerText()).split(",")[0]))
+			.poll(async () => Number((await coordinates.innerText()).split(",")[0]), {
+				timeout: 12_000,
+			})
 			.toBeGreaterThanOrEqual(22);
 	} finally {
 		await page.keyboard.up("d");

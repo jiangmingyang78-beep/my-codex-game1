@@ -52,6 +52,7 @@ export function createEcologyPlantSeeding(
   } = deps;
   let activePlantChunk = null;
   let terrainRevision = -1;
+  let banyanSite;
   const seededPlantChunks = new Set();
 
   function canMatureSurvivalPlant(plant) {
@@ -70,12 +71,33 @@ export function createEcologyPlantSeeding(
     const seed = survival.seed ?? 0;
     const chunk = seededWorld?.peekChunk(cx, cy);
     if (seededWorld && !chunk) return;
+    const generation = survival.generationVersion;
+    if (seededWorld && banyanSite === undefined) {
+      banyanSite = sacredBanyanSite(seed, generation, seededWorld.getTileMeta);
+    }
     for (let y = cy * CHUNK_SIZE; y < (cy + 1) * CHUNK_SIZE; y++) {
       for (let x = cx * CHUNK_SIZE; x < (cx + 1) * CHUNK_SIZE; x++) {
         if (!validCell(x, y)) continue;
+        let sacred;
         if (chunk) {
           const i = (y - cy * CHUNK_SIZE) * CHUNK_SIZE + x - cx * CHUNK_SIZE;
-          if (chunk.features[i] !== FEATURE.flora) continue;
+          const feature = chunk.features[i];
+          if (
+            generation >= 6 &&
+            !chunk.reserved[i] &&
+            (feature === FEATURE.none || feature === FEATURE.flora)
+          ) {
+            sacred = sacredTreeAt(
+              seed,
+              generation,
+              x,
+              y,
+              chunk.regions[i],
+              chunk.terrain[i],
+              banyanSite,
+            );
+          }
+          if (!sacred && feature !== FEATURE.flora) continue;
         } else if (
           x === camp.x ||
           y === camp.y ||
@@ -102,6 +124,15 @@ export function createEcologyPlantSeeding(
         }
         const nearWater = isSurvivalNearWater(x, y);
         const terrain = getSurvivalTerrainTag(x, y, nearWater);
+        if (
+          sacred &&
+          canPlantAt(plantRegistry, x, y, sacred, terrain, nearWater)
+        ) {
+          if (canMatureSurvivalPlant({ tx: x, ty: y })) {
+            spawnPlant(plantRegistry, sacred, x, y, { stage: 2 });
+          }
+          continue;
+        }
         const flora = naturalFlora[biomes.indexOf(ecologyBiome(x, y))];
         const first = Math.floor(seededValue(seed, x, y, 95) * flora.length);
         for (let i = 0; i < flora.length; i++) {
@@ -178,6 +209,7 @@ export function createEcologyPlantSeeding(
   function resetPlants() {
     activePlantChunk = null;
     terrainRevision = -1;
+    banyanSite = undefined;
     seededPlantChunks.clear();
   }
 
@@ -188,3 +220,7 @@ export function createEcologyPlantSeeding(
     resetPlants,
   };
 }
+import {
+  sacredBanyanSite,
+  sacredTreeAt,
+} from "../systems/myth/sacredTreeSites.ts";

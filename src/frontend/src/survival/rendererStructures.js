@@ -1,5 +1,6 @@
 import { facilities } from "../systems/survival/facilities.ts";
 import { survivalCellCoordinates as cellCoordinates } from "../systems/survival/survivalBiomes.ts";
+import { drawMythFacility } from "./mythPixels.js";
 import { tilePoint } from "./worldMap.js";
 
 export function createRendererStructures(deps, links) {
@@ -19,8 +20,9 @@ export function createRendererStructures(deps, links) {
   }
 
   function drawStructure(kind, id) {
-    const { survival } = getState();
-    const { fenceTexture, flame } = getTerrainHelpers();
+    const state = getState();
+    const { survival } = state;
+    const { fenceTexture, flame, structureArt } = getTerrainHelpers();
     const at = structurePosition(id);
     const { x, y } = at;
     if (!links.inView(x, y)) return;
@@ -42,6 +44,15 @@ export function createRendererStructures(deps, links) {
       return;
     }
     castShadow(x, y + 4, 13, 4, 0.62);
+    if (drawMythFacility(ctx, kind, id, at, state)) return;
+    const structureFrame =
+      kind === "bed" || kind === "chest" || kind === "wall"
+        ? structureArt?.frame(kind)
+        : null;
+    if (structureFrame) {
+      ctx.drawImage(structureFrame, x - 8, y - 8);
+      return;
+    }
     const facility = facilities[kind];
     if (facility && kind !== "miniBeacon") {
       const active = survival.facilityStates?.[id]?.hp > 0;

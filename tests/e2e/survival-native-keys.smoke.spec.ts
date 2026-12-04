@@ -37,7 +37,7 @@ test("Space on the Save button writes a real Survival checkpoint", async ({
 	page,
 }) => {
 	await openSurvival(page);
-	const slot = "emberwood-survival-1:g5-52";
+	const slot = "emberwood-survival-1:g6-52";
 	const before = await page.evaluate((key) => {
 		const bytes = localStorage.getItem(key);
 		localStorage.removeItem(key);

@@ -1,9 +1,12 @@
 import { survivalAnimalFrame } from "../game/textures/survivalAnimalArt.ts";
+import { mythTreeFrame } from "../render/textures/mythSpriteBakery";
 import { animalArt, animalFeedTime } from "./characterSprites.js";
 import { itemArt } from "./itemSprites.js";
+import { mythFrameIndex } from "./mythPixels.js";
 
 export function createRendererWildlife(deps, links) {
   const {
+    ctx,
     cultivatedPlantArt,
     cultivatedPlantStages,
     wildAnimalArt,
@@ -54,7 +57,14 @@ export function createRendererWildlife(deps, links) {
   }
 
   function drawCultivatedPlant(plant, x, y) {
-    const { tick } = getState();
+    const { tick, reducedMotion, dailyClock, dayTime } = getState();
+    const myth =
+      !plant.stump &&
+      mythTreeFrame(
+        plant.plantId,
+        dayTime >= dailyClock.nightStart,
+        mythFrameIndex(tick, reducedMotion),
+      );
     const early =
       !plant.stump && cultivatedPlantStages.get(plant.plantId)?.[plant.stage];
     const scale =
@@ -64,17 +74,27 @@ export function createRendererWildlife(deps, links) {
           ? 0.72
           : 0.6;
     const art =
+      myth ||
       early ||
       cultivatedPlantArt[
         plant.stump ? "stump" : plant.stage === 0 ? "sapling" : plant.plantId
       ];
     const sway =
-      plant.hitShakeSec > 0
+      !reducedMotion && plant.hitShakeSec > 0
         ? Math.round(Math.sin(tick * 72) * plant.hitShakeSec * 10)
         : 0;
     castShadow(x, y + 3, plant.stage === 2 && !plant.stump ? 13 : 8, 2, 0.38);
     const drawX = x + sway;
-    links.squashed(drawX, y, scale, scale, () => links.sprite(art, drawX, y));
+    if (scale === 1) links.sprite(art, drawX, y);
+    else {
+      ctx.drawImage(
+        art.image,
+        drawX - art.anchorX * scale,
+        y - art.anchorY * scale,
+        art.image.width * scale,
+        art.image.height * scale,
+      );
+    }
   }
 
   return { drawAnimal, drawWildAnimal, drawCultivatedPlant };

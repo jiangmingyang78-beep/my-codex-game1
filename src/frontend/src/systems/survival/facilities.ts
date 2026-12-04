@@ -1,13 +1,17 @@
 import {
   type MachineState,
+  type ProcessRecipe,
   advanceMachine,
   cyclicMachineRecipes,
   readContainerDirection,
 } from "@/core/machineProcessing";
 import config from "@/data/survivalFacilities.json";
 import recipes from "@/data/survivalRecipes.json";
-import type { Stock } from "./packStorage";
-import { survivalCellCoordinates, survivalCellKey } from "./survivalBiomes";
+import {
+  insideSurvivalCamp,
+  survivalCellCoordinates,
+  survivalCellKey,
+} from "./survivalBiomes";
 
 export const facilities = config.facilities as Readonly<
   Record<string, Facility>
@@ -41,11 +45,15 @@ export type FacilityState = MachineState;
 type Plots = Record<string, { water: number }>;
 type Enemy = { x: number; y: number; hp: number };
 type WaterPlant = (x: number, y: number, moisture: number) => void;
-type Recipe = { cost: Stock; count: number };
 const machineRecipes = Object.fromEntries(
   Object.values(facilities).flatMap((def) =>
     def.kind === "process"
-      ? [[def.recipe, (recipes as Record<string, Recipe>)[def.recipe]]]
+      ? [
+          [
+            def.recipe,
+            (recipes as unknown as Record<string, ProcessRecipe>)[def.recipe],
+          ],
+        ]
       : [],
   ),
 );
@@ -60,11 +68,13 @@ export function readFacility(
     typeof value === "number" && Number.isFinite(value)
       ? Math.max(0, Math.min(max, value))
       : fallback;
-  const stock: Stock = {};
+  const stock: MachineState["stock"] = {};
   for (const [key, count] of Object.entries(saved?.stock ?? {})) {
     const amount = Math.floor(clamp(count, packRules.stackSize, 0));
     if (amount) stock[key] = amount;
   }
+  const index = saved?.offeringIndex;
+  const paid = saved?.offeringsPaid;
   return {
     hp: clamp(saved?.hp, def.hp, def.hp),
     progress: clamp(saved?.progress, "seconds" in def ? def.seconds : 0, 0),
@@ -76,7 +86,47 @@ export function readFacility(
       (saved?.job === "working" || saved?.job === "ready") && {
         job: saved.job,
       }),
+    ...(def.kind === "process" &&
+      saved?.job === "working" &&
+      typeof index === "number" &&
+      Number.isSafeInteger(index) &&
+      machineRecipes[def.recipe].alternatives?.[index] && {
+        offeringIndex: index,
+      }),
+    ...(def.kind === "process" &&
+      typeof paid === "number" &&
+      Number.isSafeInteger(paid) &&
+      paid >= 0 && {
+        offeringsPaid: paid,
+      }),
+    ...(def.kind === "process" &&
+      saved?.job === "working" &&
+      saved.offeringWaived === true && {
+        offeringWaived: true as const,
+      }),
   };
+}
+
+export function repairCampFacilities(
+  states: Record<string, FacilityState>,
+  builds: Record<string, string>,
+  amount: number,
+) {
+  if (amount <= 0) return false;
+  let revived = false;
+  for (const cell in states) {
+    const state = states[cell];
+    const def = facilities[builds[cell]];
+    if (
+      !def ||
+      state.hp >= def.hp ||
+      !insideSurvivalCamp(...survivalCellCoordinates(cell))
+    )
+      continue;
+    revived ||= state.hp === 0;
+    state.hp = Math.min(def.hp, state.hp + amount);
+  }
+  return revived;
 }
 
 function irrigate(
@@ -101,15 +151,18 @@ function irrigate(
 export function canProcess(
   state: FacilityState,
   item: string,
-  recipe: Recipe,
+  recipe: ProcessRecipe,
 ): boolean {
   if (state.job) return state.job === "working";
   return (
     state.hp > 0 &&
-    (state.stock[item] ?? 0) + recipe.count - (recipe.cost[item] ?? 0) <=
-      packRules.stackSize &&
-    Object.entries(recipe.cost).every(
-      ([id, count]) => (state.stock[id] ?? 0) >= count,
+    [recipe.cost, ...(recipe.alternatives ?? [])].some(
+      (cost) =>
+        (state.stock[item] ?? 0) + recipe.count - (cost[item] ?? 0) <=
+          packRules.stackSize &&
+        Object.entries(cost).every(
+          ([id, count]) => (state.stock[id] ?? 0) >= count,
+        ),
     )
   );
 }
@@ -118,7 +171,7 @@ export function tickFacilities<T extends Enemy>(
   states: Record<string, FacilityState>,
   builds: Record<string, string>,
   plots: Plots,
-  recipes: Readonly<Record<string, Recipe>>,
+  recipes: Readonly<Record<string, ProcessRecipe>>,
   enemies: readonly T[],
   hit: (enemy: T, damage: number, x: number, y: number) => void,
   dt: number,

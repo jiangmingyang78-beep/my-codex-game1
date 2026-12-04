@@ -26,6 +26,10 @@ export function createWeatherRenderer(ambientScale = () => 1) {
   let kind = "none";
   let context: CanvasRenderingContext2D | null = null;
   let edgeFog: CanvasGradient | null = null;
+  let warmGradient: CanvasGradient | null = null;
+  let warmX = 0;
+  let warmY = 0;
+  let warmRadius = 0;
 
   function reset(particle: (typeof pool)[number], spread: boolean) {
     particle.x = Math.random() * width;
@@ -68,6 +72,7 @@ export function createWeatherRenderer(ambientScale = () => 1) {
     resetFog() {
       edgeBlend.reset();
       edgeFog = null;
+      warmGradient = null;
     },
     updateAndDraw(
       ctx: CanvasRenderingContext2D,
@@ -85,6 +90,7 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         height = viewHeight;
         context = ctx;
         edgeFog = null;
+        warmGradient = null;
         for (const p of pool) reset(p, true);
       }
       if (kind !== mods.particleKind) {
@@ -129,18 +135,28 @@ export function createWeatherRenderer(ambientScale = () => 1) {
           x - radius <= width &&
           y - radius <= height
         ) {
-          const warm = ctx.createRadialGradient(
-            x,
-            y,
-            radius * 0.24,
-            x,
-            y,
-            radius,
-          );
-          warm.addColorStop(0, "rgba(255, 161, 90, 1)");
-          warm.addColorStop(1, "rgba(255, 161, 90, 0)");
+          if (
+            !warmGradient ||
+            x !== warmX ||
+            y !== warmY ||
+            radius !== warmRadius
+          ) {
+            warmGradient = ctx.createRadialGradient(
+              x,
+              y,
+              radius * 0.24,
+              x,
+              y,
+              radius,
+            );
+            warmGradient.addColorStop(0, "rgba(255, 161, 90, 1)");
+            warmGradient.addColorStop(1, "rgba(255, 161, 90, 0)");
+            warmX = x;
+            warmY = y;
+            warmRadius = radius;
+          }
           ctx.globalAlpha = strength * 0.085;
-          ctx.fillStyle = warm;
+          ctx.fillStyle = warmGradient;
           ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
         }
       }

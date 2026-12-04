@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-<header><div class="wordmark"><span class="brand-icon" aria-hidden="true">✦</span><div><h1>Emberwood</h1><p class="sub">EMBERWOOD <span id="version" class="release"></span></p></div></div><nav aria-label="Game settings"><button id="modeMenu">Mode</button><button id="autoAttack" aria-label="Auto-attack" aria-pressed="true" title="Automatically attack the nearest enemy in range">Auto-attack on</button><button id="mute" aria-pressed="false">Sound on</button><button id="shake" aria-pressed="true">Screen shake on</button><button id="motion" aria-label="Reduced motion" aria-pressed="false" title="Reduce weather particles and secondary animations">Reduced motion off</button><button id="pause" disabled>Pause</button></nav></header>
+<header><div class="wordmark"><span class="brand-icon" aria-hidden="true">✦</span><div><h1>Emberwood</h1><p class="sub">EMBERWOOD <span id="version" class="release"></span></p></div></div><nav aria-label="Game settings"><button id="modeMenu">Mode</button><button id="autoAttack" aria-label="Auto-attack" aria-pressed="true" title="Automatically attack the nearest enemy in range">Auto-attack on</button><button id="mute" aria-pressed="false">Sound on</button><button id="shake" aria-pressed="true">Screen shake on</button><button id="motion" aria-label="Reduced motion" aria-pressed="false" title="Reduce weather particles and secondary animations">Reduced motion off</button><button id="omenOpen" title="Field instruments and observations (O)">Field book</button><button id="pause" disabled>Pause</button></nav></header>
 <div class="layout">
 <section class="frame" aria-label="Game view">
 <div class="statusbar">
@@ -16,7 +16,7 @@
 <p id="message" role="status" aria-label="Journey log" aria-live="polite">Leave from camp. Rest near the campfire to recover health.</p>
 <div class="vitals"><span>Health</span><span id="hearts" class="hearts"></span></div>
 </div>
-<div class="scene"><canvas id="game" width="384" height="224" aria-label="Emberwood game map"></canvas>
+<div class="scene"><canvas id="game" width="384" height="224" tabindex="-1" aria-label="Emberwood game map"></canvas>
 <div id="survivalMindLayer" class="survival-mind" aria-hidden="true"></div>
 <div id="coverageStatus" class="coverage-status" role="status" hidden><strong></strong><span> · G</span><span class="coverage-legend"><span class="water">Water</span><span class="ward">Ward</span><span class="defense">Defense</span><span class="process">Processing</span></span></div>
 <div id="quickbar" class="quickbar" hidden>
@@ -48,7 +48,7 @@
 <p class="world-meta"><span id="worldSeed"></span><button id="openWorld" type="button">World</button><button id="survivalSettings" type="button">Settings</button></p>
 <div class="hunger-line"><label for="hunger">Fullness</label><progress id="hunger" max="100" value="100"></progress><span id="hungerValue">100%</span></div>
 <div id="temperatureLine" class="hunger-line" hidden><label for="temperature">Warmth</label><progress id="temperature" max="100" value="100"></progress><span id="temperatureValue">100%</span></div>
-<div class="condition-summary" id="survivalCondition" aria-label="Survival condition"><p id="survivalSeason"></p><p id="survivalVitals"></p><p id="thermalItems"></p><p id="survivalForecast" class="pressure-forecast" role="status"></p></div>
+<div class="condition-summary" id="survivalCondition" aria-label="Survival condition"><p id="survivalSeason"></p><p id="survivalVitals"></p><p id="thermalItems"></p><p id="survivalForecast" class="pressure-forecast" role="status"></p><p id="snowVisitorHint" class="pressure-forecast" role="status" hidden></p></div>
 <p id="shiverStatus" role="status" hidden>Shivering · 70% move speed · Rest by the fire or have something hot.</p>
 <div id="stock" class="resource-grid"></div>
 <div class="farm-actions"><button id="openPack"><kbd>I</kbd> Inventory</button><button id="eat">Eat</button><button id="saveFarm">Save</button></div>
@@ -90,6 +90,11 @@
 <div class="gear-heading"><h2 id="gearTitle">Equipment and inventory</h2><button id="closeGear" autofocus>Return to Adventure</button></div>
 <p id="equipmentStats"></p><div id="gearSlots" class="gear-slots"></div><p id="blessingSummary"></p>
 <ul id="lootList" aria-label="Equippable items"></ul>
+</dialog>
+<dialog id="omenBook" aria-labelledby="omenTitle">
+<div class="gear-heading"><h2 id="omenTitle">Four Instruments</h2><button id="omenClose" type="button" autofocus>Return to field</button></div>
+<button id="omenToday" type="button">Today's signs</button><button id="omenRecords" type="button">Observation book</button>
+<p id="omenStatus" role="status" aria-live="polite"></p><section id="omenBody"></section>
 </dialog>
 <dialog id="packDialog" aria-labelledby="packTitle">
 <div class="gear-heading"><h2 id="packTitle">Survival inventory</h2><button id="closePack" type="button" autofocus>Return to game</button></div>

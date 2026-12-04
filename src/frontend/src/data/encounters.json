@@ -1068,6 +1068,68 @@
       "mirror": true,
       "color": "#e0abc3",
       "icon": ["...#.", "..###", ".#.#.", "##...", "#...."]
+    },
+    {
+      "id": "hanba_staff",
+      "name": "Hanba's Withered Staff",
+      "introducedIn": 6,
+      "allowedBiomes": [0, 3, 6, 11],
+      "minDistanceFromCamp": 14,
+      "minSpacingSameId": 32,
+      "maxCountPerWorld": 2,
+      "weight": 1,
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "tiles": ["111", "111", "111"],
+      "props": [
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "quarry_cradle",
+          "interactive": true
+        }
+      ],
+      "entities": [],
+      "lootTable": [],
+      "triggerEvent": {
+        "kind": "cache",
+        "message": "The water settled the scorched earth around Hanba's staff."
+      },
+      "color": "#aa6b46",
+      "icon": ["..#..", ".###.", "#####", ".###.", "..#.."]
+    },
+    {
+      "id": "jingwei_silt",
+      "name": "Jingwei's Shoal",
+      "introducedIn": 6,
+      "allowedBiomes": [2, 8, 9, 10],
+      "minDistanceFromCamp": 14,
+      "minSpacingSameId": 32,
+      "maxCountPerWorld": 2,
+      "weight": 1,
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "tiles": ["111", "111", "111"],
+      "props": [
+        {
+          "x": 1,
+          "y": 1,
+          "kind": "reed_crate",
+          "interactive": true
+        }
+      ],
+      "entities": [],
+      "lootTable": [],
+      "triggerEvent": {
+        "kind": "cache",
+        "message": "The stones conceal a handful of Xirang Silt."
+      },
+      "color": "#89986a",
+      "icon": ["..#..", ".###.", "#####", ".###.", "..#.."]
     }
   ]
 }

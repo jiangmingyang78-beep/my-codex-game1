@@ -6,10 +6,14 @@ export async function auditShowcase(
 ) {
   let ok = 0;
   let total = 0;
+  let mythOk = 0;
+  let mythTotal = 0;
   const bad: string[] = [];
   for (let group = 0; group < groups.length; group++) {
+    const myth = groups[group] === "Mythology";
     for (const row of catalogRows(group)) {
       if (!active()) return;
+      if (myth) mythTotal++;
       try {
         const pair = row.frame(0);
         if (
@@ -31,6 +35,7 @@ export async function auditShowcase(
         }
         if (!visible) throw new Error("Frame has no visible pixels");
         ok++;
+        if (myth) mythOk++;
       } catch {
         bad.push(row.label);
       }
@@ -43,6 +48,6 @@ export async function auditShowcase(
   }
   if (active())
     report(
-      `First-frame diffuse and normal pairs ${ok}/${total}, missing ${bad.length}${bad.length ? ` ${bad.join(", ")}` : ""}`,
+      `First-frame diffuse and normal pairs ${ok}/${total}, missing ${bad.length}${bad.length ? ` ${bad.join(", ")}` : ""} · Mythology ${mythOk}/${mythTotal}`,
     );
 }

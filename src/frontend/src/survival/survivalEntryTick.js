@@ -1,10 +1,13 @@
 import { advanceCycleWeather } from "../core/advanceCycleWeather.ts";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
-import {
-  frontierGrowth,
-  frontierHabitat,
-} from "../systems/survival/frontierEcology.ts";
-import { activeFrontierVisits } from "./frontierWildlife.js";
+import { rainWeightForDay } from "../systems/myth/mythEquipment.ts";
+import { snowShelterAt } from "../systems/myth/ritualFacilities.ts";
+import { modifier } from "../systems/omens/almanac.js";
+import { makeFolkloreTick } from "./folkloreRuntime.js";
+import { createLocalPlantGrowth } from "./localPlantGrowth.js";
+import { tickMythGear } from "./mythGearRuntime.js";
+import { makeSacredTreeTick } from "./mythTreeRuntime.js";
+import { tickRitualFacilities } from "./ritualFacilityRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { advanceSurvivalPressure } from "./survivalPressure.js";
 
@@ -36,23 +39,10 @@ function nearHeatSource(player, sources) {
 }
 
 export function createSurvivalEntryTick(run) {
-  const habitatsByPlant = new WeakMap();
-  let visits = [];
-  function localPlantGrowth(plant) {
-    const world = run.seededWorld;
-    if (!world) return 1;
-    const pos = { x: plant.tx, y: plant.ty };
-    if (!habitatsByPlant.has(plant)) {
-      habitatsByPlant.set(
-        plant,
-        frontierHabitat(world.getTileMeta(pos.x, pos.y).biomeId),
-      );
-    }
-    const habitat = habitatsByPlant.get(plant);
-    return habitat
-      ? frontierGrowth(habitat, plant.plantId, run.weatherMods, pos, visits)
-      : 1;
-  }
+  const tickSacredTrees = makeSacredTreeTick(run);
+  const tickFolklore = makeFolkloreTick(run);
+  const { localPlantGrowth, sampleFrontierVisits } =
+    createLocalPlantGrowth(run);
 
   function updateSurvival(dt) {
     run.observeEncounters();
@@ -78,12 +68,22 @@ export function createSurvivalEntryTick(run) {
       dt,
       before,
       run.DAY_SECONDS,
+      rainWeightForDay(
+        run.survival.myth,
+        Math.floor(before / run.DAY_SECONDS) + 1,
+      ),
     );
     run.weatherMods = getWeatherModifiers(
       run.weatherState,
       climateForDay(day).season.growth,
     );
+    run.weatherMods.moveSpeedMult *= modifier(run.survival, "CloudQi");
+    run.weatherMods.plantGrowthMult *= modifier(run.survival, "Celestial");
     const newSecond = lastSecond !== Math.floor(run.survival.age);
+    const folklore = tickFolklore(day, before, newSecond);
+    tickMythGear(run, before, day, dt);
+    tickSacredTrees(day, before, newSecond);
+    tickRitualFacilities(run, before, day, newSecond);
     if (
       newSecond &&
       run.dailyClock.day === Math.floor(run.survival.age / run.DAY_SECONDS) + 1
@@ -95,12 +95,10 @@ export function createSurvivalEntryTick(run) {
       newSecond && run.weatherMods.weatherId === "blizzard",
     );
     if (run.phase !== "play") return;
-    if (weatherEvent) run.$("weatherLabel").textContent = weatherEvent.name;
+    if (weatherEvent && !folklore)
+      run.$("weatherLabel").textContent = weatherEvent.name;
     run.updateWildlife(dt);
-    const frontierWorld = run.seededWorld;
-    visits = frontierWorld
-      ? activeFrontierVisits(run.getWildlife(), run.worldCell)
-      : [];
+    sampleFrontierVisits();
     tickPlants(
       run.plantRegistry,
       dt,
@@ -108,20 +106,21 @@ export function createSurvivalEntryTick(run) {
       run.survivalHeatSources(),
       SIZE,
       run.canMatureSurvivalPlant,
-      frontierWorld ? localPlantGrowth : undefined,
+      localPlantGrowth,
     );
     run.dayTime = run.survival.age % run.DAY_SECONDS;
+    let raidReceipt = "";
     if (
       run.dailyClock.day !==
       Math.floor(run.survival.age / run.DAY_SECONDS) + 1
     ) {
-      const reward = run.beginWinterDay();
-      run.announceWinter(
-        reward ||
-          (run.survival.peacefulNight
+      raidReceipt = run.beginWinterDay();
+      if (!raidReceipt)
+        run.announceWinter(
+          run.survival.peacefulNight
             ? "Dawn. The night visitors have gone home."
-            : "Dawn is here, Nightwalkers return to the woods."),
-      );
+            : "Dawn is here, Nightwalkers return to the woods.",
+        );
       run.writeSave();
     }
     const night = winterPhase(run.dailyClock, run.dayTime) === "night";
@@ -148,12 +147,18 @@ export function createSurvivalEntryTick(run) {
     run.updateCampCritters(dt);
     run.updateTime();
     run.tickRaid();
-    if (weatherEvent)
+    if (weatherEvent && !folklore)
       run.say(`The weather turns into something: ${weatherEvent.name}`);
     let coldRate = 0;
     if (
       (night || run.weatherMods.blizzard) &&
       run.survival.warmUntil <= run.survival.age &&
+      !snowShelterAt(
+        run.survival.myth,
+        Math.floor(run.player.x / SIZE),
+        Math.floor(run.player.y / SIZE),
+        run.survival.age,
+      ).sheltered &&
       !nearHeatSource(run.player, run.survivalHeatSources())
     ) {
       const cold =
@@ -177,9 +182,10 @@ export function createSurvivalEntryTick(run) {
     const wasShivering = run.survival.shivering;
     const starving = tickWinterNeeds(run.survival, dt, {
       cozyMode: run.survival.cozyMode,
-      foodRate: run.player.moving
-        ? run.rates.movingHungerPerSec
-        : run.rates.idleHungerPerSec,
+      foodRate:
+        (run.player.moving
+          ? run.rates.movingHungerPerSec
+          : run.rates.idleHungerPerSec) / modifier(run.survival, "Starlight"),
       coldRate,
       atHearth: insideFireCircle(run.player, fire),
       condition: run.survival.survivalCondition,
@@ -221,6 +227,7 @@ export function createSurvivalEntryTick(run) {
       }
     } else run.emberBrazierTime = 0;
     run.updateSurvivalFarms(dt, night, fire);
+    if (raidReceipt) run.announceWinter(raidReceipt);
   }
 
   return { updateSurvival, localPlantGrowth };

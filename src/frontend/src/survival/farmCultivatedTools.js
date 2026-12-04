@@ -1,6 +1,12 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
+  invalidateSacredTrees,
+  recordSacredLogging,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
+import {
   chopPlantAt,
+  fertilizeFarmPlot,
   fertilizePlantAt,
   getFertilizerDef,
   getPlantBySeed,
@@ -20,6 +26,8 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     dropGroundItems,
     getWildlife,
     heldQuickItem,
+    getState,
+    igniteBesideTorch,
   } = deps;
   function actPlant(cell, tick, plantRegistry, x, y, id, at, s, plot, build) {
     const itemId = heldQuickItem()?.key;
@@ -66,7 +74,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     return true;
   }
 
-  function actFertilize(tick, plantRegistry, x, y, at, s, plant) {
+  function actFertilize(tick, plantRegistry, x, y, at, s, plant, plot) {
     const itemId = heldQuickItem()?.key;
     const fertilizer = getFertilizerDef(itemId);
     if (!fertilizer || !s[itemId]) {
@@ -82,7 +90,10 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       return;
     }
     incrementObstacleVersion(x, y);
-    if (!fertilizePlantAt(plantRegistry, x, y, itemId)) {
+    if (
+      !fertilizePlantAt(plantRegistry, x, y, itemId) &&
+      !fertilizeFarmPlot(plot, itemId)
+    ) {
       links.say(
         "Fertilizer is only used in the form of plants that are not yet mature.",
         "denied",
@@ -94,15 +105,23 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     actionAt("reach", at, "hand");
     sparks(at.x, at.y - 3, "#ffc887", 10, "ember");
     links.say(
-      fertilizer.advanceFullStage
-        ? "The rest of the remains are warm and fattening up one step and fighting against the snow  seconds."
-        : "Ash compost drives 45 seconds to grow and accelerates the next 180 seconds.",
+      itemId === "sacred_ash"
+        ? "Sacred Ash greatly advanced this crop's growth."
+        : fertilizer.advanceFullStage
+          ? "The rest of the remains are warm and fattening up one step and fighting against the snow  seconds."
+          : "Ash compost drives 45 seconds to grow and accelerates the next 180 seconds.",
       "heal",
     );
     return true;
   }
 
   function actChopPlant(survival, tick, plantRegistry, x, y, id, at) {
+    const target = deps.cultivatedAt(x, y);
+    if (target?.plantId === "shinboku_cedar") {
+      if (actionState.pointerPress) actionState.pointerPress.workedCell = true;
+      links.say("A Shinboku Cedar is protected by its sacred rope.", "denied");
+      return false;
+    }
     incrementObstacleVersion(x, y);
     const result = chopPlantAt(plantRegistry, x, y);
     if (!result) {
@@ -118,10 +137,23 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     if (result.action === "hit") {
       const max = result.plant.stump ? def.stumpHp : def.chopHp;
       links.say(
-        `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
+        def.id === "fusang_sapling"
+          ? "Felling the Fusang will scatter burning embers."
+          : `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
         "hit",
       );
     } else {
+      if (result.action === "felled") {
+        recordSacredLogging(
+          survival,
+          trackedSacredTrees(plantRegistry, survival.age),
+          x,
+          y,
+          getState().dailyClock.day,
+        );
+        if (def.id === "fusang_sapling") igniteBesideTorch(x, y);
+      }
+      invalidateSacredTrees(plantRegistry);
       if (actionState.pointerPress) actionState.pointerPress.workedCell = true;
       if (
         result.action === "removed" &&

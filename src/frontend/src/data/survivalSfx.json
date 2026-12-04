@@ -111,5 +111,87 @@
       "attackSec": 0.06,
       "gain": 0.12
     }
+  ],
+  "mythFoxBells": [
+    {
+      "type": "sine",
+      "freq": 860,
+      "endFreq": 640,
+      "start": 0,
+      "dur": 0.24,
+      "attackSec": 0.01,
+      "gain": 0.07
+    },
+    {
+      "type": "sine",
+      "freq": 1290,
+      "endFreq": 980,
+      "start": 0.12,
+      "dur": 0.3,
+      "attackSec": 0.02,
+      "gain": 0.055
+    }
+  ],
+  "mythWarmMist": [
+    {
+      "type": "wind",
+      "freq": 840,
+      "endFreq": 310,
+      "start": 0,
+      "dur": 1.2,
+      "attackSec": 0.24,
+      "gain": 0.075
+    }
+  ],
+  "mythIndra": [
+    {
+      "type": "triangle",
+      "freq": 120,
+      "endFreq": 50,
+      "start": 0,
+      "dur": 1.1,
+      "attackSec": 0.12,
+      "gain": 0.1
+    },
+    {
+      "type": "wind",
+      "freq": 420,
+      "endFreq": 210,
+      "start": 0.15,
+      "dur": 0.85,
+      "attackSec": 0.18,
+      "gain": 0.07
+    }
+  ],
+  "mythSnowChime": [
+    {
+      "type": "sine",
+      "freq": 580,
+      "endFreq": 560,
+      "start": 0,
+      "dur": 0.7,
+      "attackSec": 0.04,
+      "gain": 0.06
+    }
+  ],
+  "mythParadeDrum": [
+    {
+      "type": "triangle",
+      "freq": 82,
+      "endFreq": 64,
+      "start": 0,
+      "dur": 0.4,
+      "attackSec": 0.045,
+      "gain": 0.08
+    },
+    {
+      "type": "triangle",
+      "freq": 90,
+      "endFreq": 61,
+      "start": 0.46,
+      "dur": 0.48,
+      "attackSec": 0.045,
+      "gain": 0.06
+    }
   ]
 }

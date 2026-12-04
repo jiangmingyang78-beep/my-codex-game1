@@ -1,12 +1,17 @@
 import { currentPass } from "../render/lighting/SurvivalLightingBridge";
+import { trackedSacredTrees } from "../systems/myth/sacredTrees.ts";
 import { collectPlantLights } from "../systems/survival/plantSystem.ts";
+import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, rgb } from "./config.js";
+import { folkloreLanternLights } from "./folkloreRuntime.js";
 import {
   VIEWPORT_WIDTH,
   createLightingPostFx,
   createSizedCanvas,
   radialInView,
 } from "./lightingPostFx.js";
+import { mythGearLights } from "./mythGearRuntime.js";
+import { ritualLightSources } from "./ritualFacilityRuntime.js";
 
 import { createLitTilePainter } from "./litTilePainter.js";
 
@@ -31,6 +36,7 @@ export function createSurvivalLighting({
 
   const paintLitTiles = createLitTilePainter();
   const lampClips = new Map();
+  const sacredLights = new WeakMap();
   let clipRevision = -1;
   const survivalLamps = [];
   let previousAge = Number.NaN;
@@ -44,6 +50,7 @@ export function createSurvivalLighting({
   let preparedHeatBase = null;
   let preparedHeatScale = Number.NaN;
   let preparedHeatLights = [];
+  let preparedElementLights = [];
 
   function buildLampClip(grid, lamp) {
     const clip = new Path2D();
@@ -68,6 +75,7 @@ export function createSurvivalLighting({
       plantRegistry,
       elementGrid,
       obstacleVersion,
+      dailyClock,
     } = getState();
     const heat = survivalHeatSources();
     const scale = weatherMods.lightRadiusMult;
@@ -90,6 +98,15 @@ export function createSurvivalLighting({
     previousWeather = weatherMods;
     previousX = tx;
     previousY = ty;
+    if (
+      previousElementGrid !== elementGrid ||
+      previousElementRevision !== elementGrid.lightRevision
+    ) {
+      preparedElementLights = Array.from(elementGrid.lights, (light) => ({
+        ...light,
+        color: [238, 161, 85],
+      }));
+    }
     previousElementGrid = elementGrid;
     previousElementRevision = elementGrid.lightRevision;
     previousObstacleVersion = obstacleVersion;
@@ -105,6 +122,14 @@ export function createSurvivalLighting({
     }
     const sources = survivalLamps;
     sources.length = 0;
+    ritualLightSources(survival, sources);
+    mythGearLights(survival, player, sources);
+    folkloreLanternLights(
+      survival,
+      dailyClock,
+      survival.age % DAY_SECONDS,
+      sources,
+    );
     for (const light of preparedHeatLights) sources.push(light);
     for (const light of collectPlantLights(plantRegistry, SIZE)) {
       sources.push({
@@ -112,6 +137,26 @@ export function createSurvivalLighting({
         id: `plant:${light.x},${light.y}`,
         color: light.plantId === "glow_cap" ? [110, 225, 255] : [255, 130, 70],
       });
+    }
+    const night =
+      winterPhase(dailyClock, survival.age % DAY_SECONDS) === "night";
+    for (const tree of trackedSacredTrees(plantRegistry, survival.age)) {
+      const warmth = tree.plantId === "fusang_sapling" && !night;
+      const bloom = tree.plantId === "parijata_tree" && night;
+      const spirit = tree.plantId === "kodama_cedar" && night;
+      if (!warmth && !bloom && !spirit) continue;
+      let light = sacredLights.get(tree);
+      if (!light) {
+        light = {
+          id: `sacred:${tree.key}`,
+          x: (tree.tx + 0.5) * SIZE,
+          y: (tree.ty + 0.5) * SIZE,
+          radius: spirit ? 18 : 42,
+          color: warmth ? [255, 152, 62] : [154, 200, 255],
+        };
+        sacredLights.set(tree, light);
+      }
+      sources.push(light);
     }
     const ambient = lightAt(survival.age % DAY_SECONDS).ambient[0];
     if (188 - ambient > 0) {
@@ -126,11 +171,7 @@ export function createSurvivalLighting({
     survivalGrid.invalidate(obstacleVersion);
     survivalGrid.sync((ambient - 85) / 10 - 12 * weatherMods.fogAlpha, sources);
     survivalGrid.syncElements(elementGrid);
-    if (elementGrid.size) {
-      for (const light of elementGrid.lights) {
-        sources.push({ ...light, color: [238, 161, 85] });
-      }
-    }
+    for (const light of preparedElementLights) sources.push(light);
     return survivalGrid;
   }
 
@@ -166,8 +207,8 @@ export function createSurvivalLighting({
         const sx = lamp.x - camera.x;
         const sy = lamp.y - camera.y;
         if (!radialInView(sx, sy, lamp.radius)) continue;
-        const strength =
-          lighting.glow * (0.91 + 0.05 * Math.sin(tick * 8 + lamp.x));
+        const pulse = reducedMotion ? 0 : 0.05 * Math.sin(tick * 8 + lamp.x);
+        const strength = lighting.glow * (0.91 + pulse);
         let clip = lampClips.get(lamp.id);
         if (!clip) {
           clip = buildLampClip(grid, lamp);

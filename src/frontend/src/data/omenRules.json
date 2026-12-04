@@ -1,0 +1,108 @@
+{
+  "domains": {
+    "LeyLine": {
+      "name": "Dragon Seismoscope",
+      "sign": "bead",
+      "effect": "quarry work"
+    },
+    "CloudQi": {
+      "name": "Bronze Wind Crow",
+      "sign": "pennant",
+      "effect": "travel speed"
+    },
+    "Celestial": {
+      "name": "Shadow Gnomon",
+      "sign": "shadow",
+      "effect": "crop growth"
+    },
+    "Starlight": {
+      "name": "Armillary Ring",
+      "sign": "reflection",
+      "effect": "food conservation"
+    }
+  },
+  "levels": [
+    {
+      "factor": 1,
+      "days": 3,
+      "uses": 1,
+      "food": 3,
+      "offering": { "stone": 1 },
+      "build": { "wood": 2, "stone": 1 }
+    },
+    {
+      "factor": 1.5,
+      "days": 1,
+      "uses": 1,
+      "food": 4,
+      "offering": { "wheat": 1 },
+      "build": { "wood": 4, "stone": 3 }
+    },
+    {
+      "factor": 2.2,
+      "days": 1,
+      "uses": 2,
+      "food": 5,
+      "offering": { "coal": 1 },
+      "build": { "wood": 6, "stone": 5, "coal": 2 }
+    }
+  ],
+  "bias": {
+    "fire": { "item": "coal", "tags": ["Mining", "Smelting", "Combat"] },
+    "grove": {
+      "item": "seed",
+      "tags": ["Farming", "Watering", "Foraging", "Fishing", "Weather"]
+    }
+  },
+  "weight": 2.5,
+  "awaken": true,
+  "festivalDays": [3, 6, 9, 11],
+  "rareWeather": ["blizzard"],
+  "mastery": 0.15,
+  "traditionPerks": {
+    "cn": { "dailyResolve": 1 },
+    "in": { "hearthFuelMultiplier": 0.9, "freeAltarBatchEvery": 10 },
+    "jp": { "travelMultiplier": 1.06, "fogThreshold": 0.12 }
+  },
+  "effectStep": 0.08,
+  "synergies": [
+    {
+      "id": "HeavenEarth",
+      "name": "Heaven meets Earth",
+      "signs": { "Celestial": true, "LeyLine": true },
+      "effect": "quarry"
+    },
+    {
+      "id": "WindFire",
+      "name": "Wind feeds Fire",
+      "signs": { "CloudQi": false, "Celestial": false },
+      "effect": "hunger"
+    },
+    {
+      "id": "StarVein",
+      "name": "Star River Vein",
+      "signs": { "Starlight": true, "LeyLine": true },
+      "effect": "reflection"
+    },
+    {
+      "id": "VeiledStars",
+      "name": "Veiled Stars",
+      "signs": { "CloudQi": false, "Starlight": false },
+      "effect": "travel"
+    },
+    {
+      "id": "FourSpirits",
+      "name": "Four Spirits in Accord",
+      "festival": true,
+      "good": 4,
+      "effect": "growth"
+    },
+    {
+      "id": "TurningTide",
+      "name": "Turning of the Tide",
+      "festival": true,
+      "bad": 3,
+      "effect": "supply"
+    }
+  ]
+}

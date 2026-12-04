@@ -5,6 +5,7 @@ import {
   createSurvivalWheatArt,
 } from "../game/textures/survivalFarmArt.ts";
 import { createSurvivalShoreArt } from "../game/textures/survivalShoreArt.ts";
+import { createStructureArt } from "../game/textures/survivalStructureArt.ts";
 import { pixelArt, shiftColor, toHex } from "./colorAndPixelArt.js";
 import { hash } from "./config.js";
 import { createTerrainField } from "./terrainField.js";
@@ -31,6 +32,8 @@ const px = (g, color, x, y, w = 1, h = 1) => {
 const plainPixelArt = (pattern, palette) =>
   pixelArt(pattern, palette, 0, 0, 0, false).image;
 
+/** @typedef {import("../game/textures/survivalTreeArt").TreeSheet} TreeSheet */
+
 export const tone = (color, amt) => toHex(shiftColor(color, amt));
 
 export function createTerrainSprites({
@@ -41,11 +44,16 @@ export function createTerrainSprites({
   terrainTile,
   biomeAt,
   iceFishingSpotAt,
+  treeSheet = /** @type {TreeSheet | null} */ (null),
+  structureSheet = /** @type {import("../game/textures/survivalStructureArt").StructureSheet | null} */ (
+    null
+  ),
 }) {
   const texCache = new Map();
   const drawShores = createSurvivalShoreArt(plainPixelArt, makeCanvas);
   const wheatStages = createSurvivalWheatArt(plainPixelArt);
-  const fenceTexture = createSurvivalFenceArt(makeCanvas);
+  const structureArt = createStructureArt(makeCanvas, structureSheet);
+  const fenceTexture = createSurvivalFenceArt(makeCanvas, structureArt);
 
   const groundTexture = (land, detail, floor, variant) =>
     cached(texCache, `g|${land}|${detail}|${floor}|${variant}`, () => {
@@ -228,12 +236,14 @@ export function createTerrainSprites({
     plainPixelArt,
     windAt,
     getFoliage: field.getFoliage,
+    treeSheet,
   });
 
   return {
     drawShores,
     wheatStages,
     fenceTexture,
+    structureArt,
     groundTexture,
     waterTexture,
     tuftSprite,

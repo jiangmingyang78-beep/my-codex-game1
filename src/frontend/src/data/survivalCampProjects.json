@@ -2,7 +2,7 @@
   "projects": {
     "windHearth": {
       "name": "Stone Windbreak Hearth",
-      "detail": "Stone walls reduce fuel use in storms and extend the campfire's light radius.",
+      "detail": "Stone walls save fuel in storms and extend the fire's light. The sheltered hearth lets you make Washi Paper from wood pulp.",
       "tier": 1,
       "requires": [],
       "cost": { "stone": 6, "wood": 2 }
@@ -119,6 +119,21 @@
             "name": "Lake convoy",
             "cost": { "icefishChowder": 2 },
             "reward": { "iron": 2, "honey": 3 }
+          },
+          {
+            "name": "Dawn distillers",
+            "cost": { "soma_dew": 2 },
+            "reward": { "ashvattha_seedling": 1, "honey": 4 }
+          },
+          {
+            "name": "Pilgrims' lamps",
+            "cost": { "homa_ghee": 2 },
+            "reward": { "copper": 4, "charBlock": 3 }
+          },
+          {
+            "name": "Orchard dressing",
+            "cost": { "sacred_ash": 2 },
+            "reward": { "wheat": 8, "winterleafInfusion": 2 }
           }
         ]
       ]
@@ -176,6 +191,21 @@
             "name": "Chronometer parts",
             "cost": { "oldPocketWatch": 1 },
             "reward": { "iron": 2, "ember_dust": 2 }
+          },
+          {
+            "name": "Levee builders",
+            "cost": { "xirang_silt": 1 },
+            "reward": { "clay": 6, "iron": 3 }
+          },
+          {
+            "name": "Cedar shrine papers",
+            "cost": { "washi_paper": 3 },
+            "reward": { "kodama_seedling": 1, "quartz": 3 }
+          },
+          {
+            "name": "Snow pass provisions",
+            "cost": { "yuki_marrow": 1 },
+            "reward": { "frostOre": 3, "roastIcefish": 3 }
           }
         ]
       ]

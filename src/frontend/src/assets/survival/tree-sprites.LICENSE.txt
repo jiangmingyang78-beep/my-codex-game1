@@ -1,0 +1,19 @@
+DawnLike tree artwork
+
+DragonDePlatino and DawnBringer created the DawnLike artwork. Tommy Ettinger
+published the individual 16x16 sprites in DawnLikeAtlas.
+
+Source: https://github.com/tommyettinger/DawnLikeAtlas/tree/b5898187c2253d9213e4ae02d7228e81cdace302
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Files used (renamed/): light oak, dark oak, bare oak, light snowy oak,
+dark snowy bare oak, dark pine and bare pine "nw ne sw se" tiles, plus
+blizzard tree_0, withered blizzard tree_0, evil tree_0 and maelstrom tree_0.
+
+Modifications: `node tools/tree-art/build.mjs` remaps every source colour onto
+the matching biome ramp from src/frontend/src/data/survivalTerrain.json, re-inks
+the outline with #141824, scales each sprite 2x with nearest neighbours, and
+splits it into a trunk band and three canopy bands so the existing wind sway
+still moves the tree in layers. Mirrored and leaning variants are generated
+from the same source. The pixels are otherwise unchanged.

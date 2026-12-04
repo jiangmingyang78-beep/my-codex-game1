@@ -9,8 +9,16 @@ const {
   createWorldMap,
 } = entryImports;
 
-/** @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run */
-export function wireSurvivalWorld(run) {
+/**
+ * @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run
+ * @param {import("../game/textures/survivalTreeArt").TreeSheet | null} [treeSheet]
+ * @param {import("../game/textures/survivalStructureArt").StructureSheet | null} [structureSheet]
+ */
+export function wireSurvivalWorld(
+  run,
+  treeSheet = null,
+  structureSheet = null,
+) {
   run.paintElementRect = (color, x, y, w, h) =>
     run.rect(`#${color.toString(16).padStart(6, "0")}`, x, y, w, h);
 
@@ -40,6 +48,7 @@ export function wireSurvivalWorld(run) {
       player: run.player,
       weatherMods: run.weatherMods,
       plantRegistry: run.plantRegistry,
+      dailyClock: run.dailyClock,
       elementGrid: run.elementGrid,
       obstacleVersion: run.obstacleVersion,
       reducedMotion: run.reducedMotion,
@@ -88,6 +97,7 @@ export function wireSurvivalWorld(run) {
     drawShores: run.drawShores,
     wheatStages: run.wheatStages,
     fenceTexture: run.fenceTexture,
+    structureArt: run.structureArt,
     groundTexture: run.groundTexture,
     waterTexture: run.waterTexture,
     tuftSprite: run.tuftSprite,
@@ -115,6 +125,8 @@ export function wireSurvivalWorld(run) {
     biomeAt: (x, y) => run.biomeAt(x, y),
     /** @type {typeof run.iceFishingSpotAt} */
     iceFishingSpotAt: (cell) => run.iceFishingSpotAt(cell),
+    treeSheet,
+    structureSheet,
   }));
 
   ({

@@ -13,7 +13,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 	const coordinates = page.locator("#mapCoordinates");
 	await expect(coordinates).toHaveText("5, 16");
 	const saveButton = page.locator("#saveFarm");
-	const saveKey = "emberwood-survival-1:g5-42";
+	const saveKey = "emberwood-survival-1:g6-42";
 	const seedling = ["snow_berry_bush", 4, 14, 0, 0, 2, false, 0, 0, 1, 0, 0, false];
 	await saveButton.click();
 	await page.goto("/");

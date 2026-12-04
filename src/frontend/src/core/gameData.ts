@@ -11,6 +11,10 @@ import iceFishingLoot from "@/data/iceFishingLoot.json";
 import items from "@/data/items.json";
 import lore from "@/data/lore.json";
 import metaUnlocks from "@/data/metaUnlocks.json";
+import mythEquipment from "@/data/mythEquipment.json";
+import mythEvents from "@/data/mythEvents.json";
+import mythFacilities from "@/data/mythFacilities.json";
+import mythTrees from "@/data/mythTrees.json";
 import plants from "@/data/plants.json";
 import recipes from "@/data/recipes.json";
 import regions from "@/data/regions.json";
@@ -40,6 +44,10 @@ export const dataFiles = {
   iceFishingLoot,
   lore,
   metaUnlocks,
+  mythEquipment,
+  mythEvents,
+  mythFacilities,
+  mythTrees,
   plants,
   recipes,
   regions,

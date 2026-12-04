@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Scenario = "sleep" | "raid" | "bread";
+type Scenario = "sleep" | "raid" | "raidDawn" | "bread" | "healing";
 
 async function campAtNight(page: Page, scenario: Scenario) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
@@ -23,11 +23,11 @@ async function campAtNight(page: Page, scenario: Scenario) {
   await page.evaluate(({ key, scenario }) => {
     const file = JSON.parse(localStorage.getItem(key) ?? "null");
     const { survival } = file;
-    file.hero.hp = scenario === "bread" ? 6 : 3;
+    file.hero.hp = scenario === "bread" ? 6 : scenario === "healing" ? 2 : 3;
     survival.hunger = 80;
     survival.peacefulNight = false;
     survival.cozyMode = false;
-    survival.age = 160;
+    survival.age = scenario === "raidDawn" ? 190 : 160;
     survival.winterDay = 1;
     survival.dawnWeatherShift = 0;
     survival.fuel = 90;
@@ -36,11 +36,12 @@ async function campAtNight(page: Page, scenario: Scenario) {
     survival.plots["755"] = {
       contentId: "sheshi-0005", crop: "zuowu-0001", growth: 7, water: 5,
     };
-    survival.raid.day = scenario === "raid" ? 1 : 2;
-    if (scenario === "raid") {
+    const activeRaid = scenario === "raid" || scenario === "raidDawn";
+    survival.raid.day = activeRaid ? 1 : 2;
+    if (activeRaid) {
       Object.assign(survival.raid, { stage: "active", budget: 2, remaining: 2, retryAt: 300 });
     }
-    survival.stock["cailiao-0006"] = 1;
+    survival.stock["cailiao-0006"] = scenario === "healing" ? 2 : 1;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario });
   await title().click();
@@ -79,11 +80,33 @@ test("A raid explicitly blocks sleep until the raiders are defeated", async ({ p
   expect((await read()).survival.winterDay).toBe(1);
 });
 
+test("Dawn reports an unfinished raid without granting Ember Dust", async ({ page }) => {
+  const { message, read } = await campAtNight(page, "raidDawn");
+  await expect(message).toHaveText("The raid ended at dawn. No Ember Dust earned.");
+  const { survival } = await read();
+  expect(survival.winterDay).toBe(2);
+  expect(survival.stock["cailiao-0027"] ?? 0).toBe(0);
+  expect(survival.raid.day).toBeGreaterThan(2);
+});
+
 test("The lit campfire tells the player exactly what baking lacks", async ({ page }) => {
   const { clickNearby, message, read } = await campAtNight(page, "bread");
   await clickNearby(16);
   await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Press T for campfire options.");
   expect((await read()).survival.stock["cailiao-0006"]).toBe(1);
+});
+
+test("A critically injured survivor can recover at the lit hearth while carrying baking supplies", async ({ page }) => {
+  const { clickNearby, message, read } = await campAtNight(page, "healing");
+  await clickNearby(16);
+  await expect(message).toHaveText("Life has been restored by the bonfire.");
+  const healed = await read();
+  expect(healed.hero.hp).toBe(6);
+  expect(healed.survival.hunger).toBeGreaterThan(65);
+  expect(healed.survival.hunger).toBeLessThanOrEqual(68);
+  expect(healed.survival.stock["cailiao-0006"]).toBe(2);
+  await clickNearby(16);
+  await expect.poll(async () => (await read()).survival.stock["cailiao-0006"]).toBe(0);
 });
 
 test("The Survival HUD names the current day and advances its label at dawn", async ({ page }) => {

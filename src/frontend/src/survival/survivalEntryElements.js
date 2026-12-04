@@ -1,7 +1,12 @@
+import { carriesMythItem } from "../systems/myth/mythEquipment.ts";
+import { respondToVatFires } from "./ritualFacilityRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { toVfxEvent, tickExposure, elementalRules, neighbors, SIZE, PT } =
   entryImports;
+const firewashResistance = { burn: 1 };
+const sandalResistance = { chill: 1 };
+const clothingResistance = { burn: 1, chill: 1 };
 
 export function createSurvivalEntryElements(run) {
   function presentElements(events) {
@@ -40,6 +45,7 @@ export function createSurvivalEntryElements(run) {
         run.navigation.ignite(x + dx, y + dy, events);
       }
     }
+    respondToVatFires(run, events);
     presentElements(events);
   }
 
@@ -62,17 +68,26 @@ export function createSurvivalEntryElements(run) {
       sleeping
         ? undefined
         : () => {
+            respondToVatFires(run, events);
             const at = (actor) =>
               run.elementGrid.at(
                 Math.floor(actor.x / SIZE),
                 Math.floor(actor.y / SIZE),
               );
+            const cloak = carriesMythItem(run.survival.stock, "firewash_cloak");
+            const sandals = carriesMythItem(run.survival.stock, "yubu_sandals");
             tickExposure(
               run.player,
               run.survival.age,
               elementalRules.stepSec,
               at(run.player),
-              undefined,
+              cloak
+                ? sandals
+                  ? clothingResistance
+                  : firewashResistance
+                : sandals
+                  ? sandalResistance
+                  : undefined,
               () => {
                 run.player.hp = Math.max(0, run.player.hp - 1);
                 run.flash = 0.15;

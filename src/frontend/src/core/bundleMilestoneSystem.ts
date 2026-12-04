@@ -8,7 +8,7 @@ import {
   readBundleGroups,
 } from "./schemas/bundles";
 
-type BundleProgress = {
+export type BundleProgress = {
   readonly submitted: Readonly<Record<string, readonly string[]>>;
   readonly completed: readonly string[];
   readonly unlocked: readonly string[];
@@ -32,19 +32,21 @@ class BundleMilestoneSystem {
     { bundle: BundleDefinition; group: BundleGroup }
   >();
   private readonly byItem = new Map<string, Need[]>();
-  private readonly byPlan = new Map<string, BundleGroup>();
-  private readonly bonuses = new WeakMap<
-    BundleProgress,
-    { move: number; gather: number }
+  private readonly byPlan = new Map<
+    string,
+    { group: BundleGroup; bundle?: BundleDefinition }
   >();
+  private readonly bonuses = new WeakMap<BundleProgress, typeof neutral>();
 
   constructor(readonly groups: readonly BundleGroup[]) {
     for (const group of groups) {
       for (const unlock of group.unlocks) {
-        if (unlock.kind === "plan") this.byPlan.set(unlock.plan, group);
+        if (unlock.kind === "plan") this.byPlan.set(unlock.plan, { group });
       }
       for (const bundle of group.bundles) {
         this.byBundle.set(bundle.id, { bundle, group });
+        for (const plan of bundle.plans ?? [])
+          this.byPlan.set(plan, { group, bundle });
         for (const [item, count] of Object.entries(bundle.items)) {
           const needs = this.byItem.get(item) ?? [];
           needs.push({ bundle, group, count });
@@ -104,13 +106,15 @@ class BundleMilestoneSystem {
   }
 
   planRequirement(progress: BundleProgress, plan: string): string | undefined {
-    const group = this.byPlan.get(plan);
-    return group && !progress.unlocked.includes(group.id)
-      ? group.name
-      : undefined;
+    const unlock = this.byPlan.get(plan);
+    if (!unlock) return;
+    const { group, bundle } = unlock;
+    if (bundle)
+      return progress.completed.includes(bundle.id) ? undefined : bundle.name;
+    return progress.unlocked.includes(group.id) ? undefined : group.name;
   }
 
-  perks(progress?: BundleProgress): { move: number; gather: number } {
+  perks(progress?: BundleProgress): typeof neutral {
     if (!progress) return neutral;
     const cached = this.bonuses.get(progress);
     if (cached) return cached;
@@ -118,7 +122,9 @@ class BundleMilestoneSystem {
     for (const group of this.groups) {
       if (!progress.unlocked.includes(group.id)) continue;
       for (const unlock of group.unlocks) {
-        if (unlock.kind !== "plan") result[unlock.kind] *= unlock.multiplier;
+        if (unlock.kind === "repair") result.repair += unlock.amount;
+        else if (unlock.kind !== "plan")
+          result[unlock.kind] *= unlock.multiplier;
       }
     }
     this.bonuses.set(progress, result);
@@ -184,7 +190,7 @@ class BundleMilestoneSystem {
   }
 }
 
-const neutral = { move: 1, gather: 1 };
+const neutral = { move: 1, gather: 1, repair: 0 };
 const stockIds = new Set(
   Object.values(catalog).flatMap((section) =>
     section.filter((entry) => entry[1] === "stock").map((entry) => entry[2]),

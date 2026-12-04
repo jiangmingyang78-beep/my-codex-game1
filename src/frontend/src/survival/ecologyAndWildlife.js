@@ -11,6 +11,7 @@ export function createEcologyAndWildlife(deps) {
     "camp",
     "terrainContent",
     "oreSheet",
+    "rockSheet",
     "stockLabels",
     "removedResources",
     "tuning",

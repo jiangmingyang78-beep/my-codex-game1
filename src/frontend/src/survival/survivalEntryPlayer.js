@@ -1,10 +1,7 @@
-import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
-import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
-import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
 import { entryImports } from "./survivalEntryImports.js";
+import { survivalTravelSpeed } from "./survivalTravel.js";
 
-const { winterMovementMultiplier, supportsSnowFootprint, SIZE, distance, PT } =
-  entryImports;
+const { supportsSnowFootprint, SIZE, distance, PT } = entryImports;
 
 const KEYBOARD_DIAGONAL_LENGTH = Math.hypot(1, 1);
 
@@ -38,47 +35,7 @@ export function createSurvivalEntryPlayer(run) {
       run.player.dy = y;
       const previousX = run.player.x;
       const previousY = run.player.y;
-      const baseSpeed =
-        run.loadout()?.stats?.move ??
-        (run.survival?.stock.trailBoots > 0 ? 91 * 1.12 : 91);
-      const surface = run.seededWorld?.getTileMeta(
-        Math.floor(run.player.x / SIZE),
-        Math.floor(run.player.y / SIZE),
-      );
-      const flooded =
-        surface?.biomeId === FIRST_FRONTIER_BIOME &&
-        surface.material === "mud" &&
-        run.weatherMods.autoWater;
-      const walk = (surface?.walkSpeedMultiplier ?? 1) * (flooded ? 0.8 : 1);
-      const speed =
-        baseSpeed *
-        run.weatherMods.moveSpeedMult *
-        (run.elementGrid?.size
-          ? run.elementGrid.speed(
-              Math.floor(run.player.x / SIZE),
-              Math.floor(run.player.y / SIZE),
-              walk,
-              surface?.snowDepth ?? 0,
-            )
-          : walk);
-      const thermalComfort = temperatureComfort(
-        run.survival?.survivalCondition,
-      );
-      const cozyComfort = run.survival
-        ? winterMovementMultiplier(
-            run.survival,
-            run.survival.cozyMode,
-            run.keys.has("shift"),
-          )
-        : 1;
-      const comfort =
-        thermalComfort < 1
-          ? Math.min(thermalComfort, cozyComfort)
-          : cozyComfort;
-      const travelSpeed =
-        speed *
-        comfort *
-        bundleMilestones.perks(run.survival?.bundleProgress).move;
+      const travelSpeed = survivalTravelSpeed(run, previousX, previousY);
       run.move(run.player, x * travelSpeed * dt, y * travelSpeed * dt, 4);
       const travel = Math.hypot(
         run.player.x - previousX,

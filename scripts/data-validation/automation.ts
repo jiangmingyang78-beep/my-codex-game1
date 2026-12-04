@@ -1,7 +1,7 @@
 import type { dataFiles } from "@/core/gameData";
 import { cyclicMachineRecipes, type ProcessRecipe } from "@/core/machineProcessing";
 import {
-  boolean, count, invalid, number, oneOf, optional, positive, record, shape,
+  boolean, count, invalid, natural, number, oneOf, optional, positive, record, shape,
 } from "@/core/schemaChecks";
 import { hex, idIn, keyed } from "./checks";
 
@@ -42,7 +42,7 @@ export function validateSurvivalFacilities(
     if (def.kind === "water") positive(def.moisture, `${field}.moisture`);
     if (def.kind === "defense" || def.kind === "process") {
       positive(def.seconds, `${field}.seconds`);
-      count(def.wear, `${field}.wear`);
+      natural(def.wear, `${field}.wear`);
     }
     if (def.kind === "defense") positive(def.damage, `${field}.damage`);
     if (def.kind === "process") {

@@ -51,6 +51,9 @@ export function wireSurvivalEnvironment(run) {
     inBeaconProtection: () => run.inBeaconProtection(),
     clearNightThreats: (clearAll) => run.clearNightThreats(clearAll),
     clearRaidPaths: () => run.clearRaidPaths(),
+    refreshFacilityCoverage: () => {
+      run.facilityCoverageRevision = (run.facilityCoverageRevision ?? 0) + 1;
+    },
     showEncounterToast: run.showEncounterToast,
   }));
 

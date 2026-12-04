@@ -1,4 +1,6 @@
-export function installShowcaseShortcut() {
+export function installShowcaseShortcut(
+  reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+) {
   let disposed = false;
   let loading = false;
   let modal: { close(): void } | undefined;
@@ -11,7 +13,7 @@ export function installShowcaseShortcut() {
       if (!disposed)
         modal = openShowcase(() => {
           modal = undefined;
-        });
+        }, reducedMotion);
     } catch (error) {
       console.warn("Texture and lighting showcase could not open.", error);
     } finally {

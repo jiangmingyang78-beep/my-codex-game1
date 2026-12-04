@@ -1,8 +1,33 @@
 import oreSheetUrl from "@/assets/survival/quarry-veins.png";
+import rockSheetUrl from "@/assets/survival/rock-sprites.png";
 import quarryArt from "@/data/survivalQuarryArt.json";
 import rockArt from "@/data/survivalRockArt.json";
+import rockSheetData from "@/data/survivalRockSheet.json";
 
 const TILE_SIZE = 16;
+
+/** Frames of tools/rock-art/build.mjs: one boulder and one stone pile per material. */
+export interface RockSheet {
+  image: HTMLImageElement;
+  tile: number;
+  columns: number;
+  forms: Record<string, number[]>;
+}
+
+export async function loadRockSheet(): Promise<RockSheet | null> {
+  const image = new Image();
+  image.src = rockSheetUrl;
+  try {
+    await image.decode();
+  } catch {
+    // The pixel patterns keep Survival playable without the sheet.
+    return null;
+  }
+  const { tile, columns, forms } = rockSheetData;
+  if (image.naturalWidth !== columns * tile || image.naturalHeight % tile !== 0)
+    return null;
+  return { image, tile, columns, forms: forms as Record<string, number[]> };
+}
 
 export async function loadQuarryVeins(): Promise<HTMLImageElement | null> {
   const sheet = new Image();
@@ -32,6 +57,7 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
   ) => T,
   makeCanvas: (width: number, height: number) => HTMLCanvasElement,
   oreSheet: HTMLImageElement | null = null,
+  rockSheet: RockSheet | null = null,
 ) {
   const chipColors: Record<string, string> = {
     coal: "#535565",
@@ -71,6 +97,7 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
       const variants = art.forms.map((form, variant) => {
         const intact = makeCanvas(TILE_SIZE, TILE_SIZE);
         const context = intact.getContext("2d");
+        const cell = rockSheet?.forms[id]?.[variant];
         if (oreSheet && (id === "copper" || id === "iron")) {
           const column = (id === "copper" ? 0 : 2) + variant;
           context?.drawImage(
@@ -79,6 +106,18 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
             0,
             TILE_SIZE,
             TILE_SIZE,
+            0,
+            0,
+            TILE_SIZE,
+            TILE_SIZE,
+          );
+        } else if (rockSheet && cell !== undefined) {
+          context?.drawImage(
+            rockSheet.image,
+            (cell % rockSheet.columns) * rockSheet.tile,
+            Math.floor(cell / rockSheet.columns) * rockSheet.tile,
+            rockSheet.tile,
+            rockSheet.tile,
             0,
             0,
             TILE_SIZE,

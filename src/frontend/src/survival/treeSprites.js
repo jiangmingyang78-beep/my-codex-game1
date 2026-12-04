@@ -1,16 +1,28 @@
 import terrainData from "../data/survivalTerrain.json";
-import { createSurvivalTreePainter } from "../game/textures/survivalTreeArt.ts";
+import {
+  createSheetTreePainter,
+  createSurvivalTreePainter,
+} from "../game/textures/survivalTreeArt.ts";
 import { SURVIVAL_BIOMES as biomes } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, clamp, hash } from "./config.js";
 
 const {
   bayer,
   treeOrigin: [TREE_OX, TREE_OY],
+  treeCanvas: [TREE_W, TREE_H],
   treePalettes,
   canopyLayers,
   barkPalette,
   barkRects,
 } = terrainData;
+
+// Hand-drawn and procedural trees are authored for this box. They are blitted
+// into the layer canvas so imported 32x32 frames can share the same origin.
+const LEGACY_BOX = { w: 26, h: 30, x: 5, y: 9 };
+const LEGACY_INSET_X = TREE_OX - LEGACY_BOX.x;
+const LEGACY_INSET_Y = TREE_OY - LEGACY_BOX.y;
+
+/** @typedef {import("../game/textures/survivalTreeArt").TreeSheet} TreeSheet */
 
 export function createTreeSprites({
   ctx,
@@ -21,12 +33,14 @@ export function createTreeSprites({
   plainPixelArt,
   windAt,
   getFoliage,
+  treeSheet = /** @type {TreeSheet | null} */ (null),
 }) {
   const paintNativeTree = createSurvivalTreePainter(plainPixelArt);
+  const paintSheetTree = treeSheet ? createSheetTreePainter(treeSheet) : null;
 
   function paintCanopy(g, shape, baseX, baseY, rx, ry, ramp, seed, biomeIdx) {
-    const cx = baseX + TREE_OX;
-    const cy = baseY + TREE_OY;
+    const cx = baseX + LEGACY_BOX.x;
+    const cy = baseY + LEGACY_BOX.y;
     const triangle = shape === "tri";
     const minX = Math.floor(cx - rx - 1);
     const maxX = Math.ceil(cx + rx + 1);
@@ -82,43 +96,60 @@ export function createTreeSprites({
     }
   }
 
+  /** Hand-drawn and procedural trees, drawn in their original 26x30 box. */
+  function paintLegacyTree(biomeIdx, variant, surfaces) {
+    const [g0, ...gs] = surfaces;
+    const ramp = treePalettes[biomeIdx] ?? treePalettes[1];
+    const seed = variant * 13 + biomeIdx * 101;
+    g0.fillStyle = "rgba(8,24,24,.55)";
+    for (let i = 0; i < 3; i++) {
+      g0.fillRect(LEGACY_BOX.x + 3 + i, LEGACY_BOX.y + 11 + i, 10 - i * 2, 1);
+    }
+    g0.fillRect(LEGACY_BOX.x + 2, LEGACY_BOX.y + 12, 12, 2);
+    for (const [ci, dx, dy, w, h] of barkRects) {
+      px(g0, barkPalette[ci], LEGACY_BOX.x + dx, LEGACY_BOX.y + dy, w, h);
+    }
+    if (paintNativeTree(biomeIdx, variant, surfaces)) return;
+    const jitter = variant % 2 ? 0.4 : -0.4;
+    const spec = canopyLayers[biomeIdx === 5 ? "tri" : "ell"];
+    for (let i = 0; i < spec.length; i++) {
+      const [shape, bx, by, jitMode, rx, ry] = spec[i];
+      paintCanopy(
+        gs[i],
+        shape,
+        bx + (jitMode === 2 ? jitter : 0),
+        by + (jitMode === 1 ? jitter : 0),
+        rx,
+        ry,
+        ramp,
+        seed + i + 1,
+        biomeIdx,
+      );
+    }
+  }
+
+  const layerCanvas = () => makeCanvas(TREE_W, TREE_H);
+
   const treeSprite = (biomeIdx, variant) =>
     cached(texCache, `tr|${biomeIdx}|${variant}`, () => {
-      const W = 26;
-      const H = 30;
-      const ramp = treePalettes[biomeIdx] ?? treePalettes[1];
-      const seed = variant * 13 + biomeIdx * 101;
-      const trunk = makeCanvas(W, H);
-      const g0 = trunk.getContext("2d");
-      g0.fillStyle = "rgba(8,24,24,.55)";
-      for (let i = 0; i < 3; i++) {
-        g0.fillRect(TREE_OX + 3 + i, TREE_OY + 11 + i, 10 - i * 2, 1);
-      }
-      g0.fillRect(TREE_OX + 2, TREE_OY + 12, 12, 2);
-      for (const [ci, dx, dy, w, h] of barkRects) {
-        px(g0, barkPalette[ci], TREE_OX + dx, TREE_OY + dy, w, h);
-      }
-      const layers = [makeCanvas(W, H), makeCanvas(W, H), makeCanvas(W, H)];
-      const gs = layers.map((l) => l.getContext("2d"));
-      if (!paintNativeTree(biomeIdx, variant, [g0, ...gs])) {
-        const jitter = variant % 2 ? 0.4 : -0.4;
-        const spec = canopyLayers[biomeIdx === 5 ? "tri" : "ell"];
-        for (let i = 0; i < spec.length; i++) {
-          const [shape, bx, by, jitMode, rx, ry] = spec[i];
-          paintCanopy(
-            gs[i],
-            shape,
-            bx + (jitMode === 2 ? jitter : 0),
-            by + (jitMode === 1 ? jitter : 0),
-            rx,
-            ry,
-            ramp,
-            seed + i + 1,
-            biomeIdx,
-          );
-        }
-      }
-      return { trunk, layers };
+      const layers = [
+        layerCanvas(),
+        layerCanvas(),
+        layerCanvas(),
+        layerCanvas(),
+      ];
+      const gs = layers.map((layer) => layer.getContext("2d"));
+      if (paintSheetTree?.(biomeIdx, variant, gs))
+        return { trunk: layers[0], layers: layers.slice(1) };
+      const box = [0, 1, 2, 3].map(() =>
+        makeCanvas(LEGACY_BOX.w, LEGACY_BOX.h),
+      );
+      const boxCtx = box.map((c) => c.getContext("2d"));
+      paintLegacyTree(biomeIdx, variant, boxCtx);
+      box.forEach((canvas, i) => {
+        gs[i].drawImage(canvas, LEGACY_INSET_X, LEGACY_INSET_Y);
+      });
+      return { trunk: layers[0], layers: layers.slice(1) };
     });
 
   function drawTree(x, y, _r, biomeIdx, tx, ty) {

@@ -1,4 +1,13 @@
 {
+  "sacred_ash": {
+    "cost": { "homa_ghee": 1 },
+    "alternatives": [
+      { "wheat": 2, "driedHerb": 1 },
+      { "wood": 4, "driedHerb": 1 }
+    ],
+    "count": 1,
+    "machineOnly": true
+  },
   "warm_stone": {
     "cost": { "stone": 2, "wood": 1 },
     "camp": true,
@@ -19,6 +28,12 @@
   "driedHerb": {
     "cost": { "herb": 2 },
     "project": "dryingRack",
+    "camp": true,
+    "count": 1
+  },
+  "washi_paper": {
+    "cost": { "wood": 2, "water": 1 },
+    "project": "windHearth",
     "camp": true,
     "count": 1
   },
@@ -171,5 +186,28 @@
     "count": 1,
     "camp": true,
     "unique": true
-  }
+  },
+  "peachwood_charm": {
+    "cost": { "peachwood_core": 2, "fiber": 2 },
+    "count": 1
+  },
+  "firewash_cloak": { "cost": { "firewash_fiber": 3, "wool": 2 }, "count": 1 },
+  "yubu_sandals": {
+    "cost": { "xirang_silt": 1, "fiber": 4, "resin": 1 },
+    "count": 1
+  },
+  "rudraksha_mala": { "cost": { "rudraksha_bead": 2, "fiber": 2 }, "count": 1 },
+  "vajra_rod": { "cost": { "copper": 2, "coal": 2, "quartz": 2 }, "count": 1 },
+  "agni_diya": { "cost": { "copper": 1, "homa_ghee": 2 }, "count": 1 },
+  "kitsunebi_lantern": {
+    "cost": { "kitsunebi_dust": 2, "washi_paper": 2, "wood": 1 },
+    "count": 1
+  },
+  "tengu_uchiwa": {
+    "cost": { "washi_paper": 3, "wood": 2, "fiber": 2 },
+    "count": 1
+  },
+  "teru_teru_bozu": { "cost": { "washi_paper": 2, "fiber": 2 }, "count": 1 },
+  "ofuda": { "cost": { "washi_paper": 1, "peachwood_core": 1 }, "count": 2 },
+  "shimenawa": { "cost": { "fiber": 2, "reed": 1 }, "count": 1 }
 }

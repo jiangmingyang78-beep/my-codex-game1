@@ -59,21 +59,31 @@ export function initializeSurvivalEntrySession(run) {
     run.autoAttackEnabled = localStorage.getItem(run.autoAttackKey) !== "off";
   } catch {}
 
-  const systemReducedMotion =
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  run.shakeEnabled = !systemReducedMotion;
-  run.reducedMotion = systemReducedMotion;
+  const systemMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  run.shakeEnabled = !systemMotion.matches;
   const motionKey = "emberwood-survival-reduced-motion";
+  let motionChoice;
   try {
     const motion = localStorage.getItem(motionKey);
-    if (motion === "on" || motion === "off")
-      run.reducedMotion = motion === "on";
+    if (motion === "on" || motion === "off") motionChoice = motion === "on";
   } catch {
     // Use the system preference when storage is unavailable.
   }
+  const motionButton = run.$("motion");
+  const syncMotion = () => {
+    const reduced = motionChoice ?? systemMotion.matches;
+    run.reducedMotion = reduced;
+    motionButton.textContent = `Reduced motion ${reduced ? "on" : "off"}`;
+    motionButton.setAttribute("aria-pressed", String(reduced));
+  };
+  systemMotion.addEventListener("change", () => {
+    if (motionChoice === undefined) syncMotion();
+  });
+  syncMotion();
 
   run.setReducedMotion = (next) => {
-    run.reducedMotion = next;
+    motionChoice = next;
+    syncMotion();
     try {
       localStorage.setItem(motionKey, next ? "on" : "off");
     } catch {

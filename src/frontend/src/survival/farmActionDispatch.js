@@ -1,6 +1,15 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { treatXirang } from "../systems/myth/ritualFacilities.ts";
+import {
+  consecrateTree,
+  gatherSacredTree,
+  invalidateSacredTrees,
+  sacredTree,
+} from "../systems/myth/sacredTrees.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
+import { interactFolklore } from "./folkloreInteractions.js";
+import { saveRetryHelp } from "./saveWarning.js";
 
 export function createFarmActionDispatch(deps, actionState, links) {
   const {
@@ -8,6 +17,8 @@ export function createFarmActionDispatch(deps, actionState, links) {
     terrainTile,
     survivalHud,
     writeSave,
+    dropGroundItems,
+    incrementObstacleVersion,
     iceFishingSpotAt,
     fishAt,
     nightGuests,
@@ -18,9 +29,11 @@ export function createFarmActionDispatch(deps, actionState, links) {
     getCraftJob,
     heldQuickItem,
     heldTool,
+    activateMythTool,
   } = deps;
   function actSurvival(cell = links.interactCell(), tool = heldTool()) {
-    const { survival, tick, plantRegistry } = getState();
+    const { survival, tick, plantRegistry, dailyClock, seededWorld } =
+      getState();
     if (getCraftJob()) return;
     if (tool === "fish") {
       const spot = iceFishingSpotAt(cell);
@@ -49,7 +62,53 @@ export function createFarmActionDispatch(deps, actionState, links) {
     const plot = survival.plots[id];
     const build = survival.builds[id];
     const plant = cultivatedAt(x, y);
+    if (tool === "hand" && interactFolklore(deps, links, cell, at)) return;
+    if (tool === "hand" && heldQuickItem()?.key === "xirang_silt") {
+      const eligible =
+        Boolean(plot) || seededWorld?.getTileMeta(x, y).material === "mud";
+      if (!treatXirang(survival.myth, s, x, y, eligible)) {
+        links.say(
+          "Use Xirang Silt once on a muddy bank or tilled plot.",
+          "denied",
+        );
+        return;
+      }
+      links.say("Xirang Silt has stabilized the ground.", "grass");
+      survivalHud();
+      writeSave();
+      return;
+    }
+    if (plant && (tool === "hand" || tool === "gather")) {
+      const item = heldQuickItem()?.key;
+      const tree = sacredTree(plant.plantId);
+      if (item === "shimenawa" && consecrateTree(survival, plant)) {
+        invalidateSacredTrees(plantRegistry);
+        incrementObstacleVersion(x, y);
+        links.say(
+          "The Shinboku Cedar now wards the surrounding ground.",
+          "cue",
+        );
+        survivalHud();
+        writeSave();
+        return;
+      }
+      if (tree) {
+        const drops = gatherSacredTree(survival, plant, dailyClock.day);
+        if (!drops) {
+          links.say(`${tree.name} has no offering to exchange right now.`);
+          return;
+        }
+        if (Object.keys(drops).length) dropGroundItems(at, drops);
+        links.say(`${tree.name} accepted your visit.`, "cue");
+        survivalHud();
+        writeSave();
+        return;
+      }
+    }
     switch (tool) {
+      case "mythUse":
+        activateMythTool(heldQuickItem()?.key, cell);
+        return;
       case "plant":
         if (
           !links.actPlant(
@@ -68,7 +127,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
           return;
         break;
       case "fertilize":
-        if (!links.actFertilize(tick, plantRegistry, x, y, at, s, plant))
+        if (!links.actFertilize(tick, plantRegistry, x, y, at, s, plant, plot))
           return;
         break;
       case "chopPlant":
@@ -114,7 +173,7 @@ export function createFarmActionDispatch(deps, actionState, links) {
         if (!links.interactWithHand(cell, id, at, plot, build)) return;
     }
     survivalHud();
-    writeSave();
+    if (writeSave() === false) links.say(saveRetryHelp, "denied");
   }
 
   return { actSurvival };

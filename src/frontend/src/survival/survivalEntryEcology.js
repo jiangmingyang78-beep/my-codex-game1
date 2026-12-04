@@ -1,7 +1,13 @@
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { createEcologyAndWildlife } from "./ecologyAndWildlife.js";
 
-export function wireSurvivalEcology(run, oreSheet) {
+export function wireSurvivalEcology(
+  run,
+  oreSheet,
+  rockSheet = /** @type {import("../game/textures/survivalRockArt").RockSheet | null} */ (
+    null
+  ),
+) {
   // Readers destructure live state; only wildlife needs the phase.
   const state = {
     get mode() {
@@ -73,6 +79,7 @@ export function wireSurvivalEcology(run, oreSheet) {
     camp: run.camp,
     terrainContent: run.terrainContent,
     oreSheet,
+    rockSheet,
     stockLabels: run.stockLabels,
     removedResources: run.removedResources,
     tuning: run.tuning,

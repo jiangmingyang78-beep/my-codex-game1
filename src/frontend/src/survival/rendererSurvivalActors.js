@@ -25,6 +25,24 @@ export function createRendererSurvivalActors(deps, links) {
     getCritterGiftBubble,
     getWildlife,
   } = deps;
+  const plantActors = new WeakMap();
+  const animalActors = new WeakMap();
+  const wildlifeActors = new WeakMap();
+  const guestActors = new WeakMap();
+
+  function addAnimalActors(actors, animals, entries, draw) {
+    for (const animal of animals) {
+      if (!links.inView(animal.x, animal.y)) continue;
+      let actor = entries.get(animal);
+      if (!actor) {
+        actor = { y: animal.y, draw: () => draw(animal) };
+        entries.set(animal, actor);
+      }
+      actor.y = animal.y;
+      actors.push(actor);
+    }
+  }
+
   function addSurvivalActors(actors) {
     const { survival, player, seededWorld, plantRegistry, reducedMotion } =
       getState();
@@ -60,13 +78,15 @@ export function createRendererSurvivalActors(deps, links) {
       }
     }
     for (const plant of plantRegistry.values()) {
-      const at = point(plant.tx, plant.ty);
-      if (links.inView(at.x, at.y)) {
-        actors.push({
-          y: at.y,
-          draw: () => links.drawCultivatedPlant(plant, at.x, at.y),
-        });
+      const x = (plant.tx + 0.5) * SIZE;
+      const y = (plant.ty + 0.5) * SIZE;
+      if (!links.inView(x, y)) continue;
+      let actor = plantActors.get(plant);
+      if (!actor) {
+        actor = { y, draw: () => links.drawCultivatedPlant(plant, x, y) };
+        plantActors.set(plant, actor);
       }
+      actors.push(actor);
     }
     const { x, y } = point(well.x, well.y);
     actors.push({
@@ -94,23 +114,31 @@ export function createRendererSurvivalActors(deps, links) {
       if (kind === "floor") paint();
       else actors.push({ y: at.y, draw: paint });
     }
-    for (const a of survival.animals) {
-      if (links.inView(a.x, a.y))
-        actors.push({ y: a.y, draw: () => links.drawAnimal(a) });
-    }
-    for (const a of getWildlife()) {
-      if (links.inView(a.x, a.y)) {
-        actors.push({ y: a.y, draw: () => links.drawWildAnimal(a) });
-      }
-    }
+    addAnimalActors(actors, survival.animals, animalActors, links.drawAnimal);
+    addAnimalActors(
+      actors,
+      getWildlife(),
+      wildlifeActors,
+      links.drawWildAnimal,
+    );
     const campX = point(camp.x, camp.y).x;
     for (const guest of nightGuests()) {
-      if (links.inView(guest.x, guest.y)) {
-        actors.push({
+      if (!links.inView(guest.x, guest.y)) continue;
+      let actor = guestActors.get(guest);
+      if (!actor) {
+        actor = {
           y: guest.y,
-          draw: () => drawNightVisitor(links.rect, guest, survival.age, campX),
-        });
+          age: survival.age,
+          campX,
+          draw: () =>
+            drawNightVisitor(links.rect, guest, actor.age, actor.campX),
+        };
+        guestActors.set(guest, actor);
       }
+      actor.y = guest.y;
+      actor.age = survival.age;
+      actor.campX = campX;
+      actors.push(actor);
     }
     const critterWork = getCritterWork();
     for (const [worker, a] of getCampCritters().entries()) {

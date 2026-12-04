@@ -147,6 +147,7 @@ export function createCampPackUi(deps) {
     paintPackMarkup(
       $("recipeList"),
       Object.entries(recipes)
+        .filter(([, recipe]) => !recipe.machineOnly)
         .map(([id, recipe]) => {
           const problem = recipeProblem(id);
           const fits = (batch) =>

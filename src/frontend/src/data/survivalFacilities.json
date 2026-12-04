@@ -57,6 +57,15 @@
       "heated": true,
       "wear": 1,
       "color": "#9bd481"
+    },
+    "agni_altar": {
+      "kind": "process",
+      "hp": 100,
+      "radius": 32,
+      "seconds": 12,
+      "recipe": "sacred_ash",
+      "wear": 0,
+      "color": "#efab62"
     }
   }
 }

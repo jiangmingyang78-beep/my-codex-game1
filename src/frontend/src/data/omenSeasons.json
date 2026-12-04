@@ -1,0 +1,18 @@
+{
+  "mild": [
+    ["Bank shoots", "bank", "Examine a water edge in daylight."],
+    ["Pine pollen", "trees", "Shake an open-air pine branch in daylight."]
+  ],
+  "winter": [
+    ["Frost mirror", "waterNight", "Look into water or fishing ice at night."],
+    ["Low winter sun", "shadow", "Trace a long shadow in early or late light."]
+  ],
+  "summer": [
+    ["Hot shale", "stone", "Touch exposed stone in daylight."],
+    ["Heat shimmer", "open", "Sight along open ground at high sun."]
+  ],
+  "monsoon": [
+    ["Reed drift", "bank", "Watch floating reeds along a water edge by day."],
+    ["Cloud break", "shadow", "Trace the horizon in early or late light."]
+  ]
+}

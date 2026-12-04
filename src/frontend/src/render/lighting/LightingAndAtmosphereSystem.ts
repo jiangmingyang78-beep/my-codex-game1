@@ -94,6 +94,7 @@ export class LightingAndAtmosphereSystem {
     time: number,
     reduce = false,
     glow = 1,
+    uploadTextures = true,
   ) {
     const { game, scene, texture } = this;
     if (!this.ready || !scene || !game || !texture) return false;
@@ -137,8 +138,10 @@ export class LightingAndAtmosphereSystem {
         const light = this.pool[i];
         if (light.visible) light.setVisible(false);
       }
-      texture.refresh();
-      texture.dataSource[0].update();
+      if (uploadTextures) {
+        texture.refresh();
+        texture.dataSource[0].update();
+      }
       game.step(time * 1000, 16);
       ctx.drawImage(game.canvas, 0, 0);
       return true;

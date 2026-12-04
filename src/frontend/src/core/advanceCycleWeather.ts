@@ -11,6 +11,7 @@ export function advanceCycleWeather(
   dt: number,
   age: number,
   dayLength: number,
+  rainWeight = 1,
 ) {
   const day = Math.floor(age / dayLength) + 1;
   const { season, hazard } = climateForDay(day);
@@ -18,7 +19,7 @@ export function advanceCycleWeather(
   if (hazard)
     forceCycleWeather(weather, hazard.weatherId, day * dayLength - age + dt);
   const event = tickWeather(weather, dt, day, undefined, {
-    rain: season.rain,
+    rain: season.rain * rainWeight,
     scheduled: scheduledWeather,
   });
   return (

@@ -19,9 +19,9 @@ import { stampSetPieceIntoWorld } from "@/systems/world/ldtkAdapter";
 import type { StampGrid } from "@/systems/world/setPieceStamp";
 import { it } from "./fixtures/it";
 
-it("Validates the seventeen encounter templates and reports invalid reference paths", () => {
+it("Validates all nineteen encounter templates and reports invalid reference paths", () => {
   assert.doesNotThrow(() => validateGameData(dataFiles));
-  assert.equal(encounterById.size, 17);
+  assert.equal(encounterById.size, 19);
   for (const mutate of [
     (p: (typeof dataFiles.encounters.setPieces)[number]) => {
       p.lootTable[0].itemId = "unknown";

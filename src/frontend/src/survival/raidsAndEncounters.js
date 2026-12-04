@@ -2,6 +2,11 @@ import {
   createSurvivalSeedEnemy,
   getSharedSurvivalEnemies,
 } from "../shared/monsterCatalog.js";
+import { toriiWardAt } from "../systems/myth/mythAutomation.ts";
+import {
+  hasSacredInfluence,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
 import {
   campProjectComplete,
   campTier,
@@ -47,7 +52,8 @@ export function createRaidsAndEncounters(deps) {
   const encounters = createEncounters(deps);
 
   function spawnRaid() {
-    const { survival, dailyClock, enemies } = getState();
+    const { survival, dailyClock, enemies, plantRegistry } = getState();
+    const trees = trackedSacredTrees(plantRegistry, survival.age);
     const raid = survival.raid;
     const day = dailyClock.day;
     const points = raidSpawnPoints({
@@ -64,6 +70,9 @@ export function createRaidsAndEncounters(deps) {
         campProjectComplete(survival.campProjects, "watchPyre"),
       routes: defense.approaches().spawnRoutes,
       grid: syncSurvivalLight(),
+      warded: (x, y) =>
+        Boolean(toriiWardAt(survival.myth, x, y, day)) ||
+        hasSacredInfluence(trees, x, y, "wardRadius", "shinboku_cedar"),
       tuning,
       enemies,
       pool: getSharedSurvivalEnemies(day),
@@ -151,9 +160,7 @@ export function createRaidsAndEncounters(deps) {
       writeSave();
     }
     if (finishRaid(raid, countLivingRaiders(enemies))) {
-      announceWinter(
-        "The attackers have all been defeated. The ashes will be harvested at dawn).",
-      );
+      announceWinter("Raid repelled. Collect Ember Dust at dawn.");
       writeSave();
     }
   }

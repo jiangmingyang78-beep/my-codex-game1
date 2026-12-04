@@ -1,3 +1,4 @@
+import { isMythTool } from "../systems/myth/mythEquipment.ts";
 import { ripeCrop } from "../systems/survival/plantSystem.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import {
@@ -31,10 +32,12 @@ export function createFarmPointer(deps, actionState, links) {
   }
 
   function secondaryTerrainAction() {
+    if (isMythTool(heldQuickItem()?.key)) return "mythUse";
     if (heldMaterial()) return "build";
     const tool = heldTool();
     const item = heldQuickItem();
     if (tool !== "hand") return tool;
+    if (item?.key === "shimenawa" || item?.key === "xirang_silt") return "hand";
     if (!item) return "hoe";
     return provisions[item.key] ? "provision" : null;
   }
@@ -161,6 +164,7 @@ export function createFarmPointer(deps, actionState, links) {
     if (tick < actionState.nextWork) return;
     const oncePerPress =
       action === "provision" ||
+      action === "mythUse" ||
       action === "fertilize" ||
       (action === "water" && (press.button !== 0 || press.touch)) ||
       (action === "seed" && press.button !== 2);

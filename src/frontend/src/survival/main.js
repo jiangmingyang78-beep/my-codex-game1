@@ -1,6 +1,13 @@
 // @ts-check
-import { loadQuarryVeins } from "../game/textures/survivalRockArt";
+
+import {
+  loadQuarryVeins,
+  loadRockSheet,
+} from "../game/textures/survivalRockArt";
+import { loadStructureSheet } from "../game/textures/survivalStructureArt";
+import { loadTreeSheet } from "../game/textures/survivalTreeArt";
 import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
+import { installOmenSurvey } from "./omenRuntime.js";
 import { wireSurvivalActivities } from "./survivalEntryActivities.js";
 import { wireSurvivalCombat } from "./survivalEntryCombat.js";
 import { prepareSurvivalEntryData } from "./survivalEntryData.js";
@@ -41,25 +48,40 @@ Object.assign(assembly, createSurvivalEntryTick(assembly));
 Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
 Object.assign(assembly, createSurvivalEntryFrame(assembly));
 const { loadWorldTuning } = entryImports;
-const [tuning, oreSheet] = await Promise.all([
-  // Activities replace the placeholder after tuning has loaded.
-  loadWorldTuning(() => assembly.clearRaidPaths()),
-  loadQuarryVeins(),
-]);
+const [tuning, oreSheet, treeSheet, rockSheet, structureSheet] =
+  await Promise.all([
+    // Activities replace the placeholder after tuning has loaded.
+    loadWorldTuning(() => assembly.clearRaidPaths()),
+    loadQuarryVeins(),
+    loadTreeSheet(),
+    loadRockSheet(),
+    loadStructureSheet(),
+  ]);
 assembly.tuning = tuning;
 const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
 initializeSurvivalEntrySession(state);
 wireSurvivalEnvironment(state);
-wireSurvivalWorld(state);
+wireSurvivalWorld(state, treeSheet, structureSheet);
 wireSurvivalSaveGear(state);
 wireSurvivalProjects(state);
 wireSurvivalActivities(state);
 wireSurvivalCombat(state);
-wireSurvivalEcology(state, oreSheet);
+wireSurvivalEcology(state, oreSheet, rockSheet);
 wireSurvivalHud(state);
 const run = Object.assign(state, wireSurvivalFarming(state));
 wireSurvivalTransparency(run);
 wireSurvivalRenderer(run);
+const drawWorld = run.draw;
+const survey = installOmenSurvey(run);
+const updateWorld = run.update;
+run.update = (dt) => {
+  if (run.survival) survey.sync();
+  updateWorld(dt);
+};
+run.draw = () => {
+  drawWorld();
+  survey.draw();
+};
 launchSurvivalEntry(run);
 
-installShowcaseShortcut();
+installShowcaseShortcut(() => run.reducedMotion);

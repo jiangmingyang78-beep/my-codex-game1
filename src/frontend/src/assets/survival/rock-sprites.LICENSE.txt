@@ -1,0 +1,17 @@
+DawnLike rock artwork
+
+DragonDePlatino and DawnBringer created the DawnLike artwork. Tommy Ettinger
+published the individual 16x16 sprites in DawnLikeAtlas.
+
+Source: https://github.com/tommyettinger/DawnLikeAtlas/tree/b5898187c2253d9213e4ae02d7228e81cdace302
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Files used (renamed/): boulder.png and pile of stones.png.
+
+Modifications: `node tools/rock-art/build.mjs` remaps each source colour onto a
+material ramp (dark, shade, rock, light) from
+src/frontend/src/data/survivalRockArt.json and re-inks the outline with #141824.
+The same two silhouettes are reused for quartz, copper, clay, iron, frost ore,
+salt, coal and stone. Copper and iron keep their dedicated vein art from
+quarry-veins.png while that sheet loads. The pixels are otherwise unchanged.

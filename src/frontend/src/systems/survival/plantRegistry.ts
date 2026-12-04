@@ -21,7 +21,12 @@ export interface Plant {
 export type PlantRegistry = Map<string, Plant>;
 const ALL_PLANT_DEFS = plantData.plants;
 const byId = new Map(ALL_PLANT_DEFS.map((def) => [def.id, def]));
-const bySeed = new Map(ALL_PLANT_DEFS.map((def) => [def.seedItemId, def]));
+const bySeed = new Map(
+  ALL_PLANT_DEFS.filter((def) => def.id !== "shinboku_cedar").map((def) => [
+    def.seedItemId,
+    def,
+  ]),
+);
 const fertilizers = new Map(Object.entries(plantData.fertilizers));
 
 export const tileKey = (tx: number, ty: number) => `${tx},${ty}`;

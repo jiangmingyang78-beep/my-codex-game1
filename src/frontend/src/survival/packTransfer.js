@@ -34,7 +34,7 @@ export function createPackTransfer(deps) {
       }
       if (
         def.kind === "process" &&
-        !Object.hasOwn(recipes[def.recipe].cost, id)
+        !acceptsIngredient(recipes[def.recipe], id)
       ) {
         warn(
           "This machine cannot use that item. Choose one of its recipe ingredients.",
@@ -83,4 +83,11 @@ export function createPackTransfer(deps) {
     if (!intoStorage && !from[id]) Reflect.deleteProperty(from, id);
     changed();
   };
+}
+
+function acceptsIngredient(recipe, id) {
+  return (
+    Object.hasOwn(recipe.cost, id) ||
+    recipe.alternatives?.some((cost) => Object.hasOwn(cost, id))
+  );
 }

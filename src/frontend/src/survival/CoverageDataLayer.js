@@ -1,31 +1,19 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
-import {
-  campProjectEffects,
-  campProjects,
-} from "../systems/survival/campProjects.ts";
+import { wardCoverage } from "../systems/myth/mythAutomation.ts";
 import { facilities } from "../systems/survival/facilities.ts";
-import {
-  survivalCellKey as cellKey,
-  survivalCellCoordinates,
-} from "../systems/survival/survivalBiomes.ts";
 import { paintAutomationCoverage } from "./automationCoverage.js";
 import { SIZE, buildLightRadius } from "./config.js";
+import {
+  coverageRadius,
+  paintCoverageInfluence,
+  paintInfluenceSurface,
+  wellRestored,
+} from "./coverageInfluence.js";
 import { automationFor } from "./survivalAutomation.js";
 
 const width = 48;
 const height = 38;
 const padding = 12;
-const layerFor = { water: 1, ward: 2, defense: 3, process: 4 };
-const wellCosts = Object.entries(campProjects.wellhead.cost);
-
-function wellRestored(progress) {
-  if (!progress) return false;
-  for (let i = 0; i < wellCosts.length; i++) {
-    const [id, cost] = wellCosts[i];
-    if (!(progress[id] >= cost)) return false;
-  }
-  return true;
-}
 
 export function createCoverageDataLayer(run) {
   const surface = document.createElement("canvas");
@@ -52,6 +40,8 @@ export function createCoverageDataLayer(run) {
   let previousNetwork;
   let previousTopology;
   let previousActivity;
+  let previousWards;
+  let previousInfluenceActivity;
   let pointerX = Number.NaN;
   let pointerY = Number.NaN;
   function pointAt(event) {
@@ -122,8 +112,7 @@ export function createCoverageDataLayer(run) {
       (blueprint?.cost[material] || blueprint?.alternative?.[material])
         ? plan
         : null;
-    const preview =
-      held && (buildLightRadius[held] || facilities[held]?.radius);
+    const preview = held && coverageRadius(held);
     const showPreview = Boolean(
       preview &&
         Number.isFinite(pointerX) &&
@@ -141,6 +130,12 @@ export function createCoverageDataLayer(run) {
       : undefined;
     const well =
       mode === "influence" && wellRestored(survival.campProjects.wellhead);
+    const showWards =
+      mode === "influence" || (mode === "auto" && held === "torii_ward");
+    const wards = showWards && wardCoverage(survival.myth, run.dailyClock.day);
+    const influenceActivity =
+      (mode === "influence" || held === "agni_altar") &&
+      automationFor(survival).scheduler.activityRevision;
     const scale = run.weatherMods.lightRadiusMult;
     const heat =
       mode === "light" || (mode === "auto" && buildLightRadius[held])
@@ -157,6 +152,8 @@ export function createCoverageDataLayer(run) {
       scale !== previousWeather ||
       heat !== previousHeat ||
       well !== previousWell ||
+      wards !== previousWards ||
+      influenceActivity !== previousInfluenceActivity ||
       held !== previewKind ||
       x !== previewX ||
       y !== previewY
@@ -169,71 +166,24 @@ export function createCoverageDataLayer(run) {
       previousWeather = scale;
       previousHeat = heat;
       previousWell = well;
+      previousWards = wards;
+      previousInfluenceActivity = influenceActivity;
       previewKind = held;
       previewX = x;
       previewY = y;
       grid.clear(left, top);
-      if (heat) {
-        const camp = run.mainCampCircle();
-        for (const source of heat) {
-          if (mode === "auto") {
-            const id = cellKey(
-              Math.floor(source.x / SIZE),
-              Math.floor(source.y / SIZE),
-            );
-            if (survival.builds[id] !== held) continue;
-          }
-          const radius =
-            source.x === camp.x && source.y === camp.y
-              ? camp.radius
-              : Math.round(source.radius * scale);
-          grid.add(source.x, source.y, radius, 0);
-        }
-      }
-      if (mode === "auto" || mode === "influence") {
-        for (const id in survival.facilityStates) {
-          if (survival.facilityStates[id].hp <= 0) continue;
-          const kind = survival.builds[id];
-          const def = facilities[kind];
-          if (!def?.radius || (mode === "auto" && kind !== held)) continue;
-          const [tx, ty] = survivalCellCoordinates(id);
-          grid.add(
-            (tx + 0.5) * SIZE,
-            (ty + 0.5) * SIZE,
-            def.radius,
-            layerFor[def.kind],
-          );
-        }
-        if (well && mode === "influence") {
-          grid.add(
-            (run.well.x + 0.5) * SIZE,
-            (run.well.y + 0.5) * SIZE,
-            campProjectEffects.wellAutoRefillTiles * SIZE,
-            1,
-          );
-        }
-      }
-      if (showPreview) {
-        const px = (x + 0.5) * SIZE;
-        const py = (y + 0.5) * SIZE;
-        if (mode !== "influence" && buildLightRadius[held])
-          grid.add(px, py, Math.round(buildLightRadius[held] * scale), 0);
-        const def = facilities[held];
-        if (mode !== "light" && def?.radius)
-          grid.add(px, py, def.radius, layerFor[def.kind]);
-      }
-      ctx.clearRect(0, 0, surface.width, surface.height);
-      grid.paint((tx, ty, color, alpha) => {
-        ctx.fillStyle = `#${color.toString(16).padStart(6, "0")}`;
-        ctx.globalAlpha = alpha;
-        ctx.fillRect(
-          (tx - left) * SIZE + 1,
-          (ty - top) * SIZE + 1,
-          SIZE - 1,
-          SIZE - 1,
-        );
+      paintCoverageInfluence(grid, run, {
+        mode,
+        held,
+        well,
+        showPreview,
+        x,
+        y,
+        scale,
+        wards,
+        heat,
       });
-      ctx.globalAlpha = 1;
+      paintInfluenceSurface(ctx, grid, left, top, wards);
     }
     run.ctx.drawImage(surface, left * SIZE - camera.x, top * SIZE - camera.y);
   }

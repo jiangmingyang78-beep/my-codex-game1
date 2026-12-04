@@ -1,8 +1,12 @@
 import { stepSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
+import { toriiRules } from "../systems/myth/mythAutomation.ts";
+import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import { hearth } from "../systems/survival/campProjects.ts";
 import { raidRules } from "../systems/survival/rhythm.js";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, clamp, distance, point } from "./config.js";
+
+const shadowSpeed = sacredTree("dushuo_peach").effect.shadowSpeedMultiplier;
 
 export function createCombatEnemyAi(deps) {
   const {
@@ -15,12 +19,26 @@ export function createCombatEnemyAi(deps) {
     move,
     sound,
     sparks,
+    strikeEnemy,
   } = deps;
 
   function stepSeededEnemy(e, dt, state) {
     if (e.hp <= 0) return;
     const { player, survival, navigation } = state;
     let stepDt = dt;
+    const shadow = Boolean(e.raid || e._def.faction === "shadow");
+    if (shadow && deps.sacredWardAt(e)) stepDt *= shadowSpeed;
+    const ward = deps.toriiAtEnemy(e, shadow);
+    if (ward) {
+      stepDt *= toriiRules.speedMultiplier;
+      if (
+        ward === "corridor" &&
+        Math.floor(survival.age) > Math.floor(survival.age - dt)
+      ) {
+        strikeEnemy(e, toriiRules.damagePerSec, 0, -1, "ward");
+        if (e.hp <= 0) return;
+      }
+    }
     const hasStakes = deps.campProjectDone("stakes");
     const range =
       hasStakes || e.raid

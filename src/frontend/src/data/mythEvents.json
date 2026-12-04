@@ -1,0 +1,218 @@
+[
+  {
+    "kind": "weather",
+    "id": "kitsune_sunshower",
+    "name": "Fox Wedding Sunshower",
+    "tradition": "jp",
+    "seasons": ["mild", "summer"],
+    "hint": "Fine rain falls in bright sunlight.",
+    "effect": {
+      "chance": 0.1,
+      "durationSec": 36,
+      "cue": "mythFoxBells",
+      "particle": "rain",
+      "particleCount": 36,
+      "tint": [255, 219, 160],
+      "tintAlpha": 0.12,
+      "moisture": 0.24
+    }
+  },
+  {
+    "kind": "weather",
+    "id": "vadavagni_mist",
+    "name": "Vadavagni Mist",
+    "tradition": "in",
+    "seasons": ["winter"],
+    "hint": "Warm mist rises from winter waters.",
+    "effect": {
+      "chance": 0.14,
+      "durationSec": 45,
+      "cue": "mythWarmMist",
+      "particle": "none",
+      "particleCount": 0,
+      "tint": [221, 142, 97],
+      "tintAlpha": 0.17,
+      "fog": 0.38,
+      "fishingRate": 1.33
+    }
+  },
+  {
+    "kind": "weather",
+    "id": "indra_downpour",
+    "name": "Indra's Downpour",
+    "tradition": "in",
+    "seasons": ["monsoon"],
+    "hint": "Thunder gathers above the soaking fields.",
+    "effect": {
+      "chance": 0.18,
+      "durationSec": 35,
+      "cue": "mythIndra",
+      "particle": "rain",
+      "particleCount": 105,
+      "tint": [83, 87, 158],
+      "tintAlpha": 0.25,
+      "moisture": 0.8,
+      "growth": 1.4,
+      "autoWater": true,
+      "movement": 0.9
+    }
+  },
+  {
+    "kind": "weather",
+    "id": "auspicious_snow",
+    "name": "Auspicious Snow",
+    "tradition": "cn",
+    "seasons": ["winter"],
+    "hint": "Soft snow settles over old scorch marks.",
+    "effect": {
+      "chance": 0.08,
+      "durationSec": 44,
+      "cue": "mythSnowChime",
+      "particle": "snow",
+      "particleCount": 40,
+      "tint": [250, 230, 191],
+      "tintAlpha": 0.12,
+      "snowfall": 0.35,
+      "growth": 1.4
+    }
+  },
+  {
+    "kind": "weather",
+    "id": "hyakki_mist",
+    "name": "Night Parade Mist",
+    "tradition": "jp",
+    "seasons": ["mild", "winter", "summer", "monsoon"],
+    "hint": "Unfamiliar lanterns gather at the edge of sight.",
+    "effect": {
+      "chance": 0.34,
+      "durationSec": 45,
+      "cue": "mythParadeDrum",
+      "particle": "none",
+      "particleCount": 0,
+      "tint": [110, 77, 151],
+      "tintAlpha": 0.22,
+      "fog": 0.48,
+      "sanityDrain": 1.45,
+      "movement": 0.88
+    }
+  },
+  {
+    "kind": "encounter",
+    "id": "hanba_staff",
+    "name": "Hanba's Withered Staff",
+    "tradition": "cn",
+    "seasons": ["summer"],
+    "hint": "Look for a dry staff where the foothills catch fire.",
+    "trigger": "site",
+    "settlement": "once",
+    "rewards": [
+      {
+        "itemId": "firewash_fiber",
+        "count": 1,
+        "probability": 1
+      },
+      {
+        "itemId": "wood",
+        "count": 1,
+        "probability": 1
+      }
+    ],
+    "introducedIn": 6
+  },
+  {
+    "kind": "encounter",
+    "id": "jingwei_silt",
+    "name": "Jingwei's Shoal",
+    "tradition": "cn",
+    "seasons": ["mild", "winter", "summer", "monsoon"],
+    "hint": "Stones lie where the shallows meet the muddy bank.",
+    "trigger": "site",
+    "settlement": "once",
+    "rewards": [
+      {
+        "itemId": "xirang_silt",
+        "count": 3,
+        "probability": 1
+      }
+    ],
+    "introducedIn": 6
+  },
+  {
+    "kind": "encounter",
+    "id": "agni_flicker",
+    "name": "Agni's Flicker",
+    "tradition": "in",
+    "seasons": ["mild", "winter", "summer", "monsoon"],
+    "hint": "A well-fed hearth flame flickers blue.",
+    "trigger": "hearth",
+    "settlement": "daily",
+    "rewards": [
+      {
+        "itemId": "homa_ghee",
+        "count": 1,
+        "probability": 1
+      }
+    ]
+  },
+  {
+    "kind": "encounter",
+    "id": "samudra_pool",
+    "name": "Ocean of Milk Pools",
+    "tradition": "in",
+    "seasons": ["mild", "winter", "summer", "monsoon"],
+    "hint": "One pool shines while its neighbor sends up dark foam.",
+    "trigger": "water",
+    "settlement": "daily",
+    "rewards": [
+      {
+        "itemId": "soma_dew",
+        "count": 1,
+        "probability": 1
+      },
+      {
+        "itemId": "ember_dust",
+        "count": 1,
+        "probability": 1
+      }
+    ]
+  },
+  {
+    "kind": "encounter",
+    "id": "kitsune_parade",
+    "name": "Fox Wedding Lanterns",
+    "tradition": "jp",
+    "seasons": ["mild", "summer"],
+    "hint": "Follow the lanterns that move with the wind.",
+    "trigger": "sunshower",
+    "settlement": "daily",
+    "rewards": [
+      {
+        "itemId": "kitsunebi_dust",
+        "count": 1,
+        "probability": 1
+      },
+      {
+        "itemId": "washi_paper",
+        "count": 1,
+        "probability": 1
+      }
+    ]
+  },
+  {
+    "kind": "encounter",
+    "id": "yuki_knock",
+    "name": "Yuki-onna's Knock",
+    "tradition": "jp",
+    "seasons": ["winter"],
+    "hint": "A knock comes from the dark edge of camp during a cold wave.",
+    "trigger": "cold_wave",
+    "settlement": "daily",
+    "rewards": [
+      {
+        "itemId": "yuki_marrow",
+        "count": 1,
+        "probability": 1
+      }
+    ]
+  }
+]

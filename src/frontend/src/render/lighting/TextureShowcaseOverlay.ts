@@ -3,8 +3,12 @@ import { LightingAndAtmosphereSystem } from "./LightingAndAtmosphereSystem";
 import { auditShowcase } from "./ShowcaseAudit";
 import { catalogRows, groups } from "./ShowcaseCatalog";
 import { createShowcaseEnvironment } from "./ShowcaseEnvironment";
+import { createShowcaseFrames, showcasePageSize } from "./ShowcaseFrames";
 import { SurvivalPostFX } from "./SurvivalPostFX";
-export function openShowcase(onClose: () => void) {
+export function openShowcase(
+  onClose: () => void,
+  reducedMotion: () => boolean,
+) {
   const dialog = document.createElement("dialog");
   let timer = 0;
   let closed = false;
@@ -67,8 +71,7 @@ export function openShowcase(onClose: () => void) {
     c.height = 288;
   }
   const v = view.getContext("2d")!;
-  const c = sheet.getContext("2d")!;
-  const n = normal.getContext("2d")!;
+  const paint = createShowcaseFrames(sheet, normal);
   const lamp = {
     id: "pointer",
     x: 300,
@@ -94,11 +97,11 @@ export function openShowcase(onClose: () => void) {
   let previous = performance.now();
   let generation = 0;
   let audit = "";
-  const cache = new Map<string, ReturnType<(typeof rows)[number]["frame"]>>();
+  let waitingUpload = true;
   let variant = 0;
   function updatePager() {
     previousPage.disabled = page === 0;
-    nextPage.disabled = (page + 1) * 18 >= rows.length;
+    nextPage.disabled = (page + 1) * showcasePageSize >= rows.length;
   }
   function filterRows() {
     const needle = search.value.trim().toLowerCase();
@@ -106,7 +109,6 @@ export function openShowcase(onClose: () => void) {
       ? sourceRows.filter((row) => row.label.toLowerCase().includes(needle))
       : sourceRows;
     page = 0;
-    cache.clear();
     audit = "";
     generation++;
     updatePager();
@@ -126,7 +128,6 @@ export function openShowcase(onClose: () => void) {
   function movePage(delta: number) {
     const focus = document.activeElement;
     page += delta;
-    cache.clear();
     updatePager();
     if (focus === previousPage && previousPage.disabled) nextPage.focus();
     if (focus === nextPage && nextPage.disabled) previousPage.focus();
@@ -150,56 +151,51 @@ export function openShowcase(onClose: () => void) {
     const dt = Math.min(0.5, (now - previous) / 1000);
     previous = now;
     tick++;
-    if (d.enabled) d.day = (d.day + (dt * d.speed) / 120) % 1;
-    c.fillStyle = "#414753";
-    c.fillRect(0, 0, 600, 288);
-    n.fillStyle = "#8080ff";
-    n.fillRect(0, 0, 600, 288);
-    c.imageSmoothingEnabled = n.imageSmoothingEnabled = false;
-    for (let i = 0; i < 18 && page * 18 + i < rows.length; i++) {
-      const row = rows[page * 18 + i];
-      const x = (i % 6) * 100;
-      const y = Math.floor(i / 6) * 96;
-      const phase = tick % 24;
-      const key = `${i}/${phase}`;
-      try {
-        let p = cache.get(key);
-        if (!p) {
-          p = row.frame(phase);
-          cache.set(key, p);
-        }
-        c.drawImage(p.image, x + 18, y + 4, 64, 64);
-        n.drawImage(p._n, x + 18, y + 4, 64, 64);
-      } catch {
-        c.fillStyle = "#ea9276";
-        c.fillText("Missing", x, y + 36);
-      }
-    }
+    const reduced = reducedMotion();
+    if (d.enabled && !reduced) d.day = (d.day + (dt * d.speed) / 120) % 1;
+    if (paint(rows, page, reduced ? 0 : tick)) waitingUpload = true;
     const color = atmosphere(
       d.enabled ? d.day : 0.45,
       d.storm ? "storm" : d.cold ? "cold" : "",
       false,
-      d.storm ? Math.max(0, 1 - ((now / 1000) % 4) * 7) : 0,
+      d.storm && !reduced ? Math.max(0, 1 - ((now / 1000) % 4) * 7) : 0,
     );
     v.drawImage(mode.selectedIndex === 1 ? normal : sheet, 0, 0);
     if (mode.selectedIndex === 2) {
       lights ??= new LightingAndAtmosphereSystem(sheet, normal);
-      lights.render(v, color, d.fire ? lamps : empty, 0, 0, now / 1000);
+      if (
+        lights.render(
+          v,
+          color,
+          d.fire ? lamps : empty,
+          0,
+          0,
+          now / 1000,
+          reduced,
+          1,
+          waitingUpload,
+        )
+      )
+        waitingUpload = false;
     }
     if (d.enabled && mode.selectedIndex !== 1)
-      fx.draw(v, now / 1000, d.rain, +d.cold, d.sanity, false);
+      fx.draw(v, reduced ? 0 : now / 1000, d.rain, +d.cold, d.sanity, reduced);
     v.fillStyle = "#fff4dc";
     v.font = "10px sans-serif";
-    for (let i = 0; i < 18 && page * 18 + i < rows.length; i++)
+    for (
+      let i = 0;
+      i < showcasePageSize && page * showcasePageSize + i < rows.length;
+      i++
+    )
       v.fillText(
-        rows[page * 18 + i].label,
+        rows[page * showcasePageSize + i].label,
         (i % 6) * 100 + 2,
         Math.floor(i / 6) * 96 + 83,
         96,
       );
     const update = [
       rows.length
-        ? `${page + 1}/${Math.ceil(rows.length / 18)}`
+        ? `${page + 1}/${Math.ceil(rows.length / showcasePageSize)}`
         : "No assets match this filter.",
       mode.selectedIndex === 2
         ? lights?.ready

@@ -6,21 +6,16 @@ import {
 } from "../core/elementAttributes.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
 import {
-  ripeCrop,
-  waterFarmPlot,
-  waterPlantAt,
-} from "../systems/survival/plantSystem.ts";
+  recordSacredLogging,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees.ts";
+import { modifier } from "../systems/omens/almanac.js";
 import { inOriginalMap } from "../systems/survival/survivalBiomes.ts";
-import {
-  HARVEST_INTERVAL,
-  TILL_INTERVAL,
-  WATER_CAPACITY,
-  hash,
-} from "./config.js";
+import { HARVEST_INTERVAL, TILL_INTERVAL, hash } from "./config.js";
+import { createFarmWatering } from "./farmWatering.js";
 
 export function createFarmTerrainTools(deps, actionState, links) {
   const {
-    getWell,
     world,
     removedResources,
     plotId,
@@ -36,13 +31,14 @@ export function createFarmTerrainTools(deps, actionState, links) {
     sparks,
     impact,
     actionAt,
-    layRaidIce,
     rockMaterial,
     oreTypes,
     rockArt,
     harvestResource,
     dropGroundItems,
     miningPulse,
+    getState,
+    heldQuickItem,
   } = deps;
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
@@ -56,13 +52,15 @@ export function createFarmTerrainTools(deps, actionState, links) {
     const isPick = resource.tool === "pick";
     const material = isPick ? rockMaterial(x, y, type) : null;
     const ore = material && oreTypes[material];
-    const upgraded = isPick && s.copperPick > 0;
+    const vajra =
+      isPick && s.vajra_rod > 0 && heldQuickItem()?.key === "vajra_rod";
+    const upgraded = isPick && (s.copperPick > 0 || vajra);
     const tool = upgraded ? "copperPick" : resource.tool;
     const work = assessHarvest(
       tool,
       material ? mineralAttributes(material) : survivalTileAttributes(type),
     );
-    if (!work.allowed) {
+    if (!work.allowed && !vajra) {
       links.say(
         `${ore?.name ?? "This resource"} needs a stronger tool.`,
         "denied",
@@ -79,7 +77,8 @@ export function createFarmTerrainTools(deps, actionState, links) {
       (HARVEST_INTERVAL *
         work.timeMultiplier *
         wetWorkMultiplier(survival.survivalCondition)) /
-        bundleMilestones.perks(survival.bundleProgress).gather;
+        (bundleMilestones.perks(survival.bundleProgress).gather *
+          (isPick ? modifier(survival, "LeyLine") : 1));
     actionAt("chop", at, tool);
     const completed = hits === need;
     const chips = material
@@ -113,6 +112,16 @@ export function createFarmTerrainTools(deps, actionState, links) {
     survival.removed.push(id);
     actionState.naturalHits.delete(id);
     const loot = { [resource.product]: resource.count };
+    if (type === 0) {
+      const { dailyClock, plantRegistry } = getState();
+      recordSacredLogging(
+        survival,
+        trackedSacredTrees(plantRegistry, survival.age),
+        x,
+        y,
+        dailyClock.day,
+      );
+    }
     if (type === 0 && hash(x, y, survival.seed ?? 0) > 0.5) loot.seed = 1;
     if (type === 0 && survival.cozyMode) loot.pineNeedles = 1;
     if (ore) loot[material] = 1;
@@ -164,75 +173,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     return true;
   }
 
-  function actWater(cell, plantRegistry, x, y, at, type, s, plot, plant) {
-    if (type === 5 || links.sameTile(cell, getWell())) {
-      actionAt("reach", at, "can");
-      s.water = WATER_CAPACITY;
-      links.say("The canteen is full.", "heal");
-      return true;
-    }
-    if (plant) {
-      if (s.water <= 0) {
-        links.say(
-          "The kettle is empty. Water is loaded at wells or by the pool.",
-          "denied",
-        );
-        return;
-      }
-      if (!waterPlantAt(plantRegistry, x, y)) {
-        links.say(
-          plant.stage === 2
-            ? "This plant does not need water."
-            : "The soil is already wet.",
-          "denied",
-        );
-        return;
-      }
-      s.water--;
-      actionAt("pour", at, "can");
-      sparks(at.x, at.y - 2, "#87cbd3", 8, "water");
-      links.say(
-        "Water has been poured, and the plant will keep the radiance.",
-        "frost",
-      );
-      return true;
-    }
-    if (!plot && s.water > 0 && layRaidIce(cell)) {
-      s.water--;
-      actionAt("pour", at, "can");
-      sparks(at.x, at.y - 2, "#a6e2f2", 8, "water");
-      links.say(
-        "Thin ice laid. The approach will stay slippery through tonight.",
-        "frost",
-      );
-      return true;
-    }
-    if (!plot?.crop || s.water <= 0) {
-      links.say(
-        s.water <= 0
-          ? "The kettle is empty. Water is loaded at wells or by the pool."
-          : "First, we plant in the fields.",
-        "denied",
-      );
-      return;
-    }
-    if (!waterFarmPlot(plot)) {
-      links.say(
-        ripeCrop(plot)
-          ? "Wheat is mature and harvestable."
-          : "The soil is already wet.",
-      );
-      return;
-    }
-    actionAt("pour", at, "can");
-    s.water--;
-    sparks(at.x, at.y - 2, "#87cbd3", 10, "water");
-    links.say(
-      "Watered wheat. It grows in daylight while the soil is moist.",
-      "frost",
-    );
-    return true;
-  }
+  const actWater = createFarmWatering(deps, links);
 
   return { actAxe, actHoe, actSeed, actWater };
 }

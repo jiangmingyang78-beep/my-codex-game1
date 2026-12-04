@@ -3,6 +3,7 @@ import { adventureSchemas } from "./schemas/adventure";
 import { attributeProgressionSchemas } from "./schemas/attributeProgression";
 import { configurationSchemas } from "./schemas/configuration";
 import { emberBoonSchema } from "./schemas/emberBoons";
+import { mythSchemas } from "./schemas/myth";
 import { survivalSchemas } from "./schemas/survival";
 import { survivalBalanceSchema } from "./schemas/survivalPressure";
 export const schemas = {
@@ -17,6 +18,7 @@ export const schemas = {
   emberBoons: emberBoonSchema,
   ...adventureSchemas,
   ...survivalSchemas,
+  ...mythSchemas,
   survival_balance: survivalBalanceSchema,
   ...configurationSchemas,
 };

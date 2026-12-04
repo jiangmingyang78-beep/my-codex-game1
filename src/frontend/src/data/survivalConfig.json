@@ -209,7 +209,12 @@
     "miniBeacon": {
       "metaUnlock": "unlock_summit_beacon",
       "cost": { "wood": 5, "stone": 5, "iron": 2, "coal": 3 }
-    }
+    },
+    "kamakura_dome": { "cost": { "coal": 1 }, "alternative": { "wood": 2 } },
+    "taiping_vat": { "cost": { "stone": 3, "clay": 2 } },
+    "agni_altar": { "cost": { "stone": 8, "clay": 4, "copper": 2 } },
+    "baoli_stepwell": { "cost": { "stone": 10, "clay": 4, "copper": 2 } },
+    "torii_ward": { "cost": { "wood": 6, "rope": 2, "quartz": 1 } }
   },
   "technologies": {
     "workshop": {

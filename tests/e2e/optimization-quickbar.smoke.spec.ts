@@ -59,6 +59,8 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
     "campKitchen",
     "processor",
     "miniBeacon",
+    "kamakura_dome",
+    "torii_ward",
   ]);
   await page.locator("#blueprintBtn").tap();
   await expect(
@@ -102,6 +104,7 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
     "brazier",
     "emberBrazier",
     "miniBeacon",
+    "kamakura_dome",
   ]);
   await expect(menu).toHaveValue("torch");
   await expect(page.locator("#blueprintBtn")).toHaveText("Torch");

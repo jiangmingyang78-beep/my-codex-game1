@@ -2,6 +2,16 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## Survival 神话设施验收
+
+| 操作 | 预期 |
+| --- | --- |
+| 用木地板连通火祭坛与进料、出料箱，放入足量酥油或小麦与干药草 | 祭品按完整组合扣除。仪式持续 12 秒，六格内能看到暖光。圣灰送到出料箱。 |
+| 填满出料箱后再跑一轮，保存重载并徒手打开祭坛 | 圣灰可用 **Collect Sacred Ash** 取出。拆掉连接地板后，断开的进料箱不再被扣料。 |
+| 修复营地水井后建造 Baoli Stepwell | 玩家进入五格内时自动补满水壶。冬季邻近太平缸可补水，暑季观察体温与已携带寒晶的充能。 |
+| 相隔 3 至 8 格建两座 Torii Ward，各交一份御札，按两次 G | 影响层显示两端范围及连线。御札效力持续 11 天，中途重载保留剩余天数，任一端到期或拆除后连线消失。 |
+| 模拟浏览器存储写入失败后切换 Agni's Diya | 游戏保留当前标签页的开关状态并提示重试。恢复存储后手动保存，刷新核对。 |
+
 ## 代码简化回归
 
 | 操作 | 预期 |
@@ -267,6 +277,21 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Cycle G or the Coverage button through Light, Influence, Automation and Off. In Automation, green is working and amber is blocked.
 - [ ] Play the economy through all four bundle groups and check path readability on physical touch hardware.
 
+## TriMyth stages 07–08
+
+- [x] Load a generation-six seed 52 checkpoint without mythology state and preserve camp and omen records. Independently reload a released generation-three world and preserve its progress.
+- [x] Build and offer bread at a Kamakura. Compare seeded dry lightning with and without a Taiping Vat. Run Agni through connected input and output chests and verify Sacred Ash after reload.
+- [x] Check all 48 mythology samples in F9, verify name filtering, diffuse and normal modes, pointer-controlled Light2D, and Canvas fallback after WebGL context loss.
+- [x] Interrupt a collection bundle checkpoint, recover the in-session transaction and reload without duplicating the reward. Verify pointer changes leave the F9 texture upload count stable.
+- [x] Grow a seed 52 Cozy Hearth camp with earned supplies. Complete all three sanctuary bundles, reach Hearth Caravan rank three, record omens from all three traditions and reload a mature Parijata on day 17.
+- [x] Verify Washi Paper unlocks at the Windbreak Hearth and test switching system reduced motion while F9 is open.
+- [x] Complete a fresh Standard seed 52 run through day 18 dawn. Repel five raids, reach Ridge Caravan rank three, earn a Kodama seedling, complete all three sanctuary bundles and reload.
+- [x] Verify the hearth spends fullness to recover a critically injured player who still has wheat. Bake bread as usual after recovery.
+- [x] Run a fresh seed 73 Standard camp with manual combat inputs through day 12. Repel the west and south raids, withdraw from the east raid without earning ash, and spend water to ice the marked north approach.
+- [x] Fish up the Old Pocket Watch and Old Copper Bell, collect Yuki Marrow and Xirang Silt, deliver the four Ridge orders, and reload rank three with nine deliveries.
+- [x] Verify movement returns keyboard attack to the canvas after the camp panel closes. Follow the cold-wave snow visitor clue and verify it clears after the persisted claim.
+- [ ] Check lighting readability, reduced motion and raid input on physical phones and desktop GPUs.
+
 ## Coupled survival and forecast
 
 - [x] Replay winter rain, chilling and campfire recovery through the fixed-step simulation. Reload the condition and thermal charge.
@@ -275,7 +300,8 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Load a cold, soaked Survival save and verify warming, drying, sanity recovery and Warm Stone charging. Confirm the first raid forecast from a fresh Adventure run. Both production cases pass in Chrome, Firefox and WebKit.
 - [x] Run seed 52 through all four seasons and back to Mild season with default rates, a prepared pantry, and Peaceful nights. Grow and bake wheat through the UI, recover from an extinguished hearth in a cold wave, and confirm a dry lightning fire in camp.
 - [x] Validate distinct cold and storm Web Audio cues, quiet behavior when muted, and continued simulation after the sanity whisper. Measure the three cues as browser-generated PCM.
-- [ ] Complete a fresh Standard run with earned supplies and scheduled raids, and check the cues on physical speakers and headphones.
+- [x] Complete a fresh Standard run with earned supplies and scheduled raids.
+- [ ] Check the cues on physical speakers and headphones.
 - Reproduction and production browser results are recorded in [AI_HANDOFF.md](AI_HANDOFF.md).
 
 ## Dual-device phase 1 (Codex, 2026-12-02)
@@ -287,3 +313,10 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify vendor cache isolation and production hook absence. Budget baseline uses fixed KiB ceilings and cannot rise relative to the Git base.
 - [ ] Run the new workflow on GitHub and measure real phones/Safari, network caching and long-session memory. Emulation wall time varies around the 20-second target.
 - Measurements and reproduction: [DUAL_DEVICE_PHASE1.md](DUAL_DEVICE_PHASE1.md).
+
+## Emberwood archive rendering optimizations
+
+- [x] Compare warmed shelter pixels against the baseline while changing opacity, camera offset and radius, and resetting edge fog.
+- [x] Verify fire lamps refresh after extinction or a world swap, and plants that mature in place still begin to emit light.
+- [x] Verify animal and visitor draw reuse, depth updates, animation and visibility, plus the existing particle pool regression.
+- [x] Run production Chrome smoke for Light2D, WebGL context loss, Canvas fallback, F9, folklore weather, camp recovery and save reload. [AI_HANDOFF.md](AI_HANDOFF.md)

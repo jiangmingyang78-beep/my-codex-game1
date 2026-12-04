@@ -2,6 +2,16 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## 神话装备与营地设施复审
+
+| 位置 | 核查结果与改动 |
+| --- | --- |
+| `core/schemas/myth.ts` | 将设施数据校验拆到 `mythFacilities.ts`。原注册表入口与字段校验保留。 |
+| `core/survivalCouplingSystem.ts`、`survival/survivalPressure.js` | 取暖与散热条件沿用原入口，携带物品的热交换和建筑热源分别提取。已知炉灶坐标复用热源描述，火祭坛也复用其灯光描述。 |
+| `survival/CoverageDataLayer.js` | 覆盖层维护视窗和失效条件，`coverageInfluence.js` 负责将区域与连线画入同一张离屏画布。供奉、拆除和到期会使结界缓存失效。 |
+| `survival/mythGearRuntime.js`、`survival/farmActionDispatch.js` | 浏览器拒绝存档时提示保留在当前标签页并可手动重试。 |
+| `core/machineProcessing.ts`、`systems/myth/mythState.ts` | 备选祭品按完整一组扣料。无处出料时保存待领取圣灰。未供奉鸟居允许到期日为 0，旧档缺少神话节点时沿用空状态。 |
+
 ## 代码简化复核
 
 - `systems/crafting.ts` 提供纯查询 `craftAvailability`，配方面板与命令共用营火等级、材料和成品容量判定。日志与目标共用事件进度，界面仍各自负责显示文案。
@@ -192,6 +202,16 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - Each loaded Survival world owns a lazily restored automation index. Building updates reindex only affected components, and the fixed-interval scheduler visits registered processing groups. Building layout is authoritative for topology. Reserved input and pending output are authoritative in machine save state.
 - The automation layer reuses the coverage canvas and redraws for topology, activity or viewport changes. The UI exposes container direction, manual collection and stalled-machine status. [AI_HANDOFF.md](AI_HANDOFF.md)
 
+## TriMyth stages 07–08 review
+
+- Bundle submission commits materials, reward and completion together after checking inventory capacity. The completed bundle ID blocks a repeat donation. A failed checkpoint keeps that transaction in the active session and displays the retry guidance next to its receipt.
+- A bounded sprite cache serves both Survival and F9. The existing normal baker pairs each Canvas frame with its `_n` surface. F9 uploads when the visible sheet changes and keeps the pointer light independent from texture updates.
+- The renderer reuses cultivated plant entries and fixed sacred-tree and shelter light descriptions. Reduced motion suppresses light pulsing in the Canvas fallback. The ownership and browser checks are recorded in the [AI handoff](AI_HANDOFF.md).
+- Survival tracks the system motion preference until the player sets an explicit override. The world camera and F9 both read that effective value. The Windbreak Hearth supports a local wood-pulp recipe for Washi Paper alongside the seasonal encounter reward. The natural progression route is recorded in the [AI handoff](AI_HANDOFF.md).
+- A lit Survival hearth prioritizes recovery at half health or below when the player can pay the fullness cost. The existing hand interaction still bakes at healthy levels and uses the existing save path. Seed 52 on Standard exercised five raids, the Ridge Caravan paper order and the full sanctuary milestone. The supply ledger and measured consumption are recorded in the [AI handoff](AI_HANDOFF.md).
+- Survival's accepted movement keys return focus from HUD buttons to the game canvas in play. Space can activate a focused button before the player moves.
+- The winter blizzard hint and the snow visitor interaction share the seeded eligibility rule. Survival's hint picks a nearby passable tile within the hearth's protection and reads the existing daily claim. Dawn reports an unfinished raid through the same receipt path used to grant ash for a repelled wave. Seed 73 covers both outcomes and all four rare Ridge inputs. [AI handoff](AI_HANDOFF.md)
+
 ## Survival coupling and scheduled pressure
 
 - The Phaser Adventure and Canvas Survival entries sample terrain, weather, lights and hazards for the same pure coupling rules. The save readers normalize the additive condition record, while HUDs project the simulation state and render threshold transitions.
@@ -204,3 +224,8 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - `spatialGradient.json` defines continuous distance, depth, threat and rarity curves. Adventure enemy profiles sample their home cell. Drop rolls sample the cell where the enemy died. Survival mineral positions use the seeded world roll and the local mineral pool. Landmark probabilities use the landmark position.
 - `core/anchorCompass.ts` resolves the beacon or farthest region, then returns the bearing, distance and signal. The inventory and recipe tables grant the item. `AnchorCompassHud.tsx` paints the reading.
 - Enemy rendering and save readers now live in `EnemyViews.ts` and `enemySnapshot.ts`. Restored health is validated against the same spatial maximum used at spawn. Existing serialized health and element cells are preserved through the current save reader.
+
+## Emberwood archive rendering optimizations
+
+- Warm-shelter drawing reuses the screen view for the current frame and caches its gradient by geometry within the current canvas. Fire lamps use the ElementGrid identity and light revision. Plant light membership still reads live maturity and stump state because both can change in place.
+- Survival's animal and visitor entries are weakly keyed by entity. Each frame supplies the current draw depth and visitor animation inputs. Pooled particles initialize their fields directly. In Chrome, the shelter rendered identical pixels across 40 comparison frames while gradient creation fell from 40 to 4. [AI_HANDOFF.md](AI_HANDOFF.md)

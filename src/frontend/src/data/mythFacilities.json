@@ -1,0 +1,68 @@
+[
+  {
+    "id": "kamakura_dome",
+    "name": "Kamakura Snow Shelter",
+    "tradition": "jp",
+    "kind": "shelter",
+    "parameters": {
+      "radius": 1.5,
+      "heat": 0.65,
+      "buildHungerCost": 3,
+      "emberDays": 1,
+      "offerings": ["bread", "roastSweetPotato", "driedHerb"],
+      "offeringWarmth": 30,
+      "offeringSanity": 25
+    }
+  },
+  {
+    "id": "taiping_vat",
+    "name": "Taiping Fire Vat",
+    "tradition": "cn",
+    "kind": "firebreak",
+    "parameters": {
+      "radius": 3,
+      "capacity": 3,
+      "refillIntervalSec": 24
+    }
+  },
+  {
+    "id": "agni_altar",
+    "name": "Agni Altar",
+    "tradition": "in",
+    "kind": "process",
+    "parameters": {
+      "radius": 6,
+      "heat": 0.55,
+      "sanityRecovery": 1.2
+    }
+  },
+  {
+    "id": "baoli_stepwell",
+    "name": "Baoli Stepwell",
+    "tradition": "in",
+    "kind": "water",
+    "parameters": {
+      "radius": 5,
+      "vatRefillRadius": 3,
+      "chargeItemId": "frost_crystal",
+      "summerCooling": 16,
+      "chargePerSec": 4
+    }
+  },
+  {
+    "id": "torii_ward",
+    "name": "Torii Ward",
+    "tradition": "jp",
+    "kind": "ward",
+    "parameters": {
+      "radius": 3,
+      "minSpan": 3,
+      "maxSpan": 8,
+      "halfWidth": 2,
+      "durationDays": 11,
+      "offering": "ofuda",
+      "speedMultiplier": 0.55,
+      "damagePerSec": 1
+    }
+  }
+]

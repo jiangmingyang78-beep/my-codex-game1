@@ -98,6 +98,7 @@ export function createFarmingAndActions(deps) {
     "heldQuickItem",
     "heldTool",
     "heldMaterial",
+    "activateMythTool",
     "clearAttackBuffer",
   ]) {
     bindings[key] = deps[key];

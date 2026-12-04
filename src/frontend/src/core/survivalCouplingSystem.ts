@@ -1,6 +1,7 @@
 import rules from "@/data/survival_balance.json";
 import { EVT, makeEvent } from "./events";
 import { isRecord } from "./saveMigration";
+import { heatFromCarriedItems } from "./survivalThermalItems";
 import type { GameEvent } from "./types";
 
 const { limits, wetness, sanity, thermal } = rules;
@@ -27,6 +28,15 @@ export interface SurvivalExposure {
   elite: boolean;
   protected?: boolean;
   shelter?: boolean;
+  sanityRecovery?: number;
+  sanityStrainMultiplier?: number;
+  daylightRain?: boolean;
+  shelteredFromCold?: boolean;
+  wetGainMultiplier?: number;
+  dryingMultiplier?: number;
+  extraDrying?: number;
+  coldChargeRate?: number;
+  sanityRecoveryMultiplier?: number;
 }
 
 type Position = { x: number; y: number };
@@ -65,46 +75,6 @@ function stressTier(value: number, previous: number): number {
     if (value < threshold + (previous > i ? sanity.hysteresis : 0)) tier++;
   }
   return tier;
-}
-
-function heatFromCarriedItems(
-  state: SurvivalCondition,
-  inventory: Inventory,
-  air: number,
-  heat: number,
-  dt: number,
-): number {
-  if (!inventory[thermal.warmItem]) state.warmCharge = 0;
-  else if (heat > 0)
-    state.warmCharge = clamp(
-      state.warmCharge + heat * thermal.warmChargePerSec * dt,
-      0,
-      thermal.chargeMax,
-    );
-  if (!inventory[thermal.coldItem]) state.coldCharge = 0;
-  else if (air < thermal.coldChargeBelow)
-    state.coldCharge = clamp(
-      state.coldCharge + thermal.coldChargePerSec * dt,
-      0,
-      thermal.chargeMax,
-    );
-
-  if (dt === 0) return 0;
-  if (
-    state.temperature < limits.comfort &&
-    air < limits.neutralAir &&
-    heat === 0
-  ) {
-    const released = Math.min(state.warmCharge, thermal.releasePerSec * dt);
-    state.warmCharge -= released;
-    return (thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
-  }
-  if (state.temperature > limits.comfort && air > limits.neutralAir) {
-    const released = Math.min(state.coldCharge, thermal.releasePerSec * dt);
-    state.coldCharge -= released;
-    return (-thermal.exchangeBonus * released) / (thermal.releasePerSec * dt);
-  }
-  return 0;
 }
 
 function updateTier(
@@ -148,10 +118,21 @@ export function advanceSurvivalCondition(
     soaked * wetness.groundPerSec;
   state.wetness = clamp(
     state.wetness +
-      dt * (incoming - wetness.dryPerSec - heat * wetness.fireDryPerSec),
+      dt *
+        (incoming * (exposure.wetGainMultiplier ?? 1) -
+          wetness.dryPerSec * (exposure.dryingMultiplier ?? 1) -
+          heat * wetness.fireDryPerSec -
+          (exposure.extraDrying ?? 0)),
   );
   const damp = state.wetness / limits.max;
-  const charge = heatFromCarriedItems(state, inventory, air, heat, dt);
+  const charge = heatFromCarriedItems(
+    state,
+    inventory,
+    air,
+    heat,
+    dt,
+    exposure.coldChargeRate ?? 0,
+  );
   const cold = Math.max(0, (limits.neutralAir - air) / limits.neutralAir);
   const ambientTarget =
     limits.comfort +
@@ -178,12 +159,22 @@ export function advanceSurvivalCondition(
   );
 
   let strain = exposure.dark ? sanity.darkPerSec : -sanity.dayRecovery;
-  if (state.wetness > sanity.wetThreshold) strain += sanity.wetPerSec;
+  if (exposure.shelteredFromCold)
+    state.temperature = Math.max(state.temperature, limits.coldStress);
+  if (!exposure.daylightRain && state.wetness > sanity.wetThreshold)
+    strain += sanity.wetPerSec;
   if (exposure.elite) strain += sanity.elitePerSec;
   if (exposure.hunger !== undefined && exposure.hunger < sanity.lowHungerAt)
     strain += sanity.lowHungerPerSec;
+  const recoveryMultiplier = exposure.sanityRecoveryMultiplier ?? 1;
   state.sanity = clamp(
-    state.sanity + dt * (heat * sanity.fireRecovery - strain),
+    state.sanity +
+      dt *
+        ((heat * sanity.fireRecovery + (exposure.sanityRecovery ?? 0)) *
+          recoveryMultiplier -
+          (strain > 0
+            ? strain * (exposure.sanityStrainMultiplier ?? 1)
+            : strain * recoveryMultiplier)),
   );
   updateTier(state, at, events);
 }
@@ -212,39 +203,12 @@ export function restoreFoodSanity(
   return state.sanity - before;
 }
 
-export function restoreBodyWarmth(
-  state: SurvivalCondition,
-  temperature: number,
-): void {
-  state.temperature = Math.max(state.temperature, clamp(temperature));
-}
-
-export function wetWorkMultiplier(state?: SurvivalCondition): number {
-  return 1 + ((state?.wetness ?? 0) / limits.max) * wetness.toolSlowdown;
-}
-
-export const coldStressed = (state: SurvivalCondition): boolean =>
-  state.temperature < limits.coldStress;
-export const shelteredByHeat = (heat: number): boolean =>
-  heat >= sanity.shelterHeat;
-
-export function temperatureComfort(state?: SurvivalCondition): number {
-  if (
-    !state ||
-    (state.temperature >= limits.coldStress &&
-      state.temperature <= limits.heatStress)
-  )
-    return 1;
-  return 1 - rules.temperature.movementPenalty;
-}
-
-export const hungerPressure = (state?: SurvivalCondition): number =>
-  temperatureComfort(state) < 1 ? rules.temperature.hungerStressMultiplier : 1;
-
-export function combatFocus(
-  state: SurvivalCondition | undefined,
-  rng: () => number,
-): number {
-  const swing = sanity.damageSeverity[state?.tier ?? 0];
-  return swing ? 1 + (clamp(rng(), 0, 1) * 2 - 1) * swing : 1;
-}
+export {
+  coldStressed,
+  combatFocus,
+  hungerPressure,
+  restoreBodyWarmth,
+  shelteredByHeat,
+  temperatureComfort,
+  wetWorkMultiplier,
+} from "./survivalConditionEffects";

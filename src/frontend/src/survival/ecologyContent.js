@@ -8,7 +8,7 @@ import { itemArt } from "./itemSprites.js";
 import { makeCanvas } from "./terrainSprites.js";
 
 export function createEcologyContent(deps) {
-  const { defineContentGroup, terrainContent, oreSheet } = deps;
+  const { defineContentGroup, terrainContent, oreSheet, rockSheet } = deps;
   const wildPlants = defineContentGroup(
     "wildPlant",
     structuredClone(ecologyArt.wildPlant),
@@ -26,6 +26,7 @@ export function createEcologyContent(deps) {
     pixelArt,
     makeCanvas,
     oreSheet,
+    rockSheet,
   );
   Object.assign(itemArt, rockArt.icons);
   const plantArt = Object.fromEntries(

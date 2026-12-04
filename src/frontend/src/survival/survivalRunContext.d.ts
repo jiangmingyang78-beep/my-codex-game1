@@ -59,7 +59,12 @@ export interface SurvivalRunContext
   plantRegistry: Result<"createPlantRegistry">;
   dailyClock: Result<"winterDay">;
   lighting: Imports["dayStages"][number];
-  survival: { seed: number; age: number; raid?: { stage: string } } | null;
+  survival: {
+    seed: number;
+    age: number;
+    myth: import("../systems/myth/mythState").MythState;
+    raid?: { stage: string };
+  } | null;
   player: Actor | undefined;
   enemies: Actor[];
   drops: Point[] | undefined;

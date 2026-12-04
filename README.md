@@ -2,6 +2,8 @@
 
 Emberwood: Last Torch is a top-down pixel-art survival adventure you can play in your browser. Gather resources in the snowy woods, upgrade your campfire, and venture into the Old Mill to recover the Ember Seal.
 
+[Four Instruments survival guide / 四象古仪中文玩法与构建说明](docs/FOUR_INSTRUMENTS_ZH.md)
+
 ## About Me
 
 I have a deep love for video games—they have given me the courage to face life. In the past, I often wrote game reviews and impressions, though that was as far as I could go. Now, AI has empowered me to finally try creating something of my own. What I want to pass on is the boundless joy I felt the very first time I played Minecraft.

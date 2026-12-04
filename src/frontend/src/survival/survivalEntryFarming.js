@@ -1,3 +1,4 @@
+import { activateMythTool } from "./mythGearRuntime.js";
 import { entryImports } from "./survivalEntryImports.js";
 // @ts-check
 import { advanceSurvivalPressure } from "./survivalPressure.js";
@@ -212,6 +213,8 @@ export function wireSurvivalFarming(run) {
     heldQuickItem: () => run.heldQuickItem(),
     heldTool: () => run.heldTool(),
     heldMaterial: () => run.heldMaterial(),
+    /** @param {string | undefined} id @param {{ x: number, y: number }} cell */
+    activateMythTool: (id, cell) => activateMythTool(run, id, cell),
     clearAttackBuffer: () => {
       run.attackBuffer = 0;
     },

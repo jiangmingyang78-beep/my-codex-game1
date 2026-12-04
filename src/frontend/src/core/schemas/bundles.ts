@@ -14,6 +14,7 @@ import {
 
 type BundleUnlock =
   | { kind: "plan"; plan: string }
+  | { kind: "repair"; amount: number }
   | { kind: "move" | "gather"; multiplier: number };
 
 export type BundleDefinition = {
@@ -22,6 +23,7 @@ export type BundleDefinition = {
   choose: number;
   items: Record<string, number>;
   reward: Record<string, number>;
+  plans?: string[];
 };
 
 export type BundleGroup = {
@@ -59,6 +61,7 @@ export function readBundleGroups(
         unlocks: list(
           variant("kind", {
             plan: { plan: reference(plans) },
+            repair: { amount: count },
             move: boost,
             gather: boost,
           }),
@@ -71,6 +74,7 @@ export function readBundleGroups(
             choose: count,
             items: quantities,
             reward: quantities,
+            plans: optional(list(reference(plans), 1)),
           }),
           1,
         ),
@@ -83,6 +87,10 @@ export function readBundleGroups(
   const seenGroups = new Set<string>();
   const seenBundles = new Set<string>();
   const seenPlans = new Set<string>();
+  function registerPlan(plan: string) {
+    if (seenPlans.has(plan)) invalid(path, `duplicate plan unlock: ${plan}`);
+    seenPlans.add(plan);
+  }
   for (const group of groups) {
     if (
       seenGroups.has(group.id) ||
@@ -91,10 +99,7 @@ export function readBundleGroups(
       invalid(path, `duplicate or unordered group prerequisite: ${group.id}`);
     seenGroups.add(group.id);
     for (const unlock of group.unlocks) {
-      if (unlock.kind !== "plan") continue;
-      if (seenPlans.has(unlock.plan))
-        invalid(path, `duplicate plan unlock: ${unlock.plan}`);
-      seenPlans.add(unlock.plan);
+      if (unlock.kind === "plan") registerPlan(unlock.plan);
     }
     for (const bundle of group.bundles) {
       if (
@@ -107,6 +112,7 @@ export function readBundleGroups(
           `invalid quantity, reward or duplicate bundle: ${bundle.id}`,
         );
       seenBundles.add(bundle.id);
+      bundle.plans?.forEach(registerPlan);
     }
   }
   return groups;

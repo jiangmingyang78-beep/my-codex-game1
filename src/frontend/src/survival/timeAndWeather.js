@@ -1,4 +1,6 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { drawWinterDial } from "../game/world/SnowClockArt.ts";
+import { repairCampFacilities } from "../systems/survival/facilities.ts";
 import {
   RAID_DIRECTIONS,
   dawnAsh,
@@ -48,6 +50,7 @@ export function createTimeAndWeather({
   inBeaconProtection,
   clearNightThreats,
   clearRaidPaths,
+  refreshFacilityCoverage,
   showEncounterToast,
 }) {
   const DAY_SECONDS = rates.daySec + rates.nightSec;
@@ -174,8 +177,18 @@ export function createTimeAndWeather({
     clearNightThreats(true);
     clearRaidPaths();
     survival.raidIce = [];
+    const previousDay = survival.winterDay;
     syncDailyClock();
     const { dailyClock: updatedClock } = getState();
+    if (
+      updatedClock.day > previousDay &&
+      repairCampFacilities(
+        survival.facilityStates,
+        survival.builds,
+        bundleMilestones.perks(survival.bundleProgress).repair,
+      )
+    )
+      refreshFacilityCoverage();
     if (raid.day > 0 && raid.day < updatedClock.day) {
       survival.raid = scheduleRaid(
         survival.seed,
@@ -183,7 +196,11 @@ export function createTimeAndWeather({
         tuning.spawnFrequency,
       );
     }
-    if (!ash) return "";
+    if (!ash) {
+      return raid.stage === "active" && raid.day < updatedClock.day
+        ? "The raid ended at dawn. No Ember Dust earned."
+        : "";
+    }
     survival.stock.ember_dust += ash;
     return `Raid repelled! Dawn reward: ${ash} Ember Dust.`;
   }

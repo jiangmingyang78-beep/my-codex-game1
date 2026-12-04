@@ -1,4 +1,8 @@
 import survivalSprites from "../data/survivalSprites.json";
+import {
+  mythItemFrame,
+  mythItemIds,
+} from "../render/textures/mythSpriteBakery";
 import { ink, ivory, silver, slate } from "./characterSprites.js";
 import { pixelArt } from "./colorAndPixelArt.js";
 
@@ -48,6 +52,23 @@ for (const [key, [shape, color]] of Object.entries(
     0,
     12,
   );
+}
+
+for (const [id, art] of Object.entries({
+  fusang_fruit: "berry",
+  golden_twig: "wood",
+  fusang_seedling: "birch_sapling",
+  dushuo_seedling: "birch_sapling",
+  parijata_seedling: "birch_sapling",
+  ashvattha_seedling: "birch_sapling",
+  kodama_seedling: "birch_sapling",
+}))
+  itemArt[id] = itemArt[art];
+for (const id of mythItemIds) {
+  Object.defineProperty(itemArt, id, {
+    enumerable: true,
+    get: () => mythItemFrame(id),
+  });
 }
 
 const itemIconSources = new Map();

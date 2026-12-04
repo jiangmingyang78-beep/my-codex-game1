@@ -13,6 +13,7 @@ type MachinePlant = {
   state: MachineState;
   spec: ProcessSpec;
   recipe: ProcessRecipe;
+  freeOfferingEvery?: number;
 };
 type Capacity = { stackSize: number; chestTypes: number };
 
@@ -39,7 +40,7 @@ export class MachineGroupScheduler {
       for (const group of this.topology.processingGroups()) {
         const containers = group.containers.map(readContainer);
         for (const cell of group.machines) {
-          const { state, spec, recipe } = readMachine(cell);
+          const { state, spec, recipe, freeOfferingEvery } = readMachine(cell);
           const previous = state.job;
           const wasWorking = state.hp > 0;
           advanceMachine(
@@ -49,6 +50,7 @@ export class MachineGroupScheduler {
             containers,
             this.interval,
             this.capacity,
+            freeOfferingEvery,
           );
           const isWorking = state.hp > 0;
           if (state.job !== previous || wasWorking !== isWorking)

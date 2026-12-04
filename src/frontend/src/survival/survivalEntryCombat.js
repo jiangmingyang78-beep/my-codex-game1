@@ -1,4 +1,11 @@
 // @ts-check
+import { climateForDay } from "../core/cyclePressureSystem";
+import { currentFolklore } from "../systems/myth/folkloreWeather";
+import { toriiWardAt } from "../systems/myth/mythAutomation";
+import {
+  hasSacredInfluence,
+  trackedSacredTrees,
+} from "../systems/myth/sacredTrees";
 import { entryImports } from "./survivalEntryImports.js";
 
 const { createSurvivalCombat } = entryImports;
@@ -73,6 +80,32 @@ export function wireSurvivalCombat(run) {
     /** @type {typeof run.healingDrop} */
     healingDrop: (at) => run.healingDrop(at),
     loadout: () => run.loadout(),
+    /** @param {{x: number, y: number}} enemy */
+    sacredWardAt: (enemy) => {
+      if (!run.survival) return false;
+      const { x, y } = run.worldCell(enemy);
+      const trees = trackedSacredTrees(run.plantRegistry, run.survival.age);
+      return hasSacredInfluence(trees, x, y, "wardRadius");
+    },
+    /** @param {{x: number, y: number}} enemy @param {boolean} shadow */
+    toriiAtEnemy: (enemy, shadow) => {
+      const { survival, dailyClock } = run;
+      if (!survival) return;
+      const day = dailyClock.day;
+      if (
+        !shadow &&
+        (climateForDay(day).hazard ||
+          currentFolklore(survival.myth, survival.age)?.id !== "hyakki_mist")
+      )
+        return;
+      const size = entryImports.SIZE;
+      return toriiWardAt(
+        survival.myth,
+        enemy.x / size - 0.5,
+        enemy.y / size - 0.5,
+        day,
+      );
+    },
     combatWeapon: () => run.combatWeapon(),
     maxHealth: () => run.maxHealth(),
     renderAdventureQuests: () => run.renderAdventureQuests(),

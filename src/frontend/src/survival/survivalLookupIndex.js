@@ -1,5 +1,9 @@
+import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
+import { folkloreEncounterIds } from "../systems/myth/mythEncounters.ts";
+import { indexMythSources } from "../systems/myth/mythLookup.ts";
+import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import {
   campProjectEffects,
   campProjects,
@@ -10,10 +14,11 @@ import { facilities } from "../systems/survival/facilities.ts";
 
 export function createSurvivalLookupIndex(run) {
   const index = new LookupIndex();
-  const { enemies, plants, iceFishingLoot } = loadDataFiles();
+  const { enemies, plants, iceFishingLoot, encounters } = loadDataFiles();
   const { stockLabels, plans, recipes, technologies, survivalStockKey } = run;
   for (const [id, recipe] of Object.entries(recipes)) {
-    index.recipe(stockLabels[id], recipe.cost, { [id]: recipe.count });
+    if (!recipe.machineOnly)
+      index.recipe(stockLabels[id], recipe.cost, { [id]: recipe.count });
   }
   for (const [id, plan] of Object.entries(plans)) {
     index.recipe(plan.name, plan.cost, {}, "Blueprint");
@@ -22,18 +27,25 @@ export function createSurvivalLookupIndex(run) {
     const def = facilities[id];
     if (def?.kind === "process") {
       const recipe = recipes[def.recipe];
-      index.recipe(
-        plan.name,
-        recipe.cost,
-        { [def.recipe]: recipe.count },
-        "Automatic processing",
-      );
+      for (const cost of [recipe.cost, ...(recipe.alternatives ?? [])])
+        index.recipe(
+          plan.name,
+          cost,
+          { [def.recipe]: recipe.count },
+          "Automatic processing",
+        );
     }
   }
   for (const tech of Object.values(technologies))
     index.recipe(tech.name, tech.cost, {}, "Research");
   for (const project of Object.values(campProjects))
     index.recipe(project.name, project.cost, {}, "Camp project");
+  for (const group of bundleMilestones.groups) {
+    for (const bundle of group.bundles) {
+      const label = `${group.name} / ${bundle.name} · Choose ${bundle.choose}`;
+      index.recipe(label, bundle.items, bundle.reward, "Collection bundle");
+    }
+  }
   for (const route of campProjectEffects.supplyRoutes) {
     for (const tier of route.tiers) {
       for (const order of tier)
@@ -76,6 +88,7 @@ export function createSurvivalLookupIndex(run) {
       });
   }
   for (const plant of plants.plants) {
+    if (sacredTree(plant.id)) continue;
     const seed = survivalStockKey(plant.seedItemId);
     const yields = [
       ...plant.drops,
@@ -129,6 +142,14 @@ export function createSurvivalLookupIndex(run) {
         amount: harvest.count,
       });
   }
+  indexMythSources(
+    index,
+    new Set(plants.plants.map((plant) => plant.id)),
+    new Set([
+      ...folkloreEncounterIds,
+      ...encounters.setPieces.map((site) => site.id),
+    ]),
+  );
   return index;
 }
 

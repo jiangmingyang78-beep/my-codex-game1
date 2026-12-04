@@ -1,3 +1,4 @@
+import { omenHearthMultiplier } from "../systems/omens/traditions.js";
 import {
   campProjectAtHearth,
   campProjectComplete,
@@ -65,7 +66,8 @@ export function createCampProjectsPanel(deps) {
     const drain = fireDrainRate(
       weatherMods.fireDrainMult,
       windHearth,
-      deps.tuning.fuelConsumptionMultiplier,
+      deps.tuning.fuelConsumptionMultiplier *
+        omenHearthMultiplier(survival.omens),
     );
     const radius = hearthRadiusPx(lit, windHearth, weatherMods.lightRadiusMult);
     $("campProjectSummary").textContent =

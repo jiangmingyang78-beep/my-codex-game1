@@ -1,4 +1,6 @@
+import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { createSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
+import { settleMythSite } from "../systems/myth/mythEncounters.ts";
 import { encounterById } from "../systems/survival/encounterCatalog.ts";
 import {
   activateEncounter,
@@ -90,12 +92,39 @@ export function createEncounters({
   }
 
   function resolveSite(site) {
-    const { survival, player } = getState();
+    const { survival, player, dailyClock, elementGrid } = getState();
+    const myth = settleMythSite(
+      survival.myth,
+      survival.stock,
+      site.templateId,
+      site.id,
+      climateForDay(dailyClock.day).season.id === "summer",
+    );
+    if (myth) {
+      if (myth.loot) {
+        activateEncounter(
+          survival.encounterProgress,
+          site,
+          survival.seed,
+          true,
+        );
+        dropGroundItems(point(site.trigger.x, site.trigger.y), myth.loot);
+        if (
+          site.templateId === "hanba_staff" &&
+          elementGrid.at(site.trigger.x, site.trigger.y)?.burning
+        ) {
+          elementGrid.blastGround(site.trigger.x, site.trigger.y, true, []);
+        }
+        writeSave();
+      }
+      say(myth.message);
+      return true;
+    }
     const result = activateEncounter(
       survival.encounterProgress,
       site,
       survival.seed,
-      survival.stock.copperPick > 0,
+      survival.stock.copperPick > 0 || survival.stock.vajra_rod > 0,
     );
     if (!result) return false;
     if (result.status === "needs-pickaxe") {

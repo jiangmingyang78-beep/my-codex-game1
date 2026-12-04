@@ -1,4 +1,4 @@
-const activeKeys = new Set([
+const movementKeys = new Set([
   "w",
   "a",
   "s",
@@ -7,11 +7,8 @@ const activeKeys = new Set([
   "arrowleft",
   "arrowdown",
   "arrowright",
-  " ",
-  "e",
-  "escape",
-  "shift",
 ]);
+const activeKeys = new Set([...movementKeys, " ", "e", "escape", "shift"]);
 const blueprintKeys = new Set(["w", "a", "s", "d", "e", "shift"]);
 export function bindInputKeyboard(deps) {
   const {
@@ -110,6 +107,13 @@ export function bindInputKeyboard(deps) {
       return;
     }
     event.preventDefault();
+    if (
+      phase === "play" &&
+      movementKeys.has(key) &&
+      event.target.closest?.("button")
+    ) {
+      $("game").focus({ preventScroll: true });
+    }
     if (key !== "escape" || !event.repeat) press(key);
   });
 
