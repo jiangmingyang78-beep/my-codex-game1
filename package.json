@@ -30,6 +30,7 @@
     "assets:normals": "node tools/generate-normal-maps.mjs",
     "assets:trees": "node tools/tree-art/build.mjs",
     "assets:rocks": "node tools/rock-art/build.mjs",
+    "assets:structures": "node tools/structure-art/build.mjs",
     "map": "pnpm --dir src/frontend exec vite --config ../../tools/map-viewer/vite.config.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test:smoke:mobile": "node scripts/run-mobile-smoke.mjs"

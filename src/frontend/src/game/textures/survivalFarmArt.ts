@@ -1,4 +1,5 @@
 import { SURVIVAL_TILE_SIZE } from "@/systems/survival/survivalBiomes";
+import type { StructureArt } from "./survivalStructureArt";
 
 const WHEAT_PATTERNS = [
   `................
@@ -102,6 +103,7 @@ const SIZE = SURVIVAL_TILE_SIZE;
 
 export function createSurvivalFenceArt(
   makeCanvas: (width: number, height: number) => HTMLCanvasElement,
+  structure: StructureArt | null = null,
 ) {
   const textures = new Map<number, HTMLCanvasElement>();
   return function fenceTexture(
@@ -109,6 +111,11 @@ export function createSurvivalFenceArt(
     neighbors: number,
     open: boolean,
   ) {
+    const imported =
+      kind === "gate"
+        ? structure?.frame(open ? "gateOpen" : "gateClosed")
+        : structure?.fence(neighbors);
+    if (imported) return imported;
     const key = neighbors | (kind === "gate" ? (open ? 32 : 16) : 0);
     const cached = textures.get(key);
     if (cached) return cached;

@@ -22,7 +22,7 @@ export function createRendererStructures(deps, links) {
   function drawStructure(kind, id) {
     const state = getState();
     const { survival } = state;
-    const { fenceTexture, flame } = getTerrainHelpers();
+    const { fenceTexture, flame, structureArt } = getTerrainHelpers();
     const at = structurePosition(id);
     const { x, y } = at;
     if (!links.inView(x, y)) return;
@@ -45,6 +45,14 @@ export function createRendererStructures(deps, links) {
     }
     castShadow(x, y + 4, 13, 4, 0.62);
     if (drawMythFacility(ctx, kind, id, at, state)) return;
+    const structureFrame =
+      kind === "bed" || kind === "chest" || kind === "wall"
+        ? structureArt?.frame(kind)
+        : null;
+    if (structureFrame) {
+      ctx.drawImage(structureFrame, x - 8, y - 8);
+      return;
+    }
     const facility = facilities[kind];
     if (facility && kind !== "miniBeacon") {
       const active = survival.facilityStates?.[id]?.hp > 0;

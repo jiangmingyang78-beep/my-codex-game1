@@ -1,3 +1,73 @@
+# Camp structures – batch 3 of asset replacement
+
+**Task:** Replace the camp's rectangle-drawn structures with imported art, continuing the DawnLike pipeline from batches 1 (trees) and 2 (rocks).
+
+**Baseline commit:** `f03987c feat(assets): import DawnLike rocks as batch 2 of texture replacement`.
+
+**Source decision (important):** pixel-buildings was the planned source for this batch, but its buildings are 78–116 px wide with an anchor and eight views drawn from a 30-degree camera. The camp is a 16 px top-down grid with one-tile structures, so using them would need a non-integer downscale (78/16 ≈ 4.9) and would break the "no mixels" rule in `docs/ART_STYLE_SPEC.md`. This batch therefore uses DawnLike's 16×16 props, remapped onto the camp's own wood ramp. pixel-buildings stays a candidate for a future large-landmark or village feature, not for the 1-tile camp.
+
+**Reproduction steps:**
+1. `pnpm assets:structures` (`node tools/structure-art/build.mjs`) downloads eleven `metal fence …` neighbour tiles, `closed wooden door front`, `open wooden door front`, `bed a`, `closed chest` and `dark brick wall center` from DawnLikeAtlas at commit `b5898187c2253d9213e4ae02d7228e81cdace302`.
+2. Every source colour is remapped onto the camp wood ramp already used by `rendererStructures.js` (`#4a372f`, `#6f5140`, `#8f6a4b`, `#b08a5e`, `#d5b183`, plus brass `#e8c877` and cloth `#b56960`), and the outline becomes `#141824`. Output: `structure-sprites.png` (128×32, 16 frames) and `survivalStructureSheet.json`.
+3. `loadStructureSheet()` in `src/frontend/src/game/textures/survivalStructureArt.ts` validates the sheet and `createStructureArt()` caches 16×16 cells, exposing `frame(name)` and `fence(mask)`.
+4. `main.js` awaits `loadStructureSheet()` beside the other sheets and passes it to `wireSurvivalWorld(state, treeSheet, structureSheet)` → `createTerrainSprites` → `createStructureArt`.
+5. `createSurvivalFenceArt(makeCanvas, structureArt)` returns the imported cell for fences (neighbour mask N=1, E=2, S=4, W=8) and for gates, and falls back to the existing rail drawing when the mask has no imported tile (an isolated post).
+6. `rendererStructures.js` draws the imported `bed`, `chest` and `wall` frames when present; `researchDesk` stays procedural because the imported table lost the papers and pen that make the desk readable.
+
+**Acceptance criteria:**
+- ✅ Fences and gates draw from the imported sheet in a running camp.
+- ✅ Neighbour masks map to the correct fence tile; unknown masks still use the old rail fence.
+- ✅ Beds, chests and walls use imported frames when the player builds them.
+- ✅ The research desk keeps its procedural art.
+- ✅ All gates pass.
+
+**Source excerpts:**
+
+`tools/structure-art/build.mjs`
+```js
+const FENCES = {
+  15: "metal fence up down left right",
+  7: "metal fence up down right",
+  11: "metal fence up left right",
+  13: "metal fence up down left",
+  14: "metal fence down left right",
+  5: "metal fence up down",
+  10: "metal fence left right",
+  3: "metal fence up right",
+  9: "metal fence up left",
+  6: "metal fence down right",
+  12: "metal fence down left",
+};
+```
+
+`survivalFarmArt.ts`
+```ts
+const imported =
+  kind === "gate"
+    ? structure?.frame(open ? "gateOpen" : "gateClosed")
+    : structure?.fence(neighbors);
+if (imported) return imported;
+```
+
+**Tests performed:**
+1. `pnpm typecheck` – passes.
+2. `pnpm check` (Biome) – passes after import sorting and formatting.
+3. `pnpm depcruise` – 714 modules, 2649 dependencies, no violations.
+4. `pnpm validate:data` – all tables valid; the new JSON is a syntax-only auxiliary table.
+5. `pnpm check:hygiene` – OK, 624 files, 13 empty catches within ratchet.
+6. `pnpm test` – suite passes.
+7. `pnpm build` – succeeds.
+8. Playwright smoke (seed 52) – the camp fence and gate render from the imported sheet; the corner post and top rail line up with the tile grid.
+9. `node tools/tree-art/build.mjs` and `node tools/rock-art/build.mjs` – both sheets still hash unchanged after the shared `remapSprite` fix.
+
+**Still to verify:**
+- The starter camp only contains fences, a gate and the coop, so the imported bed, chest and wall were not seen in a running world; they need a playtest after the player builds them.
+- The coop, braziers, torch, floor and the production facilities (grain mill, kitchen, processor, sentry, sprinkler) still use their rectangle drawing — no DawnLike prop matched them.
+- The imported fence tile fills the top ~60% of its cell, so a long run reads slightly lighter at the bottom than the old rail fence.
+
+**Next turn tasks:**
+1. Batch 4: characters – DawnLike sprites for survival heroes and enemies in `characterSprites.js`.
+2. Revisit the coop: either compose a 2×2 hen house from imported parts or commission a 16×16 coop, since it is the largest remaining rectangle-built structure.
 # Rock sprite import – batch 2 of asset replacement
 
 **Task:** Continue the batched texture replacement (batch 1 = trees) with rocks and ores, using the same sources and rules: DawnLike (CC-BY 4.0) as art source, remap onto the game's own ramps, outline `#141824`, keep every existing fallback.

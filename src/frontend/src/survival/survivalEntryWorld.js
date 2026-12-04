@@ -12,8 +12,13 @@ const {
 /**
  * @param {import("./survivalEntryStages").SurvivalEntryWithSurface} run
  * @param {import("../game/textures/survivalTreeArt").TreeSheet | null} [treeSheet]
+ * @param {import("../game/textures/survivalStructureArt").StructureSheet | null} [structureSheet]
  */
-export function wireSurvivalWorld(run, treeSheet = null) {
+export function wireSurvivalWorld(
+  run,
+  treeSheet = null,
+  structureSheet = null,
+) {
   run.paintElementRect = (color, x, y, w, h) =>
     run.rect(`#${color.toString(16).padStart(6, "0")}`, x, y, w, h);
 
@@ -120,6 +125,7 @@ export function wireSurvivalWorld(run, treeSheet = null) {
     /** @type {typeof run.iceFishingSpotAt} */
     iceFishingSpotAt: (cell) => run.iceFishingSpotAt(cell),
     treeSheet,
+    structureSheet,
   }));
 
   ({

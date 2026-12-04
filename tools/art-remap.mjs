@@ -77,7 +77,10 @@ export function remapSprite(source, { roles, resolve, fallback }) {
       role === undefined
         ? nearest(fallback, source[i], source[i + 1], source[i + 2])
         : resolve(role);
-    out.set([...color, 255], i);
+    out[i] = color[0];
+    out[i + 1] = color[1];
+    out[i + 2] = color[2];
+    out[i + 3] = 255;
     opaque++;
   }
   if (!opaque) throw new Error("sprite is empty");

@@ -1,0 +1,19 @@
+DawnLike camp prop artwork
+
+DragonDePlatino and DawnBringer created the DawnLike artwork. Tommy Ettinger
+published the individual 16x16 sprites in DawnLikeAtlas.
+
+Source: https://github.com/tommyettinger/DawnLikeAtlas/tree/b5898187c2253d9213e4ae02d7228e81cdace302
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Files used (renamed/): the eleven "metal fence ..." tiles that match each
+neighbour mask, closed wooden door front, open wooden door front, bed a,
+closed chest and dark brick wall center.
+
+Modifications: `node tools/structure-art/build.mjs` remaps each source colour
+onto the camp wood ramp (#4a372f, #6f5140, #8f6a4b, #b08a5e, #d5b183, plus the
+brass #e8c877 and cloth #b56960 accents) from the colours already used by
+rendererStructures.js, and re-inks the outline with #141824. The eleven fence
+tiles are packed in neighbour-mask order (N=1, E=2, S=4, W=8). The pixels are
+otherwise unchanged.
