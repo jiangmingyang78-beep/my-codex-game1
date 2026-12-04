@@ -12,7 +12,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { INK, loadDawnlike, remapSprite, rgb } from "../art-remap.mjs";
+import {
+  blitCell,
+  INK,
+  loadDawnlike,
+  remapSprite,
+  rgb,
+} from "../art-remap.mjs";
 import { encodeRgbaPng } from "../hero-sheets/png.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -34,14 +40,14 @@ const RAMP = [
 /** DawnLike's fixed palette, mapped onto the role it plays in a camp prop. */
 const ROLES = {
   "140c1c": "ink",
-  "452434": 0,
+  452434: 0,
   "30346d": 0,
   "597dcf": 1,
   "4d494d": 1,
   "864d30": 1,
-  "346524": 2,
-  "757161": 2,
-  "d37d2c": 2,
+  346524: 2,
+  757161: 2,
+  d37d2c: 2,
   "6daa2c": 3,
   "8696a2": 3,
   d3aa9a: 3,
@@ -73,56 +79,76 @@ const FENCES = {
 };
 
 const FIXED = {
+  gateClosed: "closed wooden door front",
+  gateOpen: "open wooden door front",
   bed: "bed a",
   chest: "closed chest",
   wall: "dark brick wall center",
-  gateClosed: "closed wooden door front",
-  gateOpen: "open wooden door front",
 };
 
-/** Frame order in the sheet; fences come first so the mask table stays readable. */
-const CELLS = [
-  ...Object.values(FENCES),
-  FIXED.gateClosed,
-  FIXED.gateOpen,
-  FIXED.bed,
-  FIXED.chest,
-  FIXED.wall,
-];
+// Keep the existing frame indices when adding the four end caps.
+const sourceNames = [...Object.values(FENCES), ...Object.values(FIXED)];
 
 const sources = {};
-for (const name of new Set(CELLS)) {
+for (const name of sourceNames) {
   const { data, width, height } = await loadDawnlike(
     name,
     path.join(root, ".cache/structure-art"),
   );
   if (width !== TILE || height !== TILE)
-    throw new Error(`${name}: expected ${TILE}x${TILE}, got ${width}x${height}`);
+    throw new Error(
+      `${name}: expected ${TILE}x${TILE}, got ${width}x${height}`,
+    );
   sources[name] = remap(data);
 }
 
-const rows = Math.ceil(CELLS.length / COLUMNS);
+// Retain the straight tile's pixels at the connected edge and ink the cut.
+function fenceCap(source, axis, from, to, cut) {
+  const cap = Buffer.alloc(source.length);
+  for (let y = 0; y < TILE; y++) {
+    for (let x = 0; x < TILE; x++) {
+      const along = axis === "x" ? x : y;
+      const pixel = (y * TILE + x) * 4;
+      if (along < from || along > to || !source[pixel + 3]) continue;
+      cap.set(along === cut ? INK : source.subarray(pixel, pixel + 3), pixel);
+      cap[pixel + 3] = 255;
+    }
+  }
+  return cap;
+}
+
+const cells = sourceNames.map((name) => sources[name]);
+const fenceMasks = Object.keys(FENCES);
+const fences = Object.fromEntries(fenceMasks.map((mask, i) => [mask, i]));
+const frames = Object.fromEntries(
+  Object.keys(FIXED).map((key, i) => [key, fenceMasks.length + i]),
+);
+const verticalFence = sources[FENCES[5]];
+const horizontalFence = sources[FENCES[10]];
+fences[1] = cells.length;
+cells.push(fenceCap(verticalFence, "y", 0, 9, 9));
+fences[2] = cells.length;
+cells.push(fenceCap(horizontalFence, "x", 6, 15, 6));
+fences[4] = cells.length;
+cells.push(fenceCap(verticalFence, "y", 6, 15, 6));
+fences[8] = cells.length;
+cells.push(fenceCap(horizontalFence, "x", 0, 9, 9));
+
+const rows = Math.ceil(cells.length / COLUMNS);
 const sheetW = COLUMNS * TILE;
 const sheetH = rows * TILE;
 const sheet = Buffer.alloc(sheetW * sheetH * 4);
 
-CELLS.forEach((name, index) => {
-  const cell = sources[name];
-  for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const s = (y * TILE + x) * 4;
-      if (!cell[s + 3]) continue;
-      const d =
-        ((Math.floor(index / COLUMNS) * TILE + y) * sheetW +
-          (index % COLUMNS) * TILE +
-          x) *
-        4;
-      sheet[d] = cell[s];
-      sheet[d + 1] = cell[s + 1];
-      sheet[d + 2] = cell[s + 2];
-      sheet[d + 3] = 255;
-    }
-  }
+cells.forEach((cell, index) => {
+  blitCell(
+    sheet,
+    sheetW,
+    cell,
+    TILE,
+    TILE,
+    (index % COLUMNS) * TILE,
+    Math.floor(index / COLUMNS) * TILE,
+  );
 });
 
 const assetPath = path.join(
@@ -131,35 +157,14 @@ const assetPath = path.join(
 );
 fs.writeFileSync(assetPath, encodeRgbaPng(sheetW, sheetH, sheet));
 
-const fenceMaskStart = 0;
-const fenceLines = Object.keys(FENCES)
-  .map(
-    (mask, i) =>
-      `    "${mask}": ${fenceMaskStart + i}`,
-  )
-  .join(",\n");
-const metadata = [
-  "{",
-  `  "tile": ${TILE},`,
-  `  "columns": ${COLUMNS},`,
-  '  "fences": {',
-  fenceLines,
-  "  },",
-  `  "gateClosed": ${Object.keys(FENCES).length},`,
-  `  "gateOpen": ${Object.keys(FENCES).length + 1},`,
-  `  "bed": ${Object.keys(FENCES).length + 2},`,
-  `  "chest": ${Object.keys(FENCES).length + 3},`,
-  `  "wall": ${Object.keys(FENCES).length + 4}`,
-  "}",
-  "",
-].join("\n");
+const metadata = { tile: TILE, columns: COLUMNS, fences, ...frames };
 fs.writeFileSync(
   path.join(root, "src/frontend/src/data/survivalStructureSheet.json"),
-  metadata,
+  `${JSON.stringify(metadata, null, 2)}\n`,
 );
 
 console.log(
-  `${path.relative(root, assetPath)} ${sheetW}x${sheetH}, ${CELLS.length} frames`,
+  `${path.relative(root, assetPath)} ${sheetW}x${sheetH}, ${cells.length} frames`,
 );
 
 if (process.argv.includes("--preview")) {

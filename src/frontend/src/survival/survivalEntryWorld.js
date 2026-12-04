@@ -97,6 +97,7 @@ export function wireSurvivalWorld(
     drawShores: run.drawShores,
     wheatStages: run.wheatStages,
     fenceTexture: run.fenceTexture,
+    structureArt: run.structureArt,
     groundTexture: run.groundTexture,
     waterTexture: run.waterTexture,
     tuftSprite: run.tuftSprite,

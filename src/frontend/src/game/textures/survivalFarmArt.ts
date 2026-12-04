@@ -111,9 +111,13 @@ export function createSurvivalFenceArt(
     neighbors: number,
     open: boolean,
   ) {
+    const vertical =
+      kind === "gate" &&
+      Number(Boolean(neighbors & NORTH)) + Number(Boolean(neighbors & SOUTH)) >
+        Number(Boolean(neighbors & EAST)) + Number(Boolean(neighbors & WEST));
     const imported =
       kind === "gate"
-        ? structure?.frame(open ? "gateOpen" : "gateClosed")
+        ? !vertical && structure?.frame(open ? "gateOpen" : "gateClosed")
         : structure?.fence(neighbors);
     if (imported) return imported;
     const key = neighbors | (kind === "gate" ? (open ? 32 : 16) : 0);
@@ -153,11 +157,7 @@ export function createSurvivalFenceArt(
     }
 
     if (kind === "gate") {
-      const vertical =
-        Number(Boolean(neighbors & NORTH)) + Number(Boolean(neighbors & SOUTH));
-      const horizontal =
-        Number(Boolean(neighbors & EAST)) + Number(Boolean(neighbors & WEST));
-      if (vertical > horizontal) {
+      if (vertical) {
         if (open) {
           fill("#73543f", 8, 2, 7, 3);
           fill("#d5a775", 9, 2, 6);

@@ -14,6 +14,7 @@ closed chest and dark brick wall center.
 Modifications: `node tools/structure-art/build.mjs` remaps each source colour
 onto the camp wood ramp (#4a372f, #6f5140, #8f6a4b, #b08a5e, #d5b183, plus the
 brass #e8c877 and cloth #b56960 accents) from the colours already used by
-rendererStructures.js, and re-inks the outline with #141824. The eleven fence
-tiles are packed in neighbour-mask order (N=1, E=2, S=4, W=8). The pixels are
-otherwise unchanged.
+rendererStructures.js, and re-inks the outline with #141824. Four single-sided
+fence caps are cropped from the straight fence tiles and inked along the cut
+edge. The atlas metadata maps the fence cells by neighbour mask
+(N=1, E=2, S=4, W=8).

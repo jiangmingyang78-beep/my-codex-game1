@@ -1,3 +1,58 @@
+# Survival camp texture playtest and fixes
+
+**Task** — Run the game after the three DawnLike texture batches and investigate the camp rendering gaps reported in the previous handoff.
+
+**Baseline commit** — `6b879daf1f401114d4ae2c52bae623db77bb4ac0`, on `codex/emberwood-trimyth`.
+
+**Uncommitted changes** — The baseline working tree was clean. This pass changes Survival structure and rock wiring, fence art, the structure atlas and its importer, adds a browser regression, adjusts the terrain smoke test timeout, and updates the two handoff files.
+
+## Reproduction
+
+1. Build with `pnpm build` and run `pnpm exec playwright test survival-structure-art`. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` if using an installed Chrome.
+2. For a manual check, start Survival with seed 52. Equip Wood and choose blueprints to build a Bed, Storage Chest, and Wood Wall near the starter fire. The Playwright fixture supplies only the necessary materials in an isolated save before using the normal placement UI.
+3. Build a fence, gate, and another fence in a north–south line. Equip Hand and click the gate. Save and reload the world.
+4. To rebuild the atlas from cached or pinned upstream sprites, run `pnpm assets:structures`.
+
+## Acceptance criteria
+
+- The renderer draws the bed, chest, and wall from atlas cells 13, 14, and 15 at the constructed tiles.
+- The seed 52 game canvas receives pixels from the tree, rock, and structure atlases.
+- The starter east–west gate uses the imported door. A north–south gate connects through its north and south edges and visually opens when toggled.
+- Single-sided fences have end caps matching the adjacent atlas rails. The existing sixteen cells retain their pixels and indices.
+- Built props and the open gate state survive a local save and reload.
+
+## Source excerpts
+
+```diff
+ // survivalEntryWorld.js, createTerrainSprites result
+     fenceTexture: run.fenceTexture,
++    structureArt: run.structureArt,
+
+ // survivalPresentationWiring.d.ts, RenderingAndHud
+     | "fenceTexture"
++    | "structureArt"
+
+ // ecologyAndWildlife.js, ecology content bindings
+     "oreSheet",
++    "rockSheet",
+```
+
+Before the wiring fix, the fence closure captured the atlas, while the structure renderer read `run.structureArt`, which the entry never assigned. The browser therefore drew the old bed, chest, and wall. The ecology binding list likewise omitted `rockSheet` while forwarding `oreSheet`. Restoring the missing binding activates the imported rock frames and preserves the existing copper and iron vein priority.
+
+`survivalFarmArt.ts` resolves gate orientation before selecting a sprite. The existing north–south drawing handles both open and closed states. `tools/structure-art/build.mjs` appends four cropped and outlined caps from straight rails. The resulting atlas is 128×48 with twenty cells. Existing save IDs, the fence mask convention, and the public art interfaces are preserved.
+
+## Tests and results
+
+- The baseline browser run reproduced the wrong north–south door frame. After repairing the gate and caps, the live frame probe still found the bed absent from the atlas draws. A separate production probe confirmed that the rock atlas also never reached the game canvas.
+- The new Playwright case passed on both development and production builds. It builds all three props through the UI, measures both gate orientations and the north–south fence caps on the draw path, opens the north–south gate, checks the saved structures and open state after reload, and checks all three atlases against the live game canvas.
+- The seed 42 terrain test hit its five-second movement deadline before and after the camp fixes. An isolated run with a twelve-second deadline reached the same target and passed the unchanged terrain copy and draw-count assertions.
+- A PNG comparison verified that the original sixteen cells are pixel-identical and that all four cap edges match their straight source tiles on their connected side.
+- `pnpm typecheck`, `pnpm fix`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (532 passed), and `pnpm build` passed. Depcruise checked 714 modules with no violations. All 13 selected production Playwright cases passed, covering the three atlas draws, building, crafting, camp day and night behavior, terrain cache reuse, and reload.
+
+## Still to verify
+
+- Mobile and Firefox visuals and the individual ore damage frames remain untested.
+
 # Camp structures – batch 3 of asset replacement
 
 **Task:** Replace the camp's rectangle-drawn structures with imported art, continuing the DawnLike pipeline from batches 1 (trees) and 2 (rocks).

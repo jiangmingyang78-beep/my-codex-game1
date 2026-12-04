@@ -84,6 +84,7 @@ export type RenderingAndHud = Pick<
     | "drawShores"
     | "wheatStages"
     | "fenceTexture"
+    | "structureArt"
     | "groundTexture"
     | "waterTexture"
     | "tuftSprite"
