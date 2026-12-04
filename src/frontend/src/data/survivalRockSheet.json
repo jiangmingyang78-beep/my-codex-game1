@@ -1,0 +1,14 @@
+{
+  "tile": 16,
+  "columns": 8,
+  "forms": {
+    "quartz": [0, 1],
+    "copper": [2, 3],
+    "clay": [4, 5],
+    "iron": [6, 7],
+    "frostOre": [8, 9],
+    "salt": [10, 11],
+    "coal": [12, 13],
+    "stone": [14, 15]
+  }
+}

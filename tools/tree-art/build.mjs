@@ -14,7 +14,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { ENVIRONMENT_PALETTE } from "../hero-sheets/palette.mjs";
+import {
+  INK,
+  loadDawnlike,
+  remapSprite,
+  rgb,
+} from "../art-remap.mjs";
 import { encodeRgbaPng } from "../hero-sheets/png.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -24,9 +29,6 @@ const terrain = JSON.parse(
     "utf8",
   ),
 );
-
-const DAWNLIKE_COMMIT = "b5898187c2253d9213e4ae02d7228e81cdace302";
-const DAWNLIKE_BASE = `https://raw.githubusercontent.com/tommyettinger/DawnLikeAtlas/${DAWNLIKE_COMMIT}/renamed/`;
 
 /** DawnLike file names, without the .png extension. */
 const SHAPES = {
@@ -71,7 +73,6 @@ const SCALE = 2;
 const CELL = TILE * SCALE;
 const BANDS = 4;
 const COLUMNS = 16;
-const INK = ENVIRONMENT_PALETTE.outline;
 
 /** DawnLike's fixed palette, mapped onto the role it plays in a tree. */
 const ROLES = {
@@ -92,47 +93,13 @@ const ROLES = {
   d37d2c: "bark3",
 };
 
-const rgb = (code) => {
-  const v = code.replace("#", "");
-  return [
-    Number.parseInt(v.slice(0, 2), 16),
-    Number.parseInt(v.slice(2, 4), 16),
-    Number.parseInt(v.slice(4, 6), 16),
-  ];
-};
-
-function nearest(list, r, g, b) {
-  let best = list[0];
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const color of list) {
-    const distance =
-      (color[0] - r) ** 2 * 0.3 +
-      (color[1] - g) ** 2 * 0.59 +
-      (color[2] - b) ** 2 * 0.11;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = color;
-    }
-  }
-  return best;
-}
-
 async function loadSource(name) {
-  const cache = path.join(root, ".cache/tree-art");
-  fs.mkdirSync(cache, { recursive: true });
-  const file = path.join(cache, `${name}.png`);
-  if (!fs.existsSync(file)) {
-    const url = `${DAWNLIKE_BASE}${encodeURIComponent(name)}.png`;
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-    fs.writeFileSync(file, Buffer.from(await response.arrayBuffer()));
-  }
-  const { data, info } = await sharp(file)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  if (info.width !== TILE || info.height !== TILE)
-    throw new Error(`${name}: expected ${TILE}x${TILE}, got ${info.width}x${info.height}`);
+  const { data, width, height } = await loadDawnlike(
+    name,
+    path.join(root, ".cache/tree-art"),
+  );
+  if (width !== TILE || height !== TILE)
+    throw new Error(`${name}: expected ${TILE}x${TILE}, got ${width}x${height}`);
   return data;
 }
 
@@ -140,25 +107,16 @@ async function loadSource(name) {
 function remap(source, rampHex) {
   const ramp = rampHex.map(rgb);
   const bark = terrain.barkPalette.map(rgb);
-  const out = Buffer.alloc(source.length);
-  let colors = 0;
-  for (let i = 0; i < source.length; i += 4) {
-    if (source[i + 3] < 128) continue;
-    const key = [source[i], source[i + 1], source[i + 2]]
-      .map((v) => v.toString(16).padStart(2, "0"))
-      .join("");
-    const role = ROLES[key];
-    let color;
-    if (role === "ink") color = INK;
-    else if (role === "bark2") color = bark[2];
-    else if (role === "bark3") color = bark[3];
-    else if (typeof role === "number") color = ramp[role];
-    else color = nearest(ramp, source[i], source[i + 1], source[i + 2]);
-    out.set([...color, 255], i);
-    colors++;
-  }
-  if (!colors) throw new Error("sprite is empty");
-  return out;
+  return remapSprite(source, {
+    roles: ROLES,
+    fallback: ramp,
+    resolve: (role) => {
+      if (role === "ink") return INK;
+      if (role === "bark2") return bark[2];
+      if (role === "bark3") return bark[3];
+      return ramp[role];
+    },
+  });
 }
 
 const opaqueAt = (data, x, y) => data[(y * TILE + x) * 4 + 3] > 0;
@@ -288,9 +246,22 @@ const meta = {
     VARIANTS.map((__, v) => biome * treesPerBiome + v),
   ),
 };
+const treeLines = meta.trees.map((cells) => `    [${cells.join(", ")}]`).join(",\n");
+const metadata = [
+  "{",
+  `  "tile": ${meta.tile},`,
+  `  "columns": ${meta.columns},`,
+  `  "bands": ${meta.bands},`,
+  `  "variants": ${meta.variants},`,
+  '  "trees": [',
+  treeLines,
+  "  ]",
+  "}",
+  "",
+].join("\n");
 fs.writeFileSync(
   path.join(root, "src/frontend/src/data/survivalTreeSheet.json"),
-  `${JSON.stringify(meta, null, 2)}\n`,
+  metadata,
 );
 
 console.log(report.join("\n"));

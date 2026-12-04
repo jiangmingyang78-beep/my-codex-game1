@@ -131,7 +131,10 @@ export async function loadTreeSheet(): Promise<TreeSheet | null> {
   const { tile, columns, bands, variants, trees } = treeSheetData;
   const cells = trees.length * variants * bands;
   const rows = Math.ceil(cells / columns);
-  if (image.naturalWidth !== columns * tile || image.naturalHeight !== rows * tile)
+  if (
+    image.naturalWidth !== columns * tile ||
+    image.naturalHeight !== rows * tile
+  )
     return null;
   return { image, tile, columns, bands, variants, trees };
 }

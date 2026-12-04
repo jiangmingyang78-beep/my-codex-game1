@@ -1,40 +1,32 @@
 # Tool & Changed Files
-**Antigravity.** Added `tools/tree-art/build.mjs` (260 lines) and updated:
-- `src/frontend/src/data/survivalTerrain.json` (treeOrigin, treeCanvas)
-- `src/frontend/src/data/survivalTreeSheet.json` (new)
-- `src/frontend/src/game/textures/survivalTreeArt.ts` (167 lines)
-- `src/frontend/src/survival/treeSprites.js` (190 lines)
-- `src/frontend/src/survival/terrainSprites.js` (2 lines)
-- `src/frontend/src/survival/survivalEntryWorld.js` (4 lines)
-- `src/frontend/src/survival/main.js` (2 lines)
-- `src/frontend/src/assets/survival/tree-sprites.png` (512×384)
-- `src/frontend/src/assets/survival/tree-sprites.LICENSE.txt`
-- `package.json` (added `assets:trees` script)
-
-**Warning files:** `survivalTreeArt.ts` (167) and `treeSprites.js` (190) are under 240 lines.
+**Claude Code (Antigravity session).** Batch 2 of the texture replacement: rocks and ores.
+- `tools/art-remap.mjs` (new, 112 lines) – shared DawnLike download, palette remap and blit helpers.
+- `tools/rock-art/build.mjs` (new, 112 lines) – builds the rock sheet from `boulder` and `pile of stones`.
+- `tools/tree-art/build.mjs` – refactored onto `art-remap.mjs`; output byte-identical.
+- `src/frontend/src/assets/survival/rock-sprites.png` (new, 128×32) + `.LICENSE.txt`.
+- `src/frontend/src/data/survivalRockSheet.json` (new).
+- `src/frontend/src/game/textures/survivalRockArt.ts` – adds `loadRockSheet()` / `RockSheet` and a sheet branch in `frame()`.
+- `src/frontend/src/game/textures/survivalTreeArt.ts` – formatter only.
+- `src/frontend/src/survival/ecologyContent.js`, `survivalEntryEcology.js`, `main.js` – thread `rockSheet`.
+- `package.json` – adds `assets:rocks`.
+- `docs/AI_HANDOFF.md` – batch 2 section prepended.
 
 # Verified Items
-- `pnpm typecheck` – passes.
-- `pnpm check` (Biome) – passes.
-- `pnpm depcruise` – no dependency violations.
-- `pnpm validate:data` – all JSON tables valid.
-- `pnpm check:hygiene` – within ratchet.
-- `pnpm test` – 510 Node tests pass.
-- `pnpm build` – frontend builds successfully.
-- Playwright smoke test (`node shot.mjs`) – survival camp loads and shows imported trees.
-- Art pipeline: `node tools/tree-art/build.mjs` downloads DawnLike sprites, remaps colours, generates a 48‑tree sheet.
+- `pnpm typecheck`, `pnpm check`, `pnpm depcruise` (711 modules), `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (532 pass), `pnpm build` – all green.
+- `pnpm assets:rocks` regenerates the sheet; the tree sheet still hashes `4f9b888a…7bdf75` after the shared-module refactor.
+- Playwright smoke (seed 52): camp loads, rock tile draws from the sheet, and `rock-sprites.png` / `tree-sprites.png` / `quarry-veins.png` all return 200 and pass their dimension checks.
 
 # Unverified & Known Risks
-- Sprite splits (trunk + three canopy bands) are based on row opacity; a stray pixel could land in the wrong layer but is unlikely.
-- The new canvas origin `[8,17]` and size 32×40 may affect shadow‑casting calculations; the solid‑terrain neighbour check still uses the old origin for the 26×30 box.
-- The imported trees have not been playtested across all 12 biomes; visual consistency across the palette ramps is plausible but not verified beyond the meadow.
+- Only the coal/stone-family tile near the starter camp was seen in a running world; quartz, clay, salt and frost ore were verified in the sheet preview only.
+- Inventory icons remain the original 12×12 patterns, so a world rock and its item icon differ in style. Converting icons would move every hardcoded icon offset.
+- Rocks are 1:1 at 16×16, so no mixel risk, but edge tiles next to water or cliff edges were not stress-tested.
 
 # Locked Interfaces & Constraints
-- `survivalTreeArt.ts` exports `loadTreeSheet()` returning `TreeSheet | null` and `createSheetTreePainter(sheet)`. The sheet must have `tile` (32), `columns` (16), `bands` (4), `variants` (4) and `trees` (12×4 array of sprite indices).
-- `survivalTerrain.json` now has `treeOrigin: [8,17]` and `treeCanvas: [32,40]`. Hand‑drawn and procedural trees are blitted into that canvas; legacy code still references the original 26×30 box via `LEGACY_BOX`.
-- `tools/tree-art/build.mjs` expects the DawnLike commit `b5898187c2253d9213e4ae02d7228e81cdace302`. Colour roles are hard‑coded; changing the source palette requires updating the ROLES map.
+- `survivalRockArt.ts` exports `loadRockSheet(): Promise<RockSheet | null>` and `createSurvivalRockArt(ores, pixelArt, makeCanvas, oreSheet?, rockSheet?)`. `RockSheet` is `{ image, tile, columns, forms }`; `forms` maps material id to cell indices.
+- `survivalRockSheet.json` layout is `{ tile: 16, columns: 8, forms }`; cell index = material row-major order × 2 forms.
+- Copper and iron keep `quarry-veins.png` while it loads; the imported sheet is their fallback. Do not delete that asset without replacing the vein look.
+- `tools/art-remap.mjs` owns the DawnLike commit pin and the `#141824` ink; new import tools must use it instead of re-implementing the remap.
 
 # Next Turn Tasks
-1. **Batch 2: rocks and ores** – use DawnLike boulder, brown rocks, rock and snow walls; follow `survivalRockArt.ts` PNG‑with‑fallback pattern.
-2. **Batch 3: buildings** – use pixel‑buildings winter PNGs; scale to 48/64 px footprints for camp structures (`rendererStructures.js`).
-3. **Batch 4: characters** – use DawnLike characters for survival heroes and enemies (`characterSprites.js`).
+1. Batch 3: buildings – pixel-buildings winter PNGs for camp structures in `rendererStructures.js`, scaled to 48/64 px footprints.
+2. Batch 4: characters – DawnLike sprites for survival heroes and enemies in `characterSprites.js`.
