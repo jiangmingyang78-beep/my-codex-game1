@@ -89,7 +89,16 @@ export function toggleTorchStance(
   events: GameEvent[],
   sys?: Systems,
 ) {
-  if (isEternalRun(state) || (key === "flare" && state.hero.light <= 0)) return;
+  if (isEternalRun(state)) return;
+  if (key === "flare" && state.hero.light <= 0) {
+    events.push(
+      makeEvent(EVT.useRefused, state.hero.x, state.hero.y, {
+        reason: "empty_torch",
+        message: "Refill the torch before flaring.",
+      }),
+    );
+    return;
+  }
   const stance = torchStance(state).stance === key ? "normal" : key;
   const durationSec =
     stance === "flare"

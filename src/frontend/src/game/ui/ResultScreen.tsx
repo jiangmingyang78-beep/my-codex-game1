@@ -49,7 +49,7 @@ export function ResultScreen() {
         </dl>
         {result.notes.length > 0 && (
           <p className="text-center text-xs text-frost">
-            Camp notes collected: {result.notes.join(", ")}
+            Camp notes (all runs): {result.notes.join(", ")}
           </p>
         )}
         <div className="flex gap-3">

@@ -2,12 +2,33 @@ import {
   clearMachineOutput,
   readContainerDirection,
 } from "../core/machineProcessing.ts";
-import { facilities, packRules } from "../systems/survival/facilities.ts";
+import {
+  automationRules,
+  facilities,
+  packRules,
+} from "../systems/survival/facilities.ts";
 import { syncPack } from "../systems/survival/packStorage.ts";
+import { survivalCellCoordinates } from "../systems/survival/survivalBiomes.ts";
+import { automationFor } from "./survivalAutomation.js";
+
+const directionHelp = {
+  input: "Supplies ingredients only.",
+  output: "Receives finished items only.",
+  both: "Supplies ingredients and receives finished items.",
+};
 
 export function bindStorageAutomation(deps, activeStorage, changed) {
   const { $, getState, getCraftJob, recipes, stockLabels } = deps;
   const select = $("storageDirection");
+  const label = $("storageDirectionLabel");
+  const help = select.ownerDocument.createElement("p");
+  help.id = "storageAutomationHelp";
+  label.after(help);
+  const describedBy = select.getAttribute("aria-describedby");
+  select.setAttribute(
+    "aria-describedby",
+    describedBy ? `${describedBy} ${help.id}` : help.id,
+  );
   const collect = $("storageCollectOutput");
 
   function current() {
@@ -55,8 +76,24 @@ export function bindStorageAutomation(deps, activeStorage, changed) {
 
   return function paint(state, def) {
     const storage = def.kind === "storage";
-    $("storageDirectionLabel").hidden = !storage;
-    if (storage) select.value = readContainerDirection(state.direction);
+    label.hidden = !storage;
+    help.hidden = !storage;
+    if (storage) {
+      const direction = readContainerDirection(state.direction);
+      select.value = direction;
+      const id = activeStorage();
+      const { survival } = getState();
+      const count =
+        id === null
+          ? 0
+          : (automationFor(survival).topology.at(...survivalCellCoordinates(id))
+              ?.machines.length ?? 0);
+      const floor = deps.plans[automationRules.connector].name;
+      const text = count
+        ? `Connected to ${count} ${count === 1 ? "processor" : "processors"}. ${directionHelp[direction]}`
+        : `No processor connected. Share an edge with one or join them with ${floor} tiles.`;
+      if (help.textContent !== text) help.textContent = text;
+    }
     collect.hidden = def.kind !== "process" || state.job !== "ready";
     if (!collect.hidden)
       collect.textContent = `Collect ${stockLabels[def.recipe]} ×${recipes[def.recipe].count}`;

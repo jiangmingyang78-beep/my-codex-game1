@@ -1,0 +1,42 @@
+{
+  "name": "Frostquill Porcupine",
+  "region": "frozen_brook",
+  "tree": [50, 60],
+  "palette": {
+    "D": "#23212b",
+    "F": "#392e34",
+    "R": "#5d4947",
+    "S": "#837679",
+    "C": "#bcb5b1",
+    "B": "#564547",
+    "E": "#efc997"
+  },
+  "frames": [
+    [
+      ".......DD.D.....",
+      ".....DCSDCS.D...",
+      "....DCSRCSCSDS..",
+      "...DCSRCSRCSCD..",
+      "..DFRCSRCSRCSRD.",
+      "..DFRRRRRSRRRSD.",
+      ".DFEFRRRRRRRFSDD",
+      "DFFFRRRRRRRFDDDD",
+      ".DFFFFRRRFDDD...",
+      "....DFFDFFD.....",
+      "....DD..DD......"
+    ],
+    [
+      ".......DD.D.....",
+      ".....DCSDCS.D...",
+      "....DCSRCSCSDS..",
+      "...DCSRCSRCSCD..",
+      "...DRCSRCSRCSRD.",
+      "..DFRRRRRSRRRSD.",
+      ".DFRRRRRRRRRFSDD",
+      ".DEFDRRRRRRFDDDD",
+      "DFFFFFRRRFDDD...",
+      ".D..DFFDFFD.....",
+      "....DD..DD......"
+    ]
+  ]
+}

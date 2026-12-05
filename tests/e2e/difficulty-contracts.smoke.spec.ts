@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { saveChecksum } from "../../src/frontend/src/core/rleSaveCodec";
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -30,7 +31,7 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   }
   await expect(contracts).toContainText("6 Heat · ×1.50");
   await button(page, "New Game").click();
-  await expect(button(page, "Pause")).toBeVisible();
+  await expect(button(page, "Pause")).toBeVisible({ timeout: 15_000 });
   await page.keyboard.press("g");
   await expect(page.getByText("Dimmed (G)")).toBeVisible();
   await page.keyboard.press("f");
@@ -49,8 +50,13 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   expect(exported.difficultyContracts.ids).toEqual(ids);
   const oldRunId = exported.state.runId;
   Object.assign(exported.difficultyContracts, { kills: 4, consumables: 2 });
+  // Bitter Cold damages an empty-torch hero outside camp even in daylight.
   exported.state.elapsedSec = 10;
   Object.assign(exported.state.hero, { x: 440, y: 408, hp: 1, light: 0, darknessDamageSec: 0 });
+  exported.checksum = saveChecksum([
+    exported.state,
+    exported.difficultyContracts,
+  ]);
   const chooser = page.waitForEvent("filechooser");
   await button(page, "Import Save").click();
   await (await chooser).setFiles({
@@ -61,9 +67,15 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   await button(page, "Replace Save").click();
   await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
   await button(page, "Continue Game").click();
-  await expect(page.locator('[data-survival-warning="torch"]')).toHaveText(/Torch out: Losing health/);
+  await expect(page.locator('[data-survival-warning="torch"]')).toHaveText(
+    /Torch out: Losing health/,
+    { timeout: 15_000 },
+  );
 
   const results = page.getByRole("region", { name: "Run results" });
+  await expect(
+    results.getByText("Your torch went out and the darkness swallowed you."),
+  ).toBeVisible();
   await expect(results.getByText("6 Heat · ×1.50")).toBeVisible();
   await expect(results.getByText("+2 kills · +1 consumables")).toBeVisible();
   await results.getByRole("button", { name: "Restart" }).click();

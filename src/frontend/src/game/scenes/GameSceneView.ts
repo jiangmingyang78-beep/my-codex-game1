@@ -15,6 +15,7 @@ import { lockNearestFilter } from "../textures/pixelFilter";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { EntityViews } from "../world/EntityViews";
+import { createFrostquillPorcupine } from "../world/FrostquillPorcupine";
 import { addMineRouteMarkers } from "../world/MineRouteMarkers";
 import { addOldMillLamp } from "../world/OldMillLamp";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
@@ -39,6 +40,7 @@ export class GameSceneView {
   private readonly transparency: ReturnType<typeof createAdventureTransparency>;
   private readonly atmosphere: AtmosphereRig;
   private readonly combat: CombatPresentationRig;
+  private readonly porcupine: ReturnType<typeof createFrostquillPorcupine>;
   private readonly poseStudy?: StrikePoseStudy;
   private readonly snowTorchStudy?: SnowTorchStudy;
 
@@ -63,6 +65,10 @@ export class GameSceneView {
 
     this.scenery = new Scenery(scene, sys, gen, state, !eternal);
     onCleanup(() => this.scenery.destroy());
+    this.porcupine = eternal
+      ? null
+      : createFrostquillPorcupine(scene, sys.world, gen, reducedMotion);
+    onCleanup(() => this.porcupine?.destroy());
     if (!eternal) {
       addOldMillLamp(scene, sys.world);
       addMineRouteMarkers(scene, sys.world);
@@ -128,6 +134,7 @@ export class GameSceneView {
     this.entities.sync(state, timeSec, this.poseStudy?.beforeSync(timeMs));
     this.transparency.update(screen, timeMs);
     this.poseStudy?.afterSync(timeMs, this.entities);
+    this.porcupine?.sync(state);
     const visibleLight = this.atmosphere.syncTorchlight(
       state,
       sys,
