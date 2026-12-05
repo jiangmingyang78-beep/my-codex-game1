@@ -1,5 +1,5 @@
-import { chunkHash } from "./survivalNoise";
 import { SURVIVAL_CAMP } from "./survivalBiomes";
+import { chunkHash } from "./survivalNoise";
 
 /** 地标生成器 */
 export class LandmarkGenerator {
