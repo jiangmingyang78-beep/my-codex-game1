@@ -176,16 +176,18 @@ export function createEcologyWildlife(
   function tendWildAnimal(animal) {
     const { survival } = getState();
     const species = wildSpeciesById.get(animal.kind);
+    const reward = stockLabels[species.yield];
     const readyAt = survival.wildFeed[animal.id];
     if (readyAt !== undefined) {
       if (readyAt > survival.age) {
-        say(`${species.name}About ${Math.ceil(readyAt - survival.age)} s.`);
+        const remaining = Math.ceil(readyAt - survival.age);
+        say(`${species.name} is already fed. ${reward} in ${remaining} s.`);
         return false;
       }
       Reflect.deleteProperty(survival.wildFeed, animal.id);
       dropGroundItems(animal, { [species.yield]: 1 });
       say(
-        `${stockLabels[species.yield]} dropped nearby. Move closer to pick it up.`,
+        `${species.name} dropped ${reward}. Move closer to pick it up.`,
         "seal",
       );
       return true;
@@ -199,17 +201,18 @@ export function createEcologyWildlife(
         ? fish
         : species.food;
     if (survival.stock[food] < 1) {
-      say(
-        `You need ${stockLabels[food]}${fish ? ` or ${stockLabels[fish]}` : ""} to feed ${species.name}.`,
-        "denied",
-      );
+      const primaryFood = stockLabels[species.food];
+      const acceptedFood = fish
+        ? `${primaryFood} or ${stockLabels[fish]}`
+        : primaryFood;
+      say(`Feed ${species.name} with ${acceptedFood}.`, "denied");
       return false;
     }
     animal.playerInteracted = true;
     survival.stock[food]--;
     survival.wildFeed[animal.id] = survival.age + species.time;
     say(
-      `Hello${species.name}, approx. ${species.time} The product is collected in seconds.`,
+      `Fed ${species.name} with ${stockLabels[food]}. ${reward} in ${species.time} s.`,
       "heal",
     );
     return true;
