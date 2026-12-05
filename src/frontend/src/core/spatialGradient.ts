@@ -64,11 +64,19 @@ export function chooseOre(
   roll: number,
   tier: number,
 ): string | null {
-  if (roll >= config.oreChance || !choices.length) return null;
+  if (roll >= config.oreChance) return null;
+  return chooseOreByRarity(choices, roll / config.oreChance, tier);
+}
+
+/** Picks a mineral from an eligible vein using a normalized roll. */
+export function chooseOreByRarity(
+  choices: readonly string[],
+  roll: number,
+  tier: number,
+): string | null {
+  if (!choices.length) return null;
   const weights = choices.map((id) => rarityWeight(id, tier, "ore"));
-  let threshold =
-    (roll / config.oreChance) *
-    weights.reduce((sum, weight) => sum + weight, 0);
+  let threshold = roll * weights.reduce((sum, weight) => sum + weight, 0);
   for (const [i, id] of choices.entries()) {
     threshold -= weights[i];
     if (threshold < 0) return id;

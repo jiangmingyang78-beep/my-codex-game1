@@ -1,3 +1,68 @@
+# Survival ore-cluster prototype density, rarity, and rubble hints
+
+**Task.** Make the default settings produce clusters, choose biome ores using `oreRarity`, and read rubble hint settings from JSON. Filter hints against world bounds and return each hinted tile once per chunk result. Keep the prototype detached from the production world generator.
+
+**Baseline.** Local `main` at `55d9853c1abf3a6986f6cf03b623246d83352f5e`, four commits ahead of the local `origin/main` reference.
+
+**Uncommitted changes at the start.** The previous signed coordinate and stable ID fix, its test file, both handoff documents, and five Adventure import and Survival wheat source/test edits were already pending.
+
+## Reproduction and acceptance
+
+1. Run `node tests/run-unit-tests.mjs tests/survivalOreClusterGenerator.test.ts tests/attributeProgression.test.ts`. With seed 42, the real Rocky Slope biome in chunk `(6, 0)` produces clusters under the default settings. Setting the biome rock weight to zero removes those clusters. Repeated generation with the same seed and settings yields the same result.
+2. With an eligible cluster at tier 5 and veins `iron` and `frostOre`, the seeded draw crosses the configured 2.5-to-3 weight cutoff. A biome with no vein candidates emits no cluster. The production `chooseOre` entry point retains its original chance check and results.
+3. Check hint probabilities 0 and 1 and two configured radii. At both world corners only in-bounds hints remain. Overlapping hints from two clusters in a single result are returned once per world tile.
+4. Check production sources and bundle for ore-prototype references. The prototype remains independently callable from tests.
+
+## Source excerpts
+
+```ts
+const isCenter = clusterDensity > this.config.clusterThreshold &&
+  rngValue < clusterDensity * biomeRock;
+const oreType = chooseOreByRarity(biome.veins, rng(), tier);
+if (!this.isValidPosition(x, y)) continue;
+rubbleHints.set(survivalCellKey(x, y), { x, y });
+```
+
+The threshold and cluster size use the unweighted noise. `spatialGradient.json` supplies the density and rubble defaults when its optional `densityField` is present. Hints use `edgeRubbleWeight` and `visualHintRadius`.
+
+## Tests and remaining verification
+
+- Five new regression cases failed on the old algorithm and passed after the fix. All eight ore prototype cases and all eight attribute progression cases passed. An offline seed-42 probe over 289 chunks using existing world biome arrays produced 200 prototype clusters across 12 chunks. A differential probe matched all 30,090 sampled production `chooseOre` results against `55d9853`.
+- `pnpm fix`, `pnpm typecheck`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production` and `pnpm check:bundle` passed. Windows SWC used the desktop user environment.
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip` bypassed the Windows OXC allocation failure and reported two existing detached files and two existing unused density helper exports. Those files and exports remain available for the separate prototype work.
+- If integration is requested, measure density and verify placement, rendering and saves. Deduplication covers one generated chunk result. Separately generated results can share hint coordinates and a future consumer should merge by world tile.
+
+
+# Survival ore-cluster prototype coordinates and IDs
+
+**Task.** Fix signed coordinates and duplicate IDs between separately converted chunks. Keep the prototype detached from the production world generator.
+
+**Baseline.** Local `main` at `55d9853c1abf3a6986f6cf03b623246d83352f5e`, four commits ahead of the local `origin/main` reference.
+
+**Uncommitted changes at the start.** Both handoff documents and five Adventure import focus and Survival wheat feedback source/test files had pending edits. This patch adds one ore-cluster test file and changes only the ore-cluster module and the two handoff documents.
+
+## Reproduction and acceptance
+
+1. Run `node tests/run-unit-tests.mjs tests/survivalOreClusterGenerator.test.ts` with the new test against the baseline generator. A cluster at `(-1, -1)` loses every test member, and separate conversions of adjacent chunks produce four objects with only two unique IDs.
+2. Verify that members survive on both sides of the origin. The world minimum is included, and the maximum is excluded on each axis.
+3. Verify that adjacent clusters can emit objects at the same tile with distinct IDs. Converting chunks independently, together, or in reverse order must give each member the same ID.
+4. Search `src/frontend/src` for `OreClusterGenerator` and `oreClusterGenerator`. The module has no production caller. Public signatures stay intact.
+
+## Source excerpt
+
+```ts
+return x >= WORLD_MIN && x < WORLD_MAX && y >= WORLD_MIN && y < WORLD_MAX;
+// In convertClustersToWorldObjects, for each member in its cluster:
+id: `ore_cluster_${cluster.centerX}_${cluster.centerY}_${memberIndex}`,
+```
+
+## Tests and remaining verification
+
+- All three regression tests failed on the baseline implementation and passed with the fix. They cover signed coordinates, both world bounds, and ID uniqueness and stability even when members overlap across adjacent clusters.
+- `pnpm fix`, `pnpm typecheck`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (538/538), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` passed. On Windows, the dependency check and full test suite ran in the desktop user environment so SWC could use its cache.
+- The ore prototype has no in-game entry point. Visual placement, rubble hints, rarity balance, and save behavior would need separate verification if integration is requested.
+
+
 # Optimization review notes and handoff record repair (Claude Code)
 
 **Task.** Review the Survival density systems for architecture, code, and speed improvements, then commit the results. Also repair this file, which commit `7c8ad92` had overwritten.

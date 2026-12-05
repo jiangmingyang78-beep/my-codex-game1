@@ -1,12 +1,6 @@
-import type { SurvivalBiome } from "./survivalBiomeCatalog";
+import spatialGradient from "@/data/spatialGradient.json";
 import { SURVIVAL_CAMP } from "./survivalBiomes";
-import {
-  campWildness,
-  chunkHash,
-  seededValue,
-  terrainNoise,
-} from "./survivalNoise";
-import { lerp } from "./survivalNoise";
+import { campWildness, lerp, seededValue, terrainNoise } from "./survivalNoise";
 
 export interface DensityFieldConfig {
   /** 低频噪音频率 (默认 0.025，即 1/40) */
@@ -35,9 +29,17 @@ export interface DensityFieldConfig {
   maxClusterSize: number;
   /** 矿脉簇衰减半径 (默认 3) */
   clusterFalloffRadius: number;
+  edgeRubbleWeight?: number;
+  visualHintRadius?: number;
 }
 
-export const DEFAULT_DENSITY_CONFIG: DensityFieldConfig = {
+const {
+  densityField,
+}: Pick<typeof spatialGradient, "oreChance"> & {
+  densityField?: DensityFieldConfig;
+} = spatialGradient;
+
+const fallbackDensityConfig: DensityFieldConfig = {
   lowFrequency: 0.025, // 1/40
   highFrequency: 0.15, // 1/6.67
   highFrequencyWeight: 0.2,
@@ -52,6 +54,12 @@ export const DEFAULT_DENSITY_CONFIG: DensityFieldConfig = {
   maxClusterSize: 8,
   clusterFalloffRadius: 3,
 };
+
+export const DEFAULT_DENSITY_CONFIG = {
+  ...(densityField ?? fallbackDensityConfig),
+  edgeRubbleWeight: densityField?.edgeRubbleWeight ?? 0.3,
+  visualHintRadius: densityField?.visualHintRadius ?? 2,
+} satisfies DensityFieldConfig;
 
 /** 平滑步进函数 (smoothstep) */
 export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
@@ -84,6 +92,15 @@ export class DensityFieldEnhancer {
     private config: DensityFieldConfig = DEFAULT_DENSITY_CONFIG,
     private camp = SURVIVAL_CAMP,
   ) {}
+
+  get rubbleHintSettings() {
+    return {
+      probability:
+        this.config.edgeRubbleWeight ?? DEFAULT_DENSITY_CONFIG.edgeRubbleWeight,
+      radius:
+        this.config.visualHintRadius ?? DEFAULT_DENSITY_CONFIG.visualHintRadius,
+    };
+  }
 
   /** 获取基础密度场值 (0-1) */
   getBaseDensity(x: number, y: number, salt = 601): number {
@@ -167,7 +184,7 @@ export class DensityFieldEnhancer {
   getOreClusterDensity(
     x: number,
     y: number,
-    biomeRock: number,
+    biomeRock = 1,
     salt = 621,
   ): number {
     // 使用不同种子的噪音识别矿脉区域
@@ -200,9 +217,11 @@ export class DensityFieldEnhancer {
     biomeRock: number,
     rngValue: number,
   ): boolean {
-    const clusterDensity = this.getOreClusterDensity(x, y, biomeRock);
+    // The noise gate shapes clusters. Biome rock only weights the placement roll.
+    const clusterDensity = this.getOreClusterDensity(x, y);
     return (
-      clusterDensity > this.config.clusterThreshold && rngValue < clusterDensity
+      clusterDensity > this.config.clusterThreshold &&
+      rngValue < clusterDensity * biomeRock
     );
   }
 

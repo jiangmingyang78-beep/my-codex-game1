@@ -1,8 +1,13 @@
-import type { GameData } from "@/core/dataTypes";
 import { createRng } from "@/core/rng";
+import { chooseOreByRarity } from "@/core/spatialGradient";
 import type { DensityFieldEnhancer } from "./densityEnhancer";
 import type { SurvivalBiome } from "./survivalBiomeCatalog";
-import { SURVIVAL_CAMP } from "./survivalBiomes";
+import {
+  SURVIVAL_CAMP,
+  WORLD_MAX,
+  WORLD_MIN,
+  survivalCellKey,
+} from "./survivalBiomes";
 
 export interface OreCluster {
   centerX: number;
@@ -18,6 +23,11 @@ export interface OreClusterResult {
   clusters: OreCluster[];
   rubbleHints: Array<{ x: number; y: number }>;
 }
+
+type RubbleHints = Map<
+  ReturnType<typeof survivalCellKey>,
+  OreClusterResult["rubbleHints"][number]
+>;
 
 /** 矿脉簇生成器 */
 export class OreClusterGenerator {
@@ -36,7 +46,7 @@ export class OreClusterGenerator {
     chunkHeight = 16,
   ): OreClusterResult {
     const clusters: OreCluster[] = [];
-    const rubbleHints: Array<{ x: number; y: number }> = [];
+    const rubbleHints: RubbleHints = new Map();
     const rng = createRng(this.seed ^ chunkX ^ (chunkY << 8));
 
     const startX = chunkX * chunkWidth;
@@ -52,89 +62,56 @@ export class OreClusterGenerator {
         const biome = biomes[y * chunkWidth + x] || biomes[0];
         if (!biome) continue;
 
-        // 检查是否是矿脉簇中心
-        const rngValue = rng();
         if (
-          this.densityEnhancer.isOreClusterCenter(
+          !this.densityEnhancer.isOreClusterCenter(
             worldX,
             worldY,
             biome.rock,
-            rngValue,
+            rng(),
           )
-        ) {
-          const clusterDensity = this.densityEnhancer.getOreClusterDensity(
-            worldX,
-            worldY,
-            biome.rock,
-          );
-          const distanceFromCamp = Math.hypot(
-            worldX - this.camp.x,
-            worldY - this.camp.y,
-          );
+        )
+          continue;
 
-          // 获取簇大小（使用 densityEnhancer 的方法）
-          const clusterSize = this.densityEnhancer.getClusterSize(
-            worldX,
-            worldY,
-            clusterDensity,
-            distanceFromCamp,
-          );
+        const clusterDensity = this.densityEnhancer.getOreClusterDensity(
+          worldX,
+          worldY,
+        );
+        const distanceFromCamp = Math.hypot(
+          worldX - this.camp.x,
+          worldY - this.camp.y,
+        );
+        const tier = this.getClusterTier(distanceFromCamp, clusterDensity);
+        const oreType = chooseOreByRarity(biome.veins, rng(), tier);
+        if (oreType === null) continue;
 
-          // 确定矿石类型（基于距离和稀有度）
-          const oreType = this.chooseOreType(
-            distanceFromCamp,
-            biome.veins,
-            rng,
-          );
+        const clusterSize = this.densityEnhancer.getClusterSize(
+          worldX,
+          worldY,
+          clusterDensity,
+          distanceFromCamp,
+        );
+        const clusterSeed = this.seed ^ worldX ^ (worldY << 16);
+        const memberPositions = this.generateClusterMembers(
+          worldX,
+          worldY,
+          clusterSize,
+          clusterSeed,
+        );
 
-          // 生成成员位置
-          const clusterSeed = this.seed ^ worldX ^ (worldY << 16);
-          const memberPositions = this.generateClusterMembers(
-            worldX,
-            worldY,
-            clusterSize,
-            clusterSeed,
-          );
-
-          clusters.push({
-            centerX: worldX,
-            centerY: worldY,
-            size: clusterSize,
-            seed: clusterSeed,
-            tier: this.getClusterTier(distanceFromCamp, clusterDensity),
-            oreType,
-            memberPositions,
-          });
-
-          // 在边缘添加碎石提示
-          this.addRubbleHints(worldX, worldY, clusterSize, rubbleHints, rng);
-        }
+        clusters.push({
+          centerX: worldX,
+          centerY: worldY,
+          size: clusterSize,
+          seed: clusterSeed,
+          tier,
+          oreType,
+          memberPositions,
+        });
+        this.addRubbleHints(worldX, worldY, rubbleHints, rng);
       }
     }
 
-    return { clusters, rubbleHints };
-  }
-
-  /** 选择矿石类型 */
-  private chooseOreType(
-    distanceFromCamp: number,
-    availableVeins: readonly string[],
-    _rng: () => number,
-  ): string {
-    // 简化版本：根据距离选择矿石类型
-    // 实际应使用 spatialGradient.json 中的 oreRarity
-    const tier = Math.min(
-      5,
-      Math.max(1, Math.floor(distanceFromCamp / 30) + 1),
-    );
-
-    if (availableVeins.includes("frostOre") && tier >= 4) return "frostOre";
-    if (availableVeins.includes("iron") && tier >= 3) return "iron";
-    if (availableVeins.includes("copper") && tier >= 2) return "copper";
-    if (availableVeins.includes("quartz") && tier >= 1) return "quartz";
-
-    // 默认返回第一个可用的
-    return availableVeins[0] || "quartz";
+    return { clusters, rubbleHints: [...rubbleHints.values()] };
   }
 
   /** 生成矿脉簇成员 */
@@ -145,7 +122,6 @@ export class OreClusterGenerator {
     clusterSeed: number,
   ): Array<{ x: number; y: number; tier: number }> {
     const members: Array<{ x: number; y: number; tier: number }> = [];
-    const _memberRng = createRng(clusterSeed);
 
     for (let i = 0; i < clusterSize; i++) {
       const offsets = this.densityEnhancer.getClusterMemberOffsets(
@@ -178,8 +154,7 @@ export class OreClusterGenerator {
 
   /** 检查位置是否有效 */
   private isValidPosition(x: number, y: number): boolean {
-    // 简化检查：确保坐标不是负数
-    return x >= 0 && y >= 0;
+    return x >= WORLD_MIN && x < WORLD_MAX && y >= WORLD_MIN && y < WORLD_MAX;
   }
 
   /** 获取矿脉簇等级 */
@@ -201,24 +176,17 @@ export class OreClusterGenerator {
   private addRubbleHints(
     centerX: number,
     centerY: number,
-    clusterSize: number,
-    rubbleHints: Array<{ x: number; y: number }>,
+    rubbleHints: RubbleHints,
     rng: () => number,
   ): void {
-    const hintRadius = Math.min(5, clusterSize + 2);
+    const { probability, radius } = this.densityEnhancer.rubbleHintSettings;
 
-    // 在边缘添加一些碎石提示
     for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-      if (rng() < 0.3) {
-        // 30%概率添加碎石提示
-        const dx = Math.round(Math.cos(angle) * hintRadius);
-        const dy = Math.round(Math.sin(angle) * hintRadius);
-
-        rubbleHints.push({
-          x: centerX + dx,
-          y: centerY + dy,
-        });
-      }
+      if (rng() >= probability) continue;
+      const x = centerX + Math.round(Math.cos(angle) * radius);
+      const y = centerY + Math.round(Math.sin(angle) * radius);
+      if (!this.isValidPosition(x, y)) continue;
+      rubbleHints.set(survivalCellKey(x, y), { x, y });
     }
   }
 
@@ -241,20 +209,16 @@ export class OreClusterGenerator {
       tier: number;
     }> = [];
 
-    let clusterIndex = 0;
     for (const cluster of clusters) {
-      let memberIndex = 0;
-      for (const member of cluster.memberPositions) {
+      for (const [memberIndex, member] of cluster.memberPositions.entries()) {
         objects.push({
-          id: `ore_cluster_${clusterIndex}_${memberIndex}`,
+          id: `ore_cluster_${cluster.centerX}_${cluster.centerY}_${memberIndex}`,
           x: member.x * tileSize + tileSize / 2,
           y: member.y * tileSize + tileSize / 2,
           oreType: cluster.oreType,
           tier: member.tier,
         });
-        memberIndex++;
       }
-      clusterIndex++;
     }
 
     return objects;

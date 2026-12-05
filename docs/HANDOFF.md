@@ -1,28 +1,31 @@
 # Tool & Changed Files
 
-**Claude Code**, local `main`, three commits ahead of `origin/main` (`35626e9`), not pushed.
-- `084628d`: Batch 41 from the previous Codex handoff (Frostbark Nuthatch, dismantling, pack rejection, occupied pen and tests) plus untracked density files of unconfirmed origin.
-- densityEnhancer.ts (261, ≥240), oreClusterGenerator.ts (262, ≥240), landmarkGenerator.ts (53), guaranteeTracker.ts (26): not imported anywhere yet.
-- attributeProgression.ts (88): optional `densityField` schema for spatialGradient.json.
-- This change: AI_HANDOFF.md history restored, two optimization plan docs (proposals only, unmeasured).
+**Codex**, detached ore-cluster prototype patches based on `55d9853`.
+- `densityEnhancer.ts` (280, ≥240) separates the noise threshold from biome placement odds and reads density and rubble settings from JSON.
+- `spatialGradient.ts` (85) shares the rarity-weighted ore sampler with the prototype. `oreClusterGenerator.ts` (226) uses that sampler and returns unique, in-bounds hints per chunk result.
+- `survivalOreClusterGenerator.test.ts` (220) covers default generation, biome and rarity selection, rubble settings and boundaries, signed members, and stable cross-chunk IDs.
+- `AI_HANDOFF.md` (556 committed lines, ≥240) records the patch and preserves the existing history. `HANDOFF.md` (31) records the current baton.
+- Wheat feedback and Adventure import retry focus were separate local changes at commit time, with their own handoff entries in the working copy.
+- `084628d` introduced Batch 41 and the detached density prototypes. The local `origin/main` reference was `35626e9` at commit time.
 
 # Verified Items
 
-- typecheck, check, depcruise, validate:data, check:hygiene, 535 unit tests, 8 simulations, build, production and bundle gates passed on the committed tree.
-- Batch 41 browser evidence is recorded by Codex in AI_HANDOFF.md.
+- All eight prototype cases passed, including five new regressions. With seed 42, a separate Node probe generated clusters from real world biome arrays. Production sources and bundle contain no prototype caller.
+- `fix`, `typecheck`, `check`, `depcruise`, `validate:data`, `check:hygiene`, 543 unit tests, 8 simulations, production build, production entry and bundle budget passed. A 30,090-case differential check matched the former production ore selector.
+- Knip ran with `KNIP_DISABLE_RAW_TRANSFER=1` and flagged the existing landmark and guarantee files plus two existing density helper exports.
+- The earlier browser review passed 27 production Chrome cases plus 2 Adventure development cases.
 
 # Unverified & Known Risks
 
-- Density, ore-cluster, landmark and guarantee classes are unwired and untested. Known defects: XOR chunk seed collisions, negative coordinates rejected, `oreRarity` ignored.
-- The plan docs contain no measurements. Benchmark before choosing an optimization.
-- Firefox, physical touch and a daytime blizzard bird visit remain unchecked.
+- The density, ore-cluster, landmark, and guarantee prototypes remain detached. In-game density, placement, rendering, and save behavior require verification if integration is requested.
+- The optimization plans contain proposals without measurements. Firefox, physical touch, and a daytime blizzard bird visit remain unchecked.
 
 # Locked Interfaces & Constraints
 
-- `spatialGradient.densityField` is optional in the schema.
-- Frostbark Nuthatch is cosmetic, daytime only, and not saved. Dismantling preserves positive salvage and the Wood refund formula.
+- Keep the ore-cluster prototype detached from production world generation. Generator signatures and `ore_cluster_<centerX>_<centerY>_<memberIndex>` IDs are unchanged. Hints are unique within one result, and a future consumer should merge adjacent results by tile.
+- `spatialGradient.densityField` is optional. Frostbark Nuthatch remains cosmetic, daytime only, and outside saves. Dismantling preserves positive salvage and the existing Wood refund.
 
 # Next Turn Tasks
 
-1. Confirm who owns the density files and whether to keep, fix or drop them before any world-generation wiring.
-2. Benchmark `featurePass` and chunk streaming, then pick optimizations from measured data.
+1. Continue independent gameplay work. If ore integration is requested, verify the density distribution, placement and save compatibility before wiring.
+2. Measure `featurePass` and chunk streaming before selecting a performance optimization.
