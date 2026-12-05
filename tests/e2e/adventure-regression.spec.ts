@@ -83,12 +83,12 @@ test("Scopes development saves and rejects older playtest files", async ({ page 
   expect(await page.evaluate(() => localStorage.getItem("emberwood-world-choice"))).toBe("777");
 });
 
-test("Full Adventure regression", async ({ page }) => {
+test("Full Adventure regression", async ({ page, baseURL }) => {
   const filename = "src/frontend/tests/adventure-regression.js";
   // The old script is the asymptomatic expression used by wright Cli.
-  const run: (page: Page) => Promise<string> = new Script(
+  const run: (page: Page, baseURL?: string) => Promise<string> = new Script(
     readFileSync(filename, "utf8"),
     { filename },
   ).runInThisContext();
-  console.log(await run(page));
+  console.log(await run(page, baseURL));
 });

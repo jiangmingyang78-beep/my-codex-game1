@@ -38,5 +38,25 @@
     "title": "Eastern Beacon",
     "feedbackRange": 70,
     "falloff": 1.4
+  },
+  "densityField": {
+    "lowFrequency": 0.025,
+    "highFrequency": 0.15,
+    "highFrequencyWeight": 0.2,
+    "thresholdLow": 0.35,
+    "thresholdHigh": 0.65,
+    "minTreeSpacing": 6,
+    "maxTreeSpacing": 1.5,
+    "treePlacementBase": 0.6,
+    "oreClusterSeedOffset": 4660,
+    "clusterThreshold": 0.75,
+    "minClusterSize": 3,
+    "maxClusterSize": 8,
+    "clusterFalloffRadius": 3,
+    "landmarkProbability": 0.1,
+    "guaranteeBoost": 0.5,
+    "maxGuaranteeBoost": 2.0,
+    "edgeRubbleWeight": 0.3,
+    "visualHintRadius": 2
   }
 }

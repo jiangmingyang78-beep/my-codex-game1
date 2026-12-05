@@ -1,5 +1,5 @@
 // Runs with a ni-de-de-dename in an independent wright Cli session.
-async (page) => {
+async (page, baseURL = "http://127.0.0.1:4179/") => {
   const check = (condition, label) => {
     if (!condition) throw new Error(label);
   };
@@ -123,7 +123,7 @@ async (page) => {
         attackCooldownSec: 0,
       });
     }, target);
-  await page.goto("http://127.0.0.1:4179/");
+  await page.goto(baseURL);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor({ timeout: 30000 });
   await page.locator('[data-ocid="title.adventure_button"]').click();
@@ -145,7 +145,7 @@ async (page) => {
     }),
     "Lin initial pack",
   );
-  await page.evaluate(() => {
+  const shieldHp = await page.evaluate(() => {
     const { state, sys } = window.adventureQA.session;
     const enemy = state.enemiesById.camp_frost_rat;
     const x = 34.5 * sys.data.tileSize;
@@ -153,18 +153,20 @@ async (page) => {
     sys.data.enemies.get(enemy.enemyId).specialKey = "front_shield";
     Object.assign(enemy, { x, y, dirX: -1, dirY: 0, cooldownSec: 4, homeX:x,homeY:y,phase: "chase" });
     Object.assign(state.hero, { x: x - 15, y, facingX: 1, facingY: 0, attackCooldownSec: 0 });
+    return enemy.hp;
   });
   await key("Space");
   await toast("Frost Shield blocked");
+  const shieldImpact = await page.evaluate(() => {
+    const q = window.adventureQA;
+    return {
+      hp: q.session.state.enemiesById.camp_frost_rat.hp,
+      guard: q.effects.some((e) => e.payload.kind === "guard" && e.payload.enemyId === "frost_rat"),
+    };
+  });
   check(
-    await page.evaluate(() => {
-      const q = window.adventureQA;
-      return (
-        q.session.state.enemiesById.camp_frost_rat.hp === 1 &&
-        q.effects.some((e) => e.payload.kind === "guard" && e.payload.enemyId === "frost_rat")
-      );
-    }),
-    "front shield HP and guard impact",
+    shieldImpact.hp === shieldHp && shieldImpact.guard,
+    `front shield HP and guard impact: ${shieldHp} HP before, ${JSON.stringify(shieldImpact)} after`,
   );
   await page.evaluate(() => {
     const q = window.adventureQA;
@@ -289,11 +291,18 @@ async (page) => {
   await teleport({ node: "herb", region: "deep_woods" });
   await key("e");
   await toast("Snow Herb");
-  await page.evaluate(() => {
+  const raidDay = await page.evaluate(async () => {
+    const { nextRaidDay } = await import("/src/core/cyclePressureSystem.ts");
     const { state, sys } = window.adventureQA.session;
-    state.elapsedSec = sys.data.balance.clock.daySec - 0.01;
+    const { daySec, nightSec } = sys.data.balance.clock;
+    const day = nextRaidDay(state.day);
+    state.elapsedSec = (day - 1) * (daySec + nightSec) + daySec - 0.01;
+    return day;
   });
-  await page.waitForFunction(() => window.adventureQA.session.state.nightRaid?.spawnedIds.length === 1);
+  await page.waitForFunction((day) => {
+    const raid = window.adventureQA.session.state.nightRaid;
+    return raid?.round === day && raid.regionId === "deep_woods" && raid.spawnedIds.length === 1;
+  }, raidDay);
   await teleport({ id: "frost_ridge_gate", dx: -17 });
   await key("e");
   await page.waitForFunction(() => window.adventureQA.session.state.changesByObjectId.frost_ridge_gate?.opened);

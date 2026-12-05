@@ -32,14 +32,18 @@ export function createPackTransfer(deps) {
         );
         return;
       }
-      if (
-        def.kind === "process" &&
-        !acceptsIngredient(recipes[def.recipe], id)
-      ) {
-        warn(
-          "This machine cannot use that item. Choose one of its recipe ingredients.",
-        );
-        return;
+      if (def.kind === "process") {
+        const recipe = recipes[def.recipe];
+        if (!acceptsIngredient(recipe, id)) {
+          const ingredients = new Set([
+            ...Object.keys(recipe.cost),
+            ...(recipe.alternatives ?? []).flatMap((cost) => Object.keys(cost)),
+          ]);
+          warn(
+            `Wrong ingredient. Accepted: ${Array.from(ingredients, (id) => deps.stockLabels[id]).join(", ")}.`,
+          );
+          return;
+        }
       }
     }
 

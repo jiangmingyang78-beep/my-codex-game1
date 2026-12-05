@@ -1,0 +1,39 @@
+{
+  "name": "Frostbark Nuthatch",
+  "region": "frozen_brook",
+  "tree": [50, 60],
+  "palette": {
+    "D": "#24303e",
+    "B": "#657d96",
+    "G": "#92aabb",
+    "C": "#e3dcd0",
+    "R": "#b67a55",
+    "E": "#f4d39c"
+  },
+  "frames": [
+    [
+      "..........",
+      "....DDD...",
+      "...DBGDD..",
+      "...DBECDDD",
+      "..DBGCCD..",
+      "..DBBRD...",
+      "..DBRD....",
+      ".DBDD.....",
+      ".DD.......",
+      ".........."
+    ],
+    [
+      "D.........",
+      ".DD.......",
+      "..DBD.....",
+      "..DBBRD...",
+      "...DBGRD..",
+      "...DBGCD..",
+      "....DBCDD.",
+      "....DECDD.",
+      ".....DDDDD",
+      ".........."
+    ]
+  ]
+}

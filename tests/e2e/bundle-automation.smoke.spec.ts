@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-async function loadCamp(page: Page, scenario: "bundles" | "automation") {
+async function loadCamp(page: Page, scenario: "bundles" | "automation" | "empty-vat") {
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -24,7 +24,7 @@ async function loadCamp(page: Page, scenario: "bundles" | "automation") {
         "shiwu-0001": 2,
         "cailiao-0007": 2,
       });
-    } else {
+    } else if (scenario === "automation") {
       Object.assign(survival.builds, {
         "804": "jianzhu-0012", "754": "jianzhu-0001",
         "704": "jianzhu-0015", "703": "jianzhu-0012",
@@ -34,6 +34,8 @@ async function loadCamp(page: Page, scenario: "bundles" | "automation") {
         "704": { hp: 100, progress: 7.5, job: "working", stock: {} },
         "703": { hp: 40, direction: "output", stock: { "cailiao-0038": 99 } },
       });
+    } else {
+      survival.builds["754"] = "jianzhu-0019";
     }
     localStorage.setItem(key, JSON.stringify(save));
     return key;
@@ -124,9 +126,14 @@ test("a full output survives and removing a real floor isolates the input chest"
   const floor = await canvasPoint(page, -16, -16);
   await page.mouse.move(floor.x, floor.y);
   await page.mouse.down();
-  await expect(page.locator("#message")).toContainText(/Dismantled.*Wood Floor/);
-  await page.mouse.up();
-  expect((await read()).builds["754"]).toBeUndefined();
+  try {
+    await expect(page.locator("#message")).toHaveText("Dismantled Wood Floor. Salvage dropped at the site.");
+  } finally {
+    await page.mouse.up();
+  }
+  const dismantled = await read();
+  expect(dismantled.builds["754"]).toBeUndefined();
+  expect(dismantled.groundItems["754"].items["cailiao-0001"]).toBe(1);
 
   const output = await canvasPoint(page, -32, -32);
   await page.mouse.click(output.x, output.y);
@@ -143,4 +150,20 @@ test("a full output survives and removing a real floor isolates the input chest"
   await page.mouse.click(floor.x, floor.y, { button: "right" });
   await expect.poll(async () => (await read(true)).facilityStates["804"].stock["cailiao-0001"]).toBe(2);
   expect((await read()).facilityStates["704"].job).toBe("working");
+});
+
+test("dismantling an empty stone vat does not report or save a drop", async ({ page }) => {
+  const read = await loadCamp(page, "empty-vat");
+  expect((await read()).builds["754"]).toBe("jianzhu-0019");
+  const vat = await canvasPoint(page, -16, -16);
+  await page.mouse.move(vat.x, vat.y);
+  await page.mouse.down();
+  try {
+    await expect(page.locator("#message")).toHaveText("Dismantled Taiping Fire Vat.");
+  } finally {
+    await page.mouse.up();
+  }
+  const dismantled = await read();
+  expect(dismantled.builds["754"]).toBeUndefined();
+  expect(dismantled.groundItems["754"]).toBeUndefined();
 });

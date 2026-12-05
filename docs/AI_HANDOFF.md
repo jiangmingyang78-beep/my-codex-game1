@@ -1,3 +1,103 @@
+# Production playtest and Survival dismantling fix
+
+**Task.** Playtest the latest checkout and fix reproducible gameplay defects.
+
+**Baseline.** Windows `main` at `35626e9be83bbf7fa4be2b526b9bf6791ddf4809`, verified against GitHub `main` with the GitHub comparison API.
+
+**Uncommitted changes at the start.** Batch 41 already included the Frostbark Nuthatch data, actor, scene hook and tests, processor ingredient feedback and tests, occupied Animal Pen feedback and its smoke test, and both handoff docs. This pass fixes dismantling in `farmBuildingTools.js`, expands `tests/e2e/bundle-automation.smoke.spec.ts`, and updates the existing Adventure regression harness.
+
+## Reproduction and acceptance
+
+1. Build and open `/survival.html` in Chrome. In seed 52, hold the primary pointer on a reachable Wood Floor. The old log joins the action and building name as `DismantledWood Floor`. After the fix, it reads `Dismantled Wood Floor. Salvage dropped at the site.` and one Wood is saved in a ground pile on the removed tile.
+2. Repeat on an empty Taiping Fire Vat. The old log claims Wood dropped, and the dismantling handler passes a zero-Wood entry to the drop system. After the fix, the log reads `Dismantled Taiping Fire Vat.` and the save has no pile on the tile.
+3. Dismantle the Wood Floor between an input chest and a kiln. The chest stays disconnected until the floor is rebuilt. Holding on an occupied Animal Pen still preserves the building and animals.
+4. Run the Adventure development browser tests with `E2E_TARGET=development` and `E2E_BASE_URL` set to a Vite server on a non-default port. The full regression uses that URL, compares the blocked enemy's HP with its pre-hit value after spatial scaling, and exercises a raid on the configured raid day.
+
+## Source excerpt
+
+`src/frontend/src/survival/farmBuildingTools.js` filters the existing salvage result to positive quantities and uses the existing rounded Wood refund. The dismantling notice reflects whether the handler placed a pile.
+
+```js
+const drops = Object.fromEntries(
+  Object.entries(stored ?? {}).filter(([, count]) => count > 0),
+);
+const woodRefund = Math.ceil((plan.cost.wood ?? 0) / 2);
+if (woodRefund > 0) drops.wood = (drops.wood ?? 0) + woodRefund;
+const hasDrops = Object.keys(drops).length > 0;
+if (hasDrops) dropGroundItems(at, drops);
+```
+
+`tests/e2e/adventure-regression.spec.ts` passes Playwright's `baseURL` to `src/frontend/tests/adventure-regression.js`. The browser script retains port 4179 for standalone use, records HP before the block, and uses `nextRaidDay` and the configured clock lengths to reach raid dusk.
+
+## Verification
+
+- Both dismantling assertions reproduced the wrong log against the original production bundle.
+- `pnpm typecheck`, `pnpm fix`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (535), `pnpm test:simulation` (8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` passed. The dependency and unit checks ran under the normal Windows user environment to load SWC.
+- The initial production Chrome build passed 34 focused cases covering startup, crafting, dusk, saves, occupied pens and pack transfers. The broader sweep also exercised Adventure wildlife, touch input and Eternal. It was stopped in favor of the focused rerun after diagnosing the dismantling issue.
+- The fixed checkout passed both Chrome development smoke cases (startup/input and GameBridge lifecycle).
+- The fixed Survival production bundle passed 11 focused smoke cases for dismantling, pack rejections, occupied pens, chest automation and the camp board. The camp board case passed when rerun after timing out during the concurrent browser sweep.
+- Both Chrome Adventure development regressions passed using port 4182. The long regression reached victory after testing shield feedback, gathering, the scheduled night raid, both Ember Seals and same-generation save recovery.
+- Firefox, physical touch and a separate Frostbark daytime blizzard visit remain unverified.
+
+### Complete Chrome production suite follow-up
+
+Rebuilt the same checkout and verified the production test hooks were absent. Ran all 254 configured cases on Windows Chrome 158.0.8127.108 with Playwright 1.58.2 and one worker against the local production preview on port 4181. The full run took 30 minutes 58 seconds. The full report and JSON are under `.cache/production-browser-suite/`. Initial totals: 251 passed, three failed, zero skipped. A separate run against the same build passed all three failed cases, with the report under `.cache/pbr/`.
+
+- Survival settings and hotbar. The full run lost the first `2` key after settings closed. A controlled probe confirmed the dialog had closed and focus had returned to the Settings button before the `close` event restored gameplay input. Slot 2 stayed unselected at that point and selected on the next key after the event.
+- Adventure CacheStorage crash recovery. The first run failed before the simulated crash because CacheStorage could not open in the long Windows test profile path. A short profile saved through the cache, and the short-output-path retry exercised the real crash and recovery successfully.
+- Survival caravan save failure. Only `campfireStory.idleSec` differed in the first run's before/after save comparison. The retry verified the warning, the blocked duplicate delivery and one persisted delivery after retrying the save.
+
+The follow-up changed the verification records. The tested game and test code stayed at the same revisions through both runs.
+
+# Batch 41 in progress: occupied Animal Pen feedback (3/4)
+
+**Task and baseline.** Windows and GitHub main share the committed baseline `35626e9be83bbf7fa4be2b526b9bf6791ddf4809`, containing the wildlife recovery and Batch 39. The previous two uncommitted Batch 41 refinements are unchanged. Batch 40 remains separate. No commits or pushes in this run.
+
+## Reproduction and acceptance
+
+Survival seed 52: with 6 Wood and 2 Stone, build an Animal Pen on tile (4,15) and hold the primary pointer on it. While an animal is assigned to the pen, it now says "Cannot dismantle the Animal Pen while an animal lives there." The old message referred to an unspecified shed. The existing animal-home check, cost, structure, return values, and drops are unchanged. The browser test repeats saving after reload and confirms the pen, animal homes, stock, and ground records did not change.
+
+- `src/frontend/src/survival/farmBuildingTools.js` (142 lines): use the existing plan name in the occupied-pen rejection. No demolition or construction logic changes.
+- `tests/e2e/survival-occupied-pen.smoke.spec.ts` (66 lines): construct a real pen with the blueprint, exercise the hold, verify no refund or animal loss, and verify persistence.
+- References: [Cataclysm-DDA's construction failure handler](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/construction.cpp) distinguishes deconstruction failure from generic construction failure; [Minetest Game's bed occupancy check](https://github.com/luanti-org/minetest_game/blob/master/mods/beds/functions.lua#L288-L296) illustrates protecting an occupied structure. No copied source/assets or changes to Emberwood's protection rule.
+
+## Verification
+
+The unchanged production build failed the new expectation specifically on the old "The sheds in use cannot be demolished." text. The updated Windows build passed format, type checks, lint, dependency/data/hygiene gates, 535 unit tests, eight simulations, production and bundle checks. All 11 selected production Chrome cases passed, including occupied pen, ordinary floor dismantling, the camp bundle, three bird cases, and five processor/chest cases. Physical touch, Firefox and a separate bird daytime blizzard visit remain open.
+
+# Batch 41 in progress: processor ingredient rejection (2/4)
+
+**Task and baseline.** On Windows main `35626e9`, with the already verified uncommitted Frostbark Nuthatch intact, make a rejected processor deposit tell the player what to add, without changing any transfer or recipe rules. No commit or push.
+
+## Reproduction and acceptance
+
+In Survival seed 52, open an Automatic Charcoal Kiln at the camp and Shift-click Stone in the pack. The status now says "Wrong ingredient. Accepted: Wood." At an Agni Altar the same action lists Homa Ghee, Wheat, Warming Herb Pouch and Wood, once each. These are individually depositable items, not a new or combined recipe. The chest rejection/status paths are unchanged. The test closes and saves, then verifies that both stock records are identical to the originals.
+
+- `src/frontend/src/survival/packTransfer.js` (97 lines): build the status list from primary and alternative recipe keys only when rejecting an item. Preserve the existing admission check, quantity limits, storage writes and public interface.
+- `tests/e2e/survival-pack-rejection.smoke.spec.ts` (111 lines): real production kiln and Agni Altar paths, plus the three existing chest/pack cases.
+- Reference: [Mindustry v160.8 ConsumeItems](https://github.com/Anuken/Mindustry/blob/v160.8/core/src/mindustry/world/consumers/ConsumeItems.java) derives input display and valid inputs from item records. Borrowed the single-source principle, not code or assets.
+
+## Verification
+
+Windows format, typecheck, check, dependencies, data, hygiene, 535 unit tests, eight simulations, build, production and bundle gates passed. Eight Windows production Chrome cases passed across two runs (five container cases, three nuthatch cases). No Firefox or physical touch deposit test. No new recipe, balance, save, or workflow changes.
+
+# Batch 41 in progress: Frostbark Nuthatch
+
+**Task and baseline.** Add an original snow-forest environmental animal to Adventure on clean Windows main `35626e9` (local Batch 39 integration). Batch 40 is still separate. These five source/test additions and changes have not been committed or pushed.
+
+## Reproduction and acceptance
+
+In Adventure, reach Frozen Brook Logging Camp at the pine on tile (50, 60) in daylight. The Frostbark Nuthatch alternates between perched and head-down creeping poses in clear or light snow; reduced motion leaves the perch pose still. The existing Frostquill Porcupine still replaces it at night. The bird is a visual only, has no body or interaction, and does not enter saves.
+
+- `src/frontend/src/data/adventureFrostbarkNuthatch.json` defines two original 10x10 frames and a frost-blue, cream, and rust palette.
+- `src/frontend/src/game/world/FrostbarkNuthatch.ts` checks the existing tree and synced region, weather and phase; moving by four pixels is visual only.
+- `src/frontend/src/game/scenes/GameSceneView.ts` creates the actor in Adventure and releases it on scene cleanup. Eternal is excluded. No sprites or code copied from other games.
+- References: [Phaser 3.90 indexed pixel texture generation](https://github.com/phaserjs/phaser/blob/v3.90.0/src/create/GenerateTexture.js) and [Veloren's environmental bird and wildlife notes](https://github.com/veloren/veloren/blob/master/CHANGELOG.md).
+
+## Verification
+
+Windows format, typecheck, check, dependencies, data, hygiene, unit tests (535), simulations (8), build, production and bundle checks all passed. Seven selected production Chrome cases passed: three bird cases (live motion and frame, cosmetic/non-persistent, stillness with reduced motion and absent at night) and four existing porcupine cases. The live daytime screenshot was inspected. Changed source/test files are 27–189 lines after formatting. Physical touch, Firefox and separate daytime blizzard visit were not tested.
+
 # Batch 39: Windows integration after frontend recovery
 
 **Task** — Apply the already-delivered Batch 39 patch to the restored D:\Codex-Antigravity workspace without replacing existing user work.

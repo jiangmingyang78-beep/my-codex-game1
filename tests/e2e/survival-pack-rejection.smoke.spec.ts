@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Case = "types" | "stack" | "pack" | "processor";
+type Case = "types" | "stack" | "pack" | "processor" | "altar";
 const cases: Record<Case, { name: string; message: string }> = {
 	types: {
 		name: "A chest at 12 item types explains why it cannot accept a new type",
@@ -16,9 +16,13 @@ const cases: Record<Case, { name: string; message: string }> = {
 		message: "Pack is full. Free a slot or make room in an existing stack.",
 	},
 	processor: {
-		name: "A processor explains that a rejected item is not an ingredient",
+		name: "The charcoal kiln refuses Stone and tells the player to add Wood",
+		message: "Wrong ingredient. Accepted: Wood.",
+	},
+	altar: {
+		name: "The Agni Altar lists primary and alternative ingredients once",
 		message:
-			"This machine cannot use that item. Choose one of its recipe ingredients.",
+			"Wrong ingredient. Accepted: Homa Ghee, Wheat, Warming Herb Pouch, Wood.",
 	},
 };
 
@@ -37,7 +41,11 @@ async function openContainer(page: Page, scenario: Case) {
 		const save = JSON.parse(localStorage.getItem(key)!);
 		const { survival } = save;
 		survival.builds["804"] =
-			scenario === "processor" ? "jianzhu-0015" : "jianzhu-0012";
+			scenario === "processor"
+				? "jianzhu-0015"
+				: scenario === "altar"
+					? "jianzhu-0020"
+					: "jianzhu-0012";
 		const stock: Record<string, number> = {};
 		if (scenario === "types") {
 			for (let id = 2; id <= 13; id++)
@@ -49,9 +57,10 @@ async function openContainer(page: Page, scenario: Case) {
 			survival.stock["cailiao-0001"] = 48 * 99;
 			survival.stock["cailiao-0007"] = 0;
 		}
-		if (scenario === "processor") survival.stock["cailiao-0002"] = 3;
+		const machine = scenario === "processor" || scenario === "altar";
+		if (machine) survival.stock["cailiao-0002"] = 3;
 		survival.facilityStates["804"] = {
-			hp: scenario === "processor" ? 100 : 40,
+			hp: machine ? 100 : 40,
 			stock,
 		};
 		localStorage.setItem(key, JSON.stringify(save));
@@ -76,7 +85,8 @@ for (const scenario of Object.keys(cases) as Case[]) {
 		if (scenario === "pack") {
 			await page.locator('#storageSlots [data-storage-item="wool"]').click();
 		} else {
-			const item = scenario === "processor" ? "stone" : "wood";
+			const item =
+				scenario === "processor" || scenario === "altar" ? "stone" : "wood";
 			await page
 				.locator(`#packStackSlots [data-lookup-item="${item}"]`)
 				.first()

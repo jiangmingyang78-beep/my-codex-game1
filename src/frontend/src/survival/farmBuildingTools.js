@@ -100,7 +100,10 @@ export function createFarmBuildingTools(deps, actionState, links) {
       build === "coop" &&
       survival.animals.some((animal) => distance(animal.home, at) < 1)
     ) {
-      links.say("The sheds in use cannot be demolished.", "denied");
+      links.say(
+        `Cannot dismantle the ${plans[build].name} while an animal lives there.`,
+        "denied",
+      );
       return;
     }
     const state = survival.facilityStates[id];
@@ -109,10 +112,14 @@ export function createFarmBuildingTools(deps, actionState, links) {
       state && def?.kind === "process"
         ? machineSalvage(state, def, recipes[def.recipe])
         : state?.stock;
-    dropGroundItems(at, {
-      ...stored,
-      wood: (stored?.wood ?? 0) + Math.ceil((plans[build].cost.wood ?? 0) / 2),
-    });
+    const plan = plans[build];
+    const drops = Object.fromEntries(
+      Object.entries(stored ?? {}).filter(([, count]) => count > 0),
+    );
+    const woodRefund = Math.ceil((plan.cost.wood ?? 0) / 2);
+    if (woodRefund > 0) drops.wood = (drops.wood ?? 0) + woodRefund;
+    const hasDrops = Object.keys(drops).length > 0;
+    if (hasDrops) dropGroundItems(at, drops);
     delete survival.facilityStates[id];
     actionState.fenceMasks.changed(x, y, build);
     Reflect.deleteProperty(survival.builds, id);
@@ -129,7 +136,7 @@ export function createFarmBuildingTools(deps, actionState, links) {
     actionAt("chop", at, "hammer");
     sparks(at.x, at.y - 3, "#c39b6f", 10, "wood");
     links.say(
-      `Dismantled${plans[build].name}, Wood fell to its original location.`,
+      `Dismantled ${plan.name}.${hasDrops ? " Salvage dropped at the site." : ""}`,
       "stone",
     );
     return true;
