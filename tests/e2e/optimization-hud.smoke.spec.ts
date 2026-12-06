@@ -105,7 +105,7 @@ test("Research table reaches workshop and camp project donation keeps prerequisi
   await expect(page.locator("#openTech")).toBeFocused();
 });
 
-test("No nearby research table leaves workshop unavailable", async ({
+test("Without a Research Table, the workshop tells the player what to build", async ({
   page,
 }) => {
   await setupSurvival(page, (run) => {
@@ -115,7 +115,7 @@ test("No nearby research table leaves workshop unavailable", async ({
   await page.locator("#openTech").click();
   const workshop = page.locator('#techDialog button[data-research="workshop"]');
   await expect(workshop).toBeDisabled();
-  await expect(workshop).toHaveText("Move closer to the research table");
+  await expect(workshop).toHaveText("Build a Research Table first");
 });
 
 test("Eternal prep selection, free/standard quota transition and start stay live", async ({

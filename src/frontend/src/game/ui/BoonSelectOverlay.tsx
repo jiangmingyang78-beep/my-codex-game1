@@ -1,4 +1,8 @@
-import type { BoonOffer, EmberBoon } from "@/systems/combat/emberBoons";
+import {
+  type BoonOffer,
+  type EmberBoon,
+  capDimConcealment,
+} from "@/systems/combat/emberBoons";
 import { useEffect, useRef } from "react";
 import { commands } from "./commands";
 
@@ -12,6 +16,22 @@ const rarityColors = {
   rare: "text-sky-300",
   epic: "text-fuchsia-300",
 };
+
+function dimConcealmentPreview(boon: EmberBoon, rank: number) {
+  const perRank = boon.modifiers.dimConcealment;
+  if (!perRank) return null;
+  const current = capDimConcealment(perRank * rank);
+  const next = capDimConcealment(perRank * (rank + 1));
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  return (
+    <span className="text-xs leading-snug text-frost">
+      Extra reduction in detection range while Dim:{" "}
+      {next - current <= Number.EPSILON
+        ? `${percent(current)} (cap reached).`
+        : `${percent(current)} → ${percent(next)}.`}
+    </span>
+  );
+}
 
 export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -67,6 +87,7 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
             </span>
             <span className="font-pixel text-sm">{boon.name}</span>
             <span className="text-sm leading-snug">{boon.desc}</span>
+            {dimConcealmentPreview(boon, rank)}
             <span className="mt-auto text-xs text-muted-foreground">
               {boon.tags.join(" · ")}
               {rank > 0 && ` · Rank ${rank} → ${rank + 1}`}

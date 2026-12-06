@@ -114,12 +114,13 @@ export function createFarmCareAndFood(deps, links) {
       hunger: survival.hunger,
       temperature: survival.temperature,
       shivering: survival.shivering,
+      warmUntil: survival.warmUntil ?? 0,
     };
     const healed = provision.health && player.hp < MAX_HP;
     const fed = provision.hunger && survival.hunger < 100;
     if (provision.warmth) {
       const until = survival.age + provision.warmth;
-      survival.warmUntil = Math.max(survival.warmUntil ?? 0, until);
+      survival.warmUntil = Math.max(before.warmUntil, until);
       applyHotProvision(survival, survival.cozyMode);
     }
     const sanity = applyFoodCondition(survival, id, player, provision.warmth);
@@ -134,6 +135,8 @@ export function createFarmCareAndFood(deps, links) {
     const fullness = Math.ceil(survival.hunger) - Math.ceil(before.hunger);
     const warmth =
       Math.ceil(survival.temperature) - Math.ceil(before.temperature);
+    const coldResistance =
+      provision.warmth && Math.ceil(survival.warmUntil - survival.age);
     const effects = [
       health > 0 && `Health +${health}`,
       fullness > 0 && `Fullness +${fullness}`,
@@ -141,7 +144,9 @@ export function createFarmCareAndFood(deps, links) {
       warmth > 0 && `Warmth +${warmth}`,
       before.shivering && !survival.shivering && "Shivering cleared",
       provision.warmth &&
-        `Cold resistance ${Math.ceil(survival.warmUntil - survival.age)} s`,
+        (survival.warmUntil > before.warmUntil
+          ? `Cold resistance ${coldResistance} s`
+          : `Cold resistance unchanged (${coldResistance} s left)`),
     ]
       .filter(Boolean)
       .join(" · ");

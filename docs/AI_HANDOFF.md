@@ -1,3 +1,202 @@
+# Standalone local commit for the 13 Emberwood patches
+
+**Task.** Commit the verified 13-patch stack and its follow-up fixes independently of the original Antigravity working-tree changes. Keep the two deferred patches out of this commit.
+
+**Baseline.** Clean `8a88083e2ffb875d37e397283af78e5ae6bdc950`. The active workspace already held the integrated copy and separate pre-existing uncommitted changes.
+
+**Uncommitted changes at the start.** The active workspace held 237 modified files, 126 deletions, and 65 untracked files. The Git index had no staged changes. This commit uses the clean replay as its source.
+
+## Reproduction and acceptance
+
+1. Replay the 13 patches in the order recorded in the integration report below on a clean `8a88083` checkout. Use LF for the patch outputs.
+2. Apply the three test updates documented below and fix the zero-argument pack binding in `src/frontend/src/survival/inputCampPanels.js`. Accept when the replay has 119 source or test paths, the two current handoff documents, and no separate Antigravity changes.
+
+## Source excerpts
+
+- On this clean baseline `src/frontend/src/survival/inputCampPanels.js` owns the pack-button handler. It calls `() => openPack()`. The active workspace already carries the equivalent callback in the refactored `inputGameControls.js`. The refactor stays out of this commit.
+- Preserve the exact live-message stump check and the current Frost Crystal and Dusk Ptarmigan assertions recorded in the integration report.
+
+## Tests and remaining verification
+
+- The clean replay passed typecheck, Biome check and fix, dependency graph and budget, data validation, hygiene, unit tests (558/558), simulation tests (8/8), production build, production output checks, and bundle budget.
+- The clean replay passed CI smoke (2/2), mobile smoke (1/1), and focused production smoke (14/14). The active workspace separately passed all 127 related production cases across 55 specs.
+- Knip reported the same two unused files and two unused exports on clean HEAD and on this replay. The pre-existing Antigravity cleanup remains separate. The active workspace with that cleanup passed Knip.
+- Icebank Dipper and Snowcap Woodpecker remain deferred. The separate visual suite was outside the selected run.
+
+---
+
+# Integrated 13-patch Emberwood stack and follow-up repairs
+
+**Task.** Integrate the previously verified 13 Emberwood patches and their follow-up fixes into the active workspace. Preserve the pre-existing uncommitted work and rerun project checks, production build, and related smoke tests.
+
+**Baseline.** `8a88083e2ffb875d37e397283af78e5ae6bdc950` with the existing Antigravity batch work. `35626e9be83bbf7fa4be2b526b9bf6791ddf4809` remains the archive comparison and budget-ratchet reference.
+
+**Uncommitted changes at the start.** 199 modified, 126 deleted, and 3 untracked files. The target matched the exact working-copy snapshot used to develop the temporary integration. The transferred paths included 19 previously modified paths whose original edits were carried forward in that snapshot.
+
+## Reproduction and acceptance
+
+1. Start from the same dirty snapshot in a temporary copy. Apply these patches in order.
+
+- 01. `Emberwood-Night-Visitor-and-Tree-Feedback.patch`
+- 02. `Emberwood-Field-Helpers-and-Resupply.patch`
+- 03. `Emberwood-Wayfinding-Crafting-and-Research.patch`
+- 04. `Emberwood-Marshglass-Snail-and-Clearer-Wind-Guidance.patch`
+- 05. `Emberwood-Embertail-Midge-and-Frost-Guidance.patch`
+- 06. `Emberwood-Sootstripe-Shrew-and-Field-Cues.patch`
+- 07. `Emberwood-Clearer-Field-Readings-and-Signposts.patch`
+- 08. `Emberwood-Crossbill-and-Survival-Guidance.patch`
+- 09. `Emberwood-Planting-and-Recovery.patch`
+- 10. `Emberwood-Pinewake.patch`
+- 11. `Emberwood-Whitebark.patch`
+- 12. `Emberwood-Icewake.patch`
+- 13. `Emberwood-Counterglow.patch`
+
+2. Normalize CRLF to LF in the 118 patched text files and apply the follow-up edits below. Compare the destination with the original snapshot before transferring the verified contents.
+3. Run the project gates and the active-workspace smoke selection below. Include the 52 patch-touched smoke specs and the additional `survival-pack-dom-reuse`, `survival-pack-rejection`, and `survival-chest-network` specs.
+4. Accept when all 119 transferred source and test files match the verified copy, scope-external files match the initial workspace, all checks pass, and HEAD and the index match their initial state.
+
+## Integrated file inventory
+
+Line counts below flag files with 240 or more lines.
+
+| Workspace path | Change | Lines |
+| --- | --- | ---: |
+| `src/frontend/src/data/adventureEmbercrestCrossbill.json` | Added | 41 |
+| `src/frontend/src/data/adventureEmbertailMidge.json` | Added | 29 |
+| `src/frontend/src/data/adventureMarshglassSnail.json` | Added | 33 |
+| `src/frontend/src/data/adventureSootstripeShrew.json` | Added | 33 |
+| `src/frontend/src/data/emberBoons.json` | Modified | 80 |
+| `src/frontend/src/data/items.json` | Modified | 610 ⚠ |
+| `src/frontend/src/data/spatialGradient.json` | Modified | 62 |
+| `src/frontend/src/data/spriteArt.json` | Modified | 180 |
+| `src/frontend/src/data/survivalCampProjects.json` | Modified | 237 |
+| `src/frontend/src/data/survivalCatalog.json` | Modified | 265 ⚠ |
+| `src/frontend/src/data/survival_balance.json` | Modified | 143 |
+| `src/frontend/src/game/scenes/GameSceneView.ts` | Modified | 198 |
+| `src/frontend/src/game/session/activeRun.ts` | Modified | 80 |
+| `src/frontend/src/game/session/fieldJournal.ts` | Modified | 90 |
+| `src/frontend/src/game/textures/nightVisitorArt.ts` | Modified | 64 |
+| `src/frontend/src/game/textures/specialEnemyTextures.ts` | Modified | 161 |
+| `src/frontend/src/game/ui/BoonSelectOverlay.tsx` | Modified | 100 |
+| `src/frontend/src/game/ui/CraftPanel.tsx` | Modified | 221 |
+| `src/frontend/src/game/ui/EquipmentRingRail.tsx` | Modified | 206 |
+| `src/frontend/src/game/ui/EternalPrepPanel.tsx` | Modified | 274 ⚠ |
+| `src/frontend/src/game/ui/FeedbackSettings.tsx` | Modified | 76 |
+| `src/frontend/src/game/ui/PlayControls.tsx` | Modified | 229 |
+| `src/frontend/src/game/ui/RecipeCard.tsx` | Modified | 154 |
+| `src/frontend/src/game/world/EmbercrestCrossbillView.ts` | Added | 69 |
+| `src/frontend/src/game/world/MarshglassSnailView.ts` | Added | 67 |
+| `src/frontend/src/game/world/Scenery.ts` | Modified | 193 |
+| `src/frontend/src/game/world/SootstripeShrewView.ts` | Added | 76 |
+| `src/frontend/src/game/world/WinterRelayMidgeView.ts` | Added | 64 |
+| `src/frontend/src/survival/campCrittersActivity.js` | Modified | 201 |
+| `src/frontend/src/survival/campProjectsPanel.js` | Modified | 172 |
+| `src/frontend/src/survival/campTechPanel.js` | Modified | 232 |
+| `src/frontend/src/survival/encounters.js` | Modified | 188 |
+| `src/frontend/src/survival/farmActionDispatch.js` | Modified | 195 |
+| `src/frontend/src/survival/farmCareAndFood.js` | Modified | 209 |
+| `src/frontend/src/survival/farmCultivatedTools.js` | Modified | 207 |
+| `src/frontend/src/survival/farmHandActions.js` | Modified | 175 |
+| `src/frontend/src/survival/farmTerrainTools.js` | Modified | 184 |
+| `src/frontend/src/survival/inputGameControls.js` | Modified | 187 |
+| `src/frontend/src/survival/inputWorldDialogs.js` | Modified | 229 |
+| `src/frontend/src/survival/minimapLandmarks.js` | Modified | 110 |
+| `src/frontend/src/survival/mythGearRuntime.js` | Modified | 198 |
+| `src/frontend/src/survival/nightVisitors.js` | Modified | 164 |
+| `src/frontend/src/survival/omenPanel.js` | Modified | 204 |
+| `src/frontend/src/survival/snowVisitorHint.js` | Modified | 63 |
+| `src/frontend/src/survival/survivalStatusHud.js` | Modified | 181 |
+| `src/frontend/src/survival/survivalWorldFiles.js` | Modified | 142 |
+| `src/frontend/src/systems/combat/emberBoons.ts` | Modified | 111 |
+| `src/frontend/src/systems/myth/mythEncounters.ts` | Modified | 175 |
+| `src/frontend/src/systems/omens/almanac.js` | Modified | 238 |
+| `src/frontend/src/systems/omens/observations.js` | Modified | 131 |
+| `src/frontend/src/systems/survival/raidSpawn.ts` | Modified | 222 |
+| `src/frontend/src/systems/world/regionEffects.ts` | Modified | 92 |
+| `src/frontend/src/systems/world/torchStance.ts` | Modified | 128 |
+| `tests/adventureEmbertailMidge.test.ts` | Added | 19 |
+| `tests/adventureGaleShelter.test.ts` | Added | 41 |
+| `tests/adventureMarshglassSnail.test.ts` | Added | 30 |
+| `tests/anglerObservation.test.js` | Added | 41 |
+| `tests/attributeProgression.test.ts` | Modified | 144 |
+| `tests/e2e/adventure-beacon-keeper-art.smoke.spec.ts` | Added | 103 |
+| `tests/e2e/adventure-boot-availability.smoke.spec.ts` | Added | 32 |
+| `tests/e2e/adventure-buckler-counter.smoke.spec.ts` | Added | 91 |
+| `tests/e2e/adventure-cinder-stride-ice.smoke.spec.ts` | Added | 123 |
+| `tests/e2e/adventure-coal-shade-art.smoke.spec.ts` | Added | 68 |
+| `tests/e2e/adventure-crafting-materials.smoke.spec.ts` | Added | 24 |
+| `tests/e2e/adventure-embercrest-crossbill.smoke.spec.ts` | Added | 128 |
+| `tests/e2e/adventure-embertail-midge.smoke.spec.ts` | Added | 133 |
+| `tests/e2e/adventure-gale-shelter.smoke.spec.ts` | Added | 26 |
+| `tests/e2e/adventure-hushwick.smoke.spec.ts` | Added | 58 |
+| `tests/e2e/adventure-marshglass-snail.smoke.spec.ts` | Added | 155 |
+| `tests/e2e/adventure-mill-spider-art.smoke.spec.ts` | Added | 84 |
+| `tests/e2e/adventure-muted-volume.smoke.spec.ts` | Added | 43 |
+| `tests/e2e/adventure-resin-barrel.smoke.spec.ts` | Added | 55 |
+| `tests/e2e/adventure-sootstripe-shrew.smoke.spec.ts` | Added | 145 |
+| `tests/e2e/adventure-startup-timeout.smoke.spec.ts` | Added | 42 |
+| `tests/e2e/adventure-torch-shortcuts.smoke.spec.ts` | Added | 62 |
+| `tests/e2e/adventure-touch.smoke.spec.ts` | Modified | 73 |
+| `tests/e2e/anchor-compass.smoke.spec.ts` | Modified | 48 |
+| `tests/e2e/angler-observation.smoke.spec.ts` | Added | 99 |
+| `tests/e2e/crafting-filters.smoke.spec.ts` | Modified | 172 |
+| `tests/e2e/eternal-basic-attack.smoke.spec.ts` | Added | 67 |
+| `tests/e2e/eternal-loadout-keyboard.smoke.spec.ts` | Modified | 199 |
+| `tests/e2e/myth-weather.smoke.spec.ts` | Modified | 128 |
+| `tests/e2e/optimization-hud.smoke.spec.ts` | Modified | 175 |
+| `tests/e2e/survival-banyan-visit.smoke.spec.ts` | Added | 84 |
+| `tests/e2e/survival-bread-touch-guidance.smoke.spec.ts` | Added | 49 |
+| `tests/e2e/survival-camp-entry.smoke.spec.ts` | Added | 38 |
+| `tests/e2e/survival-cloudqi-weather.smoke.spec.ts` | Added | 62 |
+| `tests/e2e/survival-empty-hand.smoke.spec.ts` | Added | 56 |
+| `tests/e2e/survival-encounter-expansion.smoke.spec.ts` | Modified | 81 |
+| `tests/e2e/survival-excavation-tools.smoke.spec.ts` | Added | 71 |
+| `tests/e2e/survival-frost-crystal-names.smoke.spec.ts` | Added | 44 |
+| `tests/e2e/survival-frost-vein.smoke.spec.ts` | Added | 83 |
+| `tests/e2e/survival-helper-checks.smoke.spec.ts` | Added | 76 |
+| `tests/e2e/survival-instrument-ready-day.smoke.spec.ts` | Added | 107 |
+| `tests/e2e/survival-mining-receipt.smoke.spec.ts` | Added | 79 |
+| `tests/e2e/survival-night-visitor.smoke.spec.ts` | Added | 88 |
+| `tests/e2e/survival-ocean-milk-pool.smoke.spec.ts` | Added | 112 |
+| `tests/e2e/survival-provisions.smoke.spec.ts` | Modified | 117 |
+| `tests/e2e/survival-research-table.smoke.spec.ts` | Added | 64 |
+| `tests/e2e/survival-seed-terrain-guidance.smoke.spec.ts` | Added | 85 |
+| `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` | Modified | 118 |
+| `tests/e2e/survival-stake-trap-cue.smoke.spec.ts` | Added | 61 |
+| `tests/e2e/survival-trap-health.smoke.spec.ts` | Added | 103 |
+| `tests/e2e/survival-tree-feedback.smoke.spec.ts` | Added | 88 |
+| `tests/e2e/survival-visitor-offering-labels.smoke.spec.ts` | Added | 127 |
+| `tests/e2e/survival-windbreak-rate.smoke.spec.ts` | Added | 61 |
+| `tests/e2e/survival-world-preset-hint.smoke.spec.ts` | Added | 73 |
+| `tests/e2e/survival-world-review.smoke.spec.ts` | Modified | 166 |
+| `tests/e2e/teru-teru-forecast.smoke.spec.ts` | Added | 63 |
+| `tests/e2e/warm-stone-forecast.smoke.spec.ts` | Added | 103 |
+| `tests/embercrestCrossbill.test.ts` | Added | 35 |
+| `tests/hushwickConcealment.test.ts` | Added | 29 |
+| `tests/omenSurvey.test.js` | Modified | 150 |
+| `tests/resinBarrelNotice.test.ts` | Added | 29 |
+| `tests/snowVisitorFeedback.test.ts` | Added | 37 |
+| `tests/survivalNightVisitor.test.ts` | Added | 42 |
+| `tests/survivalSeedTerrainGuidance.test.ts` | Added | 74 |
+| `tests/survivalStakeTrap.test.ts` | Added | 71 |
+| `tests/survivalWindbreakRate.test.ts` | Added | 37 |
+
+## Source excerpts
+
+- The player-pack button in `src/frontend/src/survival/inputGameControls.js` calls `openPack()` through a zero-argument callback. Facilities still pass the storage ID directly.
+- The tree smoke in `tests/e2e/survival-tree-feedback.smoke.spec.ts` awaits the exact live message after buffered pointer input, including `Hold to clear this stump.`.
+- The mining smoke expects `Stone ×2, Raw Frost Crystal ×1 dropped nearby. Move closer to pick it up.` and verifies saved drops. The night-visitor smoke expects `E · Offer Wild Berries ×1 to Dusk Ptarmigan` and verifies offering inventory and reload behavior.
+
+## Tests and remaining verification
+
+- Passed `pnpm typecheck`, `pnpm check`, `pnpm fix`, `pnpm depcruise`, `pnpm depcruise:budget`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm knip`. Biome fix made no additional edits. The dependency budget had 0 errors and 0 warnings.
+- Passed `pnpm test` (558/558), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle`.
+- Active-workspace headless Chrome passed the CI smoke target (2/2), mobile smoke (1/1), and 127 related production tests across 55 specs. The mobile 4x CPU test averaged 40.76 FPS in Adventure and 27.74 FPS in Survival. Playwright used independent local Vite servers.
+- 119 source and test files matched the verified transfer. All 1,160 inventoried paths outside the transfer matched before the handoff update, including the prior handoff documents. HEAD and the Git index remained unchanged.
+- Icebank Dipper and Snowcap Woodpecker are deferred. The separate visual suite was outside the selected smoke run. All changes remain uncommitted.
+
+---
+
 # Survival ore-cluster prototype density, rarity, and rubble hints
 
 **Task.** Make the default settings produce clusters, choose biome ores using `oreRarity`, and read rubble hint settings from JSON. Filter hints against world bounds and return each hinted tile once per chunk result. Keep the prototype detached from the production world generator.

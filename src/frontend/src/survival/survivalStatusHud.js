@@ -123,7 +123,7 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     const learned = research.length;
     if (technologyUI !== learned) {
       $("openTech").innerHTML =
-        `<kbd>T</kbd> Technology tree ${learned} / ${Object.keys(technologies).length}`;
+        `<kbd>T</kbd> Camp · Technology tree ${learned} / ${Object.keys(technologies).length}`;
       technologyUI = learned;
     }
     paintQuickbar();

@@ -223,7 +223,7 @@ export function petition(s, d, bias, p) {
     f.lastDay !== undefined &&
     (j.day === f.lastDay ? f.uses >= lv.uses : j.day - f.lastDay < lv.days)
   )
-    return "The instrument is cooling.";
+    return `Cooldown ends on Day ${f.lastDay + Math.max(lv.days, 1)}.`;
   const { cost, food } = price(j, d, bias);
   if (!free && !debit(s, cost, food))
     return "Insufficient offering or fullness.";

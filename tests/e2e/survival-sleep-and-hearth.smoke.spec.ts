@@ -92,7 +92,7 @@ test("Dawn reports an unfinished raid without granting Ember Dust", async ({ pag
 test("The lit campfire tells the player exactly what baking lacks", async ({ page }) => {
   const { clickNearby, message, read } = await campAtNight(page, "bread");
   await clickNearby(16);
-  await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Press T for campfire options.");
+  await expect(message).toHaveText("Need Wheat ×1 to bake Bread. Open the Technology tree for campfire options.");
   expect((await read()).survival.stock["cailiao-0006"]).toBe(1);
 });
 

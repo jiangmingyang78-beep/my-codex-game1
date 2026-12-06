@@ -44,6 +44,11 @@ test("Adventure crafting search, availability, discovery and reset", async ({ pa
   const status = panel.getByRole("status");
   const recipe = (name: string) => panel.getByRole("heading", { name });
   await expect(status).toHaveText(/^\d+ recipes?$/);
+  const relayHint = panel.getByText(
+    "Game paused. Use a Relay Brazier at an unlit fire station.",
+    { exact: true },
+  );
+  await expect(relayHint).toBeInViewport();
 
   await search.pressSequentially("BeRRy CAkes");
   await expect(search).toHaveValue("BeRRy CAkes");

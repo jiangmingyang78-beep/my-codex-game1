@@ -17,9 +17,12 @@ import { installSnowGpuTimer } from "../dev/snowGpuTimer";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { CampFires, type Effects } from "./CampFires";
+import { createMarshglassSnail } from "./MarshglassSnailView";
 import { NightOverlay } from "./NightOverlay";
 import { SnowClockArt } from "./SnowClockArt";
+import { createSootstripeShrewView } from "./SootstripeShrewView";
 import { TrailSnowView } from "./TrailSnowView";
+import { createEmbertailMidge } from "./WinterRelayMidgeView";
 import { WorldView } from "./WorldView";
 
 /** vfx biome index for snow: drives the falling-flake ambience. -1 means no ambience. */
@@ -33,12 +36,17 @@ export function prefersReducedMotion(): boolean {
 
 /** The living backdrop shared by the title and game scenes: world art, fires, snow and night tint. */
 export class Scenery {
+  private readonly sootstripeShrew: ReturnType<
+    typeof createSootstripeShrewView
+  >;
   readonly fx: Effects;
   readonly overlay: NightOverlay;
   private readonly view: WorldView;
   private readonly fires: CampFires;
+  private readonly midge: ReturnType<typeof createEmbertailMidge>;
   private readonly snowClock: SnowClockArt | null;
   private readonly trailSnow: TrailSnowView | null;
+  private readonly marshglassSnail: ReturnType<typeof createMarshglassSnail>;
   private snowing = true;
 
   constructor(
@@ -118,9 +126,15 @@ export class Scenery {
           : -1;
       },
     } as Parameters<typeof createEffects>[1];
+    this.sootstripeShrew = showSnowClock
+      ? createSootstripeShrewView(scene, world, gen, reduced)
+      : null;
     this.fx = createEffects(scene, options);
     this.fires = new CampFires(this.fx, sys, state);
     const restored: GameEvent[] = [];
+    this.midge = showSnowClock
+      ? createEmbertailMidge(scene, world, gen, reduced)
+      : null;
     state.elements.replay(restored);
     this.emit(restored);
     this.overlay = new NightOverlay(scene, scene.cameras.main);
@@ -128,6 +142,9 @@ export class Scenery {
       ? new SnowClockArt(scene, world, data.balance.clock)
       : null;
     this.trailSnow = showSnowClock ? new TrailSnowView(scene, world) : null;
+    this.marshglassSnail = showSnowClock
+      ? createMarshglassSnail(scene, world, gen, reduced)
+      : null;
   }
 
   update(
@@ -140,10 +157,13 @@ export class Scenery {
     this.overlay.grid = light ?? syncRunLight(state, this.sys);
     this.view.sync(state);
     this.snowClock?.sync(state.elapsedSec);
+    this.marshglassSnail?.sync(state);
     if (this.trailSnow) {
+      this.sootstripeShrew?.sync(state);
       this.trailSnow.sync(state.trailSnow);
       this.snowing = (getWeatherDef(state.weather.weatherId).snowfall ?? 0) > 0;
     }
+    this.midge?.sync(state);
     this.fires.sync(state);
     this.fx.update(sec);
   }
@@ -161,10 +181,13 @@ export class Scenery {
   }
 
   destroy(): void {
+    this.marshglassSnail?.destroy();
     this.trailSnow?.destroy();
     this.snowClock?.destroy();
     this.view.destroy();
     this.overlay.destroy();
+    this.midge?.destroy();
     this.fx.destroy();
+    this.sootstripeShrew?.destroy();
   }
 }

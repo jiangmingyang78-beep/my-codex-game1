@@ -77,7 +77,7 @@ export function createCampCrittersActivity(deps) {
     status.hidden = !visible;
     if (!visible) return;
     const chore = critterWork.chore;
-    let text = `Camp helpers · Next chore in ${Math.max(0, Math.ceil(critterWork.nextAt - age))} s`;
+    let text = `Camp helpers · Next work check in ${Math.max(0, Math.ceil(critterWork.nextAt - age))} s`;
     if (chore) {
       const name =
         campCritters[chore.worker].kind === "fox" ? "Fox" : "Squirrel";

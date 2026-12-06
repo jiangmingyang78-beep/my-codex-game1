@@ -7,7 +7,7 @@ const hazardHelp: Record<string, string> = {
   dense_fog_bog:
     "Bog tiles slow you down. A lantern prevents the fog from draining extra torchlight at night.",
   periodic_gale:
-    "Gusts push you outside firelight and shrink the light around you. Shelter near a fire when the wind rises.",
+    "Gusts push you west. Stay inside a fire station’s light to avoid the push.",
   low_pressure_storm:
     "The cold storm drains torchlight faster at night. Cold-resistant gear helps.",
   mirror_darkroom:

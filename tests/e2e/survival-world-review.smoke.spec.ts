@@ -13,10 +13,15 @@ async function openWorldFiles(page: Page) {
 	await page.locator("#openWorld").click();
 	await expect(page.locator("#savedWorlds")).toHaveValue("52");
 }
-async function downloadWorld(page: Page) {
+async function downloadWorld(page: Page, id = "52") {
 	const event = page.waitForEvent("download");
 	await page.locator("#exportWorld").click();
 	const download = await event;
+	const name = `emberwood-survival-${id}.json`;
+	expect(download.suggestedFilename()).toBe(name);
+	await expect(page.locator("#worldFileStatus")).toHaveText(
+		`Download started: ${name}`,
+	);
 	const file = await download.path();
 	if (!file) throw new Error("Missing downloaded temporary world");
 	return readFile(file);
@@ -142,4 +147,20 @@ test("A denied checkpoint explains how to retry export and never downloads a sta
 	const file = JSON.parse((await downloadWorld(page)).toString("utf8"));
 	expect(file.checksum).toMatch(/^[0-9a-f]{8}$/);
 	expect(downloads).toBe(1);
+});
+
+test("Export names and downloads the selected saved world rather than the active one", async ({
+	page,
+}) => {
+	await openWorldFiles(page);
+	await page.locator("#seedInput").fill("73");
+	await page.locator("#createWorld").click();
+	await expect(page.locator("#worldSeed")).toHaveText("Seeds 73");
+	await page.locator("#openWorld").click();
+	await page.locator("#savedWorlds").selectOption("52");
+	const file = JSON.parse((await downloadWorld(page)).toString("utf8"));
+	expect(file.mode).toBe("survival");
+	expect(file.payload.survival.seed).toBe(52);
+	await page.locator("#closeWorld").click();
+	await expect(page.locator("#worldSeed")).toHaveText("Seeds 73");
 });

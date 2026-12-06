@@ -29,7 +29,7 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
 
   $("eat").addEventListener("click", eat);
   $("saveFarm").addEventListener("click", () => writeSave(true));
-  $("openPack").addEventListener("click", openPack);
+  $("openPack").addEventListener("click", () => openPack());
   $("openTech").addEventListener("click", openTechTree);
   $("closeTech").addEventListener("click", closeTechTree);
   $("techDialog").addEventListener("close", () => {

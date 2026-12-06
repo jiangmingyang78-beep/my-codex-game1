@@ -122,7 +122,7 @@
       "cold_wave": {
         "name": "Cold wave",
         "weatherId": "blizzard",
-        "preparation": "Stock hearth fuel and charge a Warm Stone.",
+        "preparation": "Carry a Warm Stone near a lit campfire to charge it.",
         "cue": "coldWarning",
         "airDelta": -13
       },

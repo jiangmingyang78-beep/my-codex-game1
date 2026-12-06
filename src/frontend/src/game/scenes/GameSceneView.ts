@@ -14,6 +14,7 @@ import type { RunSession } from "../session/RunSession";
 import { lockNearestFilter } from "../textures/pixelFilter";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
+import { createEmbercrestCrossbill } from "../world/EmbercrestCrossbillView";
 import { EntityViews } from "../world/EntityViews";
 import { createFrostbarkNuthatch } from "../world/FrostbarkNuthatch";
 import { createFrostquillPorcupine } from "../world/FrostquillPorcupine";
@@ -45,6 +46,7 @@ export class GameSceneView {
   private readonly porcupine: ReturnType<typeof createFrostquillPorcupine>;
   private readonly poseStudy?: StrikePoseStudy;
   private readonly snowTorchStudy?: SnowTorchStudy;
+  private readonly crossbill: ReturnType<typeof createEmbercrestCrossbill>;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -116,6 +118,10 @@ export class GameSceneView {
     this.juice = this.combat.createJuice(this.scenery.fx.emit);
     this.keys = new InputController(scene);
     this.transparency = createAdventureTransparency(scene, session);
+    this.crossbill = eternal
+      ? null
+      : createEmbercrestCrossbill(scene, sys.world, gen, reducedMotion);
+    onCleanup(() => this.crossbill?.destroy());
     onCleanup(this.transparency.destroy);
     onCleanup(lockNearestFilter(scene));
     onCleanup(
@@ -164,6 +170,7 @@ export class GameSceneView {
     );
     const target = this.combat.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
+    this.crossbill?.sync(state);
     this.atmosphere.syncPlayerTorch(
       state,
       sys,

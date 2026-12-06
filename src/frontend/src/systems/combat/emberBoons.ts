@@ -92,6 +92,10 @@ export function boonRank(state: EmberBoonState, id: string): number {
   return Object.hasOwn(state.ranks, id) ? state.ranks[id] : 0;
 }
 
+export function capDimConcealment(bonus: number): number {
+  return Math.min(0.9, bonus);
+}
+
 export function emberBoonModifiers(
   run: { emberBoons?: EmberBoonState },
   catalog: ReadonlyMap<string, EmberBoon>,

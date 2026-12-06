@@ -12,8 +12,11 @@ import {
   getPlantBySeed,
   getPlantDef,
   plantFromSeed,
+  tileKey,
 } from "../systems/survival/plantSystem.ts";
 import { HARVEST_INTERVAL, PLACE_INTERVAL } from "./config.js";
+
+const terrainList = new Intl.ListFormat("en-US", { type: "disjunction" });
 
 export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
   const {
@@ -41,7 +44,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       links.featureAt(cell) ||
       getWildlife().some((animal) => animal.id === id)
     ) {
-      links.say("Find a blank ground plantation.", "denied");
+      links.say("Choose an empty tile for planting.", "denied");
       return;
     }
     const nearWater = isSurvivalNearWater(x, y);
@@ -55,6 +58,16 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     );
     if (!planted) {
       const def = getPlantBySeed(itemId);
+      if (def && !def.requiresNearWater) {
+        const plant = plantRegistry.get(tileKey(x, y));
+        const message = plant?.stump
+          ? "Clear this stump before planting here."
+          : plant
+            ? "A plant already grows here. Choose an empty tile."
+            : `Plant ${deps.stockLabels[itemId]} on ${terrainList.format(def.allowedTerrain)}.`;
+        links.say(message, "denied");
+        return;
+      }
       links.say(
         def?.requiresNearWater
           ? "The raspberry must be planted in a swamp or shore with water in two grids."
@@ -139,7 +152,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       links.say(
         def.id === "fusang_sapling"
           ? "Felling the Fusang will scatter burning embers."
-          : `${def.name}${result.plant.stump ? "Tree stump" : ""} · ${result.plant.hp} / ${max}`,
+          : `${def.name}${result.plant.stump ? " stump" : ""} · ${result.plant.hp}/${max} HP`,
         "hit",
       );
     } else {
@@ -171,12 +184,21 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       ) {
         dropGroundItems(at, { pineNeedles: 1 });
       }
-      links.say(
-        result.action === "felled"
-          ? `${def.name}Cut down and left a tree stake that could continue to be cleared.`
-          : `${def.name}Cleaned up.${dropped ? "Dropped things on the foot." : ""}`,
-        "hit",
-      );
+      if (result.action === "felled") {
+        links.say("Tree felled. Hold to clear the stump.", "hit");
+      } else if (result.plant.stump) {
+        links.say(
+          dropped
+            ? "Stump cleared. Pick up the drops nearby."
+            : "Stump cleared.",
+          "hit",
+        );
+      } else {
+        links.say(
+          `${def.name}Cleaned up.${dropped ? "Dropped things on the foot." : ""}`,
+          "hit",
+        );
+      }
     }
     return true;
   }

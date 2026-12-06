@@ -89,7 +89,7 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
       link.download = `emberwood-survival-${id}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status.textContent = "Survival world exported.";
+      status.textContent = `Download started: ${link.download}`;
     } catch (error) {
       feedback(error);
     }

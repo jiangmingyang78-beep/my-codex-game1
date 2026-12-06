@@ -20,6 +20,16 @@ const shapes = {
     "....sshsb....",
     ".....bb......",
   ],
+  dusk_ptarmigan: [
+    ".........bb..",
+    "........hhdx.",
+    ".......hhss..",
+    ".d..hhhhhbs..",
+    ".bshhsbhhsb..",
+    "..bbssssbb...",
+    "....bbbd.....",
+    ".....b.b.....",
+  ],
 };
 const palette: Record<string, string> = {
   h: "#edf9fa",

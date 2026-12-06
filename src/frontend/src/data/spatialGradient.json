@@ -35,7 +35,7 @@
   "defaultRarity": 0.2,
   "compass": {
     "itemId": "anchor_compass",
-    "title": "Eastern Beacon",
+    "title": "Ridge Beacon",
     "feedbackRange": 70,
     "falloff": 1.4
   },

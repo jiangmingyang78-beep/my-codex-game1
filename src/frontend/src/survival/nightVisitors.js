@@ -29,6 +29,8 @@ export function createNightVisitors({
   clearCombatPath,
 }) {
   let visitorRetryAt = 0;
+  const coarsePointer = globalThis.matchMedia?.("(any-pointer: coarse)");
+  const offeringChoices = () => `${stockLabels.berry} or ${stockLabels.wood}`;
 
   function nightGuests() {
     const { survival, dailyClock, dayTime } = getState();
@@ -67,9 +69,11 @@ export function createNightVisitors({
     setIfChanged(button, "hidden", !guest);
     if (!guest) return;
     const item = guestOffering();
+    const name = NIGHT_VISITOR_NAMES[guest.kind];
+    const shortcut = coarsePointer?.matches ? "" : "E · ";
     const label = item
-      ? `E · Offer ${item === "berry" ? "a berry" : "a twig"} to ${NIGHT_VISITOR_NAMES[guest.kind]}`
-      : `${NIGHT_VISITOR_NAMES[guest.kind]} · Bring a berry or twig`;
+      ? `${shortcut}Offer ${stockLabels[item]} ×1 to ${name}`
+      : `${name} · Bring ${offeringChoices()}`;
     setIfChanged(button, "textContent", label);
   }
 
@@ -86,7 +90,7 @@ export function createNightVisitors({
     }
     const item = guestOffering();
     if (!item) {
-      setMessage("Bring a berry or a twig for the visitor.");
+      setMessage(`Bring ${offeringChoices()} for the visitor.`);
       return;
     }
     const gift = offerNightVisitor(
@@ -136,7 +140,7 @@ export function createNightVisitors({
       if (guests.length) {
         survival.peacefulVisit = { day, visitors: guests };
         setMessage(
-          "Quiet visitors are watching the fire. Offer them a berry or a twig.",
+          `Quiet visitors are watching the fire. Offer ${offeringChoices()}.`,
         );
         writeSave();
       }

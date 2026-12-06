@@ -32,12 +32,15 @@
     "anchorX": 6,
     "anchorY": 8,
     "palette": {
-      "o": "#1a1624",
-      "P": "#54406a",
-      "p": "#7a5f94",
-      "r": "#ff5a4a"
+      "o": "#202833",
+      "d": "#455363",
+      "b": "#738282",
+      "m": "#a48354",
+      "s": "#cab58b",
+      "g": "#ffd488",
+      "f": "#dc8649"
     },
-    "pattern": "\no..o....o..o\n.o.oooooo.o.\n..ooppppoo..\nooPPrPPrPPoo\n..oPPPPPPo..\n.ooPPPPPPoo.\no..oPPPPo..o\n.o..oooo..o.\n"
+    "pattern": "\n.o.........o.\nobo..ooo..obo\n.oboommmoobo.\n..obbmsmbbo..\nooomobgbomooo\nobomobfbomobo\n..odommmodo..\n.odo.ooo.odo.\noo.........oo\n"
   },
   {
     "key": "enemy_generic",

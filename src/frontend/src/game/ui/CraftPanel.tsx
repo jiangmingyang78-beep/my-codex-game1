@@ -93,6 +93,9 @@ export function CraftPanel() {
               Braziers {craft.relayKits} · Unlit fire stations{" "}
               {craft.unlitRelays}
             </p>
+            <p className="text-xs text-muted-foreground">
+              Game paused. Use a Relay Brazier at an unlit fire station.
+            </p>
           </div>
           <PixelButton
             variant="ghost"
@@ -211,10 +214,6 @@ export function CraftPanel() {
               ))}
             </ul>
           )}
-          <p className="text-xs text-muted-foreground">
-            The time is paused during the panel opening. The relay fire basins
-            are set on E by the scrap mill fire.
-          </p>
         </div>
       </section>
     </dialog>

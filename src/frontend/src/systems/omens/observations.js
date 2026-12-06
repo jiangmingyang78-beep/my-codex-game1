@@ -113,15 +113,13 @@ export function commission(s, p, board, env, spot, fishing) {
         : ""
     }`;
   }
-  if (
-    !j.assignment ||
-    j.assignment.result ||
-    !env.night ||
-    !spot ||
-    gap(spot, p) > 2.5 ||
-    !["bite", "waiting"].includes(fishing)
-  )
-    return "Take the hearth board request, cast a line at night and inspect the float.";
+  if (!j.assignment) return "Take the angler's request at the hearth board.";
+  if (j.assignment.result)
+    return "Observation already recorded. Return to the hearth board.";
+  if (!env.night)
+    return "The angler needs a nighttime observation. Return after dark.";
+  if (!spot || gap(spot, p) > 2.5 || !["bite", "waiting"].includes(fishing))
+    return "Cast a line at an ice fishing hole, then record the float.";
   Object.assign(j.assignment, {
     result: fishing === "bite" ? "fish near shore" : "quiet water",
     day: j.day,

@@ -46,12 +46,19 @@ export function createCampTechPanel(deps) {
     return false;
   }
 
-  function techProblem(tech, nearDesk) {
+  function hasResearchDesk() {
+    return Object.values(getState().survival.builds).includes("researchDesk");
+  }
+
+  function techProblem(tech, nearDesk, hasDesk) {
     if (getState().survival.research.includes(tech.contentId))
       return "Researched";
     const prereq = unlockProblem(tech.requires);
     if (prereq) return prereq;
-    if (!nearDesk) return "Move closer to the research table";
+    if (!nearDesk)
+      return (hasDesk ?? hasResearchDesk())
+        ? "Move closer to the Research Table"
+        : "Build a Research Table first";
     return stockCanPay(tech.cost) ? "" : "Insufficient material";
   }
 
@@ -61,9 +68,10 @@ export function createCampTechPanel(deps) {
   function paintTechTree() {
     const { survival } = getState();
     const nearDesk = nearResearchDesk();
+    const hasDesk = nearDesk || hasResearchDesk();
     const node = (key) => {
       const tech = technologies[key];
-      const problem = techProblem(tech, nearDesk);
+      const problem = techProblem(tech, nearDesk, hasDesk);
       const learned = survival.research.includes(tech.contentId);
       const req = tech.requires
         ? `Prerequisite  ·  ${technologies[tech.requires].name}<br>`

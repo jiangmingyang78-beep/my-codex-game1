@@ -1,0 +1,33 @@
+{
+  "name": "Marshglass Snail",
+  "tileX": 113,
+  "tileY": 55,
+  "palette": {
+    "D": "#243640",
+    "S": "#356977",
+    "M": "#548b92",
+    "G": "#9bb7a1",
+    "W": "#dae6c5",
+    "F": "#dbbd86"
+  },
+  "rest": [
+    "....DDDD....",
+    "...DSSMDD...",
+    "..DSSGSMDD..",
+    "..DSGWGMDFDF",
+    "..DSSGSMMDGD",
+    "...DDDMMGGGD",
+    "..DGGGGGGGD.",
+    ".DDDDDDDDD.."
+  ],
+  "glide": [
+    "....DDDD....",
+    "...DSSMDD...",
+    "..DSSGSMDD..",
+    "..DSGWGMDFDF",
+    "..DSSGSMMDGD",
+    "...DDDMMGGGD",
+    ".DGGGGGGGGD.",
+    ".DDDDDDDDD.."
+  ]
+}

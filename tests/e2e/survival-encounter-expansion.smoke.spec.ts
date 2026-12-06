@@ -39,10 +39,12 @@ test("Excavating a waystation requires a copper pick and persists once across re
 
   await page.locator('[data-ocid="title.survival_button"]').click();
   await expect(option).toHaveText("Buried Waystation · 26, -52");
+  await expect(option.locator("..")).toHaveAttribute("label", "Unexplored sites");
   await page.locator("#landmarkTarget").selectOption(site);
   await page.locator("#saveFarm").focus();
   await page.keyboard.press("e");
   await expect(message).toContainText("Excavation requires a Copper Pickaxe");
+  await expect(option.locator("..")).toHaveAttribute("label", "Unexplored sites");
   expect(await readSave()).toMatchObject({
     generationVersion: 6,
     encounterProgress: { discovered: [site], spent: [] },
@@ -62,9 +64,14 @@ test("Excavating a waystation requires a copper pick and persists once across re
   await expect
     .poll(async () => (await readSave()).stock["cailiao-0026"])
     .toBe(resinBefore + 2);
+  await expect(option.locator("..")).toHaveAttribute("label", "Explored sites");
+  await expect(page.locator("#landmarkTarget")).toHaveValue(site);
+  await expect(page.locator("#removeLandmark")).toBeDisabled();
 
   await startSurvival(page);
   await expect(option).toHaveText("Buried Waystation · 26, -52");
+  await expect(option.locator("..")).toHaveAttribute("label", "Explored sites");
+  await expect(page.locator("#landmarkTarget")).toHaveValue(site);
   await page.keyboard.press("e");
   await expect(message).toContainText("This site has already been explored.");
   expect(await readSave()).toMatchObject({

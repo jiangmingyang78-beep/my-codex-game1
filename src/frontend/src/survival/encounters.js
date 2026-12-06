@@ -129,7 +129,7 @@ export function createEncounters({
     if (!result) return false;
     if (result.status === "needs-pickaxe") {
       say(
-        "Excavation requires a Copper Pickaxe. Craft one after researching Copperworking.",
+        "Excavation requires a Copper Pickaxe or Vajra Rod. Research Copperworking to craft the pickaxe.",
         "denied",
       );
       return true;
@@ -138,13 +138,20 @@ export function createEncounters({
     dropGroundItems(at, result.loot);
     if (result.event.kind === "heal")
       player.hp = Math.min(maxHealth(), player.hp + 2);
+    let healthLost = 0;
     if (result.event.kind === "trap") {
-      player.hp = Math.max(0, player.hp - 1);
+      const health = player.hp;
+      player.hp = Math.max(0, health - 1);
+      healthLost = health - player.hp;
       player.hurt = 1;
     }
     spawnEncounterEnemies(site);
     renderHud();
-    say(result.event.message);
+    say(
+      healthLost > 0
+        ? `Health −${healthLost}. ${result.event.message}`
+        : result.event.message,
+    );
     writeSave();
     if (player.hp <= 0) finish(false);
     return true;

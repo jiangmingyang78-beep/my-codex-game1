@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useId, useRef } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
+import { useUi } from "./store";
 
 const FALLBACK_ICONS = new Map<string, LucideIcon>([
   ["iron_buckler", Shield],
@@ -51,14 +52,17 @@ const EquipmentArtwork = memo(function EquipmentArtwork({
 });
 
 const EquipmentBadge = memo(
-  function EquipmentBadge({ item }: { item: HudEquipmentItem }) {
+  function EquipmentBadge({
+    item,
+    canUse,
+  }: { item: HudEquipmentItem; canUse: boolean }) {
     const tooltipId = useId();
     const pulse = useRef<HTMLSpanElement>(null);
     const wasCooling = useRef(false);
     const remaining = item.cooldownSec;
     const max = item.maxCooldownSec ?? 0;
     const cooling = remaining !== null && remaining > 0;
-    const ready = remaining === 0;
+    const ready = remaining === 0 && canUse;
     const seconds = Math.ceil(remaining ?? 0);
     const readyRatio =
       max > 0 ? Math.min(1, Math.max(0, 1 - (remaining ?? 0) / max)) : 1;
@@ -66,7 +70,9 @@ const EquipmentBadge = memo(
       ? `Cool ${seconds} s`
       : ready
         ? "Ready"
-        : "Permanent presence in force";
+        : remaining === 0
+          ? "Low fullness: dash unavailable"
+          : null;
     const url = getEquipmentIconUrl(item.id);
     const FallbackIcon = FALLBACK_ICONS.get(item.id) ?? Shield;
 
@@ -162,7 +168,9 @@ const EquipmentBadge = memo(
           className="pixel-panel-flat pointer-events-none invisible absolute left-full top-0 ml-2 w-52 max-w-[calc(100vw_-_8rem)] px-3 py-2 text-xs group-hover:visible group-focus-within:visible"
         >
           <p className="font-pixel font-bold text-foreground">{item.name}</p>
-          <p className={ready ? "text-ember-glow" : "text-frost"}>{status}</p>
+          {status && (
+            <p className={ready ? "text-ember-glow" : "text-frost"}>{status}</p>
+          )}
           <p className="mt-1 leading-snug text-muted-foreground">
             {item.description}
           </p>
@@ -170,18 +178,24 @@ const EquipmentBadge = memo(
       </li>
     );
   },
-  (prev, next) => sameEquipment(prev.item, next.item),
+  (prev, next) =>
+    prev.canUse === next.canUse && sameEquipment(prev.item, next.item),
 );
 
 export const EquipmentRingRail = memo(
   function EquipmentRingRail({ items }: { items: HudEquipmentItem[] }) {
+    const canFuelDash = useUi((state) => state.hud?.canFuelDash ?? true);
     return (
       <ul
-        aria-label="- We're getting out of here"
+        aria-label="Carried equipment"
         className="flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
       >
         {items.map((item) => (
-          <EquipmentBadge key={item.id} item={item} />
+          <EquipmentBadge
+            key={item.id}
+            item={item}
+            canUse={item.id !== "iron_boots" || canFuelDash}
+          />
         ))}
       </ul>
     );

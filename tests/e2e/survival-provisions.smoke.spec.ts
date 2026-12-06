@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Scenario = "heal" | "food" | "warm" | "unneeded" | "empty";
+type Scenario = "heal" | "food" | "warm" | "warmExtended" | "unneeded" | "empty";
 
 async function restoreSupplies(page: Page, scenario: Scenario) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
@@ -28,7 +28,7 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
     survival.cozyMode = scenario === "unneeded";
     survival.peacefulNight = true;
     survival.age = 10;
-    survival.warmUntil = 200;
+    survival.warmUntil = scenario === "warmExtended" ? 0 : 200;
     survival.temperature = 100;
     survival.shivering = false;
     survival.fuel = 90;
@@ -71,17 +71,29 @@ test("Food receipts report Fullness actually restored at the cap", async ({ page
 });
 
 test("Shorter hot food keeps the stronger existing cold resistance after reload", async ({ page }) => {
+  test.setTimeout(90_000);
   const { read } = await restoreSupplies(page, "warm");
   await page.locator("#openPack").click();
   await page.locator('#packStock [data-use="roastIcefish"]').click();
   const saved = await read();
-  await expect(page.locator("#packStatus")).toContainText(`Cold resistance ${Math.ceil(saved.survival.warmUntil - saved.survival.age)} s`);
+  await expect(page.locator("#packStatus")).toContainText(`Cold resistance unchanged (${Math.ceil(saved.survival.warmUntil - saved.survival.age)} s left)`);
   expect(saved.survival.warmUntil).toBe(200);
   expect(saved.survival.stock["shiwu-0015"]).toBe(0);
   await page.locator("#closePack").click();
   await page.reload();
   await expect(page.locator("#openPack")).toBeVisible();
   expect((await read()).survival.warmUntil).toBe(200);
+});
+
+test("A hot meal reports the actual cold resistance when it starts a new timer", async ({ page }) => {
+  test.setTimeout(90_000);
+  const { read } = await restoreSupplies(page, "warmExtended");
+  await page.locator("#openPack").click();
+  await page.locator('#packStock [data-use="roastIcefish"]').click();
+  await expect(page.locator("#packStatus")).toContainText("Cold resistance 20 s.");
+  const { survival } = await read();
+  expect(survival.warmUntil - survival.age).toBeCloseTo(20, 6);
+  expect(survival.stock["shiwu-0015"]).toBe(0);
 });
 
 test("Unneeded warm medicine is unavailable and explains refusal without consuming it", async ({ page }) => {

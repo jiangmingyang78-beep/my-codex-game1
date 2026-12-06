@@ -96,7 +96,7 @@ export function createOmenPanel(run, ui, ctx, command) {
         if (d === "CloudQi")
           node(
             "p",
-            `Current wind: ${time.weather} · next day: ${time.forecast}`,
+            `Weather now: ${run.$("weatherLabel").textContent} · Tomorrow: ${time.forecast}`,
           );
         const source = node("a", "Read the source text");
         source.href = r.sourceUrl;

@@ -1,6 +1,6 @@
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { emberBoonModifiers } from "../combat/emberBoons";
+import { capDimConcealment, emberBoonModifiers } from "../combat/emberBoons";
 import { isEternalRun } from "../eternal/eternalRuntime";
 
 export type TorchStance = "normal" | "flare" | "dim";
@@ -48,8 +48,7 @@ export function torchPerceptionMultiplier(
   return stance === "dim"
     ? base *
         (1 -
-          Math.min(
-            0.9,
+          capDimConcealment(
             emberBoonModifiers(state, sys.data.emberBoons).dimConcealment,
           ))
     : base;

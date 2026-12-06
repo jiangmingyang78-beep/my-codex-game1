@@ -55,7 +55,7 @@
     },
     "berryFeeder": {
       "name": "Berry Feeder",
-      "detail": "Camp foxes and squirrels water crops, bring fallen twigs and berries to the fire, and tend a low hearth. They start a chore every 15–25 seconds.",
+      "detail": "Foxes and squirrels water crops, bring fallen twigs and berries to the fire, and tend a low hearth. While idle, they check for nearby work every 15–25 seconds.",
       "site": "hearth",
       "cost": { "wood": 2, "berry": 2 }
     },

@@ -95,13 +95,15 @@ export function settleFolkloreEncounter(
     case "samudra_pool":
       result = c.daring
         ? {
-            message: "You recovered Soma Dew from the dark pool.",
+            message:
+              "The dark pool yielded Soma Dew and Ember Dust, but cost Temperature and Sanity.",
             warmth: -15,
             sanity: -10,
             loot: reward(id),
           }
         : {
-            message: "You stayed in the shallows and gathered fish and water.",
+            message:
+              "The shallows yielded Glow Icefish and Water. At a future pool, hold Shift while interacting to dive for Soma Dew and Ember Dust at the cost of Temperature and Sanity.",
             loot: { glowIcefish: 1, water: 1 },
           };
       break;
@@ -114,11 +116,16 @@ export function settleFolkloreEncounter(
           };
       break;
     case "yuki_knock": {
-      const talisman = stock.ofuda > 0;
-      if (!c.light && talisman) stock.ofuda--;
+      const spendOfuda = !c.light && stock.ofuda > 0;
+      if (spendOfuda) stock.ofuda--;
       result =
-        c.light || talisman
-          ? { message: "The snow visitor left Yuki Marrow.", loot: reward(id) }
+        c.light || spendOfuda
+          ? {
+              message: spendOfuda
+                ? "Spent 1 Ofuda Talisman. The snow visitor left Yuki Marrow."
+                : "The lit hearth protected you. The snow visitor left Yuki Marrow.",
+              loot: reward(id),
+            }
           : {
               message: "The snow visitor turned the dark camp bitterly cold.",
               warmth: -20,

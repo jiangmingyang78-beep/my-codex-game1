@@ -61,10 +61,12 @@ export function createFarmTerrainTools(deps, actionState, links) {
       material ? mineralAttributes(material) : survivalTileAttributes(type),
     );
     if (!work.allowed && !vajra) {
-      links.say(
-        `${ore?.name ?? "This resource"} needs a stronger tool.`,
-        "denied",
-      );
+      const name = ore?.name ?? "This resource";
+      const message =
+        material === "frostOre"
+          ? `${name}: carry a ${stockLabels.copperPick} or hold a ${stockLabels.vajra_rod}.`
+          : `${name} needs a stronger tool.`;
+      links.say(message, "denied");
       return;
     }
     const need = resource.hits;
@@ -128,8 +130,8 @@ export function createFarmTerrainTools(deps, actionState, links) {
     dropGroundItems(at, loot);
     if (ore) miningPulse?.();
     setMessage(
-      `${Object.keys(loot)
-        .map((key) => stockLabels[key])
+      `${Object.entries(loot)
+        .map(([key, count]) => `${stockLabels[key]} ×${count}`)
         .join(", ")} dropped nearby. Move closer to pick it up.`,
     );
     return true;

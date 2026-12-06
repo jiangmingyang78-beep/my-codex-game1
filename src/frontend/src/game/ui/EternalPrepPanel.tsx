@@ -143,11 +143,13 @@ function LoadoutPanel({
   onClose: () => void;
 }) {
   const prep = eternal.phase === "prep";
+  const noWeaponSelected = prep && eternal.weaponQuota.used === 0;
   const keyboard = useLoadoutKeyboard(prep, onClose);
   return (
     <section
       {...keyboard}
       aria-label="Eternal Mode loadout"
+      aria-describedby={prep ? undefined : "resupply-combat-notice"}
       className="pixel-panel pointer-events-auto absolute right-2 top-16 flex max-h-[calc(100dvh-11rem)] w-[min(20rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto p-3 sm:right-3"
     >
       <h2 className="font-pixel text-sm font-bold text-ember-glow">
@@ -157,6 +159,11 @@ function LoadoutPanel({
       </h2>
       {prep && <ModeSwitch eternal={eternal} />}
       <QuotaLine eternal={eternal} />
+      {!prep && (
+        <p id="resupply-combat-notice" className="text-xs text-warning">
+          Combat continues. Close to choose later.
+        </p>
+      )}
       {prep && (
         <p className="text-xs text-muted-foreground">
           Starting supplies: {startingSupplies}.
@@ -171,6 +178,11 @@ function LoadoutPanel({
           />
         ))}
       </ul>
+      {noWeaponSelected && (
+        <p id="eternal-basic-attack" className="text-xs text-frost">
+          No weapon selected. Your basic attack still works.
+        </p>
+      )}
       {prep ? (
         <div className="flex items-center justify-between gap-2">
           <span className="font-pixel text-xs tabular-nums text-warning">
@@ -178,6 +190,9 @@ function LoadoutPanel({
           </span>
           <PixelButton
             onClick={() => commands.eternal?.startCombat()}
+            aria-describedby={
+              noWeaponSelected ? "eternal-basic-attack" : undefined
+            }
             className="px-3 py-1 text-xs"
           >
             Start fighting

@@ -55,7 +55,7 @@ export function createSnowVisitorHint(run) {
       revision = obstacleVersion;
       site = findVisitorCell(run, day);
       if (site)
-        hint.textContent = `Snow visitor at ${site.x}, ${site.y}. Keep the hearth lit or bring an Ofuda.`;
+        hint.textContent = `Snow visitor at ${site.x}, ${site.y}. Keep the hearth lit or spend 1 Ofuda Talisman for protection.`;
     }
     const hidden = !site;
     if (hint.hidden !== hidden) hint.hidden = hidden;

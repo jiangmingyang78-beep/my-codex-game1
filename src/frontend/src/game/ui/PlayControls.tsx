@@ -20,7 +20,8 @@ export function PlayControls() {
       </summary>
       {touch.enabled && (
         <p className="pb-2 text-frost">
-          Touch: Hold the arrows to move. Tap Attack or Dash.{" "}
+          Touch: Hold the arrows to move. Tap Attack or hold it to keep
+          swinging. Tap Dash.{" "}
           {adventure
             ? "Tap a world prompt to gather or interact, or a quick slot to use an item."
             : "Tap a quick slot to use an item."}
@@ -72,6 +73,11 @@ export function PlayControls() {
           </div>
         ))}
       </dl>
+      {adventure && (
+        <p className="pb-2 text-muted-foreground">
+          Press the same torch key again to return to normal light.
+        </p>
+      )}
     </details>
   );
 }

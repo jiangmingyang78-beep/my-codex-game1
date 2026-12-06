@@ -1,6 +1,7 @@
 import { expect, test } from "./browser-fixture";
 
-test("Crafting the Anchor Compass displays a bearing to the Eastern Beacon", async ({ page }) => {
+test("Crafting the Anchor Compass displays a bearing to the Ridge Beacon", async ({ page }) => {
+  test.setTimeout(90_000);
   const runKey = "emberwood-torch:run:v1";
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const adventure = page.locator('[data-ocid="title.adventure_button"]');
@@ -36,8 +37,12 @@ test("Crafting the Anchor Compass displays a bearing to the Eastern Beacon", asy
   const crafting = page.getByRole("dialog", { name: "Campfire crafting" });
   await crafting.getByRole("searchbox").fill("Anchor Compass");
   await expect(crafting.getByRole("heading", { name: "Make an Anchor Compass" })).toBeVisible();
+  await expect(crafting.getByText("Points toward the Ridge Beacon. Its glow strengthens as you approach.", { exact: true })).toBeVisible();
   await crafting.getByRole("button", { name: "Craft", exact: true }).click();
   await crafting.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(compass).toContainText(/Eastern Beacon · \d+ tiles/);
+  await expect(compass).toContainText(/Ridge Beacon · \d+ tiles/);
   await expect(compass.locator('[aria-hidden="true"]')).toHaveAttribute("style", /rotate\(.*deg\).*text-shadow/);
+  await button("Pause").click();
+  await page.getByText("Adventure milestones", { exact: true }).click();
+  await expect(page.getByText(/Open: Light the Ridge Beacon/)).toBeVisible();
 });

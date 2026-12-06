@@ -99,6 +99,7 @@ test("scaled resident health survives the normal save reader and compass signal 
   run.inventory.anchor_compass = 1;
   const distant = readAnchorCompass(run, sys)!;
   const beacon = sys.world.objects.get(sys.data.worldObjects.finalBeaconId)!;
+  assert.equal(distant.title, sys.data.regions.get(beacon.regionId)?.name);
   run.hero.x = beacon.x - sys.world.tileSize;
   run.hero.y = beacon.y;
   const near = readAnchorCompass(run, sys)!;

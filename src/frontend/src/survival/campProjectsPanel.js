@@ -74,13 +74,13 @@ export function createCampProjectsPanel(deps) {
       `Camp facility T${campTier(progress)}`;
     const auras = [
       windHearth &&
-        `Wind guard off ${Math.round((1 - hearth.windPenaltyFraction) * 100)}% extra wind consumption`,
+        `Windbreak: cuts only the extra fuel burn from wind by ${Math.round((1 - hearth.windPenaltyFraction) * 100)}%.`,
       doneProject("watchPyre") &&
         (lit
           ? `The post is lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} G, block it ${hearth.guardHalfAngleDeg * 2}°`
           : "The post is on fire"),
       doneProject("stakes") &&
-        `The no-seat belt ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} G, move speed x${hearth.stakeSpeedMult}`,
+        `Stake Trap: slows and damages enemies ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} tiles from the campfire`,
       doneProject("stoker") &&
         `The heart of the oven${winterPhase(dailyClock, dayTime) === "night" ? "Watch out" : "Stay the night"}, Fuel jer${hearth.autoFeedThreshold} to add firewood`,
     ].filter(Boolean);

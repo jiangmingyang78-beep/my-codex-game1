@@ -3,7 +3,7 @@
     {
       "id": "cinder_stride",
       "name": "Cinder Stride",
-      "desc": "Flare grants +35% move speed and leaves a scorched trail for 4 seconds. Use the embers to power a Riposte.",
+      "desc": "While flaring, move 35% faster and leave a 4-second scorch trail per rank. The trail melts ice behind you and powers Riposte.",
       "rarity": "rare",
       "tags": ["Flare", "Scorched"],
       "modifiers": { "flareMoveSpeed": 0.35, "flareTrailSec": 4 }

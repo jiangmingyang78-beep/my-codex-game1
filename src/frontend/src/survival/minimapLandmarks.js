@@ -10,6 +10,7 @@ import { SIZE } from "./config.js";
 
 export function createMinimapLandmarks(deps, campMapMark, drawMini) {
   const { $, mini, getState, writeSave } = deps;
+  let paintedSpentCount = 0;
 
   function encounterMarks() {
     const { survival, seededWorld } = getState();
@@ -27,6 +28,18 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
   function paintLandmarkControls() {
     const { survival } = getState();
     const select = $("landmarkTarget");
+    const { spent } = survival.encounterProgress;
+    const pending = document.createElement("optgroup");
+    pending.label = "Unexplored sites";
+    const explored = document.createElement("optgroup");
+    explored.label = "Explored sites";
+    for (const site of encounterMarks()) {
+      const option = new Option(
+        `${encounterById.get(site.templateId).name} · ${site.x}, ${site.y}`,
+        site.id,
+      );
+      (spent.includes(site.id) ? explored : pending).append(option);
+    }
     select.replaceChildren(
       new Option("Campfire Camp", CAMP_LANDMARK),
       ...survival.landmarks.map(
@@ -36,15 +49,10 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
             landmarkId(mark),
           ),
       ),
-      ...encounterMarks().map(
-        (site) =>
-          new Option(
-            `${encounterById.get(site.templateId).name} · ${site.x}, ${site.y}`,
-            site.id,
-          ),
-      ),
+      ...[pending, explored].filter((group) => group.childElementCount),
     );
     select.value = survival.landmarkTarget;
+    paintedSpentCount = spent.length;
     $("removeLandmark").disabled = landmarkRemovalDisabled(
       survival,
       survival.landmarkTarget,
@@ -53,6 +61,8 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
 
   function drawLandmarks(left, top, position) {
     const { survival, player } = getState();
+    if (survival.encounterProgress.spent.length !== paintedSpentCount)
+      paintLandmarkControls();
     const origin = { x: left, y: top };
     const playerDot = {
       x: (player.x / SIZE - left) * 3,

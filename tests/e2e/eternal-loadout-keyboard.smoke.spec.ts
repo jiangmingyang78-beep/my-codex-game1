@@ -61,6 +61,7 @@ async function heroPosition(page: Page) {
 
 test("Eternal mode and bulk gear actions keep keyboard focus", async ({ page }) => {
   const panel = await openEternal(page);
+  await expect(panel).not.toContainText("Combat continues");
   for (const name of ["Free selection", "Select all", "Clear", "Standard allowance"]) {
     const action = panel.getByRole("button", { name, exact: true });
     await action.focus();
@@ -168,6 +169,9 @@ test("Releasing movement inside resupply does not leave a held key after closing
   await trigger.click();
   await expect(panel).toBeFocused();
   await page.keyboard.up("d");
+  const notice = "Combat continues. Close to choose later.";
+  await expect(panel.getByText(notice, { exact: true })).toBeVisible();
+  await expect(panel).toHaveAccessibleDescription(notice);
   const before = await heroPosition(page);
   const supplies = await page.evaluate(() => {
     const { state } = Reflect.get(window, "testEternalScene").session;
@@ -186,6 +190,7 @@ test("Releasing movement inside resupply does not leave a held key after closing
   expect(after.elapsed).toBeGreaterThan(supplies.elapsed);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
+  await expect(trigger).toHaveText("Choose resupply gear (1 gear pick)");
   await page.waitForTimeout(200);
   expect(await heroPosition(page)).toEqual(before);
   await page.keyboard.down("d");

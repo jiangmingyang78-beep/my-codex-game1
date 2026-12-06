@@ -137,10 +137,10 @@ export function activateMythTool(run, id, cell) {
       const value = hangTeruTeru(survival.myth, dailyClock.day);
       message =
         value === 0
-          ? "You took down the weather charm."
+          ? "Normal rain chances return tomorrow."
           : value > 0
-            ? "The charm calls for clear weather tomorrow."
-            : "The inverted charm calls for rain tomorrow.";
+            ? "From tomorrow, the charm makes rain less likely."
+            : "From tomorrow, the inverted charm makes rain more likely.";
       break;
     }
     case "vajra_rod":

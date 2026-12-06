@@ -45,14 +45,14 @@ export function beginRun(
     );
     runs.stage(run, () => {
       reportFailure(
-        "The game image is not started. Please return to the title and try again.",
+        "This run took too long to start. Select Return to title and try again.",
       );
     });
     uiStore.set({ screen: "playing" });
   } catch (error) {
     console.error(error);
     reportFailure(
-      "Can not start game. Please return the title and try again.",
+      "This run could not start. Select Return to title and try again.",
       error,
     );
   }

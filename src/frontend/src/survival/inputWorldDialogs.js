@@ -92,7 +92,23 @@ export function bindInputWorldDialogs(deps) {
     if (guest) feedNightGuest(guest);
   });
 
-  $("openWorld").addEventListener("click", openWorldPicker);
+  let presetHintAdded = false;
+  $("openWorld").addEventListener("click", () => {
+    openWorldPicker();
+    if (presetHintAdded || !$("worldDialog").open) return;
+    const presetField = $("survivalPreset");
+    const presetHint = presetField.ownerDocument.createElement("p");
+    presetHint.id = "survivalSeedPresetHint";
+    presetHint.textContent =
+      "A seed with a saved world resumes it. Presets apply only to new worlds.";
+    (presetField.closest("label") ?? presetField).after(presetHint);
+    const descriptions = presetField.getAttribute("aria-describedby");
+    presetField.setAttribute(
+      "aria-describedby",
+      [descriptions, presetHint.id].filter(Boolean).join(" "),
+    );
+    presetHintAdded = true;
+  });
   $("closeWorld").addEventListener("click", () => $("worldDialog").close());
   $("worldDialog").addEventListener("close", () => {
     if (getState().phase === "worlds") {

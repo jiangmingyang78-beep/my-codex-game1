@@ -116,10 +116,11 @@ export function raidSpawnPoints(ctx: SpawnContext) {
   return points;
 }
 
-const VISITOR_KINDS = ["snow_guest", "night_owl"] as const;
+const VISITOR_KINDS = ["snow_guest", "night_owl", "dusk_ptarmigan"] as const;
 export const NIGHT_VISITOR_NAMES = {
   snow_guest: "Lost Snow Creature",
   night_owl: "Curious Night Owl",
+  dusk_ptarmigan: "Dusk Ptarmigan",
 } as const;
 const GIFTS = ["ember_dust", "frostOre", "quartz", "antler"] as const;
 
@@ -144,7 +145,9 @@ export function peacefulVisitors(
   if (circle.radius <= 0) return [];
   const count = 1 + Math.floor(seededValue(seed, day, 9, 17) * 2);
   const heading = seededValue(seed, day, 9, 18) * Math.PI * 2;
-  const firstKind = Math.floor(seededValue(seed, day, 9, 19) * 2);
+  const firstKind = Math.floor(
+    seededValue(seed, day, 9, 19) * VISITOR_KINDS.length,
+  );
   const visitors: NightVisitor[] = [];
   for (let i = 0; i < 16 && visitors.length < count; i++) {
     // Subdivide the ring while keeping successive candidates on different sides.
@@ -161,7 +164,12 @@ export function peacefulVisitors(
     )
       continue;
     const id = visitors.length;
-    visitors.push({ id, x, y, kind: VISITOR_KINDS[(firstKind + id) % 2] });
+    visitors.push({
+      id,
+      x,
+      y,
+      kind: VISITOR_KINDS[(firstKind + id) % VISITOR_KINDS.length],
+    });
   }
   return visitors;
 }

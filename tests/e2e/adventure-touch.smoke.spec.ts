@@ -60,7 +60,9 @@ test.describe("Touch-only Adventure", () => {
     await button(page, "Pause").tap();
     await expect(page.locator("[data-adventure-touch]")).toHaveCount(0);
     await page.locator("summary").filter({ hasText: "Controls" }).tap();
-    await expect(page.getByText(/Touch: Hold the arrows/)).toBeVisible();
+    await expect(
+      page.getByText("Tap Attack or hold it to keep swinging. Tap Dash."),
+    ).toBeVisible();
     await expect(page.getByText("WASD / Arrow keys")).toBeVisible();
   });
 });

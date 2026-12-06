@@ -80,7 +80,7 @@ export function detonateResinBarrel(
   );
   events.push(
     makeEvent(EVT.notice, barrel.x, barrel.y, {
-      message: "The pine buckets burst and the flames sprung around!",
+      message: "The resin barrel burst.",
     }),
   );
   for (const enemy of Object.values(state.enemiesById)) {

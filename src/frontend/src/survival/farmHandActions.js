@@ -31,11 +31,15 @@ export function createFarmHandActions(deps, links) {
     if (cultivated) {
       if (links.harvestCrops(cell)) return true;
       const def = getPlantDef(cultivated.plantId);
-      links.say(
-        def.harvestMode === "fell"
-          ? "Left key long press to cut or clear the stake."
-          : `${def.name}Still growing.`,
-      );
+      if (def.harvestMode === "fell") {
+        links.say(
+          cultivated.stump
+            ? "Hold to clear this stump."
+            : "Hold to chop this tree.",
+        );
+      } else {
+        links.say(`${def.name}Still growing.`);
+      }
       return false;
     }
     if (links.sameTile(cell, getSurvivalCamp())) {
@@ -58,7 +62,9 @@ export function createFarmHandActions(deps, links) {
           survival.stock,
           stockLabels,
         );
-        links.say(`${needed} to bake Bread. Press T for campfire options.`);
+        links.say(
+          `${needed} to bake Bread. Open the Technology tree for campfire options.`,
+        );
         return false;
       }
       return true;
@@ -161,9 +167,7 @@ export function createFarmHandActions(deps, links) {
       return true;
     }
     if (links.harvestPlant(cell)) return true;
-    links.say(
-      "The harvest of crops, the care of animals or the use of nearby facilities is carried out by hand.",
-    );
+    links.say("Nothing to use here. Try a crop, animal, or camp facility.");
     return false;
   }
 

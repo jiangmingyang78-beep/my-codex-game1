@@ -95,7 +95,22 @@ export function createFarmActionDispatch(deps, actionState, links) {
       if (tree) {
         const drops = gatherSacredTree(survival, plant, dailyClock.day);
         if (!drops) {
-          links.say(`${tree.name} has no offering to exchange right now.`);
+          if (
+            plant.plantId === "ashvattha_banyan" &&
+            plant.stage === 2 &&
+            !plant.stump
+          ) {
+            const answered =
+              survival.myth.treesByTile?.[plant.key]?.lastWishDay ===
+              dailyClock.day;
+            links.say(
+              answered
+                ? `${tree.name} has answered today. Return tomorrow.`
+                : `Bring Wood, Stone or Wheat to ${tree.name}.`,
+            );
+          } else {
+            links.say(`${tree.name} has no offering to exchange right now.`);
+          }
           return;
         }
         if (Object.keys(drops).length) dropGroundItems(at, drops);

@@ -1,4 +1,3 @@
-import { Package } from "lucide-react";
 import { useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
@@ -6,7 +5,7 @@ import type { RecipeRow } from "./store";
 
 function CraftIngredients({ row }: { row: RecipeRow }) {
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="Crafting slots">
+    <ul className="flex flex-wrap gap-1.5" aria-label="Ingredients">
       {row.materials.map((material) => {
         const missing = Math.max(0, material.need - material.have);
         return (
@@ -15,12 +14,7 @@ function CraftIngredients({ row }: { row: RecipeRow }) {
             data-lookup-item={material.itemId}
             className={`craft-slot text-xs ${missing ? "craft-slot-missing" : ""}`}
           >
-            <Package
-              size={13}
-              aria-hidden="true"
-              className={missing ? "inline opacity-35" : "inline"}
-            />{" "}
-            {material.name} ×{material.need}
+            {material.name} {material.have}/{material.need}
             {missing > 0 && <b aria-label={`${missing} missing`}>−{missing}</b>}
           </li>
         );
@@ -60,6 +54,7 @@ export function RecipeCard({
         <button
           type="button"
           className="text-xs text-frost underline"
+          aria-expanded={showSlots}
           onClick={() => setShowSlots(!showSlots)}
         >
           Ingredients
@@ -83,10 +78,14 @@ export function RecipeCard({
         >
           <button
             type="button"
-            title="Click to craft · Shift-click for a batch"
+            title={
+              disabled
+                ? "Requirements not met"
+                : "Click to craft · Shift-click for a batch"
+            }
+            aria-disabled={disabled}
             data-lookup-item={row.outputItemId ?? undefined}
             onClick={(event) => {
-              setShowSlots(true);
               if (canCraft(row)) {
                 onView(row.id);
                 commands.craft(row.id, event.shiftKey);
@@ -117,25 +116,7 @@ export function RecipeCard({
       {row.levelChange && (
         <p className="font-pixel text-xs text-accent">{row.levelChange}</p>
       )}
-      {showSlots ? (
-        <CraftIngredients row={row} />
-      ) : (
-        <ul className="flex flex-wrap gap-1.5">
-          {row.materials.map((m) => (
-            <li
-              key={m.itemId}
-              data-lookup-item={m.itemId}
-              className={`border-2 px-1.5 py-0.5 text-xs tabular-nums ${
-                m.have >= m.need
-                  ? "border-success/60 text-success"
-                  : "border-hp/70 text-hp"
-              }`}
-            >
-              {m.name} {m.have}/{m.need}
-            </li>
-          ))}
-        </ul>
-      )}
+      <CraftIngredients row={row} />
       {lookup}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <p
@@ -146,7 +127,6 @@ export function RecipeCard({
         <PixelButton
           disabled={disabled}
           onClick={(event) => {
-            setShowSlots(true);
             onView(row.id);
             commands.craft(row.id, event.shiftKey);
           }}
@@ -159,7 +139,6 @@ export function RecipeCard({
           <PixelButton
             disabled={disabled}
             onClick={() => {
-              setShowSlots(true);
               onView(row.id);
               commands.craft(row.id, true);
             }}

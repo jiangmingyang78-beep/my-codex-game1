@@ -1,0 +1,41 @@
+{
+  "name": "Embercrest Crossbill",
+  "region": "old_mill",
+  "perchTree": [85, 32],
+  "palette": {
+    "D": "#281d28",
+    "R": "#a7453b",
+    "T": "#d08054",
+    "H": "#f4c18d",
+    "F": "#302730",
+    "P": "#705447",
+    "O": "#6b463b",
+    "C": "#ac774f"
+  },
+  "frames": [
+    [
+      ".........DDD",
+      "........DRHF",
+      "..DDD..DRRDF",
+      ".DRRDDRTRRD.",
+      "DDRRRFHHRRD.",
+      ".DDRFFTRDD..",
+      "...DDRRD....",
+      ".....DP.....",
+      ".....P.P.OC.",
+      ".........CO."
+    ],
+    [
+      "............",
+      "............",
+      "..DDD.......",
+      ".DRRRDD.....",
+      "DDRRRFHDDDD.",
+      ".DDRFFTRRRHD",
+      "...DRRRRRRDF",
+      "....DDRDDDC.",
+      ".....P.P.OC.",
+      ".........CO."
+    ]
+  ]
+}

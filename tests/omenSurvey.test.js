@@ -16,7 +16,7 @@ import {
 	weight,
 } from "../src/frontend/src/systems/omens/almanac.js";
 import { bearing, compass } from "../src/frontend/src/systems/omens/field.js";
-import { camp, p, fresh } from "./fixtures/omenSurvey.js";
+import { camp, fresh, p } from "./fixtures/omenSurvey.js";
 const sign = (s, d, id) => {
 	const j = journal(s);
 	Object.assign(j.daily[d], { active: true, id });
@@ -48,16 +48,16 @@ test("old saves gain isolated defaults; daily rolls survive reload and late bliz
 	}
 });
 test("offering weights change relative odds in deterministic actual draws; losses and gains remain possible", () => {
-	const counts = { ask: 0, fire: 0, grove: 0 },
-		good = new Set(),
-		bad = new Set();
+	const counts = { ask: 0, fire: 0, grove: 0 };
+	const good = new Set();
+	const bad = new Set();
 	for (let seed = 0; seed < 700; seed++) {
 		for (const bias of Object.keys(counts)) {
 			const s = fresh(seed);
 			syncSigns(s, 3, 3, "clear");
 			construct(s, "LeyLine", p, true, camp);
-			const a = s.omens.daily.LeyLine,
-				old = a.id;
+			const a = s.omens.daily.LeyLine;
+			const old = a.id;
 			petition(s, "LeyLine", bias, p);
 			const r = catalog[a.id];
 			assert.notEqual(a.id, old);
@@ -94,7 +94,7 @@ test("cooldown, resolve, double offering, records, mastery and world ledgers are
 	assert.equal(s.stock.stone, before);
 	syncSigns(s, 5, 5, "clear");
 	sign(s, "LeyLine", "LeyLine.1");
-	assert.match(petition(s, "LeyLine", "ask", p), /cooling/);
+	assert.equal(petition(s, "LeyLine", "ask", p), "Cooldown ends on Day 7.");
 	construct(s, "LeyLine", p, true, camp);
 	construct(s, "LeyLine", p, true, camp);
 	j.daily.LeyLine.active = false;
@@ -102,7 +102,7 @@ test("cooldown, resolve, double offering, records, mastery and world ledgers are
 	petition(s, "LeyLine", "fire", p);
 	petition(s, "LeyLine", "ask", p);
 	assert.equal(j.facilities.LeyLine.uses, 2);
-	assert.match(petition(s, "LeyLine", "ask", p), /cooling/);
+	assert.equal(petition(s, "LeyLine", "ask", p), "Cooldown ends on Day 6.");
 	for (const id of Object.keys(catalog).filter((id) =>
 		id.startsWith("LeyLine."),
 	)) {

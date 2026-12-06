@@ -270,7 +270,7 @@
       "type": "equipment",
       "maxStack": 1,
       "effects": [{ "trigger": "owned", "type": "periodic_block", "cooldownSec": 14 }],
-      "description": "While carried, charges every 14 seconds and automatically blocks the next enemy attack."
+      "description": "Automatically blocks one enemy attack while carried, then recharges in 14 seconds. If Ember Riposte is ready after a block, attack to counter."
     },
     {
       "id": "iron_armor",
@@ -385,7 +385,7 @@
       "type": "tool",
       "maxStack": 1,
       "effects": [],
-      "description": "Points toward the Eastern Beacon. Its glow strengthens as you approach."
+      "description": "Points toward the Ridge Beacon. Its glow strengthens as you approach."
     },
     {
       "id": "warm_stone",
