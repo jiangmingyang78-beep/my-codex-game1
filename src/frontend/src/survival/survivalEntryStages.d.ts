@@ -1,4 +1,4 @@
-import type { CampCell } from "./inputCampPanels.js";
+import type { CampCell } from "./inputGameControls.js";
 import type { SurvivalRunContext } from "./survivalRunContext";
 
 export type SurvivalEntrySurface = {

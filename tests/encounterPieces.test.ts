@@ -7,7 +7,7 @@ import {
   encounterById,
   encounterTemplates,
   resolveEncounter,
-} from "@/systems/survival/encounterCatalog";
+} from "@/systems/survival/encounterPlan";
 import { planEncounters } from "@/systems/survival/encounterPlan";
 import {
   activateEncounter,

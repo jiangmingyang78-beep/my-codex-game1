@@ -8,7 +8,7 @@ import {
 import { fieldHint, gap } from "../systems/omens/field.js";
 import { activeSite } from "../systems/omens/investigation.js";
 import { resolveGain } from "../systems/omens/traditions.js";
-import { createOmenTraditionView } from "./omenTraditionView.js";
+import { createOmenTraditionView } from "./omenEnvironment.js";
 
 export function createOmenPanel(run, ui, ctx, command) {
   const dialog = run.$("omenBook");

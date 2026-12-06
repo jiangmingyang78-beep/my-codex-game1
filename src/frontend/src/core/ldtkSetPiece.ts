@@ -1,4 +1,8 @@
-import type { StampableSetPiece } from "@/systems/world/setPieceStamp";
+import levels from "@/data/encounterLevels.json";
+import type {
+  EncounterSetPieceSchema,
+  StampableSetPiece,
+} from "@/systems/world/setPieceStamp";
 
 interface LdtkField {
   __identifier: string;
@@ -40,7 +44,7 @@ export function ldtkField<T>(entity: LdtkEntity, name: string, fallback: T): T {
     : fallback;
 }
 
-/** SurvivalTerrain uses the survival tile catalogue (IntGrid = tile + 1). */
+/** @public SurvivalTerrain uses the survival tile catalogue (IntGrid = tile + 1). */
 export function setPieceFromLdtk(
   project: LdtkProjectJson,
   ref: string,
@@ -98,4 +102,20 @@ export function setPieceFromLdtk(
     else throw new Error(`Unknown surprise entity: ${e.__identifier}`);
   }
   return stamp;
+}
+
+export function resolveEncounter(
+  piece: EncounterSetPieceSchema,
+): EncounterSetPieceSchema {
+  if (!piece.ldtkLevelRef) return piece;
+  const stamp = setPieceFromLdtk(
+    levels as unknown as LdtkProjectJson,
+    piece.ldtkLevelRef,
+  );
+  if (
+    stamp.footprint.w !== piece.footprint.w ||
+    stamp.footprint.h !== piece.footprint.h
+  )
+    throw new Error(`The LTtk layout does not match the template: ${piece.id}`);
+  return { ...piece, ...stamp };
 }

@@ -8,13 +8,38 @@ import {
   stackIntoChest,
   syncPack,
 } from "../systems/survival/packStorage.ts";
-import { paintCraftIngredientTray } from "./craftIngredientTray.js";
 import { itemIcon } from "./itemSprites.js";
-import { bindPackSplitInput, packCell } from "./packSplitInput.js";
-import { createPackTransfer } from "./packTransfer.js";
-import { paintStorageContents } from "./paintStorageContents.js";
+import {
+  bindPackSplitInput,
+  createPackTransfer,
+  packCell,
+  paintStorageContents,
+} from "./packTransfer.js";
+import { paintPackMarkup } from "./paintPackMarkup.js";
 import { saveRetryHelp } from "./saveWarning.js";
 import { bindStorageAutomation } from "./storageAutomationUi.js";
+
+function paintCraftIngredientTray(
+  tray,
+  id,
+  count,
+  recipes,
+  stockLabels,
+  stock,
+) {
+  paintPackMarkup(
+    tray,
+    id
+      ? Object.entries(recipes[id].cost)
+          .map(([item, perRecipe]) => {
+            const need = perRecipe * count;
+            const missing = Math.max(0, need - stock[item]);
+            return `<li class="craft-slot${missing ? " craft-slot-missing" : ""}" data-lookup-item="${item}" aria-label="${stockLabels[item]}, need ${need}, missing ${missing}">${itemIcon(item)}<span>${stockLabels[item]} ×${need}</span>${missing ? `<b>−${missing}</b>` : ""}</li>`;
+          })
+          .join("")
+      : "",
+  );
+}
 
 export const lookupAttr = (id) => `data-lookup-item="${id}"`;
 

@@ -1,8 +1,8 @@
-import { mythClaimedToday } from "../systems/myth/mythClaims.ts";
 import {
   yukiHearthRange,
   yukiKnockAt,
 } from "../systems/myth/mythEncounters.ts";
+import { mythClaimedToday } from "../systems/myth/mythState.ts";
 
 function findVisitorCell(run, day) {
   const { survival, survivalCamp: camp } = run;

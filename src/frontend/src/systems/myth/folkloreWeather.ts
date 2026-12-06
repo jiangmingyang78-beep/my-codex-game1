@@ -1,8 +1,7 @@
 import events from "@/data/mythEvents.json";
 import { seededValue } from "../survival/survivalNoise";
 import type { getWeatherModifiers } from "../survival/weatherSystem";
-import { claimMythToday, mythClaimedToday } from "./mythClaims";
-import type { MythState } from "./mythState";
+import { type MythState, claimMythToday, mythClaimedToday } from "./mythState";
 
 const weather = events.filter((event) => event.effect !== undefined);
 const byId = new Map(weather.map((row) => [row.id, row]));

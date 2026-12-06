@@ -62,10 +62,10 @@ export const DEFAULT_DENSITY_CONFIG = {
 } satisfies DensityFieldConfig;
 
 /** 平滑步进函数 (smoothstep) */
-export const smoothstep = (t: number): number => t * t * (3 - 2 * t);
+const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
 /** 在两个阈值之间应用平滑步进 */
-export const smoothstepBetween = (
+const smoothstepBetween = (
   value: number,
   low: number,
   high: number,

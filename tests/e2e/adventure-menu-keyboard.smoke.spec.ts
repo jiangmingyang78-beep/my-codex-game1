@@ -40,6 +40,30 @@ test("Import review focuses Cancel first and gives focus back when cancelled", a
   await expect(button(page, "Export Save")).toBeDisabled();
 });
 
+test("Rejected Adventure import returns focus for a keyboard retry", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await adventure(page).click();
+  const trigger = button(page, "Import Save");
+  const chooser = page.waitForEvent("filechooser");
+  await trigger.click();
+  await (await chooser).setFiles({
+    name: "malformed-test-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{"),
+  });
+  await button(page, "Confirm Import").click();
+  await expect(page.getByRole("status")).toHaveText(/valid Adventure save/);
+  await expect(trigger).toBeFocused();
+  await expect(button(page, "Continue Game")).toBeDisabled();
+
+  const retry = page.waitForEvent("filechooser");
+  await page.keyboard.press("Enter");
+  await (await retry).setFiles([]);
+  await expect(button(page, "Confirm Import")).toBeHidden();
+});
+
 test.describe("Eternal touch settings", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 

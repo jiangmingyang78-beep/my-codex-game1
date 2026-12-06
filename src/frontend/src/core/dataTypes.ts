@@ -5,10 +5,9 @@ import type {
   LootTableDef,
   TileDef,
   TileId,
-} from "./registryTypes";
+} from "./itemTypes";
 
-export type { GameData } from "./gameDataTypes";
-export type { ItemDef, ItemEffect, RecipeDef } from "./itemTypes";
+export type { GameData, ItemDef, ItemEffect, RecipeDef } from "./itemTypes";
 
 export interface AttackMove {
   type: "lunge" | "projectile" | "charge" | "sweep";

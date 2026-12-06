@@ -5,8 +5,7 @@ import { dataFiles } from "@/core/gameData";
 import { LookupIndex } from "@/core/lookupIndex";
 import { serializeWorld } from "@/core/rleSaveCodec";
 import { exportSurvivalFile, parseSurvivalFile } from "@/core/survivalSaveTransfer";
-import { indexMythSources } from "@/systems/myth/mythLookup";
-import { readMythState } from "@/systems/myth/mythState";
+import { indexMythSources, readMythState } from "@/systems/myth/mythState";
 
 test("myth data uses real item references and identifies bad authored entries", () => {
   assert.ok(validateGameData(dataFiles).items.has("peachwood_core"));

@@ -1,7 +1,7 @@
 import { createRng } from "@/core/rng";
 import { chooseOreByRarity } from "@/core/spatialGradient";
 import type { DensityFieldEnhancer } from "./densityEnhancer";
-import type { SurvivalBiome } from "./survivalBiomeCatalog";
+import type { SurvivalBiome } from "./survivalBiomes";
 import {
   SURVIVAL_CAMP,
   WORLD_MAX,

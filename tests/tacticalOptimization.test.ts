@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { hashString } from "@/core/rng";
-import { flankSide, smoothSteering } from "@/systems/combat/stealthFlank";
+import { flankSide, smoothSteering } from "@/systems/combat/tacticalMovement";
 import { it } from "./fixtures/it";
 
 it("flank parity is deterministic for digits, messages and Unicode enemy IDs", () => {

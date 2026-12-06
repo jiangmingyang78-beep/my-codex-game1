@@ -2,7 +2,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { acquireEnemy, spawnPoint } from "../combat/spawnPopulation";
-import { ETERNAL, type EternalRunRuntime } from "./eternalTypes";
+import { ETERNAL, type EternalRunRuntime } from "./eternalRuntime";
 
 interface PoolEntry {
   id: string;

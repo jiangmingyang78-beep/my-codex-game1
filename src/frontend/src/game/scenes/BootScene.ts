@@ -1,10 +1,13 @@
+import { type RunState, type Systems, createRun, getSystems } from "@/core";
 import { DUAL_OVERLAYS, type DualSurface } from "@/systems/world/dualGrid";
 import { createTextureGenerator } from "@/vfx/proceduralTextures";
 import Phaser from "phaser";
 import { preloadShortSlash } from "../atmosphere/ShortSlashSprite";
 import { REGISTRY, SCENE } from "../config";
 import { breadcrumb } from "../diagnostics/report";
+import { hasPendingRun, reportFailure } from "../session/activeRun";
 import {
+  type TextureGenerator,
   light2DEnabled,
   registerGameTextures,
 } from "../textures/registerTextures";
@@ -12,10 +15,15 @@ import {
   type TerrainBaseSources,
   registerTerrainTextures,
 } from "../textures/terrainTextures";
-
-import { preloadMineRouteMarkers } from "../world/MineRouteMarkers";
-import { preloadOldMillLamp } from "../world/OldMillLamp";
-import { preloadWinterCottage } from "../world/WinterCottage";
+import { uiStore } from "../ui/store";
+import { refreshTitleInfo } from "../ui/titleInfo";
+import { Scenery } from "../world/Scenery";
+import {
+  preloadMineRouteMarkers,
+  preloadOldMillLamp,
+  preloadWinterCottage,
+} from "../world/WinterCottage";
+import { configureCamera } from "../world/cameraRig";
 
 const TERRAIN_FILES: Partial<
   Record<DualSurface, { diffuse: string; normal?: string }>
@@ -84,5 +92,74 @@ export class BootScene extends Phaser.Scene {
       console.error(error);
     }
     this.scene.start(SCENE.title);
+  }
+}
+
+const TITLE_DARKNESS = 0.6;
+
+/** Title backdrop: the camp at night; moves to GameScene once the UI starts a run. */
+export class TitleScene extends Phaser.Scene {
+  private scenery: Scenery | null = null;
+  private rules: Systems = getSystems();
+  private run: RunState = createRun({ systems: this.rules });
+  private starting = false;
+
+  constructor() {
+    super(SCENE.title);
+  }
+
+  create(): void {
+    breadcrumb(`Scene ${SCENE.title}`);
+    this.starting = false;
+    this.rules = getSystems();
+    this.run = createRun({ systems: this.rules });
+    refreshTitleInfo();
+    if (!hasPendingRun() && !uiStore.get().error) {
+      uiStore.set({
+        screen: "title",
+        hud: null,
+        prompt: null,
+        craft: null,
+        result: null,
+      });
+    }
+    let unfit: (() => void) | null = null;
+    try {
+      const gen = this.registry.get(
+        REGISTRY.textureGenerator,
+      ) as TextureGenerator;
+      this.scenery = new Scenery(this, this.rules, gen, this.run);
+      unfit = configureCamera(this, this.rules);
+      const { campfire } = this.rules.world;
+      this.cameras.main.centerOn(campfire.x, campfire.y - 24);
+    } catch (error) {
+      console.error(error);
+    }
+    this.events.once("shutdown", () => {
+      unfit?.();
+      this.scenery?.destroy();
+      this.scenery = null;
+    });
+  }
+
+  update(_time: number, deltaMs: number): void {
+    if (hasPendingRun() && !this.starting) {
+      this.starting = true;
+      try {
+        this.scene.start(SCENE.game, { fromTitle: true });
+      } catch (error) {
+        console.error(error);
+        reportFailure(
+          "Playground is starting unsuccessfully. Please return the title and try again.",
+          error,
+        );
+      }
+      return;
+    }
+    this.scenery?.update(
+      this.run,
+      Math.min(deltaMs / 1000, 0.1),
+      TITLE_DARKNESS,
+    );
   }
 }

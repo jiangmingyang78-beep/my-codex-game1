@@ -1,6 +1,6 @@
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { canBuildSnowShelter } from "../systems/myth/ritualFacilities.ts";
-import { bundleBlueprintProblem } from "../systems/survival/bundleBlueprints.ts";
+import { bundleBlueprintProblem } from "../systems/survival/campProjects.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { STARTER_BERRIES } from "../systems/survival/survivalBiomes.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";

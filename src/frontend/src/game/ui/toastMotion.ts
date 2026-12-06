@@ -8,7 +8,31 @@ import {
   redrawToastBox,
   toastContentWidth,
 } from "./toastTheme";
-import { wrapToastText } from "./toastWrap";
+
+const toastWords = new Intl.Segmenter("en", { granularity: "word" });
+const toastGlyphs = new Intl.Segmenter("en", { granularity: "grapheme" });
+function wrapToastText(value: string, text: Phaser.GameObjects.Text): string[] {
+  const width = text.style.wordWrapWidth ?? Number.POSITIVE_INFINITY;
+  const fits = (line: string) => text.context.measureText(line).width <= width;
+  const output: string[] = [];
+  for (const paragraph of value.split(/\r\n|[\r\n]/)) {
+    let line = "";
+    const append = (part: string) => {
+      const combined = line + part;
+      if (line && !fits(combined)) {
+        output.push(line.trimEnd());
+        line = part.trimStart();
+      } else line = line ? combined : part.trimStart();
+    };
+    for (const { segment } of toastWords.segment(paragraph)) {
+      if (fits(segment)) append(segment);
+      else
+        for (const glyph of toastGlyphs.segment(segment)) append(glyph.segment);
+    }
+    output.push(line.trimEnd());
+  }
+  return output;
+}
 
 export interface ToastLayoutConfig {
   depth: number;

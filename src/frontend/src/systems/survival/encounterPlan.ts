@@ -1,9 +1,10 @@
+import config from "@/data/encounters.json";
 import type {
+  EncounterSetPieceSchema,
   StampEntity,
   StampProp,
   StampTrigger,
 } from "../world/setPieceStamp";
-import { encounterTemplates } from "./encounterCatalog";
 import {
   ENCOUNTER_DISTRICT_SIZE as SIDE,
   placeEncounter,
@@ -11,6 +12,12 @@ import {
 import { CURRENT_SURVIVAL_GENERATION, SURVIVAL_CAMP } from "./survivalBiomes";
 import { classifySurvivalBiome } from "./survivalClimatePass";
 import { chunkHash, sampleClimate, seededValue } from "./survivalNoise";
+
+export { resolveEncounter } from "@/core/ldtkSetPiece";
+
+export const encounterTemplates: readonly EncounterSetPieceSchema[] =
+  config.setPieces;
+export const encounterById = new Map(encounterTemplates.map((p) => [p.id, p]));
 
 export const districtOffset = (
   seed: number,

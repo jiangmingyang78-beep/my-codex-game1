@@ -1,6 +1,5 @@
 import { summarizeRunSnapshot } from "@/core/snapshot";
 import Phaser from "phaser";
-import { fitAdventureViewport } from "../adventureViewport";
 import { preloadIceImpact } from "../atmosphere/IceImpactLayer";
 import { syncMuteState } from "../audio/sfx";
 import { HUD_REFRESH_SEC, SCENE } from "../config";
@@ -10,7 +9,6 @@ import { RunSession, type StartMode } from "../session/RunSession";
 import { reportFailure, takePendingRun } from "../session/activeRun";
 import { buildCraftView } from "../session/craftView";
 import { buildFieldJournal } from "../session/fieldJournal";
-import { watchTab } from "../session/watchTab";
 import { uiStore } from "../ui/store";
 import { toast } from "../ui/toastBridge";
 import { publishHud } from "../ui/uiSync";
@@ -22,8 +20,12 @@ import { GameSceneView } from "./GameSceneView";
 import { SceneRunInput } from "./SceneRunInput";
 import type { ToastScene } from "./ToastScene";
 import { type PlayScreen, bindSceneCommands } from "./bindSceneCommands";
-import { presentSceneOutput } from "./presentSceneOutput";
-import { syncBoonOffer } from "./syncBoonOffer";
+import {
+  fitAdventureViewport,
+  presentSceneOutput,
+  syncBoonOffer,
+  watchTab,
+} from "./presentSceneOutput";
 
 /** Samples input and presents the active simulation. */
 export class GameScene extends Phaser.Scene {
@@ -273,10 +275,10 @@ export class GameScene extends Phaser.Scene {
     const { state, sys } = this.session;
     const hud = this.session.hud();
     publishHud(hud, state, sys);
-    if (this.scene.isActive(SCENE.toast)) {
-      const overlay = this.scene.get(SCENE.toast) as ToastScene;
-      overlay.setHudEquipmentCount(hud.equipment.length);
-    }
+    if (this.scene.isActive(SCENE.toast))
+      (this.scene.get(SCENE.toast) as ToastScene).setHudEquipmentCount(
+        hud.equipment.length,
+      );
   }
 
   private away(): void {
@@ -292,8 +294,6 @@ export class GameScene extends Phaser.Scene {
     if (this.scene.isActive(SCENE.toast)) this.scene.stop(SCENE.toast);
     this.runInput.clear();
     this.view = null;
-    const cleanups = this.cleanups;
-    this.cleanups = [];
-    for (const cleanup of cleanups) cleanup();
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
   }
 }

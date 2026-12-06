@@ -1,5 +1,7 @@
-import { FloodFillAutomationSystem } from "../core/floodFillAutomationSystem.ts";
-import { MachineGroupScheduler } from "../core/machineGroupScheduler.ts";
+import {
+  FloodFillAutomationSystem,
+  MachineGroupScheduler,
+} from "../core/floodFillAutomationSystem.ts";
 import { altarOfferingInterval } from "../systems/omens/traditions.js";
 import {
   automationRules,

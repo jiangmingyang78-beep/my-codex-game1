@@ -10,7 +10,7 @@ import {
   altarOfferingInterval, omenReadings, omenTravelMultiplier,
   traditionOf, traditionProgress,
 } from "@/systems/omens/traditions.js";
-import { bundleBlueprintProblem } from "@/systems/survival/bundleBlueprints";
+import { bundleBlueprintProblem } from "@/systems/survival/campProjects";
 import { tickHearth } from "@/systems/survival/campProjects";
 import { facilities, packRules, readFacility, repairCampFacilities } from "@/systems/survival/facilities";
 import { syncPack } from "@/systems/survival/packStorage";

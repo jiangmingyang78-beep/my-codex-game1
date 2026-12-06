@@ -2,16 +2,27 @@ import { clampStep } from "@/core/clock";
 import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { spawnLoot } from "../combat/groundLoot";
+import { spawnLoot } from "../combat/loot";
 import { heroMaxHp } from "../itemEffects";
-import { grantStartingSupplies, lockLoadoutForCombat } from "./eternalLoadout";
-import { createEternalRuntime, getEternalRuntime } from "./eternalRuntime";
+import {
+  grantStartingSupplies,
+  loadoutOptions,
+  loadoutQuotas,
+  lockLoadoutForCombat,
+} from "./eternalLoadout";
+import {
+  ETERNAL,
+  type EternalHud,
+  type EternalRunRuntime,
+  createEternalRuntime,
+  getEternalRuntime,
+} from "./eternalRuntime";
 import {
   eternalEnemyCount,
+  eternalHpMultiplier,
   spawnEternalBoss,
   spawnEternalWave,
 } from "./eternalSpawn";
-import { ETERNAL, type EternalRunRuntime } from "./eternalTypes";
 
 const MAX_GROUND_LOOT = 40;
 
@@ -185,4 +196,47 @@ export function stepEternalDirector(
     return;
   }
   stepCombat(state, sys, rt, dt, events);
+}
+
+function formatEternalClock(sec: number): string {
+  const total = Math.max(0, Math.floor(sec));
+  const m = Math.floor(total / 60);
+  return `${String(m).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** Read-only HUD/panel model of the eternal run; null for ordinary runs. */
+export function buildEternalHud(
+  state: RunState,
+  sys: Systems,
+): EternalHud | null {
+  const rt = getEternalRuntime(state);
+  if (!rt) return null;
+  const prep = rt.phase === "prep";
+  const prepLeft = Math.ceil(rt.prepRemainingSec);
+  const bossIn = Math.max(0, rt.nextBossSec - rt.combatElapsedSec);
+  const quotas = loadoutQuotas(state, sys);
+  const tier = Math.floor(rt.combatElapsedSec / 60) + 1;
+  const hpScale = eternalHpMultiplier(rt.combatElapsedSec);
+  return {
+    phase: rt.phase,
+    prepRemainingSec: prepLeft,
+    combatSec: rt.combatElapsedSec,
+    kills: rt.kills,
+    bossInSec: bossIn,
+    bossWave: rt.bossWaveCount,
+    loadoutMode: rt.loadoutMode,
+    pendingPicks: rt.pendingPicks,
+    clockText: prep
+      ? "Preparing"
+      : `Survived ${formatEternalClock(rt.combatElapsedSec)}  ·  Defeated ${rt.kills}`,
+    threatText: prep
+      ? "The fog is gathering"
+      : `Threat ${tier}: enemy HP ×${hpScale.toFixed(2)}`,
+    objective: prep
+      ? `Choose your gear before combat (${prepLeft}s left).`
+      : `Next boss wave in ${formatEternalClock(Math.ceil(bossIn))}`,
+    options: loadoutOptions(state, sys),
+    weaponQuota: quotas.weapon,
+    gearQuota: quotas.gear,
+  };
 }

@@ -6,9 +6,8 @@ import {
   BOON_SOURCES,
   TENSION_PHASES,
 } from "./combatConstants";
-import { readBossStrike } from "./enemySnapshot";
+import { type Rec, int, num, readBossStrike, rec, str } from "./enemySnapshot";
 import { SnapshotError, isRecord } from "./saveMigration";
-import { type Rec, int, num, rec, str } from "./snapshotFields";
 import { spatialScale } from "./spatialGradient";
 import type {
   BuffState,

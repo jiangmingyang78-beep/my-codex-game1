@@ -14,7 +14,6 @@ export * from "./world/collision";
 export * from "./world/dawn";
 export * from "./world/interact";
 export * from "./world/ldtkAdapter";
-export * from "./world/materials";
 export * from "./world/regionEffects";
 export * from "./world/worldGen";
 export * from "./world/worldLayout";

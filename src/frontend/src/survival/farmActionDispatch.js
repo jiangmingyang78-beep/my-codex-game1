@@ -8,7 +8,7 @@ import {
 } from "../systems/myth/sacredTrees.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
-import { interactFolklore } from "./folkloreInteractions.js";
+import { interactFolklore } from "./folkloreRuntime.js";
 import { saveRetryHelp } from "./saveWarning.js";
 
 export function createFarmActionDispatch(deps, actionState, links) {

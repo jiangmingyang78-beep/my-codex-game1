@@ -1,130 +1,48 @@
 import { createSealRunes } from "./characterSprites.js";
 import { createRendererCursor } from "./rendererCursor.js";
-import { createRendererEnemies } from "./rendererEnemies.js";
+import {
+  createRendererEnemies,
+  createRendererWildlife,
+} from "./rendererEnemies.js";
 import { createRendererFrame } from "./rendererFrame.js";
 import { createRendererFrameActors } from "./rendererFrameActors.js";
 import { createRendererGroundItems } from "./rendererGroundItems.js";
 import { bounceArc } from "./rendererGroundItems.js";
 import { createRendererHero } from "./rendererHero.js";
 import { createRendererHeroTools } from "./rendererHeroTools.js";
-import { createRendererPrimitives } from "./rendererPrimitives.js";
-import { createRendererScreen } from "./rendererScreen.js";
+import {
+  createRendererPrimitives,
+  createRendererScreen,
+  createRendererWeatherFx,
+} from "./rendererPrimitives.js";
 import { createRendererStructures } from "./rendererStructures.js";
 import { createRendererSurvivalActors } from "./rendererSurvivalActors.js";
 import { createRendererTerrain } from "./rendererTerrain.js";
-import { createRendererWeatherFx } from "./rendererWeatherFx.js";
-import { createRendererWildlife } from "./rendererWildlife.js";
 import { createRendererWorldScenery } from "./rendererWorldScenery.js";
 
 export function createSurvivalRenderer(deps) {
-  const bindings = {};
-  for (const key of [
-    "ctx",
-    "drawCoverage",
-    "basinFogEnabled",
-    "clearCombatPath",
-    "terrainCacheEnabled",
-    "canvas",
-    "camp",
-    "getWell",
-    "altars",
-    "gate",
-    "core",
-    "enemyProjectiles",
-    "enemyAoeZones",
-    "tuning",
-    "contentId",
-    "paintElementRect",
-    "survivalViews",
-    "weatherRenderer",
-    "rainArt",
-    "wildPlants",
-    "oreTypes",
-    "rockArt",
-    "plantArt",
-    "cultivatedPlantArt",
-    "cultivatedPlantStages",
-    "wildAnimalArt",
-    "wildSpeciesById",
-    "getState",
-    "unloadDistantChunks",
-    "containsTile",
-    "mainCampCircle",
-    "terrainTile",
-    "biomeAt",
-    "spawnView",
-    "drawRaidMarker",
-    "applyLighting",
-    "postProcess",
-    "drawParticles",
-    "castShadow",
-    "campProjectDone",
-    "campProjectPoint",
-    "drawCampProject",
-    "fenceNeighbors",
-    "getTerrainHelpers",
-    "windAt",
-    "iceFishingSpotAt",
-    "rockMaterial",
-    "wildPlantAt",
-    "veinAt",
-    "cultivatedAt",
-    "harvestResource",
-    "harvestable",
-    "canReachCell",
-    "hoverCell",
-    "facingCell",
-    "canvasTile",
-    "heldQuickItem",
-    "heldTool",
-    "heldMaterial",
-    "getChosenPlan",
-    "checkBuildPlacement",
-    "loadout",
-    "combatWeapon",
-    "target",
-    "shieldRaised",
-    "drawArrows",
-    "addGearActors",
-    "drawMini",
-    "resetMiniClock",
-    "nightGuests",
-    "getCampCritters",
-    "getCritterWork",
-    "getCritterGiftBubble",
-    "getFishingState",
-    "drawFishingSplash",
-    "getCraftJob",
-    "getNaturalHits",
-    "getDropMotion",
-    "getWildlife",
-    "getPointerPress",
-  ]) {
-    bindings[key] = deps[key];
-  }
-
   const actionState = {
-    sealRunes: createSealRunes(bindings.altars),
+    sealRunes: createSealRunes(deps.altars),
     visibleCells: null,
     camSX: null,
     camSY: null,
   };
   const links = {};
-  Object.assign(links, createRendererPrimitives(bindings, actionState));
-  Object.assign(links, createRendererTerrain(bindings, links));
-  Object.assign(links, createRendererHeroTools(bindings, links));
-  Object.assign(links, createRendererHero(bindings, links));
-  Object.assign(links, createRendererEnemies(bindings, links));
-  Object.assign(links, createRendererWeatherFx(bindings, links));
-  Object.assign(links, createRendererCursor(bindings, actionState, links));
-  Object.assign(links, createRendererGroundItems(bindings, links));
-  Object.assign(links, createRendererStructures(bindings, links));
-  Object.assign(links, createRendererWildlife(bindings, links));
-  Object.assign(links, createRendererSurvivalActors(bindings, links));
-  Object.assign(links, createRendererWorldScenery(bindings, links));
-  Object.assign(links, createRendererFrameActors(bindings, links));
-  Object.assign(links, createRendererScreen(bindings, links));
-  Object.assign(links, createRendererFrame(bindings, actionState, links));
+  Object.assign(links, createRendererPrimitives(deps, actionState));
+  Object.assign(links, createRendererTerrain(deps, links));
+  Object.assign(links, createRendererHeroTools(deps, links));
+  Object.assign(links, createRendererHero(deps, links));
+  Object.assign(links, createRendererEnemies(deps, links));
+  Object.assign(links, createRendererWeatherFx(deps, links));
+  Object.assign(links, createRendererCursor(deps, actionState, links));
+  Object.assign(links, createRendererGroundItems(deps, links));
+  Object.assign(links, createRendererStructures(deps, links));
+  Object.assign(links, createRendererWildlife(deps, links));
+  Object.assign(links, createRendererSurvivalActors(deps, links));
+  Object.assign(links, createRendererWorldScenery(deps, links));
+  Object.assign(links, createRendererFrameActors(deps, links));
+  Object.assign(links, createRendererScreen(deps, links));
+  Object.assign(links, createRendererFrame(deps, actionState, links));
   return {
     rect: links.rect,
     sprite: links.sprite,

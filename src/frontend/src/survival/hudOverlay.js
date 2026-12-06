@@ -1,6 +1,5 @@
 import { breadcrumb } from "../game/diagnostics/report.ts";
-import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
-import { clamp } from "./config.js";
+import { campReturnWoodLoss, clamp } from "./config.js";
 
 export function createHudOverlay(deps) {
   const {

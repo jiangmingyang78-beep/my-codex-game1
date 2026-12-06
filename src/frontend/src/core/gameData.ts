@@ -28,7 +28,7 @@ import tiles from "@/data/tiles.json";
 import weather from "@/data/weather.json";
 import type { EnemyDef, GameData, HeroDef } from "./dataTypes";
 import { validateGameData } from "./dataValidator";
-import { playtestSaveGeneration, scopedSaveKey } from "./playtestSaveScope";
+import { playtestSaveGeneration, scopedSaveKey } from "./saveMigration";
 
 export const dataFiles = {
   balance,

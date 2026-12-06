@@ -1,13 +1,11 @@
 import { Play, Volume2, VolumeX } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { toggleMuted } from "../audio/sfx";
-import { AdventureJournal } from "./AdventureJournal";
 import { FeedbackSettings } from "./FeedbackSettings";
 import { PixelButton } from "./PixelButton";
-import { PlayControls } from "./PlayControls";
+import { AdventureJournal, PlayControls, usePausedSave } from "./PlayControls";
 import { commands } from "./commands";
 import { useUi } from "./store";
-import { usePausedSave } from "./usePausedSave";
 
 export function PauseMenu() {
   const muted = useUi((s) => s.muted);

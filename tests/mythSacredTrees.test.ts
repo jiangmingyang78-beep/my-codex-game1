@@ -3,13 +3,14 @@ import test from "node:test";
 import { ElementGrid } from "@/core/elementGrid";
 import { makeSacredTreeTick } from "@/survival/mythTreeRuntime.js";
 import { readMythState } from "@/systems/myth/mythState";
-import { sacredBanyanSite, sacredTreeAt } from "@/systems/myth/sacredTreeSites";
 import {
   consecrateTree,
   gatherSacredTree,
   hasSacredInfluence,
   recordSacredLogging,
+  sacredBanyanSite,
   sacredDawnDrop,
+  sacredTreeAt,
   sacredTreeGrowth,
   trackedSacredTrees,
 } from "@/systems/myth/sacredTrees";

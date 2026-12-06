@@ -1,4 +1,5 @@
 import { loadGameData } from "@/core/gameData";
+import spriteArtData from "@/data/spriteArt.json";
 import {
   OUTLINE_ENEMY,
   OUTLINE_TEXTURE,
@@ -15,7 +16,15 @@ import { SNOW_PINE_FORMS, type SnowPineForm, paintSnowPine } from "./snowPine";
 import { ALL_ENEMY_TEXTURES, TEX } from "./textureKeys";
 
 export { TEX } from "./textureKeys";
-import { PIXEL_SPRITES } from "./spriteArt";
+
+interface PixelSprite {
+  key: string;
+  pattern: string;
+  palette: Readonly<Partial<Record<string, string>>>;
+  anchorX: number;
+  anchorY: number;
+}
+const PIXEL_SPRITES: readonly PixelSprite[] = spriteArtData;
 
 export type TextureGenerator = ReturnType<typeof createTextureGenerator>;
 

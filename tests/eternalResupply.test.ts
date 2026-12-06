@@ -3,8 +3,7 @@ import test from "node:test";
 import type { GameEvent } from "@/core/types";
 import { stepEternalDirector } from "@/systems/eternal/eternalDirector";
 import { toggleEquipment } from "@/systems/eternal/eternalLoadout";
-import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import { ETERNAL } from "@/systems/eternal/eternalTypes";
+import { ETERNAL, createEternalRuntime } from "@/systems/eternal/eternalRuntime";
 import { createTestRun, getTestEternalSystems } from "./fixtures/testFactories";
 
 test("Eternal resupply cannot exceed the remaining unowned gear", () => {

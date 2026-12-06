@@ -1,5 +1,5 @@
 import type { RunState, Systems } from "@/core/types";
-import { BEACON_SEAL_IDS } from "@/systems/world/beacon";
+import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
 import { adventureProgress, objectiveLine } from "./objective";
 
 const hazardHelp: Record<string, string> = {

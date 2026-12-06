@@ -17,7 +17,7 @@ import {
   shelterWindLevel,
 } from "@/systems/survival/weatherSystem";
 
-import { buildSurvivalWarnings } from "@/core/survivalWarnings";
+import { buildSurvivalWarnings } from "@/core/hud";
 import { defeatGuidance } from "@/game/session/defeatGuidance";
 import { createTestRun, getTestSystems } from "./fixtures/testFactories";
 

@@ -12,7 +12,7 @@ import { beaconGuardsAngle } from "./campProjects";
 import { type RaidDirection, raidDirectionAt, raidPlan } from "./nightForecast";
 import { raidRules } from "./rhythm";
 import { seededValue } from "./survivalNoise";
-export { raidApproach } from "./raidApproach";
+export { raidApproach } from "./campApproach";
 
 interface SpawnContext {
   seed: number;

@@ -240,7 +240,7 @@ test("compares a riposte with zero and 50 ms of actor pose hold", async ({
   expect(runs.map((r) => r.hitCount)).toEqual([1, 1]);
   expect(runs[0].hp).toBeLessThan(30);
   expect(runs[1].hp).toBe(runs[0].hp);
-  expect(runs.map((r) => r.elapsed)).toEqual([0.06, 0.06]);
+  expect(runs.map((r) => r.elapsed)).toEqual([0.05, 0.05]);
   expect(runs[1].snowfall).toEqual(runs[0].snowfall);
   expect(runs[1].snapshots.map((s) => s.textAge)).toEqual(
     runs[0].snapshots.map((s) => s.textAge),

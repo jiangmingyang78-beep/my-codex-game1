@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadGameData } from "@/core/gameData";
 import { WORLD_LAYOUT } from "@/systems/world/worldLayout";
-import { carveTerrain } from "@/systems/world/worldTerrain";
+import { carveTerrain } from "@/systems/world/worldOverrides";
 import { TILE } from "@/systems/world/worldTypes";
 
 test("row fills match one-tile writes across the full adventure layout", () => {

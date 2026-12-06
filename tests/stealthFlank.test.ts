@@ -7,7 +7,7 @@ import {
   edgeDisplacement,
   flankDisplacement,
   torchBand,
-} from "@/systems/combat/stealthFlank";
+} from "@/systems/combat/tacticalMovement";
 import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { FlowField, withLightAvoidance } from "@/systems/world/flowField";

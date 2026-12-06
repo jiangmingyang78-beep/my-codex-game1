@@ -1,5 +1,5 @@
 import { applyEnemyHit } from "../shared/monsterCatalog.js";
-import { survivalEnemyLoot } from "../systems/survival/enemyLoot.ts";
+import { survivalEnemyLoot } from "../systems/survival/frontierEcology.ts";
 import { distance } from "./config.js";
 
 export function createCombatStrikes(deps) {

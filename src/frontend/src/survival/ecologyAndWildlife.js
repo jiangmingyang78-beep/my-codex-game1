@@ -1,50 +1,20 @@
-import { createEcologyContent } from "./ecologyContent.js";
+import {
+  createEcologyContent,
+  createEcologyQueries,
+} from "./ecologyContent.js";
 import { createEcologyGroundItems } from "./ecologyGroundItems.js";
 import { createEcologyPlantSeeding } from "./ecologyPlantSeeding.js";
-import { createEcologyQueries } from "./ecologyQueries.js";
 import { createEcologyWildlife } from "./ecologyWildlife.js";
 
 export function createEcologyAndWildlife(deps) {
-  const bindings = {};
-  for (const key of [
-    "$",
-    "camp",
-    "terrainContent",
-    "oreSheet",
-    "rockSheet",
-    "stockLabels",
-    "removedResources",
-    "tuning",
-    "defineContentGroup",
-    "getState",
-    "incrementObstacleVersion",
-    "validCell",
-    "clearAt",
-    "containsTile",
-    "terrainTile",
-    "biomeAt",
-    "survivalChunk",
-    "isSurvivalNearWater",
-    "getSurvivalTerrainTag",
-    "worldCell",
-    "featureAt",
-    "clearVisibleCells",
-    "heldQuickItem",
-    "say",
-    "sparks",
-    "sound",
-    "spawnView",
-  ]) {
-    bindings[key] = deps[key];
-  }
-  const content = createEcologyContent(bindings);
-  const queries = createEcologyQueries(bindings, content);
-  const plants = createEcologyPlantSeeding(bindings, queries, (actor, at) =>
+  const content = createEcologyContent(deps);
+  const queries = createEcologyQueries(deps, content);
+  const plants = createEcologyPlantSeeding(deps, queries, (actor, at) =>
     deps.cellOverlaps(actor, at),
   );
-  const ground = createEcologyGroundItems(bindings, content.terrainResources);
+  const ground = createEcologyGroundItems(deps, content.terrainResources);
   const animals = createEcologyWildlife(
-    bindings,
+    deps,
     content,
     queries,
     ground.dropGroundItems,

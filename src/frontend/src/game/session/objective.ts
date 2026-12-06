@@ -1,5 +1,5 @@
 import { type RunState, type Systems, itemName } from "@/core";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
+import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/dawn";
 
 export function adventureProgress(state: RunState, sys: Systems) {
   const millGate = sys.data.regions.get("old_mill")?.entry.gateId;

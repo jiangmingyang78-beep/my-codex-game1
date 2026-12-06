@@ -1,10 +1,10 @@
+import { resolveEncounter } from "@/core/ldtkSetPiece";
 import plantData from "@/data/plants.json";
 import {
   type EncounterSetPieceSchema,
   type StampGrid,
   stampSetPieceIntoWorld,
 } from "../world/setPieceStamp";
-import { resolveEncounter } from "./encounterCatalog";
 import type { PlacedEncounter, RoadReader } from "./encounterPlan";
 import {
   CHUNK_SIZE,

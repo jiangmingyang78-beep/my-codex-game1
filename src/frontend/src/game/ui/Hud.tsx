@@ -11,11 +11,13 @@ import {
 } from "lucide-react";
 import { type ReactNode, memo } from "react";
 import { toggleMuted } from "../audio/sfx";
-import { AnchorCompassHud } from "./AnchorCompassHud";
 import { EquipmentRingRail } from "./EquipmentRingRail";
 import { PixelButton } from "./PixelButton";
-import { QuickSlots } from "./QuickSlots";
-import { SurvivalPressureHud } from "./SurvivalPressureHud";
+import {
+  AnchorCompassHud,
+  QuickSlots,
+  SurvivalPressureHud,
+} from "./QuickSlots";
 import { commands } from "./commands";
 import { useUi } from "./store";
 

@@ -4,8 +4,8 @@ import diskOverrides from "@/data/worldOverrides.json";
 import { stampAdventureArenas } from "./adventureArena";
 import { type LdtkProjectJson, buildWorldFromLdtk } from "./ldtkAdapter";
 import { WORLD_LAYOUT, type WorldLayout } from "./worldLayout";
+import { type Grid, at, carveTerrain, tileIndex } from "./worldOverrides";
 import * as edits from "./worldOverrides";
-import { type Grid, at, carveTerrain, tileIndex } from "./worldTerrain";
 import {
   type SpawnPoint,
   TILE,

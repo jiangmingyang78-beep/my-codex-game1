@@ -9,10 +9,15 @@ import { createStructureArt } from "../game/textures/survivalStructureArt.ts";
 import { pixelArt, shiftColor, toHex } from "./colorAndPixelArt.js";
 import { hash } from "./config.js";
 import { createTerrainField } from "./terrainField.js";
+import {
+  groundCell,
+  groundShades,
+  waterCell,
+  waterIndices,
+} from "./terrainPatterns.js";
 import { createTreeSprites } from "./treeSprites.js";
 
-const { bayer, waterRamp, waterThresholds, tuftBlades, flameHeights } =
-  terrainData;
+const { waterRamp, tuftBlades, flameHeights } = terrainData;
 
 const cached = (map, key, make) =>
   map.get(key) ?? map.set(key, make()).get(key);
@@ -55,8 +60,11 @@ export function createTerrainSprites({
   const structureArt = createStructureArt(makeCanvas, structureSheet);
   const fenceTexture = createSurvivalFenceArt(makeCanvas, structureArt);
 
-  const groundTexture = (land, detail, floor, variant) =>
-    cached(texCache, `g|${land}|${detail}|${floor}|${variant}`, () => {
+  // Quarry floors vary per tile; other floors take a macro-block cell so patches run across tile borders.
+  const groundTexture = (land, detail, floor, variant, tx = 0, ty = 0) => {
+    const quarryFloor = floor === 9 || floor === 3;
+    const cell = quarryFloor ? variant : groundCell(tx, ty);
+    return cached(texCache, `g|${land}|${detail}|${floor}|${cell}`, () => {
       if (floor === 9) {
         const wall =
           quarryArt.wall.forms[variant % quarryArt.wall.forms.length];
@@ -73,34 +81,19 @@ export function createTerrainSprites({
       }
       const c = makeCanvas(16, 16);
       const g = c.getContext("2d");
-      const lt = [tone(land, 0.06), tone(land, 0.12)];
-      const dk = [tone(land, -0.09), tone(land, -0.17)];
-      const seed =
-        variant * 977 + land.charCodeAt(2) * 31 + land.charCodeAt(4) * 7;
-      px(g, land, 0, 0, 16, 16);
-      for (let p = 0; p < 3; p++) {
-        const cx = hash(seed, p, 1) * 16;
-        const cy = hash(seed, p, 2) * 16;
-        const rad = 3.4 + hash(seed, p, 3) * 3.2;
-        const palette = hash(seed, p, 4) > 0.42 ? lt : dk;
-        for (let y = 0; y < 16; y++) {
-          for (let x = 0; x < 16; x++) {
-            const dx = Math.min(Math.abs(x - cx), 16 - Math.abs(x - cx));
-            const dy = Math.min(Math.abs(y - cy), 16 - Math.abs(y - cy));
-            const level = 1 - Math.hypot(dx, dy * 1.25) / rad;
-            if (level <= 0) continue;
-            if (level > 0.62) px(g, palette[1], x, y);
-            else if (level > 0.12 + (bayer[y & 3][x & 3] / 16) * 0.5)
-              px(g, palette[0], x, y);
-          }
-        }
-      }
+      const palette = [
+        land,
+        tone(land, 0.06),
+        tone(land, 0.12),
+        tone(land, -0.09),
+        tone(land, -0.17),
+      ];
+      const dark = palette[3];
+      const patchSeed = land.charCodeAt(2) * 31 + land.charCodeAt(4) * 7;
+      const seed = cell * 977 + patchSeed;
+      const shades = groundShades(cell, patchSeed);
       for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          const v = hash(x, y, seed);
-          if (v < 0.045) px(g, lt[0], x, y);
-          else if (v > 0.955) px(g, dk[0], x, y);
-        }
+        for (let x = 0; x < 16; x++) px(g, palette[shades[y * 16 + x]], x, y);
       }
       const bright = tone(detail, 0.22);
       for (let i = 0; i < 3; i++) {
@@ -111,9 +104,9 @@ export function createTerrainSprites({
         if (floor === 4) {
           px(g, detail, x, y, 3, 1);
           px(g, bright, x, y, 1, 1);
-          px(g, dk[0], x + 1, y + 1, 2, 1);
+          px(g, dark, x + 1, y + 1, 2, 1);
         } else {
-          px(g, dk[0], x, y + 1, 1, 1);
+          px(g, dark, x, y + 1, 1, 1);
           px(g, detail, x, y - 1, 1, 2);
           px(g, bright, x, y - 1, 1, 1);
           if (i === 0) {
@@ -124,53 +117,23 @@ export function createTerrainSprites({
       }
       return c;
     });
+  };
 
-  // The two accent variants share the same 16×16 wave for each phase.
-  const waterPhases = [];
-  function buildWaterPhase(frame) {
-    const indices = new Uint8Array(16 * 16);
-    const ph = (frame * Math.PI) / 2;
-    for (let y = 0; y < 16; y++) {
-      const rowA = y * 0.3927;
-      const rowB = y * 1.1781;
-      const dither = bayer[y & 3];
-      for (let x = 0; x < 16; x++) {
-        const wave =
-          Math.sin(x * 0.7854 + rowA + ph) +
-          0.8 * Math.sin(-x * 0.3927 + rowB + ph * 2 + 1.3);
-        const t = wave + (dither[x & 3] / 16 - 0.5) * 0.55;
-        let idx = 0;
-        while (idx < 4 && t > waterThresholds[idx]) idx++;
-        indices[y * 16 + x] = idx;
-      }
-    }
-    return indices;
-  }
-
-  // Four-frame looping water; waves are periodic over 16px so tiles join seamlessly.
-  const waterTexture = (variant, frame) =>
-    cached(texCache, `w|${variant}|${frame}`, () => {
+  // Four-frame looping water over a 128px block, so the wave pattern does not repeat every tile.
+  const waterTexture = (tx, ty, frame) => {
+    const cell = waterCell(tx, ty);
+    return cached(texCache, `w|${cell}|${frame}`, () => {
       const c = makeCanvas(16, 16);
       const g = c.getContext("2d");
-      let indices;
-      if (Number.isInteger(frame) && frame >= 0 && frame < 4) {
-        waterPhases[frame] ??= buildWaterPhase(frame);
-        indices = waterPhases[frame];
-      } else {
-        indices = buildWaterPhase(frame);
-      }
+      const indices = waterIndices(cell, frame);
       for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 16; x++) {
           px(g, waterRamp[indices[y * 16 + x]], x, y);
         }
       }
-      for (let i = 0; i < 2; i++) {
-        const x = Math.floor(hash(variant, i, frame + 3) * 14);
-        const y = Math.floor(hash(variant, i, frame + 9) * 14);
-        if (hash(variant, i, frame) > 0.45) px(g, waterRamp[5], x, y);
-      }
       return c;
     });
+  };
 
   const tuftSprite = (color, lean) =>
     cached(texCache, `t|${color}|${lean}`, () => {

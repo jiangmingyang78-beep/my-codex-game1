@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createRun, step } from "@/core";
 import { loadRun, saveRun } from "@/core/save";
 import { sanitizeRunState } from "@/core/snapshot";
-import { createAmbientBudget } from "@/systems/survival/ambientBudget";
-import { snowGust } from "@/systems/survival/weatherRenderer";
+import { createAmbientBudget } from "@/systems/survival/frontierEcology";
+import { snowGust } from "@/systems/survival/weatherSystem";
 import { it } from "./fixtures/it";
 import { createMemoryStorage, getTestSystems } from "./fixtures/testFactories";
 

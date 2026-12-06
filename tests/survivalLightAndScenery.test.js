@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createLightAt } from "@/survival/lightInterpolation.js";
-import { createLitTilePainter } from "@/survival/litTilePainter.js";
+import {
+  createLightAt,
+  createLitTilePainter,
+} from "@/survival/litTilePainter.js";
 
 test("light bands reuse geometry until the visible revision or tile bounds changes", () => {
 	class Path {

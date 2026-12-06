@@ -1,4 +1,4 @@
-import { playtestSaveGeneration } from "../core/playtestSaveScope.ts";
+import { playtestSaveGeneration } from "../core/saveMigration.ts";
 import {
   exportSurvivalFile,
   parseSurvivalFile,

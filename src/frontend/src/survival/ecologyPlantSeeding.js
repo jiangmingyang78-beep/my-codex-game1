@@ -220,7 +220,4 @@ export function createEcologyPlantSeeding(
     resetPlants,
   };
 }
-import {
-  sacredBanyanSite,
-  sacredTreeAt,
-} from "../systems/myth/sacredTreeSites.ts";
+import { sacredBanyanSite, sacredTreeAt } from "../systems/myth/sacredTrees.ts";

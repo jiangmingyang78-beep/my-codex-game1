@@ -1,4 +1,3 @@
-import type { DataIssues } from "./dataIssues";
 import { index, reference } from "./dataReferences";
 import type {
   EncounterRewardDef,
@@ -7,8 +6,8 @@ import type {
   RecipeDef,
 } from "./dataTypes";
 import type { dataFiles } from "./gameData";
-import type { CampfireEventDef, LootTableDef, TileId } from "./registryTypes";
-import { invalid } from "./schemaChecks";
+import type { CampfireEventDef, LootTableDef, TileId } from "./itemTypes";
+import { type DataIssues, invalid } from "./schemaChecks";
 
 export function buildRegistries(
   files: Pick<typeof dataFiles, "tiles" | "campfireEvents" | "iceFishingLoot">,

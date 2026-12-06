@@ -4,8 +4,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { nextRandom } from "@/core/rng";
 import { step } from "@/core/run";
 import { stepEternalDirector } from "@/systems/eternal/eternalDirector";
-import { createEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import { ETERNAL } from "@/systems/eternal/eternalTypes";
+import { ETERNAL, createEternalRuntime } from "@/systems/eternal/eternalRuntime";
 import {
 	addTestEnemy,
 	createTestRun,

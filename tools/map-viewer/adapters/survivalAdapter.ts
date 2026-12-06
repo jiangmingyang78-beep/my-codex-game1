@@ -1,4 +1,4 @@
-import {encounterById} from "@/systems/survival/encounterCatalog";
+import { encounterById } from "@/systems/survival/encounterPlan";
 /**
  * Survival mode map adapter (directly re-use @/ Ás/survival, a zero-applied copy).--------------------)
  */

@@ -1,4 +1,5 @@
 import type { BalanceData } from "@/core";
+import { DAWN_SEC, DUSK_SEC } from "@/systems/world/runLight";
 import { TILE, type World } from "@/systems/world/worldTypes";
 import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
@@ -6,7 +7,6 @@ import { RENDER_DEPTH } from "../renderDepth";
 import { TEX } from "../textures/registerTextures";
 import { TERRAIN_TILE_PALETTE } from "../textures/terrainTileArt";
 import { WINTER_TRAIL_PALETTE, tileHash } from "../textures/worldTexture";
-import { DAWN_SEC, DUSK_SEC } from "./darkness";
 
 const rgb = (color: string): number => Number.parseInt(color.slice(1), 16);
 const GLINT = rgb(TERRAIN_TILE_PALETTE.snow.detail);

@@ -1,6 +1,9 @@
 import { type RunState, type Systems, itemName } from "@/core";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
-import { gateAccess } from "@/systems/world/gateAccess";
+import {
+  BEACON_SEAL_IDS,
+  countBeaconSeals,
+  gateAccess,
+} from "@/systems/world/dawn";
 
 function action(text: string, key = "E") {
   return { key, text };

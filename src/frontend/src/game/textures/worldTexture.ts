@@ -1,3 +1,4 @@
+import trailArt from "@/data/trailTransitionArt.json";
 import { MILL_BUILDING, TILE, type World } from "@/systems";
 import { ETERNAL_TEXTURE_KEY } from "@/systems/eternal/eternalWorld";
 import { SNOW_VARIANT_COUNT, snowVariantAt } from "./snowVariants";
@@ -6,7 +7,33 @@ import {
   TERRAIN_TILE_SIZE,
   isSnowBaseTile,
 } from "./terrainTileArt";
-import { createTrailTransitionArt } from "./trailTransitionArt";
+
+function trailRotations(rows: string[]): HTMLCanvasElement[] {
+  const palette: Record<string, string> = trailArt.ink;
+  return Array.from({ length: 4 }, (_, rotation) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = TERRAIN_TILE_SIZE;
+    const g = canvas.getContext("2d");
+    if (!g) throw new Error("Canvas 2D is unavailable.");
+    for (let y = 0; y < rows.length; y++)
+      for (let x = 0; x < rows[y].length; x++) {
+        const color = palette[rows[y][x]];
+        if (!color) continue;
+        let u = x;
+        let v = y;
+        for (let turn = 0; turn < rotation; turn++)
+          [u, v] = [TERRAIN_TILE_SIZE - 1 - v, u];
+        g.fillStyle = color;
+        g.fillRect(u, v, 1, 1);
+      }
+    return canvas;
+  });
+}
+
+const createTrailTransitionArt = () => ({
+  edges: trailArt.edges.map(trailRotations),
+  corners: trailRotations(trailArt.inner),
+});
 
 /** The subset of the vfx texture generator the world bake needs. */
 export interface TileArt {

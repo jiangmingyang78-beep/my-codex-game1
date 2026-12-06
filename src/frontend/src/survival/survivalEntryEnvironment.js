@@ -4,6 +4,7 @@ import {
   vegetationAttributes,
 } from "../core/elementAttributes.ts";
 import { entryImports } from "./survivalEntryImports.js";
+import { wireDeps } from "./survivalWireHelper.js";
 
 const {
   getPlantDef,
@@ -17,45 +18,34 @@ const {
 } = entryImports;
 
 export function wireSurvivalEnvironment(run) {
-  ({
-    DAY_SECONDS: run.DAY_SECONDS,
-    syncDailyClock: run.syncDailyClock,
-    lightAt: run.lightAt,
-    updateTime: run.updateTime,
-    paintNightForecast: run.paintNightForecast,
-    drawRaidMarker: run.drawRaidMarker,
-    announceWinter: run.announceWinter,
-    beginWinterDay: run.beginWinterDay,
-  } = createTimeAndWeather({
-    $: run.$,
-    ctx: run.ctx,
-    rates: run.rates,
-    tuning: run.tuning,
-    getState: () => ({
-      survival: run.survival,
-      enemies: run.enemies,
-      weatherMods: run.weatherMods,
-      dailyClock: run.dailyClock,
-      dayTime: run.dayTime,
-    }),
-    setDailyClock: (nextClock) => {
-      run.dailyClock = nextClock;
-    },
-    setLighting: (nextLight) => {
-      run.lighting = nextLight;
-    },
-    setMessage: (msg) => run.setMessage(msg),
-    playFeedback: run.playFeedback,
-    approaches: () => run.approaches(),
-    inView: (x, y) => run.inView(x, y),
-    inBeaconProtection: () => run.inBeaconProtection(),
-    clearNightThreats: (clearAll) => run.clearNightThreats(clearAll),
-    clearRaidPaths: () => run.clearRaidPaths(),
-    refreshFacilityCoverage: () => {
-      run.facilityCoverageRevision = (run.facilityCoverageRevision ?? 0) + 1;
-    },
-    showEncounterToast: run.showEncounterToast,
-  }));
+  Object.assign(
+    run,
+    createTimeAndWeather(
+      wireDeps(
+        run,
+        [
+          "setMessage",
+          "approaches",
+          "inView",
+          "inBeaconProtection",
+          "clearNightThreats",
+          "clearRaidPaths",
+        ],
+        {
+          setDailyClock: (nextClock) => {
+            run.dailyClock = nextClock;
+          },
+          setLighting: (nextLight) => {
+            run.lighting = nextLight;
+          },
+          refreshFacilityCoverage: () => {
+            run.facilityCoverageRevision =
+              (run.facilityCoverageRevision ?? 0) + 1;
+          },
+        },
+      ),
+    ),
+  );
 
   run.survivalGrid = new LightGrid(SIZE, run.opaqueTile, "player");
 

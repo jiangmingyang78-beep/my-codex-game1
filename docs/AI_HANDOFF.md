@@ -1,3 +1,111 @@
+# Survival terrain: blue-noise ground, macro-block water and soft biome fringes
+
+**Task.** Improve the Survival terrain textures using well-maintained GitHub resources. Before this change, water tiles repeated an identical 16 px diamond crosshatch, ground patches stopped at every tile border, and biome edges used a fixed alternating-pixel strip.
+
+**Baseline.** `2b333cc` (Regenerate hero normal maps with Laigter).
+
+**Uncommitted changes at the start.** About 328 paths from earlier Antigravity batches (198 modified, 126 deleted, plus untracked files). This task did not revert or reformat any of them. `rendererTerrain.js` already held Antigravity edits; only its two texture calls changed here.
+
+**Sources.**
+- Blue noise: [Calinou/free-blue-noise-textures](https://github.com/Calinou/free-blue-noise-textures) at `a64e300`, file `16_16/LDR_LLL1_0.png`, CC0 1.0. It is stored as a 16x16 rank matrix (each value 0-255 once) in `survivalTerrain.json.blueNoise`. Credit is in `src/frontend/public/assets/CREDITS.txt`.
+- Water approach: long-period sine waves with crest highlights, following the four-frame tile method in [this water shader write-up](https://injuly.in/blog/water-shader/index.html).
+
+## Reproduction and acceptance
+
+1. Start Survival on a seeded world and stand by water and grass at night.
+2. Water must show soft horizontal swells with highlights on the crests, not a diamond grid. Ground must show irregular light and dark patches that cross tile borders. Biome borders must fade over four pixels.
+3. Accept when the gates, `snow-night` visual suite (25/25), and mobile smoke all pass.
+
+## Changed files
+
+| Path | Change | Lines |
+| --- | --- | ---: |
+| `src/frontend/src/survival/terrainPatterns.js` | Added: pure pattern maths, no DOM | 106 |
+| `src/frontend/src/survival/terrainSprites.js` | Ground and water now use the patterns | 218 |
+| `src/frontend/src/survival/terrainField.js` | `edgeDither` uses the blue-noise fringe | 155 |
+| `src/frontend/src/survival/staticTerrainCache.js` | Passes `tx, ty` to `groundTexture` | 139 |
+| `src/frontend/src/survival/rendererTerrain.js` | Passes `tx, ty` to both textures | 262 ⚠ |
+| `src/frontend/src/data/survivalTerrain.json` | Adds `blueNoise`, `waterPattern`, `groundPattern`, `edgeFringe` | 92 |
+| `scripts/data-validation/survival-art.ts` | Validates the four new keys | 273 ⚠ |
+| `src/frontend/public/assets/CREDITS.txt` | Blue-noise credit | 22 |
+| `tests/survivalTerrainPatterns.test.js` | Added: 6 tests | 84 |
+
+## Source excerpts
+
+```js
+// terrainSprites.js — signatures changed; extra args are optional
+const groundTexture = (land, detail, floor, variant, tx = 0, ty = 0) => {
+  const quarryFloor = floor === 9 || floor === 3;
+  const cell = quarryFloor ? variant : groundCell(tx, ty);
+  ...
+const waterTexture = (tx, ty, frame) => { const cell = waterCell(tx, ty); ... }
+```
+
+```json
+"waterPattern": { "periodTiles": 8, "waves": [[1, 6, 1, 1, 0], [-2, 9, 0.6, 1, 1.3], [3, -13, 0.3, 2, 2.1], [5, 4, 0.35, -1, 0.6]], "dither": 0.32, "glint": 0.45 },
+"groundPattern": { "periodTiles": 8, "octaves": [[8, 0.7], [16, 0.3]], "bands": [0.22, 0.33, 0.66, 0.78], "dither": 0.06 },
+"edgeFringe": [0.55, 0.32, 0.16, 0.06]
+```
+
+- Waves use whole wave numbers per 128 px block and whole cycles per four frames, so water tiles seamlessly and loops. Each wave is `[kx, ky, amplitude, cycles per loop, phase]`.
+- Ground shades come from periodic value noise over an 8x8-tile block. Over one block: base 67.8%, light 10.2%, strong light 3.1%, dark 13.2%, strong dark 5.6%.
+- The texture cache holds at most 64 water cells x 4 frames and 64 ground cells per biome colour.
+- Quarry floors (9 and 3) keep their per-tile `variant` forms. Adventure's `vfx/textureTiles.js` is unchanged, so the `vfx/` public interface is preserved.
+
+## Tests and remaining verification
+
+- Passed: `typecheck`, `check` (577 files), `depcruise` (608 modules, 0 violations), `validate:data`, `check:hygiene` (513 files, 10 oversized within baseline), `knip`, `test` (564/564, 6 new), `build`.
+- A deliberately duplicated blue-noise rank makes `validate:data` fail with `must hold each rank 0-255 exactly once`.
+- `E2E_TARGET=snow-night`: 25/25 passed, with `VITE_EXPOSE_TEST_HOOKS=true` and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` set to installed Chrome.
+- Mobile smoke at 4x CPU: Survival 27.10 FPS and Adventure 40.01 FPS. The earlier recorded baseline was 26.16 and 40.33.
+- Before and after frames are at `D:\Tools\art\inspect\compare-{ice,mud}.png`. The pre-change JSON is at `D:\Tools\art\backup-survivalTerrain.json`.
+- Still to verify: a person plays through daytime, rain and the ice biome. The visual specs check frame stability, not pixel baselines.
+
+---
+
+# Laigter normal maps for the five hero sprite sheets
+
+**Task.** Replace the five hero normal maps with Laigter output, using the existing `pnpm assets:normals` tool. Before this change the tool silently fell back to Sobel because Laigter was not installed. The committed `lin_tinder_n.png` matched the Sobel output byte for byte.
+
+**Baseline.** `c3c43f8` (Integrate 13 verified Emberwood patches and fixes).
+
+**Uncommitted changes at the start.** 198 modified, 126 deleted, and 3 untracked files from the earlier Antigravity batches. This task did not touch them. It only changed the five PNGs below and the two handoff documents.
+
+## Reproduction and acceptance
+
+1. Install Laigter 1.14.0 (`laigter-windows.zip` from https://github.com/azagaya/laigter/releases). This machine uses `D:\Tools\art\Laigter\laigter-windows\laigter.exe`, outside the repository.
+2. From the repository root, run:
+   `LAIGTER_BIN="D:/Tools/art/Laigter/laigter-windows/laigter.exe" node tools/generate-normal-maps.mjs --frame-size 32x32 src/frontend/public/assets/sprites/heroes`
+3. Every output line must start with `[Laigter]`, not `[Sobel]`.
+4. Accept when the gates pass and the `snow-night` visual suite passes 25/25.
+
+## Changed files
+
+| Path | Before | After |
+| --- | ---: | ---: |
+| `src/frontend/public/assets/sprites/heroes/alvin_scribe_n.png` | 2,210 B | 6,883 B |
+| `src/frontend/public/assets/sprites/heroes/corvus_hunt_n.png` | 2,251 B | 6,566 B |
+| `src/frontend/public/assets/sprites/heroes/gale_smith_n.png` | 3,082 B | 9,179 B |
+| `src/frontend/public/assets/sprites/heroes/lin_tinder_n.png` | 2,604 B | 8,198 B |
+| `src/frontend/public/assets/sprites/heroes/suheng_herb_n.png` | 2,376 B | 8,086 B |
+
+All five stay 128x128, a 4x4 grid of 32x32 frames. Transparent texels stay neutral `(128,128,255)` and keep the diffuse alpha, as `createLaigterRunner` in `tools/generate-normal-maps.mjs` enforces. No source code changed. The Sobel originals are backed up at `D:\Tools\art\backup-normals`.
+
+## Commit
+
+The five PNGs were committed alone as `2b333cc` (Regenerate hero normal maps with Laigter). The two handoff documents stay uncommitted because they also hold earlier uncommitted handoff text from other sessions. LDtk 1.5.3 is now installed at `%LOCALAPPDATA%\Programs\LDtk\LDtk.exe`.
+
+## tests and remaining verification
+
+- Passed: `pnpm typecheck`, `check` (576 files), `depcruise` (607 modules, 0 violations), `validate:data`, `check:hygiene` (512 files), `test` (558/558), `build`.
+- `E2E_TARGET=snow-night` visual suite: 25/25 passed in 2.3 minutes. The command needs both of these variables:
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe" VITE_EXPOSE_TEST_HOOKS=true E2E_TARGET=snow-night npx playwright test`
+  Without `VITE_EXPOSE_TEST_HOOKS=true`, 13 specs time out waiting for `window.__EMBERWOOD_TEST__`. Without the Chrome path, Playwright looks for its own missing headless shell.
+- The visual specs check frame stability, not pixel baselines, so they do not prove the lighting looks better. Still to verify: a person compares the hero under torchlight in-game, with `?light2d=0` as the flat reference.
+- Not run: mobile smoke at 4x CPU. The normal maps are the same size in pixels, so GPU cost should not change.
+
+---
+
 # Standalone local commit for the 13 Emberwood patches
 
 **Task.** Commit the verified 13-patch stack and its follow-up fixes independently of the original Antigravity working-tree changes. Keep the two deferred patches out of this commit.
@@ -194,6 +302,234 @@ Line counts below flag files with 240 or more lines.
 - Active-workspace headless Chrome passed the CI smoke target (2/2), mobile smoke (1/1), and 127 related production tests across 55 specs. The mobile 4x CPU test averaged 40.76 FPS in Adventure and 27.74 FPS in Survival. Playwright used independent local Vite servers.
 - 119 source and test files matched the verified transfer. All 1,160 inventoried paths outside the transfer matched before the handoff update, including the prior handoff documents. HEAD and the Git index remained unchanged.
 - Icebank Dipper and Snowcap Woodpecker are deferred. The separate visual suite was outside the selected smoke run. All changes remain uncommitted.
+---
+
+# Antigravity handoff preserved from before integration
+
+# Tool & Changed Files
+
+**Antigravity**, Batch 1–4 code simplification & CI `knip` cleanup based on `8a88083` (preserving 7 pre-existing uncommitted files).
+- Batch 1 (`-9` files, `-1,580L`): Removed `survival/` 3-layer DI forwarding (`survivalWireHelper.js` 46L, `survivalEntryWiring.js` 297L, `survivalWiring.d.ts` 44L), removed 4 `bindings={}` loops, fixed `knip` by deleting detached `guaranteeTracker.ts` + `landmarkGenerator.ts` and unexporting `smoothstep`/`smoothstepBetween` in `densityEnhancer.ts` (281L).
+- Batch 2 (`-29` files): Consolidated `survival/` (`174 -> 135 files`, `22,904 -> 21,120L`, `litTilePainter.js` kept Node-pure).
+- Batch 3 (`-38` files): Consolidated `render/` (`29 -> 19 files`) and `game/` (`179 -> 151 files`), deduplicating `FrostquillPorcupine` into `FrostbarkNuthatch.ts` and `eternalResult` into `resultView.ts`.
+- Batch 4 (`-47` files): Consolidated `core/` (`85 -> 66 files`, `9,333L`) and `systems/` (`141 -> 114 files`, `17,973L`) plus 1-line re-export `game/world/darkness.ts` (kept `depcruise:budget` 0/0, hot paths untouched).
+- Watch Beacon copy fix: Updated `src/frontend/src/survival/campProjectsPanel.js` (172L) lines 78–81 & 109 from garbled strings to `"Watch Beacon lit ... tiles, guards ..."` / `"Watch Beacon unlit"` / `"Built. Add fuel to the campfire."`.
+- Visual regression fixes (`E2E_TARGET=snow-night`): Restored dynamic function forwarding in `survivalWireHelper.js` (50L), made `NormalSurface.ts` (150L) preserve/restore active `ctx.drawImage`/`ctx.fillRect` per pass under Light2D, and aligned 4 drifted legacy visual specs (`snow-trails-lamp`, `snow-night-fixture`, `snow-studies`, `navigation-feedback`).
+- Cumulative delta: `check:hygiene` **633 -> 508 files (-125 files, -19.7%)**, `survival-*.js` **206.4 -> 200.4 KB gz**, total assets gzip **1,965.6 KB** (budget `≤ 2,098 KB`).
+
+# Verified Items
+
+- All 9 CI gates passed: `typecheck`, `check`, `validate:data`, `check:hygiene` (508 files, 10 oversized within baseline, 0 escapes, 13 empty catches within baseline), `depcruise:budget` (0/0), `knip` (green), `test` (543/543), `test:simulation` (8/8), `build`, `check:production`, `check:bundle`.
+- Live Chrome E2E & visual regression passed (**47/47**): **25/25** `E2E_TARGET=snow-night` visual specs + **22/22** smoke specs (`test:smoke:mobile` re-verified at 4x CPU: Adventure 40.33 FPS, Survival 26.16 FPS, 12.73s).
+
+# Unverified & Known Risks
+
+- Non-visual `tests/e2e/*.smoke.spec.ts` files outside the 22 verified smoke specs were not all re-run individually in this turn.
+
+# Locked Interfaces & Constraints
+
+- Keep `MAX_LINES = 300`, `wireDeps` getter-safe dynamic function forwarding, `NormalSurface` per-pass `ctx` preservation, `ambientScale: () => run.ambientQuality,` in `survivalEntryWorld.js`, `launchSurvivalEntry(run);` in `main.js`, exact `Object.keys()` on the 4 survival facade factories, `/** @public */` on `setPieceFromLdtk` in `core/ldtkSetPiece.ts`, and `litTilePainter.js` free of Phaser/DOM imports.
+- Keep lazy chunks (`TextureShowcaseOverlay`, `SurvivalPostFX`) dynamically imported and preserve `runIgnition.ts` & `regionModifiers.ts` separate to prevent runtime circular imports.
+
+# Next Turn Tasks
+
+1. Review `git status` / `git diff` and commit/push to GitHub once approved by the user.
+
+---
+
+# Full visual regression (`E2E_TARGET=snow-night`) & root-cause fixes
+
+**Task.** Run the full 13-file / 25-test `E2E_TARGET=snow-night` visual regression suite in Chrome and fix every discovered failure.
+
+**Baseline.** Local `main` at `8a88083` + Batches 1–4 + Watch Beacon copy fix + 7 pre-existing uncommitted local files.
+
+**Uncommitted changes at the start.** Batches 1–4, Watch Beacon copy fix, and the 7 pre-existing uncommitted local edits.
+
+## Reproduction and acceptance
+
+1. Run `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe' VITE_EXPOSE_TEST_HOOKS=true E2E_TARGET=snow-night npx playwright test` — all **25/25** visual tests pass (24/25 on full run + 2/2 on `navigation-feedback.visual.spec.ts` after final coordinate update).
+2. Run `pnpm check`, `pnpm typecheck`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build && pnpm check:production && pnpm check:bundle`, and `pnpm test:smoke:mobile` (4x CPU: Adventure 40.33 FPS, Survival 26.16 FPS, 12.73s) — all pass.
+
+## Source excerpts
+
+Fixed 4 root causes uncovered by the initial 15/25 `snow-night` run:
+1. **`src/frontend/src/survival/survivalWireHelper.js`** (50L, Batch 1 regression): `wireDeps` previously copied already-attached functions on `run` by value, breaking runtime overrides like `run.sound` / `run.mainCampCircle` in `mining-haptics` and `survival-feedback` (and `survival-materials`). Restored dynamic `(...args) => run[key](...args)` forwarding for plain function descriptors while keeping getter-safe `Object.getOwnPropertyDescriptor` inspection.
+2. **`src/frontend/src/render/lighting/NormalSurface.ts`** (150L, pre-existing `fdb5789` bug): `begin()`/`end()` previously captured `ctx.drawImage`/`ctx.fillRect` once at creation and overwrote/restored those stale originals when WebGL `Light2D` was active, stripping subsequent context wrappers (5 survival visual tests). Updated `begin()`/`end()` to capture and restore the active `ctx.drawImage`/`ctx.fillRect` per pass with zero array allocation.
+3. **`tests/e2e/snow-trails-lamp.visual.spec.ts:249`** (pre-existing `6dcf522` drift): Updated private map probe to read `EnemyViews.enemies` (`Reflect.get(Reflect.get(view.entities, "enemies"), "enemies")`).
+4. **`tests/e2e/snow-night-fixture.ts:161`**, **`tests/e2e/snow-studies.visual.spec.ts:243`** (pre-existing `77a1502` fixed 60Hz `SimulationClock` drift), and **`tests/e2e/navigation-feedback.visual.spec.ts:40`** (pre-existing `5cfc88e` frontier biome-9 terrain shift at old `(672, -304)` -> active seed-42 biome-2 mud bank at `(2112, -1536)`).
+
+## Tests and remaining verification
+
+- All 9 CI gates passed (`typecheck`, `check`, `validate:data`, `check:hygiene` 508 files, `depcruise:budget` 0/0, `knip`, `test` 543/543, `test:simulation` 8/8, `build` + `check:production` + `check:bundle`).
+- Chrome E2E & visual regression passed: **25/25** `E2E_TARGET=snow-night` visual tests + **22/22** smoke tests (`test:smoke:mobile` re-verified at Adventure 40.33 FPS / Survival 26.16 FPS / 12.73s).
+- Ready for `git status` / diff review and commit/push when requested.
+
+---
+
+# Watch Beacon hearth text alignment (`campProjectsPanel.js`)
+
+**Task.** Align the Watch Beacon status and disabled-button text in `src/frontend/src/survival/campProjectsPanel.js` with `survivalCampProjects.json` ("Watch Beacon") and `tests/e2e/survival-hearth-fuel.smoke.spec.ts`.
+
+**Baseline.** Local `main` at `8a88083` + Batches 1–4 + 7 pre-existing uncommitted local files.
+
+**Uncommitted changes at the start.** Batches 1–4 changes plus the 7 pre-existing uncommitted local edits.
+
+## Reproduction and acceptance
+
+1. Run `pnpm check`, `pnpm typecheck`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` — all pass.
+2. Run `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe' VITE_EXPOSE_TEST_HOOKS=true E2E_TARGET=all npx playwright test tests/e2e/survival-hearth-fuel.smoke.spec.ts` — all 5/5 tests pass.
+
+## Source excerpts
+
+In `src/frontend/src/survival/campProjectsPanel.js` (lines 78–81, 108–110):
+- Replaced legacy machine-translated Watch Beacon aura strings (`"The post is lit ... G, block it ..."` / `"The post is on fire"`) with `` `Watch Beacon lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} tiles, guards ${hearth.guardHalfAngleDeg * 2}°` `` and `"Watch Beacon unlit"`.
+- Replaced legacy unlit built button label `"- It's already been built. - I'll light it"` with `"Built. Add fuel to the campfire."`.
+
+## Tests and remaining verification
+
+- Passed: `check`, `typecheck`, `check:hygiene`, `depcruise:budget`, `build` + `check:production` + `check:bundle`, and `tests/e2e/survival-hearth-fuel.smoke.spec.ts` (5/5 in Chrome).
+- Remaining optional verification: full visual regression (`E2E_TARGET=snow-night`) and commit/push review.
+
+---
+
+# Batch 4 code simplification: `core/` and `systems/` consolidation
+
+**Task.** Consolidate 47 fragmented single-caller / tiny helper modules across `src/frontend/src/core/` (including `core/schemas/`) and `src/frontend/src/systems/` (plus 1-line re-export `game/world/darkness.ts`) while preserving `MAX_LINES = 300`, `depcruise:budget` 0/0, zero hot-loop allocations, and 100% functional parity.
+
+**Baseline.** Local `main` at `8a88083` + Batches 1–3 + 7 pre-existing uncommitted local files.
+
+**Uncommitted changes at the start.** Batches 1–3 changes plus the 7 pre-existing uncommitted local edits.
+
+## Reproduction and acceptance
+
+1. Run `pnpm typecheck`, `pnpm check`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` — all 9 gates pass.
+2. Verify `check:hygiene` scans **508 files** (down from 633 at baseline; **-125 source files / -19.7% cumulative**, net `-1,990` lines across `git diff --shortstat`), with 10 oversized (all within baseline ratchet), 0 escape hatches, and 13 empty catches (within ratchet).
+3. Verify bundle budget: `survival-*.js` `200.4 KB` gz (down from `206.4 KB` gz), `totalGzipBytes = 2,012,821` (`1,965.6 KB` gz, budget `≤ 2,098 KB`), `maxJsGzipBytes = 315,223` (`vendor-phaser`).
+4. Verify Chrome E2E (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`): 17/17 specs pass — `test:smoke:mobile` (1/1: 4x CPU Adventure 40.59 FPS, Survival 23.80 FPS, zero listener/DOM growth), `test:smoke` (2/2), `adventure-menu-keyboard.smoke.spec.ts` (4/4), `eternal-prep-access.smoke.spec.ts` (4/4), `omen-fieldbook.smoke.spec.ts` (1/1), `optimization-cross-lane.smoke.spec.ts` (1/1), `survival-farming-first-steps.smoke.spec.ts` (4/4).
+
+## Source excerpts
+
+Consolidated 47 files across 3 waves (all new/modified non-baseline targets ≤297L; hot-path loops untouched):
+- Wave 4A (`core/` & `core/schemas/`, -19 files, `85 -> 66 files`): `emberBoons` + `attributeProgression` -> `schemas/configuration.ts`; `mythFacilities` -> `schemas/myth.ts`; `dataIssues` -> `schemaChecks.ts`; `specialEnemyIds` -> `combatConstants.ts`; `encounterResolve` -> `ldtkSetPiece.ts` (retained `/** @public */` on `setPieceFromLdtk`); `registryTypes` + `gameDataTypes` -> `itemTypes.ts`; `survivalConditionEffects` + `survivalThermalItems` -> `survivalExposure.ts`; `survivalReadout` -> `survivalCouplingSystem.ts`; `survivalWarnings` + `anchorCompass` -> `hud.ts`; `simulationClock` -> `simulation.ts`; `machineGroupScheduler` -> `floodFillAutomationSystem.ts`; `snapshotFields` -> `enemySnapshot.ts`; `playtestSaveScope` + `encounterProgressSave` -> `saveMigration.ts`; `runSaveSlots` -> `runSaveEnvelope.ts`.
+- Wave 4B (`systems/combat`, `systems/eternal`, `systems/myth`, -10 files): removed `combat/enemyValidation.ts` (`EnemyManager.ts` re-exports `@/core/enemyValidation` directly); `groundLoot` -> `loot.ts`; `enemySeeds` -> `enemyMovement.ts`; `stealthFlank` -> `tacticalMovement.ts` (unexported internal `rotateSteering`); `eternalTypes` -> `eternalRuntime.ts`; `eternalMeta` -> `eternalWorld.ts`; `eternalHud` -> `eternalDirector.ts`; `mythClaims` + `mythLookup` -> `mythState.ts`; `sacredTreeSites` -> `sacredTrees.ts`.
+- Wave 4C (`systems/survival`, `systems/world`, `game/world/darkness.ts`, -18 files): `encounterCatalog` -> `encounterPlan.ts` (`encounterPlacement.ts` imports `resolveEncounter` from `@/core/ldtkSetPiece`, `tools/map-viewer/adapters/survivalAdapter.ts` updated); `survival/weatherRenderer` -> `weatherSystem.ts`; `enemyLoot` + `ambientBudget` -> `frontierEcology.ts`; `bundleBlueprints` -> `campProjects.ts`; `fenceMasks` -> `facilities.ts`; `plantPersistence` -> `plantRegistry.ts`; `raidApproach` -> `campApproach.ts`; `survivalBiomeCatalog` -> `survivalBiomes.ts`; `beacon` + `gateAccess` + `materials` -> `dawn.ts`; `lightSourceGeometry` + `lightViewport` -> `lightRevisions.ts`; `world/darkness` + `game/world/darkness` -> `runLight.ts`; `worldSpawnDirector` -> `combat/spawnRules.ts`; `worldTerrain` -> `worldOverrides.ts`.
+- Updated affected unit test imports across 13 test files (`simulation`, `attributeProgression`, `floodFillAutomation`, `survivalFeedback`, `specialEnemyRegistry`, `stealthFlank`, `tacticalOptimization`, `eternalResupply`, `eternalTerminalKill`, `mythDataFoundation`, `mythSacredTrees`, `encounterPieces`, `mythProgression`, `optimizationRevision`, `snowAndAmbientQuality`, `adventureGuidance`, `worldTerrainParity`).
+
+## Tests and remaining verification
+
+- All 9 CI gates passed: `typecheck`, `check`, `validate:data`, `check:hygiene` (508 files), `depcruise:budget` (0/0), `knip` (green), `test` (543/543), `test:simulation` (8/8), `build` + `check:production` + `check:bundle` (1,965.6 KB total gz).
+- Live Chrome E2E passed (17/17): `test:smoke:mobile` (1/1), `test:smoke` (2/2), `adventure-menu-keyboard` (4/4), `eternal-prep-access` (4/4), `omen-fieldbook` (1/1), `optimization-cross-lane` (1/1), `survival-farming-first-steps` (4/4).
+- Still to verify / optional next: full Playwright visual regression (`E2E_TARGET=snow-night`), and deciding whether to fix the pre-existing uncommitted text mismatch between `campProjectsPanel.js:109` (`"- It's already been built. - I'll light it"`) and `tests/e2e/survival-hearth-fuel.smoke.spec.ts:115` (`"Built. Add fuel to the campfire."`).
+
+---
+
+# Batch 3 code simplification: `render/` and `game/` consolidation
+
+**Task.** Consolidate 38 fragmented single-caller / tiny helper modules across `src/frontend/src/render/` and `src/frontend/src/game/` while keeping `MAX_LINES = 300`, preserving lazy code-split chunks (`TextureShowcaseOverlay`, `SurvivalPostFX`), and verifying loading speed and 4x CPU movement smoothness in Chrome.
+
+**Baseline.** Local `main` at `8a88083` + Batch 1 & Batch 2 + 7 pre-existing uncommitted local files.
+
+**Uncommitted changes at the start.** Batch 1 & Batch 2 changes plus the 7 pre-existing uncommitted local edits.
+
+## Reproduction and acceptance
+
+1. Run `pnpm typecheck`, `pnpm check`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` — all 9 gates pass.
+2. Verify `check:hygiene` scans **555 files** (down from 633 at baseline; **-78 source files cumulative**), with 0 new >300L files, 0 escape hatches, and 13 empty catches (within ratchet).
+3. Verify bundle budget: `survival-*.js` `481.2 KB` raw (`200.4 KB` gz), `App-*.js` `242.0 KB` raw (`85.5 KB` gz), total gzip `1965.5 KB` (down from `1971.2 KB`).
+4. Verify Chrome E2E (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`): `test:smoke:mobile` (4x CPU: Adventure 45.67 FPS, Survival 30.74 FPS, 11.96s elapsed), `test:smoke` (2/2), `adventure-menu-keyboard.smoke.spec.ts` (4/4), `eternal-prep-access.smoke.spec.ts` (4/4) all pass.
+
+## Source excerpts
+
+Consolidated 38 files across 4 waves (all merged targets ≤297L):
+- Wave 3A (`render/`, -10 files): `PlayerSprites` + `ElementOverlaySprites` + `FacilitySprites` -> `Art.ts`; `WorldPropSprites` -> `MonsterSprites.ts`; `AutotileBakery` -> `ItemIconBakery.ts`; `MythWeatherSprites` + `MythFacilitySprites` -> `mythSpriteBakery.ts`; `AtmosphereColorCurve` + `ShowcaseAudit` -> `ShowcaseEnvironment.ts`; `ShowcaseMythAssets` -> `ShowcaseCatalog.ts`.
+- Wave 3B (`game/session`, `game/scenes`, `game/dev`, -11 files): `eternalModeAdapter` + `adventureModeAdapter` -> `runModeAdapter.ts`; `eternalResult` -> `resultView.ts` (deduplicated duration formatter); `outputHandler` + `syncBoonOffer` + `watchTab` + `adventureViewport` -> `presentSceneOutput.ts`; `eternalCommands` -> `bindSceneCommands.ts`; `TitleScene` -> `BootScene.ts`; `CombatPresentationRig` -> `AtmosphereRig.ts`; `StrikePoseStudy` -> `SnowTorchStudy.ts`.
+- Wave 3C (`game/ui`, `game/runtime`, -8 files): `AnchorCompassHud` + `SurvivalPressureHud` -> `QuickSlots.tsx`; `AdventureJournal` + `usePausedSave` -> `PlayControls.tsx`; `HeroPortrait` -> `Overlays.tsx`; `useLoadoutKeyboard` -> `EternalPrepPanel.tsx`; `toastWrap` -> `toastMotion.ts`; `phaserLifecycle` -> `createGame.ts`.
+- Wave 3D (`game/textures`, `game/world`, `game/atmosphere`, -9 files): `spriteArt` -> `registerTextures.ts`; `trailTransitionArt` -> `worldTexture.ts`; `snowVariantTextures` -> `terrainTextures.ts`; `lootTints` -> `EntityViews.ts`; `specialEnemyOverlays` -> `EnemyViews.ts`; `OldMillLamp` + `MineRouteMarkers` -> `WinterCottage.ts`; deduplicated `FrostquillPorcupine` into `FrostbarkNuthatch.ts` (`createTreeCritter`); `blizzardFog` -> `weatherRenderer.ts`.
+
+## Tests and remaining verification
+
+- All 9 CI gates passed: `typecheck`, `check`, `validate:data`, `check:hygiene` (555 files), `depcruise:budget` (0/0), `knip` (green), `test` (543/543), `test:simulation` (8/8), `build` + `check:production` + `check:bundle` (1965.5 KB total gz).
+- Live Chrome E2E passed (11/11): `test:smoke:mobile` (1/1: 4x CPU Adventure 45.67 FPS, Survival 30.74 FPS, 11.96s), `test:smoke` (2/2), `adventure-menu-keyboard.smoke.spec.ts` (4/4), `eternal-prep-access.smoke.spec.ts` (4/4).
+- Still to verify / next: Batch 4 (`systems/` & `core/` single-caller & small-file consolidation), plus full visual regression (`snow-night`) and the pre-existing `campProjectsPanel.js:109` vs `survival-hearth-fuel.smoke.spec.ts:115` text mismatch.
+
+---
+
+# Batch 2 code simplification: Survival sub-cluster consolidation
+
+**Task.** Consolidate 29 single-caller / tiny helper modules across `src/frontend/src/survival/` into cohesive ≤300-line modules without changing gameplay behavior, test contracts, or runtime performance.
+
+**Baseline.** Local `main` at `8a88083` + Batch 1 simplification + 7 pre-existing uncommitted local files.
+
+**Uncommitted changes at the start.** Batch 1 changes plus the 7 pre-existing uncommitted local edits.
+
+## Reproduction and acceptance
+
+1. Run `pnpm typecheck`, `pnpm check`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` — all 9 gates pass.
+2. Verify `check:hygiene` scans **593 files** (down from 633 at baseline; **-40 source files cumulative**), with 0 new >300L files, 0 escape hatches, and 13 empty catches (within ratchet).
+3. Verify `survival/` dropped from **174 files / 22,904 lines** at baseline to **135 files / 21,122 lines** (**-39 files, -1,782 lines**); `survival-*.js` bundle is `481.2 KB` raw / `200.4 KB` gz (down from `508.1 KB` / `206.4 KB` gz).
+4. Verify Chrome 4x CPU mobile smoke (`test:smoke:mobile`) and Survival/Omen E2E (`omen-fieldbook`, `optimization-cross-lane`, `survival-farming-first-steps`) all pass with zero regressions.
+
+## Source excerpts
+
+Consolidated 29 fragmented survival files across 4 waves (all merged targets ≤296L):
+- Wave 2A (-8 files): `survivalEntryData` -> `survivalEntryState`, `bundleHints` -> `survivalTransparency`, `survivalPressureView` -> `survivalStatusHud`, `campReturnWoodLoss` -> `config`, `paintStorageContents` + `packSplitInput` -> `packTransfer`, `survivalEntryElements` -> `survivalEntryFeedback`, `survivalTravel` -> `survivalEntryMovement`.
+- Wave 2B (-6 files): `rendererTileStyle` -> `rendererTerrain`, `rendererScreen` + `rendererWeatherFx` -> `rendererPrimitives`, `rendererWildlife` -> `rendererEnemies`, `minimapFog` -> `minimapTerrain`, `ecologyQueries` -> `ecologyContent`.
+- Wave 2C (-7 files): `inputCampPanels` -> `inputGameControls` (keeping baseline empty catch in place), `inputMapControls` -> `inputWorldDialogs`, `campCraftPreview` -> `campCrafting`, `farmHarvest` -> `farmCoordinates`, `folkloreInteractions` -> `folkloreRuntime`, `adventureGearCatalog` -> `adventureQuests`, `omenTraditionView` -> `omenEnvironment`.
+- Wave 2D (-8 files): `burnStatusArt` -> `rendererFrameActors`, `basinFogArt` -> `rendererFrame`, `facilityHeat` -> `survivalPressure`, `fishingExchange` -> `iceFishingActivity`, `lightInterpolation` -> Node-pure `litTilePainter` (updated `tests/survivalLightAndScenery.test.js` import), `craftIngredientTray` -> `InventoryCraftUX`, `supplyBoard` -> `campTechPanel`, `automationCoverage` -> `coverageInfluence`.
+
+## Tests and remaining verification
+
+- All 9 CI gates passed: `typecheck`, `check`, `validate:data`, `check:hygiene` (593 files), `depcruise:budget` (0/0), `knip` (green), `test` (543/543), `test:simulation` (8/8), `build` + `check:production` + `check:bundle` (1965.3 KB total gz).
+- Live Chrome E2E passed: `test:smoke:mobile` (1/1: 4x CPU Adventure 43.63 FPS, Survival 27.89 FPS, 14.0s elapsed), `omen-fieldbook.smoke.spec.ts` (1/1), `optimization-cross-lane.smoke.spec.ts` (1/1), `survival-farming-first-steps.smoke.spec.ts` (4/4).
+- Still to verify / next: Batch 3 (`game/ui`, `game/session`, `game/scenes`, `game/textures`, `render/`), plus full visual regression (`snow-night`) and the pre-existing `campProjectsPanel.js:109` vs `survival-hearth-fuel.smoke.spec.ts:115` text mismatch.
+
+---
+
+# Batch 1 code simplification: Survival DI wiring & CI knip cleanup
+
+**Task.** Simplify the Survival mode entry/DI wiring layer without changing gameplay behavior, keep the 300-line hygiene limit and bundle/frame-rate performance, preserve existing uncommitted local changes, and clear the two unused prototype blockers causing `pnpm knip` to fail in GitHub CI.
+
+**Baseline.** Local `main` at `8a88083` (`Fix Survival ore cluster prototype generation`).
+
+**Uncommitted changes at the start.** Seven pre-existing local edits (`docs/AI_HANDOFF.md`, `PortableSaveControls.tsx`, `farmTerrainTools.js`, `adventure-menu-keyboard.smoke.spec.ts`, `survival-farming-first-steps.smoke.spec.ts`, `survival-hearth-fuel.smoke.spec.ts`, `survivalBatch5c.test.js`) were preserved intact.
+
+## Reproduction and acceptance
+
+1. Run `KNIP_DISABLE_RAW_TRANSFER=1 pnpm knip` — passes with 0 unused files and 0 unused exports after removing detached `guaranteeTracker.ts` and `landmarkGenerator.ts` and unexporting internal `smoothstep`/`smoothstepBetween` in `densityEnhancer.ts`.
+2. Run `pnpm typecheck`, `pnpm check`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm depcruise:budget`, `pnpm test` (543/543), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` — all pass with `check:hygiene` scanning 622 files (down from 633) and 0 new >300L files.
+3. Verify bundle reduction: `survival-*.js` drops from `508.1 KB` raw (`206.4 KB` gz) to `481.4 KB` raw (`200.5 KB` gz), total gzip assets drop from `1971.2 KB` to `1965.3 KB`.
+4. Verify live Chrome runtime (`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`): `pnpm test:smoke:mobile` (4x CPU, 390x844 DPR 3) passes (Adventure 40.65 FPS, Survival 26.55 FPS), `pnpm test:smoke` passes (2/2), and Survival E2E (`optimization-cross-lane`, `survival-farming-first-steps`, 4/5 `survival-hearth-fuel`) pass.
+
+## Source excerpts
+
+```js
+// src/frontend/src/survival/survivalWireHelper.js
+export function wireDeps(run, forwardKeys = [], extra = {}) {
+  const deps = { getState: () => run };
+  for (const key of Object.keys(run)) {
+    const desc = Object.getOwnPropertyDescriptor(run, key);
+    if (desc && "value" in desc) deps[key] = desc.value;
+  }
+  Object.assign(deps, extra);
+  for (const key of forwardKeys) {
+    if (typeof deps[key] !== "function") {
+      deps[key] = (...args) => run[key](...args);
+    }
+  }
+  return deps;
+}
+```
+
+- Replaced 4 `const bindings = {}` key-copy loops in `renderer.js`, `farmingAndActions.js`, `ecologyAndWildlife.js`, and `minimapAndHud.js` (preserving exact return-key order tested by `survivalBatch5a..5d.test.js`).
+- Consolidated 7 pure wire files (`survivalEntryActivities/Combat/Farming/Hud/Projects/Renderer/SaveGear.js`) into `survivalEntryWiring.js` (296L), folded `survivalEntryLifecycle.js` into `survivalEntryLaunch.js` (85L), and merged `survivalPresentationWiring.d.ts` + `survivalWorldWiring.d.ts` into `survivalWiring.d.ts` (44L).
+- Net source reduction across `src/frontend/src/survival/` & `systems/survival/`: **-1,580 lines and -9 files** (`check:hygiene` scanned 622 vs 633).
+
+## Tests and remaining verification
+
+- All CI static/unit/build/bundle gates passed: `typecheck`, `check`, `validate:data`, `check:hygiene`, `depcruise:budget` (0 errors, 0/0 warnings), `knip`, `test` (543/543), `test:simulation` (8/8), `build`, `check:production`, `check:bundle`.
+- Chrome E2E verified: `test:smoke:mobile` (1/1 passed: Adventure 40.65 FPS, Survival 26.55 FPS), `test:smoke` (2/2 passed), `optimization-cross-lane.smoke.spec.ts` (1/1), `survival-farming-first-steps.smoke.spec.ts` (4/4), `survival-hearth-fuel.smoke.spec.ts` (4/5 passed).
+- Pre-existing unrelated local test failure noted: `survival-hearth-fuel.smoke.spec.ts:115` (from the pre-existing uncommitted diff) expects `"Built. Add fuel to the campfire."`, while `campProjectsPanel.js:109` currently renders `"- It's already been built. - I'll light it"`. Not altered during Batch 1.
+- Still to verify / next: full production E2E suite after resolving that pre-existing hearth text mismatch, then proceed to Batch 2 (`survival/` sub-cluster consolidation).
 
 ---
 
@@ -260,6 +596,43 @@ id: `ore_cluster_${cluster.centerX}_${cluster.centerY}_${memberIndex}`,
 - All three regression tests failed on the baseline implementation and passed with the fix. They cover signed coordinates, both world bounds, and ID uniqueness and stability even when members overlap across adjacent clusters.
 - `pnpm fix`, `pnpm typecheck`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (538/538), `pnpm test:simulation` (8/8), `pnpm build`, `pnpm check:production`, and `pnpm check:bundle` passed. On Windows, the dependency check and full test suite ran in the desktop user environment so SWC could use its cache.
 - The ore prototype has no in-game entry point. Visual placement, rubble hints, rarity balance, and save behavior would need separate verification if integration is requested.
+
+
+# Local field feedback (2 of 4): Adventure import retry focus
+
+**Task.** Let keyboard players retry after a rejected Adventure save import without searching for the Import Save button again.
+
+**Baseline.** Windows local main `55d9853c1abf3a6986f6cf03b623246d83352f5e`; public main `35626e9be83bbf7fa4be2b526b9bf6791ddf4809`. The previous local wheat feedback patch was present and reverse-checked before work. No other local changes were present. No stage, commit, push, PR or cloud patch integration.
+
+## Reproduction and change
+
+- Open Adventure, choose a deliberately malformed JSON file, and confirm. The error is still shown and Continue Game remains disabled in a fresh profile. The old production build lost focus when the review disappeared; the candidate returns focus to Import Save so Enter can open the chooser again immediately.
+- `PortableSaveControls.tsx` (214 lines): the existing review cleanup now restores trigger focus on rejected results and import errors as well as Cancel. A successful import path, validation messages, lock handling, staging and save bytes are unchanged.
+- `adventure-menu-keyboard.smoke.spec.ts` (105 lines): check the old error, focus on the trigger, no new save and the actual retry file chooser. [W3C ARIA Practices modal pattern](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html) informed the return-to-trigger pattern; this game uses its own review panel.
+
+## Verification
+
+- The new production Chrome test reproduced the missing focus on the old build. The final Windows build passed 6 targeted Chrome tests: pause focus, review cancellation, rejected import retry, Eternal touch settings, valid Adventure import/export with rejected malformed or modified file protection, and stale-tab protection. No Firefox or physical touch coverage.
+- All project gates passed: fix, typecheck, check, depcruise, validate:data, check:hygiene, test (535), simulations (8), production build, entry and gzip budget. Source/test patch SHA-256 9eb70453145f2c7ef34639ce7767f7394180fe5a7610457852de43bd8de7c818; cumulative 2/4 source/test patch b751c364a7c5d7af9c3716e667a4d087ae6b81226cfc3b1f59d250c9af63d3b4. Both reverse-checked against current files and the real index is unchanged.
+
+
+# Local field feedback (1 of 4): wheat sowing names the next tool
+
+**Task.** Confirm planting succeeded and tell players when to use the Watering Can.
+
+**Baseline.** Windows main `55d9853c1abf3a6986f6cf03b623246d83352f5e`, initially clean. Public main separately verified at `35626e9be83bbf7fa4be2b526b9bf6791ddf4809`. This is a new local change, not an application of a cloud patch. The recovered AI handoff history, optional density schema, and unconnected world-generator work remain intact. No commit or push.
+
+## Reproduction and acceptance
+
+- Start Survival seed 52. Till the grass left of camp, then click the empty plot with Hand selected. The old production build reported “Sowing. Watering starts growing.” The candidate shows “Wheat planted. Use the Watering Can if the soil is dry.” Existing rain auto-watering and daylight/moisture growth rules are unchanged. Inspect the same dry plot to see the existing watering hint. Watering consumes one charge and retrying on wet soil spends nothing.
+- `src/frontend/src/survival/farmTerrainTools.js` (182): message only. `tests/e2e/survival-farming-first-steps.smoke.spec.ts` (79): assert actual planting feedback then the existing inspection feedback. `tests/survivalBatch5c.test.js` (150): update exactly the expected sentence while retaining reach, spark, mood, HUD and save order assertions.
+- Reference: [Minetest Game checks moisture and light in its crop growth path](https://github.com/luanti-org/minetest_game/blob/master/mods/farming/api.lua). Emberwood retains its own code, text and mechanics.
+
+## Verification
+
+- The old production build failed the browser assertion on exactly the old sentence. The first unit run found the exact legacy string expectation; the updated assertion still checks the same sequence. The final `pnpm.cmd fix`, typecheck, check, depcruise, data, hygiene, tests (535/535), simulations (8/8), production build, entry checks and gzip budget passed.
+- Windows Chrome: eight targeted production cases passed, covering tilling, click and E sowing, dry inspection, watering-once and existing crafting/blueprint guidance. No new Firefox or physical touch verification.
+- Three-path source/test patch reverse checked on the candidate; SHA-256: 9761fe3cafc824784b9d40adaa23cb37bedde0996a8675f070720a22edb6f2be. Separate cloud batches were not integrated.
 
 
 # Optimization review notes and handoff record repair (Claude Code)

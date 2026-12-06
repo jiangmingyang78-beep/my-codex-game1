@@ -1,9 +1,9 @@
-import { encounterProgressForSave } from "../core/encounterProgressSave.ts";
+import { serializeWorld } from "../core/rleSaveCodec.ts";
 import {
+  encounterProgressForSave,
   playtestSaveGeneration,
   scopedSaveKey,
-} from "../core/playtestSaveScope.ts";
-import { serializeWorld } from "../core/rleSaveCodec.ts";
+} from "../core/saveMigration.ts";
 import { critterGroundForSave } from "../systems/survival/campCritterWork.ts";
 import { serializePlants } from "../systems/survival/plantSystem.ts";
 import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.ts";

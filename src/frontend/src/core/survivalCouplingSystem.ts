@@ -1,7 +1,7 @@
 import rules from "@/data/survival_balance.json";
 import { EVT, makeEvent } from "./events";
 import { isRecord } from "./saveMigration";
-import { heatFromCarriedItems } from "./survivalThermalItems";
+import { heatFromCarriedItems } from "./survivalExposure";
 import type { GameEvent } from "./types";
 
 const { limits, wetness, sanity, thermal } = rules;
@@ -203,6 +203,20 @@ export function restoreFoodSanity(
   return state.sanity - before;
 }
 
+export function survivalReadout(
+  state: SurvivalCondition,
+  stock: Readonly<Record<string, number>>,
+) {
+  return {
+    wetness: Math.round(state.wetness),
+    temperature: Math.round(state.temperature),
+    sanity: Math.round(state.sanity),
+    tier: state.tier,
+    warmCharge: stock[thermalItems.warm] ? Math.round(state.warmCharge) : null,
+    coldCharge: stock[thermalItems.cold] ? Math.round(state.coldCharge) : null,
+  };
+}
+
 export {
   coldStressed,
   combatFocus,
@@ -211,4 +225,4 @@ export {
   shelteredByHeat,
   temperatureComfort,
   wetWorkMultiplier,
-} from "./survivalConditionEffects";
+} from "./survivalExposure";

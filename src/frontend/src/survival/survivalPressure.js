@@ -16,7 +16,9 @@ import {
 import {
   effectiveAir,
   hasNearbyElite,
+  heatAt,
   isPitchDark,
+  thermalFalloff,
 } from "../core/survivalExposure.ts";
 import balance from "../data/survival_balance.json";
 import { currentFolklore } from "../systems/myth/folkloreWeather.ts";
@@ -37,9 +39,35 @@ import {
   sacredTree,
   trackedSacredTrees,
 } from "../systems/myth/sacredTrees.ts";
-import { insideSurvivalCamp } from "../systems/survival/survivalBiomes.ts";
-import { SIZE } from "./config.js";
-import { buildingHeat } from "./facilityHeat.js";
+import { canProcess, facilities } from "../systems/survival/facilities.ts";
+import {
+  insideSurvivalCamp,
+  survivalCellCoordinates,
+} from "../systems/survival/survivalBiomes.ts";
+import { SIZE, point } from "./config.js";
+
+const furnaceSources = new Map();
+function buildingHeat(run, player) {
+  let heat = heatAt(player, run.survivalHeatSources());
+  const { facilityStates, builds } = run.survival;
+  for (const cell in facilityStates) {
+    const state = facilityStates[cell];
+    const def = facilities[builds[cell]];
+    if (def?.kind !== "process" || !def.heated) continue;
+    if (!canProcess(state, def.recipe, run.recipes[def.recipe])) continue;
+    let source = furnaceSources.get(cell);
+    if (!source) {
+      source = {
+        ...point(...survivalCellCoordinates(cell)),
+        radius: balance.thermal.furnaceRadiusTiles * SIZE,
+        strength: balance.thermal.furnaceStrength,
+      };
+      if (furnaceSources.size < 256) furnaceSources.set(cell, source);
+    }
+    heat = Math.max(heat, thermalFalloff(player, source));
+  }
+  return heat;
+}
 import { respondToVatFires } from "./ritualFacilityRuntime.js";
 
 const fusang = sacredTree("fusang_sapling").effect;

@@ -1,8 +1,7 @@
 import events from "@/data/mythEvents.json";
 import { SURVIVAL_CAMP } from "../survival/survivalBiomes";
 import { seededValue } from "../survival/survivalNoise";
-import { claimMythToday, mythClaimedToday } from "./mythClaims";
-import type { MythState } from "./mythState";
+import { type MythState, claimMythToday, mythClaimedToday } from "./mythState";
 
 const encounters = events.filter((entry) => entry.kind === "encounter");
 const byId = new Map(encounters.map((entry) => [entry.id, entry]));

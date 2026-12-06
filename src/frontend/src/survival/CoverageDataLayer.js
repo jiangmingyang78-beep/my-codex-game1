@@ -1,10 +1,10 @@
 import { CoverageGrid, nextCoverageMode } from "../shared/coverageGrid.ts";
 import { wardCoverage } from "../systems/myth/mythAutomation.ts";
 import { facilities } from "../systems/survival/facilities.ts";
-import { paintAutomationCoverage } from "./automationCoverage.js";
 import { SIZE, buildLightRadius } from "./config.js";
 import {
   coverageRadius,
+  paintAutomationCoverage,
   paintCoverageInfluence,
   paintInfluenceSurface,
   wellRestored,

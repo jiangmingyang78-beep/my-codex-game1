@@ -1,8 +1,10 @@
 import { fields, number, shape } from "./schemaChecks";
 import { adventureSchemas } from "./schemas/adventure";
-import { attributeProgressionSchemas } from "./schemas/attributeProgression";
-import { configurationSchemas } from "./schemas/configuration";
-import { emberBoonSchema } from "./schemas/emberBoons";
+import {
+  attributeProgressionSchemas,
+  configurationSchemas,
+  emberBoonSchema,
+} from "./schemas/configuration";
 import { mythSchemas } from "./schemas/myth";
 import { survivalSchemas } from "./schemas/survival";
 import { survivalBalanceSchema } from "./schemas/survivalPressure";

@@ -1,7 +1,9 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
-import { playtestSaveGeneration } from "../core/playtestSaveScope.ts";
 import { deserializeWorld } from "../core/rleSaveCodec.ts";
-import { encounterProgressForSave } from "../core/save.ts";
+import {
+  encounterProgressForSave,
+  playtestSaveGeneration,
+} from "../core/saveMigration.ts";
 import { readSurvivalCondition } from "../core/survivalCouplingSystem.ts";
 import { readMythState } from "../systems/myth/mythState.ts";
 import { readWinterNeeds } from "../systems/survival.ts";

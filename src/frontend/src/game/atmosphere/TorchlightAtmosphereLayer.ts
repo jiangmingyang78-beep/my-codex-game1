@@ -3,11 +3,11 @@ import { particleBudget } from "@/core/vfxBridge";
 import { forEachFireSource } from "@/systems/campCircle";
 import type { LightGrid } from "@/systems/world/lightGrid";
 import { heldTorchRadius, syncRunLight } from "@/systems/world/runLight";
+import { darknessAt } from "@/systems/world/runLight";
 import { torchProfile } from "@/systems/world/torchStance";
 import Phaser from "phaser";
 import { drawSpawnDebug, spawnDebug } from "../dev/spawnDebug";
 import { RENDER_DEPTH } from "../renderDepth";
-import { darknessAt } from "../world/darkness";
 import { ATMOSPHERE_PRESETS, type FlamePalette } from "./atmospherePresets";
 
 interface TorchlightOptions {

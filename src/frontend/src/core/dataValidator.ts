@@ -5,7 +5,7 @@ import {
   validateAdventureWorldReferences,
   validateLoreReferences,
 } from "./adventureWorldReferences";
-import { DataIssues } from "./dataIssues";
+import { ADVENTURE_SPECIAL_IDS } from "./combatConstants";
 import { catalogIds, index, keys, reference, refs } from "./dataReferences";
 import { schemas } from "./dataSchemas";
 import type {
@@ -23,10 +23,9 @@ import { validateEnemyDrops, validateEnemySeeds } from "./enemyValidation";
 import type { dataFiles } from "./gameData";
 import { validateProgressionReferences } from "./progressionReferences";
 import { buildRegistries, validateRecipeItems } from "./registryChecks";
-import { DataIssue, invalid } from "./schemaChecks";
+import { DataIssue, DataIssues, invalid } from "./schemaChecks";
 import { validateEncounterReferences } from "./schemas/encounterPieces";
 import { validateMythReferences } from "./schemas/mythReferences";
-import { ADVENTURE_SPECIAL_IDS } from "./specialEnemyIds";
 import { validateSurvivalReferences } from "./survivalDataValidator";
 
 type RawFiles = typeof dataFiles;

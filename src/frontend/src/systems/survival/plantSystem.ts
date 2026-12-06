@@ -3,7 +3,7 @@ import { tileNeighborhood } from "../world/elementGrid";
 import { advanceStages } from "./plantGrowth";
 import type { Plant, PlantDef, PlantRegistry } from "./plantRegistry";
 import { getFertilizerDef, getPlantDef, tileKey } from "./plantRegistry";
-export { deserializePlants, serializePlants } from "./plantPersistence";
+export { deserializePlants, serializePlants } from "./plantRegistry";
 export { tickPlants } from "./plantGrowth";
 
 export {

@@ -7,68 +7,23 @@ import { createSurvivalStatusHud } from "./survivalStatusHud.js";
 import { makeCanvas } from "./terrainSprites.js";
 
 export function createMinimapAndHud(deps) {
-  const bindings = {};
-  for (const key of [
-    "$",
-    "mini",
-    "camp",
-    "getWell",
-    "altars",
-    "gate",
-    "wateringCanId",
-    "basicStock",
-    "stockLabels",
-    "oreTypes",
-    "plans",
-    "technologies",
-    "itemValue",
-    "DAY_SECONDS",
-    "getState",
-    "setPhase",
-    "clearGameplayInput",
-    "cancelCraft",
-    "clearPointer",
-    "writeSave",
-    "sound",
-    "loadout",
-    "maxHealth",
-    "updateGearHud",
-    "renderAdventureQuests",
-    "adventureMini",
-    "paintNightForecast",
-    "worldCell",
-    "terrainTile",
-    "biomeAt",
-    "veinAt",
-    "ecologyBiome",
-    "habitatSummary",
-    "unlockProblem",
-    "availablePlanCost",
-    "costLabel",
-    "stockCanPay",
-    "quickItem",
-    "getFishingSpots",
-  ]) {
-    bindings[key] = deps[key];
-  }
-
   const miniLayer = makeCanvas(WIDTH * 3, HEIGHT * 3);
   const miniLayerCtx = miniLayer.getContext("2d");
-  const campMapMark = { ...bindings.camp, kind: "camp" };
+  const campMapMark = { ...deps.camp, kind: "camp" };
   const ui = { activeQuickSlot: 0, chosenPlan: "floor", quickbarUI: "" };
-  const overlay = createHudOverlay(bindings);
+  const overlay = createHudOverlay(deps);
   const quickbar = createHudQuickbar(
-    bindings,
+    deps,
     ui,
     () => status.survivalHud(),
     () => deps.cancelPointerAction(),
   );
-  const status = createSurvivalStatusHud(bindings, ui, quickbar.paintQuickbar);
-  const landmarks = createMinimapLandmarks(bindings, campMapMark, () =>
+  const status = createSurvivalStatusHud(deps, ui, quickbar.paintQuickbar);
+  const landmarks = createMinimapLandmarks(deps, campMapMark, () =>
     map.drawMini(),
   );
   const map = createMinimapTerrain(
-    bindings,
+    deps,
     miniLayer,
     miniLayerCtx,
     landmarks.drawLandmarks,

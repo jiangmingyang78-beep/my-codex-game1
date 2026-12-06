@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EVT } from "@/core/events";
-import { createSimulation } from "@/core/simulation";
-import { SimulationClock } from "@/core/simulationClock";
+import { SimulationClock, createSimulation } from "@/core/simulation";
 import { getSystems } from "@/core/systems";
 
 test("seeded rule simulation advances 1000 ticks in Node and replays identically", () => {

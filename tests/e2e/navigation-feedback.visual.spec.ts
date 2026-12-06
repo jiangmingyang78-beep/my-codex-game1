@@ -37,7 +37,7 @@ test("basin fog follows the mud bank underneath enemy telegraphs", async ({
       if (this.strokeStyle === "#ff985f") commands.push("tell");
       return stroke.call(this);
     };
-    Object.assign(run.player, { x: 672, y: -304 });
+    Object.assign(run.player, { x: 2112, y: -1536 });
     run.resetCamera();
     run.enemies = [];
     run.draw();

@@ -1,8 +1,9 @@
 import type { GameData } from "@/core/dataTypes";
 import { loadGameData } from "@/core/gameData";
+import type { MetaState } from "@/core/meta";
 import type { Systems } from "@/core/types";
 import { TILE, type World } from "../world/worldTypes";
-import { ETERNAL } from "./eternalTypes";
+import { ETERNAL } from "./eternalRuntime";
 
 const SIZE = 32;
 const BORDER = 2;
@@ -91,4 +92,39 @@ function createEternalData(base: GameData): GameData {
 export function createEternalSystems(base = loadGameData()): Systems {
   const data = createEternalData(base);
   return { data, world: generateEternalWorld(data) };
+}
+
+export interface EternalRecord {
+  /** Survived seconds / kills of this run and the best values after this run. */
+  sec: number;
+  kills: number;
+  bestSec: number;
+  bestKills: number;
+  newRecord: boolean;
+}
+
+/** Writes the best eternal results into the shared meta document; returns whether it changed. */
+export function recordEternalBest(
+  meta: MetaState,
+  survivedSec: number,
+  kills: number,
+): { record: EternalRecord; changed: boolean } {
+  const sec = Math.floor(survivedSec);
+  const prevSec = meta.eternalBestSec ?? 0;
+  const prevKills = meta.eternalBestKills ?? 0;
+  const first =
+    meta.eternalBestSec === undefined && meta.eternalBestKills === undefined;
+  const newRecord = first || sec > prevSec || kills > prevKills;
+  meta.eternalBestSec = Math.max(prevSec, sec);
+  meta.eternalBestKills = Math.max(prevKills, kills);
+  return {
+    record: {
+      sec,
+      kills,
+      bestSec: meta.eternalBestSec,
+      bestKills: meta.eternalBestKills,
+      newRecord,
+    },
+    changed: newRecord,
+  };
 }

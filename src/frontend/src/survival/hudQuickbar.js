@@ -1,4 +1,4 @@
-import { bundleBlueprintProblem } from "../systems/survival/bundleBlueprints.ts";
+import { bundleBlueprintProblem } from "../systems/survival/campProjects.ts";
 import {
   getFertilizerDef,
   getPlantBySeed,

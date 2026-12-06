@@ -1,23 +1,10 @@
-import type {
-  RenderingAndHud,
-  SessionBindings,
-} from "./survivalPresentationWiring";
-import type {
-  CombatAndFarming,
-  Imports,
-  Result,
-  WorldQueries,
-} from "./survivalWorldWiring";
+import type { Imports, Result, SurvivalWiredApis } from "./survivalWiring";
 
 type Point = { x: number; y: number };
 type Actor = Point & { hp: number };
 type Data = Result<"loadDataFiles">;
 
-export interface SurvivalRunContext
-  extends WorldQueries,
-    CombatAndFarming,
-    RenderingAndHud,
-    SessionBindings {
+export interface SurvivalRunContext extends SurvivalWiredApis {
   // DOM and session
   $(id: string): HTMLElement | null;
   canvas: HTMLCanvasElement;
@@ -26,6 +13,7 @@ export interface SurvivalRunContext
   ctx: CanvasRenderingContext2D | null;
   mini: CanvasRenderingContext2D | null;
   muted: boolean;
+  runtimeSuspended?: boolean;
   shakeEnabled: boolean;
   reducedMotion: boolean;
   setReducedMotion(next: boolean): void;
@@ -41,8 +29,6 @@ export interface SurvivalRunContext
   >;
   survivalViews: InstanceType<Imports["SurvivalEntityViews"]>;
 
-  clearRaidPathsImpl: Result<"createRaidsAndEncounters">["clearRaidPaths"];
-
   saveHelperMakeSurvival: Result<"createSurvivalSave">["makeSurvival"];
 
   // State and the interval before the first run starts
@@ -53,6 +39,8 @@ export interface SurvivalRunContext
   catalogDefinitions: Data["survivalCatalog"];
   survivalRecipeData: Data["recipes"];
   survivalRecipes: Data["survivalRecipes"];
+  iceFishingLoot: Data["iceFishingLoot"];
+  lore: Data["lore"];
   crossModeUnlocks: Result<"readCrossModeUnlocks">;
   weatherState: Result<"createWeatherState">;
   weatherMods: Result<"getWeatherModifiers">;

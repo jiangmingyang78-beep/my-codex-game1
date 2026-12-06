@@ -1,5 +1,5 @@
 import { entryImports } from "./survivalEntryImports.js";
-import { survivalTravelSpeed } from "./survivalTravel.js";
+import { survivalTravelSpeed } from "./survivalEntryMovement.js";
 
 const { supportsSnowFootprint, SIZE, distance, PT } = entryImports;
 

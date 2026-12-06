@@ -1,8 +1,10 @@
-import { atmosphere } from "./AtmosphereColorCurve";
 import { LightingAndAtmosphereSystem } from "./LightingAndAtmosphereSystem";
-import { auditShowcase } from "./ShowcaseAudit";
 import { catalogRows, groups } from "./ShowcaseCatalog";
-import { createShowcaseEnvironment } from "./ShowcaseEnvironment";
+import {
+  atmosphere,
+  auditShowcase,
+  createShowcaseEnvironment,
+} from "./ShowcaseEnvironment";
 import { createShowcaseFrames, showcasePageSize } from "./ShowcaseFrames";
 import { SurvivalPostFX } from "./SurvivalPostFX";
 export function openShowcase(

@@ -1,4 +1,4 @@
-import { DataValidationError } from "@/core/dataIssues";
+import { DataValidationError } from "@/core/schemaChecks";
 import { GITHUB_REPOSITORY } from "./config";
 
 const MAX_BREADCRUMBS = 25;

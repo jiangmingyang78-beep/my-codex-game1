@@ -53,15 +53,15 @@ export function PortableSaveControls({
   } | null>(null);
 
   const panel = useRef<HTMLFieldSetElement>(null);
-  const cancelled = useRef(false);
+  const restoreImportFocus = useRef(false);
 
   useLayoutEffect(() => {
     if (pending) {
       panel.current
         ?.querySelector<HTMLButtonElement>("[data-import-cancel]")
         ?.focus();
-    } else if (cancelled.current) {
-      cancelled.current = false;
+    } else if (restoreImportFocus.current) {
+      restoreImportFocus.current = false;
       panel.current
         ?.querySelector<HTMLButtonElement>("[data-import-trigger]")
         ?.focus();
@@ -131,9 +131,11 @@ export function PortableSaveControls({
       if (result.ok) {
         setMessage({ text: "Adventure save imported. Select Continue Game." });
       } else {
+        restoreImportFocus.current = true;
         fail(failureMessage(result.reason));
       }
     } catch {
+      restoreImportFocus.current = true;
       fail(failureMessage("storage_error"));
     } finally {
       setPending(null);
@@ -190,7 +192,7 @@ export function PortableSaveControls({
               variant="ghost"
               data-import-cancel=""
               onClick={() => {
-                cancelled.current = true;
+                restoreImportFocus.current = true;
                 setPending(null);
               }}
               disabled={busy}

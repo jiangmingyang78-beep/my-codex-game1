@@ -158,7 +158,8 @@ export async function setup(
           Reflect.set(scene, "screen", "playing");
         }
         if (!still) fixture.frame++;
-        game.step(100_000 + fixture.frame * frameMs, still ? 0 : frameMs);
+        const stepMs = still ? 0 : fixture.advanceCombat ? 1000 / 60 : frameMs;
+        game.step(100_000 + fixture.frame * frameMs, stepMs);
         fixture.cam = { x: camera.scrollX, y: camera.scrollY };
         fixture.heroDepth = view.entities.hero.depth;
         const heroArt = Reflect.get(view.entities, "heroArt");

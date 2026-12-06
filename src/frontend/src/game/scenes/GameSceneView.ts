@@ -1,12 +1,12 @@
 import type { GameEvent } from "@/core/types";
+import { darknessAt } from "@/systems/world/runLight";
 import Phaser from "phaser";
 import { installShowcaseShortcut } from "../../render/lighting/ShowcaseShortcut";
 import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
 import { REGISTRY } from "../config";
-import { SnowTorchStudy } from "../dev/SnowTorchStudy";
-import { StrikePoseStudy } from "../dev/StrikePoseStudy";
+import { SnowTorchStudy, StrikePoseStudy } from "../dev/SnowTorchStudy";
 import type { CombatFeelController } from "../feedback/CombatFeelController";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { InputController } from "../input/InputController";
@@ -16,16 +16,18 @@ import type { TextureGenerator } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { createEmbercrestCrossbill } from "../world/EmbercrestCrossbillView";
 import { EntityViews } from "../world/EntityViews";
-import { createFrostbarkNuthatch } from "../world/FrostbarkNuthatch";
-import { createFrostquillPorcupine } from "../world/FrostquillPorcupine";
-import { addMineRouteMarkers } from "../world/MineRouteMarkers";
-import { addOldMillLamp } from "../world/OldMillLamp";
+import {
+  createFrostbarkNuthatch,
+  createFrostquillPorcupine,
+} from "../world/FrostbarkNuthatch";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
-import { addWinterCottage } from "../world/WinterCottage";
+import {
+  addMineRouteMarkers,
+  addOldMillLamp,
+  addWinterCottage,
+} from "../world/WinterCottage";
 import { configureCamera } from "../world/cameraRig";
-import { darknessAt } from "../world/darkness";
-import { AtmosphereRig } from "./AtmosphereRig";
-import { CombatPresentationRig } from "./CombatPresentationRig";
+import { AtmosphereRig, CombatPresentationRig } from "./AtmosphereRig";
 import { createAdventureTransparency } from "./adventureTransparency";
 import type { PlayScreen } from "./bindSceneCommands";
 

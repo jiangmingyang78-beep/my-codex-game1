@@ -24,7 +24,7 @@ import { consumeItem, craft as craftRecipe } from "@/systems";
 import { chooseAdventureBoon } from "@/systems/combat/adventureBoonRewards";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
 import { releasePopulation } from "@/systems/combat/spawnPopulation";
-import type { EternalRecord } from "@/systems/eternal/eternalMeta";
+import type { EternalRecord } from "@/systems/eternal/eternalWorld";
 import { buildResultView } from "./resultView";
 import {
   type IRunModeAdapter,

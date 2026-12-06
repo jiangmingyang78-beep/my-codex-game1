@@ -1,109 +1,15 @@
-import { FenceMasks } from "../systems/survival/fenceMasks.ts";
+import { FenceMasks } from "../systems/survival/facilities.ts";
 import { createFarmActionDispatch } from "./farmActionDispatch.js";
 import { createFarmBuildingTools } from "./farmBuildingTools.js";
 import { createFarmCareAndFood } from "./farmCareAndFood.js";
-import { createFarmCoordinates } from "./farmCoordinates.js";
+import { createFarmCoordinates, createFarmHarvest } from "./farmCoordinates.js";
 import { createFarmCultivatedTools } from "./farmCultivatedTools.js";
 import { createFarmHandActions } from "./farmHandActions.js";
-import { createFarmHarvest } from "./farmHarvest.js";
 import { createFarmPlacement } from "./farmPlacement.js";
 import { createFarmPointer } from "./farmPointer.js";
 import { createFarmTerrainTools } from "./farmTerrainTools.js";
 
 export function createFarmingAndActions(deps) {
-  const bindings = {};
-  for (const key of [
-    "$",
-    "canvas",
-    "getSurvivalCamp",
-    "getWell",
-    "world",
-    "removedResources",
-    "tuning",
-    "rates",
-    "contentById",
-    "henId",
-    "plotId",
-    "wheatCropId",
-    "stockLabels",
-    "provisions",
-    "plans",
-    "recipes",
-    "wildPlants",
-    "survivalStockKey",
-    "DAY_SECONDS",
-    "getState",
-    "setWeatherMods",
-    "setDayTime",
-    "setEmberBrazierTime",
-    "incrementObstacleVersion",
-    "clearWildlifeSector",
-    "clearRaidPaths",
-    "invalidateHeatSources",
-    "invalidateMiniLayer",
-    "clearVisibleCells",
-    "invalidateEdge",
-    "containsTile",
-    "clearAt",
-    "terrainTile",
-    "biomeAt",
-    "groundTile",
-    "isSurvivalNearWater",
-    "getSurvivalTerrainTag",
-    "survivalElementStep",
-    "advanceSleepingCondition",
-    "igniteBesideTorch",
-    "updateTime",
-    "beginWinterDay",
-    "renderHud",
-    "survivalHud",
-    "paintPack",
-    "writeSave",
-    "setMessage",
-    "sound",
-    "sparks",
-    "impact",
-    "miningPulse",
-    "actionAt",
-    "openTechTree",
-    "openPack",
-    "beginCraft",
-    "stockCanPay",
-    "stockPay",
-    "availablePlanCost",
-    "unlockProblem",
-    "campProjectDone",
-    "survivalViews",
-    "iceFishingSpotAt",
-    "fishAt",
-    "layRaidIce",
-    "nightGuests",
-    "feedNightGuest",
-    "examineSite",
-    "attack",
-    "attackable",
-    "cultivatedAt",
-    "wildPlantAt",
-    "rockMaterial",
-    "oreTypes",
-    "rockArt",
-    "harvestResource",
-    "harvestable",
-    "dropGroundItems",
-    "collectGroundItems",
-    "tendWildAnimal",
-    "getWildlife",
-    "getCraftJob",
-    "getChosenPlan",
-    "heldQuickItem",
-    "heldTool",
-    "heldMaterial",
-    "activateMythTool",
-    "clearAttackBuffer",
-  ]) {
-    bindings[key] = deps[key];
-  }
-
   const actionState = {
     naturalHits: new Map(),
     fenceMasks: new FenceMasks(),
@@ -115,20 +21,20 @@ export function createFarmingAndActions(deps) {
   };
   // Connect the private action factories after construction, before exposing any callbacks.
   const links = {};
-  const coordinates = createFarmCoordinates(bindings, actionState);
+  const coordinates = createFarmCoordinates(deps, actionState);
   Object.assign(links, coordinates);
-  Object.assign(links, createFarmPlacement(bindings, actionState, links));
-  Object.assign(links, createFarmPointer(bindings, actionState, links));
-  Object.assign(links, createFarmActionDispatch(bindings, actionState, links));
+  Object.assign(links, createFarmPlacement(deps, actionState, links));
+  Object.assign(links, createFarmPointer(deps, actionState, links));
+  Object.assign(links, createFarmActionDispatch(deps, actionState, links));
   Object.assign(
     links,
-    createFarmCultivatedTools(bindings, actionState, links, deps),
+    createFarmCultivatedTools(deps, actionState, links, deps),
   );
-  Object.assign(links, createFarmTerrainTools(bindings, actionState, links));
-  Object.assign(links, createFarmBuildingTools(bindings, actionState, links));
-  Object.assign(links, createFarmHarvest(bindings, links, deps));
-  Object.assign(links, createFarmHandActions(bindings, links));
-  Object.assign(links, createFarmCareAndFood(bindings, links));
+  Object.assign(links, createFarmTerrainTools(deps, actionState, links));
+  Object.assign(links, createFarmBuildingTools(deps, actionState, links));
+  Object.assign(links, createFarmHarvest(deps, links, deps));
+  Object.assign(links, createFarmHandActions(deps, links));
+  Object.assign(links, createFarmCareAndFood(deps, links));
   return {
     canReachCell: coordinates.canReachCell,
     canvasWorldPoint: links.canvasWorldPoint,

@@ -3,17 +3,46 @@ import {
   contractRewardBonus,
   difficultyModifiers,
 } from "@/systems/combat/difficultyContracts";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
+import { getEternalRuntime } from "@/systems/eternal/eternalRuntime";
+import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/dawn";
 import type { ResultView } from "../ui/store";
 import type { RunSession } from "./RunSession";
 import { defeatGuidance } from "./defeatGuidance";
-import { buildEternalResultView } from "./eternalResult";
 
 function formatDuration(sec: number): string {
   const total = Math.max(0, Math.floor(sec));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m} m ${String(s).padStart(2, "0")} s`;
+  return `${Math.floor(total / 60)} m ${String(total % 60).padStart(2, "0")} s`;
+}
+
+function buildEternalResultView(
+  session: RunSession,
+  cause: string,
+): ResultView {
+  const rt = getEternalRuntime(session.state);
+  const record = session.eternalRecord;
+  return {
+    status: "dead",
+    mode: "eternal",
+    title: "The Eternal Trial Ends",
+    cause,
+    epilogue:
+      "Fog swallowed the last lonely fire. The pines remember every second you held your ground.",
+    stats: [
+      {
+        label: "Time survived",
+        value: formatDuration(rt?.combatElapsedSec ?? 0),
+      },
+      { label: "Enemies defeated", value: `${rt?.kills ?? 0}` },
+      { label: "Boss waves", value: `${rt?.bossWaveCount ?? 0} times` },
+      {
+        label: "Best survival",
+        value: formatDuration(record?.bestSec ?? 0),
+      },
+      { label: "Most kills", value: `${record?.bestKills ?? 0}` },
+    ],
+    notes: [],
+    eternal: { newRecord: record?.newRecord ?? false },
+  };
 }
 
 /** End-of-run summary for the result screen. */

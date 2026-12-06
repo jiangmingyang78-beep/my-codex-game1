@@ -171,7 +171,10 @@ export function createFarmTerrainTools(deps, actionState, links) {
     sparks(at.x, at.y - 1, "#bd8d5d", 4, "wood");
     s.seed--;
     plot.crop = wheatCropId;
-    links.say("Sowing. Watering starts growing.", "grass");
+    links.say(
+      "Wheat planted. Use the Watering Can if the soil is dry.",
+      "grass",
+    );
     return true;
   }
 

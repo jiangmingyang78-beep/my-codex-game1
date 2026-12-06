@@ -4,11 +4,14 @@ import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem, removeItems } from "../inventory";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "./beacon";
 import { obstaclesChanged } from "./collision";
-import { recordHarvest } from "./dawn";
-import { gateAccess } from "./gateAccess";
-import { materialFor } from "./materials";
+import {
+  BEACON_SEAL_IDS,
+  countBeaconSeals,
+  gateAccess,
+  materialFor,
+  recordHarvest,
+} from "./dawn";
 import { detonateResinBarrel } from "./regionEffects";
 import { appearanceChanged } from "./worldTypes";
 import type { WorldObject } from "./worldTypes";

@@ -6,7 +6,7 @@ import type { Point } from "@/entities/enemySeeds";
 import { chaseDisplacement } from "../movement";
 import { HERO_RADIUS } from "./combatMath";
 import { PLAYER, actor } from "./ecology";
-import { moveEnemyBy } from "./enemyMovement";
+import { attackSeeds, moveEnemyBy } from "./enemyMovement";
 import { projectilePool, spawnEnemyProjectile } from "./projectilePool";
 
 import { solidAt } from "../world/collision";
@@ -14,7 +14,6 @@ import { bossWindupCue } from "./bossFsm";
 import { bossPattern } from "./bossMoves";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { difficultyModifiers } from "./difficultyContracts";
-import { attackSeeds } from "./enemySeeds";
 
 const CONTACT_PX = ENEMY_RADIUS + HERO_RADIUS + 3;
 

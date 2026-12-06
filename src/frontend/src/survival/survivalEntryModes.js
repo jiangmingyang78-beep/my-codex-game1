@@ -3,7 +3,7 @@ import {
   applyClassicSurvivalTerrain,
   carveCampPassages,
 } from "../systems/survival/survivalWorldGen.ts";
-import { campReturnWoodLoss } from "./campReturnWoodLoss.js";
+import { campReturnWoodLoss } from "./config.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { terrainOverride } from "./worldGridPersistence.js";
 

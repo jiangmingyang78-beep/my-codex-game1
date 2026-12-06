@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { CampRouteCache } from "@/systems/survival/campApproach";
-import { FenceMasks } from "@/systems/survival/fenceMasks";
+import { FenceMasks } from "@/systems/survival/facilities";
 import { survivalCellKey } from "@/systems/survival/survivalBiomes";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { LightGrid } from "@/systems/world/lightGrid";

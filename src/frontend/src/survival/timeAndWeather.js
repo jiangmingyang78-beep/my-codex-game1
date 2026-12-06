@@ -19,8 +19,7 @@ import {
   raidAdvice,
   raidWeakness,
 } from "./config.js";
-
-import { createLightAt } from "./lightInterpolation.js";
+import { createLightAt } from "./litTilePainter.js";
 
 const phaseLabels = { day: "Day", dusk: "Dusk", night: "Long night" };
 const twoDigits = (value) => String(value).padStart(2, "0");

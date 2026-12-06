@@ -246,7 +246,10 @@ test("only the winding-up snow weasel has an exterior outline during overlap", a
     const view = Reflect.get(scene, "view");
     const sample = () => {
       view.entities.sync(state, 102);
-      const enemies = Reflect.get(view.entities, "enemies");
+      const enemies = Reflect.get(
+        Reflect.get(view.entities, "enemies"),
+        "enemies",
+      );
       return [one.id, two.id].map((id) =>
         Boolean(Reflect.get(enemies.get(id), "outline")?.visible),
       );

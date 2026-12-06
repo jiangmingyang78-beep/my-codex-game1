@@ -3,7 +3,7 @@ import { deserializeWeather } from "@/systems/survival/weatherSystem";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { dayAt, phaseAt } from "./clock";
-import { readEnemies } from "./enemySnapshot";
+import { int, num, readEnemies, rec, str } from "./enemySnapshot";
 import { deserializeWorld } from "./rleSaveCodec";
 import {
   RUN_SCHEMA_VERSION,
@@ -12,7 +12,6 @@ import {
   readRunVersion,
 } from "./saveMigration";
 import { migrateAdventureCoordinates } from "./snapshotCoordinates";
-import { int, num, rec, str } from "./snapshotFields";
 import {
   pickupIds,
   readChanges,

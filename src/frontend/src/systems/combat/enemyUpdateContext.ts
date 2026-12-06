@@ -13,8 +13,11 @@ import { difficultyModifiers } from "./difficultyContracts";
 import { PLAYER } from "./ecology";
 import { moveEnemyBy } from "./enemyMovement";
 import { clearPath, spawnThreat, strike } from "./enemyThreats";
-import { torchBand } from "./stealthFlank";
-import { positionAtTorchEdge, tacticalPursuit } from "./tacticalMovement";
+import {
+  positionAtTorchEdge,
+  tacticalPursuit,
+  torchBand,
+} from "./tacticalMovement";
 
 export function rangedEnemy(config: EnemyDef) {
   return (

@@ -3,7 +3,7 @@ import { drawNightVisitor } from "../game/textures/nightVisitorArt.ts";
 import { drawRepairedWell } from "../game/textures/survivalCampProjectArt.ts";
 import { carriedCritterItem } from "../systems/survival/campCritterWork.ts";
 import { critterHopHeight } from "../systems/survival/campCritters.ts";
-import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import { encounterById } from "../systems/survival/encounterPlan.ts";
 import { animalArt } from "./characterSprites.js";
 import { SIZE, distance, point } from "./config.js";
 import { itemArt } from "./itemSprites.js";

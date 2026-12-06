@@ -1,7 +1,41 @@
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import type { HeroDef } from "@/core";
+import { UserRound } from "lucide-react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { BoonSelectOverlay } from "./BoonSelectOverlay";
 import { commands } from "./commands";
 import { useUi } from "./store";
+
+export function HeroPortrait({
+  hero,
+  unlocked,
+}: { hero: Pick<HeroDef, "id" | "name">; unlocked: boolean }) {
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const failed = failedId === hero.id;
+  const frame = `h-24 w-24 shrink-0 border border-border select-none ${unlocked ? "" : "grayscale brightness-50"}`;
+  if (failed) {
+    return (
+      <div
+        role="img"
+        aria-label={hero.id}
+        className={`${frame} flex flex-col items-center justify-center gap-0.5 bg-night/80 text-frost`}
+      >
+        <UserRound size={18} aria-hidden="true" className="opacity-75" />
+        <span className="font-pixel text-xs font-bold leading-none">
+          {hero.name.slice(0, 1)}
+        </span>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={`${import.meta.env.BASE_URL}assets/portraits/${hero.id}.webp`}
+      className={`${frame} object-cover object-center [image-rendering:auto]`}
+      alt={hero.id}
+      draggable={false}
+      onError={() => setFailedId(hero.id)}
+    />
+  );
+}
 
 const TONE = {
   info: "border-border text-foreground",

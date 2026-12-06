@@ -1,8 +1,5 @@
 import { loadDataFiles } from "@/core/gameData";
-import {
-  playtestSaveGeneration,
-  scopedSaveKey,
-} from "@/core/playtestSaveScope";
+import { playtestSaveGeneration, scopedSaveKey } from "@/core/saveMigration";
 const { balance, metaUnlocks: unlockDefs } = loadDataFiles();
 
 export const META_SCHEMA_VERSION = 1;

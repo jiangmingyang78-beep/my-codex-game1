@@ -1,7 +1,7 @@
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { createSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
 import { settleMythSite } from "../systems/myth/mythEncounters.ts";
-import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import { encounterById } from "../systems/survival/encounterPlan.ts";
 import {
   activateEncounter,
   discoverEncounter,

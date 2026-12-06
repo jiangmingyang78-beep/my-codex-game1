@@ -129,7 +129,7 @@ test("5C farming exposes the same keys; tilling and sowing retain effects and sa
   assert.deepEqual(effects, [
     "reach",
     "spark",
-    "Sowing. Watering starts growing.",
+    "Wheat planted. Use the Watering Can if the soil is dry.",
     "grass",
     "hud",
     "save",

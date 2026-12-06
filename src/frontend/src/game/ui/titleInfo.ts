@@ -14,7 +14,7 @@ import {
   META_UNLOCK_DEFS,
   readCrossModeUnlocks,
 } from "@/shared/metaUnlocks.js";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
+import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/dawn";
 import { recoverRunSave } from "../session/runSaveLock";
 import { uiStore } from "./store";
 

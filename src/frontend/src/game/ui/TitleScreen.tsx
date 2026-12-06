@@ -3,7 +3,7 @@ import { aggregateDifficultyContracts } from "@/systems/combat/difficultyContrac
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { useEffect, useState } from "react";
 import { version } from "../../../package.json";
-import { HeroPortrait } from "./HeroPortrait";
+import { HeroPortrait } from "./Overlays";
 import { PixelButton } from "./PixelButton";
 import { PortableSaveControls } from "./PortableSaveControls";
 import { SeasonsDiorama } from "./SeasonsDiorama";

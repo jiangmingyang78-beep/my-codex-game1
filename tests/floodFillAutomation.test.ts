@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type AutomationCell, FloodFillAutomationSystem } from "@/core/floodFillAutomationSystem";
-import { MachineGroupScheduler } from "@/core/machineGroupScheduler";
+import {
+  type AutomationCell,
+  FloodFillAutomationSystem,
+  MachineGroupScheduler,
+} from "@/core/floodFillAutomationSystem";
 import {
   advanceMachine, cyclicMachineRecipes, machineSalvage,
   type ContainerDirection, type MachineState,

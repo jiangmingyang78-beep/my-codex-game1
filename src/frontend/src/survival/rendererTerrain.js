@@ -10,12 +10,30 @@ import {
 } from "../systems/survival/survivalBiomes.ts";
 import { seededValue } from "../systems/survival/survivalNoise.ts";
 import { SIZE, clamp, hash, tileColors } from "./config.js";
-import { tileInViewport, tileTuft } from "./rendererTileStyle.js";
 import {
   createStaticTerrainCache,
   drawTerrainDither,
 } from "./staticTerrainCache.js";
+import { tone } from "./terrainSprites.js";
 import { createWetMudArt } from "./wetMudArt.js";
+
+function tileInViewport(x, y, camera) {
+  return (
+    x < camera.x + 384 &&
+    x + SIZE > camera.x &&
+    y < camera.y + 224 &&
+    y + SIZE > camera.y
+  );
+}
+
+function tileTuft(biome, tx, ty) {
+  if (!biome || biome.floor === 3 || hash(tx, ty, 41) <= 0.38) return null;
+  return {
+    x: tx * SIZE + Math.floor(hash(tx, ty, 42) * 9) - 3,
+    y: ty * SIZE + Math.floor(hash(tx, ty, 43) * 6) + 3,
+    color: hash(tx, ty, 44) > 0.5 ? tone(biome.detail, 0.12) : biome.detail,
+  };
+}
 
 export function createRendererTerrain(deps, links) {
   const {
@@ -148,11 +166,11 @@ export function createRendererTerrain(deps, links) {
       const visible = tileInViewport(x, y, camera);
       if (type === 5) {
         if (!visible) continue;
-        const water = waterTexture(variant & 1, waterFrame);
+        const water = waterTexture(tx, ty, waterFrame);
         if (lighting?.active) normalImage(water, true);
         ctx.drawImage(water, x, y);
       } else if (!cached) {
-        const ground = groundTexture(land, detail, floor, variant);
+        const ground = groundTexture(land, detail, floor, variant, tx, ty);
         if (lighting?.active) normalImage(ground, true);
         ctx.drawImage(ground, x, y);
         wetMud.draw(tx, ty, type);

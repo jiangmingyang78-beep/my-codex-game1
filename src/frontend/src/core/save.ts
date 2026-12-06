@@ -1,21 +1,19 @@
 import {
+  MAX_IMPORT_BYTES,
+  clearEnvelopeCache,
   encodeRun,
   isFutureSlot,
   parseEnvelope,
   parseSnapshot,
-} from "./runSaveEnvelope";
-import {
-  MAX_IMPORT_BYTES,
-  clearEnvelopeCache,
   readSlots,
   readStoredSlots,
-} from "./runSaveSlots";
+} from "./runSaveEnvelope";
 import type { StorageLike } from "./storage";
 import { getSystems } from "./systems";
 import type { RunState, Systems } from "./types";
 
-export { MAX_IMPORT_BYTES } from "./runSaveSlots";
-export { encounterProgressForSave } from "./encounterProgressSave";
+export { MAX_IMPORT_BYTES } from "./runSaveEnvelope";
+export { encounterProgressForSave } from "./saveMigration";
 
 type LoadStatus =
   | "empty"

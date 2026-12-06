@@ -77,8 +77,8 @@ export function createCampProjectsPanel(deps) {
         `Windbreak: cuts only the extra fuel burn from wind by ${Math.round((1 - hearth.windPenaltyFraction) * 100)}%.`,
       doneProject("watchPyre") &&
         (lit
-          ? `The post is lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} G, block it ${hearth.guardHalfAngleDeg * 2}°`
-          : "The post is on fire"),
+          ? `Watch Beacon lit ${(hearth.beaconRadiusTiles * weatherMods.lightRadiusMult).toFixed(1)} tiles, guards ${hearth.guardHalfAngleDeg * 2}°`
+          : "Watch Beacon unlit"),
       doneProject("stakes") &&
         `Stake Trap: slows and damages enemies ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} tiles from the campfire`,
       doneProject("stoker") &&
@@ -106,7 +106,7 @@ export function createCampProjectsPanel(deps) {
             .length > 0;
         const label = done
           ? id === "watchPyre" && !lit
-            ? "- It's already been built. - I'll light it"
+            ? "Built. Add fuel to the campfire."
             : "Completed"
           : missing.length
             ? `Prerequisite  ·  ${missing.map((key) => campProjects[key].name).join(", ")}`

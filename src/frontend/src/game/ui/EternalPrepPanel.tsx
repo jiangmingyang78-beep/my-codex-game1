@@ -3,14 +3,53 @@ import {
   ETERNAL,
   type EternalHud,
   type EternalOption,
-} from "@/systems/eternal/eternalTypes";
+} from "@/systems/eternal/eternalRuntime";
 import { Shield } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
-import { useUi } from "./store";
-import { useLoadoutKeyboard } from "./useLoadoutKeyboard";
+import { uiStore, useUi } from "./store";
+
+function useLoadoutKeyboard(prep: boolean, onClose: () => void) {
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+    return () => {
+      queueMicrotask(() => {
+        if (
+          uiStore.get().screen !== "playing" ||
+          document.activeElement !== document.body
+        )
+          return;
+        (
+          document.querySelector<HTMLButtonElement>(
+            "[data-eternal-resupply]",
+          ) ??
+          document.querySelector<HTMLButtonElement>(
+            'button[aria-label="Pause"]',
+          )
+        )?.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+  return {
+    ref: panel,
+    tabIndex: -1,
+    "data-game-input-block": true,
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (prep) commands.pause();
+        else onClose();
+      }
+    },
+    onKeyUp: (event: KeyboardEvent<HTMLElement>) => {
+      event.stopPropagation();
+    },
+  };
+}
 
 const startingSupplies = Object.entries(ETERNAL.startingSupplies)
   .map(([id, count]) => {

@@ -1,4 +1,4 @@
-import { createAmbientBudget } from "../systems/survival/ambientBudget.ts";
+import { createAmbientBudget } from "../systems/survival/frontierEcology.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 import { SIZE } from "./config.js";
 

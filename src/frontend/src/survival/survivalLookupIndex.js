@@ -2,15 +2,15 @@ import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { loadDataFiles } from "../core/gameData.ts";
 import { LookupIndex } from "../core/lookupIndex.ts";
 import { folkloreEncounterIds } from "../systems/myth/mythEncounters.ts";
-import { indexMythSources } from "../systems/myth/mythLookup.ts";
+import { indexMythSources } from "../systems/myth/mythState.ts";
 import { sacredTree } from "../systems/myth/sacredTrees.ts";
 import {
   campProjectEffects,
   campProjects,
   hearth,
 } from "../systems/survival/campProjects.ts";
-import { survivalEnemyLoot } from "../systems/survival/enemyLoot.ts";
 import { facilities } from "../systems/survival/facilities.ts";
+import { survivalEnemyLoot } from "../systems/survival/frontierEcology.ts";
 
 export function createSurvivalLookupIndex(run) {
   const index = new LookupIndex();

@@ -71,3 +71,46 @@ export function renewAtDawn(state: RunState, sys: Systems) {
     if (o.kind === "node" && renew(state, sys, o, true)) count++;
   return count;
 }
+
+export const BEACON_SEAL_IDS = [
+  "old_mill_ember_seal",
+  "summit_ember_seal",
+] as const;
+
+export function countBeaconSeals(state: RunState): number {
+  return BEACON_SEAL_IDS.filter((id) => state.seals.includes(id)).length;
+}
+
+/** Shared by the gate action and its pre-action prompt. */
+export function gateAccess(state: RunState, sys: Systems, id: string) {
+  const region = sys.data.regionList.find((r) => r.entry.gateId === id);
+  if (!region) return null;
+  const required = region.entry.requiredPickupIds;
+  return {
+    region,
+    minCampLevel: region.entry.minCampLevel,
+    campReady: state.campLevel >= region.entry.minCampLevel,
+    sealsRequired: required.length,
+    sealsOwned: required.filter((sealId) => state.seals.includes(sealId))
+      .length,
+  };
+}
+
+/** Particle material kind for the `resource.collected` event, independent of the item id. */
+const MATERIAL_BY_ITEM: Record<
+  string,
+  "wood" | "stone" | "plant" | "water" | "dust"
+> = {
+  wood: "wood",
+  stone: "stone",
+  ore: "stone",
+  fiber: "plant",
+  berry: "plant",
+  frostcap: "plant",
+};
+
+export function materialFor(
+  itemId: string,
+): "wood" | "stone" | "plant" | "water" | "dust" {
+  return MATERIAL_BY_ITEM[itemId] ?? "dust";
+}

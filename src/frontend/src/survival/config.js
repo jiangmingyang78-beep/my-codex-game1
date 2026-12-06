@@ -19,6 +19,7 @@ export const TILL_INTERVAL = 0.25;
 export const PLACE_INTERVAL = 0.15;
 export const DROP_TIME = 0.38;
 export const FISHING_REACH = SIZE * 2;
+export const campReturnWoodLoss = (wood) => wood - Math.ceil(wood * 0.75);
 
 export const {
   tileColors,

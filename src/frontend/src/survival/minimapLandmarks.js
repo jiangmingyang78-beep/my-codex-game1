@@ -1,5 +1,5 @@
 import { drawSurvivalMapMark } from "../game/ui/survivalLandmarkMap.ts";
-import { encounterById } from "../systems/survival/encounterCatalog.ts";
+import { encounterById } from "../systems/survival/encounterPlan.ts";
 import {
   CAMP_LANDMARK,
   landmarkBearing,

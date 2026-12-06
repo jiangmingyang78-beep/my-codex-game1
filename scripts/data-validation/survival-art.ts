@@ -243,6 +243,29 @@ export function validateTerrainArt(value: unknown, path: string) {
   );
   list(number(), 1)(terrain.flameHeights, `${path}.flameHeights`);
   numericPair(terrain.treeOrigin, `${path}.treeOrigin`);
+  validateTerrainPatterns(terrain, path);
+}
+
+function validateTerrainPatterns(terrain: Record<string, unknown>, path: string) {
+  const noise = list(list(number(0, 255, true), 16, 16), 16, 16);
+  noise(terrain.blueNoise, `${path}.blueNoise`);
+  const ranks = new Set(entryList(terrain.blueNoise, `${path}.blueNoise`).flat());
+  if (ranks.size !== 256)
+    invalid(`${path}.blueNoise`, "must hold each rank 0-255 exactly once");
+  const period = number(1, 16, true);
+  shape({
+    periodTiles: period,
+    waves: list(tuple(number(), number(), positive, number(), number()), 1),
+    dither: nonnegative,
+    glint: nonnegative,
+  })(terrain.waterPattern, `${path}.waterPattern`);
+  shape({
+    periodTiles: period,
+    octaves: list(tuple(number(1, 64, true), positive), 1),
+    bands: list(number(0, 1), 4, 4),
+    dither: nonnegative,
+  })(terrain.groundPattern, `${path}.groundPattern`);
+  list(number(0, 1), 1, 8)(terrain.edgeFringe, `${path}.edgeFringe`);
 }
 
 const minus = number(-1, -1);

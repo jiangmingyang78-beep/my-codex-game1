@@ -7,11 +7,10 @@ import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem } from "../inventory";
-import { countBeaconSeals } from "../world/beacon";
+import { countBeaconSeals } from "../world/dawn";
 import { runTerrain } from "../world/runTerrain";
 import { rewardAdventureBoon } from "./adventureBoonRewards";
 import { difficultyModifiers } from "./difficultyContracts";
-import { spawnLoot } from "./groundLoot";
 import { enemyPool } from "./spawnPopulation";
 import { categoryOf } from "./spawnRules";
 import {
@@ -21,6 +20,26 @@ import {
 } from "./tensionDirector";
 
 const PICKUP_RADIUS_PX = 20;
+
+export function spawnLoot(
+  state: RunState,
+  itemId: string,
+  count: number,
+  x: number,
+  y: number,
+  pickupId: string | null,
+): void {
+  const id = pickupId ?? `loot_${state.idCounter++}`;
+  state.groundLoot[id] = {
+    id,
+    itemId,
+    count,
+    x,
+    y,
+    pickupId,
+    refusedNotified: false,
+  };
+}
 
 function fixedDropIssued(state: RunState, pickupId: string): boolean {
   return (

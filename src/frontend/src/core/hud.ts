@@ -1,21 +1,112 @@
+import spatialConfig from "@/data/spatialGradient.json";
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
-import { isEternalRun } from "@/systems/eternal/eternalRuntime";
-import type { EternalHud } from "@/systems/eternal/eternalTypes";
+import {
+  type EternalHud,
+  isEternalRun,
+} from "@/systems/eternal/eternalRuntime";
 import { bucklerBlockCooldown, heroMaxHp } from "@/systems/itemEffects";
 import { getDashCooldownState, hasDashFullness } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
-import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/beacon";
+import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/dawn";
 import { torchStance } from "@/systems/world/torchStance";
-import { type AnchorCompassReading, readAnchorCompass } from "./anchorCompass";
 import { clockLabel, phaseLabel, remainingSec } from "./clock";
 import {
   climateForDay,
   pressureForDay,
   pressureMessage,
 } from "./cyclePressureSystem";
-import { survivalReadout } from "./survivalReadout";
-import { buildSurvivalWarnings } from "./survivalWarnings";
+import { survivalReadout } from "./survivalCouplingSystem";
 import type { RunState, Systems } from "./types";
+
+export interface AnchorCompassReading {
+  readonly title: string;
+  readonly bearingDeg: number;
+  readonly distanceTiles: number;
+  readonly signal: number;
+}
+
+export function readAnchorCompass(
+  state: RunState,
+  sys: Systems,
+): AnchorCompassReading | undefined {
+  const { compass } = spatialConfig;
+  if (!state.inventory[compass.itemId]) return;
+  const { world } = sys;
+  const beacon = world.objects.get(sys.data.worldObjects.finalBeaconId);
+  let target = beacon && { x: beacon.x, y: beacon.y, title: compass.title };
+  if (!target) {
+    let farthest = -1;
+    for (const region of world.regions) {
+      const x = ((region.x0 + region.x1 + 1) * world.tileSize) / 2;
+      const y = ((region.y0 + region.y1 + 1) * world.tileSize) / 2;
+      const distance = Math.hypot(x - world.campfire.x, y - world.campfire.y);
+      if (distance <= farthest) continue;
+      farthest = distance;
+      target = {
+        x,
+        y,
+        title: sys.data.regions.get(region.id)?.name ?? region.id,
+      };
+    }
+  }
+  if (!target) return;
+  const dx = target.x - state.hero.x;
+  const dy = target.y - state.hero.y;
+  const distanceTiles = Math.hypot(dx, dy) / world.tileSize;
+  return {
+    title: target.title,
+    bearingDeg: distanceTiles ? (Math.atan2(dx, -dy) * 180) / Math.PI : 0,
+    distanceTiles,
+    signal:
+      1 / (1 + (distanceTiles / compass.feedbackRange) ** compass.falloff),
+  };
+}
+
+function availableRestorative(
+  state: RunState,
+  sys: Systems,
+  stat: "hunger" | "light",
+): string | null {
+  const ids = sys.data.balance.hero.quickUseItemIds;
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    if ((state.inventory[id] ?? 0) < 1) continue;
+    const item = sys.data.items.get(id);
+    if (!item) continue;
+    let restores = false;
+    let unsafe = false;
+    for (const effect of item.effects) {
+      if (effect?.trigger !== "use" || effect.type !== "restore_stat") continue;
+      if (effect.amount < 0 || effect.requiresBelowMax) {
+        unsafe = true;
+        break;
+      }
+      if (effect.stat === stat && effect.amount > 0) restores = true;
+    }
+    if (restores && !unsafe) return `Use ${item.name} (slot ${i + 1}).`;
+  }
+  return null;
+}
+
+/** UI-only thresholds; the existing zero-stat damage rules are unchanged. */
+export function buildSurvivalWarnings(state: RunState, sys: Systems) {
+  const { hero } = state;
+  const { stats } = sys.data.balance;
+  const coldContract =
+    difficultyModifiers(state).extinguishedDamageIntervalSec !== null;
+  return {
+    hunger:
+      hero.hunger <= stats.hunger.max * 0.25
+        ? `${hero.hunger <= 0 ? "Starving" : "Low fullness"}: ${availableRestorative(state, sys, "hunger") ?? "Look for berries or cook food."}`
+        : "",
+    torch:
+      (state.phase === "night" || coldContract) &&
+      !hero.inFire &&
+      hero.light <= stats.light.max * 0.2
+        ? `${hero.light <= 0 ? "Torch out" : "Low torchlight"}: ${hero.light <= 0 && coldContract ? "Losing health. " : ""}${availableRestorative(state, sys, "light") ?? "Get to a lit campfire or relay."}`
+        : "",
+  };
+}
 
 export interface HudEquipmentItem {
   id: string;

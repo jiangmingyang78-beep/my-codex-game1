@@ -1,24 +1,77 @@
 import enemies from "../../data/enemies.json";
+import mythEvents from "../../data/mythEvents.json";
+import mythFacilitiesData from "../../data/mythFacilities.json";
+import mythTreesData from "../../data/mythTrees.json";
 import plants from "../../data/plants.json";
 import catalog from "../../data/survivalCatalog.json";
-import { frames, paint } from "../textures/Art";
-import { type Ground, autotile, terrain } from "../textures/AutotileBakery";
-import { type Overlay, overlay } from "../textures/ElementOverlaySprites";
-import { facilitySprite } from "../textures/FacilitySprites";
-import { entries, itemSprite } from "../textures/ItemIconBakery";
-import { monsterSprite } from "../textures/MonsterSprites";
+import {
+  type Overlay,
+  facilitySprite,
+  frames,
+  overlay,
+  paint,
+  playerSprite,
+} from "../textures/Art";
+import {
+  type Ground,
+  autotile,
+  entries,
+  itemSprite,
+  terrain,
+} from "../textures/ItemIconBakery";
+import { monsterSprite, propSprite } from "../textures/MonsterSprites";
 import { normals } from "../textures/NormalMapBaker";
 import { Surface } from "../textures/PixelDrawPrimitives";
-import { playerSprite } from "../textures/PlayerSprites";
 import { finish } from "../textures/SpritePaint";
-import { propSprite } from "../textures/WorldPropSprites";
-import type { ShowcaseSample } from "./ShowcaseFrames";
 import {
-  mythFacilityIds,
-  mythShowcaseItemIds,
-  mythShowcaseRows,
-  mythTreeIds,
-} from "./ShowcaseMythAssets";
+  mythFacilityFrame,
+  mythItemFrame,
+  mythItemIds,
+  mythTreeFrame,
+  mythWeatherFrame,
+} from "../textures/mythSpriteBakery";
+import type { ShowcaseSample } from "./ShowcaseFrames";
+
+const mythTreeIds = new Set(mythTreesData.map(({ id }) => id));
+const mythFacilityIds = new Set(mythFacilitiesData.map(({ id }) => id));
+const mythShowcaseItemIds = new Set(mythItemIds);
+const mythItemNames = new Map(
+  Object.values(catalog)
+    .flatMap((group) => group.filter((row) => row[1] === "stock"))
+    .map((row) => [row[2], row[3]]),
+);
+
+function mythShowcaseRows(): ShowcaseSample[] {
+  const rows: ShowcaseSample[] = [];
+  for (const { id, name } of mythTreesData)
+    for (const night of [false, true])
+      rows.push({
+        label: `${name} · ${night ? "Night" : "Day"}`,
+        frames: 4,
+        frame: (f) => mythTreeFrame(id, night, f)!,
+      });
+  for (const { id, name } of mythFacilitiesData)
+    for (const active of [false, true])
+      rows.push({
+        label: `${name} · ${active ? "Active" : "Idle"}`,
+        frames: 4,
+        frame: (f) => mythFacilityFrame(id, active, f)!,
+      });
+  for (const id of mythItemIds)
+    rows.push({
+      label: mythItemNames.get(id)!,
+      frames: 1,
+      frame: () => mythItemFrame(id)!,
+    });
+  for (const event of mythEvents)
+    if (event.kind === "weather")
+      rows.push({
+        label: event.name,
+        frames: 4,
+        frame: (f) => mythWeatherFrame(event.id, f)!,
+      });
+  return rows;
+}
 export const groups = [
   "Materials",
   "Terrain",

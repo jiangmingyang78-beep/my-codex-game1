@@ -24,7 +24,7 @@ export { hitEnemy } from "./combat/enemyDamage";
 export {
   validateEnemyDrops,
   validateEnemySeeds,
-} from "./combat/enemyValidation";
+} from "@/core/enemyValidation";
 export {
   spawnResidents,
   spawnNightRaid,

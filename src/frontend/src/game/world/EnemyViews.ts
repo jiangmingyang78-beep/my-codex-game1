@@ -1,12 +1,52 @@
 import { adventureEnemyDefinition } from "@/core/spatialEncounters";
-import type { RunState, Systems } from "@/core/types";
-import { EnemyEntity } from "@/entities/EnemyEntity";
+import type { EnemyState, RunState, Systems } from "@/core/types";
+import {
+  EnemyEntity,
+  type SpecialOverlayRenderer,
+} from "@/entities/EnemyEntity";
+import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
 import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { TEX, originOf } from "../textures/registerTextures";
-import { getSpecialEnemyOverlay } from "./specialEnemyOverlays";
+
+const specialOverlays = new Map<string, SpecialOverlayRenderer>([
+  [
+    "front_shield",
+    (g, enemy, tileSize) => {
+      const up = enemy.phase === "idle" || enemy.phase === "chase";
+      const angle = Math.atan2(enemy.dirY || 0, enemy.dirX || 1);
+      g.lineStyle(2, up ? 0xffe4a8 : 0x8b786c, up ? 0.95 : 0.45);
+      g.beginPath();
+      g.arc(enemy.x, enemy.y, tileSize * 0.65, angle - 0.7, angle + 0.7);
+      g.strokePath();
+    },
+  ],
+  [
+    "light_phase",
+    (g, enemy, tileSize) => {
+      g.lineStyle(1, 0x7ce8ff, 0.7).strokeCircle(
+        enemy.x,
+        enemy.y,
+        tileSize * 0.55,
+      );
+    },
+  ],
+]);
+
+function getSpecialEnemyOverlay(
+  enemy: EnemyState,
+  specialKey: string | undefined,
+  state: RunState,
+  sys: Systems,
+): SpecialOverlayRenderer | undefined {
+  const rule = getAdventureSpecial(enemy.enemyId, specialKey);
+  if (!rule) return;
+  const draw = specialOverlays.get(rule.id);
+  if (draw && (!rule.isUnlocked || rule.isUnlocked(enemy, state, sys)))
+    return draw;
+}
 
 const BAR_VIEW_MARGIN = 16;
 

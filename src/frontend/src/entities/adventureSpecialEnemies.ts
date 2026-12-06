@@ -1,6 +1,6 @@
+import { ADVENTURE_SPECIAL_IDS } from "@/core/combatConstants";
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
-import { ADVENTURE_SPECIAL_IDS } from "@/core/specialEnemyIds";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { fixtureRadius } from "@/systems/campCircle";
 

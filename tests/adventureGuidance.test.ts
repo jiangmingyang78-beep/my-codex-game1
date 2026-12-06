@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { interactionGuidance } from "@/game/ui/interactionGuidance";
 import { buildCraftView } from "@/game/session/craftView";
 import { craft } from "@/systems/crafting";
-import { BEACON_SEAL_IDS } from "@/systems/world/beacon";
+import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
 import { createTestRun, getTestSystems } from "./fixtures/testFactories";
 
 const sys = getTestSystems();

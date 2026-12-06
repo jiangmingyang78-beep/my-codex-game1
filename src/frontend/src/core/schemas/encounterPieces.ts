@@ -2,7 +2,7 @@ import type {
   EncounterSetPieceSchema,
   StampableSetPiece,
 } from "@/systems/world/setPieceStamp";
-import { resolveEncounter } from "../encounterResolve";
+import { resolveEncounter } from "../ldtkSetPiece";
 import {
   boolean,
   count,

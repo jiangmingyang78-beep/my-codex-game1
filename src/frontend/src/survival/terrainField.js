@@ -1,6 +1,7 @@
 import terrainData from "../data/survivalTerrain.json";
 import { shoreMaterial } from "../game/textures/survivalShoreArt.ts";
-import { SIZE, clamp, easeOut, hash } from "./config.js";
+import { SIZE, clamp, easeOut } from "./config.js";
+import { FRINGE_DEPTH, fringeAt } from "./terrainPatterns.js";
 
 const { edgeDirs } = terrainData;
 
@@ -124,23 +125,16 @@ export function createTerrainField({
     return e;
   }
 
-  // Dithered strip of the neighbouring biome colour, two pixels deep, blended along a tile side.
+  // Blue-noise fringe of the neighbouring biome colour, thinning over four pixels from a tile side.
   const edgeDither = (color, side) =>
     cached(texCache, `e|${color}|${side}`, () => {
       const c = makeCanvas(16, 16);
       const g = c.getContext("2d");
-      for (let d = 0; d < 3; d++) {
+      for (let d = 0; d < FRINGE_DEPTH; d++) {
         for (let a = 0; a < 16; a++) {
-          const on =
-            d === 0
-              ? ((a + d) & 1) === 0 || hash(a, side, d) > 0.7
-              : d === 1
-                ? (a & 1) === 0 && hash(a, side, d) > 0.45
-                : hash(a, side, d + 4) > 0.9;
-          if (!on) continue;
           const x = side === 1 ? 15 - d : side === 3 ? d : a;
           const y = side === 0 ? d : side === 2 ? 15 - d : a;
-          px(g, color, x, y);
+          if (fringeAt(x, y, d)) px(g, color, x, y);
         }
       }
       return c;

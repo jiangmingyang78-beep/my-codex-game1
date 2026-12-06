@@ -30,9 +30,9 @@ export interface IWorldContext extends WorldAdapter {
   ignite(x: number, y: number, events: GameEvent[]): boolean;
   freeze(x: number, y: number, events: GameEvent[]): void;
 }
-export { spawnDirector } from "./worldSpawnDirector";
+export { spawnDirector } from "../combat/spawnRules";
 /** @public Retained for world-context consumers at the original module path. */
-export type { ISpawnDirector } from "./worldSpawnDirector";
+export type { ISpawnDirector } from "../combat/spawnRules";
 
 export class WorldContext implements IWorldContext {
   readonly flow = new FlowField();

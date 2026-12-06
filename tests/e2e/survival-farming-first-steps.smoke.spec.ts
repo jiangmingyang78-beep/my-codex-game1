@@ -55,6 +55,7 @@ test("Tilling explains how to sow the next crop", async ({ page }) => {
 test("Inspecting newly planted wheat identifies the next tool while soil is dry", async ({ page }) => {
   const { at, plot, message } = await freshPlot(page);
   await page.mouse.click(at.x, at.y);
+  await expect(message).toHaveText("Wheat planted. Use the Watering Can if the soil is dry.");
   await expect.poll(plot).toMatchObject({ crop: "zuowu-0001", water: 0 });
   await page.mouse.click(at.x, at.y);
   await expect(message).toHaveText("Wheat 0% grown. Use the Watering Can on this plot.");

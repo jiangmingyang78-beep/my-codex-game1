@@ -1,4 +1,4 @@
-import { encounterById } from "@/systems/survival/encounterCatalog";
+import { encounterById } from "@/systems/survival/encounterPlan";
 import {
   type Landmark,
   landmarkEdge,

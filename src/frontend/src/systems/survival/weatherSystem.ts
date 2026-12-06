@@ -1,6 +1,7 @@
 import { precipitationMoisture } from "@/core/elementAttributes";
 import { loadDataFiles } from "@/core/gameData";
 import { isRecord } from "@/core/saveMigration";
+import { terrainNoise } from "./survivalNoise";
 const weatherData = loadDataFiles().weather;
 
 const { defaultWeatherId, transitionDurationSec, weathers } = weatherData;
@@ -246,4 +247,11 @@ export function fieldTorchRadius(state: { weather: WeatherState }) {
   return (
     a + (getWeatherDef(w.weatherId).lightRadiusMult - a) * w.transitionAlpha
   );
+}
+
+export function snowGust(seed: number, ageSec: number, windX: number): number {
+  const low = terrainNoise(seed, ageSec / 3.4, 0, 801);
+  const high = terrainNoise(seed, ageSec / 1.7, 0, 802);
+  const bias = (low * 0.78 + high * 0.22) * 2 - 1;
+  return windX + bias * (12 + Math.abs(windX) * 0.6);
 }

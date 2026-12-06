@@ -1,14 +1,18 @@
 import { ChunkLightLevels } from "@/core/chunkLightLevels";
 import { chunkKey } from "@/core/dirtyChunkManager";
 import { VisibilityMask } from "./fovShadowcast";
-import { LightRevisions } from "./lightRevisions";
-import { type LightSource, sameLight, validLight } from "./lightSourceGeometry";
-import { visitLitTiles } from "./lightViewport";
+import {
+  LightRevisions,
+  type LightSource,
+  sameLight,
+  validLight,
+  visitLitTiles,
+} from "./lightRevisions";
 
 const tileKey = chunkKey;
 const MAX_FREE_CELLS = 2048;
 
-export type { LightSource } from "./lightSourceGeometry";
+export type { LightSource } from "./lightRevisions";
 
 export interface LightRule {
   maxSky: number;

@@ -43,8 +43,8 @@ export function normalSurface(ctx: CanvasRenderingContext2D) {
   canvas.height = ctx.canvas.height;
   const n = canvas.getContext("2d")!;
   n.imageSmoothingEnabled = false;
-  const original = ctx.drawImage;
-  const fill = ctx.fillRect;
+  let activeDraw = ctx.drawImage;
+  let activeFill = ctx.fillRect;
   let transformDirty = true;
   const transforms = (
     [
@@ -74,7 +74,7 @@ export function normalSurface(ctx: CanvasRenderingContext2D) {
     n.globalAlpha = ctx.globalAlpha;
   }
   const paintRect = (x: number, y: number, w: number, h: number) => {
-    fill.call(ctx, x, y, w, h);
+    activeFill.call(ctx, x, y, w, h);
     syncPaint();
     n.fillRect(x, y, w, h);
   };
@@ -98,22 +98,36 @@ export function normalSurface(ctx: CanvasRenderingContext2D) {
       else if (d !== undefined) n.drawImage(normal, a, b, c!, d);
       else n.drawImage(normal, a, b);
     }
-    if (h !== undefined) original.call(ctx, image, a, b, c!, d!, e!, f!, g!, h);
-    else if (d !== undefined) ctxCall5(image, a, b, c!, d);
-    else ctxCall3(image, a, b);
+    if (h !== undefined)
+      activeDraw.call(ctx, image, a, b, c!, d!, e!, f!, g!, h);
+    else if (d !== undefined)
+      (
+        activeDraw as (
+          this: CanvasRenderingContext2D,
+          i: CanvasImageSource,
+          x: number,
+          y: number,
+          w: number,
+          h: number,
+        ) => void
+      ).call(ctx, image, a, b, c!, d);
+    else
+      (
+        activeDraw as (
+          this: CanvasRenderingContext2D,
+          i: CanvasImageSource,
+          x: number,
+          y: number,
+        ) => void
+      ).call(ctx, image, a, b);
   }) as typeof ctx.drawImage;
-  const ctxCall5: (
-    i: CanvasImageSource,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-  ) => void = original.bind(ctx);
-  const ctxCall3: (i: CanvasImageSource, x: number, y: number) => void =
-    original.bind(ctx);
   return {
     canvas,
     begin() {
+      if (!capture) {
+        activeDraw = ctx.drawImage;
+        activeFill = ctx.fillRect;
+      }
       ctx.drawImage = paintImage;
       ctx.fillRect = paintRect;
       for (const method of transforms)
@@ -127,8 +141,8 @@ export function normalSurface(ctx: CanvasRenderingContext2D) {
     },
     end() {
       if (!capture) return;
-      ctx.drawImage = original;
-      ctx.fillRect = fill;
+      ctx.drawImage = activeDraw;
+      ctx.fillRect = activeFill;
       for (const method of transforms)
         Reflect.set(ctx, method.name, method.original);
       capture = false;

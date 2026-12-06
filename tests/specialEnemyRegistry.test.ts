@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_SPECIAL_IDS } from "@/core/specialEnemyIds";
+import { ADVENTURE_SPECIAL_IDS } from "@/core/combatConstants";
 import {
   getAdventureSpecial,
   listAdventureSpecialIds,

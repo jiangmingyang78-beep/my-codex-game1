@@ -1,7 +1,9 @@
 import gearData from "../data/adventureGear.json";
-import { createAdventureGearCatalog } from "./adventureGearCatalog.js";
 import { createAdventureGearRender } from "./adventureGearRender.js";
-import { createAdventureQuests } from "./adventureQuests.js";
+import {
+  createAdventureGearCatalog,
+  createAdventureQuests,
+} from "./adventureQuests.js";
 import { MAX_HP, clamp, point } from "./config.js";
 
 const { qualities, gearSlots, chestStyles } = gearData;

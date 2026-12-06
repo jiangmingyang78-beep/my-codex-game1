@@ -2,13 +2,13 @@ import type { ItemDef } from "@/core/dataTypes";
 import type { RunState, Systems } from "@/core/types";
 import { addItem } from "../inventory";
 import { heroMaxHp } from "../itemEffects";
-import { getEternalRuntime } from "./eternalRuntime";
 import {
   ETERNAL,
   type EternalOption,
   type EternalQuota,
   type LoadoutMode,
-} from "./eternalTypes";
+  getEternalRuntime,
+} from "./eternalRuntime";
 
 export interface LoadoutResult {
   ok: boolean;

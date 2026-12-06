@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type FuelSetup = { fuel: number; wood: number; distant?: boolean };
+type FuelSetup = { fuel: number; wood: number; distant?: boolean; beacon?: boolean };
 
 async function openHearth(page: Page, setup: FuelSetup) {
   // Keep the fuel stable during loading so the test can assert an exact gain.
@@ -18,7 +18,7 @@ async function openHearth(page: Page, setup: FuelSetup) {
   await page.locator("#saveFarm").click();
 
   await page.goto("/");
-  const key = await page.evaluate(({ fuel, wood, distant }) => {
+  const key = await page.evaluate(({ fuel, wood, distant, beacon }) => {
     const key = Object.keys(localStorage).find(
       (entry) => entry.includes("emberwood-survival-1") && entry.endsWith("-52"),
     );
@@ -26,6 +26,14 @@ async function openHearth(page: Page, setup: FuelSetup) {
     const save = JSON.parse(localStorage.getItem(key)!);
     save.survival.fuel = fuel;
     save.survival.stock["cailiao-0001"] = wood;
+    if (beacon) {
+      save.survival.campProjects = {
+        windHearth: { stone: 6, wood: 2 },
+        kiln: { stone: 5, clay: 2 },
+        dryingRack: { wood: 4, fiber: 2 },
+        watchPyre: { wood: 6, copper: 2, ember_dust: 1 },
+      };
+    }
     if (distant) save.hero.x += 112;
     localStorage.setItem(key, JSON.stringify(save));
     return key;
@@ -96,3 +104,25 @@ for (const { name, setup } of [
     expect(await hearth.readSave()).toBe(before);
   });
 }
+
+test("A built Watch Beacon shows how to relight it from an empty campfire", async ({ page }) => {
+  const hearth = await openHearth(page, { fuel: 0, wood: 2, beacon: true });
+  const project = page.locator('[data-project="watchPyre"]');
+  const status = project.locator("button");
+  const aura = page.locator("#hearthControls p").nth(1);
+  await expect(project).toHaveAttribute("data-learned", "true");
+  await expect(status).toBeDisabled();
+  await expect(status).toHaveText("Built. Add fuel to the campfire.");
+  await expect(aura).toContainText("Watch Beacon unlit");
+  const campProjects = JSON.parse((await hearth.readSave()) ?? "{}").survival.campProjects;
+  await hearth.fuelButton.click();
+  await expect(status).toHaveText("Completed");
+  await expect(aura).toContainText("Watch Beacon lit");
+  await expect(aura).toContainText("tiles");
+  await expect(hearth.fuelReadout).toContainText("30 / 240");
+  await expect(hearth.woodCount).toHaveText("1");
+  expect(JSON.parse((await hearth.readSave()) ?? "{}").survival.campProjects).toEqual(campProjects);
+  await page.reload();
+  await hearth.openPanel();
+  await expect(aura).toContainText("Watch Beacon lit");
+});
