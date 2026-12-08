@@ -1,5 +1,7 @@
 import type { GameData } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { getHero } from "@/core/gameData";
 import { reasonMessage } from "@/core/messages";
 import {
@@ -15,7 +17,6 @@ import type {
 } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { setNightLightBuff } from "./buffs";
-import { inkAdjustedMaxHp } from "./ink/inkWorldSim";
 import { heroMaxHp } from "./itemEffects";
 import { igniteRunTile } from "./world/runIgnition";
 
@@ -127,8 +128,9 @@ export function consumeItem(
   const effects = item.effects.filter((e) => e.trigger === "use");
   if (effects.length === 0) return fail("not_usable");
   if (countOf(state.inventory, itemId) < 1) return fail("not_owned");
-  const maxHp = inkAdjustedMaxHp(
+  const maxHp = simFeatures.modify(
     state,
+    ATTR.maxHp,
     heroMaxHp(data, state.inventory, state.heroId),
   );
   const statMax = (stat: "hp" | "hunger" | "light") =>

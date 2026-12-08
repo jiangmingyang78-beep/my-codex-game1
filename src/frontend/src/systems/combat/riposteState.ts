@@ -1,3 +1,4 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import type { EnemyState, RunState } from "@/core/types";
 import { rules } from "../runtimeRules";
 import type { RiposteElement } from "../world/elementGrid";
@@ -95,7 +96,7 @@ export interface RiposteRuntime {
 }
 
 /** In-memory only: riposte state is never persisted in RunState. */
-const runtimes = new WeakMap<RunState, RiposteRuntime>();
+const runtimes = checkpointMemory<RunState, RiposteRuntime>();
 
 export function peekRiposteRuntime(
   state: RunState,

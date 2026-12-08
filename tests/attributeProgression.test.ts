@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readAnchorCompass } from "@/core/hud";
+import { readAnchorCompass } from "@/core/hudCompass";
 import { adventureTileAttributes, assessHarvest, mineralAttributes, resolveElementReaction } from "@/core/elementAttributes";
 import { ElementGrid, elementalRules } from "@/core/elementGrid";
 import { validateGameData } from "@/core/dataValidator";

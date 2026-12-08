@@ -1,3 +1,4 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import type { RunState } from "@/core/types";
 
 type EternalPhase = "prep" | "combat";
@@ -78,7 +79,7 @@ export interface EternalHud {
 }
 
 /** Runtime registry: a RunState without an entry is an ordinary adventure run. */
-const runtimes = new WeakMap<RunState, EternalRunRuntime>();
+const runtimes = checkpointMemory<RunState, EternalRunRuntime>();
 
 export function createEternalRuntime(state: RunState): EternalRunRuntime {
   const runtime: EternalRunRuntime = {

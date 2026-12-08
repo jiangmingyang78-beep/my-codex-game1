@@ -23,7 +23,7 @@ async function nextBoss(page: Page, wave: number) {
         invulnerableSec: 10,
       });
       const out = session.advance(0.05, input);
-      if (session.hud().eternal.bossWave !== wave) continue;
+      if (session.eternalHud().bossWave !== wave) continue;
       const spawn = out.events.find(
         (event: { type: string; payload: { id: string } }) =>
           event.type === "enemy.spawned" &&

@@ -17,7 +17,7 @@ for (const cores of [4, 8])
 			const { game } = scene;
 			game.loop.stop();
 			const session = Reflect.get(scene, "session");
-			const controller = Reflect.get(scene, "view").inkVfx;
+			const controller = Reflect.get(window, "inkViewFixture").vfx;
 			const ink = Reflect.get(window, "inkFixture");
 			scene.scene.stop("Toast");
 			scene.cameras.main.stopFollow().removeBounds();
@@ -184,7 +184,7 @@ for (const cores of [4, 8])
 			await info.attach(label, { body: shot.bytes, contentType: "image/png" });
 		const modes = await page.evaluate(() => {
 			const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
-			const controller = Reflect.get(scene, "view").inkVfx;
+			const controller = Reflect.get(window, "inkViewFixture").vfx;
 			const session = Reflect.get(scene, "session");
 			return [60, 44, 50, 56].map((fps) => {
 				scene.game.loop.actualFps = fps;
@@ -198,7 +198,7 @@ for (const cores of [4, 8])
 		const geometry = await page.evaluate(() => {
 			const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
 			const session = Reflect.get(scene, "session");
-			const controller = Reflect.get(scene, "view").inkVfx;
+			const controller = Reflect.get(window, "inkViewFixture").vfx;
 			const ink = Reflect.get(window, "inkFixture");
 			const overlay = controller.overlay;
 			const counts = { seal: 0, brush: 0, scar: 0 };

@@ -1,15 +1,15 @@
 import { EVT } from "@/core/events";
 import type { GameEvent } from "@/core/types";
-import { getInkState } from "@/systems/ink/inkPolarity";
 import { darknessAt } from "@/systems/world/runLight";
 import Phaser from "phaser";
 import { installShowcaseShortcut } from "../../render/lighting/ShowcaseShortcut";
 import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
-import { InkVfxAudioController } from "../atmosphere/inkVfxAudio";
 import { REGISTRY } from "../config";
 import { SnowTorchStudy, StrikePoseStudy } from "../dev/SnowTorchStudy";
+import { FeatureViews, featureVisual } from "../features/viewFeatureRegistry";
+import { VISUAL } from "../features/visualAttributes";
 import type { CombatFeelController } from "../feedback/CombatFeelController";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { InputController } from "../input/InputController";
@@ -39,7 +39,7 @@ export class GameSceneView {
   readonly combatMotion: CombatMotionVfxLayer;
   readonly torchStancePulse: TorchStancePulse;
   readonly iceImpacts: IceImpactLayer;
-  readonly inkVfx: InkVfxAudioController;
+  readonly features: FeatureViews;
   private readonly transparency: ReturnType<typeof createAdventureTransparency>;
   private readonly atmosphere: AtmosphereRig;
   private readonly combat: CombatPresentationRig;
@@ -92,13 +92,15 @@ export class GameSceneView {
     this.iceImpacts = iceImpacts;
     this.atmosphere.createWeatherEffects();
     this.combatFeel = this.combat.createFeel(this.entities.hero);
-    this.inkVfx = new InkVfxAudioController(
+    this.features = new FeatureViews({
       scene,
-      this.combatFeel,
-      () => this.scenery.flushTerrain(),
+      session,
       reducedMotion,
-    );
-    onCleanup(() => this.inkVfx.destroy());
+      combatFeel: this.combatFeel,
+      holdTerrain: () => this.scenery.holdTerrain(),
+      flushTerrain: () => this.scenery.flushTerrain(),
+    });
+    onCleanup(() => this.features.dispose());
     if (import.meta.env.DEV && !eternal) {
       const query = new URLSearchParams(window.location.search);
       if (!reducedMotion && query.get("poseStudy") === "50") {
@@ -124,20 +126,17 @@ export class GameSceneView {
 
   processCombatEvents(events: readonly GameEvent[]): void {
     const state = this.session.state;
+    const dissolve = featureVisual(state, VISUAL.dissolveEnemies) > 0;
     for (const ev of events) {
       if (
         ev.type === EVT.enemyDefeated &&
         typeof ev.payload.id === "string" &&
         ev.x !== null &&
         ev.y !== null
-      )
-        this.entities.enemyDefeated(
-          ev.payload.id,
-          ev.x,
-          ev.y,
-          state,
-          getInkState(state).stage === 4,
-        );
+      ) {
+        this.entities.enemyDefeated(ev.payload.id, ev.x, ev.y, state, dissolve);
+        this.features.enemyDefeated(ev.x, ev.y);
+      }
     }
     this.combat.processEvents(events);
     this.poseStudy?.observe(events);
@@ -177,7 +176,7 @@ export class GameSceneView {
     );
     const target = this.combat.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
-    this.inkVfx.update(state, sys, sec, timeSec);
+    this.features.render(sec, timeSec, deltaMs, this.entities.torchOrigin);
     this.atmosphere.syncPlayerTorch(
       state,
       sys,

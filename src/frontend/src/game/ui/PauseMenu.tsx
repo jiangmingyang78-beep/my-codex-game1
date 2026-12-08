@@ -1,15 +1,18 @@
+import { HUD_ENTITY, HudPresenceTrait } from "@/core/ecs/hudTraits";
 import { Play, Volume2, VolumeX } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { toggleMuted } from "../audio/sfx";
+import { AdventureJournal } from "./AdventureJournal";
 import { FeedbackSettings } from "./FeedbackSettings";
 import { PixelButton } from "./PixelButton";
-import { AdventureJournal, PlayControls, usePausedSave } from "./PlayControls";
+import { PlayControls, usePausedSave } from "./PlayControls";
 import { commands } from "./commands";
 import { useUi } from "./store";
+import { useTrait } from "./useTrait";
 
 export function PauseMenu() {
   const muted = useUi((s) => s.muted);
-  const eternal = useUi((s) => Boolean(s.hud?.eternal));
+  const eternal = useTrait(HUD_ENTITY, HudPresenceTrait, "eternal") ?? false;
   const { save, busy, saveAction, titleAction } = usePausedSave(eternal);
   const dialog = useRef<HTMLDialogElement>(null);
   const modalKeys = useRef(new Set<string>());

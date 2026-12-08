@@ -1,4 +1,5 @@
-import items from "@/data/items.json";
+import { dataFiles } from "@/core/gameData";
+import { resolveBlueprints } from "@/core/schema/blueprintResolver";
 import type { Draft } from "./documents";
 export type Attack = {
   windupSec?: number;
@@ -31,14 +32,20 @@ export type Combatant = {
   phases?: { hpThreshold: number; overrides: { attack?: Attack; attackDamage?: number } }[];
 };
 function effect(id: string, stat: string) {
-  const e = items.items.find((i) => i.id === id)?.effects.find((e) => "stat" in e && e.stat === stat);
+  const e = dataFiles.items.items.find((i) => i.id === id)?.effects.find((e) => "stat" in e && e.stat === stat);
   return e && "value" in e ? Number(e.value) : 0;
 }
 const fmt = (n: number) => (Number.isFinite(n) ? String(Number(n.toFixed(2))) : "∞");
 export const bossEnemy = (id: string) =>
   ["mill_overseer", "summit_pyre_warden", "beacon_keeper", "scarred_alpha", "spore_matriarch"].includes(id);
 export function lookupEnemy(d: Draft, id: string): Combatant | undefined {
-  return [...d["enemies.json"].enemies, ...d["legacyEnemies.json"].enemies].find((e) => e.id === id);
+  const rows = [...d["enemies.json"].enemies, ...d["legacyEnemies.json"].enemies];
+  try {
+    return resolveBlueprints(rows, "enemies.json.enemies").find((e) => e.id === id) as Combatant | undefined;
+  } catch {
+    // An invalid draft remains editable while the validation panel reports it.
+    return rows.find((e) => e.id === id) as Combatant | undefined;
+  }
 }
 function cycle(a: Attack): number {
   const action = a.moves?.length

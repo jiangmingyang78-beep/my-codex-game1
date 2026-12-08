@@ -2,6 +2,12 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## A5 合并复审
+
+- `core/ecs/` 将模拟状态投影为 HUD Trait 快照，React 叶组件订阅对应 Trait，场景切换时释放当前 HUD 所有者。
+- `core/schema/` 负责蓝图继承、跨表引用校验与 AI 编译。运行时、数据检查和开发热更新共用该入口。编译计划缓存于敌人表对应的 WeakMap，存档与命令带继续使用原有结构。
+- `features/ink/sim/` 负责水墨规则和数据，`features/ink/view/` 负责渲染、输入接线和界面插槽。渲染合并保留分辨率分级和遮挡就绪判定。完整依赖检查覆盖 839 个模块且零违规。
+
 ## 神话装备与营地设施复审
 
 | 位置 | 核查结果与改动 |

@@ -1,15 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { PixelButton } from "../ui/PixelButton";
 import { type DevEnemyOption, commands } from "../ui/commands";
 import { toast } from "../ui/toastBridge";
 import { InkTuningPanel } from "./InkTuningPanel";
+import { InspectorPanel } from "./InspectorPanel";
+import { getReloadStatus, subscribeReloadStatus } from "./hmrStatus";
+import "./inspector.css";
+import { TapeControls } from "./TapeControls";
 import { renderMetrics } from "./renderMetrics";
 import { spawnDebug } from "./spawnDebug";
 
-export function DevToolbar() {
+export default function DevToolbar() {
   const [metrics, setMetrics] = useState({ ...renderMetrics });
   const [debug, setDebug] = useState(spawnDebug.enabled);
   const [open, setOpen] = useState(false);
+  const status = useSyncExternalStore(subscribeReloadStatus, getReloadStatus);
   const [godMode, setGodMode] = useState(
     () => commands.dev?.isGodMode() ?? false,
   );
@@ -26,57 +31,36 @@ export function DevToolbar() {
     const id = window.setInterval(() => setMetrics({ ...renderMetrics }), 500);
     return () => window.clearInterval(id);
   }, [open]);
-  const syncDevList = () => {
-    const list = commands.dev?.listEnemies() ?? [];
-    if (list.length > 0) {
-      setEnemies(list);
-      setSelectedEnemy(
-        (prev) =>
-          prev ||
-          (list.find((e) => e.id === "mill_overseer")?.id ?? list[0].id),
-      );
-    }
-    setGodMode(commands.dev?.isGodMode() ?? false);
-  };
-
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    const list = commands.dev?.listEnemies() ?? [];
-    if (list.length > 0) {
-      setEnemies(list);
-      setSelectedEnemy(
-        (prev) =>
-          prev ||
-          (list.find((e) => e.id === "mill_overseer")?.id ?? list[0].id),
-      );
-    }
-    setGodMode(commands.dev?.isGodMode() ?? false);
     const onKeyDown = (event: KeyboardEvent) => {
       const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (event.repeat || tag === "INPUT" || tag === "TEXTAREA") return;
       if (event.code === "Backquote") {
         event.preventDefault();
-        setOpen((prev) => {
-          if (!prev) {
-            const refreshed = commands.dev?.listEnemies() ?? [];
-            if (refreshed.length > 0) {
-              setEnemies(refreshed);
-              setSelectedEnemy(
-                (sel) =>
-                  sel ||
-                  (refreshed.find((e) => e.id === "mill_overseer")?.id ??
-                    refreshed[0].id),
-              );
-            }
-            setGodMode(commands.dev?.isGodMode() ?? false);
-          }
-          return !prev;
-        });
+        setOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const sync = () => {
+      const list = commands.dev?.listEnemies() ?? [];
+      setEnemies(list);
+      setSelectedEnemy((prev) =>
+        list.some(({ id }) => id === prev)
+          ? prev
+          : (list.find(({ id }) => id === "mill_overseer")?.id ??
+            list[0]?.id ??
+            ""),
+      );
+      setGodMode(commands.dev?.isGodMode() ?? false);
+    };
+    sync();
+    return subscribeReloadStatus(sync);
+  }, [open]);
 
   if (!import.meta.env.DEV) return null;
 
@@ -91,13 +75,15 @@ export function DevToolbar() {
         <PixelButton
           variant="ghost"
           aria-label="Open the debug panel for DeV"
-          onClick={() => {
-            syncDevList();
-            setOpen(true);
-          }}
+          onClick={() => setOpen(true)}
           className="font-pixel px-2 py-1 text-xs text-frost"
         >
-          DEV
+          DEV{" "}
+          {status && (
+            <span className={status.ok ? "dev-hmr-ok" : "dev-hmr-error"}>
+              ●
+            </span>
+          )}
         </PixelButton>
       </div>
     );
@@ -106,13 +92,12 @@ export function DevToolbar() {
   return (
     <section
       aria-label="DeV debug tool"
-      className="pixel-panel pointer-events-auto absolute bottom-2 right-2 z-30 flex w-[min(25rem,calc(100vw-1rem))] flex-col gap-2 p-2.5 text-xs sm:bottom-3 sm:right-3"
+      className="dev-toolbar pixel-panel pointer-events-auto absolute bottom-2 right-2 z-30 flex w-[min(25rem,calc(100vw-1rem))] flex-col gap-2 p-2.5 text-xs sm:bottom-3 sm:right-3"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-pixel font-bold text-ember">
-          DeV Rendering CPU {metrics.cpuMs.toFixed(2)} - I'm sorry, I'm sorry{" "}
-          {metrics.batches} · Night rewrite {metrics.frameMasks} · Photo-based
-          upload {metrics.frameUploads}
+          DEV · CPU {metrics.cpuMs.toFixed(2)} ms · Batches {metrics.batches}
+          {" · "}Masks {metrics.frameMasks} · Uploads {metrics.frameUploads}
         </span>
         <PixelButton
           variant="ghost"
@@ -238,6 +223,8 @@ export function DevToolbar() {
           Clear
         </PixelButton>
       </div>
+      <InspectorPanel />
+      <TapeControls />
       <InkTuningPanel />
     </section>
   );

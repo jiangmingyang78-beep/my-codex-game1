@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { InkFluidField } from "@/render/lighting/InkFluidField";
+import { InkFluidField } from "@/features/ink/view/lighting/InkFluidField";
 
 function makeMockGl(opts: {
   halfFloat?: boolean;

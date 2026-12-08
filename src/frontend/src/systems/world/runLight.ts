@@ -1,3 +1,4 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import type { BalanceData } from "@/core/dataTypes";
 import { getHero } from "@/core/gameData";
 import type { GameEvent, RunState, Systems } from "@/core/types";
@@ -62,7 +63,7 @@ class LightSources {
 const lists = new WeakMap<RunState, LightSources>();
 const grids = new WeakMap<RunState, LightGrid>();
 const visualGrids = new WeakMap<RunState, LightGrid>();
-const burning = new WeakMap<
+const burning = checkpointMemory<
   RunState,
   Map<string, LightSource & { until: number }>
 >();

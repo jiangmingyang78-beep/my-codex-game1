@@ -141,3 +141,56 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
     discardPending();
   });
 }
+
+export const INK_RAY_STEPS: Readonly<Record<InkQualityTier, 0 | 16 | 20>> = {
+  high: 20,
+  medium: 16,
+  low: 0,
+};
+
+/** S4 shares the GPU sample and hysteresis thresholds used by the S2 passes. */
+export class InkMiracleQuality {
+  tier: InkQualityTier;
+  private overBudget = 0;
+  private healthy = 0;
+
+  constructor(
+    private readonly preferHigh: boolean,
+    private readonly reducedMotion: boolean,
+  ) {
+    this.tier = reducedMotion ? "low" : preferHigh ? "high" : "medium";
+  }
+
+  update(gpuMs: number | null, fps: number): void {
+    if (this.reducedMotion) return;
+    const t = INK_GPU_THRESHOLDS;
+    if (
+      (gpuMs !== null && gpuMs > t.downgradeMs) ||
+      (fps > 0 && fps < t.downgradeFps)
+    ) {
+      this.healthy = 0;
+      this.overBudget++;
+      if (this.tier === "high" && this.overBudget >= t.highToMedFrames) {
+        this.tier = "medium";
+        this.overBudget = 0;
+      } else if (
+        this.tier === "medium" &&
+        this.overBudget >= t.medToLowFrames
+      ) {
+        this.tier = "low";
+        this.overBudget = 0;
+      }
+      return;
+    }
+    this.overBudget = 0;
+    if (
+      (gpuMs === null || gpuMs < t.recoverMs) &&
+      (fps === 0 || fps > t.recoverFps)
+    ) {
+      if (++this.healthy < t.recoverFrames) return;
+      this.healthy = 0;
+      if (this.tier === "low") this.tier = "medium";
+      else if (this.preferHigh) this.tier = "high";
+    } else this.healthy = 0;
+  }
+}

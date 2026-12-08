@@ -8,11 +8,25 @@ export class DataIssue extends Error {
 }
 
 export type IssueReporter = (issue: DataIssue) => void;
-export type Check = (
+export type Check<T = unknown> = ((
   value: unknown,
   path: string,
   report?: IssueReporter,
-) => void;
+) => void) & { readonly output?: T };
+
+export type InferCheck<S> = S extends Check<infer T> ? T : never;
+type Fields = Record<string, Check>;
+type RequiredKeys<F extends Fields> = {
+  [K in keyof F]: undefined extends InferCheck<F[K]> ? never : K;
+}[keyof F];
+type ObjectShape<F extends Fields> = {
+  [K in RequiredKeys<F>]: InferCheck<F[K]>;
+} & {
+  [K in Exclude<keyof F, RequiredKeys<F>>]?: InferCheck<F[K]>;
+};
+type Words<S extends string> = S extends `${infer Head} ${infer Tail}`
+  ? Head | Words<Tail>
+  : S;
 
 export function checkData(action: () => void, report?: IssueReporter): void {
   if (!report) {
@@ -35,18 +49,18 @@ export function record(value: unknown, path: string): Record<string, unknown> {
     invalid(path, "expected an object");
   return value as Record<string, unknown>;
 }
-export const string: Check = (v, p) => {
+export const string: Check<string> = (v, p) => {
   if (typeof v !== "string" || !v.trim())
     invalid(p, "expected a nonempty string");
 };
-export const boolean: Check = (v, p) => {
+export const boolean: Check<boolean> = (v, p) => {
   if (typeof v !== "boolean") invalid(p, "expected a boolean");
 };
 export function number(
   min = Number.NEGATIVE_INFINITY,
   max = Number.POSITIVE_INFINITY,
   integer = false,
-): Check {
+): Check<number> {
   return (v, p) => {
     if (
       typeof v !== "number" ||
@@ -67,20 +81,20 @@ export const count = number(1, Number.POSITIVE_INFINITY, true);
 export const natural = number(0, Number.POSITIVE_INFINITY, true);
 export const ratio = number(0, 1);
 export const optional =
-  (check: Check): Check =>
+  <T>(check: Check<T>): Check<T | undefined> =>
   (v, p, report) => {
     if (v !== undefined) check(v, p, report);
   };
 export const nullable =
-  (check: Check): Check =>
+  <T>(check: Check<T>): Check<T | null> =>
   (v, p, report) => {
     if (v !== null) check(v, p, report);
   };
-export function list(
-  check: Check,
+export function list<T>(
+  check: Check<T>,
   min = 0,
   max = Number.POSITIVE_INFINITY,
-): Check {
+): Check<T[]> {
   return (v, p, report) => {
     if (!Array.isArray(v) || v.length < min || v.length > max)
       invalid(p, "invalid array or length");
@@ -89,22 +103,27 @@ export function list(
     );
   };
 }
-export function dict(check: Check): Check {
+export function dict<T>(check: Check<T>): Check<Record<string, T>> {
   return (v, p, report) => {
     for (const [k, entry] of Object.entries(record(v, p)))
       checkData(() => check(entry, `${p}.${k}`, report), report);
   };
 }
-export function oneOf(...choices: string[]): Check {
+export function oneOf<const T extends string>(...choices: T[]): Check<T> {
   return (v, p) => {
-    if (typeof v !== "string" || !choices.includes(v))
+    if (typeof v !== "string" || !choices.some((choice) => choice === v))
       invalid(p, `expected one of ${choices.join(", ")}`);
   };
 }
-export function fields(names: string, check: Check): Record<string, Check> {
-  return Object.fromEntries(names.split(" ").map((k) => [k, check]));
+export function fields<const S extends string, T>(names: S, check: Check<T>) {
+  return Object.fromEntries(names.split(" ").map((k) => [k, check])) as Record<
+    Words<S>,
+    Check<T>
+  >;
 }
-export function shape(fields: Record<string, Check>): Check {
+export function shape<const F extends Fields>(
+  fields: F,
+): Check<ObjectShape<F>> {
   return (v, p, report) => {
     const obj = record(v, p);
     for (const [k, check] of Object.entries(fields))
@@ -114,10 +133,13 @@ export function shape(fields: Record<string, Check>): Check {
         checkData(() => invalid(`${p}.${k}`, "unknown field"), report);
   };
 }
-export function variant(
-  key: string,
-  branches: Record<string, Record<string, Check>>,
-): Check {
+export function variant<
+  const K extends string,
+  const B extends Record<string, Fields>,
+>(
+  key: K,
+  branches: B,
+): Check<{ [V in keyof B]: Record<K, V> & ObjectShape<B[V]> }[keyof B]> {
   return (v, p, report) => {
     const kind = record(v, p)[key];
     if (typeof kind !== "string" || !Object.hasOwn(branches, kind))

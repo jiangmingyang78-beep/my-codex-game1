@@ -1,7 +1,6 @@
-import type { HudModel, RunState, Systems } from "@/core";
+import type { RunState, Systems } from "@/core";
 import { nearestInteractable } from "@/systems";
 import type Phaser from "phaser";
-import { objectiveLine } from "../session/objective";
 import { interactionGuidance } from "./interactionGuidance";
 import { type Prompt, uiStore } from "./store";
 
@@ -33,14 +32,6 @@ export function currentPrompt(
     },
     nearCamp: o.kind === "campfire",
   };
-}
-
-/** Pushes the 10 Hz HUD model and objective line to the React layer. */
-export function publishHud(hud: HudModel, state: RunState, sys: Systems): void {
-  uiStore.set({
-    hud,
-    objective: hud.eternal?.objective ?? objectiveLine(state, sys),
-  });
 }
 
 /** Per-frame prompt update; only notifies React when the text or rounded position changed. */

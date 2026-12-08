@@ -95,7 +95,25 @@ export class DirtyChunkManager<T> {
     this.chunks.delete(chunkKey(chunk.x, chunk.y));
   }
 
+  schedule(): ChunkSchedule {
+    return {
+      chunks: Array.from(this.chunks.values(), (c) => [c.x, c.y, c.quietTicks]),
+      active: Array.from(this.active, (c) => [c.x, c.y]),
+    };
+  }
+  restoreSchedule(saved: ChunkSchedule) {
+    this.active.clear();
+    for (const [x, y, quiet] of saved.chunks)
+      this.ensure(x, y).quietTicks = quiet;
+    for (const [x, y] of saved.active) this.active.add(this.ensure(x, y));
+  }
+
   values(): Iterable<DirtyChunk<T>> {
     return this.chunks.values();
   }
+}
+
+export interface ChunkSchedule {
+  chunks: [number, number, number][];
+  active: [number, number][];
 }

@@ -1,76 +1,22 @@
 import { SimulationState } from "@/state/simulationState";
+import { settleContractEvents } from "@/systems/combat/difficultyContracts";
 import { createRun, step } from "./run";
 import { getSystems, systemsForArena } from "./systems";
-import type {
-  Command,
-  GameEvent,
-  RunConfig,
-  RunState,
-  StepRequest,
-  Systems,
-} from "./types";
+import type { Command, GameEvent, RunConfig, RunState, Systems } from "./types";
 
-export type SimulationSpeed = 1 | 2 | 4;
+import { type Input, quantizeAxis } from "./commandTapeInput";
+import { applyCommand } from "./commands";
+import { SimulationClock } from "./simulationClock";
+/** @public Preserve simulation clock and speed imports at their original path. */
+export { SimulationClock, type SimulationSpeed } from "./simulationClock";
 
-/** Simulation time is supplied by the caller. Paused frames add no time debt. */
-export class SimulationClock {
-  private pending = 0;
-  private count = 0;
-  private speed: SimulationSpeed = 1;
-  private paused = false;
-
-  constructor(
-    readonly tickSec: number = 1 / 60,
-    private readonly tick?: (sec: number) => void,
-  ) {
-    if (!Number.isFinite(tickSec) || tickSec <= 0)
-      throw new RangeError("tickSec must be finite and positive");
-  }
-
-  get ticks(): number {
-    return this.count;
-  }
-
-  get isPaused(): boolean {
-    return this.paused;
-  }
-
-  setSpeed(speed: SimulationSpeed): void {
-    if (speed !== 1 && speed !== 2 && speed !== 4)
-      throw new RangeError("Simulation speed must be 1, 2 or 4");
-    this.speed = speed;
-  }
-
-  setPaused(paused: boolean): void {
-    this.paused = paused;
-  }
-
-  advance(elapsedSec: number): number {
-    if (this.paused || !Number.isFinite(elapsedSec) || elapsedSec <= 0)
-      return 0;
-    const pending = this.pending + (elapsedSec * this.speed) / this.tickSec;
-    const whole = Math.floor(pending + 1e-9);
-    this.stepTicks(whole);
-    this.pending = Math.max(0, pending - whole);
-    return whole;
-  }
-
-  /** Direct stepping ignores wall time, playback speed and pause. */
-  stepTicks(n: number): void {
-    if (
-      !Number.isSafeInteger(n) ||
-      n < 0 ||
-      n > Number.MAX_SAFE_INTEGER - this.count
-    )
-      throw new RangeError("Tick count must be a nonnegative safe integer");
-    for (let i = 0; i < n; i++) {
-      this.tick?.(this.tickSec);
-      this.count++;
-    }
-  }
+export interface TickObserver {
+  input(tick: number, input: Input, commands: readonly Command[]): void;
+  panel(tick: number, command: Command): void;
+  completed(tick: number): void;
 }
-
-type Input = NonNullable<StepRequest["input"]>;
+const noCommands: readonly Command[] = [];
+const noInput = {};
 type AfterTick = (
   state: RunState,
   systems: Systems,
@@ -82,47 +28,89 @@ type AfterTick = (
 export class Simulation {
   readonly clock: SimulationClock;
   readonly state: SimulationState;
-  private movement: Input = {};
-  private edges: Input = {};
-  private commands: Command[] = [];
+  private readonly input: Input = {};
+  private readonly deferred: Input[] = [];
+  private readonly commands: Command[] = [];
+  observer?: TickObserver;
 
   constructor(
     run: RunState,
     systems: Systems,
-    private readonly afterTick?: AfterTick,
+    readonly afterTick?: AfterTick,
+    startTick = 0,
   ) {
     this.state = new SimulationState(run, systems);
     this.clock = new SimulationClock(
       Math.min(1 / 60, systems.data.balance.clock.maxStepSec),
-      this.tick,
+      import.meta.env?.DEV ? (sec) => this.tick(sec) : this.tick.bind(this),
+      startTick,
     );
   }
 
   clearInput(): void {
-    this.movement = {};
-    this.edges = {};
-    this.commands = [];
+    this.input.moveX = this.input.moveY = 0;
+    this.clearEdges();
+    this.deferred.length = 0;
+  }
+
+  private clearEdges() {
+    this.input.attackPressed =
+      this.input.dashPressed =
+      this.input.interactPressed =
+        false;
+    this.input.inkAction = this.input.torchStancePressed = undefined;
+    this.input.featureAction = undefined;
+    this.input.itemId = null;
+    this.commands.length = 0;
+  }
+
+  queueInput(input: Input, commands: readonly Command[] = noCommands) {
+    this.input.moveX = quantizeAxis(input.moveX) / 127;
+    this.input.moveY = quantizeAxis(input.moveY) / 127;
+    let pending = this.deferred.at(-1) ?? this.input;
+    if (
+      ((pending.inkAction || pending.featureAction) &&
+        (input.inkAction || input.featureAction)) ||
+      (pending.itemId && input.itemId) ||
+      (pending.torchStancePressed && input.torchStancePressed) ||
+      (pending.attackPressed && input.attackPressed) ||
+      (pending.dashPressed && input.dashPressed) ||
+      (pending.interactPressed && input.interactPressed)
+    ) {
+      pending = {};
+      this.deferred.push(pending);
+    }
+    pending.attackPressed ||= input.attackPressed;
+    pending.dashPressed ||= input.dashPressed;
+    pending.interactPressed ||= input.interactPressed;
+    pending.inkAction = input.inkAction ?? pending.inkAction;
+    pending.featureAction = input.featureAction ?? pending.featureAction;
+    pending.torchStancePressed =
+      input.torchStancePressed ?? pending.torchStancePressed;
+    pending.itemId = input.itemId ?? pending.itemId;
+    for (const cmd of commands) this.commands.push(cmd);
   }
 
   advanceFrame(
     sec: number,
-    input: Input = {},
-    commands: readonly Command[] = [],
-  ): number {
+    input: Input = noInput,
+    commands: readonly Command[] = noCommands,
+  ) {
     if (this.clock.isPaused) return 0;
-    this.movement = { moveX: input.moveX, moveY: input.moveY };
-    const pending = this.edges;
-    this.edges = {
-      attackPressed: pending.attackPressed || input.attackPressed,
-      dashPressed: pending.dashPressed || input.dashPressed,
-      interactPressed: pending.interactPressed || input.interactPressed,
-      torchStancePressed:
-        input.torchStancePressed ?? pending.torchStancePressed,
-      inkAction: input.inkAction ?? pending.inkAction,
-      itemId: input.itemId ?? pending.itemId,
-    };
-    this.commands.push(...commands);
+    this.queueInput(input, commands);
     return this.clock.advance(sec);
+  }
+
+  applyPanel(command: Command) {
+    this.observer?.panel(this.clock.ticks, command);
+    let result: { ok: boolean; message?: string } = { ok: false };
+    this.state.apply((run, sys) => {
+      const events: GameEvent[] = [];
+      result = applyCommand(run, sys, command, events);
+      settleContractEvents(run, events, sys.data);
+      return events;
+    });
+    return result;
   }
 
   stepTicks(n: number): void {
@@ -133,22 +121,29 @@ export class Simulation {
     return this.state.snapshot(this.clock.ticks);
   }
 
-  private readonly tick = (sec: number): void => {
+  private tick(sec: number): void {
+    const tick = this.clock.ticks + 1;
     if (
-      this.state.view.status !== "playing" ||
-      this.state.view.emberBoons?.offers.length
-    )
-      return;
-    const input = { ...this.movement, ...this.edges };
-    const commands = this.commands;
-    this.edges = {};
-    this.commands = [];
-    this.state.apply((state, systems) => {
-      const events = step(state, { sec, input, commands }, systems);
-      this.afterTick?.(state, systems, sec, events);
-      return events;
-    });
-  };
+      this.state.view.status === "playing" &&
+      !this.state.view.emberBoons?.offers.length
+    ) {
+      this.observer?.input(tick, this.input, this.commands);
+      this.state.apply((state, systems) => {
+        const events = step(
+          state,
+          { sec, input: this.input, commands: this.commands },
+          systems,
+        );
+        this.afterTick?.(state, systems, sec, events);
+        settleContractEvents(state, events, systems.data);
+        return events;
+      });
+      this.clearEdges();
+      if (this.deferred.length)
+        Object.assign(this.input, this.deferred.shift());
+    }
+    this.observer?.completed(tick);
+  }
 }
 
 export function createSimulation(

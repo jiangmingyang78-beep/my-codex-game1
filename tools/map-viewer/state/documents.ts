@@ -28,17 +28,7 @@ export const files: FileKey[] = [
   "worldOverrides.json",
   "survival-balance.json",
 ];
-export const emptyOverrides: WorldOverrides = {
-  version: 1,
-  addedObjects: [],
-  removedObjectIds: [],
-  movedObjects: {},
-  editedObjects: {},
-  addedSpawns: [],
-  removedSpawnIds: [],
-  movedSpawns: {},
-  editedSpawns: {},
-};
+export { emptyOverrides } from "@/systems/world/worldOverrides";
 export const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 export const safeKey = (k: string) => !["__proto__", "constructor", "prototype"].includes(k);
 export type Path = (string | number)[];

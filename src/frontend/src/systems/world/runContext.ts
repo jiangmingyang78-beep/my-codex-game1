@@ -27,3 +27,14 @@ export function runContext(state: RunState, sys: Systems) {
   ctx.prepare(state.hero, obstacleRevision(state));
   return ctx;
 }
+
+const chaseStep = { x: 0, y: 0 };
+export function chaseDisplacement(
+  state: RunState,
+  sys: Systems,
+  enemy: { x: number; y: number },
+  dx: number,
+  dy: number,
+) {
+  return runContext(state, sys).steer(enemy, dx, dy, chaseStep);
+}

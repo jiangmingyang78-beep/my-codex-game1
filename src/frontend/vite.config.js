@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import environment from "vite-plugin-environment";
+import { statefulHmr } from "./vite-stateful-hmr.js";
 
 const ii_url =
   process.env.DFX_NETWORK === "local"
@@ -47,6 +48,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    statefulHmr(),
     environment("all", { prefix: "CANISTER_" }),
     environment("all", { prefix: "DFX_" }),
     environment({

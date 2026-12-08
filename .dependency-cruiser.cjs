@@ -10,7 +10,7 @@ module.exports = {
         "core/, state/ and systems/ must stay independent of Phaser, React, UI components, and legacy survival/.",
       severity: "error",
       from: {
-        path: "^src/frontend/src/(core|state|systems)/",
+        path: "^src/frontend/src/((core|state|systems)/|features/[^/]+/sim/|features/[^/]+/manifest\\.ts$)",
       },
       to: {
         path: "((^|/)node_modules/(phaser|react|react-dom)/|^src/frontend/src/(components|survival)/)",
@@ -21,9 +21,9 @@ module.exports = {
       comment: "core/, state/ and systems/ must not import game/ or render/.",
       severity: "error",
       from: {
-        path: "^src/frontend/src/(core|state|systems)/",
+        path: "^src/frontend/src/((core|state|systems)/|features/[^/]+/sim/|features/[^/]+/manifest\\.ts$)",
       },
-      to: { path: "^src/frontend/src/(game|render)/" },
+      to: { path: "^src/frontend/src/((game|render)/|features/[^/]+/view/)" },
     },
     {
       name: "no-systems-to-core-barrel-or-commands",

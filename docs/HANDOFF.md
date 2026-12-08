@@ -1,35 +1,34 @@
 # Tool & Changed Files
 
-Codex verified the full production Playwright suite for the 01–40 merge on `6f20ac2`. [AI_HANDOFF.md](AI_HANDOFF.md) covers reproduction, failure evidence, and prior merge history.
+Codex 将 A5 来源压缩包合并到 `60905be`，保留工作区的水墨照明优化与知识库。完整文件清单和行数见 [详细交接](AI_HANDOFF.md#文件清单)。
 
-- `tests/e2e/adventure-result-keyboard.smoke.spec.ts` (41L)
-- `tests/e2e/adventure-torch-shortcuts.smoke.spec.ts` (62L)
-- `tests/e2e/survival-banyan-visit.smoke.spec.ts` (86L)
-- `tests/e2e/survival-excavation-tools.smoke.spec.ts` (71L)
-- `tests/e2e/survival-feedback.smoke.spec.ts` (49L)
-- `tests/e2e/survival-kiln-deposit.smoke.spec.ts` (115L)
-- `tests/e2e/survival-ocean-milk-pool.smoke.spec.ts` (118L)
-- `tests/e2e/survival-waystation-save-retry.smoke.spec.ts` (79L)
-- `tests/e2e/survival-well-details.smoke.spec.ts` (77L)
-- `tests/e2e/touch-ergonomics.smoke.spec.ts` (96L)
+- `src/frontend/src/core/ecs/traitWorld.ts`（139 行）
+- `src/frontend/src/core/ai/compileEnemyAi.ts`（123 行）
+- `src/frontend/src/core/schema/dataSnapshot.ts`（20 行）
+- `src/frontend/src/game/scenes/GameScene.ts`（260 行，≥240）
+- `src/frontend/src/game/ui/ResultScreen.tsx`（77 行）
+- `src/frontend/src/features/ink/view/lighting/InkRadiancePass.ts`（235 行）
+- `src/frontend/src/features/ink/view/lighting/inkRadianceGl.ts`（240 行，≥240）
+- `tests/traitWorldAndAi.test.ts`（217 行）
+- `tests/inkRadianceGrid.test.ts`（161 行）
+- `docs/AI_HANDOFF.md`（2689 行，≥240）
 
 # Verified Items
 
-- Windows Chrome with D3D11 ran all 648 production cases in 29 minutes. First pass 636 passed, 12 failed, 0 skipped.
-- Every failed case passed on targeted rerun. Reconciled results cover 648 distinct cases with zero unresolved failures or skips.
-- Typecheck, fix, Biome, dependency restrictions and budget, data and hygiene, Knip, production build and bundle budget, 693 unit tests, and 8 simulation checks passed.
+- 类型、Biome、依赖及预算、数据、卫生、Knip、双入口构建和 gzip 预算通过。单测 733/733，模拟 8/8，黄金回放 3/3。
+- Chromium 回归通过 HMR 5 项、冒烟 4 项、水墨 8 项、雪夜 2 项。短屏结算的 Tab 顺序在 54 项生产回归中暴露，修复后重建并通过 14 项定向生产回归和卷轴复测。
 
 # Unverified & Known Risks
 
-- Physical touch behavior and Stage IV GPU frame timings are still unverified.
+- SwiftShader 的 4× CPU 水墨测试通过，未取得 GPU 计时样本。仍需实机触控与硬件 GPU 帧耗时验证。
 
 # Locked Interfaces & Constraints
 
-- Keep Phaser 3.90.0 and the existing Adventure journal, save scope, and browser storage fallback.
-- Preserve VFX interfaces, shared `INK_GPU_THRESHOLDS` and synchronous ink invert and reshape flushing.
-- Clock-controlled browser scenarios still dispatch normal input and assert unchanged gameplay costs. Use a short output path for the Windows persistent-browser crash fixture.
+- 保持 Phaser 3.90.0、客户端存档、VFX 公开接口和 Tape v1。HUD Traits 是运行期只读投影。
+- 敌人 AI 默认规则与覆写来自 JSON，通过表对应的 WeakMap 缓存编译结果。
+- 保持照明 128 / 64 / 64 / 32 的分辨率布局、高画质两帧 5 + 8 绘制，以及 R / X 同帧刷新。
 
 # Next Turn Tasks
 
-1. Profile Stage IV ink fluid and lighting on physical desktop and mobile GPUs.
-2. Playtest touch input on physical devices.
+1. 在实体手机上验证触控和 Stage IV 水墨 GPU 耗时。
+2. 增加敌人动作或标签分支时，复用蓝图并用带种子的回放核验行为。

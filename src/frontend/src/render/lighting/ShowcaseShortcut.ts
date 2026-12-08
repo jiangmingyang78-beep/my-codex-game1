@@ -22,7 +22,8 @@ export function installShowcaseShortcut(
   }
 
   function onKey(event: KeyboardEvent) {
-    if (event.key !== "F9") return;
+    if (event.key !== "F9" || (import.meta.env.DEV && event.defaultPrevented))
+      return;
     event.preventDefault();
     if (event.repeat) return;
     if (modal) modal.close();

@@ -4,6 +4,7 @@ export interface DevEnemyOption {
 }
 
 export interface DevCommands {
+  tape?: import("@/core/replayRunner").ReplayRunner;
   listEnemies(): DevEnemyOption[];
   isGodMode(): boolean;
   grantAllGear(): void;
@@ -84,7 +85,6 @@ export class GameBridge {
   readonly commands = idleCommands();
   private readonly defaults = idleCommands();
   private readonly bindings = new Map<Partial<GameCommands>, Release | null>();
-  private readonly listeners = new Set<() => void>();
   private unmount: Release | null = null;
   private cancelPending: Release | null = null;
   private reachedTitle = false;
@@ -117,20 +117,6 @@ export class GameBridge {
     return () => {
       if (this.bindings.delete(binding)) this.refreshCommands();
     };
-  }
-
-  /** Read the caller's snapshot when its UI store publishes a change. */
-  subscribeUi<State>(
-    read: () => State,
-    listener: (state: State) => void,
-  ): Release {
-    const notify = () => listener(read());
-    this.listeners.add(notify);
-    return () => this.listeners.delete(notify);
-  }
-
-  notifyUiChanged(): void {
-    for (const notify of this.listeners) notify();
   }
 
   /** Only one run can be awaiting scene attachment on this bridge. */
@@ -193,14 +179,13 @@ export class GameBridge {
     return release;
   }
 
-  /** Full bridge reset. Host disposal alone preserves page subscriptions and defaults. */
+  /** Full bridge reset. Host disposal alone preserves page defaults. */
   reset(): void {
     this.unmount?.();
     this.cancelPending?.();
     this.bindings.clear();
     this.reachedTitle = false;
     this.refreshCommands();
-    this.listeners.clear();
   }
 }
 

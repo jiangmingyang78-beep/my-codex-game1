@@ -14,17 +14,13 @@ import {
 } from "@/systems/combat/enemySpawn";
 import { recycleDistant } from "@/systems/combat/spawnPopulation";
 import { isEternalRun } from "@/systems/eternal/eternalRuntime";
-import { dispatchInkAction } from "@/systems/ink/inkGridBake";
 import { consumeItem } from "@/systems/inventory";
-import { heroMaxHp } from "@/systems/itemEffects";
 import { moveHero } from "@/systems/movement";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { rules } from "@/systems/runtimeRules";
-import { damageHero, tickHeroTimers, tickSurvival } from "@/systems/survival";
-import { createWeatherState } from "@/systems/survival/weatherSystem";
+import { tickHeroTimers, tickSurvival } from "@/systems/survival";
 import { regionIdAt } from "@/systems/world/collision";
 import { renewAtDawn, renewTimed } from "@/systems/world/dawn";
-import { ElementGrid } from "@/systems/world/elementGrid";
 import { interact } from "@/systems/world/interact";
 import { tickRegionEffects } from "@/systems/world/regionEffects";
 import {
@@ -37,9 +33,11 @@ import { clampStep, dayAt, phaseAt } from "./clock";
 import { runCommands } from "./commands";
 import { nextRaidDay } from "./cyclePressureSystem";
 import { EVT, makeEvent } from "./events";
-import { getHero } from "./gameData";
-import { RUN_SCHEMA_VERSION, sanitizeRunState } from "./snapshot";
-import { readSurvivalCondition } from "./survivalCouplingSystem";
+import { registerDefaultFeatures } from "./features/defaultFeatures";
+import { simFeatures } from "./features/featureRegistry";
+import { dispatchFeatureInput } from "./features/runFeatureInput";
+import { freshState } from "./freshState";
+import { sanitizeRunState } from "./snapshot";
 import { getSystems, systemsForArena } from "./systems";
 import type {
   GameEvent,
@@ -49,66 +47,6 @@ import type {
   Systems,
 } from "./types";
 
-function newRunId(seed: number): string {
-  return `run-${seed.toString(36)}-${Date.now().toString(36)}`;
-}
-
-function freshState(sys: Systems, config: RunConfig, seed: number): RunState {
-  const { data } = sys;
-  const { balance } = data;
-  const hero = getHero(data, config.heroId);
-  const inventory = { ...hero.startingInventory };
-  return {
-    elements: new ElementGrid(sys.data.tileSize, seed),
-    weather: createWeatherState(seed),
-    trailSnow: 0,
-    survivalCondition: readSurvivalCondition(),
-    schemaVersion: RUN_SCHEMA_VERSION,
-    runId: config.runId ?? newRunId(seed),
-    seed,
-    rngState: seed,
-    ...(sys.world.arena && { arenaSeed: sys.world.arena.seed }),
-    elapsedSec: 0,
-    status: "playing",
-    phase: "day",
-    day: 1,
-    regionId: balance.starting.regionId,
-    heroId: hero.id,
-    hero: {
-      x: sys.world.heroStart.x,
-      y: sys.world.heroStart.y,
-      facingX: 0,
-      facingY: 1,
-      hp: Math.min(
-        heroMaxHp(data, inventory, hero.id),
-        balance.stats.hp.initial + (hero.traits.maxHpDelta ?? 0),
-      ),
-      hunger: balance.stats.hunger.initial,
-      light: balance.stats.light.initial,
-      attackCooldownSec: 0,
-      attackAnimSec: 0,
-      invulnerableSec: 0,
-      hungerDamageSec: 0,
-      darknessDamageSec: 0,
-      inFire: true,
-    },
-    unlockedRecipeIds: new Set(),
-    unreadRecipeIds: new Set(),
-    inventory,
-    campLevel: balance.starting.campLevel,
-    seals: [],
-    collectedPickups: [],
-    changesByObjectId: {},
-    enemiesById: {},
-    projectiles: [],
-    groundLoot: {},
-    buffs: {},
-    nightRaid: null,
-    autosaveSec: 0,
-    idCounter: 0,
-  };
-}
-
 /**
  * Creates a new run, or restores one from a saved snapshot (validated and deep copied).
  * Throws SnapshotError for an invalid snapshot; use core/save.loadRun for safe loading.
@@ -117,12 +55,14 @@ export function createRun(
   config: RunConfig = {},
   snapshot?: unknown,
 ): RunState {
+  registerDefaultFeatures();
   let sys = config.systems ?? getSystems();
   let state: RunState;
   if (snapshot === undefined) {
     const seed = (config.seed ?? Math.floor(Math.random() * 2 ** 32)) >>> 0;
     if (!config.systems) sys = systemsForArena(sys, seed);
     state = freshState(sys, config, seed);
+    simFeatures.init(state, sys);
     restoreDifficultyContracts(state, sys.data.difficultyContracts, {
       ids: config.difficultyContractIds,
     });
@@ -208,10 +148,7 @@ export function step(
 
   if (input.torchStancePressed)
     toggleTorchStance(state, input.torchStancePressed, events, sys);
-  if (input.inkAction)
-    dispatchInkAction(state, sys, input.inkAction, events, (amt, cause) =>
-      damageHero(state, sys, amt, events, cause),
-    );
+  dispatchFeatureInput(state, sys, input, events);
   tickHeroTimers(state, sec);
   const { x, y } = hero;
   moveHero(

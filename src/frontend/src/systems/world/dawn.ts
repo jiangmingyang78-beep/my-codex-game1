@@ -1,5 +1,6 @@
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { RunState, Systems } from "@/core/types";
-import { inkRegenBlocked } from "../ink/inkWorldSim";
 import { rules } from "../runtimeRules";
 import { appearanceChanged } from "./worldTypes";
 import type { WorldObject } from "./worldTypes";
@@ -18,11 +19,14 @@ export function recordHarvest(state: RunState, o: Node) {
 }
 function renew(state: RunState, sys: Systems, o: Node, dawn: boolean) {
   if (
-    inkRegenBlocked(
+    simFeatures.modify(
       state,
+      ATTR.growth,
+      1,
+      sys,
       Math.floor(o.x / sys.world.tileSize),
       Math.floor(o.y / sys.world.tileSize),
-    )
+    ) === 0
   )
     return false;
   const c = state.changesByObjectId[o.id];

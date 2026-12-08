@@ -1,6 +1,6 @@
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
-import { rollRun } from "@/core/rng";
+import { drawStream } from "@/core/rngStreams";
 import { combatFocus, wetWorkMultiplier } from "@/core/survivalCouplingSystem";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { applyBurn, attackSpeedMultiplier, restoreTorchFuel } from "../buffs";
@@ -131,7 +131,9 @@ export function heroAttack(
     const dealt = critical
       ? Math.ceil(damage * (1 + dimBackstabDamage))
       : damage;
-    const focus = combatFocus(state.survivalCondition, () => rollRun(state));
+    const focus = combatFocus(state.survivalCondition, () =>
+      drawStream(state, "combat"),
+    );
     if (!hitEnemy(state, sys, e, dealt * focus, events)) continue;
     if (riposte) {
       landed.push(e);

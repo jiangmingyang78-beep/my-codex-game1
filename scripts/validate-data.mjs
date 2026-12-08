@@ -25,42 +25,29 @@ const server = await createServer({
 
 try {
   const [
-    { dataFiles },
-    { validateGameData },
+    { schemas },
+    { validateDataSnapshot },
     { resolveSurvivalTuning },
-    { validateAuxiliaryData },
   ] = await Promise.all([
-    server.ssrLoadModule("/src/frontend/src/core/gameData.ts"),
-    server.ssrLoadModule("/src/frontend/src/core/dataValidator.ts"),
+    server.ssrLoadModule("/src/frontend/src/core/dataSchemas.ts"),
+    server.ssrLoadModule("/src/frontend/src/core/schema/dataSnapshot.ts"),
     server.ssrLoadModule("/src/frontend/src/systems/survivalOverrides.js"),
-    server.ssrLoadModule("/scripts/data-validation/auxiliary.ts"),
   ]);
 
-  const data = validateGameData(dataFiles);
-
-  const overrideRaw = JSON.parse(readFileSync(survivalBalancePath, "utf8"));
-  resolveSurvivalTuning(data.balance.survival, overrideRaw);
-
-  const coreKeys = new Set(Object.keys(dataFiles).map((k) => `${k}.json`));
-  const auxFiles = readdirSync(dataDir)
-    .filter((name) => name.endsWith(".json") && !coreKeys.has(name))
-    .sort();
-  const tables = new Map(
-    auxFiles.map((name) => {
-      try {
-        return [name, JSON.parse(readFileSync(resolve(dataDir, name), "utf8"))];
-      } catch (error) {
-        throw new Error(
-          `${name}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-    }),
-  );
+  const coreKeys = new Set(Object.keys(schemas).map((k) => `${k}.json`));
+  const names = readdirSync(dataDir).filter((name) => name.endsWith(".json")).sort();
+  const tables = new Map(names.map((name) => {
+    try {
+      return [name, JSON.parse(readFileSync(resolve(dataDir, name), "utf8"))];
+    } catch (error) {
+      throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }));
+  const authored = Object.fromEntries([...coreKeys].map((name) => [name.slice(0, -5), tables.get(name)]));
   const heroSheets = new Set(readdirSync(heroSheetDir));
-  const checked = validateAuxiliaryData(
+  const { data, graph, checked } = validateDataSnapshot(
+    authored,
     tables,
-    data,
-    dataFiles,
     (file, path) => {
       if (!/^[\w-]+\.png$/.test(file) || !heroSheets.has(file))
         throw new Error(`${path}: missing hero PNG ${JSON.stringify(file)}`);
@@ -76,9 +63,13 @@ try {
       }
     },
   );
-  const syntaxOnly = tables.size - checked;
-  const extra = syntaxOnly
-    ? ` + ${syntaxOnly} syntax-only auxiliary JSONs`
+  const overrideRaw = JSON.parse(readFileSync(survivalBalancePath, "utf8"));
+  resolveSurvivalTuning(data.balance.survival, overrideRaw);
+  const otherAuxiliary = tables.size - coreKeys.size - checked;
+  console.log(`[validate:data] graph: ${graph.tables.length} tables, ${graph.edges.length} references, ${graph.orphans.length} unreferenced keys`);
+  console.log(`[validate:data] graph tables: ${graph.tables.join(", ")}`);
+  const extra = otherAuxiliary
+    ? ` + ${otherAuxiliary} other auxiliary JSONs`
     : "";
 
   const ms = Math.round(performance.now() - t0);

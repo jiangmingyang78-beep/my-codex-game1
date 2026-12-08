@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#03050b" /><link rel="icon" href="data:," />
+  <title>Emberwood Knowledge System</title><link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="sky" aria-label="Solar System map of the Emberwood knowledge base"></canvas>
+  <header class="mast">
+    <div class="identity"><span class="ember" aria-hidden="true">☉</span><div><strong>Emberwood</strong><small>Knowledge System</small></div></div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Search docs, code, commits, repos  ( / )" autocomplete="off" aria-label="Search the knowledge base" />
+      <ol id="results" hidden></ol>
+    </div>
+  </header>
+  <nav class="bodies" id="bodies" aria-label="Jump to a body"></nav>
+  <aside id="panel" aria-live="polite"></aside>
+  <footer class="clock">
+    <button id="play" aria-label="Pause time">❚❚</button>
+    <label>Speed <input id="speed" type="range" min="0" max="100" value="40" aria-label="Simulation speed" /></label>
+    <output id="rate"></output>
+    <time id="date"></time>
+    <button id="today">Today</button>
+    <button id="overview">Overview</button>
+  </footer>
+  <div id="tip" hidden></div>
+  <div id="reader" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Document reader">
+      <button class="close" data-close aria-label="Close reader">✕</button>
+      <header></header>
+      <div class="cols"><nav></nav><article></article></div>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

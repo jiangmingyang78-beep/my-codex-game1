@@ -1,7 +1,7 @@
 import {
+  type Command,
   EVT,
   type GameEvent,
-  type HudModel,
   type MetaState,
   type RunState,
   type SaveResult,
@@ -9,7 +9,6 @@ import {
   type StorageLike,
   type Systems,
   applyRunEventsToMeta,
-  buildHudModel,
   createRun,
   getBrowserStorage,
   isHeroUnlocked,
@@ -17,14 +16,15 @@ import {
   saveMeta,
 } from "@/core";
 import { clampStep } from "@/core/clock";
+import { ReplayRunner } from "@/core/replayRunner";
 import { prepareRunPopulation } from "@/core/run";
 import { Simulation } from "@/core/simulation";
 import { systemsForArena } from "@/core/systems";
-import { consumeItem, craft as craftRecipe } from "@/systems";
-import { chooseAdventureBoon } from "@/systems/combat/adventureBoonRewards";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
 import { releasePopulation } from "@/systems/combat/spawnPopulation";
+import { buildEternalHud } from "@/systems/eternal/eternalHud";
 import type { EternalRecord } from "@/systems/eternal/eternalWorld";
+import { devFrame } from "../runtime/frameDelta";
 import { buildResultView } from "./resultView";
 import {
   type IRunModeAdapter,
@@ -67,6 +67,7 @@ export class RunSession {
   readonly startNotice: string | null;
   private readonly adapter: IRunModeAdapter;
   private readonly simulation: Simulation;
+  readonly tape?: ReplayRunner;
   enemiesDefeated: number;
   lastCause: string | null = null;
   eternalRecord: EternalRecord | null = null;
@@ -96,6 +97,12 @@ export class RunSession {
     if (start.snapshot) prepareRunPopulation(state, systems);
     this.adapter.initialize?.(state, systems);
     this.simulation = new Simulation(state, systems, this.adapter.afterStep);
+    if (import.meta.env.DEV)
+      this.tape = ReplayRunner.record(
+        this.simulation,
+        300,
+        this.resumedFromSave,
+      );
   }
 
   get state(): Readonly<RunState> {
@@ -119,9 +126,8 @@ export class RunSession {
     return this.state.status === "playing";
   }
 
-  hud(): HudModel {
-    const hud = buildHudModel(this.state, this.sys);
-    return this.adapter.patchHud?.(hud, this.state, this.sys) ?? hud;
+  eternalHud() {
+    return buildEternalHud(this.state, this.sys);
   }
 
   /** Advances game time. Callers never invoke this while paused, hidden or in a panel. */
@@ -132,11 +138,16 @@ export class RunSession {
     spawnView?: Systems["spawnView"],
   ): SessionOutput {
     this.simulation.state.systems.spawnView = spawnView;
-    this.simulation.advanceFrame(
-      clampStep(sec, this.sys.data.balance),
-      input,
-      commands,
-    );
+    if (import.meta.env.DEV && devFrame.stepping) {
+      this.simulation.queueInput(input ?? {}, commands);
+      this.simulation.stepTicks(1);
+    } else {
+      this.simulation.advanceFrame(
+        clampStep(sec, this.sys.data.balance),
+        input,
+        commands,
+      );
+    }
     if (
       import.meta.env.DEV &&
       (!Number.isFinite(this.state.hero.x) ||
@@ -149,28 +160,33 @@ export class RunSession {
     return this.settle(this.simulation.state.drainEvents());
   }
 
-  selectBoon(id: string): SessionOutput {
-    return this.apply((state, sys) => chooseAdventureBoon(state, sys, id));
+  selectBoon(id: string) {
+    return this.panel({ type: "boon", id });
   }
 
-  craft(recipeId: string, batch = false): SessionOutput {
-    return this.apply(
-      (state, sys) => craftRecipe(state, sys, recipeId, batch).events,
-    );
+  craft(id: string, batch = false) {
+    return this.panel({ type: batch ? "craftBatch" : "craft", id });
   }
 
-  consumeItem(itemId: string): SessionOutput {
-    return this.apply((state, sys) => consumeItem(state, sys, itemId).events);
+  consumeItem(id: string) {
+    return this.panel({ type: "use", id });
   }
 
-  markRecipeRead(id: string): boolean {
-    return this.state.unreadRecipeIds.delete(id);
+  markRecipeRead(id: string) {
+    return this.simulation.applyPanel({ type: "read", id }).ok;
   }
 
-  private apply(
-    update: (state: RunState, sys: Systems) => GameEvent[],
-  ): SessionOutput {
-    this.simulation.state.apply(update);
+  loadout(command: Command) {
+    return this.simulation.applyPanel(command);
+  }
+
+  debugCommand(cmd: Command) {
+    const { ok } = this.simulation.applyPanel(cmd);
+    return { ok, events: this.simulation.state.drainEvents() };
+  }
+
+  private panel(cmd: Command) {
+    this.simulation.applyPanel(cmd);
     return this.settle(this.simulation.state.drainEvents());
   }
 
@@ -204,7 +220,7 @@ export class RunSession {
       }
     }
     const { unlockedNotes, unlockedHeroes, unlockedCrossMode, changed } =
-      applyRunEventsToMeta(this.meta, this.state, events);
+      applyRunEventsToMeta(this.meta, this.state, events, true);
     const ended = events.some((e) => e.type === EVT.runEnded);
     const result = ended
       ? this.adapter.recordResult?.(this.meta, this.state)

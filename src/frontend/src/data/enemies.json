@@ -38,30 +38,24 @@
     },
     {
       "id": "frost_rat",
+      "extends": "snow_weasel",
+      "seedType": "lunge",
       "elementResistance": { "chill": 1 },
-      "faction": "beast",
       "name": "Frost Rat",
       "regionIds": ["camp_edge"],
-      "scope": "shared",
-      "seedType": "lunge",
       "maxHp": 1,
-      "attackDamage": 1,
       "moveSpeedPxPerSec": 78,
       "attack": {
-        "type": "lunge",
         "triggerTiles": 2.4,
         "windupSec": 0.25,
         "distanceTiles": 1.5,
         "dashDurationSec": 0.18,
         "recoverSec": 0.55
       },
-      "drops": [
-        {
-          "itemId": "berry",
-          "count": 1,
-          "probability": 0.25
-        }
-      ]
+      "drops": {
+        "$remove": [{ "itemId": "berry" }, { "itemId": "wood" }, { "itemId": "raw_meat" }],
+        "$append": [{ "itemId": "berry", "count": 1, "probability": 0.25 }]
+      }
     },
     {
       "id": "ash_wolf",
@@ -468,37 +462,29 @@
     },
     {
       "id": "scarred_alpha",
-      "faction": "beast",
-      "territoryRadius": 10,
+      "extends": "ash_wolf",
+      "seedType": "lunge",
       "name": "Scarred Alpha",
       "scope": "adventure_only",
       "specialKey": "pack_howl",
       "regionIds": ["burnt_caravan"],
-      "seedType": "lunge",
       "maxHp": 12,
-      "attackDamage": 2,
       "moveSpeedPxPerSec": 80,
       "attack": {
         "delayedSlash": true,
-        "type": "lunge",
         "triggerTiles": 4.5,
         "windupSec": 0.4,
         "distanceTiles": 3.2,
         "dashDurationSec": 0.24,
         "recoverSec": 0.65
       },
-      "drops": [
-        {
-          "itemId": "pelt",
-          "count": 3,
-          "probability": 1
-        },
-        {
-          "itemId": "raw_meat",
-          "count": 2,
-          "probability": 1
-        }
-      ]
+      "drops": {
+        "$remove": [{ "itemId": "raw_meat" }, { "itemId": "pelt" }],
+        "$append": [
+          { "itemId": "pelt", "count": 3, "probability": 1 },
+          { "itemId": "raw_meat", "count": 2, "probability": 1 }
+        ]
+      }
     },
     {
       "id": "spore_matriarch",

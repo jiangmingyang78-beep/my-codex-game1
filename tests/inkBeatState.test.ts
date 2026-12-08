@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { InkBeatState } from "@/game/atmosphere/inkBeatState";
-import { INK_WORLD_FRAG_SHADER } from "@/render/lighting/inkImpactStage";
+import { InkBeatState } from "@/features/ink/view/fx/inkBeatState";
+import { INK_WORLD_FRAG_SHADER } from "@/features/ink/view/lighting/inkImpactStage";
 
 test("InkBeatState sequences Beat 1 (0-33ms), Beat 2 (33-66ms), Beat 3 (66-366ms) to Idle", () => {
   const b = new InkBeatState();

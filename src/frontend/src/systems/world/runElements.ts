@@ -1,12 +1,13 @@
 import { advanceCycleWeather } from "@/core/advanceCycleWeather";
 import { tileCoordinate } from "@/core/dirtyChunkManager";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { tickExposure } from "../buffs";
 import { bossDamageMultiplier } from "../combat/bossFsm";
 import { emberBoonModifiers } from "../combat/emberBoons";
 import { defeatEnemy } from "../combat/loot";
 import { isEternalRun } from "../eternal/eternalRuntime";
-import { getInkStageSpec, inkResistanceMultiplier } from "../ink/inkWorldSim";
 import { damageHero } from "../survival";
 import {
   getWeatherDef,
@@ -61,6 +62,7 @@ export function stepRunEnvironment(
     const change = snowfall > 0 ? snowfall * 3 : -1 / 48;
     state.trailSnow = Math.max(0, Math.min(1, state.trailSnow + change * dt));
   }
+  state.rngStreams.weather = state.weather.rngState;
   const grid = state.elements;
   const size = sys.world.tileSize;
   const x = tileCoordinate(state.hero.x, size);
@@ -88,11 +90,10 @@ export function stepRunEnvironment(
     dt,
     () => {
       const w = getWeatherModifiers(state.weather);
-      const sp = getInkStageSpec(state);
       return {
         ...w,
-        spreadMult: w.spreadMult * sp.fireSpreadMult,
-        moisture: sp.waterFrozen ? 0 : w.moisture,
+        spreadMult: simFeatures.modify(state, ATTR.fireSpread, w.spreadMult),
+        moisture: simFeatures.modify(state, ATTR.moisture, w.moisture),
       };
     },
     terrain,
@@ -101,6 +102,7 @@ export function stepRunEnvironment(
   // Direct burns and chills keep ticking even on a clear or inactive grid.
   const period = elementalRules.stepSec;
   const tickAt = (time: number) => Math.floor(time / period + 1e-9);
+  const useResistance = simFeatures.modify(state, ATTR.resistance, 1) !== 0;
   const end = tickAt(state.elapsedSec + dt);
   for (let tick = tickAt(state.elapsedSec); tick < end; tick++) {
     const time = tick * period;
@@ -119,10 +121,9 @@ export function stepRunEnvironment(
     for (const id in state.enemiesById) {
       const enemy = state.enemiesById[id];
       if (enemy.hp <= 0 || (!grid.size && !enemy.thermal)) continue;
-      const resist =
-        inkResistanceMultiplier(state) === 0
-          ? undefined
-          : sys.data.enemies.get(enemy.enemyId)?.elementResistance;
+      const resist = !useResistance
+        ? undefined
+        : sys.data.enemies.get(enemy.enemyId)?.elementResistance;
       tickExposure(enemy, time, period, exposure(enemy), resist, () => {
         enemy.hp -= bossDamageMultiplier(enemy.bossFsm);
         if (enemy.hp <= 0)

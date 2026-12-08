@@ -2,6 +2,15 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## A5 回归验收
+
+| 操作 | 预期 |
+| --- | --- |
+| 执行 `pnpm check:tapes` | 战斗、水墨和保存后继续的逐 Tick 摘要一致。 |
+| 在 Adventure 中静止、移动并切换水墨 | 背包和 HUD 外壳提交次数保持稳定。水墨面板更新，离开场景后 HUD 随新场景重新绑定。 |
+| 运行 `E2E_TARGET=hmr` 的 Playwright 套件 | 合法 AI 编辑替换当前实体的计划。错误操作、继承环和缺失引用显示字段路径，继续使用上一份有效数据。 |
+| 在 Stage IV 移动后分别使用 `R` 和 `X` | 普通照明重烘焙跨两帧，反转和重塑同步刷新，两技能共用冷却。 |
+
 ## Survival 神话设施验收
 
 | 操作 | 预期 |

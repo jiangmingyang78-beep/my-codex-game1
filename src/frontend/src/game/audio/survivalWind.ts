@@ -13,7 +13,9 @@ export function triggerGlobalWindVacuum(durationSec = 0.2): void {
 export class SurvivalWind {
   private ctx?: AudioContext;
   private filter?: BiquadFilterNode;
+  private pineFilter?: BiquadFilterNode;
   private gain?: GainNode;
+  private vacuum?: GainNode;
   private originalMix?: GainNode;
   private pineMix?: GainNode;
   private inPines = false;
@@ -22,19 +24,25 @@ export class SurvivalWind {
   constructor(readonly pineSampleUrl?: string) {}
 
   duckVacuum(durationSec = 0.2): void {
-    const { ctx, filter, gain } = this;
+    const { ctx, filter, vacuum } = this;
     if (!ctx || ctx.state === "closed") {
       activeWinds.delete(this);
       return;
     }
-    if (!filter || !gain || ctx.state !== "running") return;
+    if (!filter || !vacuum || ctx.state !== "running") return;
     const t = ctx.currentTime;
     filter.frequency.cancelScheduledValues(t);
     filter.frequency.setTargetAtTime(140, t, 0.025);
     filter.frequency.setTargetAtTime(620, t + durationSec, 0.14);
-    gain.gain.cancelScheduledValues(t);
-    gain.gain.setTargetAtTime(0.008, t, 0.02);
-    gain.gain.setTargetAtTime(this.level * WIND_GAIN, t + durationSec, 0.16);
+    if (this.pineFilter) {
+      const hz = this.pineFilter.frequency;
+      hz.cancelScheduledValues(t);
+      hz.setTargetAtTime(140, t, 0.025);
+      hz.setTargetAtTime(ctx.sampleRate / 2, t + durationSec, 0.14);
+    }
+    vacuum.gain.cancelScheduledValues(t);
+    vacuum.gain.setTargetAtTime(0.075, t, 0.02);
+    vacuum.gain.setTargetAtTime(1, t + durationSec, 0.16);
   }
 
   sync(
@@ -73,13 +81,18 @@ export class SurvivalWind {
       activeWinds.add(this);
       this.gain = ctx.createGain();
       this.gain.gain.value = 0;
+      this.vacuum = ctx.createGain();
       source.connect(filter);
-      this.gain.connect(output);
+      this.vacuum.connect(this.gain).connect(output);
       if (this.pineSampleUrl) {
         this.originalMix = ctx.createGain();
-        filter.connect(this.originalMix).connect(this.gain);
-        void this.loadPineSample(ctx, this.gain, this.pineSampleUrl);
-      } else filter.connect(this.gain);
+        filter.connect(this.originalMix).connect(this.vacuum);
+        this.pineFilter = ctx.createBiquadFilter();
+        this.pineFilter.type = "lowpass";
+        this.pineFilter.frequency.value = ctx.sampleRate / 2;
+        this.pineFilter.connect(this.vacuum);
+        void this.loadPineSample(ctx, this.pineFilter, this.pineSampleUrl);
+      } else filter.connect(this.vacuum);
       source.start();
     }
     const usePines = pineForest && this.pineMix !== undefined;
@@ -104,7 +117,7 @@ export class SurvivalWind {
 
   private async loadPineSample(
     ctx: AudioContext,
-    mix: GainNode,
+    mix: AudioNode,
     url: string,
   ): Promise<void> {
     let buffer: AudioBuffer;

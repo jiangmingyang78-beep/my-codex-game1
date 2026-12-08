@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { objectiveLine } from "@/game/session/objective";
+import { objectiveLine } from "@/core/ecs/hudObjective";
 import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
 import { createTestRun, getTestSystems } from "./fixtures/testFactories";
 

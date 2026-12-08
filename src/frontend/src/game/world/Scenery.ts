@@ -160,13 +160,16 @@ export class Scenery {
   emit(events: readonly GameEvent[]): void {
     let steam = 0;
     for (const event of events) {
-      if (event.type === EVT.inkWorldReshaped) this.deferTerrainFlush = true;
       this.view.terrain.apply(event);
       const vfx = toVfxEvent(event);
       if (vfx?.type === "element.steam" && ++steam > 4) continue;
       if (vfx) this.fx.emit(vfx);
     }
     if (!this.deferTerrainFlush) this.view.terrain.flush();
+  }
+
+  holdTerrain(): void {
+    this.deferTerrainFlush = true;
   }
 
   flushTerrain(): void {

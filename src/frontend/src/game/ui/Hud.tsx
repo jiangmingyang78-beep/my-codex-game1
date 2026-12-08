@@ -1,4 +1,17 @@
 import {
+  BuffTrait,
+  CompassTrait,
+  EquipmentTrait,
+  HUD_ENTITY,
+  HudPresenceTrait,
+  InventorySummaryTrait,
+  ObjectiveTrait,
+  PlayerVitalsTrait,
+  WinterNeedsTrait,
+  WorldCycleTrait,
+} from "@/core/ecs/hudTraits";
+import { FeatureHudSlots } from "@/game/features/featureSlots";
+import {
   Flame,
   Heart,
   Infinity as InfinityIcon,
@@ -10,13 +23,12 @@ import { type ReactNode, memo } from "react";
 import { EquipmentRingRail } from "./EquipmentRingRail";
 import { HudActions } from "./HudActions";
 import { HudBuffs } from "./HudBuffs";
-import { InkAbilityHud } from "./InkAbilityHud";
 import {
   AnchorCompassHud,
   QuickSlots,
   SurvivalPressureHud,
 } from "./QuickSlots";
-import { useUi } from "./store";
+import { useTrait } from "./useTrait";
 
 interface BarProps {
   icon: ReactNode;
@@ -65,126 +77,139 @@ const StatBar = memo(function StatBar({
   );
 });
 
-function formatStorm(sec: number): string {
-  const total = Math.max(0, Math.ceil(sec));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
-
-export function Hud() {
-  const hud = useUi((s) => s.hud);
-  const objective = useUi((s) => s.objective);
-  if (!hud) return null;
-  const night = hud.phase === "night";
-  const torchWarning = hud.eternal
-    ? ""
-    : hud.survivalWarnings.torch ||
-      (hud.extinguishedTorchHurts && !hud.inFire
-        ? "An empty torch costs health"
-        : "");
-  const torchFull =
-    !hud.eternal && hud.light >= hud.maxLight && hud.torch?.stance !== "flare";
+export const Hud = memo(function Hud() {
+  const eternal = useTrait(HUD_ENTITY, HudPresenceTrait, "eternal");
+  if (eternal === undefined) return null;
   return (
     <>
-      {hud.coupling && <SurvivalPressureHud condition={hud.coupling} />}
+      <WinterReadout />
       <div className="absolute left-2 top-2 flex w-[min(11rem,42vw)] flex-col gap-2 sm:left-3 sm:top-3 sm:w-48">
         <div data-hud-top-left className="flex flex-col gap-2">
-          <div className="pixel-panel flex flex-col gap-2 p-2">
-            <StatBar
-              icon={HP_ICON}
-              label="Health"
-              value={hud.hp}
-              max={hud.maxHp}
-              tone="bar-hp"
-            />
-            <StatBar
-              icon={HUNGER_ICON}
-              label="Fullness"
-              value={hud.hunger}
-              max={hud.maxHunger}
-              tone="bar-hunger"
-            />
-            <StatBar
-              icon={LIGHT_ICON}
-              label="Torch"
-              value={hud.light}
-              max={hud.maxLight}
-              tone="bar-torch"
-            />
-            <div className="text-xs leading-tight">
-              {!hud.eternal && (
-                <output
-                  aria-atomic="true"
-                  data-survival-warning="hunger"
-                  className="block font-semibold text-warning"
-                >
-                  {hud.survivalWarnings.hunger}
-                </output>
-              )}
-              {!hud.eternal && (
-                <output
-                  aria-atomic="true"
-                  data-survival-warning="torch"
-                  className="block font-semibold text-warning"
-                >
-                  {torchWarning}
-                </output>
-              )}
-              <p className="text-frost">
-                {torchWarning
-                  ? ""
-                  : hud.inFire
-                    ? torchFull
-                      ? "Torch full in firelight"
-                      : "In firelight: torch recharging"
-                    : night
-                      ? "The torch fades at night"
-                      : "The torch stays lit during daylight"}
-              </p>
-              {hud.buffSecondsLeft > 0 && (
-                <p className="text-frost">
-                  Reduced torch drain at night ·{" "}
-                  {Math.ceil(hud.buffSecondsLeft)} s
-                </p>
-              )}
-            </div>
-            <HudBuffs hud={hud} />
-          </div>
-          <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
-            {objective}
-          </p>
-          {hud.ink && <InkAbilityHud ink={hud.ink} />}
-          {hud.compass && <AnchorCompassHud compass={hud.compass} />}
+          <VitalsPanel eternal={eternal} />
+          <ObjectiveLine />
+          <FeatureHudSlots />
+          <CompassReadout />
         </div>
-        {hud.equipment.length > 0 && (
-          <EquipmentRingRail items={hud.equipment} />
-        )}
+        <EquipmentReadout />
       </div>
-      <HudClock
-        eternal={!!hud.eternal}
-        night={night}
-        clockText={hud.eternal?.clockText ?? `${hud.dayLabel} · ${hud.clock}`}
-        threatText={
-          hud.eternal?.threatText ??
-          `${hud.regionName}  ·  Storm ${formatStorm(hud.stormRemainingSec)}`
-        }
-      />
+      <HudClock eternal={eternal} />
       <HudActions />
-      <QuickSlots slots={hud.quickSlots} />
+      <InventoryReadout />
     </>
+  );
+});
+
+function WinterReadout() {
+  const condition = useTrait(HUD_ENTITY, WinterNeedsTrait);
+  return condition && <SurvivalPressureHud condition={condition} />;
+}
+
+function CompassReadout() {
+  const compass = useTrait(HUD_ENTITY, CompassTrait);
+  return compass && <AnchorCompassHud compass={compass} />;
+}
+
+function ObjectiveLine() {
+  const text = useTrait(HUD_ENTITY, ObjectiveTrait, "text");
+  return (
+    <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
+      {text}
+    </p>
   );
 }
 
-const HudClock = memo(function HudClock({
-  eternal,
-  night,
-  clockText,
-  threatText,
-}: {
-  eternal: boolean;
-  night: boolean;
-  clockText: string;
-  threatText: string;
-}) {
+function EquipmentReadout() {
+  const items = useTrait(HUD_ENTITY, EquipmentTrait, "items");
+  return items?.length ? <EquipmentRingRail items={items} /> : null;
+}
+
+function InventoryReadout() {
+  const slots = useTrait(HUD_ENTITY, InventorySummaryTrait, "slots");
+  return slots && <QuickSlots slots={slots} />;
+}
+
+function VitalsPanel({ eternal }: { eternal: boolean }) {
+  const hud = useTrait(HUD_ENTITY, PlayerVitalsTrait);
+  const night = useTrait(HUD_ENTITY, WorldCycleTrait, "phase") === "night";
+  const flare = useTrait(HUD_ENTITY, BuffTrait, "torch") === "flare";
+  const lightBuff = useTrait(HUD_ENTITY, BuffTrait, "lightBuff") ?? 0;
+  if (!hud) return null;
+  const torchWarning = eternal
+    ? ""
+    : hud.lowTorch ||
+      (hud.extinguishedTorchHurts && !hud.inFire
+        ? "An empty torch costs health"
+        : "");
+  const torchFull = !eternal && hud.light >= hud.maxLight && !flare;
+  return (
+    <div className="pixel-panel flex flex-col gap-2 p-2">
+      <StatBar
+        icon={HP_ICON}
+        label="Health"
+        value={hud.hp}
+        max={hud.maxHp}
+        tone="bar-hp"
+      />
+      <StatBar
+        icon={HUNGER_ICON}
+        label="Fullness"
+        value={hud.hunger}
+        max={hud.maxHunger}
+        tone="bar-hunger"
+      />
+      <StatBar
+        icon={LIGHT_ICON}
+        label="Torch"
+        value={hud.light}
+        max={hud.maxLight}
+        tone="bar-torch"
+      />
+      <div className="text-xs leading-tight">
+        {!eternal && (
+          <output
+            aria-atomic="true"
+            data-survival-warning="hunger"
+            className="block font-semibold text-warning"
+          >
+            {hud.lowHunger}
+          </output>
+        )}
+        {!eternal && (
+          <output
+            aria-atomic="true"
+            data-survival-warning="torch"
+            className="block font-semibold text-warning"
+          >
+            {torchWarning}
+          </output>
+        )}
+        <p className="text-frost">
+          {torchWarning
+            ? ""
+            : hud.inFire
+              ? torchFull
+                ? "Torch full in firelight"
+                : "In firelight: torch recharging"
+              : night
+                ? "The torch fades at night"
+                : "The torch stays lit during daylight"}
+        </p>
+        {lightBuff > 0 && (
+          <p className="text-frost">
+            Reduced torch drain at night · {Math.ceil(lightBuff)} s
+          </p>
+        )}
+      </div>
+      <HudBuffs eternal={eternal} />
+    </div>
+  );
+}
+
+function HudClock({ eternal }: { eternal: boolean }) {
+  const cycle = useTrait(HUD_ENTITY, WorldCycleTrait);
+  if (!cycle) return null;
+  const { clockText, threatText } = cycle;
+  const night = cycle.phase === "night";
   return (
     <div
       data-hud-clock
@@ -213,4 +238,4 @@ const HudClock = memo(function HudClock({
       </div>
     </div>
   );
-});
+}

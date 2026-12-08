@@ -44,7 +44,7 @@ test("Eternal resupply labels gear already equipped and updates after each pick"
     // Advance the actual director across two unlock thresholds without waiting
     // three real minutes. Gear selections below are normal keyboard actions.
     for (let tick = 0; tick < 4000; tick++) {
-      if (session.hud().eternal.pendingPicks >= 2) break;
+      if (session.eternalHud().pendingPicks >= 2) break;
       Object.assign(session.state.hero, {
         hp: 10,
         hunger: 100,
@@ -73,7 +73,7 @@ test("Eternal resupply labels gear already equipped and updates after each pick"
     return {
       lantern: session.state.inventory.lantern,
       spear: session.state.inventory.iron_spear,
-      remaining: session.hud().eternal.pendingPicks,
+      remaining: session.eternalHud().pendingPicks,
     };
   });
   expect(picks).toEqual({ lantern: 1, spear: 1, remaining: 1 });

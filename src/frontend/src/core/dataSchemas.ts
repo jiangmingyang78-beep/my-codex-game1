@@ -1,13 +1,14 @@
-import { fields, number, shape } from "./schemaChecks";
-import { adventureSchemas } from "./schemas/adventure";
+import { seedBlueprints } from "./ai/aiSchema";
+import { adventureSchemas } from "./schema/adventure";
 import {
   attributeProgressionSchemas,
   configurationSchemas,
   emberBoonSchema,
-} from "./schemas/configuration";
-import { mythSchemas } from "./schemas/myth";
-import { survivalSchemas } from "./schemas/survival";
-import { survivalBalanceSchema } from "./schemas/survivalPressure";
+} from "./schema/configuration";
+import { mythSchemas } from "./schema/myth";
+import { survivalSchemas } from "./schema/survival";
+import { survivalBalanceSchema } from "./schema/survivalPressure";
+import { fields, number, shape } from "./schemaChecks";
 export const schemas = {
   ...attributeProgressionSchemas,
   tiles: shape({
@@ -18,6 +19,7 @@ export const schemas = {
     snow: number(0, 0, true),
   }),
   emberBoons: emberBoonSchema,
+  enemyAiBlueprints: seedBlueprints,
   ...adventureSchemas,
   ...survivalSchemas,
   ...mythSchemas,

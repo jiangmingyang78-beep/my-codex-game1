@@ -242,6 +242,28 @@ export class LocalCellularAutomata {
     }
   }
 
+  checkpoint() {
+    return {
+      x: this.playerX,
+      y: this.playerY,
+      water: this.save(),
+      schedule: this.chunks.schedule(),
+      seeded: Array.from(this.chunks.values())
+        .filter((c) => c.value.seeded)
+        .map((c) => [c.x, c.y]),
+    };
+  }
+  resume(save: ReturnType<LocalCellularAutomata["checkpoint"]>) {
+    this.playerX = save.x;
+    this.playerY = save.y;
+    this.chunks.restoreSchedule(save.schedule);
+    this.restore(save.water);
+    this.chunks.restoreSchedule(save.schedule);
+    for (const c of this.chunks.values()) c.value.seeded = false;
+    for (const [x, y] of save.seeded)
+      this.chunks.ensure(x, y).value.seeded = true;
+  }
+
   save(): PackedChunk[] {
     const output: PackedChunk[] = [];
     for (const { x, y, value } of this.chunks.values()) {

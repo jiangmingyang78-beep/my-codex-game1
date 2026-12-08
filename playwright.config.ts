@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 
 const snowNight = process.env.E2E_TARGET === "snow-night";
 const ink = process.env.E2E_TARGET === "ink";
-const development = ink || snowNight || process.env.E2E_TARGET === "development";
+const hmr = process.env.E2E_TARGET === "hmr";
+const development = hmr || ink || snowNight || process.env.E2E_TARGET === "development";
 const smoke = process.env.E2E_TARGET === "smoke";
 const mobile = process.env.E2E_TARGET === "mobile";
 const stability = process.env.E2E_TARGET === "stability";
@@ -21,12 +22,12 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
-const target = ink ? "ink" : snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
+const target = hmr ? "hmr" : ink ? "ink" : snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: ink ? ["ink-render.visual.spec.ts", "ink-timing.spec.ts"] : snowNight
+  testMatch: hmr ? ["stateful-hmr.dev.spec.ts", "blueprint-hmr.dev.spec.ts", "trait-ui-and-ai.dev.spec.ts"] : ink ? ["ink-render.visual.spec.ts", "ink-miracles.visual.spec.ts", "ink-finale.visual.spec.ts", "ink-timing.spec.ts", "ink-feature-input.spec.ts"] : snowNight
     ? [
         "snow-night.visual.spec.ts",
         "winter-feedback.visual.spec.ts",

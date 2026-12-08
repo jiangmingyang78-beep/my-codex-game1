@@ -1,6 +1,7 @@
+import { HUD_ENTITY, HudPresenceTrait } from "@/core/ecs/hudTraits";
 import { getBrowserStorage } from "@/core/storage";
 import { useSyncExternalStore } from "react";
-import { useUi } from "./store";
+import { useTrait } from "./useTrait";
 
 type Mode = "auto" | "on" | "off";
 type Side = "left" | "right";
@@ -58,9 +59,7 @@ export function useTouchControls() {
     getPreference,
     () => defaultSettings,
   );
-  const available = useUi((s) =>
-    Boolean(s.hud && s.hud.eternal?.phase !== "prep"),
-  );
+  const available = useTrait(HUD_ENTITY, HudPresenceTrait, "prep") === false;
   const coarse = useSyncExternalStore(
     subscribeToPointer,
     () => window.matchMedia(coarsePointer).matches,

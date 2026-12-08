@@ -1,8 +1,9 @@
+import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyDef } from "@/core/dataTypes";
 import { makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { AdventureSpecialBehavior } from "@/entities/adventureSpecialEnemies";
-import type { Point } from "@/entities/enemySeeds";
 import { isEternalRun } from "../eternal/eternalRuntime";
 import { HERO_RADIUS, chaseDisplacement } from "../movement";
 import { runContext } from "../world/runContext";
@@ -134,6 +135,7 @@ export function createEnemyUpdateContext(
     windupMultiplier,
     distance: 0,
     tileSize,
+    hasTag: (tag) => simFeatures.hasTag(state, tag, sys),
     moveBy: move,
     pursue,
     clearPath: clearShot,

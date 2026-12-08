@@ -1,7 +1,7 @@
+import type { Point } from "@/core/ai/aiTypes";
 import { makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import type { Point } from "@/entities/enemySeeds";
 import { applyEnemyHit } from "@/shared/monsterCatalog.js";
 import { bossDamageMultiplier } from "./bossFsm";
 import { PLAYER, provoke } from "./ecology";

@@ -106,12 +106,10 @@ export function setPieceFromLdtk(
 
 export function resolveEncounter(
   piece: EncounterSetPieceSchema,
+  project = levels as unknown as LdtkProjectJson,
 ): EncounterSetPieceSchema {
   if (!piece.ldtkLevelRef) return piece;
-  const stamp = setPieceFromLdtk(
-    levels as unknown as LdtkProjectJson,
-    piece.ldtkLevelRef,
-  );
+  const stamp = setPieceFromLdtk(project, piece.ldtkLevelRef);
   if (
     stamp.footprint.w !== piece.footprint.w ||
     stamp.footprint.h !== piece.footprint.h

@@ -1,25 +1,30 @@
 import { summarizeRunSnapshot } from "@/core/snapshot";
 import Phaser from "phaser";
 import { preloadIceImpact } from "../atmosphere/IceImpactLayer";
-import { syncMuteState } from "../audio/sfx";
 import { HUD_REFRESH_SEC, SCENE } from "../config";
 import { breadcrumb, setSnapshotReader } from "../diagnostics/report";
 import { touchInput } from "../input/touchInput";
+import { devFrame } from "../runtime/frameDelta";
 import { RunSession, type StartMode } from "../session/RunSession";
 import { reportFailure, takePendingRun } from "../session/activeRun";
-import { buildCraftView } from "../session/craftView";
-import { buildFieldJournal } from "../session/fieldJournal";
+import { claimHud } from "../ui/hudLifetime";
 import { uiStore } from "../ui/store";
-import { toast } from "../ui/toastBridge";
-import { publishHud } from "../ui/uiSync";
 import {
   preloadHeroSpritesheets,
   registerHeroAnimations,
 } from "../world/heroAnimations";
 import { GameSceneView } from "./GameSceneView";
 import { SceneRunInput } from "./SceneRunInput";
-import type { ToastScene } from "./ToastScene";
 import { type PlayScreen, bindSceneCommands } from "./bindSceneCommands";
+import {
+  clearGameplayToasts,
+  enterGameplay,
+  publishGameplayHud,
+  publishGameplayResult,
+  publishPlayScreen,
+  refreshSceneCraft,
+  showGameplayNotice,
+} from "./gameplayPresentation";
 import {
   fitAdventureViewport,
   presentSceneOutput,
@@ -27,12 +32,16 @@ import {
   watchTab,
 } from "./presentSceneOutput";
 
+interface StartOptions {
+  mode?: StartMode;
+  fromTitle?: boolean;
+  heroId?: string;
+  difficultyContractIds?: readonly string[];
+}
+
 /** Samples input and presents the active simulation. */
 export class GameScene extends Phaser.Scene {
-  private mode: StartMode = "new";
-  private heroId?: string;
-  private difficultyContractIds?: readonly string[];
-  private fromTitle = false;
+  private start: StartOptions = {};
   private session!: RunSession;
   private view: GameSceneView | null = null;
   private runInput = new SceneRunInput();
@@ -40,23 +49,13 @@ export class GameScene extends Phaser.Scene {
   private cleanups: (() => void)[] = [];
   private queued = { interact: false, attack: false };
   private hudClock = 0;
-
   constructor() {
     super(SCENE.game);
   }
 
-  init(data: {
-    mode?: StartMode;
-    fromTitle?: boolean;
-    heroId?: string;
-    difficultyContractIds?: readonly string[];
-  }): void {
-    this.mode = data.mode ?? "new";
-    this.heroId = data.heroId;
-    this.difficultyContractIds = data.difficultyContractIds;
-    this.fromTitle = data.fromTitle ?? false;
+  init(data: StartOptions): void {
+    this.start = data ?? {};
   }
-
   preload(): void {
     preloadHeroSpritesheets(this);
     preloadIceImpact(this);
@@ -72,7 +71,7 @@ export class GameScene extends Phaser.Scene {
     try {
       registerHeroAnimations(this);
       const attached = takePendingRun();
-      if (this.fromTitle && !attached) return;
+      if (this.start.fromTitle && !attached) return;
       this.view = this.build(attached);
     } catch (error) {
       console.error(error);
@@ -83,18 +82,18 @@ export class GameScene extends Phaser.Scene {
       this.teardown();
     }
   }
-
   private build(attached: RunSession | null): GameSceneView {
     this.session =
       attached ??
       new RunSession(
-        this.mode,
-        this.heroId,
+        this.start.mode ?? "new",
+        this.start.heroId,
         undefined,
-        this.difficultyContractIds,
+        this.start.difficultyContractIds,
       );
     const { state, eternal } = this.session;
     this.cleanups.push(
+      claimHud(this.session),
       setSnapshotReader(() => summarizeRunSnapshot(state, eternal)),
       () => this.session.release(),
     );
@@ -102,31 +101,23 @@ export class GameScene extends Phaser.Scene {
     const view = new GameSceneView(this, this.session, (cleanup) => {
       this.cleanups.push(cleanup);
     });
-    this.cleanups.push(this.bindUi());
-    this.cleanups.push(watchTab(() => this.away()));
+    if (import.meta.env.DEV)
+      void import("../dev/statefulHmr").then(({ attachDevRun }) => {
+        if (this.view === view)
+          this.cleanups.push(attachDevRun(this, this.session));
+      });
+    this.cleanups.push(
+      this.bindUi(),
+      watchTab(() => this.away()),
+    );
     this.cameras.main.centerOn(state.hero.x, state.hero.y);
     this.screen = "playing";
-    syncMuteState();
-    uiStore.set({
-      screen: "playing",
-      craft: null,
-      boonOffer: null,
-      result: null,
-      prompt: null,
-      nearCamp: false,
-      error: null,
-      toasts: [],
-    });
-    toast.clear();
-    if (!this.scene.isActive(SCENE.toast)) this.scene.launch(SCENE.toast);
-    this.scene.bringToTop(SCENE.toast);
+    enterGameplay(this);
     this.syncBoonOffer();
-    this.pushHud();
-    if (this.session.startNotice)
-      toast.warn(this.session.startNotice, "warn:start_notice");
+    publishGameplayHud(this, this.session);
+    showGameplayNotice(this.session.startNotice);
     return view;
   }
-
   update(time: number, deltaMs: number): void {
     const view = this.view;
     if (!view) {
@@ -134,6 +125,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const sec = Math.min(deltaMs / 1000, 0.1);
+    if (import.meta.env.DEV && devFrame.paused && !devFrame.stepping) {
+      view.render(this.screen, time / 1000, 0, 0);
+      return;
+    }
     const input = view.keys.poll();
     if (input.pausePressed) this.togglePause();
     if (this.screen === "playing" && this.session.playing) {
@@ -152,10 +147,9 @@ export class GameScene extends Phaser.Scene {
     this.hudClock += sec;
     if (this.hudClock >= HUD_REFRESH_SEC) {
       this.hudClock = 0;
-      this.pushHud();
+      publishGameplayHud(this, this.session);
     }
   }
-
   private present(
     output: ReturnType<RunSession["advance"]>,
     before?: { x: number; y: number },
@@ -167,14 +161,17 @@ export class GameScene extends Phaser.Scene {
       output,
       {
         openCraft: () => this.openCraft(),
-        ended: () => this.showResult(),
+        ended: () => {
+          this.view?.iceImpacts.clear();
+          this.setScreen("result");
+          publishGameplayResult(this.session);
+        },
         syncBoonOffer: () => this.syncBoonOffer(),
         isResult: () => this.screen === "result",
       },
       before,
     );
   }
-
   private syncBoonOffer(): void {
     syncBoonOffer(
       this.session,
@@ -192,15 +189,7 @@ export class GameScene extends Phaser.Scene {
       this.queued = { interact: false, attack: false };
     }
     this.screen = screen;
-    const journal =
-      screen === "paused" && !this.session.eternal
-        ? buildFieldJournal(
-            this.session.state,
-            this.session.sys,
-            this.session.meta.notes,
-          )
-        : null;
-    uiStore.set({ screen, journal });
+    publishPlayScreen(this.session, screen);
   }
 
   private togglePause(): void {
@@ -212,27 +201,11 @@ export class GameScene extends Phaser.Scene {
   private openCraft(): void {
     if (this.screen !== "playing") return;
     this.setScreen("craft");
-    this.refreshCraft();
+    refreshSceneCraft(this.session);
   }
 
   private closeCraft(): void {
     if (this.screen === "craft") this.setScreen("playing");
-  }
-
-  private refreshCraft(): void {
-    uiStore.set({
-      craft: buildCraftView(this.session.state, this.session.sys),
-    });
-  }
-
-  private showResult(): void {
-    this.view?.iceImpacts.clear();
-    this.setScreen("result");
-    uiStore.set({
-      result: this.session.result(),
-      prompt: null,
-      boonOffer: null,
-    });
   }
 
   private quickUse(slot: number): void {
@@ -248,7 +221,7 @@ export class GameScene extends Phaser.Scene {
       setScreen: (s) => this.setScreen(s),
       openCraft: () => this.openCraft(),
       closeCraft: () => this.closeCraft(),
-      refreshCraft: () => this.refreshCraft(),
+      refreshCraft: () => refreshSceneCraft(this.session),
       quickUse: (slot) => this.quickUse(slot),
       queueInteract: () => {
         this.queued.interact = true;
@@ -259,9 +232,9 @@ export class GameScene extends Phaser.Scene {
       present: (out) => this.present(out),
       syncDevVisuals: () => {
         this.view?.entities.sync(this.session.state, this.time.now / 1000);
-        this.pushHud();
+        publishGameplayHud(this, this.session);
       },
-      pushHud: () => this.pushHud(),
+      pushHud: () => publishGameplayHud(this, this.session),
       toTitleScene: () => {
         this.scene.start(SCENE.title);
       },
@@ -270,28 +243,16 @@ export class GameScene extends Phaser.Scene {
       },
     });
   }
-
-  private pushHud(): void {
-    const { state, sys } = this.session;
-    const hud = this.session.hud();
-    publishHud(hud, state, sys);
-    if (this.scene.isActive(SCENE.toast))
-      (this.scene.get(SCENE.toast) as ToastScene).setHudEquipmentCount(
-        hud.equipment.length,
-      );
-  }
-
   private away(): void {
     if (!this.session.playing) return;
     void this.session.save();
-    if (this.screen === "playing") this.setScreen("paused");
+    if (this.screen === "playing" && (!import.meta.env.DEV || !devFrame.paused))
+      this.setScreen("paused");
   }
-
   private teardown(): void {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
     touchInput.clear();
-    toast.clear();
-    if (this.scene.isActive(SCENE.toast)) this.scene.stop(SCENE.toast);
+    clearGameplayToasts(this);
     this.runInput.clear();
     this.view = null;
     for (const cleanup of this.cleanups.splice(0)) cleanup();

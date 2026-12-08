@@ -1,5 +1,6 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import { EVT, makeEvent } from "@/core/events";
-import { rollRun } from "@/core/rng";
+import { drawStream } from "@/core/rngStreams";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { acquireEnemy, spawnPoint } from "../combat/spawnPopulation";
 import { ETERNAL, type EternalRunRuntime } from "./eternalRuntime";
@@ -27,7 +28,7 @@ const POOL: readonly PoolEntry[] = [
 ];
 
 /** Raised maxHp per enemy; EnemyState and the JSON definitions stay untouched. */
-const scaledMaxHp = new WeakMap<EnemyState, number>();
+const scaledMaxHp = checkpointMemory<EnemyState, number>();
 
 /** Late-game health multiplier: +15% every 2 minutes after the 3 minute mark. */
 export function eternalHpMultiplier(combatSec: number): number {
@@ -99,7 +100,7 @@ function pickWeighted(
   minutes: number,
 ): PoolEntry {
   const weights = options.map((o) => 1 + o.cost * minutes * 0.4);
-  let roll = rollRun(state) * weights.reduce((a, b) => a + b, 0);
+  let roll = drawStream(state, "combat") * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < options.length; i++) {
     roll -= weights[i];
     if (roll < 0) return options[i];
@@ -115,7 +116,7 @@ export function spawnEternalWave(
   events: GameEvent[],
 ): void {
   const pool = unlockedPool(sys, rt.combatElapsedSec);
-  const wanted = 1 + Math.floor(rollRun(state) * 3);
+  const wanted = 1 + Math.floor(drawStream(state, "combat") * 3);
   const minutes = rt.combatElapsedSec / 60;
   for (let n = 0; n < wanted; n++) {
     if (eternalEnemyCount(state) >= sys.data.balance.limits.activeEnemies)

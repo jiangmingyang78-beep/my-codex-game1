@@ -1,3 +1,4 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { capDimConcealment, emberBoonModifiers } from "../combat/emberBoons";
@@ -18,7 +19,7 @@ export const TORCH_FLARE = {
 } as const;
 
 const normal = { stance: "normal", remainingSec: 0 } as const;
-const stances = new WeakMap<
+const stances = checkpointMemory<
   RunState,
   { stance: TorchStanceKey; remainingSec: number; backstabSpent: boolean }
 >();

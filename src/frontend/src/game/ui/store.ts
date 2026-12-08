@@ -1,4 +1,4 @@
-import type { HeroDef, HudModel } from "@/core";
+import type { HeroDef } from "@/core";
 import { useSyncExternalStore } from "react";
 import { type DiagnosticReport, breadcrumb } from "../diagnostics/report";
 import type { FieldJournal } from "../session/fieldJournal";
@@ -108,8 +108,6 @@ export interface Prompt {
 
 export interface UiState {
   screen: Screen;
-  hud: HudModel | null;
-  objective: string;
   /** Interaction prompt with its screen position in CSS pixels. */
   prompt: Prompt | null;
   nearCamp: boolean;
@@ -125,8 +123,6 @@ export interface UiState {
 
 const initial: UiState = {
   screen: "title",
-  hud: null,
-  objective: "",
   prompt: null,
   nearCamp: false,
   toasts: [],

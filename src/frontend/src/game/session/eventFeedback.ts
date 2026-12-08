@@ -2,7 +2,6 @@ import { EVT, type GameEvent, type Systems } from "@/core";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
 import { describeCombatFeedback } from "./combatEventFeedback";
-import { describeInkFeedback } from "./inkEventFeedback";
 import { describeInteractionFeedback } from "./interactionEventFeedback";
 import {
   type Feedback,
@@ -78,7 +77,7 @@ function describe(e: GameEvent, sys: Systems): Feedback | null {
   }
 }
 
-function emitToast(t: FeedbackToast): void {
+export function emitToast(t: FeedbackToast): void {
   if (t.kind === "loot") {
     toast.loot(t.itemId, t.label, t.delta);
   } else if (t.kind === "warn") {
@@ -100,7 +99,6 @@ export function presentEvents(
   const guardBreaks: GameEvent[] = [];
   for (const e of events) {
     const fb =
-      describeInkFeedback(e) ??
       describePressureFeedback(e, sys) ??
       describeCombatFeedback(e, sys) ??
       describeInteractionFeedback(e, sys) ??

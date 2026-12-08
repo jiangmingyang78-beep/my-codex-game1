@@ -1,7 +1,8 @@
 import { EVT } from "@/core/events";
 import { allowCameraShake, getPlayerFeedback } from "@/core/playerFeedback";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { getInkState } from "@/systems/ink/inkPolarity";
+import { featureVisual } from "@/game/features/viewFeatureRegistry";
+import { VISUAL } from "@/game/features/visualAttributes";
 import Phaser from "phaser";
 import { CameraComposition } from "../world/cameraComposition";
 import { CameraZoomPulse } from "../world/cameraRig";
@@ -185,7 +186,9 @@ export class CombatFeelController {
         sys,
         this.scene.game.loop.delta,
       );
-      this.cameraPulse.setInkStageFour(getInkState(state).stage === 4);
+      this.cameraPulse.setInkStageFour(
+        featureVisual(state, VISUAL.cameraMatte) > 0,
+      );
     }
     this.lastHeroX = state.hero.x;
     this.lastHeroY = state.hero.y;

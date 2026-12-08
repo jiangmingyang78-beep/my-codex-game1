@@ -1,3 +1,4 @@
+import { dataFiles } from "@/core/gameData";
 import {
   type MachineState,
   type ProcessRecipe,
@@ -6,55 +7,48 @@ import {
   readContainerDirection,
 } from "@/core/machineProcessing";
 import config from "@/data/survivalFacilities.json";
-import recipes from "@/data/survivalRecipes.json";
 import {
   insideSurvivalCamp,
   survivalCellCoordinates,
   survivalCellKey,
 } from "./survivalBiomes";
 
-export const facilities = config.facilities as Readonly<
-  Record<string, Facility>
->;
+export const facilities: Readonly<Record<string, Facility>> =
+  config.facilities as Readonly<Record<string, Facility>>;
 export const packRules = config.inventory;
 export const automationRules = config.automation;
 
-type Base = { hp: number; color: string };
-export type Facility = Base &
-  (
-    | { kind: "storage" }
-    | { kind: "water"; radius: number; moisture: number }
-    | { kind: "ward"; radius: number }
-    | {
-        kind: "defense";
-        radius: number;
-        seconds: number;
-        damage: number;
-        wear: number;
-      }
-    | {
-        kind: "process";
-        radius: number;
-        seconds: number;
-        recipe: string;
-        wear: number;
-        heated?: true;
-      }
-  );
+export type Facility = { hp: number; color: string } & (
+  | { kind: "storage" }
+  | { kind: "water"; radius: number; moisture: number }
+  | { kind: "ward"; radius: number }
+  | {
+      kind: "defense";
+      radius: number;
+      seconds: number;
+      damage: number;
+      wear: number;
+    }
+  | {
+      kind: "process";
+      radius: number;
+      seconds: number;
+      recipe: string;
+      wear: number;
+      heated?: true;
+    }
+);
 export type FacilityState = MachineState;
 type Plots = Record<string, { water: number }>;
 type Enemy = { x: number; y: number; hp: number };
 type WaterPlant = (x: number, y: number, moisture: number) => void;
+const recipes = dataFiles.survivalRecipes as unknown as Record<
+  string,
+  ProcessRecipe
+>;
 const machineRecipes = Object.fromEntries(
   Object.values(facilities).flatMap((def) =>
-    def.kind === "process"
-      ? [
-          [
-            def.recipe,
-            (recipes as unknown as Record<string, ProcessRecipe>)[def.recipe],
-          ],
-        ]
-      : [],
+    def.kind === "process" ? [[def.recipe, recipes[def.recipe]]] : [],
   ),
 );
 if (cyclicMachineRecipes(machineRecipes))

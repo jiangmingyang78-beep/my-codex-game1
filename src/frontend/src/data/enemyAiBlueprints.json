@@ -1,0 +1,123 @@
+{
+  "lunge": {
+    "chase": {
+      "engage": {
+        "when": [{ "op": "InRange", "distance": "triggerTiles" }],
+        "actions": {
+          "cue": {
+            "op": "WindupTelegraph",
+            "kind": "lunge_windup",
+            "duration": "windupSec",
+            "travel": "distanceTiles"
+          }
+        }
+      },
+      "pursue": { "actions": { "move": { "op": "Approach" } } }
+    },
+    "windup": {
+      "launch": {
+        "when": [{ "op": "CooldownReady" }],
+        "actions": {
+          "dash": {
+            "op": "LungeDash",
+            "mode": "begin",
+            "duration": "dashDurationSec"
+          }
+        }
+      }
+    },
+    "attack": {
+      "travel": {
+        "continue": true,
+        "actions": {
+          "dash": {
+            "op": "LungeDash",
+            "mode": "travel",
+            "duration": "dashDurationSec",
+            "distance": "distanceTiles"
+          },
+          "hit": { "op": "MeleeStrike", "once": true }
+        }
+      },
+      "finish": {
+        "when": [{ "op": "CooldownReady" }],
+        "actions": { "reset": { "op": "Recover", "duration": "recoverSec" } }
+      }
+    }
+  },
+  "stalk_melee": {
+    "chase": {
+      "engage": {
+        "when": [{ "op": "InRange", "distance": "reachTiles" }],
+        "actions": {
+          "cue": {
+            "op": "WindupTelegraph",
+            "kind": "melee_windup",
+            "duration": "windupSec",
+            "radius": "reachTiles"
+          }
+        }
+      },
+      "pursue": { "actions": { "move": { "op": "Approach" } } }
+    },
+    "windup": {
+      "strike": {
+        "when": [{ "op": "CooldownReady" }],
+        "actions": {
+          "hit": { "op": "MeleeStrike", "reach": "reachTiles", "cone": 130 },
+          "reset": { "op": "Recover", "duration": "cooldownSec" }
+        }
+      }
+    }
+  },
+  "ranged_telegraph": {
+    "chase": {
+      "position": {
+        "continue": true,
+        "actions": {
+          "move": {
+            "op": "StrafeOrKite",
+            "preferred": "preferredTiles",
+            "near": 0.65,
+            "far": 1.15,
+            "retreatSpeed": -0.8
+          }
+        }
+      },
+      "area": {
+        "when": [{ "op": "AttackMode", "mode": "aoe" }],
+        "actions": {
+          "cue": { "op": "CastAoeTelegraph", "duration": "windupSec" }
+        }
+      },
+      "shot": {
+        "actions": {
+          "cue": {
+            "op": "WindupTelegraph",
+            "kind": "projectile",
+            "duration": "windupSec"
+          }
+        }
+      }
+    },
+    "windup": {
+      "area": {
+        "when": [
+          { "op": "CooldownReady" },
+          { "op": "AttackMode", "mode": "aoe" }
+        ],
+        "actions": {
+          "fire": { "op": "CastAoe" },
+          "reset": { "op": "Recover", "duration": "cooldownSec" }
+        }
+      },
+      "shot": {
+        "when": [{ "op": "CooldownReady" }],
+        "actions": {
+          "fire": { "op": "FireProjectile" },
+          "reset": { "op": "Recover", "duration": "cooldownSec" }
+        }
+      }
+    }
+  }
+}

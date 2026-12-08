@@ -29,7 +29,12 @@ export function waterPlantAt(registry: PlantRegistry, tx: number, ty: number) {
 }
 
 type FarmPlot = { crop: string | null; water: number; growth: number };
-const farmGrowthTarget = config.wheatGrowth.target;
+let farmGrowthTarget = config.wheatGrowth.target;
+export const refreshFarmGrowth = import.meta.env?.DEV
+  ? () => {
+      farmGrowthTarget = config.wheatGrowth.target;
+    }
+  : undefined;
 
 export function ripeCrop(plot: FarmPlot | undefined): boolean {
   return !!plot?.crop && plot.growth >= farmGrowthTarget;

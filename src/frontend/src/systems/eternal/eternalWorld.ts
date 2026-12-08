@@ -1,6 +1,5 @@
 import type { GameData } from "@/core/dataTypes";
 import { loadGameData } from "@/core/gameData";
-import type { MetaState } from "@/core/meta";
 import type { Systems } from "@/core/types";
 import { TILE, type World } from "../world/worldTypes";
 import { ETERNAL } from "./eternalRuntime";
@@ -105,7 +104,7 @@ export interface EternalRecord {
 
 /** Writes the best eternal results into the shared meta document; returns whether it changed. */
 export function recordEternalBest(
-  meta: MetaState,
+  meta: { eternalBestSec?: number; eternalBestKills?: number },
   survivedSec: number,
   kills: number,
 ): { record: EternalRecord; changed: boolean } {

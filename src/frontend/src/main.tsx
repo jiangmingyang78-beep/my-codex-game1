@@ -24,6 +24,7 @@ try {
   const data = loadGameData();
   const { loadWorldTuning } = await import("./game/dev/worldTuningHotReload");
   data.balance.survival = await loadWorldTuning();
+  if (import.meta.env.DEV) await import("./game/dev/statefulHmr");
   const { default: App } = await import("./App");
   if (!failed)
     root.render(

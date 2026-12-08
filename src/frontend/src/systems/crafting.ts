@@ -1,10 +1,11 @@
 import type { RecipeDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { itemCraftBatchCount } from "./craftBatch";
-import { inkAdjustedMaxHp } from "./ink/inkWorldSim";
 import { addItem, countOf, freeSpace, removeItems } from "./inventory";
 import { heroMaxHp } from "./itemEffects";
 
@@ -164,13 +165,15 @@ export function craft(
   const { hero } = state;
   const events: GameEvent[] = [];
   if (out.type === "item") {
-    const prevMaxHp = inkAdjustedMaxHp(
+    const prevMaxHp = simFeatures.modify(
       state,
+      ATTR.maxHp,
       heroMaxHp(data, state.inventory, state.heroId),
     );
     addItem(data, state.inventory, out.id, out.count * batches);
-    const nextMaxHp = inkAdjustedMaxHp(
+    const nextMaxHp = simFeatures.modify(
       state,
+      ATTR.maxHp,
       heroMaxHp(data, state.inventory, state.heroId),
     );
     if (nextMaxHp > prevMaxHp) {

@@ -1,4 +1,5 @@
-import itemCatalog from "@/data/items.json";
+import { EternalTrait, HUD_ENTITY } from "@/core/ecs/hudTraits";
+import { dataFiles } from "@/core/gameData";
 import {
   ETERNAL,
   type EternalHud,
@@ -9,12 +10,13 @@ import { useEffect, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
-import { useUi } from "./store";
 import { useLoadoutKeyboard } from "./useLoadoutKeyboard";
+import { useTrait } from "./useTrait";
 
 const startingSupplies = Object.entries(ETERNAL.startingSupplies)
   .map(([id, count]) => {
-    const name = itemCatalog.items.find((item) => item.id === id)?.name ?? id;
+    const name =
+      dataFiles.items.items.find((item) => item.id === id)?.name ?? id;
     return `${name} ×${count}`;
   })
   .join(", ");
@@ -219,7 +221,7 @@ function LoadoutPanel({
 
 /** Eternal Mode overlay: the loadout panel during prep or while claiming a supply pick. */
 export function EternalOverlay() {
-  const eternal = useUi((s) => s.hud?.eternal);
+  const eternal = useTrait(HUD_ENTITY, EternalTrait, "hud");
   const [open, setOpen] = useState(false);
   const picks = eternal?.pendingPicks ?? 0;
   useEffect(() => {

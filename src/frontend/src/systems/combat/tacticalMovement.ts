@@ -72,14 +72,12 @@ export function smoothSteering(
 }
 type Step = (enemy: EnemyState, dx: number, dy: number) => void;
 const next = { x: 0, y: 0 };
-type SteeringMemory = {
+export type SteeringMemory = {
   id: string;
   time: number;
   mode: "melee" | "edge";
   velocity: Point;
 };
-const memory = new WeakMap<RunState, WeakMap<EnemyState, SteeringMemory>>();
-
 function smooth(
   enemy: EnemyState,
   raw: Point,
@@ -88,13 +86,8 @@ function smooth(
   mode: "melee" | "edge",
 ) {
   const desired = { x: raw.x / dt, y: raw.y / dt };
-  let actors = memory.get(state);
-  if (!actors) {
-    actors = new WeakMap();
-    memory.set(state, actors);
-  }
   const time = state.elapsedSec;
-  const prior = actors.get(enemy);
+  const prior = enemy.steering;
   let velocity = desired;
   if (prior) {
     velocity = prior.velocity;
@@ -111,7 +104,7 @@ function smooth(
     prior.id = enemy.id;
     prior.time = time;
     prior.mode = mode;
-  } else actors.set(enemy, { id: enemy.id, time, mode, velocity });
+  } else enemy.steering = { id: enemy.id, time, mode, velocity };
   const cap = Math.min(
     dt,
     Math.hypot(raw.x, raw.y) / (Math.hypot(velocity.x, velocity.y) || 1),
@@ -163,7 +156,7 @@ export function tacticalPursuit(
     );
   };
   if (!viable(wing)) {
-    memory.get(state)?.delete(enemy);
+    enemy.steering = undefined;
     return route;
   }
   const blended = smooth(enemy, wing, dt, state, "melee");
@@ -186,7 +179,7 @@ export function positionAtTorchEdge(
   const distance = Math.hypot(toHero.x, toHero.y);
   const maxStep = speed * dt;
   if (distance >= band.near && distance <= band.far && clearShot) {
-    memory.get(state)?.delete(enemy);
+    enemy.steering = undefined;
     return false;
   }
   if (dt <= 0) return true;

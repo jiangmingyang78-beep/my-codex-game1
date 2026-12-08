@@ -19,8 +19,11 @@ export class CombatInputBuffer {
   private prevDash = false;
   private prevInteract = false;
 
-  constructor(windows: Partial<InputBufferPreset> = {}) {
-    this.windows = { ...COMBAT_FEEL_PRESETS.inputBuffer, ...windows };
+  constructor(windows?: Partial<InputBufferPreset>) {
+    this.windows =
+      import.meta.env?.DEV && windows === undefined
+        ? COMBAT_FEEL_PRESETS.inputBuffer
+        : { ...COMBAT_FEEL_PRESETS.inputBuffer, ...windows };
   }
 
   record(raw: StepInputState, dtMs: number): void {

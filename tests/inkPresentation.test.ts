@@ -5,7 +5,7 @@ import { getSystems } from "@/core/systems";
 import { EnemyEntity } from "@/entities/EnemyEntity";
 import { CameraComposition } from "@/game/world/cameraComposition";
 import { CameraZoomPulse } from "@/game/world/cameraRig";
-import { canHarvestInkRift, getInkState } from "@/systems/ink/inkPolarity";
+import { canHarvestInkRift, getInkState } from "@/features/ink/sim/inkPolarity";
 
 test("camera leads by 16px, returns to center, and softly frames camp", () => {
   const sys = getSystems();

@@ -1,0 +1,242 @@
+import { chunkCoordinate, chunkKey } from "@/core/dirtyChunkManager";
+import { EVT, makeEvent } from "@/core/events";
+import { drawStream } from "@/core/rngStreams";
+import type { GameEvent, RunState, Systems } from "@/core/types";
+import { heroMaxHp } from "../../../systems/itemEffects";
+import { forceCycleWeather } from "../../../systems/survival/weatherSystem";
+import { shiftTimedLights } from "../../../systems/world/runLight";
+import { runTerrain } from "../../../systems/world/runTerrain";
+import {
+  INK_LIMITS,
+  type InkActionKey,
+  type InkPolarity,
+} from "./inkAbilityConfig";
+import { INK_CUE, inkCue } from "./inkCues";
+import { inkAdjustedMaxHp } from "./inkEffects";
+import {
+  collectInkLights,
+  getInkState,
+  isInsideInkSeal,
+  isTileScarred,
+  sampleInkPolarity,
+  scarKey,
+} from "./inkPolarity";
+import { revertInkColor, stepInkStage, toggleInkSeal } from "./inkWorldSim";
+
+function advanceClockToOppositePhase(state: RunState, sys: Systems): void {
+  const { daySec, nightSec } = sys.data.balance.clock;
+  const cycle = daySec + nightSec;
+  const offset = ((state.elapsedSec % cycle) + cycle) % cycle;
+  const previousTime = state.elapsedSec;
+  const cycleBase = state.elapsedSec - offset;
+  if (state.phase === "night") {
+    state.elapsedSec = cycleBase + cycle + daySec * 0.5;
+  } else {
+    state.elapsedSec = cycleBase + daySec + nightSec * 0.5;
+  }
+  shiftTimedLights(state, state.elapsedSec - previousTime);
+}
+
+/** Executes 「改天换地」: coarse scramble in stages 0-3, or precision ink-sketch baking in stage 4. */
+function castReshapeHeavenEarth(
+  state: RunState,
+  sys: Systems,
+  events: GameEvent[],
+  invert = false,
+): void {
+  const ink = getInkState(state);
+  if (ink.reshapeCooldownSec > 0) {
+    events.push(
+      makeEvent(EVT.useRefused, state.hero.x, state.hero.y, {
+        reason: "reshape_cooldown",
+        message: `Reshape ready in ${Math.ceil(ink.reshapeCooldownSec)}s.`,
+      }),
+    );
+    return;
+  }
+
+  const { world } = sys;
+  const size = world.tileSize;
+  const cx = Math.floor(state.hero.x / size);
+  const cy = Math.floor(state.hero.y / size);
+  const terrain = runTerrain(state, sys);
+  const dirtySet = new Set<string>();
+  const scarTiles: { tx: number; ty: number }[] = [];
+  let modifiedCells = 0;
+
+  if (ink.stage < 4) {
+    // Coarse reshape (stages 0-3): rough local terrain scramble + weather perturbation + steep direct cost.
+    const salt = Math.floor(drawStream(state, "ink") * 2 ** 32);
+    const r = INK_LIMITS.coarseReshapeRadiusTiles;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const dist = Math.hypot(dx, dy);
+        if (dist > r) continue;
+        const tx = cx + dx;
+        const ty = cy + dy;
+        if (
+          tx < 0 ||
+          ty < 0 ||
+          tx >= world.widthTiles ||
+          ty >= world.heightTiles ||
+          isInsideInkSeal(state, tx, ty) ||
+          isTileScarred(state, tx, ty) ||
+          terrain.fireproof(tx, ty)
+        )
+          continue;
+        const hash = ((tx * 73856093) ^ (ty * 19349663) ^ salt) & 3;
+        if (hash === 0) state.elements.scorch(tx, ty, 24, terrain, events);
+        else if (hash === 1)
+          state.elements.freeze(tx, ty, terrain, events, true);
+        else state.elements.meltGround(tx, ty, events, false);
+        state.elements.terrainChanged(tx, ty);
+        dirtySet.add(
+          String(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty))),
+        );
+        modifiedCells++;
+      }
+    }
+    state.hero.hp = Math.max(1, state.hero.hp - INK_LIMITS.coarseReshapeHpCost);
+    state.hero.hunger = Math.max(
+      0,
+      state.hero.hunger - INK_LIMITS.coarseReshapeHungerCost,
+    );
+    ink.reshapeCooldownSec = INK_LIMITS.reshapeCooldownSec;
+    ink.erosionSec = Math.max(
+      ink.erosionSec,
+      INK_LIMITS.erosionDurationSec * 0.7,
+    );
+    const weatherChanged = state.weather.weatherId !== "blizzard";
+    forceCycleWeather(state.weather, "blizzard", 35);
+    const dirtyChunkIds = [...dirtySet];
+    inkCue(events, INK_CUE.rewrite, state.hero.x, state.hero.y, {
+      stage: ink.stage,
+      inverted: false,
+      modifiedCells,
+      dirtyChunkIds,
+      scarTiles,
+      weatherCleared: false,
+      weatherChanged,
+      phaseFlipped: false,
+      hpCapPenalty: 0,
+    });
+    return;
+  }
+
+  // Stage 4 「归墨」: 提笔改画 -> 阴阳倒转 -> 落墨成实 -> 飞白界痕 -> 留白重题.
+  if (invert) ink.inverted = !ink.inverted;
+  const lights = collectInkLights(state, sys);
+  const r = INK_LIMITS.reshapeRadiusTiles;
+  const candidates: {
+    tx: number;
+    ty: number;
+    dist: number;
+    polarity: InkPolarity;
+  }[] = [];
+
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const dist = Math.hypot(dx, dy);
+      if (dist > r) continue;
+      const tx = cx + dx;
+      const ty = cy + dy;
+      if (
+        tx < 0 ||
+        ty < 0 ||
+        tx >= world.widthTiles ||
+        ty >= world.heightTiles ||
+        isInsideInkSeal(state, tx, ty) ||
+        isTileScarred(state, tx, ty) ||
+        terrain.fireproof(tx, ty)
+      )
+        continue;
+      const sample = sampleInkPolarity(
+        state,
+        sys,
+        tx,
+        ty,
+        lights,
+        ink.inverted,
+      );
+      candidates.push({ tx, ty, dist, polarity: sample.polarity });
+    }
+  }
+
+  for (const item of candidates) {
+    const { tx, ty, dist, polarity } = item;
+    if (polarity === "PAPER_WHITE") {
+      // Safe passable surface: neutralize scorch/frost into clear melted passage.
+      state.elements.blastGround(tx, ty, true, events);
+    } else {
+      // Harsh ink terrain: scorched abyss / frost hazard.
+      state.elements.scorch(tx, ty, 45, terrain, events);
+    }
+    state.elements.terrainChanged(tx, ty);
+    dirtySet.add(String(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty))));
+    modifiedCells++;
+    if (dist >= r - 1.05) {
+      ink.scarMask.add(scarKey(tx, ty));
+      scarTiles.push({ tx, ty });
+    }
+  }
+
+  // Blood-as-ink: tiered max HP cap reduction with safe floor.
+  const baseMaxHp = heroMaxHp(sys.data, state.inventory, state.heroId);
+  const rawPenalty = Math.min(
+    INK_LIMITS.maxHpPenaltyPerCast,
+    Math.ceil(modifiedCells / INK_LIMITS.cellsPerHpPenalty),
+  );
+  const maxAllowedPenalty = Math.max(0, baseMaxHp - INK_LIMITS.minMaxHpFloor);
+  const nextPenalty = Math.min(
+    maxAllowedPenalty,
+    ink.maxHpPenalty + rawPenalty,
+  );
+  const appliedPenalty = nextPenalty - ink.maxHpPenalty;
+  ink.maxHpPenalty = nextPenalty;
+  state.hero.hp = Math.min(state.hero.hp, inkAdjustedMaxHp(state, baseMaxHp));
+
+  ink.recentModifiedCells += modifiedCells;
+  ink.erosionSec = Math.max(ink.erosionSec, INK_LIMITS.erosionDurationSec);
+  ink.reshapeCooldownSec = INK_LIMITS.reshapeCooldownSec;
+
+  ink.pendingScroll = true;
+  // Blank-space retitle: clear extreme weather and flip day/night phase.
+  advanceClockToOppositePhase(state, sys);
+  const clearDuration = 90;
+  forceCycleWeather(state.weather, "clear", clearDuration);
+  state.weather.clearUntilSec = state.elapsedSec + clearDuration;
+  const dirtyChunkIds = [...dirtySet];
+
+  inkCue(
+    events,
+    invert ? INK_CUE.flip : INK_CUE.rewrite,
+    state.hero.x,
+    state.hero.y,
+    {
+      stage: 4,
+      inverted: invert,
+      modifiedCells,
+      dirtyChunkIds,
+      scarTiles,
+      weatherCleared: true,
+      phaseFlipped: true,
+      hpCapPenalty: appliedPenalty,
+    },
+  );
+}
+
+export function dispatchInkAction(
+  state: RunState,
+  sys: Systems,
+  action: InkActionKey,
+  events: GameEvent[],
+  damage?: (amount: number, cause: string) => boolean,
+): void {
+  if (action === "step_stage") stepInkStage(state, events);
+  else if (action === "revert_color") revertInkColor(state, events, damage);
+  else if (action === "toggle_seal") toggleInkSeal(state, sys, events);
+  else if (action === "reshape")
+    castReshapeHeavenEarth(state, sys, events, false);
+  else if (action === "reshape_invert")
+    castReshapeHeavenEarth(state, sys, events, true);
+}

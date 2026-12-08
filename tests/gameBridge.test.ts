@@ -104,37 +104,18 @@ it("Host disposal cancels pending attachment and restores page defaults", async 
   assert.equal(await bridge.commands.toTitle(), true);
 });
 
-it("Host replacement preserves page subscriptions; reset removes them", () => {
-  const bridge = createGameBridge();
-  let snapshot = 1;
-  const seen: number[] = [];
-  const unsubscribe = bridge.subscribeUi(() => snapshot, (value) => seen.push(value));
-  const dispose = bridge.mountGame(() => {});
-  bridge.notifyUiChanged();
-  dispose();
-  snapshot = 2;
-  bridge.notifyUiChanged();
-  bridge.reset();
-  bridge.notifyUiChanged();
-  unsubscribe();
-  assert.deepEqual(seen, [1, 2]);
-});
-
-it("Separate bridges isolate commands, subscriptions and pending runs", () => {
+it("Separate bridges isolate commands and pending runs", () => {
   const left = createGameBridge();
   const right = createGameBridge();
   const runs = left.createRunHandoff<number>();
   let calls = 0;
   left.bindCommands({ attack: () => calls++ });
-  left.subscribeUi(() => 1, () => calls++);
   runs.stage(42, () => assert.fail("Reset failed to cancel pending run"));
   right.commands.attack();
-  right.notifyUiChanged();
   right.reset();
   assert.equal(runs.current, 42);
   left.commands.attack();
-  left.notifyUiChanged();
   left.reset();
   assert.equal(runs.current, null);
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
 });

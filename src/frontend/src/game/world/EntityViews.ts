@@ -1,41 +1,21 @@
 import type { RunState, Systems } from "@/core";
 import { getPlayerFeedback } from "@/core/playerFeedback";
-import { getInkState } from "@/systems/ink/inkPolarity";
+import { featureVisual } from "@/game/features/viewFeatureRegistry";
+import { VISUAL } from "@/game/features/visualAttributes";
 import { isHeroDashActive, isHeroDashInvulnerable } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import type Phaser from "phaser";
 import { RENDER_DEPTH, entityDepthAt } from "../renderDepth";
 import { setHeroLighting } from "../textures/heroLighting";
-import {
-  TEX,
-  type TextureGenerator,
-  originOf,
-  registerLootTextures,
-} from "../textures/registerTextures";
+import { TEX, type TextureGenerator } from "../textures/registerTextures";
 import { EnemyViews } from "./EnemyViews";
+import { GroundLootViews } from "./GroundLootViews";
 import { HeroArtLayers } from "./HeroArtLayers";
 import {
   type HeroAnimSignals,
   resolveHeroVisual,
   syncHeroAnimation,
 } from "./heroAnimations";
-
-const LOOT_TINT: Record<string, number> = {
-  berry: 0xe0485a,
-  ration: 0xe0a05a,
-  warm_stew: 0xe08a4a,
-  bandage: 0xf4f0e8,
-  ember_seal: 0xff7a3a,
-  ingot: 0xaecdf0,
-  raw_meat: 0xc84160,
-  pelt: 0xb88b6a,
-  resin: 0xe5b632,
-  charcoal: 0x717c90,
-  iron_scrap: 0x8eb2c0,
-  feather: 0xb4a0e0,
-  herb: 0x82cb95,
-  ember_dust: 0xff6843,
-};
 
 /** Hero, enemies, ground loot and projectiles synchronized from RunState. */
 export class EntityViews {
@@ -59,8 +39,7 @@ export class EntityViews {
     moving: false,
     facingX: 0,
   };
-  private readonly loot = new Map<string, Phaser.GameObjects.Image>();
-  private readonly freeLoot: Phaser.GameObjects.Image[] = [];
+  private readonly loot: GroundLootViews;
   private readonly freeShots: Phaser.GameObjects.Image[] = [];
   private readonly liveShots = new Set<string>();
   private readonly shots = new Map<string, Phaser.GameObjects.Image>();
@@ -73,7 +52,7 @@ export class EntityViews {
     private readonly normalLighting = false,
     flameDepth?: (hero: Phaser.GameObjects.Sprite) => number,
   ) {
-    registerLootTextures(scene, gen, LOOT_TINT);
+    this.loot = new GroundLootViews(scene, gen);
     const visual = resolveHeroVisual(scene, heroId);
     this.lastHeroId = heroId;
     this.hero = scene.add
@@ -117,7 +96,7 @@ export class EntityViews {
   sync(state: RunState, timeSec: number, heldTarget?: string): void {
     this.syncHero(state, timeSec, heldTarget !== undefined);
     this.enemies.sync(state, heldTarget);
-    this.syncLoot(state, timeSec);
+    this.loot.sync(state, timeSec);
     this.liveShots.clear();
     for (const shot of state.projectiles) {
       this.liveShots.add(shot.id);
@@ -216,8 +195,11 @@ export class EntityViews {
       visual.kind === "sheet" && visual.emissiveTorch,
       hero.light > 0,
     );
-    const ink = getInkState(state);
-    this.heroArt.syncInkSovereignty(ink.stage, ink.inverted, timeSec);
+    this.heroArt.syncInkSovereignty(
+      featureVisual(state, VISUAL.heroPalette),
+      featureVisual(state, VISUAL.paletteInverted) > 0,
+      timeSec,
+    );
 
     this.heroShadow.setPosition(px, py + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;
@@ -241,34 +223,6 @@ export class EntityViews {
         .beginPath()
         .arc(px, bodyY - 6, 9, faceAngle - halfArc, faceAngle + halfArc, false)
         .strokePath();
-    }
-  }
-
-  private syncLoot(state: RunState, timeSec: number): void {
-    for (const id of this.loot.keys()) {
-      if (Object.hasOwn(state.groundLoot, id)) continue;
-      this.freeLoot.push(this.loot.get(id)!.setVisible(false));
-      this.loot.delete(id);
-    }
-    for (const id in state.groundLoot) {
-      if (!Object.hasOwn(state.groundLoot, id)) continue;
-      const item = state.groundLoot[id];
-      let image = this.loot.get(id);
-      if (!image) {
-        const key = Object.hasOwn(LOOT_TINT, item.itemId)
-          ? TEX.lootByItem(item.itemId)
-          : TEX.lootOrb;
-        const origin = originOf(key);
-        image =
-          this.freeLoot.pop()?.setTexture(key).setVisible(true).setToTop() ??
-          this.scene.add.image(0, 0, key);
-        image.setOrigin(origin.x, origin.y).setDepth(RENDER_DEPTH.groundLoot);
-        this.loot.set(id, image);
-      }
-      image.setPosition(
-        item.x,
-        item.y - 2 + Math.sin(timeSec * 4 + item.x) * 1.5,
-      );
     }
   }
 }

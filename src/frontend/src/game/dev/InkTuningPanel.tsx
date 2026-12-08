@@ -4,7 +4,7 @@ import {
   inkTuning,
   patchInkTuning,
   resetInkTuning,
-} from "../../render/lighting/inkTuning";
+} from "../../features/ink/view/lighting/inkTuning";
 import { PixelButton } from "../ui/PixelButton";
 
 interface SliderRow {
@@ -57,20 +57,42 @@ export function InkTuningPanel() {
   const [open, setOpen] = useState(false);
   const [vals, setVals] = useState<InkTuningParams>(() => ({ ...inkTuning }));
 
+  const [copy, setCopy] = useState("");
+  async function copyCurrent() {
+    const json = JSON.stringify(inkTuning, null, 2);
+    try {
+      await navigator.clipboard.writeText(json);
+      setCopy("Copied");
+    } catch {
+      setCopy(json);
+    }
+  }
+
   return (
     <div className="border-t border-border pt-1.5">
       <div className="flex items-center justify-between gap-2">
         <PixelButton
           variant="ghost"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            if (!open) setVals({ ...inkTuning });
+            setOpen(!open);
+          }}
           className="px-2 py-0.5 text-xs"
         >
           {open ? "Hide Ink Tuning" : "Ink Tuning"}
         </PixelButton>
         {open && (
+          <PixelButton variant="ghost" onClick={() => void copyCurrent()}>
+            Copy Current Parameters JSON
+          </PixelButton>
+        )}
+        {open && (
           <PixelButton
             variant="ghost"
-            onClick={() => setVals({ ...resetInkTuning() })}
+            onClick={() => {
+              setCopy("");
+              setVals({ ...resetInkTuning() });
+            }}
             className="px-2 py-0.5 text-xs"
           >
             Reset
@@ -79,6 +101,18 @@ export function InkTuningPanel() {
       </div>
       {open && (
         <div className="mt-1.5 flex flex-col gap-1">
+          {copy === "Copied" ? (
+            <output>Copied</output>
+          ) : (
+            copy && (
+              <textarea
+                aria-label="Current tuning JSON"
+                readOnly
+                value={copy}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            )
+          )}
           {SLIDERS.map((s) => (
             <label
               key={s.key}
@@ -92,11 +126,12 @@ export function InkTuningPanel() {
                   max={s.max}
                   step={s.step}
                   value={vals[s.key]}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    setCopy("");
                     setVals({
                       ...patchInkTuning({ [s.key]: Number(e.target.value) }),
-                    })
-                  }
+                    });
+                  }}
                   className="w-24 accent-ember"
                 />
                 <span className="w-10 text-right font-mono">

@@ -1,4 +1,4 @@
-import enemies from "../../data/enemies.json";
+import { dataFiles } from "@/core/gameData";
 import mythEvents from "../../data/mythEvents.json";
 import mythFacilitiesData from "../../data/mythFacilities.json";
 import mythTreesData from "../../data/mythTrees.json";
@@ -124,7 +124,7 @@ export function catalogRows(group: number, variant = 0): ShowcaseSample[] {
         add(`${dir} · ${pose}`, (f) => playerSprite(dir, pose, f, "cloak"));
   if (group === 4)
     for (const id of new Set([
-      ...enemies.enemies.map((e) => e.id),
+      ...dataFiles.enemies.enemies.map((e) => e.id),
       ...catalog.Creatures.map((row) => row[2]),
       "shadow",
     ]))

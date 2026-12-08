@@ -50,6 +50,8 @@ jobs:
           pnpm depcruise:budget "$BASE_SHA"
       - name: Knip
         run: pnpm knip
+      - name: Golden command tapes
+        run: node scripts/check-golden-tapes.mjs
       - name: Unit tests
         run: pnpm test
       - name: Build and verify production output

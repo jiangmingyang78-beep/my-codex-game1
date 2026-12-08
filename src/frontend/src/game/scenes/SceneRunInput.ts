@@ -1,13 +1,14 @@
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { StepInputState } from "@/core/types";
 import { campRadiusPx } from "@/systems/campCircle";
 import { isPostureBroken } from "@/systems/combat/riposte";
-import { canHarvestInkRift } from "@/systems/ink/inkPolarity";
 import { getDashCooldownState } from "@/systems/movement";
 import { nearestInteractable } from "@/systems/world/interact";
 import type Phaser from "phaser";
 import { CombatInputBuffer } from "../feedback/InputBuffer";
 import type { InputController } from "../input/InputController";
 import { touchInput } from "../input/touchInput";
+import { devFrame } from "../runtime/frameDelta";
 import type { RunSession, SessionOutput } from "../session/RunSession";
 import type { GameSceneView } from "./GameSceneView";
 
@@ -15,12 +16,12 @@ export class SceneRunInput {
   private readonly buffer = new CombatInputBuffer();
   private wasFrozen = false;
   private torchStance: StepInputState["torchStancePressed"];
-  private inkAction: StepInputState["inkAction"];
+  private featureAction: StepInputState["featureAction"];
 
   clear(): void {
     this.buffer.clear();
     this.torchStance = undefined;
-    this.inkAction = undefined;
+    this.featureAction = undefined;
     this.wasFrozen = false;
   }
 
@@ -36,7 +37,7 @@ export class SceneRunInput {
     const { state, sys, eternal } = session;
     const touch = touchInput.poll();
     this.torchStance = input.torchStancePressed ?? this.torchStance;
-    this.inkAction = input.inkAction ?? this.inkAction;
+    this.featureAction = input.featureAction ?? this.featureAction;
     const raw: StepInputState = {
       moveX: Math.sign(input.moveX + touch.x),
       moveY: Math.sign(input.moveY + touch.y),
@@ -44,17 +45,20 @@ export class SceneRunInput {
       interactPressed: input.interactPressed || queued.interact,
       dashPressed: (input.dashPressed || touch.dash) && !isPostureBroken(state),
       torchStancePressed: this.torchStance,
-      inkAction: this.inkAction,
+      featureAction: this.featureAction,
       itemId: null,
       pausePressed: false,
     };
     queued.attack = queued.interact = false;
-    const stepMs = view.combatFeel.consumeStepDt(deltaMs);
+    const stepMs =
+      import.meta.env.DEV && devFrame.stepping
+        ? deltaMs
+        : view.combatFeel.consumeStepDt(deltaMs);
     this.buffer.record(raw, this.wasFrozen ? 0 : stepMs);
     this.wasFrozen = stepMs <= 0;
     if (stepMs <= 0) return;
     this.torchStance = undefined;
-    this.inkAction = undefined;
+    this.featureAction = undefined;
     const resolved = this.buffer.resolve(raw, {
       canAttack: state.hero.attackCooldownSec <= 0,
       canDash:
@@ -64,7 +68,7 @@ export class SceneRunInput {
       canInteract:
         this.buffer.hasPendingInteract &&
         (nearestInteractable(state, sys) !== null ||
-          canHarvestInkRift(state, sys)),
+          simFeatures.canInteract(state, sys)),
     });
     const zoom = view.combatFeel.baseCameraZoom;
     const width = camera.width / zoom;

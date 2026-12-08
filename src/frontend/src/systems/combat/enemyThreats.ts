@@ -1,3 +1,4 @@
+import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyAttack } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import type {
@@ -7,7 +8,6 @@ import type {
   RunState,
   Systems,
 } from "@/core/types";
-import type { Point } from "@/entities/enemySeeds";
 import { damageHero } from "../survival";
 import { blockedAt } from "../world/collision";
 import { bossStrikeToken } from "./bossFsm";

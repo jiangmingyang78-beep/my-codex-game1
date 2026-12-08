@@ -1,6 +1,7 @@
-import type { InkActionKey } from "@/systems/ink/inkAbilityConfig";
+import type { FeatureAction } from "@/core/features/featureRegistry";
 import type { TorchStanceKey } from "@/systems/world/torchStance";
 import Phaser from "phaser";
+import { viewFeatures } from "../features/viewFeatureRegistry";
 
 export interface PolledInput {
   moveX: number;
@@ -11,7 +12,7 @@ export interface PolledInput {
   /** Shift pressed this frame (edge). */
   dashPressed: boolean;
   torchStancePressed?: TorchStanceKey;
-  inkAction?: InkActionKey;
+  featureAction?: FeatureAction;
   /** Quick-use slot 1..9 pressed this frame, else null. */
   slot: number | null;
 }
@@ -23,7 +24,7 @@ export class InputController {
   private readonly keys: Record<string, Key>;
   private readonly slotKeys: Key[];
   private torchStancePressed?: TorchStanceKey;
-  private inkAction?: InkActionKey;
+  private featureAction?: FeatureAction;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -44,11 +45,6 @@ export class InputController {
       dash: K.SHIFT,
       flare: K.F,
       dim: K.G,
-      inkStep: K.C,
-      inkRevert: K.V,
-      inkSeal: K.Z,
-      inkReshape: K.X,
-      inkInvert: K.R,
     }) as Record<string, Key>;
     const down = Phaser.Input.Keyboard.Events.DOWN;
     this.keys.flare.on(down, () => {
@@ -57,21 +53,16 @@ export class InputController {
     this.keys.dim.on(down, () => {
       this.torchStancePressed = "dim";
     });
-    this.keys.inkStep.on(down, () => {
-      this.inkAction = "step_stage";
-    });
-    this.keys.inkRevert.on(down, () => {
-      this.inkAction = "revert_color";
-    });
-    this.keys.inkSeal.on(down, () => {
-      this.inkAction = "toggle_seal";
-    });
-    this.keys.inkReshape.on(down, () => {
-      this.inkAction = "reshape";
-    });
-    this.keys.inkInvert.on(down, () => {
-      this.inkAction = "reshape_invert";
-    });
+    for (const feature of viewFeatures()) {
+      for (const [key, action] of Object.entries(feature.bindings ?? {})) {
+        const binding = kb.addKey(K[key as keyof typeof K]);
+        this.keys[`feature:${feature.id}:${key}`] = binding;
+        const command = { id: feature.id, action };
+        binding.on(down, () => {
+          this.featureAction = command;
+        });
+      }
+    }
     this.slotKeys = [
       K.ONE,
       K.TWO,
@@ -98,8 +89,8 @@ export class InputController {
     );
     const torchStancePressed = this.torchStancePressed;
     this.torchStancePressed = undefined;
-    const inkAction = this.inkAction;
-    this.inkAction = undefined;
+    const featureAction = this.featureAction;
+    this.featureAction = undefined;
     return {
       moveX:
         (held("right", "rightArrow") ? 1 : 0) -
@@ -111,7 +102,7 @@ export class InputController {
       pausePressed: edge("pause"),
       dashPressed: edge("dash"),
       torchStancePressed,
-      inkAction,
+      featureAction,
       slot: slotIndex >= 0 ? slotIndex + 1 : null,
     };
   }
@@ -121,6 +112,6 @@ export class InputController {
     for (const key of Object.values(this.keys)) key.reset();
     for (const key of this.slotKeys) key.reset();
     this.torchStancePressed = undefined;
-    this.inkAction = undefined;
+    this.featureAction = undefined;
   }
 }

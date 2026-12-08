@@ -1,5 +1,8 @@
+import { checkpointMemory } from "@/core/checkpointMemory";
 import { isDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { getHero } from "@/core/gameData";
 import { hungerPressure } from "@/core/survivalCouplingSystem";
 import type { GameEvent, RunState, Systems } from "@/core/types";
@@ -11,14 +14,6 @@ import {
   postureDamageMultiplier,
   tryArmRiposteOnMitigate,
 } from "./combat/riposte";
-import {
-  getInkStageSpec,
-  inkAdjustedMaxHp,
-  inkBurnImmune,
-  inkColdFire,
-  inkRegenBlocked,
-  tickInkWorld,
-} from "./ink/inkWorldSim";
 import { bucklerBlockCooldown, heroMaxHp, ownedStatBonus } from "./itemEffects";
 import { isHeroDashInvulnerable } from "./movement";
 import { tickHeldTorch } from "./world/runLight";
@@ -31,8 +26,8 @@ export {
 } from "./survival/winterNeeds";
 
 /** In-memory timers; deliberately not part of RunState/snapshot. */
-const restTimers = new WeakMap<RunState, number>();
-const bucklerTimers = new WeakMap<RunState, number>();
+const restTimers = checkpointMemory<RunState, number>();
+const bucklerTimers = checkpointMemory<RunState, number>();
 const REST = { intervalSec: 7, minHunger: 50, hungerCost: 5 };
 
 /** Remaining buckler cooldown in seconds (>= 0), or null when no buckler is owned. */
@@ -58,7 +53,8 @@ export function damageHero(
   cause: string,
   source?: RiposteSource,
 ): boolean {
-  if (import.meta.env.DEV && isDevGodMode(state)) return false;
+  if ((import.meta.env.DEV || import.meta.env.SSR) && isDevGodMode(state))
+    return false;
   const { hero } = state;
   if (state.status !== "playing" || amount <= 0) return false;
   if (isHeroDashInvulnerable(state)) {
@@ -67,14 +63,12 @@ export function damageHero(
     return false;
   }
   if (hero.invulnerableSec > 0) return false;
-  if (cause === "burn" && inkBurnImmune(state)) return false;
+  if (simFeatures.blocksDamage(state, cause)) return false;
   const isEnvDamage =
     cause === "hunger" ||
     cause === "darkness" ||
     cause === "burn" ||
-    cause === "ink_drain" ||
-    cause === "ink_backlash" ||
-    cause === "frost_spikes";
+    simFeatures.isEnvironmentalDamage(cause);
   if (!isEnvDamage) {
     const blockCooldown = bucklerBlockCooldown(sys.data, state.inventory);
     if (blockCooldown !== null && (bucklerTimers.get(state) ?? 0) <= 0) {
@@ -137,19 +131,16 @@ function tickRest(
 ): void {
   const { hero } = state;
   const healing = difficultyModifiers(state).campHealingMultiplier;
-  const maxHp = inkAdjustedMaxHp(
+  const maxHp = simFeatures.modify(
     state,
+    ATTR.maxHp,
     heroMaxHp(sys.data, state.inventory, state.heroId),
   );
   const canRest =
     healing > 0 &&
     hero.inFire &&
-    !inkColdFire(state) &&
-    !inkRegenBlocked(
-      state,
-      Math.floor(hero.x / sys.world.tileSize),
-      Math.floor(hero.y / sys.world.tileSize),
-    ) &&
+    simFeatures.modify(state, ATTR.warmFire, 1) > 0 &&
+    simFeatures.modify(state, ATTR.regen, 1, sys) > 0 &&
     hero.hunger >= REST.minHunger &&
     hero.invulnerableSec <= 0 &&
     hero.hp < maxHp;
@@ -185,7 +176,6 @@ export function tickSurvival(
 ): void {
   const { hero } = state;
   const { stats } = sys.data.balance;
-  const ink = getInkStageSpec(state);
   const night = state.phase === "night";
   tickBuffs(state, sec);
 
@@ -199,7 +189,7 @@ export function tickSurvival(
         sec *
         hungerPressure(state.survivalCondition) *
         difficultyModifiers(state).hungerDrainMultiplier *
-        ink.hungerDrainMult,
+        simFeatures.modify(state, ATTR.hunger, 1),
   );
   if (hero.hunger <= 0) {
     hero.hungerDamageSec += sec;
@@ -221,9 +211,9 @@ export function tickSurvival(
     sec,
     events,
     (damage) => damageHero(state, sys, damage, events, "darkness"),
-    ink.torchDrainMult,
+    simFeatures.modify(state, ATTR.torch, 1),
   );
-  tickInkWorld(state, sys, sec, events, (amt, cause) =>
+  simFeatures.tick(state, sys, sec, events, (amt, cause) =>
     damageHero(state, sys, amt, events, cause),
   );
 }

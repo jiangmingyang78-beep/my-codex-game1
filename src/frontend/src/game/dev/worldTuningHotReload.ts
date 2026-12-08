@@ -3,7 +3,7 @@ import {
   inkTuning,
   patchInkTuning,
   resetInkTuning,
-} from "../../render/lighting/inkTuning";
+} from "../../features/ink/view/lighting/inkTuning";
 import { loadSurvivalTuning } from "../runtime/loadSurvivalTuning";
 
 interface InkTuningApi {

@@ -6,6 +6,7 @@ import elementAttributes from "@/data/elementAttributes.json";
 import emberBoons from "@/data/emberBoons.json";
 import encounters from "@/data/encounters.json";
 import enemies from "@/data/enemies.json";
+import enemyAiBlueprints from "@/data/enemyAiBlueprints.json";
 import heroes from "@/data/heroes.json";
 import iceFishingLoot from "@/data/iceFishingLoot.json";
 import items from "@/data/items.json";
@@ -27,10 +28,11 @@ import survival_balance from "@/data/survival_balance.json";
 import tiles from "@/data/tiles.json";
 import weather from "@/data/weather.json";
 import type { EnemyDef, GameData, HeroDef } from "./dataTypes";
-import { validateGameData } from "./dataValidator";
+import { validatePreparedGameData } from "./dataValidator";
 import { playtestSaveGeneration, scopedSaveKey } from "./saveMigration";
+import { prepareBlueprints } from "./schema/prepareBlueprints";
 
-export const dataFiles = {
+const authoredDataFiles = {
   balance,
   campfireEvents,
   catalogDefinitions,
@@ -39,6 +41,7 @@ export const dataFiles = {
   emberBoons,
   encounters,
   enemies,
+  enemyAiBlueprints,
   heroes,
   items,
   iceFishingLoot,
@@ -60,8 +63,13 @@ export const dataFiles = {
   tiles,
   weather,
 };
+export const dataFiles = prepareBlueprints(
+  authoredDataFiles,
+  import.meta.env.DEV,
+);
+
 export function buildGameData(): GameData {
-  return validateGameData(dataFiles);
+  return validatePreparedGameData(dataFiles).data;
 }
 
 let cached: GameData | null = null;

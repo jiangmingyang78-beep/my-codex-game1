@@ -44,8 +44,8 @@ export function frontierGrowth(
   return (climate ? habitat.growth : 1) * (nearby ? 1.3 : 1);
 }
 
-const lootTables = survivalConfig.enemyLoot.map(
-  ({ item, count, healing, maxHp }) => ({
+const readLootTables = () =>
+  survivalConfig.enemyLoot.map(({ item, count, healing, maxHp }) => ({
     maxHp: maxHp ?? Number.POSITIVE_INFINITY,
     stock: { [item]: count },
     healing: healing ?? 0,
@@ -53,8 +53,14 @@ const lootTables = survivalConfig.enemyLoot.map(
       { id: item, count, chance: 1 },
       ...(healing ? [{ id: "healing_pickup", count: healing, chance: 1 }] : []),
     ] satisfies LookupDrop[],
-  }),
-);
+  }));
+
+let lootTables = readLootTables();
+export const refreshSurvivalLoot = import.meta.env?.DEV
+  ? () => {
+      lootTables = readLootTables();
+    }
+  : undefined;
 
 /** Survival's existing guaranteed drops are keyed by the unscaled enemy HP. */
 export function survivalEnemyLoot(baseHp: number) {

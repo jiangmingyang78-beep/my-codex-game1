@@ -1,7 +1,12 @@
 import config from "../data/survivalConfig.json";
 import { ripeCrop } from "../systems/survival/plantSystem.ts";
 
-const { target, perSecond } = config.wheatGrowth;
+let { target, perSecond } = config.wheatGrowth;
+export const refreshFarmClock = import.meta.env.DEV
+  ? () => {
+      ({ target, perSecond } = config.wheatGrowth);
+    }
+  : undefined;
 
 /** Advances soil and crop time under the same rules in play and sleep. */
 export function tickFarmPlot(

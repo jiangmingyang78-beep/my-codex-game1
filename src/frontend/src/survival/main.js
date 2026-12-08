@@ -40,6 +40,11 @@ import {
 import { wireSurvivalWorld } from "./survivalEntryWorld.js";
 import { wireSurvivalTransparency } from "./survivalTransparency.js";
 
+if (import.meta.env.DEV)
+  await import("../game/dev/liveDataMirror").then(
+    ({ installLegacyDataMirror }) => installLegacyDataMirror(),
+  );
+
 const assembly =
   /** @type {import("./survivalEntryStages").SurvivalEntryAssembly} */ ({});
 prepareSurvivalEntryData(assembly);

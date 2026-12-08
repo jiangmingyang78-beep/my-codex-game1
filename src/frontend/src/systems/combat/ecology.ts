@@ -1,8 +1,9 @@
 import type { EnemyDef, Faction } from "@/core/dataTypes";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { adventureTier } from "@/core/spatialEncounters";
 import { spatialScale } from "@/core/spatialGradient";
 import type { EnemyState, RunState, Systems } from "@/core/types";
-import { getInkStageSpec } from "../ink/inkPolarity";
 import { rules } from "../runtimeRules";
 import { torchStance } from "../world/torchStance";
 
@@ -201,7 +202,7 @@ export function selectTarget(
           ? 1
           : torchPerceptionMultiplier(state, sys) *
             (torchStance(state).stance === "dim"
-              ? getInkStageSpec(state).heatSenseMult
+              ? simFeatures.modify(state, ATTR.heatSense, 1)
               : 1)) &&
     (previous === PLAYER || context.senses(e, state.hero));
   if (heroInvades) e.targetId = PLAYER;

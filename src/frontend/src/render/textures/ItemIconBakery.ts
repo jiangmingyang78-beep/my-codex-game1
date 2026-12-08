@@ -1,5 +1,4 @@
-import enemies from "../../data/enemies.json";
-import items from "../../data/items.json";
+import { dataFiles } from "@/core/gameData";
 import plants from "../../data/plants.json";
 import catalog from "../../data/survivalCatalog.json";
 import art from "../../data/survivalSprites.json";
@@ -128,7 +127,11 @@ for (const [category, rows] of Object.entries(catalog))
     entries.set(id, { category, tags: [tag, key] });
     if (!entries.has(key)) entries.set(key, { category, tags: [tag, key] });
   }
-for (const rows of [items.items, enemies.enemies, plants.plants])
+for (const rows of [
+  dataFiles.items.items,
+  dataFiles.enemies.enemies,
+  plants.plants,
+])
   for (const row of rows) {
     const r = row as {
       id: string;

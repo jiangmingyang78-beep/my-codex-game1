@@ -8,6 +8,7 @@ import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
 import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import type Phaser from "phaser";
+import { InkDissolveEffect } from "../../features/ink/view/fx/inkDissolveEffect";
 import { EnemyImpactPool } from "../feedback/enemyImpactPool";
 import { RENDER_DEPTH } from "../renderDepth";
 import { TEX, originOf } from "../textures/registerTextures";
@@ -53,6 +54,7 @@ const BAR_VIEW_MARGIN = 16;
 
 export class EnemyViews {
   private readonly impacts: EnemyImpactPool;
+  private dissolve?: InkDissolveEffect;
   private readonly dying = new Set<string>();
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly barGeometry: number[] = [];
@@ -74,9 +76,26 @@ export class EnemyViews {
     state: RunState,
     ink: boolean,
   ): void {
-    this.impacts.spray(x, y, x - state.hero.x, y - state.hero.y);
-    if (ink) this.impacts.stain(x, y);
-    const sprite = this.sprite(id);
+    const dx = x - state.hero.x;
+    const dy = y - state.hero.y;
+    const body = this.enemies.get(id);
+    if (ink) {
+      this.impacts.stain(x, y);
+      if (body) {
+        this.dissolve ??= new InkDissolveEffect(this.scene);
+        this.dissolve.play(
+          body.sprite,
+          x,
+          y,
+          dx || dy ? dx : state.hero.facingX,
+          dx || dy ? dy : state.hero.facingY,
+        );
+        body.setActive(false);
+      }
+      return;
+    }
+    this.impacts.spray(x, y, dx, dy);
+    const sprite = body?.sprite;
     if (sprite) {
       sprite
         .setPosition(x, y)
@@ -93,6 +112,7 @@ export class EnemyViews {
 
   sync(state: RunState, heldTarget?: string): void {
     this.impacts.update(this.scene.game.loop.delta / 1000);
+    this.dissolve?.update();
     const geometry = this.barGeometry;
     let barSize = 0;
     let barsChanged = false;

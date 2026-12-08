@@ -1,12 +1,6 @@
 import { nearestInteractable } from "@/systems";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
-import { skipEternalPrep } from "@/systems/eternal/eternalDirector";
-import {
-  type LoadoutResult,
-  setAllEquipment,
-  setLoadoutMode,
-  toggleEquipment,
-} from "@/systems/eternal/eternalLoadout";
+import type { LoadoutResult } from "@/systems/eternal/eternalLoadout";
 import { playSfx } from "../audio/sfx";
 import { createDevCommands } from "../dev/devTools";
 import type {
@@ -27,7 +21,6 @@ function createEternalCommands(
   session: RunSession,
   refresh: () => void,
 ): EternalCommands {
-  const { state, sys } = session;
   const apply = (result: LoadoutResult): void => {
     if (result.message) {
       if (result.ok) toast.gain(result.message, `eternal:${result.message}`);
@@ -37,12 +30,15 @@ function createEternalCommands(
     refresh();
   };
   return {
-    toggleEquipment: (id) => apply(toggleEquipment(state, sys, id)),
-    setLoadoutMode: (mode) => apply(setLoadoutMode(state, sys, mode)),
-    selectAllEquipment: () => apply(setAllEquipment(state, sys, true)),
-    clearEquipment: () => apply(setAllEquipment(state, sys, false)),
+    toggleEquipment: (id) => apply(session.loadout({ type: "equip", id })),
+    setLoadoutMode: (mode) =>
+      apply(session.loadout({ type: "loadout", id: mode })),
+    selectAllEquipment: () =>
+      apply(session.loadout({ type: "allGear", id: "all" })),
+    clearEquipment: () =>
+      apply(session.loadout({ type: "allGear", id: "none" })),
     startCombat: () => {
-      skipEternalPrep(state);
+      session.loadout({ type: "startCombat", id: "" });
       playSfx("ui");
       refresh();
     },
@@ -150,8 +146,7 @@ export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
     closeCraft: () => hooks.closeCraft(),
     ...(import.meta.env.DEV && {
       dev: createDevCommands(
-        session.state,
-        session.sys,
+        session,
         (out) => hooks.present(out),
         () => hooks.syncDevVisuals(),
       ),

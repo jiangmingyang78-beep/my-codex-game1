@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { dataFiles, loadGameData } from "@/core/gameData";
-import { validateAuxiliaryData } from "../scripts/data-validation/auxiliary";
+import { validateAuxiliaryData } from "@/core/schema/auxiliary/auxiliary";
 
 const dataDir = new URL("../src/frontend/src/data/", import.meta.url);
 const coreNames = new Set(Object.keys(dataFiles).map((key) => `${key}.json`));

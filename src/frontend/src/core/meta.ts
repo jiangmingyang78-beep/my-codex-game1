@@ -16,11 +16,11 @@ import type { GameEvent, RunState } from "./types";
 
 import {
   contractRewardBonus,
-  recordContractProgress,
+  isConsumableCraft,
+  settleContractEvents,
 } from "@/systems/combat/difficultyContracts";
 
 const MAX_SETTLED = 20;
-const CONSUMABLE_TYPES = new Set(["food", "medicine", "consumable"]);
 
 export interface MetaState {
   schemaVersion: number;
@@ -173,6 +173,7 @@ export function applyRunEventsToMeta(
   meta: MetaState,
   run: RunState,
   events: readonly GameEvent[],
+  contractsSettled = false,
 ): {
   unlockedNotes: string[];
   unlockedHeroes: string[];
@@ -191,7 +192,6 @@ export function applyRunEventsToMeta(
     };
 
   const data = loadGameData();
-  const { totalKills, totalConsumablesCrafted } = meta.progress;
   let changed = ended;
   for (const e of events) {
     if (e.type === EVT.enemyDefeated) {
@@ -206,17 +206,9 @@ export function applyRunEventsToMeta(
         meta.progress.defeatedBossIds.push(id);
       }
       changed = true;
-    } else if (
-      e.type === EVT.craftDone &&
-      typeof e.payload.recipeId === "string"
-    ) {
-      const output = data.recipes.get(e.payload.recipeId)?.output;
-      const item =
-        output?.type === "item" ? data.items.get(output.id) : undefined;
-      if (item && CONSUMABLE_TYPES.has(item.type)) {
-        meta.progress.totalConsumablesCrafted++;
-        changed = true;
-      }
+    } else if (isConsumableCraft(e, data)) {
+      meta.progress.totalConsumablesCrafted++;
+      changed = true;
     }
   }
 
@@ -226,11 +218,7 @@ export function applyRunEventsToMeta(
     meta.notes.push(note.id);
     unlockedNotes.push(note.id);
   }
-  recordContractProgress(
-    run,
-    meta.progress.totalKills - totalKills,
-    meta.progress.totalConsumablesCrafted - totalConsumablesCrafted,
-  );
+  if (!contractsSettled) settleContractEvents(run, events, data);
   if (ended) {
     const bonus = contractRewardBonus(run);
     meta.progress.totalKills += bonus.kills;

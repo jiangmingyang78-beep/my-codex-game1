@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { INK_WORLD_FRAG_SHADER } from "@/render/lighting/inkImpactStage";
+import { INK_WORLD_FRAG_SHADER } from "@/features/ink/view/lighting/inkImpactStage";
 import {
   DEFAULT_INK_TUNING,
   inkTuning,
   patchInkTuning,
   resetInkTuning,
-} from "@/render/lighting/inkTuning";
+} from "@/features/ink/view/lighting/inkTuning";
 
 test("inkTuning clamps runtime overrides cleanly and resets to defaults", () => {
   resetInkTuning();

@@ -23,7 +23,7 @@ async function nextPick(page: Page, target: number) {
         invulnerableSec: 10,
       });
       const out = session.advance(0.05, input);
-      if (session.hud().eternal.pendingPicks === target) {
+      if (session.eternalHud().pendingPicks === target) {
         if (!out.events.some((e: { type: string }) => e.type === "ui.notice"))
           throw new Error("No director notice at this resupply");
         scene.present(out);

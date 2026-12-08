@@ -1,20 +1,17 @@
-import { getHero } from "@/core/gameData";
-import { temperatureComfort } from "@/core/survivalCouplingSystem";
+import { checkpointMemory } from "@/core/checkpointMemory";
 import type { RunState, StepInputState, Systems } from "@/core/types";
-import { chillSpeed } from "./buffs";
 import { isPostureBroken } from "./combat/riposteState";
-import { inkMovementMultiplier } from "./ink/inkWorldSim";
-import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
+import { heroWalkSpeed } from "./heroWalkSpeed";
+import { ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";
 import { evaluateRegionModifiers } from "./world/regionModifiers";
-import { runContext } from "./world/runContext";
-import { torchMovementMultiplier } from "./world/torchStance";
 
 import { HERO_RADIUS } from "./combat/combatMath";
 export { HERO_RADIUS } from "./combat/combatMath";
+export { chaseDisplacement } from "./world/runContext";
 const scratch: MoveOut = { x: 0, y: 0 };
-const slideByRun = new WeakMap<RunState, { vx: number; vy: number }>();
+const slideByRun = checkpointMemory<RunState, { vx: number; vy: number }>();
 
 /**
  * Unit-length (or shorter analog) movement vector. Diagonals are normalized so
@@ -34,16 +31,6 @@ function normalizeMove(moveX: number, moveY: number, out: MoveOut): MoveOut {
   return out;
 }
 
-const chaseStep = { x: 0, y: 0 };
-export function chaseDisplacement(
-  state: RunState,
-  sys: Systems,
-  enemy: { x: number; y: number },
-  dx: number,
-  dy: number,
-) {
-  return runContext(state, sys).steer(enemy, dx, dy, chaseStep);
-}
 const dirScratch: MoveOut = { x: 0, y: 0 };
 
 interface DashState {
@@ -57,7 +44,7 @@ interface DashState {
 }
 
 /** In-memory only: dash state is never persisted in RunState. */
-const dashes = new WeakMap<RunState, DashState>();
+const dashes = checkpointMemory<RunState, DashState>();
 const DASH = {
   hungerCost: 3,
   speedMult: 2.35,
@@ -204,25 +191,7 @@ export function moveHero(
   const dashing = dash.activeSec > 0;
   const { data } = sys;
   const mods = evaluateRegionModifiers(state, sys);
-  const tileSize = sys.world.tileSize;
-  const tx = Math.floor(hero.x / tileSize);
-  const ty = Math.floor(hero.y / tileSize);
-  const surface = sys.world.getTileMeta?.(tx, ty);
-  const base =
-    data.balance.hero.moveSpeedPxPerSec *
-    (getHero(data, state.heroId).traits.moveSpeedMult ?? 1) *
-    heroMoveSpeedMultiplier(data, state.inventory) *
-    torchMovementMultiplier(state, sys) *
-    inkMovementMultiplier(state, sys) *
-    temperatureComfort(state.survivalCondition) *
-    mods.speedMult *
-    chillSpeed(hero, state.elapsedSec) *
-    state.elements.speed(
-      tx,
-      ty,
-      surface?.walkSpeedMultiplier ?? 1,
-      surface?.snowDepth ?? 0,
-    );
+  const base = heroWalkSpeed(state, sys, mods.speedMult);
 
   let slide = slideByRun.get(state);
   if (!slide) {

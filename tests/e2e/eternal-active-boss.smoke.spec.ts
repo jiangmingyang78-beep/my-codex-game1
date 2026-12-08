@@ -41,7 +41,7 @@ test("The Eternal objective shows a live boss without losing the next wave timer
 				invulnerableSec: 10,
 			});
 			const out = session.advance(0.05, input);
-			if (!session.hud().eternal.bossWave) continue;
+			if (!session.eternalHud().bossWave) continue;
 			const spawn = out.events.find(
 				(event: { type: string; payload: { id: string } }) =>
 					event.type === "enemy.spawned" &&
@@ -49,7 +49,6 @@ test("The Eternal objective shows a live boss without losing the next wave timer
 			);
 			if (!spawn) throw new Error("The first real wave did not spawn a boss");
 			scene.present(out);
-			scene.pushHud();
 			return spawn.payload as { id: string; enemyId: string };
 		}
 		throw new Error("The real director did not reach the first boss");
@@ -64,7 +63,6 @@ test("The Eternal objective shows a live boss without losing the next wave timer
 		const scene = Reflect.get(window, "activeBossScene");
 		// Change only the disposable fixture's live Health; let the same game HUD observe it.
 		scene.session.state.enemiesById[id].hp = 0;
-		scene.pushHud();
 	}, spawned.id);
 	await expect(page.getByText(/^Next boss wave in \d{2}:\d{2}$/)).toBeVisible();
 	await expect(page.getByText(/Active boss: Old Mill Overseer/)).toHaveCount(0);

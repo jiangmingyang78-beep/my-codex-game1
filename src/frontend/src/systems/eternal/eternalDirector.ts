@@ -1,19 +1,14 @@
 import { clampStep } from "@/core/clock";
 import { EVT, makeEvent } from "@/core/events";
-import { rollRun } from "@/core/rng";
+import { ATTR } from "@/core/features/attributes";
+import { simFeatures } from "@/core/features/featureRegistry";
+import { drawStream } from "@/core/rngStreams";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { spawnLoot } from "../combat/loot";
-import { inkAdjustedMaxHp } from "../ink/inkWorldSim";
 import { heroMaxHp } from "../itemEffects";
-import {
-  grantStartingSupplies,
-  loadoutOptions,
-  loadoutQuotas,
-  lockLoadoutForCombat,
-} from "./eternalLoadout";
+import { grantStartingSupplies, lockLoadoutForCombat } from "./eternalLoadout";
 import {
   ETERNAL,
-  type EternalHud,
   type EternalRunRuntime,
   createEternalRuntime,
   getEternalRuntime,
@@ -67,8 +62,9 @@ function notice(
 function refillHero(state: RunState, sys: Systems): void {
   const { hero } = state;
   const { stats } = sys.data.balance;
-  hero.hp = inkAdjustedMaxHp(
+  hero.hp = simFeatures.modify(
     state,
+    ATTR.maxHp,
     heroMaxHp(sys.data, state.inventory, state.heroId),
   );
   hero.hunger = stats.hunger.max;
@@ -79,7 +75,7 @@ function refillHero(state: RunState, sys: Systems): void {
 
 function dropSupply(state: RunState, x: number, y: number): void {
   const total = ETERNAL.supplyDrops.reduce((sum, d) => sum + d.weight, 0);
-  let roll = rollRun(state) * total;
+  let roll = drawStream(state, "loot") * total;
   let itemId: string = ETERNAL.supplyDrops[0].itemId;
   for (const drop of ETERNAL.supplyDrops) {
     roll -= drop.weight;
@@ -106,7 +102,7 @@ function countKills(
       state.status === "playing" &&
       e.x !== null &&
       e.y !== null &&
-      rollRun(state) < ETERNAL.supplyDropChance
+      drawStream(state, "loot") < ETERNAL.supplyDropChance
     )
       dropSupply(state, e.x, e.y);
   }
@@ -210,60 +206,4 @@ export function stepEternalDirector(
   stepCombat(state, sys, rt, dt, events);
 }
 
-function formatEternalClock(sec: number): string {
-  const total = Math.max(0, Math.floor(sec));
-  const m = Math.floor(total / 60);
-  return `${String(m).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
-
-/** Read-only HUD/panel model of the eternal run; null for ordinary runs. */
-function arenaBossStatus(state: RunState, sys: Systems): string {
-  const bosses = Object.values(state.enemiesById).filter(
-    (enemy) => enemy.spawnId === "eternal" && enemy.boss && enemy.hp > 0,
-  );
-  if (!bosses.length) return "";
-  const name =
-    bosses.length === 1
-      ? (sys.data.enemies.get(bosses[0].enemyId)?.name ?? "Boss").replace(
-          / \([^()]+\)$/,
-          "",
-        )
-      : `${bosses.length} bosses`;
-  return `. In the arena: ${name}.`;
-}
-
-export function buildEternalHud(
-  state: RunState,
-  sys: Systems,
-): EternalHud | null {
-  const rt = getEternalRuntime(state);
-  if (!rt) return null;
-  const prep = rt.phase === "prep";
-  const prepLeft = Math.ceil(rt.prepRemainingSec);
-  const bossIn = Math.max(0, rt.nextBossSec - rt.combatElapsedSec);
-  const quotas = loadoutQuotas(state, sys);
-  const tier = Math.floor(rt.combatElapsedSec / 60) + 1;
-  const hpScale = eternalHpMultiplier(rt.combatElapsedSec);
-  return {
-    phase: rt.phase,
-    prepRemainingSec: prepLeft,
-    combatSec: rt.combatElapsedSec,
-    kills: rt.kills,
-    bossInSec: bossIn,
-    bossWave: rt.bossWaveCount,
-    loadoutMode: rt.loadoutMode,
-    pendingPicks: rt.pendingPicks,
-    clockText: prep
-      ? "Preparing"
-      : `Survived ${formatEternalClock(rt.combatElapsedSec)}  ·  Defeated ${rt.kills}`,
-    threatText: prep
-      ? "The fog is gathering"
-      : `Threat ${tier}: enemy HP ×${hpScale.toFixed(2)}`,
-    objective: prep
-      ? `Choose your gear before combat (${prepLeft}s left).`
-      : `Next boss wave in ${formatEternalClock(Math.ceil(bossIn))}${arenaBossStatus(state, sys)}`,
-    options: loadoutOptions(state, sys),
-    weaponQuota: quotas.weapon,
-    gearQuota: quotas.gear,
-  };
-}
+export { buildEternalHud } from "./eternalHud";

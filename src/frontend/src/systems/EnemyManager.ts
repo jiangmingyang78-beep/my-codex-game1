@@ -1,7 +1,8 @@
+import { runEnemyAi } from "@/core/ai/aiRunner";
+import { enemyAiPrograms } from "@/core/ai/compileEnemyAi";
 import { adventureEnemyDefinition } from "@/core/spatialEncounters";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { enemySeeds } from "@/entities/enemySeeds";
 import { tickEnemyImpact } from "@/shared/monsterCatalog.js";
 import {
   resetBossTarget,
@@ -37,6 +38,7 @@ export function updateEnemies(
   dt: number,
   events: GameEvent[],
 ) {
+  const programs = enemyAiPrograms(sys.data);
   const frame = createEnemyUpdateContext(state, sys, dt, events);
   const {
     tileSize,
@@ -60,7 +62,17 @@ export function updateEnemies(
     const special = getAdventureSpecial(enemy.enemyId, config.specialKey);
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
     tickEnemyImpact(enemy, dt, move);
-    const boss = adventure && isBossCombatEnemy(enemy, config);
+    const boss =
+      adventure &&
+      config.aiDriver !== "atomic" &&
+      isBossCombatEnemy(enemy, config);
+    if (config.aiDriver === "atomic" && enemy.bossFsm) {
+      enemy.bossFsm = undefined;
+      enemy.phase = "chase";
+      enemy.phaseSec = 0;
+      enemy.aimX = enemy.aimY = undefined;
+      enemy.hitDone = false;
+    }
     if (boss && enemy.bossFsm?.phase === "staggered") {
       updateSpecial(special, enemy, config);
       tickBossStagger(enemy, config, dt, events);
@@ -177,7 +189,7 @@ export function updateEnemies(
     hooks.distance = distance;
     hooks.positionRanged = rangeTactic;
     hooks.moveBy = enemy.phase === "chase" && !enemy.retreating ? chase : move;
-    enemySeeds[config.seedType].update(enemy, dt, target, hooks);
+    runEnemyAi(programs.get(config.id)!, enemy, dt, target, hooks);
   }
   updateProjectiles(state, sys, dt, (p, target) =>
     strike(

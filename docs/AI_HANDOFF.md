@@ -1,3 +1,532 @@
+# Emberwood A5 Trait HUD 与原子 AI 合并交接
+
+**任务**　将 `Emberwood-A5-Trait-AI-Source.zip` 集成到本地 `main`，排查回归并提交。本地基线为 `60905be9d0268ae66dfed6569e469cabb449cd45`，压缩包的交付说明记录其 A4 重建基线为 `98c791f`。
+
+**开工时未提交改动**　墨水 Radiance 四级分辨率优化及单测、知识库及其测试、包脚本及两份交接。合并保留这些改动。知识库也包含在交付压缩包中。原先 GPU 实测记录保留于本文的历史部分。
+
+**复现**　在仓库根依次运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test` 与 `pnpm build`，再运行 `pnpm check:tapes`。设置 `VITE_EXPOSE_TEST_HOOKS=true` 后，通过 `E2E_TARGET=smoke`、`hmr` 或 `ink` 运行 `pnpm exec playwright test`。生产预览使用默认目标。Windows 上 SWC 原生缓存要由当前运行用户拥有。复测使用桌面 Chrome 串行运行。
+
+**验收标准**　保留 Phaser 3.90.0、客户端存档和 VFX 接口。三个黄金 Tape v1 回放保持原摘要。HUD 无关叶节点保持稳定。合法 AI 编辑更新现有敌人，非法草稿显示字段路径并继续使用最近的有效计划。水墨移动照明维持两帧刷新，反转与重塑同帧完成。
+
+## 合并决策与排错
+
+- 采用 A5 的模拟与渲染目录布局、Trait HUD、AI 蓝图、数据校验与回放入口。蓝图的默认行为在 `enemyAiBlueprints.json`，敌人通过 `enemies.json` 继承或覆写。现有特殊精英和 Boss 继续运行其已定义的行为，带种子精英可以显式选用原子驱动。
+- 将工作区的 128 / 64 / 64 / 32 分辨率和最外层无历史输入迁入 `features/ink/view/lighting/`，保留 A5 的 JFA 辅助函数和遮挡就绪检查。回归用例同时验证分辨率、绘制次数和首轮纹理就绪状态。
+- 压缩包带回 Adventure 结算与 Survival 提示语的旧浏览器断言，也去掉了 Ocean of Milk 和长按攻击的定时控制。恢复了本地基线已验证的八份浏览器测试。游戏保留当前提示、结算按钮名称和交互行为。
+- 小屏结算的键盘顺序按重开、返回、卷轴排列，原有主要操作先获得焦点。
+- 水墨卷轴下载和冬季冰击回归改走当前模拟结束事件。它们原先调用 A5 已移除的场景方法，跳过了游戏正常结算入口。
+- 两个 SwiftShader 浏览器并行时出现启动与销毁超时，导致部分 UI 查询在场景就绪之前结束。切换到桌面 Chrome 串行复测。HMR 测试的临时 JSON、模拟和着色器编辑都通过原用例的清理步骤还原。
+
+## 文件清单
+
+<details>
+<summary>本轮源码、测试、脚本及文档</summary>
+
+| 路径 | 状态 | 行数 |
+| --- | --- | ---: |
+| `.dependency-cruiser.cjs` | 修改 | 84 |
+| `.github/workflows/check.yml` | 修改 | 115 |
+| `.gitignore` | 修改 | 14 |
+| `docs/AI_HANDOFF.md` | 修改 | 见简要交接 |
+| `docs/ARCHITECTURE_REVIEW.md` | 修改 | 237 |
+| `docs/HANDOFF.md` | 修改 | 见简要交接 |
+| `docs/MVP_CHECKLIST.md` | 修改 | 331 ⚠ |
+| `package.json` | 修改 | 49 |
+| `playwright.config.ts` | 修改 | 88 |
+| `scripts/check-golden-tapes.mjs` | 新增 | 40 |
+| `scripts/data-validation/art.ts` | 移除 | — |
+| `scripts/data-validation/automation.ts` | 移除 | — |
+| `scripts/data-validation/auxiliary.ts` | 移除 | — |
+| `scripts/data-validation/checks.ts` | 移除 | — |
+| `scripts/data-validation/feedback.ts` | 移除 | — |
+| `scripts/data-validation/gameplay.ts` | 移除 | — |
+| `scripts/data-validation/ink-ability.ts` | 移除 | — |
+| `scripts/data-validation/omens.ts` | 移除 | — |
+| `scripts/data-validation/particles.ts` | 移除 | — |
+| `scripts/data-validation/survival-art.ts` | 移除 | — |
+| `scripts/data-validation/world.ts` | 移除 | — |
+| `scripts/validate-data.mjs` | 修改 | 87 |
+| `src/frontend/src/core/adventureWorldReferences.ts` | 修改 | 56 |
+| `src/frontend/src/core/ai/aiRunner.ts` | 新增 | 97 |
+| `src/frontend/src/core/ai/aiSchema.ts` | 新增 | 94 |
+| `src/frontend/src/core/ai/aiTypes.ts` | 新增 | 84 |
+| `src/frontend/src/core/ai/atomicAiNodes.ts` | 新增 | 219 |
+| `src/frontend/src/core/ai/compileEnemyAi.ts` | 新增 | 123 |
+| `src/frontend/src/core/bundleMilestoneSystem.ts` | 修改 | 201 |
+| `src/frontend/src/core/checkpointGrid.ts` | 新增 | 72 |
+| `src/frontend/src/core/checkpointMemory.ts` | 新增 | 30 |
+| `src/frontend/src/core/commands.ts` | 修改 | 72 |
+| `src/frontend/src/core/commandTape.ts` | 新增 | 167 |
+| `src/frontend/src/core/commandTapeInput.ts` | 新增 | 8 |
+| `src/frontend/src/core/dataReferences.ts` | 修改 | 16 |
+| `src/frontend/src/core/dataSchemas.ts` | 修改 | 28 |
+| `src/frontend/src/core/dataTypes.ts` | 修改 | 33 |
+| `src/frontend/src/core/dataValidator.ts` | 修改 | 198 |
+| `src/frontend/src/core/debugActions.ts` | 新增 | 188 |
+| `src/frontend/src/core/devFlags.ts` | 修改 | 16 |
+| `src/frontend/src/core/dirtyChunkManager.ts` | 修改 | 119 |
+| `src/frontend/src/core/ecs/hudInventory.ts` | 新增 | 103 |
+| `src/frontend/src/core/ecs/hudObjective.ts` | 新增 | 63 |
+| `src/frontend/src/core/ecs/hudTraits.ts` | 新增 | 114 |
+| `src/frontend/src/core/ecs/traitWorld.ts` | 新增 | 139 |
+| `src/frontend/src/core/elementGrid.ts` | 修改 | 291 ⚠ |
+| `src/frontend/src/core/features/attributes.ts` | 新增 | 13 |
+| `src/frontend/src/core/features/defaultFeatures.ts` | 新增 | 10 |
+| `src/frontend/src/core/features/featureRegistry.ts` | 新增 | 225 |
+| `src/frontend/src/core/features/runFeatureInput.ts` | 新增 | 26 |
+| `src/frontend/src/core/freshState.ts` | 新增 | 76 |
+| `src/frontend/src/core/gameData.ts` | 修改 | 124 |
+| `src/frontend/src/core/gas/gameplayCues.ts` | 新增 | 55 |
+| `src/frontend/src/core/gas/gameplayEffects.ts` | 新增 | 121 |
+| `src/frontend/src/core/gas/gameplayTags.ts` | 新增 | 38 |
+| `src/frontend/src/core/hud.ts` | 修改 | 204 |
+| `src/frontend/src/core/hudCompass.ts` | 新增 | 46 |
+| `src/frontend/src/core/itemTypes.ts` | 修改 | 86 |
+| `src/frontend/src/core/ldtkSetPiece.ts` | 修改 | 119 |
+| `src/frontend/src/core/localCellularAutomata.ts` | 修改 | 293 ⚠ |
+| `src/frontend/src/core/meta.ts` | 修改 | 250 ⚠ |
+| `src/frontend/src/core/progressionReferences.ts` | 修改 | 30 |
+| `src/frontend/src/core/registryChecks.ts` | 修改 | 40 |
+| `src/frontend/src/core/replayCheckpoint.ts` | 新增 | 28 |
+| `src/frontend/src/core/replayRunner.ts` | 新增 | 232 |
+| `src/frontend/src/core/rngStreams.ts` | 新增 | 35 |
+| `src/frontend/src/core/run.ts` | 修改 | 235 |
+| `src/frontend/src/core/runArchive.ts` | 新增 | 158 |
+| `src/frontend/src/core/runSaveEnvelope.ts` | 修改 | 138 |
+| `src/frontend/src/core/schema/adventure.ts` | 新增 | 145 |
+| `src/frontend/src/core/schema/auxiliary/art.ts` | 新增 | 179 |
+| `src/frontend/src/core/schema/auxiliary/automation.ts` | 新增 | 82 |
+| `src/frontend/src/core/schema/auxiliary/auxiliary.ts` | 新增 | 153 |
+| `src/frontend/src/core/schema/auxiliary/checks.ts` | 新增 | 84 |
+| `src/frontend/src/core/schema/auxiliary/feedback.ts` | 新增 | 129 |
+| `src/frontend/src/core/schema/auxiliary/gameplay.ts` | 新增 | 136 |
+| `src/frontend/src/core/schema/auxiliary/omens.ts` | 新增 | 91 |
+| `src/frontend/src/core/schema/auxiliary/overrides.ts` | 新增 | 156 |
+| `src/frontend/src/core/schema/auxiliary/particles.ts` | 新增 | 132 |
+| `src/frontend/src/core/schema/auxiliary/survival-art.ts` | 新增 | 186 |
+| `src/frontend/src/core/schema/auxiliary/survivalConfig.ts` | 新增 | 193 |
+| `src/frontend/src/core/schema/auxiliary/terrainArt.ts` | 新增 | 123 |
+| `src/frontend/src/core/schema/auxiliary/world.ts` | 新增 | 63 |
+| `src/frontend/src/core/schema/auxiliaryReferences.ts` | 新增 | 117 |
+| `src/frontend/src/core/schema/blueprintResolver.ts` | 新增 | 134 |
+| `src/frontend/src/core/schema/bundles.ts` | 新增 | 119 |
+| `src/frontend/src/core/schema/configuration.ts` | 新增 | 234 |
+| `src/frontend/src/core/schema/coreReferences.ts` | 新增 | 235 |
+| `src/frontend/src/core/schema/crossRefGraph.ts` | 新增 | 250 ⚠ |
+| `src/frontend/src/core/schema/dataSnapshot.ts` | 新增 | 20 |
+| `src/frontend/src/core/schema/encounterPieces.ts` | 新增 | 157 |
+| `src/frontend/src/core/schema/enemies.ts` | 新增 | 110 |
+| `src/frontend/src/core/schema/itemsAndRecipes.ts` | 新增 | 104 |
+| `src/frontend/src/core/schema/myth.ts` | 新增 | 243 ⚠ |
+| `src/frontend/src/core/schema/mythReferences.ts` | 新增 | 27 |
+| `src/frontend/src/core/schema/prepareBlueprints.ts` | 新增 | 54 |
+| `src/frontend/src/core/schema/referenceRules.ts` | 新增 | 8 |
+| `src/frontend/src/core/schema/survival.ts` | 新增 | 237 |
+| `src/frontend/src/core/schema/survivalPressure.ts` | 新增 | 136 |
+| `src/frontend/src/core/schemaChecks.ts` | 修改 | 203 |
+| `src/frontend/src/core/schemas/adventure.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/bundles.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/configuration.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/encounterPieces.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/myth.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/mythReferences.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/survival.ts` | 移除 | — |
+| `src/frontend/src/core/schemas/survivalPressure.ts` | 移除 | — |
+| `src/frontend/src/core/simulation.ts` | 修改 | 162 |
+| `src/frontend/src/core/simulationClock.ts` | 新增 | 61 |
+| `src/frontend/src/core/snapshot.ts` | 修改 | 175 |
+| `src/frontend/src/core/startTape.ts` | 新增 | 58 |
+| `src/frontend/src/core/survivalDataValidator.ts` | 修改 | 107 |
+| `src/frontend/src/core/tapeRecorder.ts` | 新增 | 55 |
+| `src/frontend/src/core/types.ts` | 修改 | 230 |
+| `src/frontend/src/data/enemies.json` | 修改 | 700 ⚠ |
+| `src/frontend/src/data/enemyAiBlueprints.json` | 新增 | 123 |
+| `src/frontend/src/data/lore.json` | 修改 | 77 |
+| `src/frontend/src/entities/enemySeeds.ts` | 修改 | 46 |
+| `src/frontend/src/features/ink/manifest.ts` | 新增 | 69 |
+| `src/frontend/src/features/ink/sim/inkAbilityConfig.ts` | 新增 | 28 |
+| `src/frontend/src/features/ink/sim/inkArchive.ts` | 新增 | 95 |
+| `src/frontend/src/features/ink/sim/inkCounter.ts` | 新增 | 43 |
+| `src/frontend/src/features/ink/sim/inkCues.ts` | 新增 | 35 |
+| `src/frontend/src/features/ink/sim/inkEffects.ts` | 新增 | 181 |
+| `src/frontend/src/features/ink/sim/inkGridBake.ts` | 新增 | 242 ⚠ |
+| `src/frontend/src/features/ink/sim/inkPolarity.ts` | 新增 | 203 |
+| `src/frontend/src/features/ink/sim/inkRadianceGrid.ts` | 新增 | 162 |
+| `src/frontend/src/features/ink/sim/inkRift.ts` | 新增 | 44 |
+| `src/frontend/src/features/ink/sim/inkSchema.ts` | 新增 | 49 |
+| `src/frontend/src/features/ink/sim/inkStatusTrait.ts` | 新增 | 58 |
+| `src/frontend/src/features/ink/sim/inkWorldSim.ts` | 新增 | 154 |
+| `src/frontend/src/features/ink/view/fx/inkAudio.ts` | 新增 | 171 |
+| `src/frontend/src/features/ink/view/fx/InkBacklashCorners.ts` | 新增 | 78 |
+| `src/frontend/src/features/ink/view/fx/inkBeatState.ts` | 新增 | 133 |
+| `src/frontend/src/features/ink/view/fx/inkBrushStroke.ts` | 新增 | 182 |
+| `src/frontend/src/features/ink/view/fx/inkBrushSweep.ts` | 新增 | 54 |
+| `src/frontend/src/features/ink/view/fx/inkCameraMotion.ts` | 新增 | 39 |
+| `src/frontend/src/features/ink/view/fx/inkDecreeVfx.ts` | 新增 | 60 |
+| `src/frontend/src/features/ink/view/fx/inkDissolveEffect.ts` | 新增 | 242 ⚠ |
+| `src/frontend/src/features/ink/view/fx/inkDissolveSmoke.ts` | 新增 | 58 |
+| `src/frontend/src/features/ink/view/fx/inkEventFeedback.ts` | 新增 | 40 |
+| `src/frontend/src/features/ink/view/fx/inkFluidBridge.ts` | 新增 | 250 ⚠ |
+| `src/frontend/src/features/ink/view/fx/inkFrameInputs.ts` | 新增 | 20 |
+| `src/frontend/src/features/ink/view/fx/inkHorizonArt.ts` | 新增 | 84 |
+| `src/frontend/src/features/ink/view/fx/InkHorizonParallax.ts` | 新增 | 143 |
+| `src/frontend/src/features/ink/view/fx/inkMiracleState.ts` | 新增 | 189 |
+| `src/frontend/src/features/ink/view/fx/inkOverlay.ts` | 新增 | 191 |
+| `src/frontend/src/features/ink/view/fx/inkParticles.ts` | 新增 | 120 |
+| `src/frontend/src/features/ink/view/fx/inkPhysicalSynth.ts` | 新增 | 213 |
+| `src/frontend/src/features/ink/view/fx/inkRiftHints.ts` | 新增 | 104 |
+| `src/frontend/src/features/ink/view/fx/inkVfxAudio.ts` | 新增 | 247 ⚠ |
+| `src/frontend/src/features/ink/view/lighting/InkBacklashField.ts` | 新增 | 157 |
+| `src/frontend/src/features/ink/view/lighting/inkBacklashGl.ts` | 新增 | 99 |
+| `src/frontend/src/features/ink/view/lighting/inkBacklashModel.ts` | 新增 | 20 |
+| `src/frontend/src/features/ink/view/lighting/inkBacklashShaders.ts` | 新增 | 108 |
+| `src/frontend/src/features/ink/view/lighting/InkFluidField.ts` | 新增 | 249 ⚠ |
+| `src/frontend/src/features/ink/view/lighting/inkFluidGl.ts` | 新增 | 178 |
+| `src/frontend/src/features/ink/view/lighting/inkFluidShaders.ts` | 新增 | 118 |
+| `src/frontend/src/features/ink/view/lighting/inkGodRaysStage.ts` | 新增 | 53 |
+| `src/frontend/src/features/ink/view/lighting/inkImpactStage.ts` | 新增 | 225 |
+| `src/frontend/src/features/ink/view/lighting/inkMineralPalette.ts` | 新增 | 71 |
+| `src/frontend/src/features/ink/view/lighting/inkMineralStage.ts` | 新增 | 36 |
+| `src/frontend/src/features/ink/view/lighting/inkPaperLut.ts` | 新增 | 143 |
+| `src/frontend/src/features/ink/view/lighting/inkPaperStage.ts` | 新增 | 81 |
+| `src/frontend/src/features/ink/view/lighting/inkPostFxInputs.ts` | 新增 | 230 |
+| `src/frontend/src/features/ink/view/lighting/inkPostFxLifecycle.ts` | 新增 | 40 |
+| `src/frontend/src/features/ink/view/lighting/inkRadianceGl.ts` | 新增 | 240 ⚠ |
+| `src/frontend/src/features/ink/view/lighting/InkRadiancePass.ts` | 新增 | 235 |
+| `src/frontend/src/features/ink/view/lighting/inkRadianceShaders.ts` | 新增 | 185 |
+| `src/frontend/src/features/ink/view/lighting/inkShaderCommon.ts` | 新增 | 48 |
+| `src/frontend/src/features/ink/view/lighting/inkShatterStage.ts` | 新增 | 77 |
+| `src/frontend/src/features/ink/view/lighting/inkTuning.ts` | 新增 | 68 |
+| `src/frontend/src/features/ink/view/lighting/InkWorldPostFX.ts` | 新增 | 225 |
+| `src/frontend/src/features/ink/view/manifest.ts` | 新增 | 143 |
+| `src/frontend/src/features/ink/view/slots.tsx` | 新增 | 8 |
+| `src/frontend/src/features/ink/view/ui/InkAbilityHud.tsx` | 新增 | 110 |
+| `src/frontend/src/features/ink/view/ui/InkScrollControls.tsx` | 新增 | 43 |
+| `src/frontend/src/features/ink/view/ui/InkScrollExport.ts` | 新增 | 162 |
+| `src/frontend/src/features/ink/view/ui/inkScrollPaper.ts` | 新增 | 147 |
+| `src/frontend/src/game/atmosphere/CanvasDashGhost.ts` | 修改 | 101 |
+| `src/frontend/src/game/atmosphere/CombatMotionVfxLayer.ts` | 修改 | 250 ⚠ |
+| `src/frontend/src/game/atmosphere/dashGhostPool.ts` | 新增 | 164 |
+| `src/frontend/src/game/atmosphere/inkBeatState.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkBrushSweep.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkFluidBridge.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkOverlay.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkParticles.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkRiftHints.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/inkVfxAudio.ts` | 移除 | — |
+| `src/frontend/src/game/atmosphere/riposteMotionVfx.ts` | 新增 | 120 |
+| `src/frontend/src/game/atmosphere/ShortSlashSprite.ts` | 修改 | 167 |
+| `src/frontend/src/game/atmosphere/TorchEmbers.ts` | 新增 | 115 |
+| `src/frontend/src/game/atmosphere/TorchlightAtmosphereLayer.ts` | 修改 | 225 |
+| `src/frontend/src/game/audio/inkAudio.ts` | 移除 | — |
+| `src/frontend/src/game/audio/survivalWind.ts` | 修改 | 141 |
+| `src/frontend/src/game/bridge/gameBridge.ts` | 修改 | 196 |
+| `src/frontend/src/game/createGame.ts` | 修改 | 211 |
+| `src/frontend/src/game/dev/DevToolbar.tsx` | 修改 | 231 |
+| `src/frontend/src/game/dev/devTools.ts` | 修改 | 38 |
+| `src/frontend/src/game/dev/frameStepper.ts` | 新增 | 74 |
+| `src/frontend/src/game/dev/hmrStatus.ts` | 新增 | 30 |
+| `src/frontend/src/game/dev/inkShaderHmr.ts` | 新增 | 116 |
+| `src/frontend/src/game/dev/InkTuningPanel.tsx` | 修改 | 147 |
+| `src/frontend/src/game/dev/inspector.css` | 新增 | 33 |
+| `src/frontend/src/game/dev/InspectorPanel.tsx` | 新增 | 100 |
+| `src/frontend/src/game/dev/liveDataMirror.ts` | 新增 | 244 ⚠ |
+| `src/frontend/src/game/dev/mergeJson.ts` | 新增 | 54 |
+| `src/frontend/src/game/dev/simulationHmr.ts` | 新增 | 82 |
+| `src/frontend/src/game/dev/snowGpuTimer.ts` | 修改 | 196 |
+| `src/frontend/src/game/dev/statefulHmr.ts` | 新增 | 149 |
+| `src/frontend/src/game/dev/TapeControls.tsx` | 新增 | 112 |
+| `src/frontend/src/game/dev/testHooks.ts` | 修改 | 77 |
+| `src/frontend/src/game/dev/worldTuningHotReload.ts` | 修改 | 66 |
+| `src/frontend/src/game/features/featureSlots.tsx` | 新增 | 31 |
+| `src/frontend/src/game/features/viewFeatureRegistry.ts` | 新增 | 108 |
+| `src/frontend/src/game/features/visualAttributes.ts` | 新增 | 8 |
+| `src/frontend/src/game/feedback/CombatFeelController.ts` | 修改 | 230 |
+| `src/frontend/src/game/feedback/InputBuffer.ts` | 修改 | 89 |
+| `src/frontend/src/game/input/InputController.ts` | 修改 | 117 |
+| `src/frontend/src/game/runtime/frameDelta.ts` | 修改 | 6 |
+| `src/frontend/src/game/scenes/bindSceneCommands.ts` | 修改 | 158 |
+| `src/frontend/src/game/scenes/BootScene.ts` | 修改 | 166 |
+| `src/frontend/src/game/scenes/gameplayPresentation.ts` | 新增 | 71 |
+| `src/frontend/src/game/scenes/GameScene.ts` | 修改 | 260 ⚠ |
+| `src/frontend/src/game/scenes/GameSceneView.ts` | 修改 | 202 |
+| `src/frontend/src/game/scenes/presentSceneOutput.ts` | 修改 | 195 |
+| `src/frontend/src/game/scenes/SceneRunInput.ts` | 修改 | 93 |
+| `src/frontend/src/game/session/eventFeedback.ts` | 修改 | 116 |
+| `src/frontend/src/game/session/fieldJournal.ts` | 修改 | 91 |
+| `src/frontend/src/game/session/inkEventFeedback.ts` | 移除 | — |
+| `src/frontend/src/game/session/objective.ts` | 移除 | — |
+| `src/frontend/src/game/session/runModeAdapter.ts` | 修改 | 123 |
+| `src/frontend/src/game/session/RunSession.ts` | 修改 | 249 ⚠ |
+| `src/frontend/src/game/ui/AdventureJournal.tsx` | 新增 | 76 |
+| `src/frontend/src/game/ui/CraftPanel.tsx` | 修改 | 232 |
+| `src/frontend/src/game/ui/EquipmentRingRail.tsx` | 修改 | 215 |
+| `src/frontend/src/game/ui/EternalPrepPanel.tsx` | 修改 | 243 ⚠ |
+| `src/frontend/src/game/ui/GameUi.tsx` | 修改 | 74 |
+| `src/frontend/src/game/ui/Hud.tsx` | 修改 | 241 ⚠ |
+| `src/frontend/src/game/ui/HudBuffs.tsx` | 修改 | 23 |
+| `src/frontend/src/game/ui/hudLifetime.ts` | 新增 | 17 |
+| `src/frontend/src/game/ui/InkAbilityHud.tsx` | 移除 | — |
+| `src/frontend/src/game/ui/PauseMenu.tsx` | 修改 | 89 |
+| `src/frontend/src/game/ui/PlayControls.tsx` | 修改 | 197 |
+| `src/frontend/src/game/ui/QuickSlots.tsx` | 修改 | 152 |
+| `src/frontend/src/game/ui/ResultScreen.tsx` | 修改 | 77 |
+| `src/frontend/src/game/ui/store.ts` | 修改 | 209 |
+| `src/frontend/src/game/ui/TouchControls.tsx` | 修改 | 112 |
+| `src/frontend/src/game/ui/touchPreference.ts` | 修改 | 74 |
+| `src/frontend/src/game/ui/uiSync.ts` | 修改 | 55 |
+| `src/frontend/src/game/ui/useTrait.ts` | 新增 | 28 |
+| `src/frontend/src/game/world/EnemyViews.ts` | 修改 | 219 |
+| `src/frontend/src/game/world/EntityViews.ts` | 修改 | 228 |
+| `src/frontend/src/game/world/GroundLootViews.ts` | 新增 | 66 |
+| `src/frontend/src/game/world/Scenery.ts` | 修改 | 188 |
+| `src/frontend/src/main.tsx` | 修改 | 38 |
+| `src/frontend/src/render/lighting/InkFluidField.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkFluidGl.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkFluidShaders.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkImpactStage.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkPaperLut.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkPaperStage.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkPostFxInputs.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkRadianceGl.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/InkRadiancePass.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkRadianceShaders.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkShaderCommon.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/inkTuning.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/InkWorldPostFX.ts` | 移除 | — |
+| `src/frontend/src/render/lighting/ShowcaseCatalog.ts` | 修改 | 171 |
+| `src/frontend/src/render/lighting/ShowcaseShortcut.ts` | 修改 | 40 |
+| `src/frontend/src/render/textures/ItemIconBakery.ts` | 修改 | 221 |
+| `src/frontend/src/shared/monsterCatalog.js` | 修改 | 122 |
+| `src/frontend/src/survival/farmPlotClock.js` | 修改 | 55 |
+| `src/frontend/src/survival/main.js` | 修改 | 98 |
+| `src/frontend/src/systems/combat/bossCombat.ts` | 修改 | 210 |
+| `src/frontend/src/systems/combat/difficultyContracts.ts` | 修改 | 152 |
+| `src/frontend/src/systems/combat/ecology.ts` | 修改 | 223 |
+| `src/frontend/src/systems/combat/enemyAi.ts` | 修改 | 255 ⚠ |
+| `src/frontend/src/systems/combat/enemyDamage.ts` | 修改 | 55 |
+| `src/frontend/src/systems/combat/enemyThreats.ts` | 修改 | 125 |
+| `src/frontend/src/systems/combat/enemyUpdateContext.ts` | 修改 | 214 |
+| `src/frontend/src/systems/combat/heroAttack.ts` | 修改 | 183 |
+| `src/frontend/src/systems/combat/loot.ts` | 修改 | 235 |
+| `src/frontend/src/systems/combat/riposteState.ts` | 修改 | 166 |
+| `src/frontend/src/systems/combat/riposteStrike.ts` | 修改 | 127 |
+| `src/frontend/src/systems/combat/spawnPopulation.ts` | 修改 | 156 |
+| `src/frontend/src/systems/combat/tacticalMovement.ts` | 修改 | 208 |
+| `src/frontend/src/systems/crafting.ts` | 修改 | 194 |
+| `src/frontend/src/systems/EnemyManager.ts` | 修改 | 210 |
+| `src/frontend/src/systems/eternal/eternalDirector.ts` | 修改 | 209 |
+| `src/frontend/src/systems/eternal/eternalHud.ts` | 新增 | 62 |
+| `src/frontend/src/systems/eternal/eternalLoadout.ts` | 修改 | 188 |
+| `src/frontend/src/systems/eternal/eternalRuntime.ts` | 修改 | 108 |
+| `src/frontend/src/systems/eternal/eternalSpawn.ts` | 修改 | 143 |
+| `src/frontend/src/systems/eternal/eternalWorld.ts` | 修改 | 129 |
+| `src/frontend/src/systems/heroWalkSpeed.ts` | 新增 | 37 |
+| `src/frontend/src/systems/ink/inkAbilityConfig.ts` | 移除 | — |
+| `src/frontend/src/systems/ink/inkGridBake.ts` | 移除 | — |
+| `src/frontend/src/systems/ink/inkPolarity.ts` | 移除 | — |
+| `src/frontend/src/systems/ink/inkRadianceGrid.ts` | 移除 | — |
+| `src/frontend/src/systems/ink/inkRift.ts` | 移除 | — |
+| `src/frontend/src/systems/ink/inkWorldSim.ts` | 移除 | — |
+| `src/frontend/src/systems/inventory.ts` | 修改 | 187 |
+| `src/frontend/src/systems/itemEffects.ts` | 修改 | 126 |
+| `src/frontend/src/systems/movement.ts` | 修改 | 247 ⚠ |
+| `src/frontend/src/systems/myth/mythEquipment.ts` | 修改 | 139 |
+| `src/frontend/src/systems/survival.ts` | 修改 | 219 |
+| `src/frontend/src/systems/survival/facilities.ts` | 修改 | 253 ⚠ |
+| `src/frontend/src/systems/survival/frontierEcology.ts` | 修改 | 111 |
+| `src/frontend/src/systems/survival/plantSystem.ts` | 修改 | 226 |
+| `src/frontend/src/systems/survival/weatherSystem.ts` | 修改 | 269 ⚠ |
+| `src/frontend/src/systems/world/dawn.ts` | 修改 | 129 |
+| `src/frontend/src/systems/world/interact.ts` | 修改 | 225 |
+| `src/frontend/src/systems/world/runContext.ts` | 修改 | 40 |
+| `src/frontend/src/systems/world/runElements.ts` | 修改 | 140 |
+| `src/frontend/src/systems/world/runLight.ts` | 修改 | 205 |
+| `src/frontend/src/systems/world/torchStance.ts` | 修改 | 129 |
+| `src/frontend/src/systems/world/worldOverrides.ts` | 修改 | 189 |
+| `src/frontend/tsconfig.simulation.json` | 修改 | 9 |
+| `src/frontend/vite-stateful-hmr.js` | 新增 | 60 |
+| `src/frontend/vite.config.js` | 修改 | 73 |
+| `tests/adventureBeaconObjective.test.ts` | 修改 | 22 |
+| `tests/adventureSealPickupObjective.test.ts` | 修改 | 39 |
+| `tests/attributeProgression.test.ts` | 修改 | 144 |
+| `tests/auxiliaryData.test.js` | 修改 | 163 |
+| `tests/blueprintAndCrossRef.test.ts` | 新增 | 162 |
+| `tests/dashPostureHud.test.ts` | 修改 | 29 |
+| `tests/difficultyContracts.test.ts` | 修改 | 256 ⚠ |
+| `tests/difficultyContractSaves.test.ts` | 新增 | 81 |
+| `tests/e2e/blueprint-hmr.dev.spec.ts` | 新增 | 62 |
+| `tests/e2e/eternal-active-boss.smoke.spec.ts` | 修改 | 69 |
+| `tests/e2e/eternal-boss-arrival.smoke.spec.ts` | 修改 | 80 |
+| `tests/e2e/eternal-earned-resupply.smoke.spec.ts` | 修改 | 93 |
+| `tests/e2e/eternal-loadout-keyboard.smoke.spec.ts` | 修改 | 231 |
+| `tests/e2e/eternal-resupply-equipped.smoke.spec.ts` | 修改 | 83 |
+| `tests/e2e/headless-hook.smoke.spec.ts` | 修改 | 145 |
+| `tests/e2e/ink-feature-input.spec.ts` | 新增 | 53 |
+| `tests/e2e/ink-finale.visual.spec.ts` | 新增 | 249 ⚠ |
+| `tests/e2e/ink-miracles.visual.spec.ts` | 新增 | 218 |
+| `tests/e2e/ink-render-fixture.ts` | 修改 | 34 |
+| `tests/e2e/ink-render.visual.spec.ts` | 修改 | 247 ⚠ |
+| `tests/e2e/ink-timing.spec.ts` | 修改 | 131 |
+| `tests/e2e/stateful-hmr.dev.spec.ts` | 新增 | 259 ⚠ |
+| `tests/e2e/trait-ui-and-ai.dev.spec.ts` | 新增 | 141 |
+| `tests/e2e/winter-feedback.visual.spec.ts` | 修改 | 143 |
+| `tests/gameBridge.test.ts` | 修改 | 121 |
+| `tests/gasSystem.test.ts` | 新增 | 133 |
+| `tests/goldenTapes.test.ts` | 新增 | 170 |
+| `tests/inkAbilitySystem.test.ts` | 修改 | 287 ⚠ |
+| `tests/inkBeatState.test.ts` | 修改 | 49 |
+| `tests/inkCombatField.test.ts` | 新增 | 262 ⚠ |
+| `tests/inkFluidField.test.ts` | 修改 | 125 |
+| `tests/inkPhysicalPresentation.test.ts` | 新增 | 61 |
+| `tests/inkPresentation.test.ts` | 修改 | 183 |
+| `tests/inkRadianceGrid.test.ts` | 修改 | 161 |
+| `tests/inkTuning.test.ts` | 修改 | 45 |
+| `tests/knowledgeSystem.test.js` | 新增 | 55 |
+| `tests/replayRunner.test.ts` | 新增 | 194 |
+| `tests/traitWorldAndAi.test.ts` | 新增 | 217 |
+| `tools/ink-balance-sim.mjs` | 修改 | 164 |
+| `tools/knowledge-system/collect.mjs` | 新增 | 152 |
+| `tools/knowledge-system/constellation.json` | 新增 | 88 |
+| `tools/knowledge-system/github.mjs` | 新增 | 69 |
+| `tools/knowledge-system/index.html` | 新增 | 37 |
+| `tools/knowledge-system/README.md` | 新增 | 31 |
+| `tools/knowledge-system/src/bodies.js` | 新增 | 120 |
+| `tools/knowledge-system/src/camera.js` | 新增 | 71 |
+| `tools/knowledge-system/src/controls.js` | 新增 | 113 |
+| `tools/knowledge-system/src/dom.js` | 新增 | 15 |
+| `tools/knowledge-system/src/main.js` | 新增 | 123 |
+| `tools/knowledge-system/src/markdown.js` | 新增 | 106 |
+| `tools/knowledge-system/src/orbits.js` | 新增 | 78 |
+| `tools/knowledge-system/src/panel.js` | 新增 | 107 |
+| `tools/knowledge-system/src/reader.js` | 新增 | 67 |
+| `tools/knowledge-system/src/render.js` | 新增 | 143 |
+| `tools/knowledge-system/src/search.js` | 新增 | 53 |
+| `tools/knowledge-system/src/system.js` | 新增 | 118 |
+| `tools/knowledge-system/style.css` | 新增 | 121 |
+| `tools/knowledge-system/vite.config.mjs` | 新增 | 13 |
+| `tools/map-viewer/state/derivedMetrics.ts` | 修改 | 141 |
+| `tools/map-viewer/state/documents.ts` | 修改 | 61 |
+| `tools/map-viewer/state/validateOverrides.ts` | 修改 | 15 |
+
+</details>
+
+<details>
+<summary>合并前的历史交接与 GPU 实测</summary>
+
+# Emberwood Stage IV 生产 GPU 定位与复测（2026-12-08）
+
+**任务**　使用生产构建在本机定位 Stage IV 移动时照明第二帧和 `R` 极性反转的 GPU 长帧。修复后在同样条件复测，并更新两份交接。
+
+**基线**　`60905be9d0268ae66dfed6569e469cabb449cd45`。开始时两份交接文档已包含本机开发构建的测试记录，另外有 22 个 `knowledge-system` 相关路径的未提交工作。
+
+**复现**　用 `pnpm build` 生成生产 `dist`。本机基线产物保存在 `.cache/stage-iv-production/baseline-dist`。从仓库根依次运行 `node .cache/stage-iv-production/measure.mjs baseline .cache/stage-iv-production/baseline-dist`、`node .cache/stage-iv-production/measure.mjs fixed` 和 `node .cache/stage-iv-production/compare.mjs baseline fixed`。每轮只打开一个采样浏览器。脚本用 Vite preview 提供原始生产文件，校验运行中的 JS 和磁盘字节一致，通过 CDP 启动断点获取计时器和场景，随后关闭调试器再预热。生产测试钩子未启用。
+
+**验收标准**　对照移动第二帧和 `R` 的同帧流体＋照明与包含合成的水墨后处理 GPU 耗时，逐项检查 1.2 ms。保留移动时连续两帧分摊、高档四级照明，以及 `R`、`X` 的同步刷新。
+
+## 测试条件
+
+- 插电 Windows 10.0.26200，Intel Core i7-13620H，Intel UHD Graphics（驱动 32.0.101.6790）。无头 Chrome 158.0.8127.108，通过 ANGLE D3D11 运行 Phaser WebGL 1。视口 1024 × 640，DPR 1，游戏绘图和水墨合成目标 400 × 225。默认动效、无 CPU 节流。两轮均保持流体 high/full（240 × 135，halfFloat）、照明 high。
+- 两轮使用同一 Adventure 世界种子 3370330464。正式采样按 `C` 进入 Stage IV，真实时钟交替按 `D` / `A`（约 620 ms），静止预热后采样移动 14 秒。使用 `Z` 盖印后，`R` 反转 10 次、`X` 重塑 8 次，依次等待原有 6 秒冷却。仅测试会话于 HP 降至 2 时补至 4。
+- 使用 `EXT_disjoint_timer_query`，在不同帧测整帧、流体＋照明、分项或含合成的后处理。额外诊断窗口按实际 GL 程序分别计时 JFA、SDF 和级联着色，记录第二个照明帧。GPU 查询异步回读。 [Khronos 计时查询规范](https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query/)
+
+## 定位与修复
+
+- 移动阶段第一帧提交种子和四步 Jump Flood，第二帧提交三步 Jump Flood、SDF 和四级照明共 8 次绘制。生产基线第二帧分段 P95 为 JFA 0.100 ms、SDF 0.029 ms、四级照明 0.514 ms，级联着色开销最大。反转在同一帧提交种子、七步 Jump Flood、SDF 和四级照明，两个方向的级联段最高 0.524 ms，七步 JFA 最高 0.227 ms。生产基线重现了含合成的超预算情况。上一轮开发构建中流体＋照明单独超预算的尖峰在本轮生产基线样本中未复现，无法据此确认每次尖峰的具体成因。
+- `inkRadianceGl.ts` 将近到远的照明目标改为 128、64、64、32 像素见方，远级经线性采样向近级合成。单次高档重算的级联像素从 65,536 减至 25,600，减少 60.9%。调度和 SDF 继续使用 128 × 128，仍执行四级照明。
+- `InkRadiancePass.ts` 显式传入当前重算的上一级纹理，起始级使用 `uHasUpper = 0`。旧判断 `uCascadeIdx < uCascadeCount - 0.5` 在最远整数级也成立，会把上轮的纹理混进新结果。修复后 `R` 单帧生成对应当前极性的照明，`X` 同步刷新仍提交 13 次绘制。移动保留 5＋8 次绘制，静止继续复用照明纹理。
+
+## 生产 GPU 对照结果
+
+单位为毫秒。每格列出 P95 / 最大值 / 达到或超过 1.2 ms 的样本数。每种 `R`、`X` 计时范围各有两个样本，按范围峰值解读。
+
+| 场景及计时范围 | 修复前 | 修复后 |
+| --- | ---: | ---: |
+| 移动第二帧，四级照明分段 | 0.514 / 0.517 / 0/30 | 0.288 / 0.296 / 0/27 |
+| 移动第二帧，流体＋照明 | 0.686 / 0.692 / 0/26 | 0.476 / 0.476 / 0/15 |
+| 移动第二帧，水墨后处理含合成 | 1.313 / 1.313 / 7/18 | 1.095 / 1.095 / 0/19 |
+| 移动，Phaser 整帧 | 1.281 / 1.897 / 25/240 | 1.334 / 1.922 / 49/240 |
+| `R`，流体＋照明 | 0.681 / 0.681 / 0/2 | 0.655 / 0.655 / 0/2 |
+| `R`，水墨后处理含合成 | 1.423 / 1.423 / 2/2 | 1.216 / 1.216 / 1/2 |
+| `R`，Phaser 整帧 | 3.023 / 3.023 / 2/2 | 2.981 / 2.981 / 2/2 |
+| `X`，流体＋照明 | 0.852 / 0.852 / 0/2 | 0.682 / 0.682 / 0/2 |
+| `X`，水墨后处理含合成 | 1.455 / 1.455 / 2/2 | 1.210 / 1.210 / 1/2 |
+
+- 移动第二帧的级联着色 P95 降低约 44%，流体＋照明 P95 降低约 31%。移动含合成的第二帧在复测中全部低于 1.2 ms。`R` 的级联分段峰值从 0.524 ms 降到 0.180 ms，含合成仍有一个 1.216 ms 的样本。移动整帧 P95 从 1.281 ms 变为 1.334 ms，整帧总预算结果仍超出 1.2 ms。
+- 两轮各确认 80 次移动双帧重算及 18 次同步刷新，高档维持全程。两轮分别补血 11、12 次，采得 13,558、13,549 个自定义 GPU 查询。两轮均无 disjoint、查询冲突、WebGL 错误或浏览器错误。 [生产基线原始数据](../.cache/stage-iv-production/baseline.json) · [生产复测原始数据](../.cache/stage-iv-production/fixed.json) · [对照统计与构建哈希](../.cache/stage-iv-production/summary.json) · [基线画面](../.cache/stage-iv-production/baseline-move.png) · [复测画面](../.cache/stage-iv-production/fixed-move.png)
+
+## 验证与待测
+
+- `pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm depcruise`、`pnpm depcruise:budget`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（693/693）、`pnpm test:simulation`（8/8）、`pnpm build`、`pnpm check:production`、`pnpm check:bundle` 和 `pnpm knip` 通过。依赖分析和单测在当前 Windows 用户环境运行，以使用 SWC 原生缓存。
+- Windows Chrome D3D11 定向生产冒烟 7/7 通过，覆盖 C、Z、X、R、刻印、冷却、持续扣血结算和反色后的结算。水墨视觉用例 2/2 通过，覆盖位移、整数缩放及改变尺寸。单测追加了高档与中档各级绘制尺寸、最远级不读上一级纹理以及资源释放断言。
+- 本机生产复测覆盖默认动效和 Intel 核显。仍需更多 `R` 样本评估含合成尾部，也未定位整帧剩余开销的分布。RTX 4060、实体移动 GPU 和触控仍待验证。
+
+---
+
+# Emberwood Stage IV 水墨 GPU 实测（2026-12-08）
+
+**任务**　按上一轮交接，在本机实测 Adventure Stage IV（Return to Ink）的水墨流体与照明 GPU 帧耗时，覆盖静止、正常行走与极性反转和重塑的同步刷新。
+
+**基线**　`60905be9d0268ae66dfed6569e469cabb449cd45`（已在 `origin/main`）。开始时保留了 `.gitignore`、`package.json`、`tests/knowledgeSystem.test.js` 与 `tools/knowledge-system/` 共 22 个路径的未提交工作。本轮只更新两份交接文档。
+
+**复现**　在仓库根运行 `node .cache/stage-iv-gpu/measure.mjs`，再运行 `node .cache/stage-iv-gpu/summarize.mjs .cache/stage-iv-gpu/results.json .cache/stage-iv-gpu/summary.json`。脚本和原始样本位于本机忽略目录。脚本以 `VITE_EXPOSE_TEST_HOOKS=true` 启动 `src/frontend` 的 Vite 开发服务（`127.0.0.1:4237`）。新建 Adventure，在 Natural 记录静止和移动，按四次 `C` 并等待每阶冷却进入 Stage IV。预热后测静止，再每约 620 ms 交替按住 `D`、`A`。按 `Z` 放下 Cinnabar Seal，再用 `R` 和 `X` 各触发八次，每次等共享的 6 秒冷却结束。
+
+**验收标准**　确认实际 WebGL 硬件与有效 GPU 样本，检验 S2 交接的 1.2 ms 目标。分别报告同帧流体与照明、含最终合成的水墨后处理、全游戏整帧各自的统计。确认静止时照明复用纹理，移动触发两帧分摊，反转和重塑在单帧内刷新。
+
+## 测试条件
+
+- 插电的 Windows（10.0.26200），Intel Core i7-13620H。Playwright 驱动本机无头 Chrome 158.0.8127.108，使用 `--use-gl=angle --use-angle=d3d11 --enable-webgl`。实际 Phaser WebGL 1 渲染器为 Intel UHD Graphics（0xA7A8，驱动 32.0.101.6790），`TIME_ELAPSED_EXT` 计数器 64 位。浏览器视口 1024 × 640，DPR 1，游戏绘图缓冲与水墨合成目标为 400 × 225。
+- 默认桌面动效，无 CPU 节流。新档的 `Math.random` 用种子 1011 初始化，生成世界种子 537909103。流体 high/full（240 × 135，halfFloat），照明 high（128 × 128，四级 Radiance Cascades）。游戏使用真实时钟和按键。试跑因角色扣血结束，正式采样在隔离的测试会话中于 HP 降到 2 或以下时补至 4，保留移动、冷却、刻印和渲染逻辑。
+- 整帧对照使用内置 `snowGpuProfile`，等待 96 帧预热及有效样本后开始，每组保存前 240 个有效样本。单项采样使用同一 WebGL 上下文，轮换整帧、流体加照明、分项和含合成的后处理查询。内置整帧查询在专用帧上继续为自适应画质提供读数。异步读取 `EXT_disjoint_timer_query` 纳秒结果，按实际照明绘制次数归组。移动组纳入角色速度 > 10 px/s 的高档流体帧，以及紧接 5 次绘制的移动帧之后的 8 次绘制帧。固定步长模拟与浏览器渲染频率不同，同一次照明重算的第二帧常出现在两次模拟更新之间。 [Khronos 计时查询规范](https://registry.khronos.org/webgl/extensions/EXT_disjoint_timer_query/)
+
+## 整帧 GPU 耗时
+
+单位为毫秒。每格按 P50 / P95 / 最大值列出，使用两次独立 Chrome 会话，每组各 240 个内置计时样本。
+
+| 场景 | 首轮 | 复测 |
+| --- | ---: | ---: |
+| Natural 静止 | 0.620 / 0.646 / 1.264 | 0.620 / 0.649 / 1.815 |
+| Natural 移动 | 0.641 / 1.126 / 1.236 | 0.616 / 0.685 / 1.289 |
+| Stage IV 静止 | 0.524 / 0.588 / 0.882 | 0.911 / 1.532 / 2.986 |
+| Stage IV 移动 | 1.003 / 2.004 / 3.877 | 1.349 / 2.029 / 3.237 |
+
+## 流体、照明和合成 GPU 耗时
+
+下表为复测值。照明绘制次数按 `InkRadiancePass.step` 内实际提交的绘制统计。分项和同帧合计轮换采样，各自的分位数来自不同帧。
+
+| Stage IV 场景与计时范围 | 照明绘制数 | 样本 | P50 (ms) | P95 (ms) | 最大值 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 静止，流体 | 0 | 173 | 0.062 | 0.070 | 0.097 |
+| 静止，水墨后处理含合成 | 0 | 173 | 0.676 | 0.687 | 0.701 |
+| 移动，流体 | 全部 | 226 | 0.063 | 0.072 | 0.080 |
+| 移动，照明第一帧 | 5 | 21 | 0.174 | 0.194 | 0.196 |
+| 移动，照明第二帧 | 8 | 20 | 0.542 | 0.630 | 0.630 |
+| 移动，流体＋照明 | 0 | 187 | 0.062 | 0.072 | 0.078 |
+| 移动，流体＋照明 | 5 | 20 | 0.192 | 0.247 | 0.259 |
+| 移动，流体＋照明 | 8 | 20 | 0.683 | 1.885 | 2.189 |
+| 移动，流体＋照明 | 全部 | 227 | 0.063 | 0.680 | 2.189 |
+| 移动，水墨后处理含合成 | 全部 | 210 | 0.677 | 1.286 | 2.586 |
+
+首轮 222 个移动同帧合计样本的 P95 为 0.236 ms，最高 0.382 ms。复测有 **2 / 227** 个同帧合计样本超过 1.2 ms，均出现在照明第二帧。移动总体 P95 低于 1.2 ms，**逐帧 1.2 ms 目标未达成**。两轮移动整帧 P95 均约 2.0 ms。
+
+## 同步反转与重塑
+
+两轮共观察到 `R` 和 `X` 各 16 次同步刷新，每次同帧提交 13 次照明绘制。复测对 `R` 的两个反转方向各取一次每种计时范围。下表是两轮合并的观测范围，每格 4 个样本，单位为毫秒。
+
+| 同步刷新 | 流体 | 照明 | 流体＋照明 | 水墨后处理含合成 | 整帧 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `R` 极性反转 | 0.033–0.071 | 0.313–1.073 | 0.185–2.458 | 0.594–1.420 | 0.749–2.282 |
+| `X` 世界重塑 | 0.033–0.071 | 0.399–0.727 | 0.414–0.818 | 0.497–1.490 | 2.048–3.934 |
+
+## 渲染路径与验证
+
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` 的 `onDraw` 依次执行 `fluid.step`、`radiance.step` 和最终合成。合计计时从流体开始到照明结束，后处理计时覆盖整个 `onDraw`。整帧计时覆盖 Phaser 的 `prerender` 到 `postrender`。
+- `src/frontend/src/render/lighting/InkRadiancePass.ts` 以 `bakePhase` 分摊常规重算，`syncFlush || polarityDirty` 时在一帧完成。两次移动采样窗口分别观测到 82 和 80 次连续的 5＋8 次绘制，静止窗口照明重算为 0。两次采样均维持 high。画质控制的整帧降档阈值为 6.5 ms，恢复阈值为 4.0 ms，另有 FPS 条件。
+- 两次采样各临时补血 11 次。独立校验两份原始报告，通过 32 个同步刷新帧、162 组移动重算帧及计时质量检查。两次共收集 24,162 个有效自定义 GPU 查询，记录到 0 个 disjoint、查询冲突、WebGL 错误、页面错误或控制台错误。`pnpm typecheck`、`pnpm fix`、`pnpm build` 均通过，Biome 应用 0 个修复。 [首轮原始报告](../.cache/stage-iv-gpu/initial-results.json) · [复测原始报告](../.cache/stage-iv-gpu/results.json) · [复测统计](../.cache/stage-iv-gpu/summary.json)
+- 当前结果覆盖 Intel 核显和开发服务的 400 × 225 渲染目标。RTX 4060、实体移动 GPU、触控和生产构建的帧时间仍待实测。重采时优先确认移动第二帧和 `R` 超预算样本的触发条件。
+
+---
+
 # Emberwood 生产 Playwright 全量回归
 
 **任务**　执行全部 648 个生产用例，确认和修复 01–40 批合并后的回归，复跑每个首轮失败用例并更新交接。
@@ -40,7 +569,7 @@ await page.clock.runFor(1_100);
 - 生产全量首轮执行 648 个，636 通过，12 失败，0 跳过，用时 29 分钟。失败分为 8 个旧文案断言、3 个采样时机问题、1 个 Windows 测试路径问题。
 - 按文件、用例名称和项目核对 Playwright 的 JSON 报告，12 个失败全部复测通过。首轮和复测合计覆盖 648 个不同用例，0 个遗留失败，0 个跳过。包含相关用例的 6 组定向复测共 21 个用例通过。
 - `pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`、`pnpm knip`、`pnpm test:simulation`、`pnpm check:production`、`pnpm check:bundle`、`pnpm depcruise:budget` 通过。单测 693/693，模拟 8/8。
-- 实机触控和 Stage IV 水墨 GPU 分帧性能仍待验证。浏览器回归已使用本机 D3D11 WebGL 路径。
+- 该轮留下了实机触控和 Stage IV 水墨 GPU 分帧验证。本机 D3D11 GPU 随后的实测见本文开头。
 
 ---
 
@@ -2127,3 +2656,34 @@ if (this.postFx) this.mainCamera.removePostPipeline(this.postFx);
 ### Remaining verification
 
 The imported [render measurements](INK_RENDER_METRICS.json) and [balance simulations](INK_BALANCE_PRESSURE.json) record the attachment's experiments. The archive's comparative production mobile sample recorded an 18.3% reduction in Adventure FPS and an increase in the stage-four GPU query interval. The single local smoke sample has no paired baseline. Physical phone performance, thermal steady state, and the full headed visual and audio acceptance pass remain to be measured.
+
+</details>
+
+## 关键源码摘录
+
+`src/frontend/src/features/ink/view/lighting/InkRadiancePass.ts` 在第二帧生成 SDF 后，由远至近绘制级联。最外层从空的上级输入开始。
+
+```ts
+const target = r.levels[c];
+const upper = c + 1 < this.cascadeCount ? r.levels[c + 1].tex : null;
+gl.viewport(0, 0, target.size, target.size);
+drawRadiancePass(gl, r.cascade, target.fbo, r.sdfTex, r.gridTex, upper);
+gl.uniform1f(r.cascade.u.uHasUpper, upper ? 1 : 0);
+```
+
+`src/frontend/src/core/ai/compileEnemyAi.ts` 按敌人表缓存已编译计划。已通过验证的热更会换入新表，旧计划仍能服务持有旧表的读者。
+
+```ts
+return (
+  compiledByTable.get(data.enemies) ??
+  compileEnemyAi(data.enemies, data.enemyAiBlueprints)
+);
+```
+
+## 已运行及结果
+
+- `pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm knip`、`pnpm test`、`pnpm build`、`pnpm check:production`、`pnpm depcruise:budget 60905be` 和 `pnpm check:bundle 60905be` 均通过。依赖分析覆盖 839 个模块和 3,457 条依赖，零违规。生产资源 gzip 2,118,677 B，最大 JavaScript gzip 315,223 B。
+- 全量单测 733/733，Radiance 定向单测 3/3，模拟检查 8/8，黄金回放 3/3。三个回放终点为 `4275646c`、`ab938e21` 和 `e3cd62b6`。
+- Chromium 热更新 5/5，冒烟 4/4。热更新和普通视觉回归使用独立 Vite 会话，防止测试的直接模块导入与热更新图使用不同版本的模块。HUD 外壳、快捷栏和水墨面板在静止与移动时分别为 2、1、1 次累计提交。切换水墨后水墨面板增至 2 次。
+- 定向视觉回归水墨 8/8、雪夜 2/2。生产预览首轮覆盖 54 项，53 项通过，发现短屏结算的首个 Tab 进入卷轴按钮。调整为重开、返回、卷轴后，重建双入口产物，14 项受影响的生产用例全部通过。水墨卷轴用例在修改后也单独通过。
+- 本轮使用 SwiftShader。4× CPU 测试通过，GPU 计时没有可用样本。实体手机、硬件 GPU 的 Stage IV 帧耗时仍待复测。历史实测数据对应合并前样本。

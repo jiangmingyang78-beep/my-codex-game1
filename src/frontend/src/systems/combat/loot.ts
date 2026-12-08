@@ -1,6 +1,6 @@
 import type { DropDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
-import { rollRun } from "@/core/rng";
+import { drawStream } from "@/core/rngStreams";
 import { adventureTier } from "@/core/spatialEncounters";
 import { lootProbability } from "@/core/spatialGradient";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
@@ -62,7 +62,10 @@ function rollDrops(
     const probability = drop.pickupId
       ? drop.probability
       : lootProbability(drop.probability, drop.itemId, tier);
-    if (probability < 1 && !(probability > 0 && rollRun(state) < probability))
+    if (
+      probability < 1 &&
+      !(probability > 0 && drawStream(state, "loot") < probability)
+    )
       continue;
     spawnLoot(state, drop.itemId, drop.count, x, y, drop.pickupId ?? null);
   }

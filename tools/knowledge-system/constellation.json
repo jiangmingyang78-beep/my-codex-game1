@@ -1,0 +1,88 @@
+{
+  "$comment": "Maps project knowledge onto the Solar System. Orbital elements: JPL 'Approximate Positions of the Planets' Table 1 (J2000, 1800-2050); Pluto from the older JPL table. Physical facts: NASA NSSDCA Planetary Fact Sheet.",
+  "sources": {
+    "elements": "https://ssd.jpl.nasa.gov/planets/approx_pos.html",
+    "facts": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+  },
+  "repo": { "owner": "jiangmingyang78-beep", "name": "my-codex-game1", "branch": "main" },
+  "skipDirs": ["node_modules", "dist", "generated", ".cache"],
+  "sun": {
+    "id": "sun",
+    "title": "Emberwood: Last Torch",
+    "domain": "Project core",
+    "summary": "The project itself: brief, design and the rules every tool must follow.",
+    "docs": ["README.md", "DESIGN.md", "AGENTS.md"]
+  },
+  "planets": [
+    {
+      "id": "mercury", "name": "Mercury", "domain": "Handoff & Workflow",
+      "summary": "Closest to the core and fastest moving: the baton passed between Codex, Antigravity and Claude Code.",
+      "docs": ["docs/HANDOFF.md", "docs/AI_HANDOFF.md", "docs/DUAL_DEVICE_PHASE1.md"],
+      "color": "#a8a39c", "elements": { "a": 0.38709927, "e": 0.20563593, "i": 7.00497902, "L": 252.2503235, "peri": 77.45779628, "node": 48.33076593 },
+      "facts": { "diameterKm": 4879, "periodDays": 88.0, "dayHours": 4222.6, "meanTempC": 167, "moons": 0 }
+    },
+    {
+      "id": "venus", "name": "Venus", "domain": "Architecture",
+      "summary": "Dense atmosphere of rules: module boundaries, dependency topology and runtime foundations.",
+      "docs": ["docs/ARCHITECTURE_REVIEW.md", "docs/ARCHITECTURE_OPTIMIZATION_PLAN.md", "docs/DEPENDENCY_TOPOLOGY.md", "docs/EXTENSION_FOUNDATION.md", "docs/SPATIAL_RUNTIME.md"],
+      "color": "#e3c27e", "elements": { "a": 0.72333566, "e": 0.00677672, "i": 3.39467605, "L": 181.9790995, "peri": 131.60246718, "node": 76.67984255 },
+      "facts": { "diameterKm": 12104, "periodDays": 224.7, "dayHours": 2802.0, "meanTempC": 464, "moons": 0 }
+    },
+    {
+      "id": "earth", "name": "Earth", "domain": "Gameplay & Balance",
+      "summary": "Where the game is lived: survival rules, economy, playtests and the MVP checklist.",
+      "docs": ["docs/BALANCE_REPORT.md", "docs/BALANCE_PLAYTEST.md", "docs/MVP_CHECKLIST.md", "docs/FOUR_INSTRUMENTS_ZH.md", "生存模式修改建议.md"],
+      "color": "#4f8fd8", "elements": { "a": 1.00000261, "e": 0.01671123, "i": 0, "L": 100.46457166, "peri": 102.93768193, "node": 0 },
+      "facts": { "diameterKm": 12756, "periodDays": 365.2, "dayHours": 24.0, "meanTempC": 15, "moons": 1 }
+    },
+    {
+      "id": "mars", "name": "Mars", "domain": "Art & Sprites",
+      "summary": "The red pixel frontier: palette rules, hero sheets, DawnLike characters and terrain drafts.",
+      "docs": ["docs/ART_STYLE_SPEC.md", "docs/HERO_SPRITESHEET_GUIDE.md", "docs/DAWNLIKE_CHARACTER_HANDOFF.md", "tools/terrain-art/README.md"],
+      "color": "#c8613d", "elements": { "a": 1.52371034, "e": 0.0933941, "i": 1.84969142, "L": -4.55343205, "peri": -23.94362959, "node": 49.55953891 },
+      "facts": { "diameterKm": 6792, "periodDays": 687.0, "dayHours": 24.7, "meanTempC": -65, "moons": 2 }
+    },
+    {
+      "id": "jupiter", "name": "Jupiter", "domain": "Lore & Content",
+      "summary": "The largest body of writing: heroes, bestiary, camp notes and easter eggs.",
+      "docs": ["docs/LORE_AND_HEROES.md", "docs/BESTIARY_AND_NOTES_DRAFT.md", "docs/EASTER_EGGS_BACKLOG.md"],
+      "color": "#d2a77a", "bands": ["#b98a62", "#e8d2b0", "#a8714f"],
+      "elements": { "a": 5.202887, "e": 0.04838624, "i": 1.30439695, "L": 34.39644051, "peri": 14.72847983, "node": 100.47390909 },
+      "facts": { "diameterKm": 142984, "periodDays": 4331, "dayHours": 9.9, "meanTempC": -110, "moons": 95 }
+    },
+    {
+      "id": "saturn", "name": "Saturn", "domain": "Tools & Maps",
+      "summary": "Ringed by tooling: the map console, LDtk authoring, effect previews and playable builds.",
+      "docs": ["docs/MAP_CONSOLE.md", "docs/LDTK_MAP_GUIDE.md", "tools/playable-windows/README.md", "tools/knowledge-system/README.md", "tools/map-viewer/**"],
+      "color": "#e0c98f", "bands": ["#c9ae73", "#f0e0b4"], "ring": { "inner": 1.35, "outer": 2.25, "tilt": 26.7, "color": "#d9c48e" },
+      "elements": { "a": 9.53667594, "e": 0.05386179, "i": 2.48599187, "L": 49.95424423, "peri": 92.59887831, "node": 113.66242448 },
+      "facts": { "diameterKm": 120536, "periodDays": 10747, "dayHours": 10.7, "meanTempC": -140, "moons": 274 }
+    },
+    {
+      "id": "uranus", "name": "Uranus", "domain": "Performance",
+      "summary": "Cold and methodical: frame budgets, optimization batches and their reviews.",
+      "docs": ["docs/PERFORMANCE_OPTIMIZATION_INTEGRATION_PLAN.md", "docs/OPTIMIZATION_161_200_REVIEW.md", "tools/profiling/*.md"],
+      "color": "#8fd3d9", "ring": { "inner": 1.5, "outer": 1.8, "tilt": 97.8, "color": "#a7dde3" },
+      "elements": { "a": 19.18916464, "e": 0.04725744, "i": 0.77263783, "L": 313.23810451, "peri": 170.9542763, "node": 74.01692503 },
+      "facts": { "diameterKm": 51118, "periodDays": 30589, "dayHours": 17.2, "meanTempC": -195, "moons": 28 }
+    },
+    {
+      "id": "neptune", "name": "Neptune", "domain": "Source Map",
+      "summary": "The deep code: every top-level module of src/frontend/src, sized by lines of code.",
+      "source": "src/frontend/src",
+      "color": "#4a6fe0", "elements": { "a": 30.06992276, "e": 0.00859048, "i": 1.77004347, "L": -55.12002969, "peri": 44.96476227, "node": 131.78422574 },
+      "facts": { "diameterKm": 49528, "periodDays": 59800, "dayHours": 16.1, "meanTempC": -200, "moons": 16 }
+    },
+    {
+      "id": "pluto", "name": "Pluto", "domain": "Uncharted",
+      "summary": "Dwarf planet for documents not yet assigned to a domain in constellation.json.",
+      "unassigned": true,
+      "color": "#c9b8a6", "elements": { "a": 39.48211675, "e": 0.2488273, "i": 17.14001206, "L": 238.92903833, "peri": 224.06891629, "node": 110.30393684 },
+      "facts": { "diameterKm": 2376, "periodDays": 90560, "dayHours": 153.3, "meanTempC": -225, "moons": 5 }
+    }
+  ],
+  "belt": { "name": "Commit Belt", "domain": "Git history", "inner": 2.2, "outer": 3.3, "summary": "Every commit on main is an asteroid between Mars and Jupiter. Recent commits glow brighter." },
+  "comets": { "name": "GitHub Comets", "domain": "External repositories", "summary": "Open-source repositories the docs and credits cite, enriched with live GitHub metadata." },
+  "docRoots": ["docs", "tools"],
+  "rootDocs": ["README.md", "DESIGN.md", "AGENTS.md", "生存模式修改建议.md"]
+}

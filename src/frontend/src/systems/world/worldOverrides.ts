@@ -79,6 +79,18 @@ export interface WorldOverrides {
   editedSpawns: Record<string, Spawn>;
 }
 
+export const emptyOverrides: WorldOverrides = {
+  version: 1,
+  addedObjects: [],
+  removedObjectIds: [],
+  movedObjects: {},
+  editedObjects: {},
+  addedSpawns: [],
+  removedSpawnIds: [],
+  movedSpawns: {},
+  editedSpawns: {},
+};
+
 const populated = (v: object) => Object.keys(v).length > 0;
 const clip = (n: number, size: number) =>
   Math.max(0, Math.min(size - 1, Math.round(Number.isFinite(n) ? n : 0)));

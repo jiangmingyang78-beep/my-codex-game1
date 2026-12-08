@@ -1,39 +1,47 @@
-import { loadDataFiles } from "@/core/gameData";
+import { runEnemyAi } from "@/core/ai/aiRunner";
+import { enemyAiPrograms } from "@/core/ai/compileEnemyAi";
+import { loadGameData } from "@/core/gameData";
 import { scaleEnemyDefinition } from "@/core/spatialEncounters";
 import { spatialScale, spatialTier } from "@/core/spatialGradient";
 import {
   SURVIVAL_CAMP,
   SURVIVAL_TILE_SIZE,
 } from "@/systems/survival/survivalBiomes";
-import { applyEnemyHit, enemySeeds } from "../entities/enemySeeds";
+import { applyEnemyHit } from "../entities/enemySeeds";
 import { ENEMY_TEXTURE_DEFS } from "../vfx/enemyTextures.js";
 
-const ALL_SEED_ENEMIES = loadDataFiles().enemies.enemies.filter(
-  (def) => def.seedType,
-);
 export { ENEMY_TEXTURE_DEFS, applyEnemyHit };
 
-const enemyById = new Map(ALL_SEED_ENEMIES.map((def) => [def.id, def]));
-
-function getEnemyDef(enemyId) {
-  return enemyById.get(enemyId);
-}
-
-const sharedEnemies = ALL_SEED_ENEMIES.filter(
-  (def) => def.scope === "shared" && def.seedType !== "warden_phase",
-);
-const earlyEnemies = sharedEnemies.filter((def) => def.maxHp <= 4);
-const midgameEnemies = sharedEnemies.filter((def) => def.maxHp <= 6);
+let lastEnemies;
+let sharedEnemies;
+let earlyEnemies;
+let midgameEnemies;
 
 export function getSharedSurvivalEnemies(day = 1) {
+  const { enemies } = loadGameData();
+  if (lastEnemies !== enemies) {
+    lastEnemies = enemies;
+    sharedEnemies = [...enemies.values()].filter(
+      (def) =>
+        def.scope === "shared" &&
+        def.seedType &&
+        def.seedType !== "warden_phase",
+    );
+    earlyEnemies = sharedEnemies.filter((def) => def.maxHp <= 4);
+    midgameEnemies = sharedEnemies.filter((def) => def.maxHp <= 6);
+  }
   if (day <= 2) return earlyEnemies;
   if (day <= 5) return midgameEnemies;
   return sharedEnemies;
 }
 
+const profiles = new WeakMap();
+
 export function createSurvivalSeedEnemy(enemyId, x, y, index, enemy = {}) {
-  const base = getEnemyDef(enemyId);
-  if (base?.scope !== "shared" || base.seedType === "warden_phase")
+  const data = loadGameData();
+  const base = data.enemies.get(enemyId);
+  const compiled = enemyAiPrograms(data).get(enemyId);
+  if (!compiled || base?.scope !== "shared" || base.seedType === "warden_phase")
     throw new Error(`The survival pattern is not available: ${enemyId}`);
   const tier = spatialTier(
     { x: x / SURVIVAL_TILE_SIZE, y: y / SURVIVAL_TILE_SIZE },
@@ -46,6 +54,7 @@ export function createSurvivalSeedEnemy(enemyId, x, y, index, enemy = {}) {
   enemy.enemyId = enemyId;
   enemy.seedType = def.seedType;
   enemy._def = def;
+  profiles.set(enemy, { base, tier, compiled });
   enemy.baseMax = base.maxHp;
   enemy.awareness = spatialScale("awareness", tier);
   enemy.x = x;
@@ -79,16 +88,35 @@ export function tickEnemyImpact(enemy, dt, moveBy) {
   }
 }
 
+const contexts = new WeakMap();
+
 export function stepSurvivalSeedEnemy(enemy, dt, player, hooks) {
   if (enemy.hp <= 0) return;
+  const data = loadGameData();
+  const profile = profiles.get(enemy);
+  const base = data.enemies.get(enemy.enemyId);
+  if (
+    base?.scope === "shared" &&
+    base.seedType &&
+    base.seedType !== "warden_phase" &&
+    profile.base !== base
+  ) {
+    enemy._def = scaleEnemyDefinition(base, profile.tier);
+    profile.base = base;
+    profile.compiled = enemyAiPrograms(data).get(base.id);
+    enemy.seedType = base.seedType;
+  }
   const config = enemy._def;
   tickEnemyImpact(enemy, dt, hooks.moveBy);
 
   if (enemy.phase !== "chase") enemy.phaseSec -= dt;
   if (enemy.phase === "recovery" && enemy.phaseSec <= 0) enemy.phase = "chase";
-  enemySeeds[config.seedType].update(enemy, dt, player, {
-    ...hooks,
-    config,
-    distance: Math.hypot(player.x - enemy.x, player.y - enemy.y),
-  });
+  let context = contexts.get(hooks);
+  if (!context) {
+    context = { ...hooks, config, distance: 0 };
+    contexts.set(hooks, context);
+  }
+  context.config = config;
+  context.distance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+  runEnemyAi(profile.compiled, enemy, dt, player, context);
 }

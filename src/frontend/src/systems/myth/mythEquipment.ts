@@ -1,7 +1,13 @@
-import definitions from "@/data/mythEquipment.json";
+import { dataFiles } from "@/core/gameData";
 import type { MythState } from "./mythState";
 
-const byId = new Map(definitions.map((row) => [row.id, row]));
+const byId = new Map(dataFiles.mythEquipment.map((row) => [row.id, row]));
+export const refreshMythEquipment = import.meta.env.DEV
+  ? () => {
+      byId.clear();
+      for (const row of dataFiles.mythEquipment) byId.set(row.id, row);
+    }
+  : undefined;
 export const gearEffect = (id: string) => byId.get(id)?.parameters;
 export const isMythTool = (id: string | undefined) =>
   id !== undefined && byId.has(id) && byId.get(id)?.activation !== "passive";

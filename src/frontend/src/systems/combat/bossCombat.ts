@@ -1,7 +1,7 @@
+import type { Point, SeedContext } from "@/core/ai/aiTypes";
 import type { EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent } from "@/core/types";
-import type { Point, SeedContext } from "@/entities/enemySeeds";
 import {
   type BossStrike,
   advanceBossFsm,

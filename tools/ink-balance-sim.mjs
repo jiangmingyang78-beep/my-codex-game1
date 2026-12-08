@@ -15,8 +15,8 @@ try {
   const { createRun } = await load("core/run");
   const { getSystems, systemsForArena } = await load("core/systems");
   const { encodeRun, parseSnapshot, parseEnvelope } = await load("core/runSaveEnvelope");
-  const { getInkState } = await load("systems/ink/inkPolarity");
-  const { INK_LIMITS, INK_STAGES } = await load("systems/ink/inkAbilityConfig");
+  const { getInkState } = await load("features/ink/sim/inkPolarity");
+  const { INK_LIMITS, INK_STAGES } = await load("features/ink/sim/inkAbilityConfig");
   const { solidAt } = await load("systems/world/collision");
   const { chooseAdventureBoon } = await load("systems/combat/adventureBoonRewards");
   const { EVT } = await load("core/events");

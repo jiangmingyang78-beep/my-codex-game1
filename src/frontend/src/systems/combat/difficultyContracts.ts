@@ -1,4 +1,7 @@
-import type { RunState } from "@/core/types";
+import { checkpointMemory } from "@/core/checkpointMemory";
+import type { GameData } from "@/core/dataTypes";
+import { EVT } from "@/core/events";
+import type { GameEvent, RunState } from "@/core/types";
 
 interface ContractModifiers {
   fuelDrainMultiplier: number;
@@ -76,7 +79,7 @@ interface ContractArchive extends ContractProgress {
   ids: readonly string[];
 }
 
-const active = new WeakMap<
+const active = checkpointMemory<
   RunState,
   { archive: ContractArchive; totals: Readonly<ContractTotals> }
 >();
@@ -112,15 +115,30 @@ export function difficultyModifiers(run: RunState): Readonly<ContractTotals> {
   return active.get(run)?.totals ?? standard;
 }
 
-export function recordContractProgress(
+const consumables = new Set(["food", "medicine", "consumable"]);
+
+export function isConsumableCraft(event: GameEvent, data: GameData) {
+  if (
+    event.type !== EVT.craftDone ||
+    typeof event.payload.recipeId !== "string"
+  )
+    return false;
+  const output = data.recipes.get(event.payload.recipeId)?.output;
+  const item = output?.type === "item" && data.items.get(output.id);
+  return !!item && consumables.has(item.type);
+}
+
+export function settleContractEvents(
   run: RunState,
-  kills: number,
-  consumables: number,
-): void {
+  events: readonly GameEvent[],
+  data: GameData,
+) {
   const archive = contractArchive(run);
   if (!archive) return;
-  archive.kills += kills;
-  archive.consumables += consumables;
+  for (const event of events) {
+    if (event.type === EVT.enemyDefeated) archive.kills++;
+    else if (isConsumableCraft(event, data)) archive.consumables++;
+  }
 }
 
 export function contractRewardBonus(run: RunState): ContractProgress {

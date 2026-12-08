@@ -1,4 +1,8 @@
-import type { HudEquipmentItem } from "@/core/hud";
+import {
+  DashTrait,
+  HUD_ENTITY,
+  type HudEquipmentItem,
+} from "@/core/ecs/hudTraits";
 import {
   Flame,
   Footprints,
@@ -11,8 +15,8 @@ import {
 } from "lucide-react";
 import { memo, useEffect, useId, useRef } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
-import { useUi } from "./store";
 import { useEquipmentTooltipPosition } from "./useEquipmentTooltipPosition";
+import { useTrait } from "./useTrait";
 
 const FALLBACK_ICONS = new Map<string, LucideIcon>([
   ["iron_buckler", Shield],
@@ -189,26 +193,23 @@ const EquipmentBadge = memo(
     prev.canUse === next.canUse && sameEquipment(prev.item, next.item),
 );
 
-export const EquipmentRingRail = memo(
-  function EquipmentRingRail({ items }: { items: HudEquipmentItem[] }) {
-    const canFuelDash = useUi((state) => state.hud?.canFuelDash ?? true);
-    return (
-      <ul
-        data-hud-equipment
-        aria-label="Carried equipment"
-        className="flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
-      >
-        {items.map((item) => (
-          <EquipmentBadge
-            key={item.id}
-            item={item}
-            canUse={item.id !== "iron_boots" || canFuelDash}
-          />
-        ))}
-      </ul>
-    );
-  },
-  (prev, next) =>
-    prev.items.length === next.items.length &&
-    prev.items.every((item, i) => sameEquipment(item, next.items[i])),
-);
+export const EquipmentRingRail = memo(function EquipmentRingRail({
+  items,
+}: { items: readonly HudEquipmentItem[] }) {
+  const canFuelDash = useTrait(HUD_ENTITY, DashTrait, "fueled") ?? true;
+  return (
+    <ul
+      data-hud-equipment
+      aria-label="Carried equipment"
+      className="flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
+    >
+      {items.map((item) => (
+        <EquipmentBadge
+          key={item.id}
+          item={item}
+          canUse={item.id !== "iron_boots" || canFuelDash}
+        />
+      ))}
+    </ul>
+  );
+});

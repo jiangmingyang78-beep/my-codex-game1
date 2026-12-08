@@ -1,6 +1,5 @@
 import {
   type GameEvent,
-  type HudModel,
   type MetaState,
   type RunConfig,
   type RunState,
@@ -13,7 +12,6 @@ import {
   saveRun,
 } from "@/core";
 import {
-  buildEternalHud,
   initEternalRun,
   stepEternalDirector,
 } from "@/systems/eternal/eternalDirector";
@@ -46,7 +44,6 @@ export interface IRunModeAdapter {
     sec: number,
     events: GameEvent[],
   ): void;
-  patchHud?(hud: HudModel, state: RunState, sys: Systems): HudModel;
   recordResult?(
     meta: MetaState,
     state: RunState,
@@ -68,10 +65,6 @@ const eternalModeAdapter: IRunModeAdapter = {
   },
   initialize: initEternalRun,
   afterStep: stepEternalDirector,
-  patchHud(hud, state, sys) {
-    const eternal = buildEternalHud(state, sys);
-    return eternal ? { ...hud, eternal } : hud;
-  },
   recordResult(meta, state) {
     const runtime = getEternalRuntime(state);
     if (!runtime) return;

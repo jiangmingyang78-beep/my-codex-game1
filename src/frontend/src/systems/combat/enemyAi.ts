@@ -1,8 +1,8 @@
+import type { Point } from "@/core/ai/aiTypes";
 import type { AttackMove, EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { Projectile } from "@/core/types";
-import type { Point } from "@/entities/enemySeeds";
 import { chaseDisplacement } from "../movement";
 import { HERO_RADIUS } from "./combatMath";
 import { PLAYER, actor } from "./ecology";

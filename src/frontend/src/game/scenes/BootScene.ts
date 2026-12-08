@@ -119,7 +119,6 @@ export class TitleScene extends Phaser.Scene {
     if (!hasPendingRun() && !uiStore.get().error) {
       uiStore.set({
         screen: "title",
-        hud: null,
         prompt: null,
         craft: null,
         result: null,

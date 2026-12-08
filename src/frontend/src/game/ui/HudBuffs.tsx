@@ -1,21 +1,20 @@
-import type { HudModel } from "@/core/hud";
+import { BuffTrait, HUD_ENTITY } from "@/core/ecs/hudTraits";
+import { useTrait } from "./useTrait";
 
-export function HudBuffs({
-  hud,
-}: {
-  hud: Pick<HudModel, "attackSpeedBuffSecondsLeft" | "eternal" | "torch">;
-}) {
+export function HudBuffs({ eternal }: { eternal: boolean }) {
+  const buff = useTrait(HUD_ENTITY, BuffTrait);
+  if (!buff) return null;
   return (
     <>
-      {hud.attackSpeedBuffSecondsLeft > 0 && (
+      {buff.attackBuff > 0 && (
         <p className="text-xs text-ember">
-          Attack speed up · {Math.ceil(hud.attackSpeedBuffSecondsLeft)} s
+          Attack speed up · {buff.attackBuff} s
         </p>
       )}
-      {!hud.eternal && hud.torch && hud.torch.stance !== "normal" && (
+      {!eternal && buff.torch !== "normal" && (
         <p className="text-xs text-ember">
-          {hud.torch.stance === "flare"
-            ? `Flare (F) · Up to ${Math.ceil(hud.torch.remainingSec)} s`
+          {buff.torch === "flare"
+            ? `Flare (F) · Up to ${buff.torchSeconds} s`
             : "Dimmed (G)"}
         </p>
       )}

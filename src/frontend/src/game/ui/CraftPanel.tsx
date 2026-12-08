@@ -1,9 +1,11 @@
+import { HUD_ENTITY, HudPresenceTrait } from "@/core/ecs/hudTraits";
 import { Flame, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { RecipeCard, canCraft } from "./RecipeCard";
 import { commands } from "./commands";
 import { type RecipeCategory, useUi } from "./store";
+import { useTrait } from "./useTrait";
 
 type CraftFilter = "all" | RecipeCategory;
 
@@ -16,7 +18,7 @@ const FILTERS: readonly { id: CraftFilter; label: string }[] = [
 
 export function CraftPanel() {
   const craft = useUi((s) => s.craft);
-  const eternal = useUi((s) => Boolean(s.hud?.eternal));
+  const eternal = useTrait(HUD_ENTITY, HudPresenceTrait, "eternal") ?? false;
   const [filter, setFilter] = useState<CraftFilter>("all");
   const [showLocked, setShowLocked] = useState(false);
   const [search, setSearch] = useState("");

@@ -39,7 +39,7 @@ async function earnResupply(page: Page, picks = 1) {
       itemId: null,
     };
     for (let index = 0; index < 4000; index++) {
-      if (session.hud().eternal.pendingPicks >= picks) break;
+      if (session.eternalHud().pendingPicks >= picks) break;
       Object.assign(session.state.hero, {
         hp: 10,
         hunger: 100,
@@ -161,7 +161,7 @@ test("The final resupply pick equips once and returns focus to the HUD", async (
       const { session } = Reflect.get(window, "testEternalScene");
       return {
         items: Object.keys(session.state.inventory).length,
-        picks: session.hud().eternal.pendingPicks,
+        picks: session.eternalHud().pendingPicks,
         attack: session.state.hero.attackCooldownSec,
       };
     }),

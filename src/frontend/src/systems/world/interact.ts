@@ -1,9 +1,9 @@
 import { assessHarvest, objectAttributes } from "@/core/elementAttributes";
 import { EVT, makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
-import { harvestInkRift } from "../ink/inkRift";
 import { addItem, removeItems } from "../inventory";
 import { obstaclesChanged } from "./collision";
 import { gateAccess, materialFor, recordHarvest } from "./dawn";
@@ -184,8 +184,8 @@ export function interact(
     ? (sys.world.objects.get(targetId) ?? null)
     : nearestInteractable(state, sys);
   if (!o) {
-    const rift = targetId ? null : harvestInkRift(state, sys);
-    if (rift) return rift;
+    const feature = targetId ? null : simFeatures.interact(state, sys);
+    if (feature) return feature;
     const { hero } = state;
     return {
       ok: false,

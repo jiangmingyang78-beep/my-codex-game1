@@ -1,6 +1,8 @@
 import type { ThermalActor } from "../systems/buffs";
 import type { World } from "../systems/world/worldTypes";
 import type { GameData } from "./dataTypes";
+import type { FeatureAction } from "./features/featureRegistry";
+import type { GameplayCueTag } from "./gas/gameplayCues";
 
 export type RunStatus = "playing" | "won" | "dead" | "storm_lost";
 export type DayPhase = "day" | "night";
@@ -40,6 +42,7 @@ export type EnemyPhase =
   | "recovery";
 
 export interface EnemyState extends ThermalActor {
+  steering?: import("../systems/combat/tacticalMovement").SteeringMemory;
   targetId?: string;
   threatId?: string;
   threatUntil?: number;
@@ -121,6 +124,7 @@ export interface RunState {
   runId: string;
   seed: number;
   rngState: number;
+  rngStreams: import("./rngStreams").RngStreams;
   arenaSeed?: number;
   elapsedSec: number;
   status: RunStatus;
@@ -154,6 +158,7 @@ export interface GameEvent {
   x: number | null;
   y: number | null;
   payload: Record<string, unknown>;
+  cues?: readonly GameplayCueTag[];
 }
 
 export interface StepInputState {
@@ -166,7 +171,8 @@ export interface StepInputState {
   /** Shift edge: starts the short dash (tracked outside RunState). */
   dashPressed?: boolean;
   torchStancePressed?: import("../systems/world/torchStance").TorchStanceKey;
-  inkAction?: import("../systems/ink/inkAbilityConfig").InkActionKey;
+  inkAction?: import("../features/ink/sim/inkAbilityConfig").InkActionKey;
+  featureAction?: FeatureAction;
 }
 
 /** Read-only snapshot supplied by the scene when Arcade physics owns hero movement. */
@@ -176,7 +182,19 @@ interface StepFrame {
 }
 
 export interface Command {
-  type: "craft" | "use" | "interact";
+  type:
+    | "craft"
+    | "debug"
+    | "debugSpawn"
+    | "craftBatch"
+    | "use"
+    | "interact"
+    | "equip"
+    | "boon"
+    | "read"
+    | "loadout"
+    | "allGear"
+    | "startCombat";
   id: string;
 }
 
@@ -189,6 +207,7 @@ export interface StepRequest {
 
 /** Everything the rule systems read: static configuration plus the generated world. */
 export interface Systems {
+  onSpawnView?: (view: Systems["spawnView"]) => void;
   spawnView?: import("../systems/combat/spawnRules").View;
   data: GameData;
   world: World;

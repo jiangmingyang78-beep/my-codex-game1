@@ -1,3 +1,10 @@
+import {
+  HUD_ENTITY,
+  PlayerVitalsTrait,
+  WorldCycleTrait,
+  hudWorld,
+} from "@/core/ecs/hudTraits";
+import { InkStatusTrait } from "@/features/ink/sim/inkStatusTrait";
 import type Phaser from "phaser";
 import { SCENE } from "../config";
 import { uiStore } from "../ui/store";
@@ -8,11 +15,21 @@ interface EmberwoodTestHook {
   getSnowGpuProfile?: () => ReturnType<typeof snowGpuProfile>;
   getState: () => {
     screen: ReturnType<typeof uiStore.get>["screen"];
-    hud: ReturnType<typeof uiStore.get>["hud"];
+    hud: ReturnType<typeof readTestHud>;
     error: string | null;
     gameRunning: boolean;
     fps: number;
     activeScenes: string[];
+  };
+}
+
+function readTestHud() {
+  const vitals = hudWorld.read(HUD_ENTITY, PlayerVitalsTrait);
+  if (!vitals) return null;
+  return {
+    ...vitals,
+    phase: hudWorld.read(HUD_ENTITY, WorldCycleTrait)?.phase,
+    ink: hudWorld.read(HUD_ENTITY, InkStatusTrait),
   };
 }
 
@@ -45,7 +62,7 @@ export function installTestHooks(
         : [];
       return {
         screen: ui.screen,
-        hud: ui.hud,
+        hud: readTestHud(),
         error: ui.error ? ui.error.message : null,
         gameRunning: Boolean(game?.isRunning),
         fps: game?.loop ? Math.round(game.loop.actualFps) : 0,

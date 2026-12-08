@@ -1,4 +1,4 @@
-import { DevToolbar } from "../dev/DevToolbar";
+import { Suspense, lazy } from "react";
 import { CraftPanel } from "./CraftPanel";
 import { ErrorScreen } from "./ErrorScreen";
 import { EternalOverlay } from "./EternalPrepPanel";
@@ -14,6 +14,10 @@ import { commands } from "./commands";
 import { JournalDisclosureScope } from "./journalDisclosures";
 import { useUi } from "./store";
 import { useTouchControls } from "./touchPreference";
+
+const DevToolbar = import.meta.env.DEV
+  ? lazy(() => import("../dev/DevToolbar"))
+  : null;
 
 /** DOM layer over the Phaser canvas. Everything is click-through except its buttons and panels. */
 export function GameUi() {
@@ -49,7 +53,11 @@ export function GameUi() {
           )}
           {screen === "playing" && <PromptBubble />}
           {screen === "playing" && <EternalOverlay />}
-          {import.meta.env.DEV && screen === "playing" && <DevToolbar />}
+          {import.meta.env.DEV && DevToolbar && screen === "playing" && (
+            <Suspense fallback={null}>
+              <DevToolbar />
+            </Suspense>
+          )}
           <Toasts />
           {screen === "boon" && <EmberBoonOverlay />}
           {screen !== "result" && (

@@ -3,6 +3,8 @@ import { getUnlockDef } from "@/shared/metaUnlocks.js";
 import { boonRank } from "@/systems/combat/emberBoons";
 import Phaser from "phaser";
 import { breadcrumb } from "../diagnostics/report";
+import { featureVisual } from "../features/viewFeatureRegistry";
+import { VISUAL } from "../features/visualAttributes";
 import type { JuiceBus } from "../feedback/juiceBus";
 import type { RunSession, SessionOutput } from "../session/RunSession";
 import { presentEvents } from "../session/eventFeedback";
@@ -146,6 +148,7 @@ export function presentSceneOutput(
   },
   preHero?: { x: number; y: number },
 ): void {
+  view.features.beforeTerrain(out.events);
   handleOutput(out, session, view.scenery, hooks, view.juice);
   if (
     out.events.some(
@@ -155,7 +158,7 @@ export function presentSceneOutput(
   )
     hooks.syncBoonOffer();
   view.processCombatEvents(out.events);
-  view.inkVfx.processEvents(out.events, session.state, session.sys);
+  view.features.present(out.events);
   if (!hooks.isResult()) view.iceImpacts.emit(out.events);
   const riposte = out.events.some(
     (event) => event.type === EVT.COMBAT_RIPOSTE_STRIKE,
@@ -185,6 +188,7 @@ export function presentSceneOutput(
         rangePx,
         view.entities.hero,
         preHero,
+        featureVisual(session.state, VISUAL.boldCombat) > 0,
       );
     }
   }

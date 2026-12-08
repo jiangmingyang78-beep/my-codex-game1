@@ -1,3 +1,4 @@
+import { FeatureResultSlots } from "@/game/features/featureSlots";
 import { useEffect, useRef } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
@@ -52,7 +53,7 @@ export function ResultScreen() {
             Camp notes (all runs): {result.notes.join(", ")}
           </p>
         )}
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
           <PixelButton
             onClick={() => commands.restart()}
             className="flex-1 py-3"
@@ -68,6 +69,7 @@ export function ResultScreen() {
           >
             Return to title
           </PixelButton>
+          <FeatureResultSlots />
         </div>
       </section>
     </div>

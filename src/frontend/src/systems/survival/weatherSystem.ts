@@ -1,5 +1,6 @@
 import { precipitationMoisture } from "@/core/elementAttributes";
 import { loadDataFiles } from "@/core/gameData";
+import { rollRun } from "@/core/rng";
 import { isRecord } from "@/core/saveMigration";
 import { terrainNoise } from "./survivalNoise";
 const weatherData = loadDataFiles().weather;
@@ -45,23 +46,23 @@ export function getWeatherDef(id = defaultWeatherId) {
   return weatherById.get(id) ?? weatherById.get(defaultWeatherId)!;
 }
 
-function nextRoll(state: { rngState: number }, rng?: () => number) {
+type WeatherCursor = { rngState: number; namedStream?: boolean };
+
+function nextRoll(state: WeatherCursor, rng?: () => number) {
   if (rng) return Math.max(0, Math.min(1 - Number.EPSILON, rng()));
+  if (state.namedStream) return rollRun(state);
   state.rngState = (Math.imul(state.rngState, 1664525) + 1013904223) >>> 0;
   return state.rngState / 4294967296;
 }
 
-function duration(
-  def: WeatherDef,
-  state: { rngState: number },
-  rng?: () => number,
-) {
+function duration(def: WeatherDef, state: WeatherCursor, rng?: () => number) {
   const [min, max] = def.durationSec;
   return min + (max - min) * nextRoll(state, rng);
 }
 
-export function createWeatherState(seed = 0) {
+export function createWeatherState(seed = 0, namedStream = false) {
   const state = {
+    ...(namedStream && { namedStream: true }),
     weatherId: defaultWeatherId,
     previousWeatherId: defaultWeatherId,
     remainingSec: 0,
@@ -205,7 +206,10 @@ export function serializeWeather(state: WeatherState) {
 }
 
 export function deserializeWeather(raw: unknown, seed = 0): WeatherState {
-  const state = createWeatherState(seed);
+  const state = createWeatherState(
+    seed,
+    isRecord(raw) && raw.namedStream === true,
+  );
   if (
     !isRecord(raw) ||
     typeof raw.weatherId !== "string" ||
@@ -219,6 +223,7 @@ export function deserializeWeather(raw: unknown, seed = 0): WeatherState {
       ? Math.max(0, Math.min(1, raw.transitionAlpha))
       : 1;
   return {
+    ...(state.namedStream && { namedStream: true }),
     weatherId: def.id,
     clearUntilSec:
       def.id === "clear" &&

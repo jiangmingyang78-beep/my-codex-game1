@@ -52,8 +52,8 @@ export function ownedStatBonus(
   stat: OwnedStat,
 ): number {
   let bonus = 0;
-  for (const [id, count] of Object.entries(inventory)) {
-    if (count <= 0) continue;
+  for (const id in inventory) {
+    if (!Object.hasOwn(inventory, id) || inventory[id] <= 0) continue;
     for (const effect of data.items.get(id)?.effects ?? []) {
       if (effect.type === "add_owned_stat" && effect.stat === stat)
         bonus += effect.value;

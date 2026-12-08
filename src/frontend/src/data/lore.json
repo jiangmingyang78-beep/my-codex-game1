@@ -24,6 +24,22 @@
     "beacon_restored": {
       "title": "The Beacon Relit",
       "body": "The beacon's light crossed the snowy ridge. At the foot of the mountain, one house after another lit its lamps."
+    },
+    "note_three_mile_fire": {
+      "title": "The Three-Mile Fire",
+      "body": "Charred scraps of fur and overturned resin barrels have left a long scorch mark in the snow."
+    },
+    "note_green_spore_diary": {
+      "title": "The Green Spore Diary",
+      "body": "A woven bamboo herb basket lies half buried in snow. A neat double-loop grass knot holds its shoulder strap."
+    },
+    "note_gorge_fireline": {
+      "title": "The Gorge Fireline",
+      "body": "A watertight iron case under the stone base records every lull in the wind on the way to the ridge."
+    },
+    "note_page_seventeen": {
+      "title": "Page Seventeen",
+      "body": "Page 17 of the handwritten Beacon Builder's Record says black fog cannot swallow a steady light bound by Ember Dust."
     }
   },
   "bottleNotes": [

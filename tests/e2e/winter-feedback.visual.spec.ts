@@ -60,7 +60,8 @@ test("Adventure ice impacts return after playback, result and scene shutdown", a
         load("/src/systems/world/worldTypes.ts"),
       ]);
     const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
-    const { state, sys } = Reflect.get(scene, "session");
+    const session = Reflect.get(scene, "session");
+    const { state, sys } = session;
     const layer = Reflect.get(scene, "view").iceImpacts;
     const active = Reflect.get(layer, "active") as Set<{
       image: Phaser.GameObjects.Image;
@@ -109,7 +110,9 @@ test("Adventure ice impacts return after playback, result and scene shutdown", a
     const completed = active.size;
     const recovered = free.length;
     layer.emit(events.slice(0, 3));
-    Reflect.get(scene, "showResult").call(scene);
+    state.hero.hp = 0;
+    session.setPaused(false);
+    Reflect.get(scene, "present").call(scene, session.advance(0.05, {}, []));
     const cancelled = active.size;
     layer.emit(events.slice(0, 3));
     scene.scene.stop();

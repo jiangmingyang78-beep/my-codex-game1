@@ -4,6 +4,6 @@
     "lib": ["ESNext"],
     "tsBuildInfoFile": "./node_modules/.cache/simulation.tsbuildinfo"
   },
-  "files": ["src/core/simulation.ts"],
-  "include": []
+  "files": ["src/core/simulation.ts", "src/core/replayRunner.ts"],
+  "include": ["src/core/gas/**/*.ts", "src/core/features/**/*.ts", "src/features/*/sim/**/*.ts"]
 }

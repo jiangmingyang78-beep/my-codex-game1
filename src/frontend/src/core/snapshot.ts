@@ -1,11 +1,13 @@
-import { inkArchive, restoreInkArchive } from "@/systems/ink/inkPolarity";
 import { discoverRecipes, readRecipeIds } from "@/systems/recipeBook";
 import { deserializeWeather } from "@/systems/survival/weatherSystem";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
 import { ElementGrid } from "@/systems/world/elementGrid";
 import { dayAt, phaseAt } from "./clock";
 import { int, num, readEnemies, rec, str } from "./enemySnapshot";
+import { registerDefaultFeatures } from "./features/defaultFeatures";
+import { simFeatures } from "./features/featureRegistry";
 import { deserializeWorld } from "./rleSaveCodec";
+import { restoreRngStreams } from "./rngStreams";
 import {
   RUN_SCHEMA_VERSION,
   SnapshotError,
@@ -123,6 +125,7 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
     schemaVersion: RUN_SCHEMA_VERSION,
     runId: str(r.runId, "run_id"),
     seed: int(r.seed, "seed", 0, 4294967295),
+    rngStreams: restoreRngStreams(Number(r.seed), r.rngStreams),
     rngState: int(r.rngState, "rng", 0, 4294967295),
     ...(arenaSeed === undefined ? {} : { arenaSeed }),
     elapsedSec,
@@ -146,6 +149,8 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
     autosaveSec: num(r.autosaveSec ?? 0, "autosave", 0, 3600),
     idCounter: int(r.idCounter ?? 0, "id_counter"),
   };
+  state.rngStreams.loot = state.rngState;
+  state.rngStreams.weather = state.weather.rngState;
   if (sourceVersion < 4) migrateAdventureCoordinates(state, sys.world);
   if (blockedAt(sys.world, changesByObjectId, hero.x, hero.y, 5)) {
     hero.x = sys.world.heroStart.x;
@@ -159,6 +164,12 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
     }
   }
   discoverRecipes(state, sys);
-  restoreInkArchive(state, sys, inkArchive(source as unknown as RunState));
+  registerDefaultFeatures();
+  simFeatures.init(state, sys);
+  simFeatures.deserialize(
+    state,
+    sys,
+    simFeatures.serialize(source as unknown as RunState),
+  );
   return state;
 }

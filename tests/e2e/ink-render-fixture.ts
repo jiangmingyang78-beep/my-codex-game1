@@ -17,12 +17,18 @@ export async function openRun(page: Page) {
 			),
 	);
 	await page.evaluate(async () => {
-		const path = "/src/systems/ink/inkPolarity.ts";
+		const path = "/src/features/ink/sim/inkPolarity.ts";
 		const { getInkState } = await import(/* @vite-ignore */ path);
+		const viewPath = "/src/features/ink/view/manifest.ts";
+		const { inspectInkView } = await import(/* @vite-ignore */ viewPath);
 		const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
 		const session = Reflect.get(scene, "session");
 		session.setPaused(true);
 		session.state.elapsedSec = 340;
-		Object.assign(window, { inkFixture: getInkState(session.state) });
+		const view = Reflect.get(scene, "view");
+		Object.assign(window, {
+			inkFixture: getInkState(session.state),
+			inkViewFixture: inspectInkView(Reflect.get(view.features, "context")),
+		});
 	});
 }

@@ -1,4 +1,4 @@
-import { rollRun } from "@/core/rng";
+import { drawStream } from "@/core/rngStreams";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { blockedAt } from "../world/collision";
 import { tileNeighborhood } from "../world/elementGrid";
@@ -54,6 +54,7 @@ export function spawnGroup(
       sys.world.spawns.get(e.spawnId)?.regionId === state.regionId,
   );
   const grid = syncRunLight(state, sys);
+  sys.onSpawnView?.(sys.spawnView);
   const director = spawnDirector(
     grid,
     state.hero,
@@ -85,8 +86,9 @@ export function spawnGroup(
     if (group) return group;
   }
   for (let i = 0; i < SPAWN_ATTEMPTS; i++) {
-    const angle = rollRun(state) * 2 * Math.PI;
-    const radius = ring.min + (ring.max - ring.min) * rollRun(state);
+    const angle = drawStream(state, "world") * 2 * Math.PI;
+    const radius =
+      ring.min + (ring.max - ring.min) * drawStream(state, "world");
     const p = {
       x: state.hero.x + Math.cos(angle) * radius,
       y: state.hero.y + Math.sin(angle) * radius,

@@ -1,15 +1,9 @@
 import { EVT, makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { isEternalRun } from "../eternal/eternalRuntime";
-import { INK_LIMITS } from "../ink/inkAbilityConfig";
-import {
-  PAPER_LIGHT_PREFIX,
-  getInkState,
-  sampleInkPolarity,
-} from "../ink/inkPolarity";
 import { HERO_RADIUS, refundDashCooldown } from "../movement";
 import { type MoveOut, moveWithCollision } from "../world/collision";
-import { ignite } from "../world/runLight";
 import { breakBossGuard } from "./bossCombat";
 import { angleBetweenDeg } from "./combatMath";
 import {
@@ -112,37 +106,7 @@ export function finishRiposteStrike(
     lightRestored = hero.light - before;
     refundDashCooldown(state, RIPOSTE_CONFIG.dashCooldownRefundSec);
   }
-  const ink = getInkState(state);
-  const size = sys.world.tileSize;
-  if (
-    ink.stage === 4 &&
-    sampleInkPolarity(
-      state,
-      sys,
-      Math.floor(hero.x / size),
-      Math.floor(hero.y / size),
-    ).polarity === "INK_BLACK"
-  ) {
-    const max = sys.data.balance.stats.light.max;
-    const bonus = Math.min(
-      max - hero.light,
-      max * INK_LIMITS.riposteTorchRestoreRatio,
-    );
-    hero.light += bonus;
-    lightRestored += bonus;
-    ink.hpDrainAccum = 0;
-    ignite(
-      state,
-      {
-        id: `${PAPER_LIGHT_PREFIX}${hero.x},${hero.y}`,
-        x: hero.x,
-        y: hero.y,
-        radius: size * INK_LIMITS.paperLightRadiusTiles,
-      },
-      INK_LIMITS.paperLightSec,
-    );
-    ink.heroPolarity = "PAPER_WHITE";
-  }
+  lightRestored = simFeatures.onRiposte(state, sys, lightRestored);
   const payload: RiposteStrikePayload = {
     hitCount: targets.length,
     damage,

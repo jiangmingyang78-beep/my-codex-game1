@@ -9,6 +9,7 @@ import { BootScene, TitleScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
 import { ToastScene } from "./scenes/ToastScene";
 import { discardPendingRun } from "./session/activeRun";
+import { resetHud } from "./ui/hudLifetime";
 import { preloadPixelFont } from "./ui/pixelFont";
 import { uiStore } from "./ui/store";
 import { refreshTitleInfo } from "./ui/titleInfo";
@@ -141,7 +142,6 @@ export function createGame(parent: HTMLElement): () => void {
   let disposed = false;
   let unbindAudio: (() => void) | undefined;
   let uninstallHooks: (() => void) | undefined;
-  let unsubscribeUi: (() => void) | undefined;
   const resize = new ResizeObserver(() => {
     if (!game?.isRunning || game.scale.scaleMode !== Phaser.Scale.RESIZE)
       return;
@@ -170,10 +170,9 @@ export function createGame(parent: HTMLElement): () => void {
       game = null;
     }
     uiStore.reset();
-    unsubscribeUi?.();
+    resetHud();
   });
 
-  unsubscribeUi = uiStore.subscribe(() => defaultGameBridge.notifyUiChanged());
   unbindAudio = bindAudioUnlock();
   syncMuteState();
   refreshTitleInfo();

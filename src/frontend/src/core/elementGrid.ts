@@ -1,3 +1,4 @@
+import { CheckpointGrid } from "./checkpointGrid";
 import {
   adventureTileAttributes,
   fireTemperature,
@@ -9,7 +10,6 @@ import {
 import { readElementRows, validElementRows } from "./elementGridArchive";
 import {
   type ElementCell,
-  ElementGridState,
   type ElementTerrain,
   type ElementWeather,
   MAX_SCORCH_SEC,
@@ -44,7 +44,7 @@ function terrainAttributes(terrain: ElementTerrain, x: number, y: number) {
 
 const frostAttributes = adventureTileAttributes("ice");
 
-export class ElementGrid extends ElementGridState {
+export class ElementGrid extends CheckpointGrid {
   private readonly adjacent = new Array<typeof frostAttributes>(4).fill(
     frostAttributes,
   );

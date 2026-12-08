@@ -6,7 +6,7 @@ import {
   type BundleDefinition,
   type BundleGroup,
   readBundleGroups,
-} from "./schemas/bundles";
+} from "./schema/bundles";
 
 export type BundleProgress = {
   readonly submitted: Readonly<Record<string, readonly string[]>>;
