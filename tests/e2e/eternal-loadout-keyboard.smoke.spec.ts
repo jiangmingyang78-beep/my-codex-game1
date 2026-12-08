@@ -5,7 +5,9 @@ import { expect, test } from "./browser-fixture";
 async function openEternal(page: Page) {
   await page.goto("/");
   await adventure(page).click();
-  await expect.poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser")))).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
+    .toBe(true);
   await page.evaluate(() => {
     const systems = Reflect.get(window, "Phaser").Scenes.Systems.prototype;
     const step = systems.step;
@@ -59,7 +61,9 @@ async function heroPosition(page: Page) {
   });
 }
 
-test("Eternal mode and bulk gear actions keep keyboard focus", async ({ page }) => {
+test("Eternal mode and bulk gear actions keep keyboard focus", async ({
+  page,
+}) => {
   const panel = await openEternal(page);
   await expect(panel).not.toContainText("Combat continues");
   for (const name of ["Free selection", "Select all", "Clear", "Standard allowance"]) {
@@ -70,14 +74,19 @@ test("Eternal mode and bulk gear actions keep keyboard focus", async ({ page }) 
   }
 });
 
-test("Space selects loadout gear and navigation keys stay out of gameplay", async ({ page }) => {
+test("Space selects loadout gear and navigation keys stay out of gameplay", async ({
+  page,
+}) => {
   const panel = await openEternal(page);
   const gear = panel.getByRole("list").getByRole("button").first();
   const selected = await gear.getAttribute("aria-pressed");
   const before = await heroPosition(page);
   await gear.focus();
   await page.keyboard.press("Space");
-  await expect(gear).toHaveAttribute("aria-pressed", selected === "true" ? "false" : "true");
+  await expect(gear).toHaveAttribute(
+    "aria-pressed",
+    selected === "true" ? "false" : "true",
+  );
   await expect(gear).toBeFocused();
   await page.keyboard.down("ArrowRight");
   await page.waitForTimeout(200);
@@ -85,7 +94,9 @@ test("Space selects loadout gear and navigation keys stay out of gameplay", asyn
   expect(await heroPosition(page)).toEqual(before);
 });
 
-test("Escape still pauses during preparation and resumes into the loadout", async ({ page }) => {
+test("Escape still pauses during preparation and resumes into the loadout", async ({
+  page,
+}) => {
   const panel = await openEternal(page);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
@@ -93,7 +104,9 @@ test("Escape still pauses during preparation and resumes into the loadout", asyn
   await expect(panel).toBeFocused();
 });
 
-test("Ending and restarting Eternal restores the keyboard loadout", async ({ page }) => {
+test("Ending and restarting Eternal restores the keyboard loadout", async ({
+  page,
+}) => {
   const panel = await openEternal(page);
   await button(page, "Start fighting").click();
   await expect(panel).toBeHidden();
@@ -110,7 +123,9 @@ test("Ending and restarting Eternal restores the keyboard loadout", async ({ pag
   await expect(gear).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Resupply focuses its panel and returns focus after Escape or Close", async ({ page }) => {
+test("Resupply focuses its panel and returns focus after Escape or Close", async ({
+  page,
+}) => {
   const { panel, trigger } = await earnResupply(page);
   await trigger.focus();
   await page.keyboard.press("Enter");
@@ -125,10 +140,12 @@ test("Resupply focuses its panel and returns focus after Escape or Close", async
   await expect(trigger).toBeFocused();
 });
 
-test("The final resupply pick equips once and returns focus to the HUD", async ({ page }) => {
+test("The final resupply pick equips once and returns focus to the HUD", async ({
+  page,
+}) => {
   const { panel, trigger } = await earnResupply(page);
   await trigger.click();
-  const option = panel.locator('li button:not(:disabled)').first();
+  const option = panel.locator("li button:not(:disabled)").first();
   await expect(option).toBeVisible();
   await option.focus();
   const before = await page.evaluate(() => {
@@ -139,31 +156,46 @@ test("The final resupply pick equips once and returns focus to the HUD", async (
   await expect(panel).toBeHidden();
   await expect(trigger).toBeHidden();
   await expect(button(page, "Pause")).toBeFocused();
-  expect(await page.evaluate(() => {
-    const { session } = Reflect.get(window, "testEternalScene");
-    return {
-      items: Object.keys(session.state.inventory).length,
-      picks: session.hud().eternal.pendingPicks,
-      attack: session.state.hero.attackCooldownSec,
-    };
-  })).toEqual({ items: before + 1, picks: 0, attack: 0 });
+  expect(
+    await page.evaluate(() => {
+      const { session } = Reflect.get(window, "testEternalScene");
+      return {
+        items: Object.keys(session.state.inventory).length,
+        picks: session.hud().eternal.pendingPicks,
+        attack: session.state.hero.attackCooldownSec,
+      };
+    }),
+  ).toEqual({ items: before + 1, picks: 0, attack: 0 });
 });
 
-test("Multiple resupply picks keep keyboard navigation inside the remaining gear", async ({ page }) => {
+test("Claiming gear focuses the next resupply choice without leaking movement", async ({
+  page,
+}) => {
   const { panel, trigger } = await earnResupply(page, 2);
   await trigger.click();
-  const option = panel.locator('li button:not(:disabled)').first();
-  await option.focus();
+  const choices = panel.locator("li button:not(:disabled)");
+  const first = await choices.first().getAttribute("title");
+  const second = await choices.nth(1).getAttribute("title");
+  if (!first || !second) throw new Error("Expected two resupply options");
+  const claimed = panel.getByTitle(first, { exact: true });
+  const next = panel.getByTitle(second, { exact: true });
+  await claimed.focus();
   await page.keyboard.press("Space");
-  await expect(panel).toBeVisible();
-  await page.keyboard.press("Tab");
-  await expect(option).toBeFocused();
+  await expect(claimed).toBeDisabled();
+  await expect(next).toBeFocused({ timeout: 2200 });
+  const before = await heroPosition(page);
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(180);
+  await page.keyboard.up("ArrowRight");
+  expect(await heroPosition(page)).toEqual(before);
   await page.keyboard.press("Space");
   await expect(panel).toBeHidden();
   await expect(button(page, "Pause")).toBeFocused();
 });
 
-test("Releasing movement inside resupply does not leave a held key after closing", async ({ page }) => {
+test("Releasing movement inside resupply does not leave a held key after closing", async ({
+  page,
+}) => {
   const { panel, trigger } = await earnResupply(page);
   await page.keyboard.down("d");
   await trigger.click();

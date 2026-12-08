@@ -1,3 +1,4 @@
+import { prepareRunExport } from "./portableRunExport";
 import {
   MAX_IMPORT_BYTES,
   clearEnvelopeCache,
@@ -100,10 +101,8 @@ export function exportRunSave(
   storage: StorageLike | null,
   systems: Systems = getSystems(),
 ): ExportResult {
-  const { result } = readSlots(storage, systems);
-  return typeof result === "string"
-    ? { ok: false, reason: result }
-    : encodeRun(result.snapshot, result.snapshotSavedAt, true);
+  const result = prepareRunExport(storage, systems);
+  return result.ok ? result.json : result;
 }
 
 /** Validates a portable save before touching storage. */

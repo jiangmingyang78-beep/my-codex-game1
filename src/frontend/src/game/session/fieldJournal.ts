@@ -3,17 +3,14 @@ import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
 import { adventureProgress, objectiveLine } from "./objective";
 
 const hazardHelp: Record<string, string> = {
-  slippery_ice: "Ice carries your momentum after you let go. Steer early.",
-  dense_fog_bog:
-    "Bog tiles slow you down. A lantern prevents the fog from draining extra torchlight at night.",
+  slippery_ice:
+    "Steer early on ice: you keep sliding after letting go. Use snow or paths to avoid sliding.",
   periodic_gale:
     "Gusts push you west. Stay inside a fire station’s light to avoid the push.",
   low_pressure_storm:
     "The cold storm drains torchlight faster at night. Cold-resistant gear helps.",
   mirror_darkroom:
     "The room dims your light until enough mirror lamps are lit.",
-  explosive_barrels:
-    "Resin barrels ignite their surroundings. Give them space.",
 };
 
 export function buildFieldJournal(
@@ -55,6 +52,7 @@ export function buildFieldJournal(
     { name: "Quest items", items: questItems },
   ].filter((group) => group.items.length > 0);
   const region = data.regions.get(state.regionId);
+  const rule = region?.environmentRule;
   const progress = adventureProgress(state, sys);
   const seals = progress.sealCount;
   const milestones = [
@@ -78,9 +76,12 @@ export function buildFieldJournal(
     location: {
       name: region?.name ?? state.regionId,
       description: data.lore.regionToasts[state.regionId] ?? "",
-      hazard: region?.environmentRule
-        ? (hazardHelp[region.environmentRule.type] ?? "")
-        : "",
+      hazard:
+        rule?.type === "dense_fog_bog"
+          ? `Outside firelight at night, fog drains torchlight ${Math.round((rule.fogLightDrainMult - 1) * 100)}% faster. Carry an Iron Lantern or Ember Lantern to cancel the fog penalty. Stay on paths to avoid bog slowdown.`
+          : rule?.type === "explosive_barrels"
+            ? `Resin barrels hit enemies within ${rule.blastRadiusTiles} tiles. Watch for burning ground.`
+            : (hazardHelp[rule?.type ?? ""] ?? ""),
     },
     progress: { current: objectiveLine(state, sys, progress), milestones },
     notes,

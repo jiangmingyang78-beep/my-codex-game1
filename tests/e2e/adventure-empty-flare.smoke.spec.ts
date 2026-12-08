@@ -25,6 +25,11 @@ test("Flare explains the empty torch and works after a normal refill", async ({
     .locator("[data-hud-stat-label]")
     .filter({ hasText: /^Torch \d+/ });
   await expect(torch).toHaveText("Torch 0", { timeout: 18_000 });
+  const meter = page.getByRole("meter", { name: "Torch", exact: true });
+  await expect(meter).toHaveAttribute("aria-valuemin", "0");
+  await expect(meter).toHaveAttribute("aria-valuemax", "100");
+  await expect(meter).toHaveAttribute("aria-valuenow", "0");
+  await expect(meter).toHaveAttribute("aria-valuetext", "0 of 100");
   await page.keyboard.press("f");
   const lines = () =>
     page.evaluate(() =>
@@ -37,8 +42,16 @@ test("Flare explains the empty torch and works after a normal refill", async ({
 
   await button(page, "Quick slot 7: Resin Torch, quantity 1").click();
   await expect(torch).toHaveText("Torch 45");
+  await expect
+    .poll(async () => Number(await meter.getAttribute("aria-valuenow")))
+    .toBeCloseTo(45, 8);
+  await expect(meter).toHaveAttribute("aria-valuetext", "45 of 100");
   await page.keyboard.press("f");
   await expect(torch).toHaveText("Torch 30", { timeout: 15_000 });
+  await expect
+    .poll(async () => Number(await meter.getAttribute("aria-valuenow")))
+    .toBeCloseTo(30, 8);
+  await expect(meter).toHaveAttribute("aria-valuetext", "30 of 100");
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
   const savedTorches = () =>

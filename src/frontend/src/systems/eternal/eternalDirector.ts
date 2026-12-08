@@ -135,11 +135,7 @@ function beginCombat(
   );
   state.phase = "night";
   rt.prepRemainingSec = 0;
-  notice(
-    events,
-    "The black fog converges and the eternal test begins!",
-    "warn",
-  );
+  notice(events, "Night has fallen. Survive the waves.", "warn");
 }
 
 function stepCombat(
@@ -161,14 +157,26 @@ function stepCombat(
         remainingGear++;
     }
     rt.pendingPicks = Math.min(previousPicks + 1, remainingGear);
-    if (rt.pendingPicks > previousPicks)
-      notice(events, "Resupply ready: choose one piece of gear.", "good");
+    if (rt.pendingPicks > previousPicks) {
+      const message =
+        rt.pendingPicks === 1
+          ? "Resupply ready: choose one piece of gear."
+          : `Resupply ready: ${rt.pendingPicks} gear picks available.`;
+      notice(events, message, "good");
+    }
   }
   if (t >= rt.nextBossSec) {
     const name = spawnEternalBoss(state, sys, rt, events);
     rt.nextBossSec += name ? ETERNAL.bossIntervalSec : 1;
-    if (name) rt.bossWaveCount++;
-    if (name) notice(events, `The leader is coming: ${name}`, "warn");
+    if (name) {
+      rt.bossWaveCount++;
+      const title = name.replace(/ \([^()]+\)$/, "");
+      notice(
+        events,
+        `Boss wave ${rt.bossWaveCount}: ${title} has arrived.`,
+        "warn",
+      );
+    }
   }
   rt.spawnTimerSec -= dt;
   if (rt.spawnTimerSec > 0) return;
@@ -209,6 +217,21 @@ function formatEternalClock(sec: number): string {
 }
 
 /** Read-only HUD/panel model of the eternal run; null for ordinary runs. */
+function arenaBossStatus(state: RunState, sys: Systems): string {
+  const bosses = Object.values(state.enemiesById).filter(
+    (enemy) => enemy.spawnId === "eternal" && enemy.boss && enemy.hp > 0,
+  );
+  if (!bosses.length) return "";
+  const name =
+    bosses.length === 1
+      ? (sys.data.enemies.get(bosses[0].enemyId)?.name ?? "Boss").replace(
+          / \([^()]+\)$/,
+          "",
+        )
+      : `${bosses.length} bosses`;
+  return `. In the arena: ${name}.`;
+}
+
 export function buildEternalHud(
   state: RunState,
   sys: Systems,
@@ -238,7 +261,7 @@ export function buildEternalHud(
       : `Threat ${tier}: enemy HP ×${hpScale.toFixed(2)}`,
     objective: prep
       ? `Choose your gear before combat (${prepLeft}s left).`
-      : `Next boss wave in ${formatEternalClock(Math.ceil(bossIn))}`,
+      : `Next boss wave in ${formatEternalClock(Math.ceil(bossIn))}${arenaBossStatus(state, sys)}`,
     options: loadoutOptions(state, sys),
     weaponQuota: quotas.weapon,
     gearQuota: quotas.gear,

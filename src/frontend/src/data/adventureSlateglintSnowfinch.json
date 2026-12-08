@@ -1,0 +1,49 @@
+{
+  "name": "Slateglint Snowfinch",
+  "region": "beacon",
+  "ledge": [228, 13],
+  "palette": {
+    "D": "#323444",
+    "H": "#7a8191",
+    "B": "#827066",
+    "W": "#e9e4d5",
+    "C": "#bab8b5",
+    "E": "#1a1e2a",
+    "G": "#b78c66"
+  },
+  "frames": [
+    [
+      "..........DD...",
+      ".........DHHDE.",
+      "........DHHED..",
+      "..DDDDDDDHHD...",
+      "DDDDBBWWBWD....",
+      ".DDBWWWWWWD....",
+      "...DDHWCCD.....",
+      ".....DDDD......",
+      "......G.G......"
+    ],
+    [
+      "...............",
+      "..........DD...",
+      ".........DHHDE.",
+      "..DDDDDDDHDDE..",
+      "DDDDBBWWBD.....",
+      ".DDBWWWHWCD....",
+      "...DDHHCCDDD...",
+      ".....DDDD......",
+      "......G.G......"
+    ],
+    [
+      "....DD.........",
+      "...DWWD...DD...",
+      "...DWWWDDDHHDE.",
+      "..DDHWWWWHHED..",
+      "DDDDDHWWHHD....",
+      ".DDBBBWWWWD....",
+      "...DDHWCCD.....",
+      ".....DDDD......",
+      "......G.G......"
+    ]
+  ]
+}

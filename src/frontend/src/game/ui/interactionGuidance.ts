@@ -1,4 +1,5 @@
 import { type RunState, type Systems, itemName } from "@/core";
+import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import {
   BEACON_SEAL_IDS,
   countBeaconSeals,
@@ -18,7 +19,11 @@ export function interactionGuidance(
 ): ReturnType<typeof action> | null {
   switch (kind) {
     case "campfire":
-      return action("Campfire: craft and upgrade");
+      return action(
+        isEternalRun(state)
+          ? "Arena campfire: craft"
+          : "Campfire: craft and upgrade",
+      );
     case "node":
       return action(`Collect ${itemName(sys.data, itemId ?? "")}`);
     case "gate": {

@@ -1,0 +1,37 @@
+{
+  "name": "Pinecache Nutcracker",
+  "tileX": 49,
+  "tileY": 71,
+  "palette": {
+    "D": "#242a38",
+    "G": "#797b8c",
+    "S": "#545d71",
+    "K": "#353848",
+    "W": "#dbe3dc",
+    "C": "#d1a680",
+    "B": "#484452",
+    "A": "#b88350"
+  },
+  "alert": [
+    "........DDD...",
+    ".......DGGGD..",
+    ".......DGCGDBB",
+    "......DGGGGD..",
+    "....DDGGSWGD..",
+    "..DDKSKWWKSD..",
+    ".DKKKSKKSSD...",
+    "..DDDKGSD.....",
+    ".....D.D......"
+  ],
+  "cache": [
+    "..............",
+    "..............",
+    "........DDD...",
+    "....DD.DGGGD..",
+    "..DDKSDDGCGD..",
+    ".DKKKSKWGGBD..",
+    "..DDDKWWSD.B..",
+    "....DKSSDD..A.",
+    ".....D.D......"
+  ]
+}

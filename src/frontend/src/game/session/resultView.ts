@@ -62,7 +62,17 @@ export function buildResultView(session: RunSession): ResultView {
   }
   const status = state.status === "playing" ? "dead" : state.status;
   const { title, epilogue } = sys.data.lore.endings[status];
-  const { heat, rewardMultiplier } = difficultyModifiers(state);
+  const { heat, rewardMultiplier, extinguishedDamageIntervalSec } =
+    difficultyModifiers(state);
+  const daylightTorchDefeat =
+    status === "dead" &&
+    cause === "darkness" &&
+    state.phase === "day" &&
+    extinguishedDamageIntervalSec !== null;
+  if (daylightTorchDefeat) {
+    feedback.advice =
+      "Your contract makes an empty torch dangerous even in daylight. Refill in firelight or use a spare Resin Torch.";
+  }
   const bonus = contractRewardBonus(state);
   return {
     status,

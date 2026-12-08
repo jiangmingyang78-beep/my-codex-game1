@@ -16,6 +16,10 @@ import type {
 } from "../session/RunSession";
 import { returnToTitle } from "../session/activeRun";
 import { type EternalCommands, bindCommands } from "../ui/commands";
+import {
+  preserveSaveResult,
+  saveBlockerAdvice,
+} from "../ui/manualSaveFeedback";
 import type { Screen } from "../ui/store";
 import { toast } from "../ui/toastBridge";
 
@@ -75,22 +79,19 @@ export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
   return bindCommands({
     pause: () => hooks.getScreen() === "playing" && hooks.setScreen("paused"),
     resume: () => hooks.getScreen() === "paused" && hooks.setScreen("playing"),
-    save: async () => {
+    save: preserveSaveResult(async () => {
       const result = await session.save();
       if (result.ok) {
         toast.gain("Progress saved", "sys:save");
       } else if (result.reason !== "run_ended") {
         const message =
-          result.reason === "stale_tab"
-            ? "The Adventure save changed in another tab. Return to the title and continue from the latest save."
-            : result.reason === "future_version"
-              ? "This Adventure save requires a newer game version."
-              : "Could not safely save Adventure progress.";
+          saveBlockerAdvice(result.reason) ||
+          "Could not safely save Adventure progress.";
         toast.error(message, "error:save_failed");
       }
       playSfx("ui");
-      return result.ok;
-    },
+      return result;
+    }),
     toTitle: async (discardUnsaved = false) => {
       if (leaving) return false;
       leaving = true;

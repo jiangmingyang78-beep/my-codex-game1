@@ -54,6 +54,7 @@ export function createWorldFiles(
 export function bindSurvivalWorldFiles($, files, loadWorld) {
   const input = $("worldImport");
   const review = $("worldImportReview");
+  const confirm = $("confirmWorldImport");
   const status = $("worldFileStatus");
   const dialog = $("worldDialog");
   let pending = null;
@@ -109,9 +110,13 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
       const json = await file.text();
       if (!dialog.open || selected !== choice) return;
       pending = files.prepareWorld(json);
-      $("worldImportPrompt").textContent = pending.previous
-        ? `Replace local world ${pending.id} with ${file.name}?`
-        : `Import world ${pending.id} from ${file.name}?`;
+      const label =
+        pending.id === "classic" ? "Old Woodland" : `Seed ${pending.id}`;
+      const replacing = pending.previous !== null;
+      $("worldImportPrompt").textContent = replacing
+        ? `Replace the local world (${label}) with ${file.name}? This overwrites its saved progress.`
+        : `Import a new world (${label}) from ${file.name}?`;
+      confirm.textContent = replacing ? "Replace World" : "Import World";
       status.textContent = "";
       review.hidden = false;
       $("cancelWorldImport").focus();
@@ -124,7 +129,7 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
     clear();
     input.focus();
   });
-  $("confirmWorldImport").addEventListener("click", () => {
+  confirm.addEventListener("click", () => {
     if (!pending) return;
     try {
       files.commitWorld(pending);

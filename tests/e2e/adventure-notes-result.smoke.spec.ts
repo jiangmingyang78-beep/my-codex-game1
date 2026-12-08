@@ -33,7 +33,11 @@ test("Adventure results distinguish saved camp notes from this run", async ({
   await expect(result.getByText(`Camp notes (all runs): ${noteTitle}`)).toBeVisible();
   await expect(result.getByText("Enemies defeated since loading")).toBeVisible();
 
-  await result.getByRole("button", { name: "Restart" }).click();
+  const startNew = result.getByRole("button", {
+    name: "Start a new Adventure",
+    exact: true,
+  });
+  await startNew.click();
   await button(page, "Pause").click({ timeout: 18_000 });
   const notes = page.getByText("Camp notes (1)", { exact: true });
   await notes.click();

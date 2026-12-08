@@ -193,8 +193,8 @@ export function createSurvivalEntryTick(run) {
     if (run.survival.cozyMode && wasShivering !== run.survival.shivering) {
       run.setMessage(
         run.survival.shivering
-          ? "You're shivering. Find a lit campfire or something hot."
-          : "The warmth has stopped the shivering.",
+          ? "You're shivering. Stay beside a lit campfire or use a hot provision, such as Pine Needle Tea."
+          : "You warmed up. Shivering cleared.",
       );
       run.writeSave();
     }

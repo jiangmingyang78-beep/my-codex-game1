@@ -1,0 +1,39 @@
+{
+  "name": "Slateback Treecreeper",
+  "region": "frozen_brook",
+  "tree": [90, 66],
+  "palette": {
+    "D": "#29252c",
+    "F": "#59474a",
+    "R": "#82665e",
+    "S": "#ba9c84",
+    "C": "#e6d9c0",
+    "E": "#fff0bc"
+  },
+  "frames": [
+    [
+      "....DD......",
+      "..DDRRD.....",
+      "DDCRECRD....",
+      "...DCCSRD...",
+      "....DRSRRD..",
+      "....DCRSRDD.",
+      ".....DFFSRD.",
+      "....DD.DFDRD",
+      "........DDFD",
+      ".........DDD"
+    ],
+    [
+      "...DDD......",
+      ".DDRRRD.....",
+      "DCRECCRD....",
+      "..DCCSRD....",
+      "...DRSRRD...",
+      "...DCRSRD...",
+      "....DFFSRD..",
+      ".....DDFRDD.",
+      ".......DDFDD",
+      ".........DDD"
+    ]
+  ]
+}

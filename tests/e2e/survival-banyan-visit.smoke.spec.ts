@@ -67,7 +67,9 @@ test("A mature Ashvattha Banyan distinguishes no materials from today's wish alr
   }, key);
   await enter();
   await inspect();
-  await expect(message).toHaveText("Ashvattha Banyan accepted your visit.");
+  await expect(message).toHaveText(
+    "Offered 1 Stone. Silverleaf Leaves ×1 dropped at the tree.",
+  );
   const accepted = await read();
   expect(accepted.stone).toBe(1);
   expect(accepted.wish).toBe(1);

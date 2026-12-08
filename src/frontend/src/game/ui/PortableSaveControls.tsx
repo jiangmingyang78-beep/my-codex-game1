@@ -1,10 +1,10 @@
 import {
   MAX_IMPORT_BYTES,
-  exportRunSave,
   getBrowserStorage,
   getSystems,
   importRunSave,
 } from "@/core";
+import { prepareRunExport } from "@/core/portableRunExport";
 import { type ChangeEvent, useLayoutEffect, useRef, useState } from "react";
 import { withRunSaveLock } from "../session/runSaveLock";
 import { PixelButton } from "./PixelButton";
@@ -53,19 +53,36 @@ export function PortableSaveControls({
   } | null>(null);
 
   const panel = useRef<HTMLFieldSetElement>(null);
-  const restoreImportFocus = useRef(false);
+  const focusAfterReview = useRef<"continue" | "import" | null>(null);
 
   useLayoutEffect(() => {
+    const fieldset = panel.current;
+    if (!fieldset) return;
     if (pending) {
-      panel.current
-        ?.querySelector<HTMLButtonElement>("[data-import-cancel]")
+      fieldset
+        .querySelector<HTMLButtonElement>("[data-import-cancel]")
         ?.focus();
-    } else if (restoreImportFocus.current) {
-      restoreImportFocus.current = false;
-      panel.current
-        ?.querySelector<HTMLButtonElement>("[data-import-trigger]")
-        ?.focus();
+      return;
     }
+
+    const destination = focusAfterReview.current;
+    focusAfterReview.current = null;
+    const { activeElement, body } = fieldset.ownerDocument;
+    if (
+      !destination ||
+      (activeElement !== body && !fieldset.contains(activeElement))
+    )
+      return;
+
+    const next =
+      destination === "continue"
+        ? fieldset.parentElement?.querySelector<HTMLButtonElement>(
+            '[data-ocid="title.continue_button"]:enabled',
+          )
+        : null;
+    (
+      next ?? fieldset.querySelector<HTMLButtonElement>("[data-import-trigger]")
+    )?.focus();
   }, [pending]);
 
   function fail(text: string) {
@@ -73,21 +90,25 @@ export function PortableSaveControls({
   }
 
   function downloadSave() {
-    const result = exportRunSave(getBrowserStorage());
-    if (typeof result !== "string") {
+    const result = prepareRunExport(getBrowserStorage());
+    if (!result.ok) {
       fail(failureMessage(result.reason));
       refreshTitleInfo();
       return;
     }
     const url = URL.createObjectURL(
-      new Blob([result], { type: "application/json" }),
+      new Blob([result.json], { type: "application/json" }),
     );
     const link = document.createElement("a");
     link.href = url;
     link.download = "emberwood-adventure-save.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage({ text: "Adventure save exported." });
+    setMessage({
+      text: result.fromBackup
+        ? "Exported the last working Adventure backup."
+        : "Adventure save exported.",
+    });
   }
 
   async function selectFile(event: ChangeEvent<HTMLInputElement>) {
@@ -113,8 +134,14 @@ export function PortableSaveControls({
     }
   }
 
+  function cancelImport() {
+    focusAfterReview.current = "import";
+    setPending(null);
+  }
+
   async function confirmImport() {
     if (!pending) return;
+    focusAfterReview.current = "import";
     setBusy(true);
     try {
       const result = await withRunSaveLock(
@@ -129,23 +156,33 @@ export function PortableSaveControls({
           ),
       );
       if (result.ok) {
+        focusAfterReview.current = "continue";
         setMessage({ text: "Adventure save imported. Select Continue Game." });
       } else {
-        restoreImportFocus.current = true;
         fail(failureMessage(result.reason));
       }
     } catch {
-      restoreImportFocus.current = true;
       fail(failureMessage("storage_error"));
     } finally {
+      refreshTitleInfo();
       setPending(null);
       setBusy(false);
-      refreshTitleInfo();
     }
   }
 
+  const showExportHint = !hasSave && !pending && !message;
   return (
-    <fieldset ref={panel} className="min-w-0 space-y-2">
+    <fieldset
+      ref={panel}
+      className="min-w-0 space-y-2"
+      aria-describedby={showExportHint ? "adventure-export-hint" : undefined}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !pending || busy) return;
+        event.preventDefault();
+        event.stopPropagation();
+        cancelImport();
+      }}
+    >
       <legend className="sr-only">Adventure save files</legend>
       <div className="grid grid-cols-2 gap-2">
         <PixelButton
@@ -176,6 +213,11 @@ export function PortableSaveControls({
           hidden
         />
       </div>
+      {showExportHint && (
+        <p id="adventure-export-hint" className="text-xs text-muted-foreground">
+          To export a new Adventure, pause the run and choose Save progress.
+        </p>
+      )}
       {pending && (
         <div className="pixel-panel-flat space-y-2 px-3 py-2 text-xs">
           <p className="break-all font-bold text-frost">{pending.name}</p>
@@ -191,10 +233,7 @@ export function PortableSaveControls({
             <PixelButton
               variant="ghost"
               data-import-cancel=""
-              onClick={() => {
-                restoreImportFocus.current = true;
-                setPending(null);
-              }}
+              onClick={cancelImport}
               disabled={busy}
             >
               Cancel

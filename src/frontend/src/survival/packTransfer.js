@@ -18,6 +18,33 @@ export function paintStorageContents(chest, stock, stockLabels) {
   );
 }
 
+export function bindStorageWithdrawal(chest, withdraw, close) {
+  chest.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-storage-item]");
+    if (!row) return;
+    const { storageItem } = row.dataset;
+    if (row !== chest.ownerDocument.activeElement) {
+      withdraw(storageItem);
+      return;
+    }
+
+    const index = Array.from(chest.children).indexOf(row);
+    withdraw(storageItem);
+    if (row.isConnected) return;
+
+    // A partial withdrawal replaces the same row; a whole stack removes it.
+    const sameItem = Array.from(chest.children).find(
+      (item) => item.dataset.storageItem === storageItem,
+    );
+    (
+      sameItem ??
+      chest.children[index] ??
+      chest.lastElementChild ??
+      close
+    ).focus({ preventScroll: true });
+  });
+}
+
 export function bindPackSplitInput({ pack, sourceFor, canVisit, applySplit }) {
   let drag = null;
   function visit(button) {
@@ -91,18 +118,18 @@ export function createPackTransfer(deps) {
         );
         return;
       }
-      if (def.kind === "process") {
-        const recipe = recipes[def.recipe];
-        if (!acceptsIngredient(recipe, id)) {
-          const ingredients = new Set([
-            ...Object.keys(recipe.cost),
-            ...(recipe.alternatives ?? []).flatMap((cost) => Object.keys(cost)),
-          ]);
-          warn(
-            `Wrong ingredient. Accepted: ${Array.from(ingredients, (id) => deps.stockLabels[id]).join(", ")}.`,
-          );
-          return;
-        }
+    }
+    if (intoStorage && def.kind === "process") {
+      const recipe = recipes[def.recipe];
+      if (!acceptsIngredient(recipe, id)) {
+        const ingredients = new Set([
+          ...Object.keys(recipe.cost),
+          ...(recipe.alternatives ?? []).flatMap((cost) => Object.keys(cost)),
+        ]);
+        warn(
+          `Wrong ingredient. Accepted: ${Array.from(ingredients, (id) => deps.stockLabels[id]).join(", ")}.`,
+        );
+        return;
       }
     }
 
@@ -122,16 +149,24 @@ export function createPackTransfer(deps) {
     if (count <= 0) return;
     if (!intoStorage) {
       const slots = slotsFor(survival);
-      while (
-        count > 0 &&
+      const fits = (amount) =>
         syncPack(
           slots,
-          { ...to, [id]: to[id] + count },
+          { ...to, [id]: to[id] + amount },
           packRules.slots,
           packRules.stackSize,
-        ).length > packRules.slots
-      )
-        count--;
+        ).length <= packRules.slots;
+      if (!fits(count)) {
+        // Adding more of the same item cannot make an overflowing layout fit.
+        let low = 0;
+        let high = count - 1;
+        while (low < high) {
+          const mid = Math.ceil((low + high) / 2);
+          if (fits(mid)) low = mid;
+          else high = mid - 1;
+        }
+        count = low;
+      }
       if (count <= 0) {
         warn("Pack is full. Free a slot or make room in an existing stack.");
         return;

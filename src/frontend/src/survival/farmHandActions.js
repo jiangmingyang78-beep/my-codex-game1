@@ -2,7 +2,7 @@ import { offerTorii } from "../systems/myth/mythAutomation.ts";
 import { shelterOffering } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
-import { MAX_HP, distance } from "./config.js";
+import { MAX_HP, SIZE, distance } from "./config.js";
 import { farmPlotProgress } from "./farmPlotClock.js";
 import { materialShortfall } from "./materialShortfall.js";
 import { restUntilDawn } from "./survivalRest.js";
@@ -96,7 +96,11 @@ export function createFarmHandActions(deps, links) {
     const def = facilities[build];
     if (def?.kind === "storage" || def?.kind === "process") {
       if (def.kind === "process" && distance(player, at) > def.radius) {
-        links.say("Move closer to access the processor.", "denied");
+        const reach = def.radius / SIZE;
+        links.say(
+          `Move within ${reach} ${reach === 1 ? "tile" : "tiles"} of the ${deps.plans[build].name} to use it.`,
+          "denied",
+        );
         return false;
       }
       openPack(id);

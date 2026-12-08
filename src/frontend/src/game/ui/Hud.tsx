@@ -3,23 +3,19 @@ import {
   Heart,
   Infinity as InfinityIcon,
   Moon,
-  Pause,
   Sun,
   Utensils,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { type ReactNode, memo } from "react";
-import { toggleMuted } from "../audio/sfx";
 import { EquipmentRingRail } from "./EquipmentRingRail";
+import { HudActions } from "./HudActions";
+import { HudBuffs } from "./HudBuffs";
 import { InkAbilityHud } from "./InkAbilityHud";
-import { PixelButton } from "./PixelButton";
 import {
   AnchorCompassHud,
   QuickSlots,
   SurvivalPressureHud,
 } from "./QuickSlots";
-import { commands } from "./commands";
 import { useUi } from "./store";
 
 interface BarProps {
@@ -41,9 +37,18 @@ const StatBar = memo(function StatBar({
   max,
   tone,
 }: BarProps) {
+  const current = Math.max(0, Math.min(max, value));
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
-    <div className="flex items-center gap-1 sm:gap-2">
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={current}
+      aria-valuetext={`${Math.ceil(current)} of ${max}`}
+      className="flex items-center gap-1 sm:gap-2"
+    >
       <span className="w-4 shrink-0 text-foreground" aria-hidden="true">
         {icon}
       </span>
@@ -76,6 +81,8 @@ export function Hud() {
       (hud.extinguishedTorchHurts && !hud.inFire
         ? "An empty torch costs health"
         : "");
+  const torchFull =
+    !hud.eternal && hud.light >= hud.maxLight && hud.torch?.stance !== "flare";
   return (
     <>
       {hud.coupling && <SurvivalPressureHud condition={hud.coupling} />}
@@ -126,26 +133,21 @@ export function Hud() {
                 {torchWarning
                   ? ""
                   : hud.inFire
-                    ? "In firelight: torch recharging"
+                    ? torchFull
+                      ? "Torch full in firelight"
+                      : "In firelight: torch recharging"
                     : night
                       ? "The torch fades at night"
                       : "The torch stays lit during daylight"}
-                {hud.buffSecondsLeft > 0 &&
-                  `  ·  Hot soup ${Math.ceil(hud.buffSecondsLeft)} s`}
               </p>
+              {hud.buffSecondsLeft > 0 && (
+                <p className="text-frost">
+                  Reduced torch drain at night ·{" "}
+                  {Math.ceil(hud.buffSecondsLeft)} s
+                </p>
+              )}
             </div>
-            {hud.attackSpeedBuffSecondsLeft > 0 && (
-              <p className="text-xs text-ember">
-                Attack speed up · {Math.ceil(hud.attackSpeedBuffSecondsLeft)} s
-              </p>
-            )}
-            {!hud.eternal && hud.torch && hud.torch.stance !== "normal" && (
-              <p className="text-xs text-ember">
-                {hud.torch.stance === "flare"
-                  ? `Flare (F) · ${Math.ceil(hud.torch.remainingSec)} s`
-                  : "Dimmed (G)"}
-              </p>
-            )}
+            <HudBuffs hud={hud} />
           </div>
           <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
             {objective}
@@ -157,7 +159,6 @@ export function Hud() {
           <EquipmentRingRail items={hud.equipment} />
         )}
       </div>
-
       <HudClock
         eternal={!!hud.eternal}
         night={night}
@@ -211,44 +212,5 @@ const HudClock = memo(function HudClock({
         <p className="text-xs text-muted-foreground">{threatText}</p>
       </div>
     </div>
-  );
-});
-
-const HudActions = memo(function HudActions() {
-  const muted = useUi((s) => s.muted);
-  const nearCamp = useUi((s) => s.nearCamp);
-  return (
-    <>
-      <div
-        data-hud-actions
-        className="absolute right-2 top-2 flex gap-2 sm:right-3 sm:top-3"
-      >
-        <PixelButton
-          variant="ghost"
-          aria-label={muted ? "Unmute" : "Mute"}
-          onClick={toggleMuted}
-          className="p-2 [@media(pointer:coarse)]:min-h-11"
-        >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </PixelButton>
-        <PixelButton
-          variant="ghost"
-          aria-label="Pause"
-          onClick={() => commands.pause()}
-          className="p-2 [@media(pointer:coarse)]:min-h-11"
-        >
-          <Pause size={16} />
-        </PixelButton>
-      </div>
-
-      {nearCamp && (
-        <PixelButton
-          onClick={() => commands.openCraft()}
-          className="adventure-camp-shortcut absolute bottom-24 right-3 sm:bottom-28 [@media(pointer:coarse)]:hidden"
-        >
-          Campfire: Craft
-        </PixelButton>
-      )}
-    </>
   );
 });

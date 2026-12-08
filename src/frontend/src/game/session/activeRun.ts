@@ -4,6 +4,8 @@ import { breadcrumb, captureDiagnostic } from "../diagnostics/report";
 import { uiStore } from "../ui/store";
 import { RunSession, type StartMode } from "./RunSession";
 
+const COLD_START_TIMEOUT_MS = 15_000;
+
 const runs = defaultGameBridge.createRunHandoff<RunSession>();
 
 export function hasPendingRun(): boolean {
@@ -43,11 +45,14 @@ export function beginRun(
       title.savedAt,
       difficultyContractIds,
     );
-    runs.stage(run, () => {
-      reportFailure(
-        "This run took too long to start. Select Return to title and try again.",
-      );
-    });
+    runs.stage(
+      run,
+      () =>
+        reportFailure(
+          "This run took too long to start. Select Return to title and try again.",
+        ),
+      defaultGameBridge.hasReachedTitle ? undefined : COLD_START_TIMEOUT_MS,
+    );
     uiStore.set({ screen: "playing" });
   } catch (error) {
     console.error(error);

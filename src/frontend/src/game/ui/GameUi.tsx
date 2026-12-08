@@ -11,6 +11,7 @@ import { ResultScreen } from "./ResultScreen";
 import { TitleScreen } from "./TitleScreen";
 import { TouchControls } from "./TouchControls";
 import { commands } from "./commands";
+import { JournalDisclosureScope } from "./journalDisclosures";
 import { useUi } from "./store";
 import { useTouchControls } from "./touchPreference";
 
@@ -37,7 +38,9 @@ export function GameUi() {
         <TitleScreen />
       ) : (
         <>
-          <Hud />
+          <div className="contents" inert={screen === "result"}>
+            <Hud />
+          </div>
           {screen === "playing" && touch.enabled && (
             <TouchControls
               mode={touch.mode}
@@ -49,7 +52,11 @@ export function GameUi() {
           {import.meta.env.DEV && screen === "playing" && <DevToolbar />}
           <Toasts />
           {screen === "boon" && <EmberBoonOverlay />}
-          {screen === "paused" && <PauseMenu />}
+          {screen !== "result" && (
+            <JournalDisclosureScope>
+              {screen === "paused" && <PauseMenu />}
+            </JournalDisclosureScope>
+          )}
           {screen === "craft" && <CraftPanel />}
           {screen === "result" && <ResultScreen />}
         </>

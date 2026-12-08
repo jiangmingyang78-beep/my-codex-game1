@@ -1,0 +1,43 @@
+{
+  "name": "Ambercrest Waxwing",
+  "tree": [6, 11],
+  "perch": [7, 12],
+  "forageNode": "camp_edge_berry_4",
+  "palette": {
+    "o": "#272833",
+    "p": "#594756",
+    "g": "#767688",
+    "h": "#a39eaa",
+    "s": "#c59a82",
+    "d": "#e2b596",
+    "b": "#2b2832",
+    "e": "#e5dcd0",
+    "r": "#b74949",
+    "y": "#dec36c",
+    "f": "#64555e"
+  },
+  "frames": [
+    [
+      ".......ps....",
+      "......psdd...",
+      "......sdbed..",
+      ".....psbbbof.",
+      "...ophggss...",
+      ".yoghggrhs...",
+      "oyopggghso...",
+      "....opppfo...",
+      "......f.f...."
+    ],
+    [
+      ".............",
+      ".............",
+      ".......ps....",
+      ".....opssdd..",
+      "...ophggsbe..",
+      ".yoghggrsbbf.",
+      "oyopggghssof.",
+      "....opppfo...",
+      "......f.f...."
+    ]
+  ]
+}

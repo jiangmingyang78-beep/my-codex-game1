@@ -26,12 +26,15 @@ export function TouchControls({
 }: { mode: "auto" | "on" | "off"; movementSide: "left" | "right" }) {
   const dashCooldown = useUi((s) => s.hud?.dashCooldown ?? 0);
   const canFuelDash = useUi((s) => s.hud?.canFuelDash ?? true);
+  const dashBlocked = useUi((s) => s.hud?.dashBlockedByPosture ?? false);
   useEffect(() => () => touchInput.clear(), []);
-  const dashStatus = !canFuelDash
-    ? "Low fullness"
-    : dashCooldown > 0
-      ? `${(Math.ceil(dashCooldown * 10) / 10).toFixed(1)} s`
-      : "Ready";
+  const dashStatus = dashBlocked
+    ? "Staggered"
+    : !canFuelDash
+      ? "Low fullness"
+      : dashCooldown > 0
+        ? `${(Math.ceil(dashCooldown * 10) / 10).toFixed(1)} s`
+        : "Ready";
   const clearPointer = (e: React.PointerEvent<HTMLButtonElement>) =>
     touchInput.release(e.pointerId);
   return (
@@ -81,7 +84,7 @@ export function TouchControls({
                 : dashStatus}
           </span>
           <span id="touch-dash-status" className="sr-only">
-            {dashStatus}
+            {dashBlocked ? "Posture broken. Dash unavailable." : dashStatus}
           </span>
         </PixelButton>
         <PixelButton

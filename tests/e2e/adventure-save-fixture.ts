@@ -1,9 +1,14 @@
+import type { GameScene } from "../../src/frontend/src/game/scenes/GameScene";
 import type { Page } from "@playwright/test";
 import { expect } from "./browser-fixture";
 
+export type AdventureSceneImage = ReturnType<GameScene["add"]["image"]>;
+
 const key = "emberwood-torch:run:v1";
-export const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
-export const adventure = (page: Page) => page.locator('[data-ocid="title.adventure_button"]');
+export const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
+export const adventure = (page: Page) =>
+  page.locator('[data-ocid="title.adventure_button"]');
 
 type Fixture = {
   elapsed?: number;
@@ -11,6 +16,10 @@ type Fixture = {
   camp?: number;
   hero?: Record<string, number>;
   inventory?: Record<string, number>;
+  recipes?: string[];
+  seals?: readonly string[];
+  changes?: Record<string, { opened?: boolean; defeated?: boolean }>;
+  groundLoot?: Record<string, { itemId: string; count: number; x: number; y: number; pickupId?: string }>;
 };
 
 export async function restore(page: Page, fixture: Fixture, resume = true) {
@@ -19,16 +28,30 @@ export async function restore(page: Page, fixture: Fixture, resume = true) {
   await button(page, "New Game").click();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
-  await expect.poll(() => page.evaluate((slot) => localStorage.getItem(slot), key)).not.toBeNull();
-  const json = await page.evaluate(({ key, fixture }) => {
-    const save = JSON.parse(localStorage.getItem(key)!);
-    Object.assign(save.state.hero, { x: 440, y: 408 }, fixture.hero);
-    Object.assign(save.state.inventory, fixture.inventory);
-    if (fixture.camp !== undefined) save.state.campLevel = fixture.camp;
-    if (fixture.elapsed !== undefined) save.state.elapsedSec = fixture.elapsed;
-    if (fixture.weather) save.state.weather = { weatherId: fixture.weather, remainingSec: 90 };
-    return JSON.stringify(save);
-  }, { key, fixture });
+  await expect
+    .poll(() => page.evaluate((slot) => localStorage.getItem(slot), key))
+    .not.toBeNull();
+  const json = await page.evaluate(
+    ({ key, fixture }) => {
+      const raw = localStorage.getItem(key);
+      if (raw === null) throw new Error("Missing disposable Adventure save");
+      const save = JSON.parse(raw);
+      Object.assign(save.state.hero, { x: 440, y: 408 }, fixture.hero);
+      Object.assign(save.state.inventory, fixture.inventory);
+      Object.assign(save.state.groundLoot, fixture.groundLoot);
+      Object.assign(save.state.changesByObjectId, fixture.changes);
+      if (fixture.seals) save.state.seals = fixture.seals;
+      if (fixture.recipes)
+        save.state.unlockedRecipeIds.push(...fixture.recipes);
+      if (fixture.camp !== undefined) save.state.campLevel = fixture.camp;
+      if (fixture.elapsed !== undefined)
+        save.state.elapsedSec = fixture.elapsed;
+      if (fixture.weather)
+        save.state.weather = { weatherId: fixture.weather, remainingSec: 90 };
+      return JSON.stringify(save);
+    },
+    { key, fixture },
+  );
   await button(page, "Return to title").click();
   await adventure(page).click();
   const chooser = page.waitForEvent("filechooser");

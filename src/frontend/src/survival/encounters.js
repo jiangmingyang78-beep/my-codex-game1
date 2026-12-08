@@ -8,6 +8,7 @@ import {
 } from "../systems/survival/landmarks.ts";
 import { spawnPlant } from "../systems/survival/plantSystem.ts";
 import { SIZE, distance, point } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 
 const examineReach = SIZE * 1.6;
 
@@ -147,12 +148,13 @@ export function createEncounters({
     }
     spawnEncounterEnemies(site);
     renderHud();
-    say(
-      healthLost > 0
-        ? `Health −${healthLost}. ${result.event.message}`
-        : result.event.message,
-    );
-    writeSave();
+    const message =
+      site.templateId === "shade_circle"
+        ? "A Shadow Lynx emerges from the stone circle."
+        : result.event.message;
+    const receipt =
+      healthLost > 0 ? `Health −${healthLost}. ${message}` : message;
+    say(withSaveWarning(receipt, writeSave()));
     if (player.hp <= 0) finish(false);
     return true;
   }
@@ -168,7 +170,10 @@ export function createEncounters({
       ) {
         continue;
       }
-      if (!resolveSite(site)) say("This site has already been explored.");
+      if (!resolveSite(site)) {
+        const { name } = encounterById.get(site.templateId);
+        say(`Already explored: ${name}.`);
+      }
       return true;
     }
     return false;

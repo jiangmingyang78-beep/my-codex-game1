@@ -1,23 +1,98 @@
 import { expect, test } from "./browser-fixture";
 
-test("The Adventure roster loads all five lossless hero portraits", async ({ page }) => {
+test("The Adventure roster loads all five lossless hero portraits", async ({
+  page,
+}) => {
   const portraits = new Map<string, string>();
   page.on("response", (response) => {
     const path = new URL(response.url()).pathname;
     if (path.includes("/assets/portraits/") && response.ok()) {
-      portraits.set(path.split("/").at(-1) ?? "", response.headers()["content-type"]);
+      portraits.set(
+        path.split("/").at(-1) ?? "",
+        response.headers()["content-type"],
+      );
     }
   });
   await page.goto("/");
   await page.locator('[data-ocid="title.adventure_button"]').click();
   const imgs = page.locator('[aria-label="Choose a hero"] img');
   await expect(imgs).toHaveCount(5);
-  const heroes = ["alvin_scribe", "corvus_hunt", "gale_smith", "lin_tinder", "suheng_herb"];
-  await expect.poll(async () =>
-    imgs.evaluateAll((images) => images.map((node) => {
-      const image = node as HTMLImageElement;
-      return [image.alt, image.naturalWidth, image.naturalHeight];
-    }).sort()),
-  ).toEqual(heroes.map((id) => [id, 512, 512]));
-  for (const id of heroes) expect(portraits.get(id + ".webp")).toContain("image/webp");
+  const heroes = [
+    "alvin_scribe",
+    "corvus_hunt",
+    "gale_smith",
+    "lin_tinder",
+    "suheng_herb",
+  ];
+  await expect
+    .poll(() =>
+      imgs.evaluateAll((images) =>
+        images
+          .map((node) => {
+            const image = node as HTMLImageElement;
+            return [
+              new URL(image.src).pathname.split("/").at(-1),
+              image.naturalWidth,
+              image.naturalHeight,
+            ];
+          })
+          .sort(),
+      ),
+    )
+    .toEqual(heroes.map((id) => [`${id}.webp`, 512, 512]));
+  for (const id of heroes)
+    expect(portraits.get(`${id}.webp`)).toContain("image/webp");
 });
+
+for (const unavailable of [false, true]) {
+  test(`Hero names stay readable ${unavailable ? "when portrait decoding fails" : "with portrait files"}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1100, height: 850 });
+    if (unavailable)
+      await page.route("**/assets/portraits/*.webp", (route) =>
+        route.fulfill({ contentType: "image/webp", body: "Invalid WebP" }),
+      );
+    await page.goto("/");
+    await page.locator('[data-ocid="title.adventure_button"]').click();
+    const roster = page.locator('[aria-label="Choose a hero"]');
+    const lin = roster.getByRole("button").filter({
+      has: page.getByText("Lin", { exact: true }),
+    });
+    const gale = roster.getByRole("button").filter({
+      has: page.getByText("Gale", { exact: true }),
+    });
+    if (unavailable) {
+      await expect(lin.getByText("L", { exact: true })).toBeVisible();
+      await expect(gale.getByText("G", { exact: true })).toBeVisible();
+    } else {
+      await expect
+        .poll(() =>
+          gale
+            .locator("img")
+            .evaluate((img: HTMLImageElement) => img.naturalWidth),
+        )
+        .toBe(512);
+    }
+    await expect(lin).toHaveAccessibleName("Lin Ember Gatherer Unlocked", {
+      timeout: 2500,
+    });
+    await expect(gale).toHaveAccessibleName("Gale Blacksmith Locked");
+    const newGame = page.getByRole("button", { name: "New Game", exact: true });
+    await expect(lin).toHaveAttribute("aria-pressed", "true");
+    await expect(newGame).toBeEnabled();
+    await gale.focus();
+    await page.keyboard.press("Enter");
+    await expect(gale).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      page.getByRole("heading", { name: "Gale · Veteran Mill Blacksmith" }),
+    ).toBeVisible();
+    await expect(page.locator("#hero-unlock-condition")).toBeVisible();
+    await expect(newGame).toBeDisabled();
+    await expect(page.getByRole("img", { name: "gale_smith" })).toHaveCount(0);
+    await lin.focus();
+    await page.keyboard.press("Space");
+    await expect(lin).toHaveAttribute("aria-pressed", "true");
+    await expect(newGame).toBeEnabled();
+  });
+}

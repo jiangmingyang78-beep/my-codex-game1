@@ -37,7 +37,10 @@ export const InkAbilityHud = memo(function InkAbilityHud({
     }
     prevStageRef.current = ink.stage;
     prevPolRef.current = ink.polarity;
-    if (!nextLabel) return;
+    if (!nextLabel) {
+      setStamp(null);
+      return;
+    }
     setStamp({ key: Date.now(), label: nextLabel });
     const id = window.setTimeout(() => setStamp(null), 900);
     return () => window.clearTimeout(id);
@@ -56,7 +59,7 @@ export const InkAbilityHud = memo(function InkAbilityHud({
           {stamp && (
             <span
               key={stamp.key}
-              className="animate-pulse border border-red-400 bg-red-800/90 px-1.5 py-0.5 font-pixel text-[9px] tracking-wider text-amber-100 will-change-transform"
+              className="border border-red-400 bg-red-800/90 px-1.5 py-0.5 font-pixel text-[9px] tracking-wider text-amber-100 will-change-transform motion-safe:animate-pulse"
             >
               {stamp.label}
             </span>
@@ -88,7 +91,9 @@ export const InkAbilityHud = memo(function InkAbilityHud({
 
       <p className="text-[10px] text-muted-foreground">
         [C] Shift Ink [V] Restore Color [Z] Seal [X] Reshape
-        {cd > 0 ? `(${cd}s)` : ""} {ink.stage === 4 ? "[R] Invert" : ""}
+        {ink.stage === 4 && " · [R] Invert"}
+        {cd > 0 &&
+          ` · ${ink.stage === 4 ? "Shared cooldown" : "Cooldown"} ${cd} s`}
       </p>
     </div>
   );

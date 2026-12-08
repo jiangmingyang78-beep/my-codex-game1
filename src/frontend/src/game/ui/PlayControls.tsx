@@ -1,7 +1,10 @@
+import { TORCH_FLARE } from "@/systems/world/torchStance";
 import { House, Save } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
+import { JournalSection } from "./journalDisclosures";
+import { saveFromPause } from "./manualSaveFeedback";
 import { useUi } from "./store";
 import { setTouchPreference, useTouchControls } from "./touchPreference";
 
@@ -13,7 +16,7 @@ export function AdventureJournal() {
   if (!journal) return null;
   return (
     <div className="pixel-panel-flat space-y-1 px-3 text-xs">
-      <details>
+      <JournalSection section="inventory">
         <summary className={summaryClass}>Inventory</summary>
         {journal.inventory.length === 0 && (
           <p className="pb-2">Nothing carried yet.</p>
@@ -31,16 +34,16 @@ export function AdventureJournal() {
             </dl>
           </section>
         ))}
-      </details>
-      <details>
+      </JournalSection>
+      <JournalSection section="region">
         <summary className={summaryClass}>Current region</summary>
         <h3 className="font-semibold text-ember">{journal.location.name}</h3>
         <p className="pb-2">{journal.location.description}</p>
         {journal.location.hazard && (
           <p className="pb-2 text-warning">{journal.location.hazard}</p>
         )}
-      </details>
-      <details>
+      </JournalSection>
+      <JournalSection section="milestones">
         <summary className={summaryClass}>Adventure milestones</summary>
         <p className="pb-2">{journal.progress.current}</p>
         <ul className="space-y-1 pb-2">
@@ -53,36 +56,43 @@ export function AdventureJournal() {
             </li>
           ))}
         </ul>
-      </details>
-      <details>
+      </JournalSection>
+      <JournalSection section="notes">
         <summary className={summaryClass}>
           Camp notes ({journal.notes.length})
         </summary>
         {journal.notes.length === 0 && (
-          <p className="pb-2">No camp notes found yet.</p>
+          <p className="pb-2">
+            Recover an Ember Seal to unlock a camp note. Notes carry across
+            Adventure runs.
+          </p>
         )}
         {journal.notes.map((note) => (
-          <details key={note.id} className="pb-2">
+          <JournalSection
+            key={note.id}
+            section={`note:${note.id}`}
+            className="pb-2"
+          >
             <summary className={summaryClass}>{note.title}</summary>
             <p>{note.body}</p>
-          </details>
+          </JournalSection>
         ))}
-      </details>
+      </JournalSection>
     </div>
   );
 }
 
-type SaveFeedback = "idle" | "saving" | "saved" | "failed";
+type SaveFeedback = "saving" | { message: string } | null;
 export function usePausedSave(eternal: boolean) {
-  const [feedback, setFeedback] = useState<SaveFeedback>("idle");
+  const [feedback, setFeedback] = useState<SaveFeedback>(null);
   const [leaving, setLeaving] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const busy = feedback === "saving" || leaving;
 
   async function save() {
     setFeedback("saving");
-    const ok = await commands.save();
-    setFeedback(ok ? "saved" : "failed");
+    const { ok, message } = await saveFromPause(commands.save);
+    setFeedback({ message });
     if (ok) setBlocked(false);
     return ok;
   }
@@ -107,11 +117,7 @@ export function usePausedSave(eternal: boolean) {
         {feedback === "saving" ? "Saving progress" : "Save progress"}
       </PixelButton>
       <output className="block text-center text-xs empty:hidden">
-        {feedback === "saved"
-          ? "Progress saved."
-          : feedback === "failed"
-            ? "Progress could not be saved."
-            : ""}
+        {feedback === "saving" ? "" : feedback?.message}
       </output>
     </>
   );
@@ -153,12 +159,19 @@ const CONTROLS = [
   ["Attack", "Space"],
   ["Dash", "Shift"],
   ["Use a quick-slot item", "Its number key"],
+  ["Inspect under pointer", "F1"],
+  ["Toggle light coverage", "H"],
   ["Pause or resume", "Esc"],
 ] as const;
 
 export function PlayControls() {
   const adventure = useUi((s) => Boolean(s.hud && !s.hud.eternal));
   const touch = useTouchControls();
+  const movementSide = useRef<HTMLSelectElement>(null);
+  const [retried, setRetried] = useState(false);
+  useLayoutEffect(() => {
+    if (retried && !touch.savePending) movementSide.current?.focus();
+  }, [retried, touch.savePending]);
   return (
     <details className="pixel-panel-flat px-3 text-xs">
       <summary className="cursor-pointer py-2 font-bold text-frost [@media(pointer:coarse)]:min-h-11">
@@ -179,11 +192,10 @@ export function PlayControls() {
           <select
             className="min-h-11 w-full border border-border bg-card px-1"
             value={touch.mode}
-            onChange={(e) =>
-              setTouchPreference({
-                mode: e.target.value as typeof touch.mode,
-              })
-            }
+            onChange={(e) => {
+              setRetried(false);
+              setTouchPreference({ mode: e.target.value as typeof touch.mode });
+            }}
           >
             <option value="auto">Automatic</option>
             <option value="on">Always on</option>
@@ -194,18 +206,46 @@ export function PlayControls() {
           Movement side
           <select
             className="min-h-11 w-full border border-border bg-card px-1"
+            ref={movementSide}
             value={touch.movementSide}
-            onChange={(e) =>
+            onChange={(e) => {
+              setRetried(false);
               setTouchPreference({
                 movementSide: e.target.value as typeof touch.movementSide,
-              })
-            }
+              });
+            }}
           >
             <option value="left">Left</option>
             <option value="right">Right</option>
           </select>
         </label>
       </div>
+      <output className={touch.savePending || retried ? "block pb-2" : ""}>
+        {touch.savePending
+          ? "Touch settings apply in this tab but haven't been saved."
+          : retried
+            ? "Touch settings saved."
+            : ""}
+      </output>
+      {touch.savePending && (
+        <PixelButton
+          variant="ghost"
+          preserveFocus
+          className="mb-2 min-h-11 px-2 py-1 text-xs"
+          onClick={() => {
+            setRetried(true);
+            setTouchPreference({});
+          }}
+        >
+          Retry saving touch settings
+        </PixelButton>
+      )}
+      {adventure && (
+        <p className="pb-2 text-muted-foreground">
+          Flare widens your light and spends {TORCH_FLARE.fuelPerSec} extra fuel
+          per second, even by day. Dim narrows your light to save fuel at night.
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-x-2 gap-y-1 pb-2">
         {(adventure
           ? [...CONTROLS, ["Flare the torch", "F"], ["Dim the torch", "G"]]

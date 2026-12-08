@@ -1,0 +1,45 @@
+{
+  "name": "Rimeback Wolverine",
+  "region": "ice_gorge",
+  "tile": [146, 21],
+  "palette": {
+    "D": "#251f28",
+    "F": "#44333a",
+    "H": "#5c4547",
+    "R": "#745451",
+    "S": "#a37b63",
+    "C": "#cab092"
+  },
+  "frames": [
+    [
+      "......................",
+      "......................",
+      "..............D.D.....",
+      "......DDDDDD.DFDFD....",
+      "....DDRFFFDDHFFHFD....",
+      ".DDDHRRRRRRHHFHSFFD...",
+      "DFHHRRSSSSSRHFFFFFHDD.",
+      ".DDDRSCCCCSRFFFFFHDDD.",
+      "....DRCSSSSRHFFFFD....",
+      ".....DHHDDHHDDHHFD....",
+      ".....DFD..DFD.DFD.....",
+      ".....DDD..DDD.DDD.....",
+      "......................"
+    ],
+    [
+      "......................",
+      "......................",
+      "......................",
+      "......DDDDDD..........",
+      "....DDRFFFDDHD.D......",
+      "..DDHRRRRRRHHFDFD.....",
+      ".DFHRRSSSSSRHFFFFD....",
+      "DDDDRSCCCCSRFFFFHFD...",
+      "....DRCSSSSRHFFFFFHDD.",
+      ".....DHHDDHHDDHHFD.DD.",
+      ".....DFD..DFD.DFD.....",
+      ".....DDD..DDD.DDD.....",
+      "......................"
+    ]
+  ]
+}

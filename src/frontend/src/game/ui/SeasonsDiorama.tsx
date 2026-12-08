@@ -29,8 +29,11 @@ export function SeasonsDiorama() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const startMsRef = useRef(0);
   const offsetSecRef = useRef(0);
+  const pausedAtRef = useRef<number | null>(null);
+  const setPreviewPaused = useRef<((pause: boolean) => void) | null>(null);
   const lastIndexRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [previewPaused, setPreviewPausedLabel] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -40,16 +43,19 @@ export function SeasonsDiorama() {
 
     const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     let reduced = motion?.matches ?? false;
+    let manuallyPaused = false;
     let visible = true;
     let mounted = true;
     let rafId: number | null = null;
     const startMs = performance.now();
     startMsRef.current = startMs;
+    pausedAtRef.current = reduced ? startMs : null;
 
     const renderFrame = (nowMs: number) => {
       rafId = null;
-      const elapsedSec = (nowMs - startMs) / 1000;
-      const cycleSec = offsetSecRef.current + (reduced ? 0 : elapsedSec);
+      const elapsedSec =
+        ((pausedAtRef.current ?? nowMs) - startMsRef.current) / 1000;
+      const cycleSec = offsetSecRef.current + elapsedSec;
       const st = sampleDioramaState(cycleSec);
       if (st.seasonIndex !== lastIndexRef.current) {
         lastIndexRef.current = st.seasonIndex;
@@ -61,7 +67,7 @@ export function SeasonsDiorama() {
     };
 
     function syncAnimation() {
-      if (mounted && visible && !reduced) {
+      if (mounted && visible && pausedAtRef.current === null) {
         if (rafId === null) rafId = requestAnimationFrame(renderFrame);
       } else if (rafId !== null) {
         cancelAnimationFrame(rafId);
@@ -69,12 +75,25 @@ export function SeasonsDiorama() {
       }
     }
 
-    const changeMotion = (event: MediaQueryListEvent) => {
-      if (event.matches === reduced) return;
-      const elapsedSec = (performance.now() - startMs) / 1000;
-      offsetSecRef.current += event.matches ? elapsedSec : -elapsedSec;
-      reduced = event.matches;
+    function syncPause() {
+      const now = performance.now();
+      if (reduced || manuallyPaused) {
+        pausedAtRef.current ??= now;
+      } else if (pausedAtRef.current !== null) {
+        startMsRef.current += now - pausedAtRef.current;
+        pausedAtRef.current = null;
+      }
       syncAnimation();
+    }
+
+    setPreviewPaused.current = (paused) => {
+      manuallyPaused = paused;
+      syncPause();
+    };
+
+    const changeMotion = (event: MediaQueryListEvent) => {
+      reduced = event.matches;
+      syncPause();
     };
     const observer = globalThis.IntersectionObserver
       ? new IntersectionObserver(([entry]) => {
@@ -87,6 +106,7 @@ export function SeasonsDiorama() {
     motion?.addEventListener("change", changeMotion);
     return () => {
       mounted = false;
+      setPreviewPaused.current = null;
       observer?.disconnect();
       motion?.removeEventListener("change", changeMotion);
       syncAnimation();
@@ -96,12 +116,10 @@ export function SeasonsDiorama() {
   const jumpToSeason = (index: number) => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    const reduced =
-      globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-      false;
-    const elapsedSec = (performance.now() - startMsRef.current) / 1000;
+    const elapsedSec =
+      ((pausedAtRef.current ?? performance.now()) - startMsRef.current) / 1000;
     const targetSec = index * SEASON_DURATION_SEC + 0.8;
-    offsetSecRef.current = targetSec - (reduced ? 0 : elapsedSec);
+    offsetSecRef.current = targetSec - elapsedSec;
     lastIndexRef.current = index;
     setActiveIndex(index);
     if (ctx) {
@@ -187,10 +205,18 @@ export function SeasonsDiorama() {
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-night/85 via-night/40 to-transparent px-2.5 py-1.5 text-xs text-frost">
-        <span>• Four seasons of gyro-smoke weather cycle</span>
-        <span className="hidden text-muted-foreground sm:inline">
-          Click the upper right corner to switch the season preview
-        </span>
+        <span>Four-season preview</span>
+        <button
+          type="button"
+          className="pointer-events-auto min-h-8 border border-border bg-night/85 px-2 text-foreground focus-visible:outline-2 focus-visible:outline-frost [@media(pointer:coarse)]:min-h-11"
+          onClick={() => {
+            const next = !previewPaused;
+            setPreviewPaused.current?.(next);
+            setPreviewPausedLabel(next);
+          }}
+        >
+          {previewPaused ? "Resume preview" : "Pause preview"}
+        </button>
       </div>
     </div>
   );

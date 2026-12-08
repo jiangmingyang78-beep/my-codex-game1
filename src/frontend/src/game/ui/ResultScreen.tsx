@@ -57,7 +57,9 @@ export function ResultScreen() {
             onClick={() => commands.restart()}
             className="flex-1 py-3"
           >
-            {result.mode === "eternal" ? "Play Eternal again" : "Restart"}
+            {result.mode === "eternal"
+              ? "Play Eternal again"
+              : "Start a new Adventure"}
           </PixelButton>
           <PixelButton
             variant="ghost"

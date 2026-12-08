@@ -43,10 +43,9 @@ export function bindInputGameControls(deps) {
   });
   $("pause").addEventListener("click", togglePause);
 
-  function paintToggle(id, label, pressed, inverted = false) {
+  function paintToggle(id, label, pressed) {
     const button = $(id);
-    const on = Boolean(pressed) !== inverted;
-    button.textContent = `${label} ${on ? "on" : "off"}`;
+    button.textContent = `${label} ${pressed ? "on" : "off"}`;
     button.setAttribute("aria-pressed", String(pressed));
   }
 
@@ -65,9 +64,12 @@ export function bindInputGameControls(deps) {
   });
   updateAutoAttackButton();
 
+  const shakeLabel = "Screen shake";
+  $("shake").setAttribute("aria-label", shakeLabel);
+
   function updateShakeButton() {
     const { shakeEnabled } = getState();
-    paintToggle("shake", "Screen shake", shakeEnabled);
+    paintToggle("shake", shakeLabel, shakeEnabled);
   }
 
   $("shake").addEventListener("click", () => {
@@ -80,11 +82,16 @@ export function bindInputGameControls(deps) {
     setReducedMotion(!getState().reducedMotion);
   });
 
-  $("mute").addEventListener("click", () => {
-    const nextMuted = !getState().muted;
-    setMuted(nextMuted);
-    paintToggle("mute", "Sound", nextMuted, true);
+  const soundButton = $("mute");
+  function paintSoundAction() {
+    soundButton.textContent = getState().muted ? "Unmute sound" : "Mute sound";
+  }
+  soundButton.removeAttribute("aria-pressed");
+  soundButton.addEventListener("click", () => {
+    setMuted(!getState().muted);
+    paintSoundAction();
   });
+  paintSoundAction();
 
   $("openGear").addEventListener("click", openGear);
   $("closeGear").addEventListener("click", () => $("equipmentDialog").close());
@@ -134,13 +141,14 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
   });
   $("techTree").addEventListener("click", (event) => {
     const key = event.target.closest("button[data-research]")?.dataset.research;
-    if (key && researchTechnology(key)) {
-      ($("techTree").querySelector("button:enabled") ?? $("closeTech")).focus();
-    }
+    if (key) researchTechnology(key);
   });
-  $("hearthControls").addEventListener("click", (event) => {
+  const hearthControls = $("hearthControls");
+  hearthControls.addEventListener("click", (event) => {
     const { phase, survival } = getState();
-    const item = event.target.closest("button[data-fuel]")?.dataset.fuel;
+    const button = event.target.closest("button[data-fuel]");
+    const item = button?.dataset.fuel;
+    const restoreFocus = button === hearthControls.ownerDocument.activeElement;
     if (
       phase === "tech" &&
       item &&
@@ -151,6 +159,13 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
       paintTechTree();
       survivalHud();
       writeSave();
+      if (restoreFocus) {
+        (
+          hearthControls.querySelector(`button[data-fuel="${item}"]:enabled`) ??
+          hearthControls.querySelector("button[data-fuel]:enabled") ??
+          $("closeTech")
+        ).focus();
+      }
     }
   });
   $("supplyOrders").addEventListener("click", (event) => {

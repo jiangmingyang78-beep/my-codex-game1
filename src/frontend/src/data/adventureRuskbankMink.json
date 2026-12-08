@@ -1,0 +1,45 @@
+{
+  "name": "Ruskbank Mink",
+  "region": "frozen_brook",
+  "bank": [78, 75],
+  "palette": {
+    "d": "#2b2430",
+    "b": "#50323a",
+    "a": "#765047",
+    "p": "#a77759",
+    "e": "#1f1c24",
+    "c": "#d4c0a6"
+  },
+  "frames": [
+    [
+      "..............dd...",
+      ".............dbbd..",
+      ".....dddddd..dbped.",
+      "...ddbaaabddddbaabd",
+      "dddbabbaaaabbbbcd..",
+      "dabbddddbbbbddc....",
+      ".ddd....d.d.d......",
+      "........d...d......"
+    ],
+    [
+      "..............dd...",
+      ".............dbbd..",
+      ".............dbped.",
+      "......ddddddddbaabd",
+      "...dddbaaaaabbbcd..",
+      "dddbabbbbbbdddcd...",
+      "dabdd.d....dd......",
+      ".dd....d.....dd...."
+    ],
+    [
+      "..............dd...",
+      ".......dddd..dbbd..",
+      ".....ddbaabdddbaed.",
+      "....dbaaaabbbbaabd.",
+      ".dddbbbaaabbbbdcd..",
+      "dbaddddbbbbdd.c....",
+      ".dd..d...d..d......",
+      "......d......d....."
+    ]
+  ]
+}

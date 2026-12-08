@@ -1,12 +1,16 @@
 import { itemName } from "@/core/gameData";
 import { LookupIndex } from "@/core/lookupIndex";
-import { adventureTier } from "@/core/spatialEncounters";
+import {
+  adventureEnemyDefinition,
+  adventureTier,
+} from "@/core/spatialEncounters";
 import { lootProbability } from "@/core/spatialGradient";
 import type { EnemyState } from "@/core/types";
 import { createWorldLookupOverlay } from "@/shared/WorldLookupOverlay.js";
 import { bindItemLookup } from "@/shared/lookupDialog.js";
 import "@/shared/transparency.css";
 import { campRadiusPx, fixtureRadius } from "@/systems/campCircle";
+import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import { countOf } from "@/systems/inventory";
 import type { WorldObject } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
@@ -140,10 +144,13 @@ export function createAdventureTransparency(
       if (!def) return null;
       const drops = index.enemyDrops(def.id);
       const tier = adventureTier(sys, enemy.x, enemy.y);
+      const maxHp =
+        eternalEnemyMaxHp(enemy) ??
+        adventureEnemyDefinition(sys, enemy, def).maxHp;
       return {
         title: def.name,
         rows: [
-          ["Health", String(Math.ceil(enemy.hp))],
+          ["Health", `${Math.ceil(enemy.hp)} / ${Math.ceil(maxHp)}`],
           ...drops.map((drop) => {
             const issued =
               drop.pickupId &&
@@ -182,7 +189,7 @@ export function createAdventureTransparency(
       };
     const title =
       object.kind === "relay_socket"
-        ? name("relay_kit")
+        ? "Fire station"
         : object.kind === "mirror_lamp"
           ? "Mirror lamp"
           : "Beacon";
@@ -191,7 +198,7 @@ export function createAdventureTransparency(
       rows: [
         ["State", change?.lit ? "Lit" : "Unlit"],
         [
-          "Light radius",
+          change?.lit ? "Light radius" : "Light radius when lit",
           `${fixtureRadius(object.kind, sys) / data.tileSize} tiles`,
         ],
         ...(object.kind === "relay_socket" && !change?.lit

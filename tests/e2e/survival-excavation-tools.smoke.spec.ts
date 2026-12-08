@@ -66,6 +66,6 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
   await page.goto("/");
   await enter();
   await page.keyboard.press("e");
-  await expect(message).toHaveText("This site has already been explored.");
+  await expect(message).toHaveText("Already explored: Buried Waystation.");
   expect(await read()).toEqual(after);
 });

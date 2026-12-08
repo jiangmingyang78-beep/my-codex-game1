@@ -1,0 +1,39 @@
+{
+  "name": "Cranberry Redpoll",
+  "region": "old_mill",
+  "tree": [86, 22],
+  "palette": {
+    "D": "#282431",
+    "B": "#62514d",
+    "F": "#c6b4ac",
+    "W": "#e3d6ce",
+    "R": "#bb535c",
+    "O": "#d9b583"
+  },
+  "frames": [
+    [
+      ".......RR..",
+      "......DBRD.",
+      ".....DBFDO.",
+      ".....DFFDD.",
+      "..DDDBFWBD.",
+      ".DDBBWWBBD.",
+      "DDBBBWBBD..",
+      "..DDFBBD...",
+      "....DDD....",
+      ".....D.D..."
+    ],
+    [
+      "...........",
+      "...........",
+      "...DDD.....",
+      ".DDBBBD....",
+      "DDBBWWBD...",
+      ".DDBWWBFRR.",
+      "...DDWFDRRD",
+      ".....DFFDDO",
+      ".....DDD...",
+      ".....D.D..."
+    ]
+  ]
+}

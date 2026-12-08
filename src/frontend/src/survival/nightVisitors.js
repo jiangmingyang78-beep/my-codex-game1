@@ -1,3 +1,5 @@
+import { packRules } from "../systems/survival/facilities.ts";
+import { syncPack } from "../systems/survival/packStorage.ts";
 import {
   NIGHT_VISITOR_NAMES,
   offerNightVisitor,
@@ -5,6 +7,7 @@ import {
 } from "../systems/survival/raidSpawn.ts";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, distance } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 
 const OFFER_REACH = SIZE * 1.75;
 
@@ -93,25 +96,42 @@ export function createNightVisitors({
       setMessage(`Bring ${offeringChoices()} for the visitor.`);
       return;
     }
+    const { stock, packSlots, peacefulVisit } = survival;
+    const nextStock = { ...stock };
+    const nextVisit = {
+      ...peacefulVisit,
+      visitors: [...peacefulVisit.visitors],
+    };
     const gift = offerNightVisitor(
-      survival.peacefulVisit,
+      nextVisit,
       guest.id,
       survival.seed ?? 0,
       player,
       OFFER_REACH,
-      survival.stock,
+      nextStock,
       item,
     );
     if (!gift) return;
+    const { slots, stackSize } = packRules;
+    const occupied = (items) =>
+      syncPack(packSlots, items, slots, stackSize).length;
+    if (occupied(nextStock) > occupied(stock)) {
+      setMessage("Make room in your pack for the visitor's gift.");
+      return;
+    }
+    Object.assign(stock, nextStock);
+    peacefulVisit.visitors.splice(
+      0,
+      peacefulVisit.visitors.length,
+      ...nextVisit.visitors,
+    );
     actionAt("reach", guest, "hand");
     updatePickupBar([[gift, 1]]);
-    setMessage(
-      `${NIGHT_VISITOR_NAMES[guest.kind]} left you ${stockLabels[gift]}.`,
-    );
+    const receipt = `${NIGHT_VISITOR_NAMES[guest.kind]} left you ${stockLabels[gift]}.`;
     sparks(guest.x, guest.y - 3, "#efe0ae", 6, "ember");
     paintVisitorOffer();
     survivalHud();
-    writeSave();
+    setMessage(withSaveWarning(receipt, writeSave()));
   }
 
   function updatePeacefulVisitors(night, fire) {

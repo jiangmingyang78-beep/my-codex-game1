@@ -1,26 +1,35 @@
 # Tool & Changed Files
 
-Antigravity completed S2 Performance Optimization (`a53c8fc` + P0-S1; `knowledge-system` untouched). Core modules all `<= 250L`:
-- `inkFluidShaders.ts` (118L), `inkFluidGl.ts` (178L), `InkFluidField.ts` (249L), `inkRadianceShaders.ts` (185L), `inkRadianceGl.ts` (205L), `InkRadiancePass.ts` (250L), `snowGpuTimer.ts` (143L), `inkFluidBridge.ts` (203L).
-- Tests: `inkAbilitySystem.test.ts` (301L), `inkFluidField.test.ts` (125L), `inkRadianceGrid.test.ts` (130L).
+Codex verified the full production Playwright suite for the 01–40 merge on `6f20ac2`. [AI_HANDOFF.md](AI_HANDOFF.md) covers reproduction, failure evidence, and prior merge history.
+
+- `tests/e2e/adventure-result-keyboard.smoke.spec.ts` (41L)
+- `tests/e2e/adventure-torch-shortcuts.smoke.spec.ts` (62L)
+- `tests/e2e/survival-banyan-visit.smoke.spec.ts` (86L)
+- `tests/e2e/survival-excavation-tools.smoke.spec.ts` (71L)
+- `tests/e2e/survival-feedback.smoke.spec.ts` (49L)
+- `tests/e2e/survival-kiln-deposit.smoke.spec.ts` (115L)
+- `tests/e2e/survival-ocean-milk-pool.smoke.spec.ts` (118L)
+- `tests/e2e/survival-waystation-save-retry.smoke.spec.ts` (79L)
+- `tests/e2e/survival-well-details.smoke.spec.ts` (77L)
+- `tests/e2e/touch-ergonomics.smoke.spec.ts` (96L)
 
 # Verified Items
 
-- `fix`, `check`, `typecheck` (611 files), `validate-data`, `check-hygiene` (546 files), `check-depcruise-budget` (0/0), `knip`: PASS.
-- `pnpm.cmd test`: PASS (`594/594`, incl. `24/24` ink specs + new ring-buffer & radiance grid tests).
-- `build`, `check:production`, `check-bundle-budget`: PASS (`totalGzipBytes: 2073065`).
-- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `26.9s`; 4x CPU Stage 4 `32.43 FPS`, `draws: [0, 72, 0]`).
+- Windows Chrome with D3D11 ran all 648 production cases in 29 minutes. First pass 636 passed, 12 failed, 0 skipped.
+- Every failed case passed on targeted rerun. Reconciled results cover 648 distinct cases with zero unresolved failures or skips.
+- Typecheck, fix, Biome, dependency restrictions and budget, data and hygiene, Knip, production build and bundle budget, 693 unit tests, and 8 simulation checks passed.
 
 # Unverified & Known Risks
 
-- Isolated GPU delta (< 1.2ms target) not directly observable in headless Chrome E2E (`gpuSamples: 0` due to shared WebGL timer query slot); real desktop/mobile hardware profiling still pending.
+- Physical touch behavior and Stage IV GPU frame timings are still unverified.
 
 # Locked Interfaces & Constraints
 
-- Keep `INK_GPU_THRESHOLDS` (`6.5ms / 4.0ms`, `46 / 56 FPS`, `12 / 24 / 90` frames) shared across `InkFluidField` and `InkRadiancePass`.
-- Keep `setPolarityInvert` & `burstReshape` flushing synchronously in 1 frame (`syncFlush = true`).
+- Keep Phaser 3.90.0 and the existing Adventure journal, save scope, and browser storage fallback.
+- Preserve VFX interfaces, shared `INK_GPU_THRESHOLDS` and synchronous ink invert and reshape flushing.
+- Clock-controlled browser scenarios still dispatch normal input and assert unchanged gameplay costs. Use a short output path for the Windows persistent-browser crash fixture.
 
 # Next Turn Tasks
 
-1. Profile GPU delta on physical desktop/mobile GPUs via `window.__EMBERWOOD_TEST__.getSnowGpuProfile()`.
-2. Playtest full Stage 0->4 progression, dashes, rifts, and `[R]` inversion end-to-end.
+1. Profile Stage IV ink fluid and lighting on physical desktop and mobile GPUs.
+2. Playtest touch input on physical devices.

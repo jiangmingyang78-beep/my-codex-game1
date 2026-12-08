@@ -100,19 +100,28 @@ export function createFarmPointer(deps, actionState, links) {
     else attack();
   }
 
-  function tillable(cell) {
+  function tillingProblem(cell) {
     const { survival } = getState();
     const { x, y } = cell;
     const id = cellKey(x, y);
-    return (
-      links.farmable(x, y) &&
-      !survival.plots[id] &&
-      !survival.builds[id] &&
-      !links.featureAt(cell) &&
-      !cultivatedAt(x, y) &&
-      !wildPlantAt(x, y) &&
-      !getWildlife().some((animal) => animal.id === id)
-    );
+    if (!links.farmable(x, y))
+      return "This ground cannot be tilled. Look for fertile grass.";
+    if (survival.plots[id])
+      return "Plot already tilled. Tap it or press E with Hand to tend it.";
+    if (
+      survival.builds[id] ||
+      links.featureAt(cell) ||
+      cultivatedAt(x, y) ||
+      wildPlantAt(x, y) ||
+      getWildlife().some((animal) => animal.id === id)
+    ) {
+      return "This tile is occupied. Look for an empty patch of fertile grass.";
+    }
+    return null;
+  }
+
+  function tillable(cell) {
+    return tillingProblem(cell) === null;
   }
 
   function heldTerrainAction(press, cell, id) {
@@ -220,6 +229,7 @@ export function createFarmPointer(deps, actionState, links) {
     pointedEnemy,
     attackToward,
     tillable,
+    tillingProblem,
     ripeCrop,
     heldTerrainAction,
     holdTerrain,

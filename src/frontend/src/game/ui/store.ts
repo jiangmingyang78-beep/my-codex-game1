@@ -36,6 +36,8 @@ export interface RecipeRow {
   id: string;
   name: string;
   outputItemId: string | null;
+  /** Total output of a valid batch, not the number of crafting actions. */
+  batchOutputCount?: number | null;
   description: string;
   category: RecipeCategory;
   materials: MaterialRow[];

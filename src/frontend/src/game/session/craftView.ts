@@ -11,6 +11,7 @@ import {
   maxCampLevel,
   unlitRelaySlots,
 } from "@/systems";
+import { itemCraftBatchCount } from "@/systems/craftBatch";
 import type { CraftView, RecipeCategory, RecipeRow } from "../ui/store";
 
 function categoryFor(sys: Systems, recipe: RecipeDef): RecipeCategory {
@@ -27,7 +28,12 @@ function categoryFor(sys: Systems, recipe: RecipeDef): RecipeCategory {
   return "camp";
 }
 
-function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
+function rowFor(
+  state: RunState,
+  sys: Systems,
+  recipe: RecipeDef,
+  unlitRelays: number,
+): RecipeRow {
   const out = recipe.output;
   const availability = craftAvailability(state, sys, recipe.id);
   const materials = Object.entries(recipe.inputs).map(([itemId, need]) => ({
@@ -45,6 +51,16 @@ function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
     id: recipe.id,
     name: recipe.name,
     outputItemId: out.type === "item" ? out.id : null,
+    batchOutputCount:
+      availability.ok && out.type === "item"
+        ? out.count *
+          itemCraftBatchCount(
+            recipe,
+            sys.data,
+            state.inventory,
+            () => unlitRelays,
+          )
+        : null,
     unlocked: state.unlockedRecipeIds.has(recipe.id),
     unread: state.unreadRecipeIds.has(recipe.id),
     hint: [
@@ -62,14 +78,16 @@ function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
     category: categoryFor(sys, recipe),
     materials,
     levelChange:
-      out.type === "camp_level"
-        ? `Camp fire lv${state.campLevel} → Lv.${out.level}`
+      out.type === "camp_level" && state.campLevel < out.level
+        ? `Campfire Lv. ${state.campLevel} → Lv. ${out.level}`
         : null,
     minCampLevel: recipe.minCampLevel,
     blockedReason:
       availability.ok || availability.reason === "missing_material"
         ? null
-        : reasonMessage(availability.reason, availability.detail),
+        : availability.reason === "already_upgraded"
+          ? "Upgrade complete"
+          : reasonMessage(availability.reason, availability.detail),
     shortfallText: gaps
       ? `Missing ${gaps.map((g) => `${itemName(sys.data, g.itemId)} ×${g.missing}`).join(", ")}`
       : null,
@@ -79,16 +97,17 @@ function rowFor(state: RunState, sys: Systems, recipe: RecipeDef): RecipeRow {
 /** Read-only recipe list for the camp panel, rebuilt after every craft. */
 export function buildCraftView(state: RunState, sys: Systems): CraftView {
   const campLevelCap = maxCampLevel(sys);
+  const unlitRelays = unlitRelaySlots(state, sys);
   // Stable sort preserves the definition order of recipes with the same level.
   const rows = sys.data.recipeList
     .slice()
     .sort((a, b) => a.minCampLevel - b.minCampLevel)
-    .map((recipe) => rowFor(state, sys, recipe));
+    .map((recipe) => rowFor(state, sys, recipe, unlitRelays));
   return {
     campLevel: state.campLevel,
     maxCampLevel: campLevelCap,
     rows,
     relayKits: countOf(state.inventory, "relay_kit"),
-    unlitRelays: unlitRelaySlots(state, sys),
+    unlitRelays,
   };
 }

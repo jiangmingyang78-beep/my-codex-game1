@@ -4,7 +4,9 @@ export const RUN_SCHEMA_VERSION = 4;
 const PLAYTEST_SAVE_GENERATION = 2;
 
 export const playtestSaveGeneration =
-  import.meta.env.DEV && !import.meta.env.SSR ? PLAYTEST_SAVE_GENERATION : null;
+  import.meta.env?.DEV && !import.meta.env.SSR
+    ? PLAYTEST_SAVE_GENERATION
+    : null;
 
 export function scopedSaveKey(key: string): string {
   return playtestSaveGeneration === null

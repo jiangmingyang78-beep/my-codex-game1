@@ -1,5 +1,6 @@
 import spatialConfig from "@/data/spatialGradient.json";
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
+import { isPostureBroken } from "@/systems/combat/riposteState";
 import {
   type EternalHud,
   isEternalRun,
@@ -150,6 +151,7 @@ export interface HudModel {
   survivalWarnings: ReturnType<typeof buildSurvivalWarnings>;
   dashCooldown: number;
   canFuelDash: boolean;
+  dashBlockedByPosture?: true;
   compass?: AnchorCompassReading;
   coupling?: ReturnType<typeof survivalReadout> & {
     season: string;
@@ -258,6 +260,7 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
     survivalWarnings: buildSurvivalWarnings(state, sys),
     dashCooldown: dash.remainingSec,
     canFuelDash: hasDashFullness(state),
+    ...(isPostureBroken(state) && { dashBlockedByPosture: true as const }),
     compass: readAnchorCompass(state, sys),
     coupling:
       state.survivalCondition && !isEternalRun(state)

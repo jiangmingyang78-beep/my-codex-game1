@@ -42,8 +42,8 @@ test("Survival exports a checksummed RLE world and confirms replacement only aft
   legacy.survival.removed = [];
   legacy.survival.stock["cailiao-0001"] = 12;
   await chooseFile("legacy.json", legacy);
-  await expect(page.locator("#worldImportPrompt")).toContainText("Replace local world 52");
-  await page.getByRole("button", { name: "Confirm Import" }).click();
+  await expect(page.locator("#worldImportPrompt")).toContainText("Replace the local world (Seed 52)");
+  await page.getByRole("button", { name: "Replace World" }).click();
   await expect(page.locator("#worldDialog")).toBeHidden();
   await expect(page.locator("#message")).toContainText("Loaded Seeds 52");
   await page.locator("#saveFarm").click();

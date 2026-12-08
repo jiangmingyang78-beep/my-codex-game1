@@ -137,26 +137,33 @@ export function consecrateTree(world: SacredWorld, tree: Plant) {
   return true;
 }
 
+export function offerAtBanyan(world: SacredWorld, tree: Plant, day: number) {
+  if (tree.plantId !== banyan.id || !matureTree(tree)) return null;
+  const offering = ["wood", "stone", "wheat"].reduce((a, b) =>
+    (world.stock[a] ?? 0) >= (world.stock[b] ?? 0) ? a : b,
+  );
+  if (
+    world.myth.treesByTile?.[tree.key]?.lastWishDay === day ||
+    !(world.stock[offering] > 0)
+  )
+    return null;
+  world.stock[offering]--;
+  progress(world, tree).lastWishDay = day;
+  const rare = seededValue(world.seed ?? 0, tree.tx, tree.ty, day) < 0.35;
+  const reward = rare
+    ? "rudraksha_bead"
+    : (world.stock.herb ?? 0) < (world.stock.seed ?? 0)
+      ? "herb"
+      : "seed";
+  return { offering, drops: { [reward]: 1 } };
+}
+
 export function gatherSacredTree(world: SacredWorld, tree: Plant, day: number) {
+  if (tree.plantId === banyan.id)
+    return offerAtBanyan(world, tree, day)?.drops ?? null;
   const definition = byId.get(tree.plantId);
   if (!definition || !matureTree(tree)) return null;
   const state = world.myth.treesByTile?.[tree.key];
-  if (definition === banyan) {
-    const offering = ["wood", "stone", "wheat"].reduce((a, b) =>
-      (world.stock[a] ?? 0) >= (world.stock[b] ?? 0) ? a : b,
-    );
-    if (state?.lastWishDay === day || !(world.stock[offering] > 0)) return null;
-    world.stock[offering]--;
-    progress(world, tree).lastWishDay = day;
-    const rare = seededValue(world.seed ?? 0, tree.tx, tree.ty, day) < 0.35;
-    return {
-      [rare
-        ? "rudraksha_bead"
-        : (world.stock.herb ?? 0) < (world.stock.seed ?? 0)
-          ? "herb"
-          : "seed"]: 1,
-    };
-  }
   if (
     tree.plantId === "kodama_cedar" &&
     state &&

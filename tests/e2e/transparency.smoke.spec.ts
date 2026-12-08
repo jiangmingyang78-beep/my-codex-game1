@@ -45,7 +45,9 @@ test("Survival sources and uses navigate back, and recipe slots show gaps after 
   await expect(page.locator("#packStatus")).toContainText("Crafted 4");
   await expect(page.locator('#packStock .stock-label[data-lookup-item="seed"]').locator("..")).toContainText("8");
   await page.locator('[data-recipe="seed"] .recipe-inspect').click();
-  await expect(page.locator('#craftSlots [data-lookup-item="wheat"] b')).toHaveText("−1");
+  const wheat = page.locator('#craftSlots li[data-lookup-item="wheat"]');
+  await expect(wheat.locator("b")).toHaveText("1 short");
+  await expect(wheat).toHaveAttribute("aria-label", "Wheat, need 1, missing 1");
 
   const source = page.locator('#packStackSlots [data-pack-cell][data-lookup-item="wood"]');
   const index = Number(await source.getAttribute("data-pack-cell"));

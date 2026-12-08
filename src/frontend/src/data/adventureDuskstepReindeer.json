@@ -1,0 +1,59 @@
+{
+  "name": "Duskstep Reindeer",
+  "region": "old_mill",
+  "tile": [51, 22],
+  "lateDayFraction": 0.82,
+  "palette": {
+    "D": "#2d2636",
+    "B": "#715450",
+    "S": "#a08677",
+    "C": "#c9b8a4",
+    "A": "#b59b86",
+    "E": "#1b2532",
+    "O": "#88696a"
+  },
+  "frames": [
+    [
+      "..............A.....A...",
+      "...........A..A..A..A...",
+      "............A.A.A...A...",
+      ".............A.AA.AA....",
+      "..............AA.AA.....",
+      "..............A..A......",
+      ".............DSDDSD.....",
+      ".............DSBCCED....",
+      "...........DDBSCCAADDD..",
+      "..D...DDDDDDBBSCCBOOD...",
+      "..DDDDDBBBBBBSBCCDDDD...",
+      "...DBBSSSSBBBBCCCD......",
+      "...DBBSBBBBBBBCCBD......",
+      "....DDBBBBBBBDD.DD......",
+      ".....DDDDDDBBD..BD......",
+      ".....DDB..D.D...BD......",
+      ".....DB...BD....BD......",
+      ".....DB....D....DD......",
+      ".....DD....D....DD......"
+    ],
+    [
+      "..............A.....A...",
+      "...........A..A..A..A...",
+      "............A.A.A...A...",
+      ".............A.AA.AA....",
+      "..............AA.AA.....",
+      "..............A..A......",
+      ".............DSDDSD.....",
+      ".............DSBCCED....",
+      "...........DDBSCCAADDD..",
+      "..D...DDDDDDBBSCCBOOD...",
+      "..DDDDDBBBBBBSBCCDDDD...",
+      "...DBBSSSSBBBBCCCD......",
+      "...DBBSBBBBBBBCCBD......",
+      "....DDBBBBBBBDD.DD......",
+      ".....DDDDDDBBD..BD......",
+      ".....DDB..D.D...BBDD....",
+      ".....DB...BD.....DDDD...",
+      ".....DB....D............",
+      ".....DD....D............"
+    ]
+  ]
+}

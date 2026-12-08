@@ -109,7 +109,14 @@ export function restUntilDawn(deps, links, cell, at) {
   renderHud();
   const health = player.hp - hpBefore;
   const fullness = Math.ceil(survival.hunger) - fullnessBefore;
-  const receipt = `Slept until dawn. Health +${health} · Fullness ${fullness < 0 ? `−${-fullness}` : fullness}.`;
+  const visibleGain = Number(health.toFixed(2));
+  const healthText =
+    health === 0
+      ? "Health already full"
+      : visibleGain === 0
+        ? `Health ${health > 0 ? "gain" : "loss"} <0.01`
+        : `Health ${visibleGain > 0 ? "+" : "−"}${Math.abs(visibleGain)}`;
+  const receipt = `Slept until dawn. ${healthText} · Fullness ${fullness < 0 ? `−${-fullness}` : fullness}.`;
   links.say(reward ? `${receipt} ${reward}` : receipt, "heal");
   return true;
 }

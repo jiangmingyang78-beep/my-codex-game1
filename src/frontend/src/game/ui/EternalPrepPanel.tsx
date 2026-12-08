@@ -5,51 +5,12 @@ import {
   type EternalOption,
 } from "@/systems/eternal/eternalRuntime";
 import { Shield } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
-import { uiStore, useUi } from "./store";
-
-function useLoadoutKeyboard(prep: boolean, onClose: () => void) {
-  const panel = useRef<HTMLElement>(null);
-  useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
-    return () => {
-      queueMicrotask(() => {
-        if (
-          uiStore.get().screen !== "playing" ||
-          document.activeElement !== document.body
-        )
-          return;
-        (
-          document.querySelector<HTMLButtonElement>(
-            "[data-eternal-resupply]",
-          ) ??
-          document.querySelector<HTMLButtonElement>(
-            'button[aria-label="Pause"]',
-          )
-        )?.focus({ preventScroll: true });
-      });
-    };
-  }, []);
-  return {
-    ref: panel,
-    tabIndex: -1,
-    "data-game-input-block": true,
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      event.stopPropagation();
-      if (event.key === "Escape") {
-        event.preventDefault();
-        if (prep) commands.pause();
-        else onClose();
-      }
-    },
-    onKeyUp: (event: KeyboardEvent<HTMLElement>) => {
-      event.stopPropagation();
-    },
-  };
-}
+import { useUi } from "./store";
+import { useLoadoutKeyboard } from "./useLoadoutKeyboard";
 
 const startingSupplies = Object.entries(ETERNAL.startingSupplies)
   .map(([id, count]) => {
@@ -74,6 +35,7 @@ function OptionCard({
       <button
         type="button"
         aria-pressed={option.selected}
+        data-resupply-pick
         disabled={locked}
         title={option.description}
         onClick={(event) => {
@@ -97,9 +59,13 @@ function OptionCard({
           <span className="font-pixel block truncate text-xs font-bold">
             {option.name}
           </span>
-          <span className="block text-xs text-muted-foreground">
-            {option.kind === "weapon" ? "Weapon" : "Armor / light"}
-          </span>
+          {locked ? (
+            <span className="block text-xs text-frost">Equipped</span>
+          ) : (
+            <span className="block text-xs text-muted-foreground">
+              {option.kind === "weapon" ? "Weapon" : "Armor / light"}
+            </span>
+          )}
         </span>
       </button>
     </li>
@@ -183,7 +149,7 @@ function LoadoutPanel({
 }) {
   const prep = eternal.phase === "prep";
   const noWeaponSelected = prep && eternal.weaponQuota.used === 0;
-  const keyboard = useLoadoutKeyboard(prep, onClose);
+  const keyboard = useLoadoutKeyboard(prep, onClose, eternal.pendingPicks);
   return (
     <section
       {...keyboard}
@@ -225,7 +191,7 @@ function LoadoutPanel({
       {prep ? (
         <div className="flex items-center justify-between gap-2">
           <span className="font-pixel text-xs tabular-nums text-warning">
-            Time to prepare {eternal.prepRemainingSec}s
+            Night begins in {eternal.prepRemainingSec}s
           </span>
           <PixelButton
             onClick={() => commands.eternal?.startCombat()}
@@ -239,6 +205,7 @@ function LoadoutPanel({
         </div>
       ) : (
         <PixelButton
+          data-resupply-close
           variant="ghost"
           onClick={onClose}
           className="px-3 py-1 text-xs"

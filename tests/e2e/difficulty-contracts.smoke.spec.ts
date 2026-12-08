@@ -14,19 +14,26 @@ function readRun(page: Page) {
   }, runKey);
 }
 
-test("Ember Contracts survive portable saves and restart with fresh counters", async ({ page }) => {
+test("Ember Contracts survive portable saves and restart with fresh counters", async ({
+  page,
+}) => {
   test.setTimeout(75_000);
   await page.setViewportSize({ width: 390, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await adventure(page).click();
-  const contracts = page.locator("summary").filter({ hasText: "Ember Contracts" });
+  const contracts = page
+    .locator("summary")
+    .filter({ hasText: "Ember Contracts" });
   await expect(contracts).toContainText("0 Heat · ×1.00");
   await contracts.click();
   const choices = page.getByRole("group", { name: "Ember Contracts" });
-  for (const choice of await choices.getByRole("checkbox").all()) await choice.check();
+  for (const choice of await choices.getByRole("checkbox").all())
+    await choice.check();
   await expect(contracts).toContainText("11 Heat · ×2.00");
-  for (const choice of await choices.getByRole("checkbox", { name: /Lone Flame|Brittle Torch|Restless Hunger/ }).all()) {
+  for (const choice of await choices
+    .getByRole("checkbox", { name: /Lone Flame|Brittle Torch|Restless Hunger/ })
+    .all()) {
     await choice.uncheck();
   }
   await expect(contracts).toContainText("6 Heat · ×1.50");
@@ -38,21 +45,33 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   await expect(page.getByText(/Flare \(F\)/)).toBeVisible();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
-  await expect.poll(async () => (await readRun(page))?.difficultyContracts).toEqual({
-    ids, kills: 0, consumables: 0,
-  });
+  await expect
+    .poll(async () => (await readRun(page))?.difficultyContracts)
+    .toEqual({
+      ids,
+      kills: 0,
+      consumables: 0,
+    });
 
   await button(page, "Return to title").click();
   await adventure(page).click();
   const download = page.waitForEvent("download");
   await button(page, "Export Save").click();
-  const exported = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  const exported = JSON.parse(
+    await readFile(await (await download).path(), "utf8"),
+  );
   expect(exported.difficultyContracts.ids).toEqual(ids);
   const oldRunId = exported.state.runId;
   Object.assign(exported.difficultyContracts, { kills: 4, consumables: 2 });
   // Bitter Cold damages an empty-torch hero outside camp even in daylight.
   exported.state.elapsedSec = 10;
-  Object.assign(exported.state.hero, { x: 440, y: 408, hp: 1, light: 0, darknessDamageSec: 0 });
+  Object.assign(exported.state.hero, {
+    x: 440,
+    y: 408,
+    hp: 1,
+    light: 0,
+    darknessDamageSec: 0,
+  });
   exported.checksum = saveChecksum([
     exported.state,
     exported.difficultyContracts,
@@ -76,13 +95,32 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   await expect(
     results.getByText("Your torch went out and the darkness swallowed you."),
   ).toBeVisible();
+  await expect(
+    results.getByText(
+      "Your contract makes an empty torch dangerous even in daylight. Refill in firelight or use a spare Resin Torch.",
+    ),
+  ).toBeVisible();
   await expect(results.getByText("6 Heat · ×1.50")).toBeVisible();
   await expect(results.getByText("+2 kills · +1 consumables")).toBeVisible();
-  await results.getByRole("button", { name: "Restart" }).click();
+  const startNew = results.getByRole("button", {
+    name: "Start a new Adventure",
+    exact: true,
+  });
+  await expect(startNew).toBeVisible();
+  expect(
+    await startNew.evaluate(
+      (button) => button.scrollWidth <= button.clientWidth,
+    ),
+  ).toBe(true);
+  await startNew.click();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
-  await expect.poll(async () => (await readRun(page))?.difficultyContracts).toEqual({
-    ids, kills: 0, consumables: 0,
-  });
+  await expect
+    .poll(async () => (await readRun(page))?.difficultyContracts)
+    .toEqual({
+      ids,
+      kills: 0,
+      consumables: 0,
+    });
   expect((await readRun(page)).state.runId).not.toBe(oldRunId);
 });

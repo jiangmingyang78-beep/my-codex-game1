@@ -1,21 +1,16 @@
-import {
-  canProcess,
-  facilities,
-  packRules,
-} from "../systems/survival/facilities.ts";
-import {
-  splitStack,
-  stackIntoChest,
-  syncPack,
-} from "../systems/survival/packStorage.ts";
+import { facilities, packRules } from "../systems/survival/facilities.ts";
+import { splitStack, syncPack } from "../systems/survival/packStorage.ts";
+import { bindChestQuickStack } from "./chestQuickStack.js";
 import { itemIcon } from "./itemSprites.js";
 import {
   bindPackSplitInput,
+  bindStorageWithdrawal,
   createPackTransfer,
   packCell,
   paintStorageContents,
 } from "./packTransfer.js";
 import { paintPackMarkup } from "./paintPackMarkup.js";
+import { paintProcessorStatus } from "./processorStatus.js";
 import { saveRetryHelp } from "./saveWarning.js";
 import { bindStorageAutomation } from "./storageAutomationUi.js";
 
@@ -34,7 +29,7 @@ function paintCraftIngredientTray(
           .map(([item, perRecipe]) => {
             const need = perRecipe * count;
             const missing = Math.max(0, need - stock[item]);
-            return `<li class="craft-slot${missing ? " craft-slot-missing" : ""}" data-lookup-item="${item}" aria-label="${stockLabels[item]}, need ${need}, missing ${missing}">${itemIcon(item)}<span>${stockLabels[item]} ×${need}</span>${missing ? `<b>−${missing}</b>` : ""}</li>`;
+            return `<li class="craft-slot${missing ? " craft-slot-missing" : ""}" data-lookup-item="${item}" aria-label="${stockLabels[item]}, need ${need}, missing ${missing}">${itemIcon(item)}<span>${stockLabels[item]} ×${need}</span>${missing ? `<b>${missing} short</b>` : ""}</li>`;
           })
           .join("")
       : "",
@@ -114,12 +109,12 @@ export function createInventoryCraftUX(deps) {
       $("stackIntoChest").hidden = def.kind !== "storage";
       paintStorageContents(chest, state.stock, stockLabels);
       if (def.kind === "process") {
-        const recipe = recipes[def.recipe];
-        $("storageStatus").textContent =
-          `${stockLabels[def.recipe]} · ${Math.floor((100 * state.progress) / def.seconds)}% · ${state.job === "ready" ? "Output blocked" : canProcess(state, def.recipe, recipe) ? "Processing" : "Waiting"}`;
+        paintProcessorStatus(deps, survival, storageId, def);
       } else {
-        $("storageStatus").textContent =
-          `${chest.childElementCount} / ${packRules.chestTypes} item types`;
+        const types = chest.childElementCount;
+        $("storageStatus").textContent = types
+          ? `${types} / ${packRules.chestTypes} item types`
+          : `Chest empty · Holds up to ${packRules.chestTypes} item types`;
       }
     }
     craftSlots(selectedRecipe);
@@ -243,19 +238,7 @@ export function createInventoryCraftUX(deps) {
     const stack = getState().survival.packSlots[held];
     if (stack) transfer(stack.id, true, held);
   });
-  chest.addEventListener("click", (event) => {
-    const id = event.target.closest("[data-storage-item]")?.dataset.storageItem;
-    if (id) transfer(id, false);
-  });
-  $("stackIntoChest").addEventListener("click", () => {
-    const { survival, phase } = getState();
-    if (phase !== "pack" || storageId === null || getCraftJob()) return;
-    const state = survival.facilityStates[storageId];
-    if (
-      facilities[survival.builds[storageId]].kind === "storage" &&
-      stackIntoChest(survival.stock, state.stock, packRules.stackSize)
-    )
-      changed();
-  });
+  bindStorageWithdrawal(chest, (id) => transfer(id, false), $("closePack"));
+  bindChestQuickStack(deps, () => storageId, changed);
   return { reset, craftSlots, paintSlots };
 }

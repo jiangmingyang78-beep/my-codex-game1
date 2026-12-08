@@ -110,6 +110,19 @@ export function bindInputQuickSlots(deps) {
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest(".bp-menu")) closeBlueprintMenu();
   });
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key !== "Escape" ||
+      blueprintList.hidden ||
+      getState().phase !== "play"
+    ) {
+      return;
+    }
+    // Pointer opening leaves focus outside the list, before global pause.
+    event.preventDefault();
+    event.stopPropagation();
+    closeBlueprintMenu();
+  });
 
   $("packQuickSlots").addEventListener("click", (event) => {
     const index = quickSlotIndex(findQuickSlot(event));

@@ -1,10 +1,16 @@
+import { gearEffect } from "../systems/myth/mythEquipment.ts";
 import { packRules } from "../systems/survival/facilities.ts";
 import { craftQuantity } from "../systems/survival/packStorage.ts";
 import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
+import { MAX_HP } from "./config.js";
 import { itemIcon } from "./itemSprites.js";
 import { paintPackMarkup } from "./paintPackMarkup.js";
-import { provisionProblem } from "./provisionEffects.js";
+import { provisionAction, provisionProblem } from "./provisionEffects.js";
 import { saveRetryHelp } from "./saveWarning.js";
+
+const yubuDryingBonus = Math.round(
+  (gearEffect("yubu_sandals").dryingMultiplier - 1) * 100,
+);
 
 export function createCampPackUi(deps) {
   const {
@@ -94,13 +100,15 @@ export function createCampPackUi(deps) {
     if (source > 0) bar[source] = previous;
     bar[index] = id || null;
     packQuickSlot = index;
-    $("packStatus").textContent = entry
-      ? `Slot ${index + 1} · ${entry.name}`
-      : `Cleared slot ${index + 1}.`;
+    const displaced = source > 0 && source !== index && quickItem(previous);
+    const status = $("packStatus");
+    const assigned = entry ? `Slot ${index + 1} · ${entry.name}` : null;
+    status.textContent = displaced
+      ? `Swapped: ${assigned}; Slot ${source + 1} · ${displaced.name}.`
+      : (assigned ?? `Cleared slot ${index + 1}.`);
     paintPackQuickbar();
     survivalHud();
-    if (writeSave() === false)
-      $("packStatus").textContent += ` ${saveRetryHelp}`;
+    if (writeSave() === false) status.textContent += ` ${saveRetryHelp}`;
   }
 
   function paintPack() {
@@ -131,16 +139,19 @@ export function createCampPackUi(deps) {
           const effect = provisions[id];
           const problem = provisionProblem(effect, survival, player, id);
           const ready = stock[id] > 0 && !craftJob && !problem;
-          const verb = effect.health ? "Use" : "Eat";
+          const verb = provisionAction(id, effect.health).label;
+          const health =
+            effect.health && Math.min(effect.health, MAX_HP - player.hp);
           const value = [
             effect.warmth && `Cold resistance ${effect.warmth} s`,
-            effect.health && `Heal ${effect.health} Health`,
+            health > 0 && `Heal ${health} Health`,
             effect.hunger && `Restore ${effect.hunger} Fullness`,
           ]
             .filter(Boolean)
             .join(" · ");
           const title = stock[id] > 0 ? problem || value : `No ${name} left.`;
-          return `<button type="button" class="stock-item" data-use="${id}" title="${title}" aria-label="${verb} ${name}, ${value}" aria-disabled="${!ready}">${label}</button>`;
+          const actionLabel = `${verb} ${name}${value ? `, ${value}` : ""}`;
+          return `<button type="button" class="stock-item" data-use="${id}" title="${title}" aria-label="${actionLabel}" aria-disabled="${!ready}">${label}</button>`;
         })
         .join(""),
     );
@@ -166,8 +177,17 @@ export function createCampPackUi(deps) {
           const action =
             craftJob?.id === id
               ? "Crafting…"
-              : problem || (!craftJob && !canCraft ? "Pack is full." : "Craft");
-          return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small></span></span><button type="button" data-craft="${id}"${!canCraft ? " disabled" : ""}>${action}</button>${canBatch ? `<button type="button" class="craft-batch-button" aria-label="Craft batch: ${stockLabels[id]}" data-craft-batch>Craft batch</button>` : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
+              : problem ||
+                (craftJob
+                  ? "Wait for current craft"
+                  : canCraft
+                    ? "Craft"
+                    : "Pack is full.");
+          const detail =
+            id === "yubu_sandals"
+              ? `<small>While carried: +${yubuDryingBonus}% base drying rate. Reduces slowdown on mud.</small>`
+              : "";
+          return `<li data-recipe="${id}"><span class="gear-item" ${lookupAttr(id)}>${itemIcon(id)}<span><b>${stockLabels[id]} ×${recipe.count}</b><small>${costLabel(recipe.cost)}${recipe.camp ? "  ·  Campfire" : ""}</small>${detail}</span></span><button type="button" data-craft="${id}"${!canCraft ? " disabled" : ""}>${action}</button>${canBatch ? `<button type="button" class="craft-batch-button" aria-label="Craft batch: ${stockLabels[id]}" data-craft-batch>Craft batch</button>` : ""}${problem && !craftJob ? `<button class="recipe-inspect" type="button" aria-label="Preview ${stockLabels[id]} ingredients">Preview</button>` : ""}</li>`;
         })
         .join(""),
     );

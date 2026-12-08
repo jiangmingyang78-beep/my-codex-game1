@@ -20,8 +20,22 @@ export function objectiveLine(
 ): string {
   const { sealCount } = progress;
   const seals = `Ember Seal ${sealCount}/${BEACON_SEAL_IDS.length}`;
-  if (sealCount === BEACON_SEAL_IDS.length)
+  if (sealCount === BEACON_SEAL_IDS.length) {
+    const entry = sys.data.regions.get("beacon")?.entry;
+    if (
+      entry?.gateId &&
+      !state.changesByObjectId[entry.gateId]?.opened &&
+      state.campLevel < entry.minCampLevel
+    ) {
+      return `Objective: Upgrade the Campfire to Level ${entry.minCampLevel} to open the Ridge Beacon gate  ·  ${seals}`;
+    }
     return `Objective: Reach the east end of the ridge and light the beacon  ·  ${seals}`;
+  }
+  const [millSeal, summitSeal] = BEACON_SEAL_IDS;
+  if (state.groundLoot[millSeal]?.itemId === "ember_seal")
+    return `Objective: Pick up the Old Mill Overseer's dropped Ember Seal  ·  ${seals}`;
+  if (state.groundLoot[summitSeal]?.itemId === "ember_seal")
+    return `Objective: Pick up the Summit Pyre Warden's dropped Ember Seal  ·  ${seals}`;
   if (!progress.campUpgraded) {
     const upgrade = sys.data.recipes.get("raise_camp_2");
     if (upgrade) {
@@ -40,7 +54,7 @@ export function objectiveLine(
   }
   if (!progress.millGateOpen)
     return `Objective: Head east to the Old Mill and open its gate  ·  ${seals}`;
-  if (state.seals.includes("old_mill_ember_seal"))
+  if (state.seals.includes(millSeal))
     return `Objective: Head east through the woods and defeat the Summit Pyre Warden  ·  ${seals}`;
   if ((state.inventory.iron_spear ?? 0) < 1)
     return `Objective: Mine and smelt iron outside the mill, then forge an Iron Spear before facing the Overseer  ·  ${seals}`;

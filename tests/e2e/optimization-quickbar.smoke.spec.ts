@@ -14,8 +14,9 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
   const before = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(
       (k) => k.startsWith("emberwood-survival-1") && k.endsWith("-52"),
-    )!;
-    return { key, run: JSON.parse(localStorage.getItem(key)!) };
+    );
+    if (!key) throw new Error("Missing temporary Survival save");
+    return { key, run: JSON.parse(localStorage.getItem(key) ?? "null") };
   });
   const savedRun = JSON.parse(JSON.stringify(before.run));
   savedRun.survival.stock["cailiao-0003"] = 3;
@@ -70,7 +71,8 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
   await expect(menu).toHaveValue("fence");
   const game = page.locator("#game");
   await game.scrollIntoViewIfNeeded();
-  const box = (await game.boundingBox())!;
+  const box = await game.boundingBox();
+  if (!box) throw new Error("Survival canvas is missing");
   await game.tap({
     position: {
       x: ((192 + 6.5 * 16 - before.run.hero.x) / 384) * box.width,
@@ -82,18 +84,16 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
   const assignSlot = async (index: number, id: string | RegExp) => {
     await page.locator("#openPack").tap();
     await page.locator(`#packQuickSlots [data-quick-slot="${index}"]`).tap();
-    await page
-      .locator("#packQuickItem")
-      .selectOption(
-        typeof id === "string"
-          ? id
-          : {
-              label: await page
-                .locator("#packQuickItem option")
-                .filter({ hasText: id })
-                .innerText(),
-            },
-      );
+    await page.locator("#packQuickItem").selectOption(
+      typeof id === "string"
+        ? id
+        : {
+            label: await page
+              .locator("#packQuickItem option")
+              .filter({ hasText: id })
+              .innerText(),
+          },
+    );
     await page.locator("#closePack").tap();
   };
   await assignSlot(4, "cailiao-0003");
@@ -124,7 +124,7 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
   await page.reload();
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   const after = await page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key)!),
+    (key) => JSON.parse(localStorage.getItem(key) ?? "null"),
     before.key,
   );
   const added = Object.keys(after.survival.builds).filter(
@@ -137,7 +137,9 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
   );
 });
 
-test("The pack names the selected quick slot and confirms assignment and clearing", async ({ page }) => {
+test("The pack names the selected quick slot and confirms assignment and clearing", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.locator('[data-ocid="title.survival_button"]').tap();
   await page.locator("#openWorld").tap();
@@ -148,11 +150,17 @@ test("The pack names the selected quick slot and confirms assignment and clearin
   await page.locator('#packQuickSlots [data-quick-slot="4"]').tap();
   await expect(page.locator("#packQuickLabel")).toHaveText("Slot 5");
   const select = page.locator("#packQuickItem");
-  const label = await select.locator("option").filter({ hasText: "Watering Can" }).innerText();
+  await select.selectOption("");
+  const label = await select
+    .locator("option")
+    .filter({ hasText: "Watering Can" })
+    .innerText();
   await select.selectOption({ label });
   await expect(page.locator("#packStatus")).toHaveText("Slot 5 · Watering Can");
   await select.selectOption("");
   await expect(page.locator("#packStatus")).toHaveText("Cleared slot 5.");
   await page.locator("#closePack").tap();
-  await expect(page.locator('#quickSlots [data-quick-slot="4"]')).toHaveAccessibleName(/^5 .* Space$/);
+  await expect(
+    page.locator('#quickSlots [data-quick-slot="4"]'),
+  ).toHaveAccessibleName(/^5 .* Space$/);
 });

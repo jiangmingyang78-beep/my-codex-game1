@@ -15,8 +15,7 @@ export function HeroPortrait({
   if (failed) {
     return (
       <div
-        role="img"
-        aria-label={hero.id}
+        aria-hidden="true"
         className={`${frame} flex flex-col items-center justify-center gap-0.5 bg-night/80 text-frost`}
       >
         <UserRound size={18} aria-hidden="true" className="opacity-75" />
@@ -30,7 +29,7 @@ export function HeroPortrait({
     <img
       src={`${import.meta.env.BASE_URL}assets/portraits/${hero.id}.webp`}
       className={`${frame} object-cover object-center [image-rendering:auto]`}
-      alt={hero.id}
+      alt=""
       draggable={false}
       onError={() => setFailedId(hero.id)}
     />
@@ -76,6 +75,7 @@ export function Toasts() {
 export function PromptBubble() {
   const prompt = useUi((s) => s.prompt);
   const button = useRef<HTMLButtonElement>(null);
+  const spaceStartedHere = useRef(false);
   const visible = Boolean(prompt);
   useLayoutEffect(() => {
     const element = button.current;
@@ -95,9 +95,23 @@ export function PromptBubble() {
     <button
       type="button"
       ref={button}
-      onClick={(e) => {
+      onKeyDown={(event) => {
+        // Let Space activate the focused button instead of attacking in Phaser.
+        if (event.code !== "Space") return;
+        if (!event.repeat) spaceStartedHere.current = true;
+        if (spaceStartedHere.current) event.stopPropagation();
+      }}
+      onKeyUp={(event) => {
+        if (event.code !== "Space" || !spaceStartedHere.current) return;
+        spaceStartedHere.current = false;
+        event.stopPropagation();
+      }}
+      onBlur={() => {
+        spaceStartedHere.current = false;
+      }}
+      onClick={(event) => {
         commands.interact();
-        e.currentTarget.blur();
+        if (event.detail !== 0) event.currentTarget.blur();
       }}
       style={
         {
@@ -107,7 +121,7 @@ export function PromptBubble() {
           top: "clamp(8px, calc(var(--prompt-y) - var(--prompt-height, 0px)), calc(100% - var(--prompt-height, 0px) - 8px))",
         } as CSSProperties
       }
-      className="pixel-panel-flat font-pixel pointer-events-auto absolute w-max max-w-[min(16rem,calc(100%_-_1rem))] break-words px-3 py-1 text-xs text-ember-glow [@media(pointer:coarse)]:min-h-11"
+      className="pixel-panel-flat font-pixel pointer-events-auto absolute w-max max-w-[min(16rem,calc(100%_-_1rem))] break-words px-3 py-1 text-xs text-ember-glow focus-visible:outline-2 focus-visible:outline-frost [@media(pointer:coarse)]:min-h-11"
     >
       <kbd className="mr-2 rounded border border-current px-1 [@media(pointer:coarse)]:hidden">
         {prompt.key}

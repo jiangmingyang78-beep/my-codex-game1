@@ -4,6 +4,7 @@ import {
   consecrateTree,
   gatherSacredTree,
   invalidateSacredTrees,
+  offerAtBanyan,
   sacredTree,
 } from "../systems/myth/sacredTrees.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
@@ -84,8 +85,9 @@ export function createFarmActionDispatch(deps, actionState, links) {
       if (item === "shimenawa" && consecrateTree(survival, plant)) {
         invalidateSacredTrees(plantRegistry);
         incrementObstacleVersion(x, y);
+        const { name, effect } = sacredTree(plant.plantId);
         links.say(
-          "The Shinboku Cedar now wards the surrounding ground.",
+          `Used 1 ${deps.stockLabels[item]}. ${name} wards a ${effect.wardRadius}-tile radius.`,
           "cue",
         );
         survivalHud();
@@ -93,7 +95,19 @@ export function createFarmActionDispatch(deps, actionState, links) {
         return;
       }
       if (tree) {
-        const drops = gatherSacredTree(survival, plant, dailyClock.day);
+        const banyan = plant.plantId === "ashvattha_banyan";
+        const kodamaMist =
+          plant.plantId === "kodama_cedar" &&
+          plant.stage === 2 &&
+          !plant.stump &&
+          (survival.myth.treesByTile?.[plant.key]?.mistUntilDay ?? 0) >
+            dailyClock.day;
+        const wish = banyan
+          ? offerAtBanyan(survival, plant, dailyClock.day)
+          : null;
+        const drops = banyan
+          ? wish?.drops
+          : gatherSacredTree(survival, plant, dailyClock.day);
         if (!drops) {
           if (
             plant.plantId === "ashvattha_banyan" &&
@@ -109,12 +123,25 @@ export function createFarmActionDispatch(deps, actionState, links) {
                 : `Bring Wood, Stone or Wheat to ${tree.name}.`,
             );
           } else {
-            links.say(`${tree.name} has no offering to exchange right now.`);
+            links.say(
+              kodamaMist
+                ? "Offer 1 Wild Berry to clear the Kodama mist."
+                : `${tree.name} has no offering to exchange right now.`,
+            );
           }
           return;
         }
-        if (Object.keys(drops).length) dropGroundItems(at, drops);
-        links.say(`${tree.name} accepted your visit.`, "cue");
+        const rewardKeys = Object.keys(drops);
+        if (rewardKeys.length) dropGroundItems(at, drops);
+        const reward = rewardKeys[0];
+        links.say(
+          wish
+            ? `Offered 1 ${deps.stockLabels[wish.offering]}. ${deps.stockLabels[reward]} ×${drops[reward]} dropped at the tree.`
+            : kodamaMist
+              ? "Offered 1 Wild Berry. The Kodama mist has cleared."
+              : `${tree.name} accepted your visit.`,
+          "cue",
+        );
         survivalHud();
         writeSave();
         return;

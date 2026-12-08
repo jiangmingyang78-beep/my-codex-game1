@@ -106,7 +106,7 @@
         { "trigger": "owned", "type": "set_combat_stat", "stat": "attackDamage", "value": 2 },
         { "trigger": "owned", "type": "set_combat_stat", "stat": "attackRangeTiles", "value": 1.75 }
       ],
-      "description": "While carried, sets attack damage to 2 and attack range to 1.75 tiles."
+      "description": "While carried, sets base attack damage to 2 and attack range to 1.75 tiles. Hero and equipment damage bonuses still apply."
     },
     {
       "id": "relay_kit",
@@ -216,7 +216,7 @@
         { "trigger": "use", "type": "restore_stat", "stat": "hunger", "amount": 35 },
         { "trigger": "use", "type": "restore_stat", "stat": "hp", "amount": 2 }
       ],
-      "description": "Hot, smoky roasted meat that restores energy and helps heal injuries."
+      "description": "Restores 35 Fullness and 2 base Health, up to your current limits."
     },
     {
       "id": "herb_salve",
@@ -232,7 +232,7 @@
       "type": "consumable",
       "maxStack": 5,
       "effects": [{ "trigger": "use", "type": "restore_stat", "stat": "light", "amount": 45 }],
-      "description": "Restores a large amount of torchlight. Use it outside camp to ignite the tile ahead. Fire spreads through dry vegetation."
+      "description": "Restores up to 45 Torch fuel. It can ignite the tile ahead even when fuel is full. Fire can spread through dry vegetation."
     },
     {
       "id": "fur_cloak",
@@ -251,7 +251,7 @@
       "type": "equipment",
       "maxStack": 1,
       "effects": [{ "trigger": "owned", "type": "add_owned_stat", "stat": "attackDamage", "value": 2 }],
-      "description": "A short blade reforged from scrap with charcoal. It can cut through frost armor."
+      "description": "A short blade reforged from scrap with charcoal. While carried, adds 2 attack damage."
     },
     {
       "id": "ember_lantern",
@@ -281,7 +281,7 @@
         { "trigger": "owned", "type": "add_owned_stat", "stat": "maxHp", "value": 2 },
         { "trigger": "owned", "type": "add_owned_stat", "stat": "damageReduction", "value": 1 }
       ],
-      "description": "While carried, adds 2 maximum health and reduces incoming damage by 1, to a minimum of 1."
+      "description": "While carried, adds 2 maximum Health and reduces enemy damage by 1 (minimum 1 before other modifiers). No protection from hunger, darkness, or burning."
     },
     {
       "id": "iron_boots",

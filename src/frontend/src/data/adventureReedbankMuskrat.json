@@ -1,0 +1,39 @@
+{
+  "name": "Reedbank Muskrat",
+  "region": "frozen_brook",
+  "bank": [67, 60],
+  "palette": {
+    "D": "#29242b",
+    "F": "#4a3537",
+    "G": "#6a534a",
+    "R": "#917161",
+    "S": "#b59279",
+    "E": "#e7ccad"
+  },
+  "frames": [
+    [
+      "..........DDD.....",
+      ".......DDDGSDDD...",
+      "......DGGGSSSRD...",
+      ".....DGGRSSSSERD..",
+      "....DGGRRRRRSRFFDD",
+      "...DFGRRRGGRFFDDD.",
+      "..DDFFRFFFFFDD....",
+      ".DD..DDFFDDDD.....",
+      "D.....DD..DD......",
+      ".D................"
+    ],
+    [
+      "..................",
+      ".......DDD........",
+      "......DGGGDDDD....",
+      ".....DGGRSSSRDD...",
+      "....DGGRRRRSSRRDD.",
+      "...DFGRRRGGRRFEDD.",
+      "..DDFFRFFFFFDFDDDD",
+      ".DD..DDFFDDDD.....",
+      "D.....DD..DD......",
+      ".D................"
+    ]
+  ]
+}

@@ -68,6 +68,7 @@ export function RecipeCard({
     );
   const disabled = !canCraft(row);
   const note = row.blockedReason ?? row.shortfallText;
+  const batchOutput = row.batchOutputCount ?? 0;
   return (
     <li className="pixel-panel-flat flex flex-col gap-2 p-3">
       <div className="flex items-start justify-between gap-2">
@@ -123,6 +124,11 @@ export function RecipeCard({
           className={`text-xs ${row.blockedReason ? "text-warning" : "text-hp"}`}
         >
           {note ?? "All materials are available"}
+          {batchOutput > 1 && (
+            <span className="block text-frost [@media(any-pointer:coarse)]:hidden">
+              Batch ×{batchOutput} (Shift-click)
+            </span>
+          )}
         </p>
         <PixelButton
           disabled={disabled}
@@ -145,7 +151,7 @@ export function RecipeCard({
             preserveFocus
             className="touch-transparency shrink-0 px-3 py-1.5"
           >
-            Craft batch
+            Craft batch{batchOutput ? ` ×${batchOutput}` : ""}
           </PixelButton>
         )}
       </div>

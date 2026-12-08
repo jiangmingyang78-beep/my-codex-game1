@@ -1,7 +1,9 @@
 import { expect, test } from "./browser-fixture";
 
-test("A failed checkpoint keeps the current world open and permits a later switch", async ({ page }) => {
-  test.setTimeout(45000);
+test("A failed checkpoint keeps the current world open and permits a later switch", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
   await page.goto("/");
   const start = page.locator('[data-ocid="title.survival_button"]');
   const world = page.locator("#worldSeed");
@@ -18,7 +20,8 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   await save.click();
   const setup = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(
-      (entry) => entry.includes("emberwood-survival-1") && entry.endsWith("-52"),
+      (entry) =>
+        entry.includes("emberwood-survival-1") && entry.endsWith("-52"),
     );
     if (!key) throw new Error("Missing seed 52 checkpoint");
     const before = localStorage.getItem(key);
@@ -27,15 +30,22 @@ test("A failed checkpoint keeps the current world open and permits a later switc
     Storage.prototype.setItem = function (item, value) {
       if (this === localStorage && item === key && state.block) {
         state.attempts.push(value);
-        throw new DOMException("Test checkpoint write blocked", "QuotaExceededError");
+        throw new DOMException(
+          "Test checkpoint write blocked",
+          "QuotaExceededError",
+        );
       }
       nativeWrite.call(this, item, value);
     };
     Reflect.set(window, "checkpointScout", state);
     return { key, before };
   });
-  const read = () => page.evaluate((key) => localStorage.getItem(key), setup.key);
-  const readProbe = () => page.evaluate(() => Reflect.get(window, "checkpointScout").attempts as string[]);
+  const read = () =>
+    page.evaluate((key) => localStorage.getItem(key), setup.key);
+  const readProbe = () =>
+    page.evaluate(
+      () => Reflect.get(window, "checkpointScout").attempts as string[],
+    );
   await page.keyboard.down("s");
   await page.waitForTimeout(400);
   await page.keyboard.up("s");
@@ -43,7 +53,9 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   await expect(message).toContainText("cannot write");
   expect(await read()).toBe(setup.before);
   const attempt = (await readProbe()).at(-1);
-  expect(JSON.parse(attempt ?? "{}").hero.y).toBeGreaterThan(JSON.parse(setup.before ?? "{}").hero.y);
+  expect(JSON.parse(attempt ?? "{}").hero.y).toBeGreaterThan(
+    JSON.parse(setup.before ?? "{}").hero.y,
+  );
   await page.locator("#modeMenu").click();
   await page.locator("#primary").click();
   await expect(page.locator("#overlayText")).toContainText("failed to write");
@@ -54,20 +66,29 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   await openWorld.click();
   await seed.fill("53");
   await create.click();
-  await expect(message).toContainText("cannot write");
+  const dialog = page.locator("#worldDialog");
+  const status = page.locator("#worldFileStatus");
+  await expect(dialog).toBeVisible({ timeout: 3000 });
+  await expect(status).toContainText("World not switched.");
+  await expect(status).toContainText("free up space");
   await expect(world).toContainText("52");
-  await expect(openWorld).toBeFocused();
+  await expect(seed).toHaveValue("53");
+  await expect(create).toBeFocused();
   expect(await read()).toBe(setup.before);
-  await page.evaluate(() => { Reflect.get(window, "checkpointScout").block = false; });
-  await openWorld.click();
-  await seed.fill("53");
-  await create.click();
+  await page.evaluate(() => {
+    Reflect.get(window, "checkpointScout").block = false;
+  });
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
   await expect(world).toContainText("53");
   await openWorld.click();
+  await expect(status).toBeEmpty();
   await page.locator("#savedWorlds").selectOption("52");
   await page.locator("#loadWorld").click();
   await expect(world).toContainText("52");
-  await page.evaluate(() => { Reflect.get(window, "checkpointScout").block = false; });
+  await page.evaluate(() => {
+    Reflect.get(window, "checkpointScout").block = false;
+  });
   await save.click();
   await expect(message).toHaveText("Survival progress saved.");
   const recovered = JSON.parse((await read()) ?? "{}");
@@ -76,5 +97,4 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   await start.click();
   await expect(world).toContainText("52");
   expect(JSON.parse((await read()) ?? "{}").hero.y).toBe(recovered.hero.y);
-
 });

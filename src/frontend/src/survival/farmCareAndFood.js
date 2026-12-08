@@ -3,7 +3,7 @@ import { campProjectEffects } from "../systems/survival/campProjects.ts";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { animalFeedTime } from "./characterSprites.js";
 import { MAX_HP } from "./config.js";
-import { provisionProblem } from "./provisionEffects.js";
+import { provisionAction, provisionProblem } from "./provisionEffects.js";
 import { withSaveWarning } from "./saveWarning.js";
 import { applyFoodCondition } from "./survivalPressure.js";
 
@@ -132,13 +132,15 @@ export function createFarmCareAndFood(deps, links) {
     if (fed)
       survival.hunger = Math.min(100, survival.hunger + provision.hunger);
     const health = player.hp - before.hp;
+    const visibleHealth = Number(health.toFixed(2));
     const fullness = Math.ceil(survival.hunger) - Math.ceil(before.hunger);
     const warmth =
       Math.ceil(survival.temperature) - Math.ceil(before.temperature);
     const coldResistance =
       provision.warmth && Math.ceil(survival.warmUntil - survival.age);
     const effects = [
-      health > 0 && `Health +${health}`,
+      health > 0 &&
+        (visibleHealth ? `Health +${visibleHealth}` : "Health gain <0.01"),
       fullness > 0 && `Fullness +${fullness}`,
       sanity > 0 && `Sanity +${Math.round(sanity)}`,
       warmth > 0 && `Warmth +${warmth}`,
@@ -150,7 +152,7 @@ export function createFarmCareAndFood(deps, links) {
     ]
       .filter(Boolean)
       .join(" · ");
-    const message = `${provision.health ? "Used" : "Ate"} ${stockLabels[id]}.${effects ? ` ${effects}.` : ""}`;
+    const message = `${provisionAction(id, provision.health).receipt} ${stockLabels[id]}.${effects ? ` ${effects}.` : ""}`;
     reportProvision(message, phase, "heal");
     sparks(player.x, player.y - 2, healed ? "#a6dfba" : "#f0cd93", 8, "magic");
     survivalHud();

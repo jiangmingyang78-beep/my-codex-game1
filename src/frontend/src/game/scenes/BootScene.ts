@@ -3,6 +3,7 @@ import { DUAL_OVERLAYS, type DualSurface } from "@/systems/world/dualGrid";
 import { createTextureGenerator } from "@/vfx/proceduralTextures";
 import Phaser from "phaser";
 import { preloadShortSlash } from "../atmosphere/ShortSlashSprite";
+import { defaultGameBridge } from "../bridge/gameBridge";
 import { REGISTRY, SCENE } from "../config";
 import { breadcrumb } from "../diagnostics/report";
 import { hasPendingRun, reportFailure } from "../session/activeRun";
@@ -110,6 +111,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     breadcrumb(`Scene ${SCENE.title}`);
+    defaultGameBridge.markTitleReady();
     this.starting = false;
     this.rules = getSystems();
     this.run = createRun({ systems: this.rules });

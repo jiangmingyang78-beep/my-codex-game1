@@ -1,0 +1,37 @@
+{
+  "name": "Specklefin Burbot",
+  "region": "frozen_brook",
+  "lane": [80, 62],
+  "palette": {
+    "d": "#192d44",
+    "b": "#314b61",
+    "a": "#456e76",
+    "m": "#526d64",
+    "e": "#201f2a",
+    "p": "#719695"
+  },
+  "frames": [
+    [
+      "........d..........",
+      ".......dbd.ddd.....",
+      "..dd.ddbmbbmbbd.ddd",
+      ".dbbdabbdambbaddbad",
+      "dbdbdmabbdambbabbed",
+      ".ddd..dbabbbdbppbdd",
+      ".......dddddddpdd..",
+      "..............d....",
+      "..............p...."
+    ],
+    [
+      "...dd...d..........",
+      "..dbdd.dbd.ddd.....",
+      ".dbbd.dbbmbmbbd.ddd",
+      ".ddd.abbdambbaddbad",
+      "....dmabbdambbabbed",
+      ".....ddbabbbdbppbdd",
+      ".......dddddddpdd..",
+      "..............d....",
+      "...............p..."
+    ]
+  ]
+}

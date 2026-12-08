@@ -18,7 +18,7 @@ test("Adventure controls explain that the torch key switches back", async ({
     .filter({ hasText: /^Torch \d+/ });
   await expect(torch).toHaveText("Torch 65", { timeout: 18000 });
   const dim = page.getByText("Dimmed (G)", { exact: true });
-  const flare = page.getByText(/^Flare \(F\) · \d+ s$/);
+  const flare = page.getByText(/^Flare \(F\) · Up to \d+ s$/);
   await page.keyboard.press("g");
   await expect(dim).toBeVisible();
   await page.keyboard.press("g");

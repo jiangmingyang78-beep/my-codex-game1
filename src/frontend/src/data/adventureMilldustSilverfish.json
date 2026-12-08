@@ -1,0 +1,33 @@
+{
+  "name": "Milldust Silverfish",
+  "region": "old_mill",
+  "tile": [61, 27],
+  "palette": {
+    "D": "#352e38",
+    "B": "#554a53",
+    "S": "#80777d",
+    "L": "#a69c9b",
+    "A": "#c7c0af",
+    "E": "#e1c09a"
+  },
+  "frames": [
+    [
+      "DD.........",
+      "..D.......B",
+      "DDBDSSDD.B.",
+      "DBSLSALSB..",
+      ".DDBSLSBED.",
+      "...D.DBBDD.",
+      "....D.D...D"
+    ],
+    [
+      "D..........",
+      ".DD.......B",
+      "DDBDSSDD.B.",
+      "DBSLSALSBBD",
+      ".DDBSLSBED.",
+      "....DDBBD.D",
+      "...D...D..."
+    ]
+  ]
+}

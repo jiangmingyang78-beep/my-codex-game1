@@ -138,8 +138,9 @@ export function createFarmTerrainTools(deps, actionState, links) {
   }
 
   function actHoe(cell, survival, tick, id, at) {
-    if (!links.tillable(cell)) {
-      links.say("Find an unoccupied fertile ground to reclaim.", "denied");
+    const problem = links.tillingProblem(cell);
+    if (problem) {
+      links.say(problem, "denied");
       return;
     }
     actionState.nextWork = tick + TILL_INTERVAL;

@@ -144,7 +144,8 @@ export function readExtras(
         b.effect === "attack_speed_multiplier"
           ? num(b.multiplier, "buff", 1)
           : num(b.multiplier, "buff", 0.01, 1),
-      remainingSec: num(b.remainingSec, "buff", 0.001, 3600),
+      // The runtime keeps every positive remainder until the next tick.
+      remainingSec: num(b.remainingSec, "buff", Number.MIN_VALUE, 3600),
     };
   }
   let nightRaid: RunState["nightRaid"] = null;

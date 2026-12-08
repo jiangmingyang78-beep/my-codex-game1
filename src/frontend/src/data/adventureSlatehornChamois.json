@@ -1,0 +1,48 @@
+{
+  "name": "Slatehorn Chamois",
+  "region": "frost_ridge",
+  "shelf": [185, 21],
+  "palette": {
+    "D": "#272432",
+    "H": "#656171",
+    "F": "#4a3a40",
+    "R": "#69514c",
+    "S": "#927369",
+    "C": "#c6b5ab",
+    "E": "#efce92"
+  },
+  "frames": [
+    [
+      "..............DD...",
+      ".............DH....",
+      "............DHD.DD.",
+      "...........DDCDDFD.",
+      "..........DFCCFCFDD",
+      ".........DFCCCEFFFD",
+      "..DD....DDFRCCFFFDD",
+      ".DFRRDDDRRFRDCFD...",
+      ".DRSSRSSSRFRDFD....",
+      "..DRSSSSRRFRDD.....",
+      "...DDRRRDFRDD......",
+      "...DFD.DFDDFD......",
+      "...DFD..DD.DFD.....",
+      "...DD......DD......"
+    ],
+    [
+      "...................",
+      "...................",
+      "..............DD...",
+      ".............DHD.DD",
+      "............DHCDFD.",
+      "...........DFCFDDFD",
+      "..DD....DDFRCCCEFFD",
+      ".DFRRDDDRRFRCCFFFDD",
+      ".DRSSRSSSRFRDFFDD..",
+      "..DRSSSSRRFRDDD....",
+      "...DDRRRDFRDD......",
+      "...DFD.DFDDFD......",
+      "...DFD..DD.DFD.....",
+      "...DD......DD......"
+    ]
+  ]
+}

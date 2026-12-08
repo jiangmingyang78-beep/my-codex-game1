@@ -1,0 +1,99 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./browser-fixture";
+
+const key = "emberwood-survival-1:g6-52";
+const kiln = "804";
+const charcoal = "cailiao-0038";
+
+async function openKiln(page: Page, fullPack: boolean) {
+  await page.goto("/survival.html");
+  await page.locator("#openWorld").click();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").click();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  await page.locator("#saveFarm").click();
+  await page.goto("/env.json");
+  await page.evaluate(
+    ({ key, kiln, charcoal, fullPack }) => {
+      const bytes = localStorage.getItem(key);
+      if (!bytes) throw new Error("Missing Survival fixture save");
+      const slot = JSON.parse(bytes);
+      const world = slot.survival;
+      if (fullPack) {
+        for (const item of Object.keys(world.stock)) world.stock[item] = 0;
+        world.stock["cailiao-0001"] = 48 * 99;
+        world.packSlots = [];
+      }
+      world.builds[kiln] = "jianzhu-0015";
+      world.facilityStates[kiln] = {
+        hp: 100,
+        job: "ready",
+        progress: 8,
+        stock: { [charcoal]: 99 },
+      };
+      localStorage.setItem(key, JSON.stringify(slot));
+    },
+    { key, kiln, charcoal, fullPack },
+  );
+  await page.goto("/survival.html");
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  const box = await page.locator("#game").boundingBox();
+  if (!box) throw new Error("Survival canvas did not render");
+  await page.mouse.click(
+    box.x + (176 * box.width) / 384,
+    box.y + box.height / 2,
+  );
+  await expect(page.locator("#storageTitle")).toHaveText(
+    "Automatic Charcoal Kiln",
+  );
+  const collect = page.locator("#storageCollectOutput");
+  await expect(collect).toBeVisible();
+  await expect(collect).toHaveText("Collect Kiln Charcoal ×1");
+  await collect.focus();
+  return collect;
+}
+
+const inventory = (page: Page) =>
+  page.evaluate(
+    ({ key, kiln, charcoal }) => {
+      const bytes = localStorage.getItem(key);
+      if (!bytes) throw new Error("Missing Survival fixture save");
+      const { survival: world } = JSON.parse(bytes);
+      return {
+        count: world.stock[charcoal] ?? 0,
+        job: world.facilityStates[kiln].job,
+        stored: world.facilityStates[kiln].stock[charcoal],
+      };
+    },
+    { key, kiln, charcoal },
+  );
+
+test("Keyboard collection moves focus to Return to game when the kiln action disappears", async ({
+  page,
+}) => {
+  const collect = await openKiln(page, false);
+  await expect(collect).toBeFocused();
+  const before = await inventory(page);
+  await page.keyboard.press("Enter");
+  await expect(collect).toBeHidden();
+  await expect(page.locator("#closePack")).toBeFocused();
+  await expect(page.locator("#closePack")).toBeInViewport();
+  const collected = { count: before.count + 1, job: undefined, stored: 99 };
+  expect(await inventory(page)).toEqual(collected);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#packDialog")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  expect(await inventory(page)).toEqual(collected);
+});
+
+test("A blocked kiln collection keeps focus and the waiting output", async ({
+  page,
+}) => {
+  const collect = await openKiln(page, true);
+  const before = await inventory(page);
+  await page.keyboard.press("Enter");
+  await expect(collect).toBeFocused();
+  await expect(page.locator("#packStatus")).toContainText("Make room");
+  expect(await inventory(page)).toEqual(before);
+});

@@ -48,6 +48,8 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
       aria-describedby="boon-offer-source"
       onCancel={(event) => event.preventDefault()}
       onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+          return;
         const slot = ["1", "2", "3"].indexOf(event.key);
         if (slot < 0) return;
         event.preventDefault();
@@ -90,7 +92,9 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
             {dimConcealmentPreview(boon, rank)}
             <span className="mt-auto text-xs text-muted-foreground">
               {boon.tags.join(" · ")}
-              {rank > 0 && ` · Rank ${rank} → ${rank + 1}`}
+              {rank > 0
+                ? ` · Upgrade · Rank ${rank} → ${rank + 1}`
+                : " · Learn · Rank 1"}
             </span>
           </button>
         ))}

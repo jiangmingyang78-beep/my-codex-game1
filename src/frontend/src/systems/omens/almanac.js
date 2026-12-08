@@ -43,8 +43,9 @@ export function debit(s, cost, food = 0) {
 export function construct(s, d, p, valid, camp) {
   const j = journal(s);
   const f = j.facilities[d];
-  if (!domains.includes(d) || !valid || (!f && gap(camp, p) > 12))
-    return "Choose clear ground within twelve paces of the hearth.";
+  if (!domains.includes(d)) return "Unknown instrument.";
+  if (!valid) return "This tile is blocked. Move to clear ground.";
+  if (!f && gap(camp, p) > 12) return "Build within 12 tiles of the hearth.";
   if (f && gap(f, p) > 2) return "Stand beside the instrument to upgrade it.";
   if (f?.level === 3) return "Instrument is fully upgraded.";
   if (!f && Object.values(j.facilities).some((a) => gap(a, p) < 1))
@@ -226,7 +227,7 @@ export function petition(s, d, bias, p) {
     return `Cooldown ends on Day ${f.lastDay + Math.max(lv.days, 1)}.`;
   const { cost, food } = price(j, d, bias);
   if (!free && !debit(s, cost, food))
-    return "Insufficient offering or fullness.";
+    return s.hunger < food ? `Need ${food} Fullness.` : "Missing materials.";
   if (free) j.focus -= 3;
   f.uses = f.lastDay === j.day ? f.uses + 1 : 1;
   f.lastDay = j.day;

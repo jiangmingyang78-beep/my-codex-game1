@@ -3,7 +3,11 @@ import { expect, test } from "./browser-fixture";
 
 type Scenario = "sleep" | "raid" | "raidDawn" | "bread" | "healing";
 
-async function campAtNight(page: Page, scenario: Scenario) {
+async function campAtNight(
+  page: Page,
+  scenario: Scenario,
+  sleepHealth?: number,
+) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
   await page.goto("/");
   await title().click();
@@ -20,10 +24,11 @@ async function campAtNight(page: Page, scenario: Scenario) {
     return key;
   });
   await page.goto("/");
-  await page.evaluate(({ key, scenario }) => {
+  await page.evaluate(({ key, scenario, sleepHealth }) => {
     const file = JSON.parse(localStorage.getItem(key) ?? "null");
     const { survival } = file;
-    file.hero.hp = scenario === "bread" ? 6 : scenario === "healing" ? 2 : 3;
+    file.hero.hp =
+      sleepHealth ?? (scenario === "bread" ? 6 : scenario === "healing" ? 2 : 3);
     survival.hunger = 80;
     survival.peacefulNight = false;
     survival.cozyMode = false;
@@ -43,7 +48,7 @@ async function campAtNight(page: Page, scenario: Scenario) {
     }
     survival.stock["cailiao-0006"] = scenario === "healing" ? 2 : 1;
     localStorage.setItem(key, JSON.stringify(file));
-  }, { key, scenario });
+  }, { key, scenario, sleepHealth });
   await title().click();
   await expect(page.locator("#openPack")).toBeVisible();
   const message = page.locator("#message");
@@ -72,6 +77,29 @@ test("Sleeping reports actual health restored and fullness used", async ({ page 
   await expect(message).toHaveText("Slept until dawn. Health +2 · Fullness −10.");
   expect((await read()).hero.hp).toBe(5);
 });
+
+for (const { hp, feedback } of [
+  { hp: 6, feedback: "Health already full" },
+  { hp: 5.9, feedback: "Health +0.1" },
+  { hp: 5.99, feedback: "Health +0.01" },
+  { hp: 5.999, feedback: "Health gain <0.01" },
+]) {
+  test(`Sleep gives readable capped healing feedback from ${hp} Health`, async ({
+    page,
+  }) => {
+    const { clickNearby, message, read } = await campAtNight(page, "sleep", hp);
+    expect((await read()).hero.hp).toBe(hp);
+    await clickNearby(-16);
+    await expect(message).toHaveText(
+      `Slept until dawn. ${feedback} · Fullness −10.`,
+    );
+    const saved = await read();
+    expect(saved.hero.hp).toBe(6);
+    expect(saved.survival.winterDay).toBe(2);
+    expect(saved.survival.hunger).toBeGreaterThan(69);
+    expect(saved.survival.hunger).toBeLessThanOrEqual(70);
+  });
+}
 
 test("A raid explicitly blocks sleep until the raiders are defeated", async ({ page }) => {
   const { clickNearby, message, read } = await campAtNight(page, "raid");

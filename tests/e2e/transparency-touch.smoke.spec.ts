@@ -58,7 +58,9 @@ test("Survival touch controls cover lookup, batch craft, split, deposit and cove
   await expect(page.locator("#packStatus")).toContainText("Crafted 4");
   await expect(seed).toHaveAttribute("aria-label", /×8$/);
   await recipe.getByRole("button", { name: /^Preview/ }).tap();
-  await expect(page.locator('#craftSlots [data-lookup-item="wheat"] b')).toHaveText("−1");
+  const wheat = page.locator('#craftSlots li[data-lookup-item="wheat"]');
+  await expect(wheat.locator("b")).toHaveText("1 short");
+  await expect(wheat).toHaveAttribute("aria-label", "Wheat, need 1, missing 1");
 
   const wood = slots.locator('[data-pack-cell][data-lookup-item="wood"]');
   await wood.tap();

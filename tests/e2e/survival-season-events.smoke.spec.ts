@@ -69,7 +69,13 @@ async function prepareCamp(page: Page, scenario: Scenario) {
   await title.click();
   // An explicit gesture unlocks audio on the restarted page.
   await page.locator("#saveFarm").click();
-  if (scenario === "muted-storm") await page.locator("#mute").click();
+  if (scenario === "muted-storm") {
+    const sound = page.locator("#mute");
+    await expect(sound).toHaveAccessibleName("Mute sound");
+    await sound.click();
+    await expect(sound).toHaveAccessibleName("Unmute sound");
+    await expect(sound).not.toHaveAttribute("aria-pressed", /.+/);
+  }
   const freqs = () => page.evaluate(() => Reflect.get(window, "seasonCuePitches") as number[]);
   const hasAudio = await page.evaluate(() =>
     Boolean(window.AudioContext ?? Reflect.get(window, "webkitAudioContext")),
@@ -95,10 +101,14 @@ for (const { scenario, cue, forecast } of [
 
 test("The forecast stays visible while Survival warning audio is muted", async ({ page }) => {
   const { freqs } = await prepareCamp(page, "muted-storm");
-  await expect(page.locator("#mute")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#survivalForecast")).toContainText("In 2 days · Thunderstorm (Day 8)", { timeout: 15000 });
   const output = await freqs();
   for (const { freq } of sounds.stormWarning) expect(output).not.toContain(freq);
+  const sound = page.getByRole("button", { name: "Unmute sound", exact: true });
+  await sound.focus();
+  await sound.press("Space");
+  await expect(sound).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mute sound", exact: true })).toBeFocused();
 });
 
 test("Low sanity plays the synthesized whisper and the live simulation continues", async ({ page }) => {

@@ -16,6 +16,7 @@ const FILTERS: readonly { id: CraftFilter; label: string }[] = [
 
 export function CraftPanel() {
   const craft = useUi((s) => s.craft);
+  const eternal = useUi((s) => Boolean(s.hud?.eternal));
   const [filter, setFilter] = useState<CraftFilter>("all");
   const [showLocked, setShowLocked] = useState(false);
   const [search, setSearch] = useState("");
@@ -41,13 +42,17 @@ export function CraftPanel() {
     if (readyOnly && !canCraft(row)) return false;
     if (newOnly && (!row.unlocked || !row.unread)) return false;
     if (row.name.toLowerCase().includes(query)) return true;
-    return (
-      row.unlocked &&
-      row.materials.some((material) =>
-        material.name.toLowerCase().includes(query),
-      )
+    return row.materials.some((material) =>
+      material.name.toLowerCase().includes(query),
     );
   });
+  const resultsText = rows.length
+    ? `${rows.length} ${rows.length === 1 ? "recipe" : "recipes"}`
+    : newOnly && !craft.rows.some((row) => row.unlocked && row.unread)
+      ? "No new recipes. Reset filters to browse known recipes."
+      : readyOnly && !craft.rows.some(canCraft)
+        ? "Nothing is craftable now. Reset filters to see what's missing."
+        : "No recipes match your filters.";
   function resetFilters() {
     setFilter("all");
     setShowLocked(false);
@@ -89,13 +94,21 @@ export function CraftPanel() {
               <Flame size={20} /> Campfire crafting
             </h2>
             <p className="text-xs text-frost">
-              Campfire level {craft.campLevel} / {craft.maxCampLevel} · Relay
-              Braziers {craft.relayKits} · Unlit fire stations{" "}
-              {craft.unlitRelays}
+              Campfire level {craft.campLevel} / {craft.maxCampLevel}
+              {!eternal && (
+                <>
+                  {" · Relay Braziers "}
+                  {craft.relayKits} · Unlit fire stations {craft.unlitRelays}
+                </>
+              )}
             </p>
-            <p className="text-xs text-muted-foreground">
-              Game paused. Use a Relay Brazier at an unlit fire station.
-            </p>
+            {eternal ? (
+              <p className="text-xs text-frost">Combat paused.</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Game paused. Use a Relay Brazier at an unlit fire station.
+              </p>
+            )}
           </div>
           <PixelButton
             variant="ghost"
@@ -186,11 +199,7 @@ export function CraftPanel() {
               Show locked recipes
             </label>
           </fieldset>
-          <output className="text-xs text-frost">
-            {rows.length === 0
-              ? "No recipes match your filters."
-              : `${rows.length} ${rows.length === 1 ? "recipe" : "recipes"}`}
-          </output>
+          <output className="text-xs text-frost">{resultsText}</output>
           {rows.length === 0 ? (
             <PixelButton
               variant="ghost"

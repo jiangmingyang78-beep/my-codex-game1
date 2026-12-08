@@ -14,6 +14,11 @@ export function defeatGuidance(
     };
   }
   switch (cause) {
+    case "item:raw_meat":
+      return {
+        cause: "Eating Raw Meat cost your last point of Health.",
+        advice: "Cook Raw Meat at the main campfire before eating it.",
+      };
     case "hunger":
       return {
         cause: "Hunger overcame you, and you collapsed in the snow.",
@@ -25,6 +30,16 @@ export function defeatGuidance(
         cause: "Your torch went out and the darkness swallowed you.",
         advice:
           "Recharge in firelight before heading out at night, or carry a spare Resin Torch.",
+      };
+    case "ink_drain":
+      return {
+        cause: "The ink shift drained your last Health.",
+        advice: "Stand inside a Cinnabar Seal to slow the drain.",
+      };
+    case "ink_backlash":
+      return {
+        cause: "Restoring color triggered a fatal ink backlash.",
+        advice: "Leave higher ink stages while you still have Health to spare.",
       };
     case "burn":
       return {

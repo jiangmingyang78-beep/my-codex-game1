@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Scenario = "heal" | "food" | "warm" | "warmExtended" | "unneeded" | "empty";
+type Scenario = "heal" | "food" | "warm" | "warmExtended" | "drinks" | "unneeded" | "empty";
 
 async function restoreSupplies(page: Page, scenario: Scenario) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
@@ -28,7 +28,7 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
     survival.cozyMode = scenario === "unneeded";
     survival.peacefulNight = true;
     survival.age = 10;
-    survival.warmUntil = scenario === "warmExtended" ? 0 : 200;
+    survival.warmUntil = scenario === "warmExtended" || scenario === "drinks" ? 0 : 200;
     survival.temperature = 100;
     survival.shivering = false;
     survival.fuel = 90;
@@ -37,6 +37,10 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
     survival.stock["shiwu-0004"] = 1;
     survival.stock["shiwu-0015"] = 1;
     survival.stock["zhiliao-0005"] = 1;
+    if (scenario === "drinks") {
+      survival.stock["shiwu-0011"] = 1;
+      survival.stock["shiwu-0019"] = 1;
+    }
     survival.quickbar[2] = "zhiliao-0001";
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario });
@@ -50,8 +54,16 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
   return { read, useFieldBandage };
 }
 
-test("Field healing reports only the missing Health and saves the consumed item", async ({ page }) => {
+test("The pack previews only the missing Health and field healing saves the consumed item", async ({
+  page,
+}) => {
   const { read, useFieldBandage } = await restoreSupplies(page, "heal");
+  const bandage = page.locator('#packStock [data-use="bandage"]');
+  await page.locator("#openPack").click();
+  await expect(bandage).toHaveAccessibleName("Use Bandage, Heal 1 Health");
+  await expect(bandage).toHaveAttribute("title", "Heal 1 Health");
+  expect((await read()).survival.stock["zhiliao-0001"]).toBe(1);
+  await page.locator("#closePack").click();
   await useFieldBandage();
   await expect(page.locator("#message")).toHaveText("Used Bandage. Health +1.");
   expect((await read()).hero.hp).toBe(6);
@@ -64,6 +76,14 @@ test("Field healing reports only the missing Health and saves the consumed item"
 test("Food receipts report Fullness actually restored at the cap", async ({ page }) => {
   const { read } = await restoreSupplies(page, "food");
   await page.locator("#openPack").click();
+  const bandage = page.locator('#packStock [data-use="bandage"]');
+  await expect(bandage).toHaveAccessibleName("Use Bandage");
+  await expect(bandage).toHaveAttribute("title", "Health is already full.");
+  await expect(bandage).toHaveAttribute("aria-disabled", "true");
+  await bandage.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#packStatus")).toHaveText("Health is already full.");
+  expect((await read()).survival.stock["zhiliao-0001"]).toBe(1);
   await page.locator('#packStock [data-use="berry"]').click();
   await expect(page.locator("#packStatus")).toHaveText("Ate Wild Berries. Fullness +2.");
   expect((await read()).survival.hunger).toBe(100);
@@ -114,4 +134,47 @@ test("An empty field provision reports its shortage without changing the save", 
   await expect(page.locator("#message")).toHaveText("No Bandage left.");
   expect((await read()).survival.stock["zhiliao-0001"]).toBe(0);
   expect((await read()).hero.hp).toBe(5);
+});
+
+test("Teas use drink wording and keep their authored Fullness and cold resistance", async ({
+  page,
+}) => {
+  const { read } = await restoreSupplies(page, "drinks");
+  await page.locator("#openPack").click();
+  for (const { id, stock, name, fullness, seconds } of [
+    {
+      id: "pineTea",
+      stock: "shiwu-0011",
+      name: "Pine Needle Tea",
+      fullness: 10,
+      seconds: 55,
+    },
+    {
+      id: "winterleafInfusion",
+      stock: "shiwu-0019",
+      name: "Winterleaf Infusion",
+      fullness: 14,
+      seconds: 75,
+    },
+  ]) {
+    const before = (await read()).survival;
+    const drink = page.locator(`#packStock [data-use="${id}"]`);
+    await expect(drink).toHaveAccessibleName(new RegExp(`^Drink ${name},`));
+    await drink.click();
+    const receipt = page.locator("#packStatus");
+    await expect(receipt).toContainText(`Drank ${name}. Fullness +${fullness}`);
+    await expect(receipt).toContainText(`Cold resistance ${seconds} s`);
+    const after = (await read()).survival;
+    expect(after.stock[stock]).toBe(0);
+    // Loading the fixture and opening the pack consume a fraction of a Fullness point.
+    expect(Math.ceil(after.hunger) - Math.ceil(before.hunger)).toBe(fullness);
+    expect(after.warmUntil - after.age).toBeCloseTo(seconds, 4);
+  }
+  await page.locator("#closePack").click();
+  await page.reload();
+  await expect(page.locator("#openPack")).toBeVisible();
+  const survival = (await read()).survival;
+  expect(survival.stock["shiwu-0011"]).toBe(0);
+  expect(survival.stock["shiwu-0019"]).toBe(0);
+  expect(survival.warmUntil).toBeGreaterThan(survival.age);
 });

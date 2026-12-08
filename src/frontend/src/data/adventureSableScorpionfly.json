@@ -1,0 +1,32 @@
+{
+  "name": "Sable Snow Scorpionfly",
+  "region": "frost_ridge",
+  "shelf": [196, 21],
+  "palette": {
+    "D": "#292533",
+    "S": "#48383c",
+    "B": "#76564c",
+    "G": "#b88e67",
+    "E": "#f1d8aa"
+  },
+  "frames": [
+    [
+      "........D...",
+      ".......D.D..",
+      "..DDD.DBD...",
+      ".DSBGDBED...",
+      "DDSBDDSBDD..",
+      "..D.D.D..DD.",
+      ".D...D.D...."
+    ],
+    [
+      "........D...",
+      ".......D.D..",
+      "..DDD.DBD...",
+      ".DSBGDBED...",
+      "DDSBDDSBDD..",
+      ".D.D.DD..DD.",
+      "..DD..D....."
+    ]
+  ]
+}

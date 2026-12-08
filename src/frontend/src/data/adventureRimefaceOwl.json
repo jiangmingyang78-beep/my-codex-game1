@@ -1,0 +1,42 @@
+{
+  "name": "Rimeface Owl",
+  "region": "camp_edge",
+  "tree": [29, 26],
+  "palette": {
+    "D": "#282631",
+    "B": "#51454a",
+    "S": "#76646a",
+    "F": "#b2a6a4",
+    "W": "#e1d6cb",
+    "A": "#e8b974",
+    "T": "#aa7d5a"
+  },
+  "frames": [
+    [
+      "...DDDDD...",
+      "..DSBSBSD..",
+      ".DBWFWFWBD.",
+      ".DWAWDWAWD.",
+      ".DFWWTWWFD.",
+      "..DFWWFBD..",
+      "..DBFSFBD..",
+      "..DSBFBDD..",
+      "...DBSBDD..",
+      "....DDTD...",
+      "....T.T...."
+    ],
+    [
+      "...DDDDD...",
+      "..DSBSBSD..",
+      ".DBWFWFWBD.",
+      ".DWBDWDBWD.",
+      ".DFWWTWWFD.",
+      "..DFWWFBD..",
+      "..DBFSFBD..",
+      "..DSBFBDD..",
+      "...DBSBDD..",
+      "....DDTD...",
+      "....T.T...."
+    ]
+  ]
+}

@@ -80,6 +80,7 @@ test("Research table reaches workshop and camp project donation keeps prerequisi
     const { x, y } = run.hero;
     const id = `${Math.floor(x / 16) + 1},${Math.floor(y / 16)}`;
     run.survival.builds[id] = "jianzhu-0008";
+    run.survival.campProjects.windHearth = { stone: 1 };
     run.survival.stock["cailiao-0001"] = 22;
     run.survival.stock["cailiao-0002"] = 22;
   });
@@ -95,14 +96,32 @@ test("Research table reaches workshop and camp project donation keeps prerequisi
   await expect(workshop).toHaveText("Researched");
   const donate = dialog.locator('button[data-donate="windHearth"]');
   await expect(donate).toBeEnabled();
-  await donate.click();
   const project = dialog.locator('[data-project="windHearth"]');
+  const stone = project.getByRole("progressbar", {
+    name: "Stone contribution to Stone Windbreak Hearth",
+  });
+  const wood = project.getByRole("progressbar", {
+    name: "Wood contribution to Stone Windbreak Hearth",
+  });
+  await expect(stone).toHaveAttribute("aria-valuetext", "1 of 6 contributed");
+  await expect(stone).toHaveJSProperty("value", 1);
+  await expect(wood).toHaveAttribute("aria-valuetext", "0 of 2 contributed");
+  await donate.click();
   await expect(project).toBeFocused();
+  await expect(stone).toHaveAttribute("aria-valuetext", "6 of 6 contributed");
+  await expect(wood).toHaveAttribute("aria-valuetext", "2 of 2 contributed");
   await expect(project).toHaveAttribute("data-learned", "true");
   await expect(kiln).not.toContainText("Prerequisite");
   await page.keyboard.press("t");
   await expect(dialog).toBeHidden();
   await expect(page.locator("#openTech")).toBeFocused();
+
+  await page.reload();
+  await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
+  await page.locator("#openTech").click();
+  await expect(stone).toHaveAttribute("aria-valuetext", "6 of 6 contributed");
+  await expect(wood).toHaveAttribute("aria-valuetext", "2 of 2 contributed");
+  await expect(donate).toBeDisabled();
 });
 
 test("Without a Research Table, the workshop tells the player what to build", async ({

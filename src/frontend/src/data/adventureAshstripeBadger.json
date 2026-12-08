@@ -1,0 +1,37 @@
+{
+  "name": "Ashstripe Badger",
+  "region": "burnt_caravan",
+  "bank": [9, 85],
+  "palette": {
+    "o": "#262531",
+    "s": "#4b4650",
+    "g": "#716a70",
+    "h": "#9b9392",
+    "c": "#dfd2be",
+    "e": "#191923"
+  },
+  "frames": [
+    [
+      "................",
+      ".........oc.....",
+      "..oo...oohcss...",
+      ".ossoohhhhceco..",
+      "oosgghgggcsscco.",
+      ".oogggggsssooseo",
+      "...ooossssooooo.",
+      "....oo..oo..oc..",
+      "....oo..oo......"
+    ],
+    [
+      "................",
+      "................",
+      "..oo...oohh.....",
+      ".ossoohhhgoco...",
+      "oosgghgggscsco..",
+      ".oogggggssoceco.",
+      "...ooossssososeo",
+      "....oo..ooo.ooc.",
+      "....oo..oo..cc.."
+    ]
+  ]
+}

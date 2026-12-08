@@ -1,0 +1,40 @@
+{
+  "name": "Barkstripe Chipmunk",
+  "region": "camp_edge",
+  "tile": [35, 14],
+  "palette": {
+    "o": "#292530",
+    "b": "#654839",
+    "r": "#986a49",
+    "h": "#bd9063",
+    "c": "#e3c697",
+    "s": "#443331",
+    "e": "#201f27"
+  },
+  "frames": [
+    [
+      "..........o....",
+      ".........obo...",
+      "oo.......ohho..",
+      "obo.....ohehso.",
+      ".oboo..ohrrcco.",
+      "..obroorcrhco..",
+      "....obrsrsroh..",
+      ".....oscrscoo..",
+      "......orrco....",
+      ".......o.oo...."
+    ],
+    [
+      "...............",
+      ".........oo....",
+      "oo......obo....",
+      "obo....ohhho...",
+      ".oboo..oheroo..",
+      "..obroorcrhcso.",
+      "....obrsrsrcco.",
+      ".....oscrscoo..",
+      "......orrco....",
+      ".......o.oo...."
+    ]
+  ]
+}

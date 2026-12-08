@@ -25,6 +25,7 @@ export function createOmenPanel(run, ui, ctx, command) {
   function button(label, id) {
     const el = node("button", label);
     el.type = "button";
+    el.dataset.omenFocus = id;
     el.addEventListener("click", () => {
       msg.textContent = command(id);
       paint();
@@ -32,6 +33,8 @@ export function createOmenPanel(run, ui, ctx, command) {
   }
   function paint() {
     if (!dialog.open) return;
+    const active = body.querySelector("[data-omen-focus]:focus");
+    const focusKey = active?.dataset.omenFocus;
     body.replaceChildren();
     const { j, p, time, preview } = ctx();
     if (tab === "records") {
@@ -58,6 +61,7 @@ export function createOmenPanel(run, ui, ctx, command) {
     );
     const select = node("select", "");
     select.setAttribute("aria-label", "Instrument");
+    select.dataset.omenFocus = "instrument";
     for (const key of domains) {
       const opt = document.createElement("option");
       opt.value = key;
@@ -75,9 +79,16 @@ export function createOmenPanel(run, ui, ctx, command) {
       "h3",
       rules.domains[d].name + (f ? ` · tier ${f.level}` : " · unbuilt"),
     );
+    const readingAt = ui.compass ? p : (f ?? p);
+    const reading = ui.compass
+      ? "Compass reading"
+      : f
+        ? "Stand reading"
+        : "Site preview";
+    const stand = ui.compass && f ? ` · Stand at ${f.x}, ${f.y}` : "";
     node(
       "p",
-      `${preview.reason} · three-tile rim · ${f ? `stand ${f.x}, ${f.y}` : "site at your feet"}`,
+      `${reading} at ${readingAt.x}, ${readingAt.y} · ${preview.reason} · 3-tile range${stand}`,
     );
     button(ui.compass ? "Hide compass" : "Show compass", "compass");
     if (!f || f.level < 3)
@@ -162,6 +173,10 @@ export function createOmenPanel(run, ui, ctx, command) {
     node("h3", "Field notes");
     button("Consult angler / record float", "board");
     button("Verify seasonal sign", "observe");
+    if (focusKey) {
+      const next = body.querySelector(`[data-omen-focus="${focusKey}"]`);
+      (next ?? select).focus({ preventScroll: next !== null });
+    }
   }
   for (const [id, t] of [
     ["omenToday", "today"],

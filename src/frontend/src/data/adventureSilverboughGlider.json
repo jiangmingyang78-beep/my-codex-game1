@@ -1,0 +1,45 @@
+{
+  "name": "Silverbough Glider",
+  "region": "camp_edge",
+  "trees": [[29, 11], [35, 13]],
+  "palette": {
+    "D": "#24212d",
+    "F": "#514049",
+    "R": "#82656a",
+    "S": "#aa9399",
+    "C": "#d7c9c5",
+    "E": "#f5d096"
+  },
+  "frames": [
+    [
+      "...........DD.....",
+      "..........DRD.D...",
+      "..........DSDDRD..",
+      ".........DRRCRDD..",
+      ".DD.....DRRESRFDD.",
+      "DFFDD..DRRRCCSRDD.",
+      "DRRRFDDRRSSSSD....",
+      ".DRRRRFFSSSCDD....",
+      "..DFRRFRRSDD......",
+      "...DDRRFFDDDD.....",
+      ".....DDDD..DD.....",
+      "..................",
+      ".................."
+    ],
+    [
+      ".............DD...",
+      "............DRD.D.",
+      "............DSDDRD",
+      "..........DDRRCRDD",
+      ".......DDDRRESRFD.",
+      "...DDDDRRRSSCCSDD.",
+      ".DDRRFFRRSSCCSD...",
+      "DFFRRFRRSCCSDDD...",
+      ".DFRFFRRSCSDD.DD..",
+      "..DDDDRRSDD.......",
+      "......DD.DD.......",
+      "..........DD......",
+      ".................."
+    ]
+  ]
+}

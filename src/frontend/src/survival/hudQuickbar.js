@@ -3,6 +3,7 @@ import {
   getFertilizerDef,
   getPlantBySeed,
 } from "../systems/survival/plantSystem.ts";
+import { WATER_CAPACITY } from "./config.js";
 import { itemIcon } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
 
@@ -85,13 +86,19 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
         const isHand = index === 0;
         const slotNumber = index + 1;
         const hasCount = count !== null;
+        const water =
+          entry && entry.id === wateringCanId
+            ? `${count}/${WATER_CAPACITY}`
+            : null;
         const name = isHand ? "Hand" : (entry?.name ?? "Space");
         const icon = isHand
           ? itemIcon("hand")
           : entry
             ? itemIcon(quickItemStockKey(entry))
             : '<span class="empty-slot" aria-hidden="true">·</span>';
-        const label = `${slotNumber} · ${name}${!hasCount ? "" : ` ×${count}`}`;
+        const status =
+          water !== null ? ` · Water ${water}` : hasCount ? ` ×${count}` : "";
+        const label = `${slotNumber} · ${name}${status}`;
         const emptyClass = count === 0 ? " is-empty-stock" : "";
         const editAttrs = editing
           ? isHand
@@ -101,7 +108,7 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
               : ""
           : "";
         const lookup = entry ? ` data-lookup-item="${entry.key}"` : "";
-        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${lookup}${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${count}</span>`}</button>`;
+        return `<button type="button" class="quick-slot${emptyClass}" data-quick-slot="${index}" aria-pressed="${index === selected}" aria-label="${label}" title="${label}"${lookup}${editAttrs}><kbd aria-hidden="true">${slotNumber}</kbd>${icon}${!hasCount ? "" : `<span class="slot-count" aria-hidden="true">${water ?? count}</span>`}</button>`;
       })
       .join("");
   }

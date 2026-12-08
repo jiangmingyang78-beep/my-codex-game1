@@ -69,9 +69,11 @@ export function bindStorageAutomation(deps, activeStorage, changed) {
         "Make room in your pack to collect the output.";
       return;
     }
+    const restoreFocus = collect.ownerDocument.activeElement === collect;
     survival.stock[def.recipe] = stock[def.recipe];
     clearMachineOutput(state);
     changed();
+    if (restoreFocus) $("closePack").focus();
   });
 
   return function paint(state, def) {

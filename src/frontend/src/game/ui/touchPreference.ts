@@ -20,16 +20,23 @@ function loadPreference(): TouchPreference {
   }
 }
 
-let current = loadPreference();
+const defaultSettings = { ...defaults, savePending: false };
+let current = { ...loadPreference(), savePending: false };
 const listeners = new Set<() => void>();
 
 export function setTouchPreference(next: Partial<TouchPreference>): void {
-  current = { ...current, ...next };
+  const { mode, movementSide } = { ...current, ...next };
+  let savePending = true;
   try {
-    getBrowserStorage()?.setItem(key, JSON.stringify(current));
+    const storage = getBrowserStorage();
+    if (storage) {
+      storage.setItem(key, JSON.stringify({ mode, movementSide }));
+      savePending = false;
+    }
   } catch {
-    // Settings still apply to the current page when storage is unavailable.
+    // Keep the current choices available for a retry.
   }
+  current = { mode, movementSide, savePending };
   for (const listener of listeners) listener();
 }
 
@@ -49,7 +56,7 @@ export function useTouchControls() {
   const preference = useSyncExternalStore(
     subscribe,
     getPreference,
-    () => defaults,
+    () => defaultSettings,
   );
   const available = useUi((s) =>
     Boolean(s.hud && s.hud.eternal?.phase !== "prep"),

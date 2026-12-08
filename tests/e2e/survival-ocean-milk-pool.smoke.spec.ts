@@ -24,6 +24,7 @@ for (const route of routes) {
   test(`Ocean of Milk ${route.name} explains the route and settles once per day`, async ({
     page,
   }) => {
+    await page.clock.install();
     await page.goto("/survival.html");
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
@@ -84,14 +85,18 @@ for (const route of routes) {
           box.x + (208 * box.width) / 384,
           box.y + box.height / 2,
         );
-        if (checkMessage)
+        if (checkMessage) {
+          await page.clock.runFor(34);
           await expect(page.locator("#message")).toHaveText(route.message);
-        else await page.waitForTimeout(220);
+        } else await page.waitForTimeout(220);
       } finally {
         if (route.dive) await page.keyboard.up("Shift");
       }
     };
-    const before = await checkpoint();
+    // Compare the encounter cost without measuring unrelated exposure between clicks.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    await page.locator("#saveFarm").evaluate((button) => button.click());
+    const before = await read();
     await clickPool(true);
     const after = await read();
     const total = before.total.map((count, i) => count + route.paid[i]);
@@ -101,6 +106,7 @@ for (const route of routes) {
       0,
     );
     expect(before.sanity - after.sanity).toBeCloseTo(route.dive ? 10 : 0, 0);
+    await page.clock.resume();
     await page.reload();
     await expect(page.locator("#mapCoordinates")).toHaveText(
       `${target.x - 1}, ${target.y}`,

@@ -35,7 +35,7 @@ test.describe("Short touch results", () => {
     await expect(result.getByText(/Your torch went out/)).toBeVisible();
     await expect(result).toBeFocused();
     await expect.poll(() => result.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
-    const restart = result.getByRole("button", { name: "Restart" });
+    const restart = result.getByRole("button", { name: "Start a new Adventure" });
     const exit = result.getByRole("button", { name: "Return to title" });
     await page.keyboard.press("Tab");
     await expect(restart).toBeFocused();

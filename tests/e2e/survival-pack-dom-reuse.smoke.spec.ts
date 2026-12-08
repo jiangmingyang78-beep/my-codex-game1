@@ -1,6 +1,17 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
+async function reopenChest(page: Page) {
+	await page.goto("/survival.html");
+	await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+	const box = (await page.locator("#game").boundingBox())!;
+	await page.mouse.click(
+		box.x + (176 * box.width) / 384,
+		box.y + (112 * box.height) / 224,
+	);
+	await expect(page.locator("#storageDirection")).toHaveValue("input");
+}
+
 async function openChest(page: Page) {
 	await page.goto("/survival.html");
 	await page.locator("#openWorld").click();
@@ -23,14 +34,7 @@ async function openChest(page: Page) {
 		localStorage.setItem(key, JSON.stringify(save));
 		return key;
 	});
-	await page.goto("/survival.html");
-	await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
-	const box = (await page.locator("#game").boundingBox())!;
-	await page.mouse.click(
-		box.x + (176 * box.width) / 384,
-		box.y + (112 * box.height) / 224,
-	);
-	await expect(page.locator("#storageDirection")).toHaveValue("input");
+	await reopenChest(page);
 	return key;
 }
 
@@ -88,7 +92,7 @@ for (const { label, selector } of surfaces) {
 	});
 }
 
-test("A successful transfer still paints new chest and pack quantities and persists them", async ({
+test("Taking the last stack shows an empty chest and persists the transfer", async ({
 	page,
 }) => {
 	const key = await openChest(page);
@@ -98,11 +102,14 @@ test("A successful transfer still paints new chest and pack quantities and persi
 		.filter({ has: page.locator('[data-lookup-item="wood"]') })
 		.locator(".count");
 	const before = Number(await packWood.textContent());
+	const status = page.locator("#storageStatus");
+	await expect(status).toHaveText("1 / 12 item types");
 	await expect(storedWood).toContainText("4");
 	await storedWood.click();
 	await expect(storedWood).toHaveCount(0);
 	await expect(packWood).toHaveText(String(before + 4));
-	await expect(page.locator("#storageStatus")).toHaveText("0 / 12 item types");
+	const empty = "Chest empty · Holds up to 12 item types";
+	await expect(status).toHaveText(empty);
 	expect(
 		await page.evaluate(
 			(key) =>
@@ -110,4 +117,13 @@ test("A successful transfer still paints new chest and pack quantities and persi
 			key,
 		),
 	).toBe(before + 4);
+	await reopenChest(page);
+	await expect(storedWood).toHaveCount(0);
+	await expect(status).toHaveText(empty);
+	const packStack = page
+		.locator('#packStackSlots [data-pack-cell][data-lookup-item="wood"]')
+		.first();
+	await packStack.click({ modifiers: ["Shift"] });
+	await expect(storedWood).toBeVisible();
+	await expect(status).toHaveText("1 / 12 item types");
 });

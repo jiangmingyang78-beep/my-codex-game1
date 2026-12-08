@@ -31,10 +31,10 @@ test("Blueprint options are keyboard navigable without consuming gameplay keys",
   await page.keyboard.press("End");
   const last = list.getByRole("option").last();
   await expect(last).toBeFocused();
-  const plan = await last.getAttribute("data-plan");
+  const plan = (await last.getAttribute("data-plan")) ?? "";
   await page.keyboard.press("Enter");
   await expect(list).toBeHidden();
-  await expect(page.locator("#blueprint")).toHaveValue(plan!);
+  await expect(page.locator("#blueprint")).toHaveValue(plan);
   await expect(button).toBeFocused();
 
   await page.keyboard.press("Enter");
@@ -42,7 +42,33 @@ test("Blueprint options are keyboard navigable without consuming gameplay keys",
   await page.keyboard.press("Escape");
   await expect(list).toBeHidden();
   await expect(button).toBeFocused();
-  await expect(page.locator("#blueprint")).toHaveValue(plan!);
+  await expect(page.locator("#blueprint")).toHaveValue(plan);
+});
+
+test("Escape dismisses a pointer-opened blueprint menu before pausing", async ({
+  page,
+}) => {
+  await selectWood(page);
+  const priorFocus = page.locator("#saveFarm");
+  const button = page.locator("#blueprintBtn");
+  const list = page.locator("#blueprintList");
+  const blueprint = page.locator("#blueprint");
+  const pause = page.locator("#pause");
+  const original = await blueprint.inputValue();
+  await priorFocus.focus();
+  await button.click();
+  await expect(list).toBeVisible();
+  await expect(priorFocus).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(pause).toHaveText("Pause");
+  await expect(list).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(priorFocus).toBeFocused();
+  await expect(blueprint).toHaveValue(original);
+
+  await page.keyboard.press("Escape");
+  await expect(pause).toHaveText("Resume");
 });
 
 test("Selecting a blueprint keeps the existing option nodes", async ({

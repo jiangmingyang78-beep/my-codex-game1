@@ -1,0 +1,40 @@
+{
+  "name": "Pinemask Badger",
+  "region": "herbalist_hollow",
+  "ledge": [123, 63],
+  "palette": {
+    "D": "#302d3b",
+    "G": "#5b515d",
+    "S": "#796c73",
+    "K": "#221e2c",
+    "p": "#dfc8bb",
+    "c": "#f3e0cc",
+    "B": "#473d4a",
+    "k": "#100f1a",
+    "n": "#a87975"
+  },
+  "frames": [
+    [
+      "....GGGGDD.........",
+      "..GGGSSSGGGDD......",
+      ".GGSSSSGGGGDDDB....",
+      "GGSSSGGGGGGDKpcB...",
+      "DGGGGGGGGDDKppcBB..",
+      ".DGGGGGGDDDKcKkBBn.",
+      "..DDDDDDDDDKKkKKn..",
+      "..DDD.DD..KK..KK...",
+      "..KK..KK..KK..KK..."
+    ],
+    [
+      "....GGGGDD.........",
+      "..GGGSSSGGGDD......",
+      ".GGSSSSGGGGDDDB....",
+      "GGSSSGGGGGGDDK.....",
+      "DGGGGGGGGDDDDBpcB..",
+      ".DGGGGGGDDDDKppcBB.",
+      "..DDDDDDDDDKKcKkBBn",
+      "..DDD.DD..KK..KKKn.",
+      "..KK..KK..KK..KK..."
+    ]
+  ]
+}

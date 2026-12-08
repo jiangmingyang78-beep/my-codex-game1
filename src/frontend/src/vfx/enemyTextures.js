@@ -53,21 +53,28 @@ export const ENEMY_TEXTURE_DEFS = [
     ].join(" ")
   },
   {
-    // 4. Black mist bot: Dark purple shadow, green eyes, tailings
+    // 4. Shadow Lynx: broad paws, short tail, ear tufts, and a green eye.
     key: "enemy:shadow_lynx",
     size: 16,
     anchorX: 8,
     anchorY: 13,
     refine: "pad",
-    palette: { o: "#12131c", p: "#2f2942", m: "#4b3f6b", e: "#6bffb8" },
+    palette: {
+      o: "#202337", p: "#45475e", m: "#6c7893", e: "#6bffb8", t: "#8794a4"
+    },
     pattern: [
-      ".o.o....oo",
-      "opmpo....o",
-      "oepmpooo.o",
-      ".opmmpppo.",
-      "..oppppo..",
-      "..o.oo.o.."
-    ].join(" ")
+      ".........o..o...",
+      ".........op.op..",
+      "...o.....oppppo.",
+      "..op....opmpemo.",
+      "..opoooopppmpto.",
+      "...oppppmmmppooo",
+      "...oppmmpppppo..",
+      "...oppoopoppo...",
+      "....opo..oppo...",
+      "....opt..opto...",
+      "....ooo..ooo...."
+    ].join(" ") + " ................".repeat(5)
   },
   {
     // 5. Mist-deaf wood: dead wood man, green shoulder, dark yellow eye
@@ -131,7 +138,7 @@ export const ENEMY_TEXTURE_DEFS = [
     ].join(" ")
   },
   {
-    // 8. Theards: Blacks with wings, ice-blue claws, white eyes
+    // Frost Crow: straight, frost-tipped bill above a folded wing.
     key: "enemy:frost_crow",
     size: 16,
     anchorX: 8,
@@ -139,12 +146,15 @@ export const ENEMY_TEXTURE_DEFS = [
     refine: "pad",
     palette: { o: "#11131a", k: "#2b3040", b: "#58708c", e: "#eaf6ff", y: "#9ad1f5" },
     pattern: [
-      "...oooo...",
-      "..okekko..",
-      "oookbkkkoo",
-      "okbkkkkbko",
-      ".ookbbkoo.",
-      "...oyyo..."
+      ".....ooo......",
+      "....okbko.....",
+      "..ooobeko.....",
+      "oyyookkkkoo...",
+      ".oooobbkkkoo..",
+      ".....okbbkkkoo",
+      "......okkkkooo",
+      "......oyooyo..",
+      ".......o..o..."
     ].join(" ")
   },
   {

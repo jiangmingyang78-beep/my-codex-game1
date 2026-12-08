@@ -1,0 +1,32 @@
+{
+  "name": "Rimewire Stonefly",
+  "region": "frozen_brook",
+  "bank": [85, 57],
+  "palette": {
+    "D": "#271f2e",
+    "S": "#484353",
+    "C": "#737582",
+    "W": "#a5afb4",
+    "A": "#ba9275"
+  },
+  "frames": [
+    [
+      "D..........",
+      ".D...D.....",
+      "..DDDSD.D..",
+      "DD.DCWWCSSD",
+      "..DASCCCCDD",
+      "...D.D.D...",
+      "..D...D...."
+    ],
+    [
+      ".D.........",
+      "..D.D......",
+      "...DDSD..D.",
+      ".DDDCWWCSSD",
+      "D..ASCCCCDD",
+      "..D.D.D....",
+      "...D...D..."
+    ]
+  ]
+}

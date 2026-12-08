@@ -12,6 +12,7 @@ import {
 import { memo, useEffect, useId, useRef } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { useUi } from "./store";
+import { useEquipmentTooltipPosition } from "./useEquipmentTooltipPosition";
 
 const FALLBACK_ICONS = new Map<string, LucideIcon>([
   ["iron_buckler", Shield],
@@ -57,6 +58,7 @@ const EquipmentBadge = memo(
     canUse,
   }: { item: HudEquipmentItem; canUse: boolean }) {
     const tooltipId = useId();
+    const { tooltip, position } = useEquipmentTooltipPosition();
     const pulse = useRef<HTMLSpanElement>(null);
     const wasCooling = useRef(false);
     const remaining = item.cooldownSec;
@@ -96,7 +98,11 @@ const EquipmentBadge = memo(
     }, [cooling, ready]);
 
     return (
-      <li className="group pointer-events-auto relative shrink-0 hover:z-10 focus-within:z-10">
+      <li
+        className="group pointer-events-auto relative shrink-0 hover:z-10 focus-within:z-10"
+        onPointerEnter={position}
+        onFocus={position}
+      >
         <button
           type="button"
           data-lookup-item={item.id}
@@ -164,8 +170,9 @@ const EquipmentBadge = memo(
         </button>
         <div
           id={tooltipId}
+          ref={tooltip}
           role="tooltip"
-          className="pixel-panel-flat pointer-events-none invisible absolute left-full top-0 ml-2 w-52 max-w-[calc(100vw_-_8rem)] px-3 py-2 text-xs group-hover:visible group-focus-within:visible"
+          className="pixel-panel-flat pointer-events-none invisible absolute left-full top-0 ml-2 w-52 max-w-[calc(100vw_-_8rem)] px-3 py-2 text-xs group-hover:visible group-focus-within:visible [@media(max-height:420px)]:bottom-0 [@media(max-height:420px)]:top-auto"
         >
           <p className="font-pixel font-bold text-foreground">{item.name}</p>
           {status && (
@@ -187,6 +194,7 @@ export const EquipmentRingRail = memo(
     const canFuelDash = useUi((state) => state.hud?.canFuelDash ?? true);
     return (
       <ul
+        data-hud-equipment
         aria-label="Carried equipment"
         className="flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
       >

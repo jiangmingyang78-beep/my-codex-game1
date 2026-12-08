@@ -12,6 +12,7 @@ import { INTERACT_REACH, distance } from "./config.js";
 import { itemIcon } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
 import { withSaveWarning } from "./saveWarning.js";
+import { canAcceptTrade } from "./tradeCapacity.js";
 import { tilePoint } from "./worldMap.js";
 
 export { hearthFixtures };
@@ -51,7 +52,17 @@ function createSupplyBoard(deps, saveAndRefreshTech) {
         const standing = offer.nextRankAt
           ? `${offer.deliveries} / ${offer.nextRankAt} deliveries to next rank`
           : `${offer.deliveries} deliveries · highest rank`;
-        return `<article class="tech-node"><h4>${offer.route} · Rank ${offer.rank}</h4><small>${standing}</small><p>${order.name}</p><p>Bring ${materials(order.cost)}<br>Receive ${materials(order.reward)}</p><button type="button" data-route="${offer.id}" data-day="${day}" ${locked ? "disabled" : ""}>${label}</button></article>`;
+        const id = `supply-${offer.id}`;
+        return `<article class="tech-node">
+          <h4 id="${id}-route">${offer.route} · Rank ${offer.rank}</h4>
+          <small>${standing}</small>
+          <p id="${id}-order">${order.name}</p>
+          <p>Bring ${materials(order.cost)}<br>Receive ${materials(order.reward)}</p>
+          <button type="button" id="${id}-action"
+            aria-labelledby="${id}-action ${id}-route"
+            aria-describedby="${id}-order"
+            data-route="${offer.id}" data-day="${day}" ${locked ? "disabled" : ""}>${label}</button>
+        </article>`;
       })
       .join("");
   }
@@ -64,14 +75,27 @@ function createSupplyBoard(deps, saveAndRefreshTech) {
       !canReachCell(getSurvivalCamp())
     )
       return;
+    const { stock, supplyLedger } = survival;
+    const nextStock = { ...stock };
+    const nextLedger = {
+      ...supplyLedger,
+      deliveries: { ...supplyLedger.deliveries },
+    };
     const offer = settleSupplyOrder(
       survival.seed ?? 0,
       postedDay,
-      survival.supplyLedger,
-      survival.stock,
+      nextLedger,
+      nextStock,
       route,
     );
     if (!offer) return;
+    if (!canAcceptTrade(survival, nextStock)) {
+      $("techStatus").textContent =
+        "Make room in your pack for the delivery rewards.";
+      return;
+    }
+    Object.assign(stock, nextStock);
+    Object.assign(supplyLedger, nextLedger);
     $("techStatus").textContent =
       `${offer.route} received ${offer.order.name}. You received ${costLabel(offer.order.reward)}.`;
     saveAndRefreshTech();
@@ -144,7 +168,7 @@ export function createCampTechPanel(deps) {
       const req = tech.requires
         ? `Prerequisite  ·  ${technologies[tech.requires].name}<br>`
         : "";
-      return `<article class="tech-node" data-learned="${learned}"><h4>${tech.name}</h4><p>${tech.detail}</p><small>${req}${costLabel(tech.cost)}</small><button type="button" data-research="${key}"${problem ? " disabled" : ""}>${problem || "Research"}</button></article>`;
+      return `<article class="tech-node" data-learned="${learned}" data-tech="${key}" tabindex="-1"><h4>${tech.name}</h4><p>${tech.detail}</p><small>${req}${costLabel(tech.cost)}</small><button type="button" data-research="${key}"${problem ? " disabled" : ""}>${problem || "Research"}</button></article>`;
     };
     const branches = deps.technologyBranches
       .map(
@@ -215,6 +239,9 @@ export function createCampTechPanel(deps) {
     $("techStatus").textContent = message;
     deps.say(message, "seal");
     saveAndRefreshTech();
+    $("techTree")
+      .querySelector(`[data-tech="${key}"]`)
+      .focus({ preventScroll: true });
     return true;
   }
 

@@ -8,6 +8,14 @@ import {
 } from "../systems/survival/landmarks.ts";
 import { SIZE } from "./config.js";
 
+const campName = "Campfire Camp";
+
+function targetName(mark) {
+  if (mark.kind === "camp") return campName;
+  if (mark.kind === "encounter") return encounterById.get(mark.templateId).name;
+  return landmarkKinds[mark.kind].name;
+}
+
 export function createMinimapLandmarks(deps, campMapMark, drawMini) {
   const { $, mini, getState, writeSave } = deps;
   let paintedSpentCount = 0;
@@ -41,7 +49,7 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
       (spent.includes(site.id) ? explored : pending).append(option);
     }
     select.replaceChildren(
-      new Option("Campfire Camp", CAMP_LANDMARK),
+      new Option(campName, CAMP_LANDMARK),
       ...survival.landmarks.map(
         (mark) =>
           new Option(
@@ -88,7 +96,9 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
     }
     drawSurvivalMapMark(mini, target, origin, playerDot, true);
     const { distance, direction } = landmarkBearing(position, target);
-    const label = distance ? `${direction} · ${distance} tiles` : "Arrival";
+    const label = distance
+      ? `${direction} · ${distance} ${distance === 1 ? "tile" : "tiles"}`
+      : `At ${targetName(target)}`;
     const bearing = $("landmarkBearing");
     if (bearing.textContent !== label) bearing.textContent = label;
   }
@@ -98,7 +108,7 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
     survival.landmarkTarget = id;
     $("removeLandmark").disabled = landmarkRemovalDisabled(survival, id);
     drawMini();
-    writeSave();
+    return writeSave();
   }
 
   return {

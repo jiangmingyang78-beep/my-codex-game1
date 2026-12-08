@@ -48,27 +48,30 @@ test.describe("Touch ergonomics", () => {
 
   test("Held Attack is still swinging after one normal cooldown, then stops on release", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Uses Chromium touch events to hold one pointer");
+    await page.clock.install();
     await restore(page, {});
     const attack = button(page, "Attack");
     await expect(attack).toBeVisible();
     const box = (await attack.boundingBox())!;
     const client = await page.context().newCDPSession(page);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
     await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1}] });
-    await page.waitForTimeout(1150);
+    await page.clock.runFor(1_100);
     await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await button(page, "Pause").evaluate(el => (el as HTMLButtonElement).click());
+    const click = (name: string) => button(page, name).evaluate((element) => element.click());
+    await click("Pause");
     const key = "emberwood-torch:run:v1";
     const read = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)!).state.hero.attackCooldownSec, key);
     const save = async () => {
       const before = await page.evaluate(k => localStorage.getItem(k), key);
-      await button(page, "Save progress").tap();
+      await click("Save progress");
       await expect.poll(() => page.evaluate(k => localStorage.getItem(k), key)).not.toBe(before);
     };
     await save();
     expect(await read()).toBeGreaterThan(0);
-    await button(page, "Resume").tap();
-    await page.waitForTimeout(900);
-    await button(page, "Pause").tap();
+    await click("Resume");
+    await page.clock.runFor(900);
+    await click("Pause");
     await save();
     expect(await read()).toBe(0);
   });

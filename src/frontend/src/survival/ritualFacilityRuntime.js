@@ -22,7 +22,9 @@ export function respondToVatFires(run, events) {
     const [x, y] = key.split(",").map(Number);
     if (suppressTaipingFire(state, x, y, run.elementGrid, events)) {
       run.say(
-        `Taiping Vat doused the fire. Water remaining: ${state.water}.`,
+        state.water > 0
+          ? `Taiping Vat put out the fire. Water remaining: ${state.water}.`
+          : "Taiping Vat put out the fire. Refill it with a Watering Can.",
         "frost",
       );
       run.writeSave();

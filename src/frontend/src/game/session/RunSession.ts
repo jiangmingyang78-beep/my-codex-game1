@@ -189,8 +189,8 @@ export class RunSession {
     let silentSave = false;
     for (const e of events) {
       if (
-        e.type === EVT.hit &&
-        e.payload.kind === "hurt" &&
+        ((e.type === EVT.hit && e.payload.kind === "hurt") ||
+          (e.type === EVT.itemUsed && this.state.hero.hp === 0)) &&
         e.payload.hp === 0 &&
         typeof e.payload.cause === "string"
       ) {

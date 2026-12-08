@@ -6,13 +6,8 @@ import { discoverRecipes } from "@/systems/recipeBook";
 import { harvestInkRift } from "../ink/inkRift";
 import { addItem, removeItems } from "../inventory";
 import { obstaclesChanged } from "./collision";
-import {
-  BEACON_SEAL_IDS,
-  countBeaconSeals,
-  gateAccess,
-  materialFor,
-  recordHarvest,
-} from "./dawn";
+import { gateAccess, materialFor, recordHarvest } from "./dawn";
+import { igniteBeacon, igniteMirrorLamp, refused } from "./interactionReceipts";
 import { detonateResinBarrel } from "./regionEffects";
 import { appearanceChanged } from "./worldTypes";
 import type { WorldObject } from "./worldTypes";
@@ -30,8 +25,16 @@ export function nearestInteractable(
     const dx = o.x - x;
     const dy = o.y - y;
     if (Math.abs(dx) > bestD || Math.abs(dy) > bestD) continue;
-    if (o.kind === "node" && state.changesByObjectId[o.id]?.gathered) continue;
-    if (o.kind === "explosive_barrel" && state.changesByObjectId[o.id]?.opened)
+    const change = state.changesByObjectId[o.id];
+    if (o.kind === "node" && change?.gathered) continue;
+    if ((o.kind === "gate" || o.kind === "explosive_barrel") && change?.opened)
+      continue;
+    if (
+      (o.kind === "mirror_lamp" ||
+        o.kind === "relay_socket" ||
+        o.kind === "beacon") &&
+      change?.lit
+    )
       continue;
     const d = Math.hypot(dx, dy);
     if (d <= bestD) {
@@ -40,27 +43,6 @@ export function nearestInteractable(
     }
   }
   return best;
-}
-
-function refused(
-  o: WorldObject,
-  type: string,
-  reason: string,
-  detail?: Record<string, unknown>,
-): ActionResult {
-  return {
-    ok: false,
-    reason,
-    detail,
-    events: [
-      makeEvent(type, o.x, o.y, {
-        objectId: o.id,
-        reason,
-        message: reasonMessage(reason, detail),
-        ...detail,
-      }),
-    ],
-  };
 }
 
 function gather(state: RunState, sys: Systems, o: WorldObject): ActionResult {
@@ -149,38 +131,6 @@ function igniteRelay(
   return { ok: true, events };
 }
 
-function igniteBeacon(
-  state: RunState,
-  sys: Systems,
-  o: WorldObject,
-): ActionResult {
-  if (state.status !== "playing" || state.changesByObjectId[o.id]?.lit)
-    return refused(o, EVT.interactRefused, "already_lit");
-  const range = sys.data.balance.hero.interactRangeTiles * sys.data.tileSize;
-  if (Math.hypot(o.x - state.hero.x, o.y - state.hero.y) > range)
-    return refused(o, EVT.interactRefused, "nothing_nearby");
-  if (countBeaconSeals(state) < BEACON_SEAL_IDS.length)
-    return refused(o, EVT.interactRefused, "missing_seal");
-
-  state.changesByObjectId[o.id] = {
-    ...state.changesByObjectId[o.id],
-    lit: true,
-  };
-  state.status = "won";
-  return {
-    ok: true,
-    events: [
-      makeEvent(EVT.campLit, o.x, o.y, { objectId: o.id, count: 12 }),
-      makeEvent(EVT.runEnded, o.x, o.y, {
-        status: state.status,
-        runId: state.runId,
-        day: state.day,
-        elapsedSec: state.elapsedSec,
-      }),
-    ],
-  };
-}
-
 function inspectStoryProp(
   state: RunState,
   sys: Systems,
@@ -218,26 +168,6 @@ function inspectStoryProp(
     }
   }
   return { ok: true, events };
-}
-
-function igniteMirrorLamp(state: RunState, o: WorldObject): ActionResult {
-  if (state.changesByObjectId[o.id]?.lit)
-    return refused(o, EVT.interactRefused, "already_lit");
-  state.changesByObjectId[o.id] = {
-    ...state.changesByObjectId[o.id],
-    lit: true,
-  };
-  return {
-    ok: true,
-    events: [
-      makeEvent(EVT.campLit, o.x, o.y, { objectId: o.id, count: 6 }),
-      makeEvent(EVT.notice, o.x, o.y, {
-        objectId: o.id,
-        message:
-          "The origami lights were activated and a circle of stable microlights was refractured in the dark room.",
-      }),
-    ],
-  };
 }
 
 /**

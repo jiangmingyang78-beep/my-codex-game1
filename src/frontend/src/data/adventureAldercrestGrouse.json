@@ -1,0 +1,62 @@
+{
+  "name": "Aldercrest Grouse",
+  "region": "camp_edge",
+  "lane": [36, 18],
+  "palette": {
+    "d": "#392c32",
+    "b": "#695149",
+    "m": "#8b6859",
+    "a": "#a48270",
+    "r": "#b07661",
+    "p": "#d8c9ae",
+    "e": "#302638",
+    "k": "#675d53"
+  },
+  "frames": [
+    [
+      ".............dd.....",
+      "............dbdd....",
+      "...........dbbeddd..",
+      "...........dbpddk...",
+      ".....ddd...dbbd.....",
+      "..dddbmbddddabd.....",
+      ".dbbbabparabpbd.....",
+      "dddbpabmbpbabbd.....",
+      ".dbabmabpabppd......",
+      "..ddddbabpddd.......",
+      "......ddddd.........",
+      ".......d..d.........",
+      ".......dd.dd........"
+    ],
+    [
+      ".............dd.....",
+      "............dbdd....",
+      "...........dbbeddd..",
+      "...........dbpddk...",
+      ".....ddd...dbbd.....",
+      "..dddbmbddddabd.....",
+      ".dbbbabparabpbd.....",
+      "dddbpabmbpbabbd.....",
+      ".dbabmabpabppd......",
+      "..ddddbabpddd.......",
+      "......ddddd.........",
+      "..........dd........",
+      "............dd......"
+    ],
+    [
+      "....................",
+      "....................",
+      "....................",
+      "......dd............",
+      ".....dbbd...........",
+      "..dddbmbd....dd.....",
+      ".dbbbabpdd..dbdd....",
+      "dddbpabmppddbpedd...",
+      ".dbabmabpabbbpddkk..",
+      "..ddddbabbdddd......",
+      "......ddddd.........",
+      ".......d..d.........",
+      ".......dd.dd........"
+    ]
+  ]
+}

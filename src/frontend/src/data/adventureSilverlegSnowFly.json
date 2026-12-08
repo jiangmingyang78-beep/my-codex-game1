@@ -1,0 +1,31 @@
+{
+  "name": "Silverleg Snow Fly",
+  "region": "frozen_brook",
+  "tile": [51, 53],
+  "palette": {
+    "D": "#2b2634",
+    "B": "#594348",
+    "S": "#a99f9a",
+    "L": "#dad0c5"
+  },
+  "frames": [
+    [
+      "..S.....S..",
+      "...S...S...",
+      "S...DDBS.L.",
+      ".SSBBLSDB..",
+      "...DDDD.SS.",
+      "..S.S.S...S",
+      ".S..S..S..."
+    ],
+    [
+      ".S.......S.",
+      "..S.....S..",
+      "...SDDBS.L.",
+      "SSSBBLSDB.S",
+      "...DDDD.SS.",
+      "...S.S.S...",
+      "..S..S..S.."
+    ]
+  ]
+}

@@ -3,6 +3,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
+import { itemCraftBatchCount } from "./craftBatch";
 import { inkAdjustedMaxHp } from "./ink/inkWorldSim";
 import { addItem, countOf, freeSpace, removeItems } from "./inventory";
 import { heroMaxHp } from "./itemEffects";
@@ -143,25 +144,11 @@ export function craft(
   const { recipe } = availability;
   const { data, world } = sys;
   const out = recipe.output;
-  let batches = 1;
-  if (batch && out.type === "item" && !recipe.constraints?.uniqueOutput) {
-    const room = freeSpace(data, state.inventory, out.id);
-    const added = out.count - (recipe.inputs[out.id] ?? 0);
-    const limits = Object.entries(recipe.inputs).map(([id, need]) =>
-      Math.floor(countOf(state.inventory, id) / need),
-    );
-    if (added > 0) limits.push(Math.floor(room / added));
-    if (recipe.constraints?.inventoryCapSource === "unlit_relay_socket_count") {
-      limits.push(
-        Math.floor(
-          (unlitRelaySlots(state, sys) - countOf(state.inventory, out.id)) /
-            out.count,
-        ),
-      );
-    }
-    const maximum = Math.min(...limits);
-    if (Number.isFinite(maximum)) batches = Math.max(1, maximum);
-  }
+  const batches = batch
+    ? itemCraftBatchCount(recipe, data, state.inventory, () =>
+        unlitRelaySlots(state, sys),
+      )
+    : 1;
   const costs =
     batches === 1
       ? recipe.inputs

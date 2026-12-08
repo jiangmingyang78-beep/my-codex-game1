@@ -67,3 +67,38 @@ test("Season tabs support arrows and Home/End without a mouse", async ({ page })
   await spring.press("End");
   await expect(winter).toBeFocused();
 });
+
+test("Title preview pauses by keyboard without preventing season selection", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 620 });
+  const { sample } = await startDrawProbe(page);
+  const pause = page.getByRole("button", { name: "Pause preview" });
+  const resume = page.getByRole("button", { name: "Resume preview" });
+  await expect(pause).toBeInViewport();
+  await pause.focus();
+  await page.keyboard.press("Enter");
+  await expect(resume).toBeFocused();
+  await expect.poll(sample).toBe(0);
+
+  const winter = page.getByRole("tab", { name: "Winter" });
+  await winter.click();
+  await expect(winter).toHaveAttribute("aria-selected", "true");
+  await expect.poll(sample).toBe(0);
+
+  // Dropping the OS pause cannot override the explicit in-page pause.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(sample).toBe(0);
+
+  // Resume releases only the in-page pause; reduced motion still wins.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await resume.focus();
+  await page.keyboard.press("Space");
+  await expect(pause).toBeFocused();
+  await expect(winter).toHaveAttribute("aria-selected", "true");
+  await expect.poll(sample).toBe(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(sample).toBeGreaterThan(0);
+  await expect(winter).toHaveAttribute("aria-selected", "true");
+});

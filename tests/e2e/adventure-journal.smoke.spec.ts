@@ -1,4 +1,4 @@
-import { button, restore } from "./adventure-save-fixture";
+import { adventure, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import type { Page } from "@playwright/test";
 
@@ -35,6 +35,20 @@ test("The journal marks completed milestones without hiding remaining goals", as
   await expect(details.getByText(/Ember Seals \(0\/2\)/)).toBeVisible();
 });
 
+test("An empty Adventure notes journal explains how to unlock a note", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await adventure(page).click();
+  await button(page, "New Game").click();
+  const details = await readJournal(page, "Camp notes (0)");
+  await expect(
+    details.getByText(
+      "Recover an Ember Seal to unlock a camp note. Notes carry across Adventure runs.",
+    ),
+  ).toBeVisible();
+});
+
 test("Collected notes can be reopened without leaving the run", async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem("emberwood-torch:meta:v1")) {
@@ -43,6 +57,9 @@ test("Collected notes can be reopened without leaving the run", async ({ page })
   });
   await restore(page, {});
   const details = await readJournal(page, /Camp notes \(1\)/);
+  await expect(details.getByText(/Recover an Ember Seal to unlock/)).toHaveCount(
+    0,
+  );
   await details.locator("summary").filter({ hasText: "The Ember Seal's Warmth" }).click();
   await expect(details.getByText(/The Mill Spider pauses/)).toBeVisible();
   await expect(details.getByText("The Beacon Relit")).toHaveCount(0);

@@ -120,7 +120,7 @@ export function createCampProjectsPanel(deps) {
         const materials = Object.entries(project.cost)
           .map(([item, needed]) => {
             const count = progress[id]?.[item] ?? 0;
-            return `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]}Progress in delivery"></progress></li>`;
+            return `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]} contribution to ${project.name}" aria-valuetext="${count} of ${needed} contributed"></progress></li>`;
           })
           .join("");
         return `<article class="tech-node" data-learned="${done}" data-project="${id}" tabindex="-1"><h4>${project.tier ? `T${project.tier} · ` : ""}${project.name}</h4><p>${project.detail}</p><ul class="camp-materials">${materials}</ul><button type="button" data-donate="${id}"${canDonate ? "" : " disabled"}>${label}</button></article>`;
@@ -135,6 +135,11 @@ export function createCampProjectsPanel(deps) {
       : nearResearchDesk();
     if (phase !== "tech" || !Object.hasOwn(campProjects, id) || !reachable)
       return;
+    const contribution = campProjectContribution(
+      survival.campProjects,
+      id,
+      survival.stock,
+    );
     const ok = donateCampMaterials(
       survival.campProjects,
       id,
@@ -150,9 +155,10 @@ export function createCampProjectsPanel(deps) {
     deps.invalidateHeatSources();
     const done = campProjectDone(id);
     const { name, detail } = campProjects[id];
+    const donated = deps.costLabel(contribution);
     const message = done
-      ? `Completed ${name}. ${detail}`
-      : `Contributed materials to ${name}.`;
+      ? `Completed ${name}. Donated ${donated}. ${detail}`
+      : `Donated ${donated} to ${name}.`;
     $("techStatus").textContent = message;
     if (done) deps.setMessage(message);
     else deps.say(message, "stone");

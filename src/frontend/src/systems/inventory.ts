@@ -143,6 +143,7 @@ export function consumeItem(
       return fail("stat_full");
     }
   }
+  const hpBefore = hero.hp;
   removeItems(state.inventory, { [itemId]: 1 });
   const { healBonus = 0 } = getHero(data, state.heroId).traits;
   for (const e of effects) {
@@ -158,7 +159,12 @@ export function consumeItem(
     }
   }
   const events: GameEvent[] = [
-    makeEvent(EVT.itemUsed, hero.x, hero.y, { itemId }),
+    makeEvent(EVT.itemUsed, hero.x, hero.y, {
+      itemId,
+      ...(hpBefore > 0 && hero.hp === 0
+        ? { hp: 0, cause: `item:${itemId}` }
+        : {}),
+    }),
   ];
   const sanity = restoreFoodSanity(
     state.survivalCondition,

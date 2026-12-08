@@ -1,13 +1,9 @@
-import {
-  EVT,
-  type GameEvent,
-  type Systems,
-  itemName,
-  reasonMessage,
-} from "@/core";
+import { EVT, type GameEvent, type Systems } from "@/core";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
+import { describeCombatFeedback } from "./combatEventFeedback";
 import { describeInkFeedback } from "./inkEventFeedback";
+import { describeInteractionFeedback } from "./interactionEventFeedback";
 import {
   type Feedback,
   type FeedbackToast,
@@ -18,168 +14,9 @@ function text(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function refusalText(e: GameEvent): string {
-  return text(e.payload.message) || reasonMessage(text(e.payload.reason));
-}
-
 function describe(e: GameEvent, sys: Systems): Feedback | null {
   const p = e.payload;
   switch (e.type) {
-    case EVT.collected:
-    case EVT.itemPicked: {
-      const isPickup = e.type === EVT.itemPicked;
-      // Collection has been triggered by a lull in Xerox and only ground drops are carried with Id
-      if (isPickup && !("pickupId" in p)) return null;
-      const itemId = text(p.itemId);
-      return {
-        toast: {
-          kind: "loot",
-          itemId,
-          label: itemName(sys.data, itemId),
-          delta: Number(p.count) || 1,
-        },
-        sfx: isPickup ? "pickup" : "gather",
-      };
-    }
-    case EVT.pickupRefused:
-    case EVT.useRefused:
-    case EVT.interactRefused:
-    case EVT.gateRefused:
-    case EVT.craftRefused: {
-      const msg = refusalText(e);
-      const reason = text(p.reason);
-      return {
-        toast: {
-          kind: "warn",
-          label: msg,
-          key: reason ? `warn:${reason}` : undefined,
-        },
-      };
-    }
-    case EVT.itemUsed: {
-      const itemId = text(p.itemId);
-      return {
-        toast: {
-          kind: "info",
-          label: `Used ${itemName(sys.data, itemId)}`,
-          key: `use:${itemId}`,
-        },
-        sfx: "pickup",
-      };
-    }
-    case EVT.craftDone: {
-      const recipeId = text(p.recipeId);
-      const name = sys.data.recipes.get(recipeId)?.name ?? "Item";
-      return {
-        toast: {
-          kind: "gain",
-          label: `Crafted: ${name}`,
-          key: `craft:${recipeId}`,
-        },
-        sfx: "craft",
-      };
-    }
-    case EVT.campUpgraded:
-      return {
-        toast: {
-          kind: "gain",
-          label: `Campfire upgraded to Level ${Number(p.level)}. The light reaches farther.`,
-          key: "camp:upgrade",
-        },
-      };
-    case EVT.campLit:
-      if (p.kind === "barrel_blast") return { sfx: "hit" };
-      return {
-        toast: {
-          kind: "gain",
-          label:
-            p.objectId === sys.data.worldObjects.finalBeaconId
-              ? "The Ridge Beacon is lit"
-              : "Fire station lit. The light radius has permanently expanded.",
-          key: "camp:lit",
-        },
-        sfx: "craft",
-      };
-    case EVT.gateOpened: {
-      const regionId = text(p.regionId);
-      return {
-        toast: {
-          kind: "gain",
-          label: `Gate opened: ${sys.data.regions.get(regionId)?.name ?? regionId}`,
-          key: `gate:${regionId}`,
-        },
-      };
-    }
-    case EVT.blocked:
-      if (p.targetId === "hero") {
-        return {
-          toast: {
-            kind: "gain",
-            label:
-              text(p.message) ||
-              "Your Wrought-Iron Buckler blocked the attack!",
-            key: "block:hero",
-          },
-          sfx: "block",
-        };
-      }
-      return {
-        toast: {
-          kind: "warn",
-          label:
-            text(p.message) || "The shield blocked your attack. Try the flank.",
-          key: "warn:blocked",
-        },
-        sfx: "block",
-      };
-    case EVT.postureBroken:
-      return {
-        toast: { kind: "warn", label: "Posture broken", key: "posture:broken" },
-        sfx: "postureBreak",
-      };
-    case EVT.COMBAT_RIPOSTE_ARMED:
-      return {
-        toast: {
-          kind: "gain",
-          label: p.perfect ? "Perfect Riposte ready!" : "Ember Riposte ready!",
-          key: "riposte:armed",
-        },
-        sfx: "riposte_arm",
-      };
-    case EVT.COMBAT_RIPOSTE_STRIKE: {
-      const hits = Number(p.hitCount) || 0;
-      const light = Math.round(Number(p.lightRestored) || 0);
-      return hits > 0 && light > 0
-        ? {
-            toast: {
-              kind: "gain",
-              label: `Riposte landed! Torchlight +${light}`,
-              key: "riposte:strike",
-            },
-            sfx: "riposte_strike",
-          }
-        : { sfx: "riposte_strike" };
-    }
-    case EVT.bossStaggered:
-      return {
-        toast: {
-          kind: "gain",
-          label: `Guard broken · ${e.payload.damageMultiplier}× damage for ${e.payload.durationSec} s`,
-          key: `guard:${text(p.id)}`,
-        },
-        sfx: "guard_break",
-      };
-    case EVT.enemyPhaseChanged:
-      return Number(p.phaseIndex) > 0
-        ? {
-            toast: {
-              kind: "warn",
-              label: `${sys.data.enemies.get(text(p.enemyId))?.name ?? "Guardian"} entered a new phase`,
-              key: `boss:${text(p.enemyId)}:${Number(p.phaseIndex)}`,
-            },
-            sfx: "boss_phase",
-          }
-        : { sfx: "boss_phase" };
     case EVT.sealCollected:
       return {
         toast: {
@@ -265,6 +102,8 @@ export function presentEvents(
     const fb =
       describeInkFeedback(e) ??
       describePressureFeedback(e, sys) ??
+      describeCombatFeedback(e, sys) ??
+      describeInteractionFeedback(e, sys) ??
       describe(e, sys);
     if (!fb) continue;
     if (fb.toast) emitToast(fb.toast);

@@ -1,0 +1,43 @@
+{
+  "name": "Ashcap Jay",
+  "region": "camp_edge",
+  "tree": [28, 47],
+  "perchOffset": [-7, -12],
+  "palette": {
+    "d": "#282634",
+    "o": "#383240",
+    "b": "#545967",
+    "a": "#777f8d",
+    "c": "#a3a5af",
+    "w": "#e4dccb",
+    "e": "#27232a",
+    "f": "#9a8274",
+    "m": "#b28550"
+  },
+  "frames": [
+    [
+      "...........ddd..",
+      "..........dwwod.",
+      ".........ddwweod",
+      "........dbawwod.",
+      ".....dddbaacwd..",
+      "..dddbbaaaaccd..",
+      ".dbbbaaaccccd...",
+      "dbbbdbccccdd....",
+      "ddd..dddddd.....",
+      ".........ff....."
+    ],
+    [
+      "................",
+      "............dd..",
+      "............dwd.",
+      "..........ddwweo",
+      "......ddddbaccm.",
+      "...dddbbaacwcd..",
+      ".ddbbaaccccad...",
+      "dbbbdccccodd....",
+      "ddd..dddddd.....",
+      ".........ff....."
+    ]
+  ]
+}

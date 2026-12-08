@@ -87,6 +87,15 @@ export class GameBridge {
   private readonly listeners = new Set<() => void>();
   private unmount: Release | null = null;
   private cancelPending: Release | null = null;
+  private reachedTitle = false;
+
+  get hasReachedTitle(): boolean {
+    return this.reachedTitle;
+  }
+
+  markTitleReady(): void {
+    this.reachedTitle = true;
+  }
 
   setPageCommands(handlers: PageCommands): void {
     Object.assign(this.defaults, handlers);
@@ -171,10 +180,12 @@ export class GameBridge {
   /** A replacement host retires its predecessor before acquiring page resources. */
   mountGame(cleanup: Release): Release {
     this.unmount?.();
+    this.reachedTitle = false;
     const release = () => {
       if (this.unmount !== release) return;
       this.clearGameCommands();
       this.unmount = null;
+      this.reachedTitle = false;
       this.cancelPending?.();
       cleanup();
     };
@@ -187,6 +198,7 @@ export class GameBridge {
     this.unmount?.();
     this.cancelPending?.();
     this.bindings.clear();
+    this.reachedTitle = false;
     this.refreshCommands();
     this.listeners.clear();
   }

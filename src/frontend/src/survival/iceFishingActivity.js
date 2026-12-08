@@ -23,35 +23,8 @@ import {
   distance,
   point,
 } from "./config.js";
-import { saveRetryHelp } from "./saveWarning.js";
-
-function createFishingExchange(deps) {
-  const { $, getState, writeSave } = deps;
-  return function exchangeFishingFind(id) {
-    const { phase, survival, craftJob } = getState();
-    const reward = deps.iceFishingLoot.exchanges[id];
-    if (phase !== "pack" || craftJob || !reward || survival.stock[id] <= 0)
-      return;
-    if (!deps.canReachCell(deps.getSurvivalCamp())) {
-      $("packStatus").textContent =
-        "Move closer to the campfire to exchange this find.";
-      return;
-    }
-    survival.stock[id]--;
-    for (const [item, count] of Object.entries(reward))
-      survival.stock[item] += count;
-    $("packStatus").textContent =
-      `Exchanged ${deps.stockLabels[id]} for ${deps.costLabel(reward)}.`;
-    deps.sound("seal");
-    deps.survivalHud();
-    if (writeSave() === false)
-      $("packStatus").textContent += ` ${saveRetryHelp}`;
-    deps.paintPack();
-    (
-      $("packStock").querySelector(`[data-exchange="${id}"]`) ?? $("closePack")
-    ).focus();
-  };
-}
+import { createFishingExchange } from "./fishingExchange.js";
+import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
 
 const fishingPhaseLabels = {
   idle: "Cast line",
@@ -66,6 +39,7 @@ export function createIceFishingActivity(deps) {
   let fishing = createIceFishing(0);
   let fishingSpot = null;
   let fishingSpots = [];
+  let shortcutShown;
 
   const iceFishingSpotAt = (cell) =>
     cell && fishingSpots.find((spot) => sameTile(spot, cell));
@@ -144,11 +118,13 @@ export function createIceFishingActivity(deps) {
     if (button.hidden === Boolean(spot)) button.hidden = !spot;
     if (!spot) return;
     const state = spot === fishingSpot ? fishing.phase : "idle";
-    if (button.dataset.phase === state) return;
-    button.dataset.phase = state;
+    const showShortcut = state !== "waiting" && !touchPointer?.matches;
+    if (button.dataset.phase === state && shortcutShown === showShortcut)
+      return;
+    if (button.dataset.phase !== state) button.dataset.phase = state;
+    shortcutShown = showShortcut;
     const label = fishingPhaseLabels[state];
-    button.textContent =
-      state === "waiting" || touchPointer?.matches ? label : `E · ${label}`;
+    button.textContent = showShortcut ? `E · ${label}` : label;
   }
 
   function changeFishingSpot(spot) {
@@ -173,6 +149,7 @@ export function createIceFishingActivity(deps) {
     if (action === "cast") {
       deps.actionAt("reach", at, "hand");
       setMessage("Line cast. Reel in when the float dips.");
+      writeSave();
     } else if (action === "catch") {
       const loot = rollFishingLoot(deps.iceFishingLoot.catches, () =>
         rollRun(fishing),
@@ -184,7 +161,9 @@ export function createIceFishingActivity(deps) {
             Math.floor(rollRun(fishing) * deps.lore.bottleNotes.length)
           ]
         : null;
-      setMessage(`Caught ${deps.stockLabels[loot.item]}.`);
+      const receipt = `Caught ${deps.stockLabels[loot.item]}.`;
+      let pendingReceipt;
+      setMessage(receipt);
       if (note) deps.campfireToast.show(note.body, note.title);
       deps.survivalViews.queueHarvest(
         at,
@@ -195,12 +174,19 @@ export function createIceFishingActivity(deps) {
           survival.stock[id]++;
           deps.updatePickupBar([[id, 1]]);
           deps.survivalHud();
-          writeSave();
+          const saved = writeSave();
+          if (saved && pendingReceipt === $("message").textContent) {
+            setMessage(receipt);
+          }
         },
         (arrival) => deps.survivalJuice.emitFishingCatch(arrival),
       );
+      // The first checkpoint includes the item while its pickup is in flight.
+      if (writeSave() === false) {
+        pendingReceipt = withSaveWarning(receipt, false);
+        setMessage(pendingReceipt);
+      }
     }
-    writeSave();
     paintFishingAction();
   }
 

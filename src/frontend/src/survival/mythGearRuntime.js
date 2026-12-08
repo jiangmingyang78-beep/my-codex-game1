@@ -21,6 +21,7 @@ import { withSaveWarning } from "./saveWarning.js";
 const fan = gearEffect("tengu_uchiwa");
 const vajra = gearEffect("vajra_rod");
 const diya = gearEffect("agni_diya");
+const foxfireRadius = 3;
 const lightsByCarrier = new WeakMap();
 
 export function tickMythGear(run, before, day, dt) {
@@ -127,8 +128,8 @@ export function activateMythTool(run, id, cell) {
     case "kitsunebi_lantern":
       message =
         toggleFoxLantern(survival) === "ghost"
-          ? "The lantern glows with cold foxfire."
-          : "The foxfire is out.";
+          ? `Kitsunebi Lantern lit. ${foxfireRadius}-tile light radius; no fuel needed.`
+          : "Kitsunebi Lantern off.";
       break;
     case "tengu_uchiwa":
       message = blowGust(run, cell);
@@ -167,7 +168,11 @@ export function mythGearLights(survival, player, sources) {
         radius: diya.lightRadius * SIZE,
         color: [255, 176, 82],
       },
-      fox: { id: "ghost-lantern", radius: 3 * SIZE, color: [91, 224, 190] },
+      fox: {
+        id: "ghost-lantern",
+        radius: foxfireRadius * SIZE,
+        color: [91, 224, 190],
+      },
       seam: { id: "revealed-seam", radius: 14, color: [155, 242, 225] },
     };
     lightsByCarrier.set(survival, lights);

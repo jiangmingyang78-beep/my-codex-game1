@@ -23,6 +23,13 @@ import { bucklerBlockCooldown, heroMaxHp, ownedStatBonus } from "./itemEffects";
 import { isHeroDashInvulnerable } from "./movement";
 import { tickHeldTorch } from "./world/runLight";
 
+export {
+  readWinterNeeds,
+  tickWinterNeeds,
+  useHotProvision,
+  winterMovementMultiplier,
+} from "./survival/winterNeeds";
+
 /** In-memory timers; deliberately not part of RunState/snapshot. */
 const restTimers = new WeakMap<RunState, number>();
 const bucklerTimers = new WeakMap<RunState, number>();
@@ -156,11 +163,15 @@ function tickRest(
     return;
   }
   restTimers.set(state, timer - REST.intervalSec);
-  hero.hp = Math.min(maxHp, hero.hp + healing);
+  const before = hero.hp;
+  hero.hp = Math.min(maxHp, before + healing);
   hero.hunger -= REST.hungerCost;
+  const restored = hero.hp - before;
+  const amount =
+    restored < 0.01 ? "less than 0.01" : Number(restored.toFixed(2));
   events.push(
     makeEvent(EVT.notice, hero.x, hero.y, {
-      message: "A little rest next to the bonfire, one point of life restored",
+      message: `Campfire rest: restored ${amount} Health, spent ${REST.hungerCost} Fullness.`,
     }),
   );
 }
@@ -216,10 +227,3 @@ export function tickSurvival(
     damageHero(state, sys, amt, events, cause),
   );
 }
-
-export {
-  readWinterNeeds,
-  tickWinterNeeds,
-  useHotProvision,
-  winterMovementMultiplier,
-} from "./survival/winterNeeds";

@@ -198,6 +198,7 @@ export function collectGroundLoot(
           makeEvent(EVT.pickupRefused, loot.x, loot.y, {
             itemId: loot.itemId,
             reason: "inventory_full",
+            groundLoot: true,
           }),
         );
       }

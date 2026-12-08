@@ -62,7 +62,7 @@ export function describePressureFeedback(
         return {
           toast: {
             kind: "info",
-            label: "The shadows lost your trail.",
+            label: "Ambush ended. No cache earned.",
             key: "tension:relief",
           },
         };

@@ -127,6 +127,7 @@ test("5A input keeps its API, key edges and pointer owner", (t) => {
 				for (const cb of listeners.get(type) ?? []) cb(event);
 			},
 			setAttribute() {},
+			removeAttribute() {},
 			add() {},
 			querySelectorAll: () => [],
 		};

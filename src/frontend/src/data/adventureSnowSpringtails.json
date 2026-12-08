@@ -1,0 +1,12 @@
+{
+  "name": "Snow Springtail",
+  "region": "camp_edge",
+  "tile": [19, 27],
+  "frame": ["..D...", ".DLC.D", "DCCCDD", ".D.D.."],
+  "palette": {
+    "D": "#29374b",
+    "C": "#516278",
+    "L": "#91a0ad"
+  },
+  "offsets": [[-7, 2], [0, -4], [6, 3]]
+}

@@ -84,3 +84,39 @@ test("Selecting another destination names the active route without creating anot
 	expect(saved.landmarks).toEqual([{ x: 5, y: 16, kind: "mine" }]);
 	expect(saved.landmarkTarget).toBe("5,16");
 });
+
+test("The map names the reached marker and uses singular and plural distance", async ({
+	page,
+}) => {
+	await begin(page);
+	const bearing = page.locator("#landmarkBearing");
+	await expect(bearing).toHaveText("East · 1 tile");
+
+	await mark(page, "mine");
+	await expect(bearing).toHaveText("At Mine");
+	await page.reload();
+	await expect(bearing).toHaveText("At Mine");
+
+	await page.locator("#game").focus();
+	await page.keyboard.down("a");
+	try {
+		await page.waitForFunction(
+			() => {
+				const text = document.getElementById("mapCoordinates")?.textContent;
+				return text && Number(text.split(",")[0]) < 5;
+			},
+			undefined,
+			{ timeout: 6_000 },
+		);
+	} finally {
+		await page.keyboard.up("a");
+	}
+	await page.locator("#landmarkTarget").selectOption("camp");
+	const [x, y] = (await page.locator("#mapCoordinates").innerText())
+		.split(",")
+		.map(Number);
+	expect(y).toBe(16);
+	expect(x).toBeLessThanOrEqual(4);
+	await expect(bearing).toHaveText(`East · ${6 - x} tiles`);
+	expect((await mapSave(page)).landmarks).toEqual([{ x: 5, y: 16, kind: "mine" }]);
+});

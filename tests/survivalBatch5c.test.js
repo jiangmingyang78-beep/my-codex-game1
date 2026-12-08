@@ -28,6 +28,7 @@ try {
 
 test("5C farming exposes the same keys; tilling and sowing retain effects and save order", () => {
   const effects = [];
+  let terrain = 1;
   const cell = { x: 2, y: 2 };
   const state = {
     player: { x: 2.5 * SIZE, y: 2.5 * SIZE, dx: 1, dy: 0 },
@@ -44,7 +45,7 @@ test("5C farming exposes the same keys; tilling and sowing retain effects and sa
     getCraftJob: () => null,
     examineSite: () => false,
     containsTile: () => true,
-    terrainTile: () => 1,
+    terrainTile: () => terrain,
     biomeAt: () => null,
     getSurvivalCamp: () => ({ x: 0, y: 0 }),
     getWell: () => ({ x: 9, y: 9 }),
@@ -112,6 +113,24 @@ test("5C farming exposes the same keys; tilling and sowing retain effects and sa
     "clearNaturalHits",
     "getNaturalHits",
   ]);
+  terrain = 3;
+  assert.equal(farm.tillable(cell), false);
+  farm.actSurvival(cell, "hoe");
+  assert.deepEqual(effects.splice(0), [
+    "This ground cannot be tilled. Look for fertile grass.",
+    "denied",
+  ]);
+  terrain = 1;
+  state.survival.builds[102] = "wall";
+  assert.equal(farm.tillable(cell), false);
+  farm.actSurvival(cell, "hoe");
+  assert.deepEqual(effects.splice(0), [
+    "This tile is occupied. Look for an empty patch of fertile grass.",
+    "denied",
+  ]);
+  Reflect.deleteProperty(state.survival.builds, "102");
+  assert.deepEqual(state.survival.plots, {});
+  assert.equal(farm.tillable(cell), true);
   farm.actSurvival(cell, "hoe");
   const [plot] = Object.values(state.survival.plots);
   assert.deepEqual(plot, {
@@ -123,6 +142,12 @@ test("5C farming exposes the same keys; tilling and sowing retain effects and sa
   assert.deepEqual(effects.slice(0, 4), ["dig", "spark", "map", "visible"]);
   assert.deepEqual(effects.slice(-3), ["grass", "hud", "save"]);
   effects.length = 0;
+  assert.equal(farm.tillable(cell), false);
+  farm.actSurvival(cell, "hoe");
+  assert.deepEqual(effects.splice(0), [
+    "Plot already tilled. Tap it or press E with Hand to tend it.",
+    "denied",
+  ]);
   farm.tapTerrain(cell, "hand");
   assert.equal(plot.crop, "wheat");
   assert.equal(state.survival.stock.seed, 0);

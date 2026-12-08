@@ -1,0 +1,39 @@
+{
+  "name": "Cinderbrow Wren",
+  "region": "camp_edge",
+  "tile": [20, 22],
+  "palette": {
+    "D": "#29232f",
+    "T": "#5c3d37",
+    "R": "#895742",
+    "S": "#b17755",
+    "C": "#ead4ad",
+    "B": "#dfaa66"
+  },
+  "frames": [
+    [
+      "..........D..",
+      ".........DT..",
+      "........DTR..",
+      "....DDD.DRD..",
+      "...DSCSDSD...",
+      "..BTCCTRSSD..",
+      "...DCRSTSRD..",
+      "....DCRRRD...",
+      ".....DDDD....",
+      ".....B.B....."
+    ],
+    [
+      ".........D...",
+      "........DT...",
+      ".......DTR...",
+      "....DDD.DRD..",
+      "...DSCSDSD...",
+      "..BTCCTRSSD..",
+      "...DCRSTSRD..",
+      "....DCRRRD...",
+      ".....DDDD....",
+      "......BB....."
+    ]
+  ]
+}

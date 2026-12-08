@@ -48,16 +48,29 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       return;
     }
     const nearWater = isSurvivalNearWater(x, y);
+    const terrain = getSurvivalTerrainTag(x, y, nearWater);
     const planted = plantFromSeed(
       plantRegistry,
       x,
       y,
       itemId,
-      getSurvivalTerrainTag(x, y, nearWater),
+      terrain,
       nearWater,
     );
     if (!planted) {
       const def = getPlantBySeed(itemId);
+      if (
+        def?.requiresNearWater &&
+        nearWater &&
+        def.allowedTerrain.includes(terrain) &&
+        plantRegistry.has(tileKey(x, y))
+      ) {
+        links.say(
+          `This tile is occupied. Choose an empty ${def.allowedTerrain.join(" or ")} tile near water.`,
+          "denied",
+        );
+        return;
+      }
       if (def && !def.requiresNearWater) {
         const plant = plantRegistry.get(tileKey(x, y));
         const message = plant?.stump

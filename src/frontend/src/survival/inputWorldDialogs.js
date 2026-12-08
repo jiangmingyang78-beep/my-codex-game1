@@ -8,7 +8,7 @@ import {
   SURVIVAL_PRESETS,
   readSurvivalComfort,
 } from "../systems/survivalTuning.ts";
-import { saveRetryHelp } from "./saveWarning.js";
+import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
 
 export function bindInputWorldDialogs(deps) {
   const {
@@ -98,9 +98,32 @@ export function bindInputWorldDialogs(deps) {
     if (guest) feedNightGuest(guest);
   });
 
+  const seedInput = $("seedInput");
+  let seedPreview;
+  function previewSeed() {
+    if (!$("worldDialog").open) return;
+    if (!seedPreview) {
+      seedPreview = seedInput.ownerDocument.createElement("p");
+      seedPreview.id = "survivalSeedPreview";
+      (seedInput.closest("label") ?? seedInput).after(seedPreview);
+      seedInput.setAttribute(
+        "aria-describedby",
+        [seedInput.getAttribute("aria-describedby"), seedPreview.id]
+          .filter(Boolean)
+          .join(" "),
+      );
+    }
+    const text = seedInput.value.trim();
+    seedPreview.textContent = text
+      ? `World seed: ${seedFromText(text)}.`
+      : "Enter a number or phrase, or leave blank for a random seed.";
+  }
+  seedInput.addEventListener("input", previewSeed);
+
   let presetHintAdded = false;
   $("openWorld").addEventListener("click", () => {
     openWorldPicker();
+    previewSeed();
     if (presetHintAdded || !$("worldDialog").open) return;
     const presetField = $("survivalPreset");
     const presetHint = presetField.ownerDocument.createElement("p");
@@ -125,19 +148,24 @@ export function bindInputWorldDialogs(deps) {
 
   function enterWorld(id, preset = SURVIVAL_PRESETS.standard) {
     if (getState().phase !== "worlds" || !validWorldId(id)) return;
+    if (!writeSave(true)) {
+      $("worldFileStatus").textContent =
+        "World not switched. The current world could not be saved. Check browser storage permissions or free up space, then try again.";
+      return;
+    }
     $("worldDialog").close();
-    if (writeSave(true)) changeMode("survival", id, preset);
+    changeMode("survival", id, preset);
   }
   $("loadWorld").addEventListener("click", () =>
     enterWorld($("savedWorlds").value),
   );
   $("createWorld").addEventListener("click", () =>
     enterWorld(
-      seedFromText($("seedInput").value.trim()),
+      seedFromText(seedInput.value.trim()),
       SURVIVAL_PRESETS[$("survivalPreset").value] ?? SURVIVAL_PRESETS.standard,
     ),
   );
-  $("seedInput").addEventListener("keydown", (event) => {
+  seedInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
       $("createWorld").click();
@@ -182,9 +210,9 @@ export function bindInputMapControls(deps) {
       landmarkTarget.value = survival.landmarkTarget;
       return;
     }
-    saveLandmarkTarget(landmarkTarget.value);
+    const saved = saveLandmarkTarget(landmarkTarget.value);
     const label = landmarkTarget.selectedOptions[0]?.label;
-    if (label) setMessage(`Tracking ${label}.`);
+    if (label) setMessage(withSaveWarning(`Tracking ${label}.`, saved));
   });
   $("addLandmark").addEventListener("click", () => {
     const { phase, player, survival } = getState();
@@ -199,15 +227,14 @@ export function bindInputMapControls(deps) {
     const previous = existing ? landmarkKinds[existing.kind].name : "";
     if (existing) existing.kind = mark.kind;
     else survival.landmarks.push(mark);
-    saveLandmarkTarget(id);
+    const saved = saveLandmarkTarget(id);
     paintLandmarkControls();
-    setMessage(
-      previous
-        ? previous === name
-          ? `Already marked ${name} at ${location}.`
-          : `Changed ${previous} to ${name} at ${location}.`
-        : `Added ${name} at ${location}.`,
-    );
+    const message = previous
+      ? previous === name
+        ? `Already marked ${name} at ${location}.`
+        : `Changed ${previous} to ${name} at ${location}.`
+      : `Added ${name} at ${location}.`;
+    setMessage(withSaveWarning(message, saved));
   });
   $("removeLandmark").addEventListener("click", () => {
     const { phase, survival } = getState();
@@ -218,12 +245,15 @@ export function bindInputMapControls(deps) {
     survival.landmarks = survival.landmarks.filter(
       (mark) => landmarkId(mark) !== survival.landmarkTarget,
     );
-    saveLandmarkTarget(CAMP_LANDMARK);
+    const saved = saveLandmarkTarget(CAMP_LANDMARK);
     paintLandmarkControls();
     landmarkTarget.focus();
     if (removed)
       setMessage(
-        `Removed ${landmarkKinds[removed.kind].name}. Tracking Campfire Camp.`,
+        withSaveWarning(
+          `Removed ${landmarkKinds[removed.kind].name}. Tracking Campfire Camp.`,
+          saved,
+        ),
       );
   });
 }

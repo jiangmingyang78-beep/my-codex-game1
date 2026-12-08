@@ -21,8 +21,10 @@ async function loadCamp(page: Page, scenario: "bundles" | "automation" | "empty-
         "shiwu-0004": 4,
         "cailiao-0014": 2,
         "shiwu-0009": 3,
-        "shiwu-0001": 2,
+        "shiwu-0001": 3,
+        "cailiao-0004": 1,
         "cailiao-0007": 2,
+        "cailiao-0009": 4,
       });
     } else if (scenario === "automation") {
       Object.assign(survival.builds, {
@@ -71,9 +73,26 @@ test("the camp board consumes only chosen items, unlocks the mill and remembers 
   await forest.getByRole("button", { name: "Donate available" }).click();
   await expect(forest).toContainText("Complete");
   const field = page.locator(".bundle-card").filter({ has: page.getByRole("heading", { name: "Homestead Kit" }) });
-  await field.getByRole("button", { name: "Donate Egg to Homestead Kit" }).click();
+  const copper = page.locator('[data-bundle="first-ores"][data-donation="copper"]');
+  const eggs = field.locator('[data-donation="egg"]');
+  const seeds = field.locator('[data-donation="seed"]');
+  await expect(eggs).toHaveText("Donate 2");
+  await expect(eggs).toHaveAccessibleName("Donate 2: Egg for Homestead Kit");
+  await expect(copper).toHaveText("Locked");
+  await expect(copper).toBeDisabled();
+  await expect(seeds).toHaveText("Have 1 / 6");
+  await expect(seeds).toBeDisabled();
+  await eggs.click();
   await expect(field).toContainText("1 / 2 donated");
-  await field.getByRole("button", { name: "Donate Wool to Homestead Kit" }).click();
+  await expect(eggs).toHaveText("Donated");
+  await expect(eggs).toBeDisabled();
+  expect((await read()).stock["shiwu-0001"]).toBe(1);
+  await field
+    .getByRole("button", { name: "Donate 2: Wool for Homestead Kit" })
+    .click();
+  await expect(seeds).toHaveText("Optional");
+  await expect(copper).toHaveText("Donate 4");
+  await expect(copper).toBeEnabled();
   await expect(page.locator("#bundleStatus")).toContainText("Permanent unlock");
   const saved = await read();
   expect(saved.stock["shiwu-0009"]).toBe(3);

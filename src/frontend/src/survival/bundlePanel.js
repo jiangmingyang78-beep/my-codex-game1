@@ -49,12 +49,20 @@ export function createBundlePanel(deps, refresh) {
             const rows = options
               .map(([item, count]) => {
                 const delivered = submitted.includes(item);
+                const available = canSubmit(item, count);
+                const held = stock[item] ?? 0;
                 const label = delivered
                   ? "Donated"
                   : done
                     ? "Optional"
-                    : `${Math.min(stock[item] ?? 0, count)} / ${count}`;
-                return `<li data-lookup-item="${item}"><span>${itemIcon(item)} ${stockLabels[item]} ×${count}</span><button type="button" data-bundle="${bundle.id}" data-donation="${item}" aria-label="Donate ${stockLabels[item]} to ${bundle.name}" ${canSubmit(item, count) ? "" : "disabled"}>${label}</button></li>`;
+                    : available
+                      ? `Donate ${count}`
+                      : !open
+                        ? "Locked"
+                        : held < count
+                          ? `Have ${held} / ${count}`
+                          : "Too far";
+                return `<li data-lookup-item="${item}"><span>${itemIcon(item)} ${stockLabels[item]} ×${count}</span><button type="button" data-bundle="${bundle.id}" data-donation="${item}" aria-label="${label}: ${stockLabels[item]} for ${bundle.name}" ${available ? "" : "disabled"}>${label}</button></li>`;
               })
               .join("");
             const blueprints =
@@ -111,8 +119,14 @@ export function createBundlePanel(deps, refresh) {
       : receipt.finished
         ? "Bundle complete. Reward added to your pack."
         : `Donated ${receipt.added.length} ${receipt.added.length === 1 ? "item type" : "item types"}.`;
+    const selectedBundle = CSS.escape(button.dataset.bundle);
     refresh();
-    $("bundleBoardSummary").focus();
+    const available = receipt.finished
+      ? null
+      : board.querySelector(
+          `button[data-bundle="${selectedBundle}"][data-donation]:enabled`,
+        );
+    (available ?? $("bundleBoardSummary")).focus();
   });
   return { paint };
 }
