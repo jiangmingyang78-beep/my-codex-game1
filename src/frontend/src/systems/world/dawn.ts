@@ -1,4 +1,5 @@
 import type { RunState, Systems } from "@/core/types";
+import { inkRegenBlocked } from "../ink/inkWorldSim";
 import { rules } from "../runtimeRules";
 import { appearanceChanged } from "./worldTypes";
 import type { WorldObject } from "./worldTypes";
@@ -16,6 +17,14 @@ export function recordHarvest(state: RunState, o: Node) {
     };
 }
 function renew(state: RunState, sys: Systems, o: Node, dawn: boolean) {
+  if (
+    inkRegenBlocked(
+      state,
+      Math.floor(o.x / sys.world.tileSize),
+      Math.floor(o.y / sys.world.tileSize),
+    )
+  )
+    return false;
   const c = state.changesByObjectId[o.id];
   if (
     !c?.gathered ||

@@ -53,5 +53,9 @@ export const EVT = {
   survivalStress: "survival.stress",
   pressureWarning: "pressure.warning",
   pressureArrived: "pressure.arrived",
+  inkStageChanged: "ink.stage_changed",
+  inkSealToggled: "ink.seal_toggled",
+  inkWorldReshaped: "ink.world_reshaped",
+  inkBacklash: "ink.backlash",
   notice: "ui.notice",
 } as const;

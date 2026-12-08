@@ -6,6 +6,7 @@ import { bossDamageMultiplier } from "../combat/bossFsm";
 import { emberBoonModifiers } from "../combat/emberBoons";
 import { defeatEnemy } from "../combat/loot";
 import { isEternalRun } from "../eternal/eternalRuntime";
+import { getInkStageSpec, inkResistanceMultiplier } from "../ink/inkWorldSim";
 import { damageHero } from "../survival";
 import {
   getWeatherDef,
@@ -83,7 +84,20 @@ export function stepRunEnvironment(
     runContext(state, sys).freeze(x, y, events);
   }
   tickOilBarrels(state, sys, events);
-  grid.advance(dt, () => getWeatherModifiers(state.weather), terrain, events);
+  grid.advance(
+    dt,
+    () => {
+      const w = getWeatherModifiers(state.weather);
+      const sp = getInkStageSpec(state);
+      return {
+        ...w,
+        spreadMult: w.spreadMult * sp.fireSpreadMult,
+        moisture: sp.waterFrozen ? 0 : w.moisture,
+      };
+    },
+    terrain,
+    events,
+  );
   // Direct burns and chills keep ticking even on a clear or inactive grid.
   const period = elementalRules.stepSec;
   const tickAt = (time: number) => Math.floor(time / period + 1e-9);
@@ -105,7 +119,10 @@ export function stepRunEnvironment(
     for (const id in state.enemiesById) {
       const enemy = state.enemiesById[id];
       if (enemy.hp <= 0 || (!grid.size && !enemy.thermal)) continue;
-      const resist = sys.data.enemies.get(enemy.enemyId)?.elementResistance;
+      const resist =
+        inkResistanceMultiplier(state) === 0
+          ? undefined
+          : sys.data.enemies.get(enemy.enemyId)?.elementResistance;
       tickExposure(enemy, time, period, exposure(enemy), resist, () => {
         enemy.hp -= bossDamageMultiplier(enemy.bossFsm);
         if (enemy.hp <= 0)

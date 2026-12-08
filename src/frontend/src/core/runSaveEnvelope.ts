@@ -2,6 +2,7 @@ import {
   contractArchive,
   restoreDifficultyContracts,
 } from "@/systems/combat/difficultyContracts";
+import { inkArchive, restoreInkArchive } from "@/systems/ink/inkPolarity";
 import { loadGameData } from "./gameData";
 import { saveChecksum, saveReplacer, serializeWorld } from "./rleSaveCodec";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./saveMigration";
 import { sanitizeRunState } from "./snapshot";
 import type { StorageLike } from "./storage";
+import { systemsForArena } from "./systems";
 import type { RunState, Systems } from "./types";
 
 export const MAX_IMPORT_BYTES = 512 * 1024;
@@ -23,6 +25,7 @@ export type ParseEnvelope =
       state: Record<string, unknown>;
       savedAt?: number;
       difficultyContracts?: unknown;
+      ink?: unknown;
     }
   | { ok: false; reason: string };
 
@@ -58,7 +61,11 @@ export function parseEnvelope(raw: string): ParseEnvelope {
     if (
       envelope.checksum !== undefined &&
       envelope.checksum !==
-        saveChecksum([envelope.state, envelope.difficultyContracts])
+        saveChecksum([
+          envelope.state,
+          envelope.difficultyContracts,
+          ...(envelope.ink === undefined ? [] : [envelope.ink]),
+        ])
     )
       return { ok: false, reason: "checksum_mismatch" };
     return {
@@ -66,6 +73,7 @@ export function parseEnvelope(raw: string): ParseEnvelope {
       state: { ...envelope.state, schemaVersion: version },
       savedAt,
       difficultyContracts: envelope.difficultyContracts,
+      ink: envelope.ink,
     };
   } catch (error) {
     return {
@@ -85,6 +93,11 @@ export function parseSnapshot(
       snapshot,
       systems.data.difficultyContracts,
       envelope.difficultyContracts,
+    );
+    restoreInkArchive(
+      snapshot,
+      systemsForArena(systems, snapshot.arenaSeed),
+      envelope.ink,
     );
     return { ok: true, snapshot };
   } catch (error) {
@@ -108,6 +121,7 @@ export function encodeRun(
   const { elements, ...dynamic } = state;
   const snapshot = serializeWorld(dynamic, elements.saveLayers());
   const contracts = contractArchive(state);
+  const ink = inkArchive(state);
   return JSON.stringify(
     {
       schemaVersion: RUN_SCHEMA_VERSION,
@@ -115,7 +129,14 @@ export function encodeRun(
       playtestGeneration: playtestSaveGeneration ?? undefined,
       state: snapshot,
       difficultyContracts: contracts,
-      ...(portable && { checksum: saveChecksum([snapshot, contracts]) }),
+      ink,
+      ...(portable && {
+        checksum: saveChecksum([
+          snapshot,
+          contracts,
+          ...(ink === undefined ? [] : [ink]),
+        ]),
+      }),
     },
     saveReplacer,
   );

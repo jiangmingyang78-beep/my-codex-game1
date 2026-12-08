@@ -1,0 +1,42 @@
+import { EVT, makeEvent } from "@/core/events";
+import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
+import { addItem, freeSpace } from "../inventory";
+import { discoverRecipes } from "../recipeBook";
+import { INK_LIMITS } from "./inkAbilityConfig";
+import { canHarvestInkRift, getInkState, scarKey } from "./inkPolarity";
+
+/** One harvest per dark tile. The resulting scar also protects it from reshapes. */
+export function harvestInkRift(
+  state: RunState,
+  sys: Systems,
+): ActionResult | null {
+  if (!canHarvestInkRift(state, sys)) return null;
+  const { data, world } = sys;
+  const { hero, inventory } = state;
+  const tx = Math.floor(hero.x / world.tileSize);
+  const ty = Math.floor(hero.y / world.tileSize);
+  const ink = getInkState(state);
+  ink.scarMask.add(scarKey(tx, ty));
+
+  const maxLight = data.balance.stats.light.max;
+  hero.light = Math.min(
+    maxLight,
+    hero.light + maxLight * INK_LIMITS.riftTorchRestoreRatio,
+  );
+  const wood = Math.min(
+    INK_LIMITS.riftWoodReward,
+    freeSpace(data, inventory, "wood"),
+  );
+  const events: GameEvent[] = [];
+  if (wood > 0 && addItem(data, inventory, "wood", wood))
+    discoverRecipes(state, sys, events);
+  events.push(
+    makeEvent(EVT.notice, hero.x, hero.y, {
+      message:
+        wood > 0
+          ? `Tore an Ink Rift: +${wood} Wood & Torchlight restored.`
+          : "Tore an Ink Rift: Torchlight restored.",
+    }),
+  );
+  return { ok: true, events };
+}

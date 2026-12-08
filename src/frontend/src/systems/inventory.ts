@@ -15,6 +15,7 @@ import type {
 } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { setNightLightBuff } from "./buffs";
+import { inkAdjustedMaxHp } from "./ink/inkWorldSim";
 import { heroMaxHp } from "./itemEffects";
 import { igniteRunTile } from "./world/runIgnition";
 
@@ -126,7 +127,10 @@ export function consumeItem(
   const effects = item.effects.filter((e) => e.trigger === "use");
   if (effects.length === 0) return fail("not_usable");
   if (countOf(state.inventory, itemId) < 1) return fail("not_owned");
-  const maxHp = heroMaxHp(data, state.inventory, state.heroId);
+  const maxHp = inkAdjustedMaxHp(
+    state,
+    heroMaxHp(data, state.inventory, state.heroId),
+  );
   const statMax = (stat: "hp" | "hunger" | "light") =>
     stat === "hp" ? maxHp : data.balance.stats[stat].max;
   for (const e of effects) {

@@ -1,0 +1,252 @@
+{
+  "method": {
+    "scope": "Paired 24-second Adventure field encounters, 250 seeds per policy. These are restricted survival means, not campaign lifetimes.",
+    "scenario": "All battles begin 5 or 70 seconds into night. Start nine tiles from camp on a passable tile. One seed in four begins with 2 hunger, another with 3 fuel; others start with 35 hunger and/or 40 fuel. All receive two resin torches.",
+    "policies": "Shared cycle of four movement directions, 1.4 seconds each, with basic attacks. Aggressive advances to stages 2 and 3 and attempts resin ignition twice. Reshape stamps a seal, alternates X/R, and attempts interaction. Stress spams X/R and reloads the current post-cast save at most four times.",
+    "deathShares": "Final lethal hit only. hungerPctOfDeaths and torchPctOfDeaths use deaths as denominator; torch death means darkness. Null means no deaths.",
+    "terrain": "Written cells count visits, including rewrites. Scar coverage = terminal distinct scars / map tiles * 100. Distinct steam positions in cast decision windows are a proxy for newly melted ground, not lifelong safe area.",
+    "warnings": "Dominance requires >=10% longer mean survival and at least baseline kills, or >=10% and >=0.25 more mean kills with at least baseline survival. Immediate death means every stage-four entrant dies within three seconds. A finite sample cannot establish indefinitely repeatable safe terrain.",
+    "reproducibility": "Run node tools/ink-balance-sim.mjs --reference and node tools/ink-balance-sim.mjs. traceSha256 hashes ordered per-run outcome and exposure records, not every input frame."
+  },
+  "before": {
+    "sealRadiusTiles": 3.5,
+    "firstSeed": 224500,
+    "runsPerPolicy": 250,
+    "hz": 60,
+    "horizonSec": 24,
+    "decisionTicks": 12,
+    "stageDrain": [0, 0, 0.08, 0.18, 0.32],
+    "paperSoulDrain": 0.22,
+    "results": {
+      "baseline": {
+        "runs": 250,
+        "survivedHorizon": 245,
+        "meanSurvivalSec": 23.9953,
+        "meanHpCapLoss": 0,
+        "deathsByFinalHit": {
+          "darkness": 5
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 100,
+        "meanKills": 1,
+        "meanWrittenCells": 0,
+        "meanScarCoveragePct": 0,
+        "meanScars": 0,
+        "meanDistinctSteamPositionsDuringCast": 0,
+        "meanRifts": 0,
+        "meanAttempts": 0,
+        "meanCasts": 0,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 0,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [23.9953, 0, 0, 0, 0]
+      },
+      "aggressive": {
+        "runs": 250,
+        "survivedHorizon": 227,
+        "meanSurvivalSec": 23.6963,
+        "meanHpCapLoss": 0,
+        "deathsByFinalHit": {
+          "frost_spikes": 15,
+          "ink_drain": 4,
+          "snow_weasel": 4
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0,
+        "meanKills": 1,
+        "meanWrittenCells": 0,
+        "meanScarCoveragePct": 0,
+        "meanScars": 0,
+        "meanDistinctSteamPositionsDuringCast": 0,
+        "meanRifts": 0,
+        "meanAttempts": 0,
+        "meanCasts": 0,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 0,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 2.4, 20.6963, 0]
+      },
+      "reshape": {
+        "runs": 250,
+        "survivedHorizon": 11,
+        "meanSurvivalSec": 12.4919,
+        "meanHpCapLoss": 2,
+        "deathsByFinalHit": {
+          "frost_spikes": 11,
+          "ink_drain": 227,
+          "snow_weasel": 1
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0,
+        "meanKills": 1,
+        "meanWrittenCells": 88.944,
+        "meanScarCoveragePct": 0.189,
+        "meanScars": 43.536,
+        "meanDistinctSteamPositionsDuringCast": 23.556,
+        "meanRifts": 0.72,
+        "meanAttempts": 5.44,
+        "meanCasts": 1.684,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 250,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 0.6, 0.6, 10.6919]
+      },
+      "stress": {
+        "runs": 250,
+        "survivedHorizon": 0,
+        "meanSurvivalSec": 10.132,
+        "meanHpCapLoss": 2,
+        "deathsByFinalHit": {
+          "ink_drain": 240,
+          "frost_spikes": 10
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0,
+        "meanKills": 1,
+        "meanWrittenCells": 291.136,
+        "meanScarCoveragePct": 0.3615,
+        "meanScars": 83.284,
+        "meanDistinctSteamPositionsDuringCast": 59.388,
+        "meanRifts": 1.212,
+        "meanAttempts": 41.512,
+        "meanCasts": 5.956,
+        "meanReloads": 4,
+        "meanCastsInsideCooldown": 4,
+        "stage4Entries": 250,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 0.6, 0.6, 8.332]
+      }
+    },
+    "warnings": {
+      "sustainedStageDominates": false,
+      "stage4AlwaysFatalWithin3s": false,
+      "allUnsealedStressRunsDeadByHorizon": true,
+      "reloadBypassesCooldown": true
+    },
+    "traceSha256": "ec9b74385e9f33e8c6f962997a45f89a923b0220bf6ec209c93b66daae108970"
+  },
+  "after": {
+    "sealRadiusTiles": 4,
+    "firstSeed": 224500,
+    "runsPerPolicy": 250,
+    "hz": 60,
+    "horizonSec": 24,
+    "decisionTicks": 12,
+    "stageDrain": [0, 0, 0.08, 0.18, 0.32],
+    "paperSoulDrain": 0.22,
+    "results": {
+      "baseline": {
+        "runs": 250,
+        "survivedHorizon": 245,
+        "meanSurvivalSec": 23.9953,
+        "meanHpCapLoss": 0,
+        "deathsByFinalHit": {
+          "darkness": 5
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 100,
+        "meanKills": 1,
+        "meanWrittenCells": 0,
+        "meanScarCoveragePct": 0,
+        "meanScars": 0,
+        "meanDistinctSteamPositionsDuringCast": 0,
+        "meanRifts": 0,
+        "meanAttempts": 0,
+        "meanCasts": 0,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 0,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [23.9953, 0, 0, 0, 0]
+      },
+      "aggressive": {
+        "runs": 250,
+        "survivedHorizon": 227,
+        "meanSurvivalSec": 23.6963,
+        "meanHpCapLoss": 0,
+        "deathsByFinalHit": {
+          "frost_spikes": 15,
+          "ink_drain": 4,
+          "snow_weasel": 4
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0,
+        "meanKills": 1,
+        "meanWrittenCells": 0,
+        "meanScarCoveragePct": 0,
+        "meanScars": 0,
+        "meanDistinctSteamPositionsDuringCast": 0,
+        "meanRifts": 0,
+        "meanAttempts": 0,
+        "meanCasts": 0,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 0,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 2.4, 20.6963, 0]
+      },
+      "reshape": {
+        "runs": 250,
+        "survivedHorizon": 13,
+        "meanSurvivalSec": 13.7368,
+        "meanHpCapLoss": 2,
+        "deathsByFinalHit": {
+          "ink_drain": 220,
+          "frost_spikes": 12,
+          "darkness": 2,
+          "snow_weasel": 3
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0.8439,
+        "meanKills": 1,
+        "meanWrittenCells": 87.736,
+        "meanScarCoveragePct": 0.1925,
+        "meanScars": 44.348,
+        "meanDistinctSteamPositionsDuringCast": 21.316,
+        "meanRifts": 0.572,
+        "meanAttempts": 6.104,
+        "meanCasts": 1.816,
+        "meanReloads": 0,
+        "meanCastsInsideCooldown": 0,
+        "stage4Entries": 250,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 0.6, 0.6, 11.9368]
+      },
+      "stress": {
+        "runs": 250,
+        "survivedHorizon": 0,
+        "meanSurvivalSec": 10.132,
+        "meanHpCapLoss": 2,
+        "deathsByFinalHit": {
+          "ink_drain": 240,
+          "frost_spikes": 10
+        },
+        "hungerPctOfDeaths": 0,
+        "torchPctOfDeaths": 0,
+        "meanKills": 1,
+        "meanWrittenCells": 291.136,
+        "meanScarCoveragePct": 0.3615,
+        "meanScars": 83.284,
+        "meanDistinctSteamPositionsDuringCast": 59.388,
+        "meanRifts": 1.212,
+        "meanAttempts": 41.512,
+        "meanCasts": 5.956,
+        "meanReloads": 4,
+        "meanCastsInsideCooldown": 4,
+        "stage4Entries": 250,
+        "deathsWithin3sOfStage4": 0,
+        "meanSecondsByStage": [0, 0.6, 0.6, 0.6, 8.332]
+      }
+    },
+    "warnings": {
+      "sustainedStageDominates": false,
+      "stage4AlwaysFatalWithin3s": false,
+      "allUnsealedStressRunsDeadByHorizon": true,
+      "reloadBypassesCooldown": true
+    },
+    "traceSha256": "e90ba590d70fddae7c3bcc222895a057dd2e67d3f8cceff84e04b22afbdf0f0d"
+  }
+}

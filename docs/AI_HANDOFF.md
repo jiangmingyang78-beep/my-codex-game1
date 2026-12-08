@@ -1,3 +1,45 @@
+# Emberwood Ink Render Integration
+
+**Task.** Understand `Emberwood-Ink-Render.zip`, merge it into the repository, verify the game and commit the result.
+
+**Baseline.** Local `main` at `2245a98`. The incoming files were compared against the prior 1,191-file Ink Ultra v3 source export and the live worktree.
+
+**Uncommitted changes at the start.** The earlier ink upgrades and tests were present in the worktree. The independent knowledge-system tool, scripts, ignore rule, tests and handoff section were also uncommitted.
+
+**Reproduction.** Run the seven repository gates. For WebGL validation run Playwright with `VITE_EXPOSE_TEST_HOOKS=true`, first `E2E_TARGET=smoke` and then `E2E_TARGET=ink`. Run `pnpm test:smoke:mobile` against the production preview. In Adventure, use `C` to advance ink, `F` for flare, `Z` for seal, `X` or `R` for reshape, and `V` to restore color.
+
+**Acceptance criteria.** Preserve anchored paper texels through pan, integer zoom and viewport resize, preserve a settled stage-zero frame without an ink draw, and retain ink input, save and scene lifecycle behavior. Verify the new polarity, weather hold, bristle sweep and combat feedback through the automated lanes.
+
+See [the merge excerpts and results](#ink-render-merge-excerpts-and-results). Earlier handoffs follow.
+
+# Emberwood Ink Ability Ultra v3 Integration
+
+**Task.** Apply `Emberwood-ink-ability-ultra-v3.patch` and run the requested gates in order.
+
+**Baseline.** Local `main` at `2245a98`. The earlier ink integration, its smoke test, the hardware acceptance records, and the knowledge-system work were already uncommitted.
+
+**Reproduction.** Open Adventure in the Vite dev build. At stage zero the paper shader is absent. Press `C` four times with stage cooldowns between presses. In a dark tile with a low torch and no nearer world interaction, press `E` to draw a rift, then stamp a seal with `Z`. Pause, save, reload and choose Continue Game. Press `V` to restore color and remove the paper shader after the transition.
+
+**Acceptance criteria.** Pass the seven requested checks in sequence. Exercise the paper shader, a one-time Ink Rift harvest, and save/continue of the stage, seal, scars, and HP penalty through their normal entry points.
+
+See [the v3 excerpts and verification at the end](#ink-ultra-v3-excerpts-and-verification). Earlier work and hardware results follow.
+
+# Emberwood Ink Ability Upgrade Merge
+
+**Latest result.** The December 7 hardware acceptance passed 3 of 5 steps. See [the hardware acceptance results and evidence](#ink-ability-hardware-acceptance).
+
+**Task.** Merge `Emberwood-ink-ability-upgrade.patch` first. The supplied screenshot defines the later manual acceptance pass.
+
+**Baseline.** Local `main` at `2245a98` (`refactor: consolidate modules, add blue-noise terrain, and fix visual regressions`).
+
+**Uncommitted changes at the start.** `.gitignore`, `package.json`, `docs/AI_HANDOFF.md`, `tests/knowledgeSystem.test.js` and `tools/knowledge-system/` held the existing knowledge-system work. That work remains in the worktree.
+
+**Reproduction.** Run `pnpm --dir src/frontend dev`, open Adventure, and choose New Game. Press `C` four times after each stage cooldown, `Z` to stamp or lift the seal, `X` to reshape or `R` for inversion in stage four, and `V` to restore color. Move between bright and dark tiles while holding the torch to exercise polarity.
+
+**Acceptance criteria.** For merge acceptance, the TypeScript, dependency, data, hygiene, test and build gates pass, and the keyboard actions run through Adventure and update the HUD. For the later manual pass, check the 40 ms stage hitstop, diffusion and particles, world-anchored paper grain and retained cinnabar, sharp full-color seal cutout, live Paper/Ink movement and drain, 60 ms reshape hitstop and 0.12 s inversion, brush-peak terrain refresh, repeat-cast scar exclusion, weather clearing, phase flip, a minimum HP cap of four, and the color restore's 0.25 s chromatic effect and backlash.
+
+See [the merge excerpts and verification at the bottom](#ink-upgrade-excerpts-and-verification). Prior handoffs follow.
+
 # Survival terrain: blue-noise ground, macro-block water and soft biome fringes
 
 **Task.** Improve the Survival terrain textures using well-maintained GitHub resources. Before this change, water tiles repeated an identical 16 px diamond crosshatch, ground patches stopped at every tile border, and biome edges used a fixed alternating-pixel strip.
@@ -1126,3 +1168,111 @@ const cell = remapSprite(sources[name], {
 1. **Batch 2: rocks and ores** – use DawnLike boulder, brown rocks, rock and snow walls, follow the `survivalRockArt.ts` PNG‑with‑fallback pattern.
 2. **Batch 3: buildings** – use pixel‑buildings winter PNGs for camp structures (`rendererStructures.js`), scale to 48/64 px footprints.
 3. **Batch 4: characters** – use DawnLike characters for survival heroes and enemies (`characterSprites.js`).
+
+## Ink upgrade excerpts and verification
+
+The patch adds the headless simulation in `src/frontend/src/systems/ink/`, event and input wiring through the existing Adventure run step, and Phaser world effects plus an English HUD. The merge formats the imported files, moves stage tuning into validated `src/frontend/src/data/inkAbility.json`, and splits winter needs, particles and ink toast descriptions by responsibility. The terrain queue now flushes at the sweep peak. Healing, consumables and loadout changes use the same ink-adjusted HP cap. Ink audio applies the existing mute and volume preferences.
+
+From `src/frontend/src/game/scenes/SceneRunInput.ts`, retain the input during hitstop and clear it before advancing the simulation once.
+
+```ts
+this.inkAction = input.inkAction ?? this.inkAction;
+// The raw step input carries the buffered ink action.
+if (stepMs <= 0) return;
+this.torchStance = undefined;
+this.inkAction = undefined;
+```
+
+From `src/frontend/src/systems/ink/inkWorldSim.ts`, one effective cap serves both the HUD and gameplay.
+
+```ts
+const { maxHpPenalty } = getInkState(state);
+const floor = Math.min(baseMaxHp, INK_LIMITS.minMaxHpFloor);
+return Math.max(floor, baseMaxHp - maxHpPenalty);
+```
+
+### Tests and results
+
+- `pnpm typecheck`, `pnpm check`, `pnpm fix`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm knip` and `pnpm build` passed. The dependency check covered 620 modules with zero violations. The Windows SWC native cache required running the dependency and unit gates in the current user's environment.
+- `pnpm test` passed 570/570.
+- `E2E_TARGET=smoke`, `VITE_EXPOSE_TEST_HOOKS=true` and system Chromium against a local Vite dev server passed 3/3. The new regression test verifies hardware keyboard input through the running Adventure scene, one stage per press, seal toggling, scars, a day/night flip, the HP floor and backlash. A separate focused browser run confirmed the post-processing pipeline was attached.
+
+### Still to verify
+
+- The automated suite exercised the controls and world state. The five-step manual pass remains due for timing and perceptual details, torchlight polarity across locations, subsequent casts over scar tiles, inversion with `R`, and sound.
+- The delivered ink state uses `WeakMap<RunState, InkWorldState>` and is reconstructed on Continue. The existing save schema is unchanged.
+
+## Ink Ability Hardware Acceptance
+
+**Task.** Execute the five supplied Adventure acceptance steps on December 7, 2026. The result was 3 passes and 2 steps with reproducible failures.
+
+**Baseline and setup.** The merged patch ran from the local worktree at `2245a98` in headed Chrome. The game used WebGL 1.0 on Intel UHD Graphics through ANGLE and Direct3D 11. The game canvas rendered at 400 × 225 and the browser viewport was 1150 × 700. The browser context started with a fresh run, sound enabled, and reduced motion off.
+
+**Reproduction.** Run Vite with `VITE_EXPOSE_TEST_HOOKS=true` on port 4197, then open Adventure and choose New Game. The desktop exercise used the actual `C`, `Z`, `WASD`, `X`, `R`, and `V` keyboard paths. Temporary probes observed the visual and audio state, set midnight and the scheduled weather day, placed test swatches in world space, and kept the hero alive through the cooldown between casts. The matched fuel comparison used the same tile and changed fuel only. The probes are in the local evidence directory. This pass used the merged game source.
+
+| Step | Result | Observed |
+| --- | --- | --- |
+| 1. Advance through all four ink stages | Pass | Each press armed 40 ms of hitstop and spawned 10 inward color particles. The WebGL recording shows the expanding diffusion edge and dark outlines. A 22-pixel vertical camera move left a world-matched 13 × 13 patch of paper grain pixel-identical. A red swatch changed from average RGB (205, 41, 39) to (183, 38, 34), retaining saturated cinnabar. The running Web Audio low-pass cutoff measured approximately 4,200, 1,805, 782 and 361 Hz after the four changes. |
+| 2. Stamp the cinnabar seal | Pass | The first captured frame restored full color inside the ring and showed a sharp red outline. The HUD displayed Cinnabar Seal and a second press lifted it. |
+| 3. Walk between Paper and Ink while holding the torch | Fail | All 22 walking samples classified as dark by external lights remained Paper with a normally fueled torch. At tile (19, 21), fuel 99.64 produced luma 1.000 and the Paper HUD at 1.24× ink movement speed. At the same location, fuel 0.76 produced luma 0.408 and Ink / Rift Ready at 0.68×. The held torch dominated the 0.52 threshold at ordinary fuel. The expected switch and corresponding change in soul drain did not occur while crossing into darkness. |
+| 4. Reshape Heaven and Earth with X and R | Partial, fails acceptance | Both casts armed 60 ms of hitstop and a 120 ms inversion. Terrain flushed at simulated 131 and 132 ms, at 46.6% and 47.1% of the sweep. The first cast selected 51 tiles and drew 29 scars. The second selected 22 tiles and rewrote zero existing scars. The phase flipped night → day → night, and the HP cap went 6 → 4 → 4. A test blizzard on ordinary days cleared. The scheduled Day 4 Cold Wave was back to blizzard when the reshape event was presented, despite the event reporting a weather clear. The brush frame showed solid rectangular bands with straight edges and lacks the dry-brush flying-white texture. |
+| 5. Restore color with V | Pass | The render shows the gold watercolor diffusion rim and chromatic separation. The chromatic timer began at 250 ms and the last active sample was about 249 ms. The HUD returned to Natural. The tested two-cast sequence caused 3 damage and reported 1.15 seconds of backlash. Player-hurt feedback extended the observed freeze to 65 ms in this sequence. |
+
+The Step 3 result follows from the hero-centered torch in `src/frontend/src/systems/ink/inkPolarity.ts`. Step 4 uses solid rectangle fills in `src/frontend/src/game/atmosphere/inkVfxAudio.ts`. After `inkGridBake.ts` requests clear weather, `src/frontend/src/core/advanceCycleWeather.ts` reapplies the scheduled hazard in the same simulation step.
+
+**Evidence.** [Stage-four diffusion](../.cache/ink-acceptance-2026-12-07/frame-stage-4-085.png), [seal first frame](../.cache/ink-acceptance-2026-12-07/frame-seal-on-000.png), [full torch on the dark tile](../.cache/ink-acceptance-2026-12-07/03a-same-tile-full-torch.png), [low torch on the same tile](../.cache/ink-acceptance-2026-12-07/03b-same-tile-low-torch.png), [brush peak](../.cache/ink-acceptance-2026-12-07/frame-reshape-1-140.png), [restore frame](../.cache/ink-acceptance-2026-12-07/frame-restore-085.png), [ink audio capture](../.cache/ink-acceptance-2026-12-07/ink-sound.webm), [runtime measurements](../.cache/ink-acceptance-2026-12-07/measurements.json), and [matched lighting and weather cases](../.cache/ink-acceptance-2026-12-07/conditions.json).
+
+Both completed headed browser passes had zero page or console errors. Audio verification covers the signal, filter settings and recording. Speaker balance remains unassessed. Steps 3 and 4 are the remaining acceptance blockers.
+
+## Ink Ultra v3 excerpts and verification
+
+Both submitted patches target the same pre-ink base. A direct `git apply --check` found files and integration hunks already present in the worktree. The v3 delta was isolated by applying both attachments to separate cached copies of the base and comparing the resulting files. The merge retained the prior input, UI language, world anchoring, mute, and terrain-flush integration.
+
+- **Rendering.** `inkPaperLut.ts` lazily bakes the 64 × 64 light lookup texture using the existing blue-noise data. `InkWorldPostFX.ts` binds a Phaser 3.90 texture wrapper, uses a cross-gradient on mobile or reduced-motion clients, and attaches the pipeline only while an ink effect is active.
+- **Rifts.** `inkPolarity.ts` samples the current tile, skips the seal and existing scars, and feeds eligibility to the HUD and input buffer. `inkRift.ts` applies the one-time scar, inventory award and torch refill from `inkAbility.json`. Normal nearby interactions retain priority.
+- **Save and Continue.** The optional `ink` envelope field stores stage, seal, scars, inversion, and HP penalty. Restoring validates tile coordinates against the loaded world and rebuilds the runtime seal and polarity. Portable checksums include the ink archive when present. Existing checksums and saves without `ink` retain their existing format.
+
+In `src/frontend/src/game/scenes/SceneRunInput.ts`, a buffered interaction can resolve at a usable rift as well as at a nearby object.
+
+```ts
+canInteract:
+  this.buffer.hasPendingInteract &&
+  (nearestInteractable(state, sys) !== null || canHarvestInkRift(state, sys)),
+```
+
+### Tests and results
+
+- Passed in order `pnpm typecheck`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (574/574), and `pnpm build`. `pnpm fix`, `pnpm knip`, and `git diff --check` also passed.
+- The four supplied unit scenarios cover stage/revert, torch polarity, seal/reshape and archive round-trip, and a one-time rift. The archive test exercises the real envelope and rejects tampered portable ink data.
+- Headless Chromium Playwright smoke passed 3/3. The focused browser smoke verified no paper pipeline at idle, a bound LUT during ink with zero WebGL errors, keyboard `E` harvesting once, keyboard `Z`, pause-menu save and full reload with stage/seal/scar restoration, and detachment after `V`.
+
+### Still to verify
+
+- The v3 run covered headless browser smoke. The five-step hardware art and sound checklist can be rerun separately. The v3 patch changes paper rendering and adds rifts and persistence. It retains the regular-torch polarity, the rectangle-based sweep, and the scheduled weather behavior recorded in the earlier hardware acceptance.
+
+## Ink Render merge excerpts and results
+
+The archive changed 37 paths relative to the v3 export. This merge integrated 35 source, test and benchmark paths and reconciled two handoff documents with the existing history. The baseline ink changes are included in the game commit because the new rendering and balance work builds on them. The independent knowledge-system change stays in the worktree.
+
+- A world-anchored, nearest-sampled paper LUT drives selective pigment fade and wet ink. The camera supplies the current scroll and zoom at draw time. Cross and Sobel sampling adapt to hardware and measured frame rate.
+- The paper pass stays detached at settled stage zero. The overlay retains seal, brush, scar and rift geometry. The dry-brush sweep uses tapered strokes. Combat presentation adds pooled impacts and camera framing.
+- An ordinary torch no longer forces Paper at the player's feet. Flare and dark riposte produce local Paper light. A reshape holds clear weather for 90 simulated seconds across the scheduled Cold Wave and through save/reload.
+- The initial lifecycle smoke exposed a shutdown error after Phaser cleared `scene.cameras.main`. Both ink presentation owners now keep the camera they registered on. The existing lifecycle test destroys the game during active ink rendering.
+
+```ts
+// InkVfxAudioController retains its camera when created.
+this.mainCamera = scene.cameras.main;
+// Phaser may have cleared its manager's main reference by cleanup time.
+if (this.postFx) this.mainCamera.removePostPipeline(this.postFx);
+```
+
+### Verification performed on the integrated tree
+
+- Ordered typecheck, Biome check, dependency cruise, data validation, hygiene, 582/582 unit tests and production build passed. `pnpm fix` and `pnpm knip` passed.
+- General Playwright smoke passed 3/3, including an active PostFX instance during destroy and remount. The dedicated ink lane passed 3/3, including the 4-core and 8-core pixel fixtures and the 4× CPU renderer sample.
+- The local dedicated sample drew 0 / 72 / 0 ink passes across 72 frames each at idle, stage four and restored idle. Stage four measured 35.57 FPS and had zero overlay clears in the steady sample.
+- Production mobile smoke passed 1/1 with Chromium SwiftShader at 4× CPU throttling. The short local samples measured 45.45 FPS in Adventure and 30.02 FPS in Survival.
+
+### Remaining verification
+
+The imported [render measurements](INK_RENDER_METRICS.json) and [balance simulations](INK_BALANCE_PRESSURE.json) record the attachment's experiments. The archive's comparative production mobile sample recorded an 18.3% reduction in Adventure FPS and an increase in the stage-four GPU query interval. The single local smoke sample has no paired baseline. Physical phone performance, thermal steady state, and the full headed visual and audio acceptance pass remain to be measured.

@@ -3,6 +3,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
+import { harvestInkRift } from "../ink/inkRift";
 import { addItem, removeItems } from "../inventory";
 import { obstaclesChanged } from "./collision";
 import {
@@ -253,6 +254,8 @@ export function interact(
     ? (sys.world.objects.get(targetId) ?? null)
     : nearestInteractable(state, sys);
   if (!o) {
+    const rift = targetId ? null : harvestInkRift(state, sys);
+    if (rift) return rift;
     const { hero } = state;
     return {
       ok: false,

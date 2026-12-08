@@ -1,10 +1,13 @@
+import { EVT } from "@/core/events";
 import type { GameEvent } from "@/core/types";
+import { getInkState } from "@/systems/ink/inkPolarity";
 import { darknessAt } from "@/systems/world/runLight";
 import Phaser from "phaser";
 import { installShowcaseShortcut } from "../../render/lighting/ShowcaseShortcut";
 import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
+import { InkVfxAudioController } from "../atmosphere/inkVfxAudio";
 import { REGISTRY } from "../config";
 import { SnowTorchStudy, StrikePoseStudy } from "../dev/SnowTorchStudy";
 import type { CombatFeelController } from "../feedback/CombatFeelController";
@@ -41,6 +44,7 @@ export class GameSceneView {
   readonly combatMotion: CombatMotionVfxLayer;
   readonly torchStancePulse: TorchStancePulse;
   readonly iceImpacts: IceImpactLayer;
+  readonly inkVfx: InkVfxAudioController;
   private readonly transparency: ReturnType<typeof createAdventureTransparency>;
   private readonly atmosphere: AtmosphereRig;
   private readonly combat: CombatPresentationRig;
@@ -104,6 +108,13 @@ export class GameSceneView {
     this.iceImpacts = iceImpacts;
     this.atmosphere.createWeatherEffects();
     this.combatFeel = this.combat.createFeel(this.entities.hero);
+    this.inkVfx = new InkVfxAudioController(
+      scene,
+      this.combatFeel,
+      () => this.scenery.flushTerrain(),
+      reducedMotion,
+    );
+    onCleanup(() => this.inkVfx.destroy());
     if (import.meta.env.DEV && !eternal) {
       const query = new URLSearchParams(window.location.search);
       if (!reducedMotion && query.get("poseStudy") === "50") {
@@ -132,6 +143,22 @@ export class GameSceneView {
   }
 
   processCombatEvents(events: readonly GameEvent[]): void {
+    const state = this.session.state;
+    for (const ev of events) {
+      if (
+        ev.type === EVT.enemyDefeated &&
+        typeof ev.payload.id === "string" &&
+        ev.x !== null &&
+        ev.y !== null
+      )
+        this.entities.enemyDefeated(
+          ev.payload.id,
+          ev.x,
+          ev.y,
+          state,
+          getInkState(state).stage === 4,
+        );
+    }
     this.combat.processEvents(events);
     this.poseStudy?.observe(events);
   }
@@ -172,6 +199,7 @@ export class GameSceneView {
     );
     const target = this.combat.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
+    this.inkVfx.update(state, sys, sec, timeSec);
     this.crossbill?.sync(state);
     this.atmosphere.syncPlayerTorch(
       state,

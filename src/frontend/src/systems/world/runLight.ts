@@ -71,6 +71,21 @@ export function ignite(state: RunState, source: LightSource, seconds: number) {
   fires.set(source.id, { ...source, until: state.elapsedSec + seconds });
   burning.set(state, fires);
 }
+export function* activeTimedLights(state: RunState): Iterable<LightSource> {
+  const fires = burning.get(state);
+  if (!fires) return;
+  for (const [id, fire] of fires) {
+    if (fire.until <= state.elapsedSec) fires.delete(id);
+    else yield fire;
+  }
+}
+
+/** Preserve real simulation lifetimes across an authored day/night skip. */
+export function shiftTimedLights(state: RunState, skippedSec: number) {
+  const fires = burning.get(state);
+  if (fires) for (const fire of fires.values()) fire.until += skippedSec;
+}
+
 export function heldTorchRadius(
   state: RunState,
   sys: Systems,
@@ -97,6 +112,7 @@ export function tickHeldTorch(
   sec: number,
   events: GameEvent[],
   damage: (amount: number) => boolean,
+  fuelDrainMultiplier = 1,
 ): void {
   const { hero } = state;
   const { stats } = sys.data.balance;
@@ -129,6 +145,7 @@ export function tickHeldTorch(
           regionDrain *
           torchProfile(state).nightDrain *
           contracts.fuelDrainMultiplier *
+          fuelDrainMultiplier *
           sec,
     );
   }
@@ -178,12 +195,7 @@ export function syncRunLight(
     "held-torch",
   );
   grid.syncElements(state.elements);
-  const fires = burning.get(state);
-  if (fires)
-    for (const [id, fire] of fires) {
-      if (fire.until <= state.elapsedSec) fires.delete(id);
-      else sources.push(fire);
-    }
+  for (const source of activeTimedLights(state)) sources.push(source);
   grid.sync(
     Math.floor(15 * (1 - darknessAt(state.elapsedSec, sys.data.balance.clock))),
     sources,

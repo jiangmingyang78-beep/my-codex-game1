@@ -1,11 +1,7 @@
 import { isDevGodMode } from "@/core/devFlags";
 import { EVT, makeEvent } from "@/core/events";
 import { getHero } from "@/core/gameData";
-import {
-  type SurvivalCondition,
-  coldStressed,
-  hungerPressure,
-} from "@/core/survivalCouplingSystem";
+import { hungerPressure } from "@/core/survivalCouplingSystem";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
@@ -15,9 +11,16 @@ import {
   postureDamageMultiplier,
   tryArmRiposteOnMitigate,
 } from "./combat/riposte";
+import {
+  getInkStageSpec,
+  inkAdjustedMaxHp,
+  inkBurnImmune,
+  inkColdFire,
+  inkRegenBlocked,
+  tickInkWorld,
+} from "./ink/inkWorldSim";
 import { bucklerBlockCooldown, heroMaxHp, ownedStatBonus } from "./itemEffects";
 import { isHeroDashInvulnerable } from "./movement";
-import { COZY_HEARTH } from "./survivalTuning";
 import { tickHeldTorch } from "./world/runLight";
 
 /** In-memory timers; deliberately not part of RunState/snapshot. */
@@ -57,8 +60,14 @@ export function damageHero(
     return false;
   }
   if (hero.invulnerableSec > 0) return false;
+  if (cause === "burn" && inkBurnImmune(state)) return false;
   const isEnvDamage =
-    cause === "hunger" || cause === "darkness" || cause === "burn";
+    cause === "hunger" ||
+    cause === "darkness" ||
+    cause === "burn" ||
+    cause === "ink_drain" ||
+    cause === "ink_backlash" ||
+    cause === "frost_spikes";
   if (!isEnvDamage) {
     const blockCooldown = bucklerBlockCooldown(sys.data, state.inventory);
     if (blockCooldown !== null && (bucklerTimers.get(state) ?? 0) <= 0) {
@@ -121,12 +130,22 @@ function tickRest(
 ): void {
   const { hero } = state;
   const healing = difficultyModifiers(state).campHealingMultiplier;
+  const maxHp = inkAdjustedMaxHp(
+    state,
+    heroMaxHp(sys.data, state.inventory, state.heroId),
+  );
   const canRest =
     healing > 0 &&
     hero.inFire &&
+    !inkColdFire(state) &&
+    !inkRegenBlocked(
+      state,
+      Math.floor(hero.x / sys.world.tileSize),
+      Math.floor(hero.y / sys.world.tileSize),
+    ) &&
     hero.hunger >= REST.minHunger &&
     hero.invulnerableSec <= 0 &&
-    hero.hp < heroMaxHp(sys.data, state.inventory, state.heroId);
+    hero.hp < maxHp;
   if (!canRest) {
     restTimers.delete(state);
     return;
@@ -137,7 +156,7 @@ function tickRest(
     return;
   }
   restTimers.set(state, timer - REST.intervalSec);
-  hero.hp += healing;
+  hero.hp = Math.min(maxHp, hero.hp + healing);
   hero.hunger -= REST.hungerCost;
   events.push(
     makeEvent(EVT.notice, hero.x, hero.y, {
@@ -155,6 +174,7 @@ export function tickSurvival(
 ): void {
   const { hero } = state;
   const { stats } = sys.data.balance;
+  const ink = getInkStageSpec(state);
   const night = state.phase === "night";
   tickBuffs(state, sec);
 
@@ -167,7 +187,8 @@ export function tickSurvival(
       (perMinute / 60) *
         sec *
         hungerPressure(state.survivalCondition) *
-        difficultyModifiers(state).hungerDrainMultiplier,
+        difficultyModifiers(state).hungerDrainMultiplier *
+        ink.hungerDrainMult,
   );
   if (hero.hunger <= 0) {
     hero.hungerDamageSec += sec;
@@ -183,108 +204,22 @@ export function tickSurvival(
 
   hero.inFire = inFireCircle(state, sys, hero.x, hero.y);
   tickRest(state, sys, sec, events);
-  tickHeldTorch(state, sys, sec, events, (damage) =>
-    damageHero(state, sys, damage, events, "darkness"),
+  tickHeldTorch(
+    state,
+    sys,
+    sec,
+    events,
+    (damage) => damageHero(state, sys, damage, events, "darkness"),
+    ink.torchDrainMult,
+  );
+  tickInkWorld(state, sys, sec, events, (amt, cause) =>
+    damageHero(state, sys, amt, events, cause),
   );
 }
 
-export interface WinterNeeds {
-  hunger: number;
-  temperature: number;
-  shivering: boolean;
-  warmRestSec: number;
-}
-
-/** Archived survival worlds predate the optional temperature and rest values. */
-export function readWinterNeeds(
-  values: Partial<WinterNeeds>,
-): Omit<WinterNeeds, "hunger"> {
-  const { temperature = 100, shivering } = values;
-  return {
-    temperature: Number.isFinite(temperature)
-      ? Math.max(0, Math.min(100, temperature))
-      : 100,
-    shivering: shivering === true,
-    warmRestSec: 0,
-  };
-}
-
-function recoverWarmth(needs: WinterNeeds): void {
-  needs.temperature = Math.max(
-    needs.temperature,
-    COZY_HEARTH.recoveryTemperature,
-  );
-  needs.hunger = Math.max(needs.hunger, COZY_HEARTH.recoveryHunger);
-  needs.shivering = false;
-  needs.warmRestSec = 0;
-}
-
-export function useHotProvision(needs: WinterNeeds, cozyMode: boolean): void {
-  if (cozyMode) recoverWarmth(needs);
-}
-
-export function winterMovementMultiplier(
-  needs: WinterNeeds,
-  cozyMode: boolean,
-  sprint: boolean,
-): number {
-  if (!cozyMode) return 1;
-  if (needs.shivering) return COZY_HEARTH.shiverSpeed;
-  return sprint ? COZY_HEARTH.sprintSpeed : 1;
-}
-
-/** Returns whether the standard hunger-damage tick is due. */
-export function tickWinterNeeds(
-  needs: WinterNeeds,
-  dt: number,
-  {
-    cozyMode,
-    foodRate,
-    coldRate,
-    atHearth,
-    condition,
-  }: {
-    cozyMode: boolean;
-    foodRate: number;
-    coldRate: number;
-    atHearth: boolean;
-    condition?: SurvivalCondition;
-  },
-): boolean {
-  needs.hunger = Math.max(
-    0,
-    needs.hunger - dt * foodRate * hungerPressure(condition),
-  );
-  if (!cozyMode) {
-    needs.hunger = Math.max(0, needs.hunger - dt * coldRate);
-    return needs.hunger === 0;
-  }
-
-  if (condition) needs.temperature = condition.temperature;
-  else if (coldRate > 0)
-    needs.temperature = Math.max(
-      0,
-      needs.temperature - dt * coldRate * COZY_HEARTH.temperaturePerCold,
-    );
-  if (
-    needs.hunger === 0 ||
-    needs.temperature === 0 ||
-    (condition && coldStressed(condition))
-  )
-    needs.shivering = true;
-  if (atHearth && !condition)
-    needs.temperature = Math.min(
-      100,
-      needs.temperature + dt * COZY_HEARTH.restingHeatPerSec,
-    );
-  needs.warmRestSec = needs.shivering && atHearth ? needs.warmRestSec + dt : 0;
-  if (needs.warmRestSec >= COZY_HEARTH.recoverySec) {
-    recoverWarmth(needs);
-    if (condition)
-      condition.temperature = Math.max(
-        condition.temperature,
-        COZY_HEARTH.recoveryTemperature,
-      );
-  }
-  return false;
-}
+export {
+  readWinterNeeds,
+  tickWinterNeeds,
+  useHotProvision,
+  winterMovementMultiplier,
+} from "./survival/winterNeeds";

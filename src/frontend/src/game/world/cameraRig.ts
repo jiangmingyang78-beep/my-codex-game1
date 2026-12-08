@@ -4,56 +4,71 @@ import { zoomFor } from "../config";
 import { springDisplacement } from "../feedback/springTween";
 
 const PULSE_MS = 160;
+const minimumZoom = new WeakMap<Phaser.Cameras.Scene2D.Camera, number>();
 
 /** Transient lens motion, with the fitted zoom retained for gameplay queries. */
 export class CameraZoomPulse {
-  private active?: {
-    base: number;
-    applied: number;
-    amount: number;
-    age: number;
-    immediate: boolean;
-  };
+  private fitted = 1;
+  private applied = Number.NaN;
+  private inkScale = 1;
+  private inkTarget = 1;
+  private amount = 0;
+  private age = PULSE_MS;
+  private immediate = false;
 
   constructor(private readonly camera: Phaser.Cameras.Scene2D.Camera) {}
 
   get baseZoom(): number {
-    const pulse = this.active;
-    return pulse?.applied === this.camera.zoom ? pulse.base : this.camera.zoom;
+    return this.camera.zoom === this.applied ? this.fitted : this.camera.zoom;
+  }
+
+  setInkStageFour(active: boolean): void {
+    this.inkTarget = active ? 1.04 : 1;
   }
 
   trigger(amount: number, immediate: boolean): void {
-    const base = this.baseZoom;
-    if (immediate) this.camera.setZoom(base * (1 + amount));
-    this.active = {
-      base,
-      applied: this.camera.zoom,
-      amount,
-      age: 0,
-      immediate,
-    };
+    this.amount = amount;
+    this.immediate = immediate;
+    this.age = 0;
+    if (immediate) this.apply(1);
+  }
+
+  private apply(strength: number): void {
+    this.fitted = this.baseZoom;
+    this.applied = Math.max(
+      minimumZoom.get(this.camera) ?? 0,
+      this.fitted * this.inkScale * (1 + strength * this.amount),
+    );
+    this.camera.setZoom(this.applied);
   }
 
   update(dt: number): void {
-    const pulse = this.active;
-    if (!pulse) return;
-    // A resize can fit a fresh base zoom during the pulse.
-    pulse.base = this.baseZoom;
-    pulse.age += dt;
-    const t = Math.min(1, pulse.age / PULSE_MS);
-    const strength = pulse.immediate
-      ? springDisplacement(t)
-      : Math.sin(Math.PI * t) ** 2;
-    this.camera.setZoom(
-      t === 1 ? pulse.base : pulse.base * (1 + strength * pulse.amount),
+    if (
+      this.age === PULSE_MS &&
+      this.inkScale === this.inkTarget &&
+      (this.inkScale === 1 || this.applied === this.camera.zoom)
+    )
+      return;
+    this.inkScale +=
+      (this.inkTarget - this.inkScale) * (1 - Math.exp(-dt / 180));
+    if (Math.abs(this.inkTarget - this.inkScale) < 0.00001)
+      this.inkScale = this.inkTarget;
+    this.age = Math.min(PULSE_MS, this.age + dt);
+    const t = this.age / PULSE_MS;
+    this.apply(
+      t === 1
+        ? 0
+        : this.immediate
+          ? springDisplacement(t)
+          : Math.sin(Math.PI * t) ** 2,
     );
-    pulse.applied = this.camera.zoom;
-    if (t === 1) this.active = undefined;
   }
 
   reset(): void {
-    if (this.active) this.camera.setZoom(this.baseZoom);
-    this.active = undefined;
+    this.camera.setZoom(this.baseZoom);
+    this.applied = Number.NaN;
+    this.age = PULSE_MS;
+    this.inkScale = this.inkTarget = 1;
   }
 }
 
@@ -79,8 +94,13 @@ export function configureCamera(
   const fit = (): void => {
     const { width, height } = scene.scale;
     cam.setSize(width, height);
+    const boundsZoom = Math.max(
+      width / (world.widthTiles * world.tileSize),
+      height / (world.heightTiles * world.tileSize),
+    );
+    minimumZoom.set(cam, boundsZoom);
     if (fixedZoom !== undefined) {
-      cam.setZoom(fixedZoom);
+      cam.setZoom(Math.max(boundsZoom, fixedZoom));
       return;
     }
     // Keep the entire arena from fitting on a wide display.
@@ -94,13 +114,16 @@ export function configureCamera(
             (2 * sys.data.balance.survival.minSpawnRadius * world.tileSize),
         )
       : 1;
-    cam.setZoom(Math.max(arenaZoom, ringZoom, zoomFor(width, height)));
+    cam.setZoom(
+      Math.max(boundsZoom, arenaZoom, ringZoom, zoomFor(width, height)),
+    );
   };
   fit();
   if (target) cam.startFollow(target, true, 0.2, 0.2);
   scene.scale.on("resize", fit);
   return () => {
     scene.scale.off("resize", fit);
+    minimumZoom.delete(cam);
     sys.spawnView = undefined;
   };
 }

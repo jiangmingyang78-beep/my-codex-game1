@@ -64,6 +64,8 @@ test("GameBridge supports early title input, host replacement, external destroy 
     return state?.gameRunning && state.hud && state.fps > 0;
   });
 
+  await page.keyboard.press("KeyC");
+  await expect(page.locator("[data-hud-ink]")).toContainText("1 · Faded Verdant");
   await page.evaluate(() => {
     const probe = window.__BRIDGE_LIFECYCLE_PROBE__!;
     probe.game = window.__EMBERWOOD_TEST__!.getAdventureScene!()!.game;

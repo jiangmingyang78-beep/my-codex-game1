@@ -2,7 +2,8 @@ import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const snowNight = process.env.E2E_TARGET === "snow-night";
-const development = snowNight || process.env.E2E_TARGET === "development";
+const ink = process.env.E2E_TARGET === "ink";
+const development = ink || snowNight || process.env.E2E_TARGET === "development";
 const smoke = process.env.E2E_TARGET === "smoke";
 const mobile = process.env.E2E_TARGET === "mobile";
 const stability = process.env.E2E_TARGET === "stability";
@@ -20,12 +21,12 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
-const target = snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
+const target = ink ? "ink" : snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: snowNight
+  testMatch: ink ? ["ink-render.visual.spec.ts", "ink-timing.spec.ts"] : snowNight
     ? [
         "snow-night.visual.spec.ts",
         "winter-feedback.visual.spec.ts",

@@ -65,6 +65,7 @@ export function createWeatherState(seed = 0) {
     weatherId: defaultWeatherId,
     previousWeatherId: defaultWeatherId,
     remainingSec: 0,
+    clearUntilSec: 0,
     transitionAlpha: 1,
     gustPhase: 0,
     rngState: (seed ^ 0x8c4f5e91) >>> 0,
@@ -219,6 +220,12 @@ export function deserializeWeather(raw: unknown, seed = 0): WeatherState {
       : 1;
   return {
     weatherId: def.id,
+    clearUntilSec:
+      def.id === "clear" &&
+      typeof raw.clearUntilSec === "number" &&
+      Number.isFinite(raw.clearUntilSec)
+        ? Math.max(0, raw.clearUntilSec)
+        : 0,
     previousWeatherId:
       alpha < 1 &&
       typeof raw.previousWeatherId === "string" &&

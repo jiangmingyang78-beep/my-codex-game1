@@ -22,6 +22,7 @@ import {
   validateTension,
 } from "./gameplay";
 import { hex, idIn } from "./checks";
+import { validateInkAbility } from "./ink-ability";
 import { validateOmenPerks, validateOmenReadings } from "./omens";
 import { validateParticles } from "./particles";
 import {
@@ -60,6 +61,7 @@ export function validateAuxiliaryData(
     "encounterLevels.json": validateEncounterLevels,
     "equipmentIcons.json": (v, p) => validateEquipmentIcons(v, p, data),
     "heroSprites.json": (v, p) => validateHeroSheets(v, p, data, readHeroSheet),
+    "inkAbility.json": validateInkAbility,
     "omenReadings.json": validateOmenReadings,
     "omenRules.json": validateOmenPerks,
     "spriteArt.json": validateSpriteArt,

@@ -3,6 +3,7 @@ import { temperatureComfort } from "@/core/survivalCouplingSystem";
 import type { RunState, StepInputState, Systems } from "@/core/types";
 import { chillSpeed } from "./buffs";
 import { isPostureBroken } from "./combat/riposteState";
+import { inkMovementMultiplier } from "./ink/inkWorldSim";
 import { heroMoveSpeedMultiplier, ownedStatBonus } from "./itemEffects";
 import { rules } from "./runtimeRules";
 import { type MoveOut, moveWithCollision } from "./world/collision";
@@ -212,6 +213,7 @@ export function moveHero(
     (getHero(data, state.heroId).traits.moveSpeedMult ?? 1) *
     heroMoveSpeedMultiplier(data, state.inventory) *
     torchMovementMultiplier(state, sys) *
+    inkMovementMultiplier(state, sys) *
     temperatureComfort(state.survivalCondition) *
     mods.speedMult *
     chillSpeed(hero, state.elapsedSec) *

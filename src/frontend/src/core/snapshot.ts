@@ -1,3 +1,4 @@
+import { inkArchive, restoreInkArchive } from "@/systems/ink/inkPolarity";
 import { discoverRecipes, readRecipeIds } from "@/systems/recipeBook";
 import { deserializeWeather } from "@/systems/survival/weatherSystem";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
@@ -158,5 +159,6 @@ export function sanitizeRunState(raw: unknown, base: Systems): RunState {
     }
   }
   discoverRecipes(state, sys);
+  restoreInkArchive(state, sys, inkArchive(source as unknown as RunState));
   return state;
 }

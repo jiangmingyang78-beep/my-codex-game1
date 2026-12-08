@@ -1,7 +1,9 @@
 import { EVT } from "@/core/events";
 import { allowCameraShake, getPlayerFeedback } from "@/core/playerFeedback";
 import type { GameEvent, RunState, Systems } from "@/core/types";
+import { getInkState } from "@/systems/ink/inkPolarity";
 import Phaser from "phaser";
+import { CameraComposition } from "../world/cameraComposition";
 import { CameraZoomPulse } from "../world/cameraRig";
 import { CombatHudMarkers } from "./CombatHudMarkers";
 import { FloatingCombatText, type FloatingKind } from "./FloatingCombatText";
@@ -29,6 +31,7 @@ export class CombatFeelController {
   private heroFlashLeftMs = 0;
   private heroFlashColor = 0xffd43b;
   private readonly cameraPulse: CameraZoomPulse;
+  private readonly composition = new CameraComposition();
   private destroyed = false;
 
   constructor(scene: Phaser.Scene, options: CombatFeelOptions = {}) {
@@ -175,6 +178,15 @@ export class CombatFeelController {
 
   syncHudOverlays(state: RunState, sys: Systems, timeSec: number) {
     if (this.destroyed) return;
+    if (!this.reducedMotion) {
+      this.composition.update(
+        this.scene.cameras.main,
+        state,
+        sys,
+        this.scene.game.loop.delta,
+      );
+      this.cameraPulse.setInkStageFour(getInkState(state).stage === 4);
+    }
     this.lastHeroX = state.hero.x;
     this.lastHeroY = state.hero.y;
 

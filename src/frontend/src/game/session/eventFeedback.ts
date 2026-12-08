@@ -7,6 +7,7 @@ import {
 } from "@/core";
 import type { JuiceBus } from "../feedback/juiceBus";
 import { toast } from "../ui/toastBridge";
+import { describeInkFeedback } from "./inkEventFeedback";
 import {
   type Feedback,
   type FeedbackToast,
@@ -261,7 +262,10 @@ export function presentEvents(
   let played = false;
   const guardBreaks: GameEvent[] = [];
   for (const e of events) {
-    const fb = describePressureFeedback(e, sys) ?? describe(e, sys);
+    const fb =
+      describeInkFeedback(e) ??
+      describePressureFeedback(e, sys) ??
+      describe(e, sys);
     if (!fb) continue;
     if (fb.toast) emitToast(fb.toast);
     if (fb.sfx && !(played && fb.sfx === "hit")) {

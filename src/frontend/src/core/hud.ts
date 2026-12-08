@@ -4,6 +4,11 @@ import {
   type EternalHud,
   isEternalRun,
 } from "@/systems/eternal/eternalRuntime";
+import {
+  type InkHudState,
+  buildInkHud,
+  inkAdjustedMaxHp,
+} from "@/systems/ink/inkWorldSim";
 import { bucklerBlockCooldown, heroMaxHp } from "@/systems/itemEffects";
 import { getDashCooldownState, hasDashFullness } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
@@ -126,6 +131,7 @@ export interface HudModel {
   maxLight: number;
   extinguishedTorchHurts?: boolean;
   torch?: ReturnType<typeof torchStance>;
+  ink?: InkHudState;
   inFire: boolean;
   phase: "day" | "night";
   day: number;
@@ -223,7 +229,10 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
   }
   return {
     hp: state.hero.hp,
-    maxHp: heroMaxHp(sys.data, state.inventory, state.heroId),
+    maxHp: inkAdjustedMaxHp(
+      state,
+      heroMaxHp(sys.data, state.inventory, state.heroId),
+    ),
     hunger: state.hero.hunger,
     maxHunger: balance.stats.hunger.max,
     light: state.hero.light,
@@ -232,6 +241,7 @@ export function buildHudModel(state: RunState, sys: Systems): HudModel {
       extinguishedTorchHurts: true,
     }),
     torch: { ...torchStance(state) },
+    ink: buildInkHud(state, sys),
     inFire: state.hero.inFire,
     phase: state.phase,
     day: state.day,

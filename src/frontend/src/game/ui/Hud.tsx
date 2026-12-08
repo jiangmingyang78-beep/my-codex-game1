@@ -12,6 +12,7 @@ import {
 import { type ReactNode, memo } from "react";
 import { toggleMuted } from "../audio/sfx";
 import { EquipmentRingRail } from "./EquipmentRingRail";
+import { InkAbilityHud } from "./InkAbilityHud";
 import { PixelButton } from "./PixelButton";
 import {
   AnchorCompassHud,
@@ -149,6 +150,7 @@ export function Hud() {
           <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
             {objective}
           </p>
+          {hud.ink && <InkAbilityHud ink={hud.ink} />}
           {hud.compass && <AnchorCompassHud compass={hud.compass} />}
         </div>
         {hud.equipment.length > 0 && (

@@ -1,5 +1,6 @@
 import type { ItemDef } from "@/core/dataTypes";
 import type { RunState, Systems } from "@/core/types";
+import { inkAdjustedMaxHp } from "../ink/inkWorldSim";
 import { addItem } from "../inventory";
 import { heroMaxHp } from "../itemEffects";
 import {
@@ -61,9 +62,15 @@ export function loadoutOptions(state: RunState, sys: Systems): EternalOption[] {
 
 /** Applies an inventory change and keeps HP in step: full in prep, gained max HP in combat. */
 function withHpSync(state: RunState, sys: Systems, change: () => void): void {
-  const before = heroMaxHp(sys.data, state.inventory, state.heroId);
+  const before = inkAdjustedMaxHp(
+    state,
+    heroMaxHp(sys.data, state.inventory, state.heroId),
+  );
   change();
-  const after = heroMaxHp(sys.data, state.inventory, state.heroId);
+  const after = inkAdjustedMaxHp(
+    state,
+    heroMaxHp(sys.data, state.inventory, state.heroId),
+  );
   const { hero } = state;
   if (getEternalRuntime(state)?.phase === "prep") hero.hp = after;
   else hero.hp = Math.min(after, hero.hp + Math.max(0, after - before));

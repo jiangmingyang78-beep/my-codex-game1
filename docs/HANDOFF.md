@@ -1,29 +1,31 @@
 # Tool & Changed Files
 
-**Claude Code** reworked the Survival terrain textures on top of `2b333cc`. The earlier Antigravity uncommitted batches remain untouched.
-- `src/frontend/src/survival/terrainPatterns.js` (106, new), `terrainSprites.js` (218), `terrainField.js` (155), `staticTerrainCache.js` (139)
-- `src/frontend/src/survival/rendererTerrain.js` (262 ⚠, two call lines; the rest is prior Antigravity work)
-- `src/frontend/src/data/survivalTerrain.json` (92), `scripts/data-validation/survival-art.ts` (273 ⚠)
-- `src/frontend/public/assets/CREDITS.txt` (22), `tests/survivalTerrainPatterns.test.js` (84, new)
-- `docs/AI_HANDOFF.md` (1128 lines, size warning, prior history preserved)
+Codex merged `Emberwood-Ink-Render.zip` into local `main` at `2245a98`, with the prior ink changes as prerequisites. The knowledge-system work is separate.
+
+- `src/frontend/src/render/lighting/` — `InkWorldPostFX.ts` (291 ⚠), `inkPaperLut.ts` (92), `inkPostFxInputs.ts` (73).
+- `src/frontend/src/game/atmosphere/` — `inkOverlay.ts` (187), `inkVfxAudio.ts` (188), `inkParticles.ts` (120), `inkBrushSweep.ts` (25), `inkRiftHints.ts` (91).
+- `src/frontend/src/game/` — `feedback/CombatFeelController.ts` (227), `feedback/enemyImpactPool.ts` (107), `scenes/GameSceneView.ts` (226), `world/EnemyViews.ts` (199), `world/EntityViews.ts` (271 ⚠), `world/cameraComposition.ts` (55), `world/cameraRig.ts` (129).
+- `src/frontend/src/` — `core/advanceCycleWeather.ts` (34), `data/inkAbility.json` (118), `entities/EnemyEntity.ts` (139), `systems/combat/ecology.ts` (222), `systems/combat/riposteStrike.ts` (163), `systems/ink/inkAbilityConfig.ts` (40), `systems/ink/inkGridBake.ts` (237), `systems/ink/inkPolarity.ts` (293 ⚠), `systems/survival/weatherSystem.ts` (264 ⚠), `systems/world/runLight.ts` (204).
+- `scripts/data-validation/ink-ability.ts` (29), `tools/ink-balance-sim.mjs` (164), `playwright.config.ts` (87).
+- `tests/inkAbilitySystem.test.ts` (257), `tests/inkPresentation.test.ts` (183), `tests/e2e/game-bridge.lifecycle.spec.ts` (123), `ink-render-fixture.ts` (28), `ink-render.visual.spec.ts` (247 ⚠), `ink-timing.spec.ts` (131).
+- `docs/INK_BALANCE_PRESSURE.json` (252 ⚠), `docs/INK_RENDER_METRICS.json` (344 ⚠), `docs/AI_HANDOFF.md` (1278 committed, 1351 in the worktree ⚠), `docs/HANDOFF.md` (31).
 
 # Verified Items
 
-- Passed typecheck, check, depcruise, validate:data, check:hygiene, knip, unit tests (564/564), and build.
-- `E2E_TARGET=snow-night` visual suite passed 25/25. Mobile smoke at 4x CPU: Survival 27.10 FPS, Adventure 40.01 FPS.
+- Ordered `pnpm typecheck`, `pnpm check`, `pnpm depcruise`, `pnpm validate:data`, `pnpm check:hygiene`, `pnpm test` (582/582), and `pnpm build` passed. `pnpm fix` and `pnpm knip` also passed.
+- General and ink-focused Playwright suites each passed 3/3. The lifecycle smoke now destroys the game with ink PostFX active. Pixel probes cover 4-core and 8-core modes and integer zoom from 1× to 4×.
+- Production mobile smoke passed 1/1 at 4× CPU. Short local Adventure and Survival samples measured 45.45 FPS and 30.02 FPS.
 
 # Unverified & Known Risks
 
-- Daytime, rain and the ice biome have not been judged by a person. The visual specs check frame stability, not pixel baselines.
+- Physical-phone performance, thermal steady state and the full headed visual and audio pass remain pending. The attachment reports a lower production Adventure FPS and a higher stage-four GPU query interval in its paired test. The local smoke is a single run.
 
 # Locked Interfaces & Constraints
 
-- `groundTexture(land, detail, floor, variant, tx = 0, ty = 0)` and `waterTexture(tx, ty, frame)` in `terrainSprites.js`. Callers must pass tile coordinates.
-- `survivalTerrain.json.blueNoise` must stay a 16x16 permutation of 0-255 (CC0, Calinou/free-blue-noise-textures `a64e300`).
-- `terrainPatterns.js` stays free of DOM and Phaser. `vfx/textureTiles.js` (Adventure) is unchanged.
-- Visual runs need `VITE_EXPOSE_TEST_HOOKS=true` and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` on this machine.
+- Keep `setInkPostFxActive` and partial `sync` inputs compatible. The camera owner used for listener and pipeline cleanup must survive manager shutdown.
+- Stage-zero transition frames can finish their current wave or flash. Settled stage zero has zero ink draws. The simulation is Phaser-free and restores legacy weather snapshots with the default clear-hold state.
 
 # Next Turn Tasks
 
-1. Play Survival through day, rain and the ice biome, then commit the terrain files.
-2. Optionally apply the same patterns to Adventure terrain through `vfx/textureTiles.js` without changing its interface.
+1. Run the five-step visual and audio acceptance checklist on the merged renderer.
+2. Repeat the ink benchmark on a physical phone and capture sustained frame times.

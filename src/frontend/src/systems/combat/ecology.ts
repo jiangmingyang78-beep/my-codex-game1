@@ -2,7 +2,9 @@ import type { EnemyDef, Faction } from "@/core/dataTypes";
 import { adventureTier } from "@/core/spatialEncounters";
 import { spatialScale } from "@/core/spatialGradient";
 import type { EnemyState, RunState, Systems } from "@/core/types";
+import { getInkStageSpec } from "../ink/inkPolarity";
 import { rules } from "../runtimeRules";
+import { torchStance } from "../world/torchStance";
 
 import { runContext } from "../world/runContext";
 import { torchPerceptionMultiplier } from "../world/torchStance";
@@ -195,7 +197,12 @@ export function selectTarget(
     (e.nightRound !== null || distance(home, state.hero) <= territory) &&
     heroDistance <=
       reach *
-        (previous === PLAYER ? 1 : torchPerceptionMultiplier(state, sys)) &&
+        (previous === PLAYER
+          ? 1
+          : torchPerceptionMultiplier(state, sys) *
+            (torchStance(state).stance === "dim"
+              ? getInkStageSpec(state).heatSenseMult
+              : 1)) &&
     (previous === PLAYER || context.senses(e, state.hero));
   if (heroInvades) e.targetId = PLAYER;
   if (def.territoryRadius !== undefined && e.nightRound === null) {

@@ -3,6 +3,7 @@ import { EVT, makeEvent } from "@/core/events";
 import { rollRun } from "@/core/rng";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { spawnLoot } from "../combat/loot";
+import { inkAdjustedMaxHp } from "../ink/inkWorldSim";
 import { heroMaxHp } from "../itemEffects";
 import {
   grantStartingSupplies,
@@ -66,7 +67,10 @@ function notice(
 function refillHero(state: RunState, sys: Systems): void {
   const { hero } = state;
   const { stats } = sys.data.balance;
-  hero.hp = heroMaxHp(sys.data, state.inventory, state.heroId);
+  hero.hp = inkAdjustedMaxHp(
+    state,
+    heroMaxHp(sys.data, state.inventory, state.heroId),
+  );
   hero.hunger = stats.hunger.max;
   hero.light = stats.light.max;
   hero.hungerDamageSec = 0;

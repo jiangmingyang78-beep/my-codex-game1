@@ -14,12 +14,13 @@ import {
 } from "@/systems/combat/enemySpawn";
 import { recycleDistant } from "@/systems/combat/spawnPopulation";
 import { isEternalRun } from "@/systems/eternal/eternalRuntime";
+import { dispatchInkAction } from "@/systems/ink/inkGridBake";
 import { consumeItem } from "@/systems/inventory";
 import { heroMaxHp } from "@/systems/itemEffects";
 import { moveHero } from "@/systems/movement";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { rules } from "@/systems/runtimeRules";
-import { tickHeroTimers, tickSurvival } from "@/systems/survival";
+import { damageHero, tickHeroTimers, tickSurvival } from "@/systems/survival";
 import { createWeatherState } from "@/systems/survival/weatherSystem";
 import { regionIdAt } from "@/systems/world/collision";
 import { renewAtDawn, renewTimed } from "@/systems/world/dawn";
@@ -207,6 +208,10 @@ export function step(
 
   if (input.torchStancePressed)
     toggleTorchStance(state, input.torchStancePressed, events, sys);
+  if (input.inkAction)
+    dispatchInkAction(state, sys, input.inkAction, events, (amt, cause) =>
+      damageHero(state, sys, amt, events, cause),
+    );
   tickHeroTimers(state, sec);
   const { x, y } = hero;
   moveHero(

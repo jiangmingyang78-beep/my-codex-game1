@@ -1,3 +1,4 @@
+import type { InkActionKey } from "@/systems/ink/inkAbilityConfig";
 import type { TorchStanceKey } from "@/systems/world/torchStance";
 import Phaser from "phaser";
 
@@ -10,6 +11,7 @@ export interface PolledInput {
   /** Shift pressed this frame (edge). */
   dashPressed: boolean;
   torchStancePressed?: TorchStanceKey;
+  inkAction?: InkActionKey;
   /** Quick-use slot 1..9 pressed this frame, else null. */
   slot: number | null;
 }
@@ -21,6 +23,7 @@ export class InputController {
   private readonly keys: Record<string, Key>;
   private readonly slotKeys: Key[];
   private torchStancePressed?: TorchStanceKey;
+  private inkAction?: InkActionKey;
 
   constructor(scene: Phaser.Scene) {
     const kb = scene.input.keyboard;
@@ -41,6 +44,11 @@ export class InputController {
       dash: K.SHIFT,
       flare: K.F,
       dim: K.G,
+      inkStep: K.C,
+      inkRevert: K.V,
+      inkSeal: K.Z,
+      inkReshape: K.X,
+      inkInvert: K.R,
     }) as Record<string, Key>;
     const down = Phaser.Input.Keyboard.Events.DOWN;
     this.keys.flare.on(down, () => {
@@ -48,6 +56,21 @@ export class InputController {
     });
     this.keys.dim.on(down, () => {
       this.torchStancePressed = "dim";
+    });
+    this.keys.inkStep.on(down, () => {
+      this.inkAction = "step_stage";
+    });
+    this.keys.inkRevert.on(down, () => {
+      this.inkAction = "revert_color";
+    });
+    this.keys.inkSeal.on(down, () => {
+      this.inkAction = "toggle_seal";
+    });
+    this.keys.inkReshape.on(down, () => {
+      this.inkAction = "reshape";
+    });
+    this.keys.inkInvert.on(down, () => {
+      this.inkAction = "reshape_invert";
     });
     this.slotKeys = [
       K.ONE,
@@ -75,6 +98,8 @@ export class InputController {
     );
     const torchStancePressed = this.torchStancePressed;
     this.torchStancePressed = undefined;
+    const inkAction = this.inkAction;
+    this.inkAction = undefined;
     return {
       moveX:
         (held("right", "rightArrow") ? 1 : 0) -
@@ -86,6 +111,7 @@ export class InputController {
       pausePressed: edge("pause"),
       dashPressed: edge("dash"),
       torchStancePressed,
+      inkAction,
       slot: slotIndex >= 0 ? slotIndex + 1 : null,
     };
   }
@@ -95,5 +121,6 @@ export class InputController {
     for (const key of Object.values(this.keys)) key.reset();
     for (const key of this.slotKeys) key.reset();
     this.torchStancePressed = undefined;
+    this.inkAction = undefined;
   }
 }

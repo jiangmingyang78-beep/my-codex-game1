@@ -155,6 +155,7 @@ export function presentSceneOutput(
   )
     hooks.syncBoonOffer();
   view.processCombatEvents(out.events);
+  view.inkVfx.processEvents(out.events, session.state, session.sys);
   if (!hooks.isResult()) view.iceImpacts.emit(out.events);
   const riposte = out.events.some(
     (event) => event.type === EVT.COMBAT_RIPOSTE_STRIKE,

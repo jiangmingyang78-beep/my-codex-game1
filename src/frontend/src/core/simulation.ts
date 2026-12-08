@@ -118,6 +118,7 @@ export class Simulation {
       interactPressed: pending.interactPressed || input.interactPressed,
       torchStancePressed:
         input.torchStancePressed ?? pending.torchStancePressed,
+      inkAction: input.inkAction ?? pending.inkAction,
       itemId: input.itemId ?? pending.itemId,
     };
     this.commands.push(...commands);

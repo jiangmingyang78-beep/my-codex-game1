@@ -16,7 +16,10 @@ export function advanceCycleWeather(
   const day = Math.floor(age / dayLength) + 1;
   const { season, hazard } = climateForDay(day);
   const previous = weather.weatherId;
-  if (hazard)
+  const clearHeld =
+    weather.weatherId === "clear" && age < weather.clearUntilSec;
+  if (clearHeld) weather.remainingSec = weather.clearUntilSec - age + dt;
+  else if (hazard)
     forceCycleWeather(weather, hazard.weatherId, day * dayLength - age + dt);
   const event = tickWeather(weather, dt, day, undefined, {
     rain: season.rain * rainWeight,
@@ -24,6 +27,8 @@ export function advanceCycleWeather(
   });
   return (
     event ??
-    (hazard && previous !== hazard.weatherId ? { name: hazard.name } : null)
+    (!clearHeld && hazard && previous !== hazard.weatherId
+      ? { name: hazard.name }
+      : null)
   );
 }

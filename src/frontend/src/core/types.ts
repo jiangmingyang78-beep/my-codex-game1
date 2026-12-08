@@ -166,6 +166,7 @@ export interface StepInputState {
   /** Shift edge: starts the short dash (tracked outside RunState). */
   dashPressed?: boolean;
   torchStancePressed?: import("../systems/world/torchStance").TorchStanceKey;
+  inkAction?: import("../systems/ink/inkAbilityConfig").InkActionKey;
 }
 
 /** Read-only snapshot supplied by the scene when Arcade physics owns hero movement. */

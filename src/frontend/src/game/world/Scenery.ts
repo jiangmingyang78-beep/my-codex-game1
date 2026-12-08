@@ -5,6 +5,7 @@ import {
   particleBudget,
   toVfxEvent,
 } from "@/core";
+import { EVT } from "@/core/events";
 import { createRng } from "@/core/rng";
 import { TILE } from "@/systems";
 import { getWeatherDef } from "@/systems/survival/weatherSystem";
@@ -36,6 +37,7 @@ export function prefersReducedMotion(): boolean {
 
 /** The living backdrop shared by the title and game scenes: world art, fires, snow and night tint. */
 export class Scenery {
+  private deferTerrainFlush = false;
   private readonly sootstripeShrew: ReturnType<
     typeof createSootstripeShrewView
   >;
@@ -172,11 +174,17 @@ export class Scenery {
   emit(events: readonly GameEvent[]): void {
     let steam = 0;
     for (const event of events) {
+      if (event.type === EVT.inkWorldReshaped) this.deferTerrainFlush = true;
       this.view.terrain.apply(event);
       const vfx = toVfxEvent(event);
       if (vfx?.type === "element.steam" && ++steam > 4) continue;
       if (vfx) this.fx.emit(vfx);
     }
+    if (!this.deferTerrainFlush) this.view.terrain.flush();
+  }
+
+  flushTerrain(): void {
+    this.deferTerrainFlush = false;
     this.view.terrain.flush();
   }
 

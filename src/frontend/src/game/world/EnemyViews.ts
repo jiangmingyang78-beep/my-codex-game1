@@ -8,6 +8,7 @@ import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
 import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import type Phaser from "phaser";
+import { EnemyImpactPool } from "../feedback/enemyImpactPool";
 import { RENDER_DEPTH } from "../renderDepth";
 import { TEX, originOf } from "../textures/registerTextures";
 
@@ -51,6 +52,8 @@ function getSpecialEnemyOverlay(
 const BAR_VIEW_MARGIN = 16;
 
 export class EnemyViews {
+  private readonly impacts: EnemyImpactPool;
+  private readonly dying = new Set<string>();
   private readonly bars: Phaser.GameObjects.Graphics;
   private readonly barGeometry: number[] = [];
   private readonly enemies = new Map<string, EnemyEntity>();
@@ -60,7 +63,28 @@ export class EnemyViews {
     private readonly scene: Phaser.Scene,
     private readonly sys: Systems,
   ) {
+    this.impacts = new EnemyImpactPool(scene);
     this.bars = scene.add.graphics().setDepth(RENDER_DEPTH.enemyHealth);
+  }
+
+  defeat(
+    id: string,
+    x: number,
+    y: number,
+    state: RunState,
+    ink: boolean,
+  ): void {
+    this.impacts.spray(x, y, x - state.hero.x, y - state.hero.y);
+    if (ink) this.impacts.stain(x, y);
+    const sprite = this.sprite(id);
+    if (sprite) {
+      sprite
+        .setPosition(x, y)
+        .setTintFill(0xffffff)
+        .setAlpha(1)
+        .setScale(1.07, 0.93);
+      this.dying.add(id);
+    }
   }
 
   sprite(id: string): Phaser.GameObjects.Sprite | null {
@@ -68,6 +92,7 @@ export class EnemyViews {
   }
 
   sync(state: RunState, heldTarget?: string): void {
+    this.impacts.update(this.scene.game.loop.delta / 1000);
     const geometry = this.barGeometry;
     let barSize = 0;
     let barsChanged = false;
@@ -79,6 +104,7 @@ export class EnemyViews {
     const { despawn } = spawnRadii(data.balance.survival, tileSize, spawnView);
     for (const [id, body] of this.enemies) {
       if (state.enemiesById[id]) continue;
+      if (this.dying.delete(id)) continue;
       const key = body.sprite.texture.key;
       let bucket = this.freeEnemies.get(key);
       if (!bucket) {
@@ -115,7 +141,11 @@ export class EnemyViews {
         alpha,
         e.id === heldTarget,
         getSpecialEnemyOverlay(e, body.definition?.specialKey, state, this.sys),
+        state.hero.x,
+        state.hero.y,
       );
+      if (body.hitThisFrame)
+        this.impacts.spray(e.x, e.y, e.x - state.hero.x, e.y - state.hero.y);
       if (
         hasView &&
         (e.x < view.left - BAR_VIEW_MARGIN ||
@@ -132,27 +162,36 @@ export class EnemyViews {
       const x = e.x;
       const y = e.y - 14;
       const ratio = e.hp / max;
+      const buffer = Math.min(1, Math.max(ratio, body.bufferedHp / max));
       if (
         geometry[barSize] !== x ||
         geometry[barSize + 1] !== y ||
-        geometry[barSize + 2] !== ratio
+        geometry[barSize + 2] !== ratio ||
+        geometry[barSize + 3] !== buffer
       ) {
         barsChanged = true;
         geometry[barSize] = x;
         geometry[barSize + 1] = y;
         geometry[barSize + 2] = ratio;
+        geometry[barSize + 3] = buffer;
       }
-      barSize += 3;
+      barSize += 4;
     }
     if (!barsChanged && geometry.length === barSize) return;
     geometry.length = barSize;
     this.bars.clear();
-    for (let i = 0; i < barSize; i += 3)
-      this.drawBar(geometry[i], geometry[i + 1], geometry[i + 2]);
+    for (let i = 0; i < barSize; i += 4)
+      this.drawBar(
+        geometry[i],
+        geometry[i + 1],
+        geometry[i + 2],
+        geometry[i + 3],
+      );
   }
 
-  private drawBar(x: number, y: number, ratio: number): void {
+  private drawBar(x: number, y: number, ratio: number, buffer: number): void {
     this.bars.fillStyle(0x1e1d2e, 1).fillRect(x - 7, y, 14, 3);
+    this.bars.fillStyle(0xe3b786, 1).fillRect(x - 6, y + 1, 12 * buffer, 1);
     this.bars
       .fillStyle(0xe0485a, 1)
       .fillRect(x - 6, y + 1, Math.max(0, 12 * ratio), 1);

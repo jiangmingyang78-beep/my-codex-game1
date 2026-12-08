@@ -1,6 +1,7 @@
 import type { StepInputState } from "@/core/types";
 import { campRadiusPx } from "@/systems/campCircle";
 import { isPostureBroken } from "@/systems/combat/riposte";
+import { canHarvestInkRift } from "@/systems/ink/inkPolarity";
 import { getDashCooldownState } from "@/systems/movement";
 import { nearestInteractable } from "@/systems/world/interact";
 import type Phaser from "phaser";
@@ -14,10 +15,12 @@ export class SceneRunInput {
   private readonly buffer = new CombatInputBuffer();
   private wasFrozen = false;
   private torchStance: StepInputState["torchStancePressed"];
+  private inkAction: StepInputState["inkAction"];
 
   clear(): void {
     this.buffer.clear();
     this.torchStance = undefined;
+    this.inkAction = undefined;
     this.wasFrozen = false;
   }
 
@@ -33,6 +36,7 @@ export class SceneRunInput {
     const { state, sys, eternal } = session;
     const touch = touchInput.poll();
     this.torchStance = input.torchStancePressed ?? this.torchStance;
+    this.inkAction = input.inkAction ?? this.inkAction;
     const raw: StepInputState = {
       moveX: Math.sign(input.moveX + touch.x),
       moveY: Math.sign(input.moveY + touch.y),
@@ -40,6 +44,7 @@ export class SceneRunInput {
       interactPressed: input.interactPressed || queued.interact,
       dashPressed: (input.dashPressed || touch.dash) && !isPostureBroken(state),
       torchStancePressed: this.torchStance,
+      inkAction: this.inkAction,
       itemId: null,
       pausePressed: false,
     };
@@ -49,6 +54,7 @@ export class SceneRunInput {
     this.wasFrozen = stepMs <= 0;
     if (stepMs <= 0) return;
     this.torchStance = undefined;
+    this.inkAction = undefined;
     const resolved = this.buffer.resolve(raw, {
       canAttack: state.hero.attackCooldownSec <= 0,
       canDash:
@@ -57,7 +63,8 @@ export class SceneRunInput {
         getDashCooldownState(state, sys).remainingSec <= 0,
       canInteract:
         this.buffer.hasPendingInteract &&
-        nearestInteractable(state, sys) !== null,
+        (nearestInteractable(state, sys) !== null ||
+          canHarvestInkRift(state, sys)),
     });
     const zoom = view.combatFeel.baseCameraZoom;
     const width = camera.width / zoom;

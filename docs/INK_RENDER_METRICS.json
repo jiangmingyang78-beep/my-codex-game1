@@ -1,0 +1,344 @@
+{
+  "environment": {
+    "chromium": "149.0.7827.0 headless shell",
+    "playwright": "1.58.2",
+    "renderer": "ANGLE SwiftShader WebGL 1, survival Canvas2D",
+    "simulation": "CDP 4x CPU throttling, 390x844 CSS px, DPR 3; adventure internal framebuffer 400x225",
+    "node": "24.22.3",
+    "pnpm": "11.25.0"
+  },
+  "protocol": {
+    "pairOrder": [
+      "base1",
+      "new1",
+      "new2",
+      "base2",
+      "base3",
+      "new3"
+    ],
+    "production": "Unmodified mobile smoke, both production builds, hooks disabled, fresh browser per run. Each pair ran its development timing spec followed by production mobile smoke. The production FPS sampler counts actual drawn frames in approximately 1.2 seconds.",
+    "steady": "Dev server with test hooks, seeded Math.random, adventure paused at simulation time 340s, live rendering. Each stage warmed 20 frames, then 72 postrender frames. Order is 0, 4, 0 after detachment.",
+    "statistics": "Median of three run-level averages per revision, no pooling of timer queries across runs. CPU-side wall time from renderer.preRender entry to game postrender, including driver waits. PostFX GPU uses asynchronous WebGL EXT_disjoint_timer_query around onDraw; pending samples excluded. Zero-stage absence follows from camera attachment and pass count.",
+    "clears": "Calls to clear on ink seal, scar and brush Graphics only; separate visual regression checks strokes and brush reuse."
+  },
+  "results": [
+    {
+      "trial": "base1",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 35.13703443429422,
+          "renderedFrames": 45,
+          "sampleMs": 1280.6999999999825
+        },
+        "survival": {
+          "averageFps": 22.445876475273238,
+          "renderedFrames": 31,
+          "sampleMs": 1381.1000000000058
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 37.22854188210962,
+          "renderCpuMs": 15.229166666666263,
+          "inkUpdateMs": 0.06111111111022183,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 38.72425106222736,
+          "renderCpuMs": 16.941666666665697,
+          "inkUpdateMs": 0.43611111111062606,
+          "draws": 72,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 47,
+          "postFxGpuMs": 2.7979714893617027
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 39.119804400978,
+          "renderCpuMs": 16.577777777778667,
+          "inkUpdateMs": 0.07361111111216208,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    },
+    {
+      "trial": "new1",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 23.557126030624264,
+          "renderedFrames": 30,
+          "sampleMs": 1273.5
+        },
+        "survival": {
+          "averageFps": 22.93577981651357,
+          "renderedFrames": 32,
+          "sampleMs": 1395.2000000000116
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 42.512990080301435,
+          "renderCpuMs": 11.437500000000808,
+          "inkUpdateMs": 0.022222222222707286,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 34.922636659067564,
+          "renderCpuMs": 11.979166666666666,
+          "inkUpdateMs": 0.2000000000027487,
+          "draws": 72,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 36,
+          "postFxGpuMs": 3.74952486111111
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 40.76779344318042,
+          "renderCpuMs": 11.002777777778748,
+          "inkUpdateMs": 0.03888888888953564,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    },
+    {
+      "trial": "new2",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 28.702195330074467,
+          "renderedFrames": 37,
+          "sampleMs": 1289.100000000035
+        },
+        "survival": {
+          "averageFps": 19.77820159638325,
+          "renderedFrames": 28,
+          "sampleMs": 1415.7000000000116
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 33.73787545100924,
+          "renderCpuMs": 6.8097222222164016,
+          "inkUpdateMs": 0.037500000000970125,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 32.07555575355265,
+          "renderCpuMs": 8.32777777777503,
+          "inkUpdateMs": 0.3000000000012935,
+          "draws": 72,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 36,
+          "postFxGpuMs": 4.5596167777777765
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 32.736200782031986,
+          "renderCpuMs": 14.040277777776485,
+          "inkUpdateMs": 0.10416666666828354,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    },
+    {
+      "trial": "base2",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 31.279324366593965,
+          "renderedFrames": 40,
+          "sampleMs": 1278.7999999999884
+        },
+        "survival": {
+          "averageFps": 13.78296425617951,
+          "renderedFrames": 30,
+          "sampleMs": 2176.5999999999767
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 38.510911424903,
+          "renderCpuMs": 14.256944444445253,
+          "inkUpdateMs": 0.054166666667798485,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 34.25309229305424,
+          "renderCpuMs": 11.834722222220282,
+          "inkUpdateMs": 0.3111111111082007,
+          "draws": 72,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 36,
+          "postFxGpuMs": 2.845497027777777
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 41.70528266913893,
+          "renderCpuMs": 12.187499999996767,
+          "inkUpdateMs": 0.0680555555550705,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    },
+    {
+      "trial": "base3",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 45.68946146356158,
+          "renderedFrames": 61,
+          "sampleMs": 1335.0999999999767
+        },
+        "survival": {
+          "averageFps": 20.372321742184756,
+          "renderedFrames": 29,
+          "sampleMs": 1423.5
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 30.26354503803989,
+          "renderCpuMs": 12.843055555553292,
+          "inkUpdateMs": 0.0625,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 33.839357052215824,
+          "renderCpuMs": 12.48749999999806,
+          "inkUpdateMs": 0.35416666666990043,
+          "draws": 72,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 36,
+          "postFxGpuMs": 3.2335901388888875
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 39.9644760213149,
+          "renderCpuMs": 12.495833333335112,
+          "inkUpdateMs": 0.0944444444450912,
+          "draws": 0,
+          "clears": 144,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    },
+    {
+      "trial": "new3",
+      "productionMobile": {
+        "adventure": {
+          "averageFps": 30.670022019502145,
+          "renderedFrames": 39,
+          "sampleMs": 1271.600000000035
+        },
+        "survival": {
+          "averageFps": 19.743336623890084,
+          "renderedFrames": 28,
+          "sampleMs": 1418.1999999999534
+        }
+      },
+      "steadyAdventure": [
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 41.52488609492995,
+          "renderCpuMs": 12.236111111109494,
+          "inkUpdateMs": 0.0472222222225456,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        },
+        {
+          "stage": 4,
+          "frames": 72,
+          "fps": 34.647033347769984,
+          "renderCpuMs": 12.251388888887757,
+          "inkUpdateMs": 0.33333333333009957,
+          "draws": 72,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 36,
+          "postFxGpuMs": 3.7539153333333326
+        },
+        {
+          "stage": 0,
+          "frames": 72,
+          "fps": 43.75037977760193,
+          "renderCpuMs": 10.11944444444493,
+          "inkUpdateMs": 0.0513888888874337,
+          "draws": 0,
+          "clears": 0,
+          "gpuTimer": true,
+          "gpuSamples": 0,
+          "postFxGpuMs": null
+        }
+      ]
+    }
+  ]
+}

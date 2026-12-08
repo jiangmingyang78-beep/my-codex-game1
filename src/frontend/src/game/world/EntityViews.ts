@@ -99,6 +99,16 @@ export class EntityViews {
     return this.scene.add.image(0, 0, TEX.shadow).setOrigin(0.5, 0.5);
   }
 
+  enemyDefeated(
+    id: string,
+    x: number,
+    y: number,
+    state: RunState,
+    ink: boolean,
+  ): void {
+    this.enemies.defeat(id, x, y, state, ink);
+  }
+
   enemySprite(enemyId: string): Phaser.GameObjects.Sprite | null {
     return this.enemies.sprite(enemyId);
   }
