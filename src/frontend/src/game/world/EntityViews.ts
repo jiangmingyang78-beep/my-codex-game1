@@ -1,5 +1,6 @@
 import type { RunState, Systems } from "@/core";
 import { getPlayerFeedback } from "@/core/playerFeedback";
+import { getInkState } from "@/systems/ink/inkPolarity";
 import { isHeroDashActive, isHeroDashInvulnerable } from "@/systems/movement";
 import { getBucklerCooldownSec } from "@/systems/survival";
 import type Phaser from "phaser";
@@ -215,6 +216,8 @@ export class EntityViews {
       visual.kind === "sheet" && visual.emissiveTorch,
       hero.light > 0,
     );
+    const ink = getInkState(state);
+    this.heroArt.syncInkSovereignty(ink.stage, ink.inverted, timeSec);
 
     this.heroShadow.setPosition(px, py + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;

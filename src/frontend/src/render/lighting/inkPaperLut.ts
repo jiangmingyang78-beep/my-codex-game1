@@ -4,15 +4,28 @@ import Phaser from "phaser";
 export const INK_PAPER_LUT_KEY = "__ink_paper_lut";
 const LUT_SIZE = 64;
 
-function tileHash(x: number, y: number, period: number, seed: number): number {
-  const px = ((x % period) + period) % period;
-  const py = ((y % period) + period) % period;
-  let n =
-    Math.imul(px, 374761393) +
-    Math.imul(py, 668265263) +
-    Math.imul(seed, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+function samplePeriodic(
+  x: number,
+  y: number,
+  scaleX: number,
+  scaleY: number,
+  seed: number,
+): number {
+  const periodX = Math.max(2, Math.round(LUT_SIZE / scaleX));
+  const periodY = Math.max(2, Math.round(LUT_SIZE / scaleY));
+  const fx = (x / LUT_SIZE) * periodX;
+  const fy = (y / LUT_SIZE) * periodY;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const ux = tx * tx * (3 - 2 * tx);
+  const uy = ty * ty * (3 - 2 * ty);
+  const a = tileHash(x0, y0, periodX, periodY, seed);
+  const b = tileHash(x0 + 1, y0, periodX, periodY, seed);
+  const c = tileHash(x0, y0 + 1, periodX, periodY, seed);
+  const d = tileHash(x0 + 1, y0 + 1, periodX, periodY, seed);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
 function periodicNoise(
@@ -21,20 +34,34 @@ function periodicNoise(
   scale: number,
   seed: number,
 ): number {
-  const period = Math.max(2, Math.round(LUT_SIZE / scale));
-  const fx = (x / LUT_SIZE) * period;
-  const fy = (y / LUT_SIZE) * period;
-  const x0 = Math.floor(fx);
-  const y0 = Math.floor(fy);
-  const tx = fx - x0;
-  const ty = fy - y0;
-  const ux = tx * tx * (3 - 2 * tx);
-  const uy = ty * ty * (3 - 2 * ty);
-  const a = tileHash(x0, y0, period, seed);
-  const b = tileHash(x0 + 1, y0, period, seed);
-  const c = tileHash(x0, y0 + 1, period, seed);
-  const d = tileHash(x0 + 1, y0 + 1, period, seed);
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  return samplePeriodic(x, y, scale, scale, seed);
+}
+
+function periodicAnisoNoise(
+  x: number,
+  y: number,
+  scaleX: number,
+  scaleY: number,
+  seed: number,
+): number {
+  return samplePeriodic(x, y, scaleX, scaleY, seed);
+}
+
+function tileHash(
+  x: number,
+  y: number,
+  periodX: number,
+  periodY: number,
+  seed: number,
+): number {
+  const px = ((x % periodX) + periodX) % periodX;
+  const py = ((y % periodY) + periodY) % periodY;
+  let n =
+    Math.imul(px, 374761393) +
+    Math.imul(py, 668265263) +
+    Math.imul(seed, 1442695041);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
 }
 
 /**
@@ -53,8 +80,9 @@ export function ensureInkPaperLut(scene: Phaser.Scene): void {
       for (let x = 0; x < LUT_SIZE; x++) {
         const idx = (y * LUT_SIZE + x) * 4;
         const fiber =
-          periodicNoise(x, y, 16, 11) * 0.65 +
-          periodicNoise(x, y, 8, 29) * 0.35;
+          periodicAnisoNoise(x, y, 24, 6, 11) * 0.52 +
+          periodicAnisoNoise(x, y, 6, 20, 29) * 0.28 +
+          periodicNoise(x, y, 10, 47) * 0.2;
         const grain = periodicNoise(x, y, 4, 73);
         const bn = blue[y & 15][x & 15];
         img.data[idx] = Math.round(fiber * 255);

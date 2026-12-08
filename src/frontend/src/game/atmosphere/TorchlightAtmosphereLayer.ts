@@ -1,6 +1,7 @@
 import type { RunState, Systems } from "@/core/types";
 import { particleBudget } from "@/core/vfxBridge";
 import { forEachFireSource } from "@/systems/campCircle";
+import { getInkState } from "@/systems/ink/inkPolarity";
 import type { LightGrid } from "@/systems/world/lightGrid";
 import { heldTorchRadius, syncRunLight } from "@/systems/world/runLight";
 import { darknessAt } from "@/systems/world/runLight";
@@ -124,14 +125,13 @@ export class TorchlightAtmosphereLayer {
     this.edge.setVisible(this.edgeAlpha > 0.001).setAlpha(this.edgeAlpha);
 
     const pulse = this.reducedMotion ? 1 : 0.96 + 0.04 * Math.sin(timeSec * 7);
-    this.halo.setAlpha(
-      pulse *
-        (0.2 +
-          0.8 *
-            clamp01(
-              darknessAt(state.elapsedSec, sys.data.balance.clock) / 0.8,
-            )),
+    const dark = clamp01(
+      darknessAt(state.elapsedSec, sys.data.balance.clock) / 0.8,
     );
+    const inkStage = getInkState(state).stage;
+    const inkHandover =
+      inkStage === 4 ? 0.22 : inkStage === 3 ? 0.55 : inkStage === 2 ? 0.8 : 1;
+    this.halo.setAlpha(pulse * (0.2 + 0.8 * dark) * inkHandover);
     this.sourceCount = 0;
     forEachFireSource(state, sys, this.recordFire);
     const radius = Math.round(

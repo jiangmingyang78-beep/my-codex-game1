@@ -34,10 +34,18 @@ function readFlameAnchors(texture: Phaser.Textures.Texture) {
   return anchors;
 }
 
+const OUTLINE_OFFSETS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+] as const;
+
 /** Keeps optional hero art layers in lockstep with the body sprite's animation. */
 export class HeroArtLayers {
   private emissiveKey: string | null = null;
   private emissive?: Phaser.GameObjects.Image;
+  private readonly outline: Phaser.GameObjects.Image[] = [];
   private anchors = new Map<string, FlameAnchor>();
   readonly torchOrigin = { x: 0, y: 0 };
 
@@ -94,5 +102,45 @@ export class HeroArtLayers {
       : -12;
     this.torchOrigin.x = hero.x + x * hero.scaleX;
     this.torchOrigin.y = hero.y + y * hero.scaleY;
+  }
+
+  /** Renders crisp 1px platinum/vermilion sovereign aura around the hero during deep ink stages. */
+  syncInkSovereignty(
+    inkStage: number,
+    inverted: boolean,
+    timeSec: number,
+  ): void {
+    const { hero, scene, outline } = this;
+    if (inkStage < 3 || !hero.visible) {
+      for (let i = 0; i < outline.length; i++) outline[i].setVisible(false);
+      return;
+    }
+    if (!outline.length) {
+      for (let i = 0; i < OUTLINE_OFFSETS.length; i++) {
+        outline.push(scene.add.image(0, 0, hero.texture.key, hero.frame.name));
+      }
+    }
+    const breathe = 0.5 + 0.5 * Math.sin(timeSec * 3.4);
+    const alpha =
+      inkStage >= 4 ? (0.68 + 0.26 * breathe) * hero.alpha : 0.38 * hero.alpha;
+    const tint = inverted || breathe > 0.65 ? 0xf22e1f : 0xfaf4e6;
+    const depth = hero.depth - 0.001;
+    const texKey = hero.texture.key;
+    const frameName = hero.frame.name;
+    for (let i = 0; i < OUTLINE_OFFSETS.length; i++) {
+      const img = outline[i];
+      const [ox, oy] = OUTLINE_OFFSETS[i];
+      if (img.texture.key !== texKey) img.setTexture(texKey, frameName);
+      else img.setFrame(frameName);
+      img
+        .setPosition(hero.x + ox, hero.y + oy)
+        .setOrigin(hero.originX, hero.originY)
+        .setScale(hero.scaleX, hero.scaleY)
+        .setFlip(hero.flipX, hero.flipY)
+        .setDepth(depth)
+        .setTintFill(tint)
+        .setAlpha(alpha)
+        .setVisible(true);
+    }
   }
 }

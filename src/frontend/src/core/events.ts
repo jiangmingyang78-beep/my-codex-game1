@@ -57,5 +57,6 @@ export const EVT = {
   inkSealToggled: "ink.seal_toggled",
   inkWorldReshaped: "ink.world_reshaped",
   inkBacklash: "ink.backlash",
+  inkRiftHarvested: "ink.rift_harvested",
   notice: "ui.notice",
 } as const;

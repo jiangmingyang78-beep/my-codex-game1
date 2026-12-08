@@ -1,6 +1,7 @@
 import { getPlayerFeedback } from "@/core/playerFeedback";
 import { INK_STAGES, type InkStage } from "@/systems/ink/inkAbilityConfig";
 import { uiStore } from "../ui/store";
+import { triggerGlobalWindVacuum } from "./survivalWind";
 import { runningAudioContext } from "./zzfx";
 
 /** Procedural Web Audio soundscape & ink SFX (zero external audio files required). */
@@ -120,6 +121,79 @@ export class InkAudioEngine {
     osc.connect(gain).connect(this.syncOutput(ctx));
     osc.start(t);
     osc.stop(t + 0.26);
+  }
+
+  playRiftTear(): void {
+    const ctx = runningAudioContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const out = this.syncOutput(ctx);
+    const buf = ctx.createBuffer(
+      1,
+      Math.ceil(ctx.sampleRate * 0.16),
+      ctx.sampleRate,
+    );
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(1400, t);
+    hp.frequency.exponentialRampToValueAtTime(420, t + 0.14);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.2, t);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+    noise.connect(hp).connect(nGain).connect(out);
+    noise.start(t);
+
+    const thud = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    thud.type = "triangle";
+    thud.frequency.setValueAtTime(160, t);
+    thud.frequency.exponentialRampToValueAtTime(52, t + 0.18);
+    tGain.gain.setValueAtTime(0.18, t);
+    tGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    thud.connect(tGain).connect(out);
+    thud.start(t);
+    thud.stop(t + 0.21);
+  }
+
+  playDecreeVacuumAndChime(stage: InkStage): void {
+    triggerGlobalWindVacuum(0.2);
+    const ctx = runningAudioContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const out = this.syncOutput(ctx);
+    if (this.windFilter && this.windGain) {
+      this.windFilter.frequency.setTargetAtTime(120, t, 0.02);
+      this.windFilter.frequency.setTargetAtTime(
+        INK_STAGES[this.lastStage].lowpassHz,
+        t + 0.2,
+        0.14,
+      );
+      this.windGain.gain.setTargetAtTime(0.004, t, 0.02);
+      const baseGain =
+        this.lastStage === 4
+          ? 0.08
+          : this.lastStage > 0
+            ? 0.025 * this.lastStage
+            : 0;
+      this.windGain.gain.setTargetAtTime(baseGain, t + 0.2, 0.16);
+    }
+    const chimeT = t + 0.04;
+    const baseHz = 440 + stage * 22;
+    for (const ratio of [1, 1.5]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseHz * ratio, chimeT);
+      gain.gain.setValueAtTime(0.09 / ratio, chimeT);
+      gain.gain.exponentialRampToValueAtTime(0.0001, chimeT + 0.62);
+      osc.connect(gain).connect(out);
+      osc.start(chimeT);
+      osc.stop(chimeT + 0.65);
+    }
   }
 
   private syncOutput(ctx: AudioContext): GainNode {

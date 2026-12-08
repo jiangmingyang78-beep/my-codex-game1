@@ -1,3 +1,209 @@
+# Emberwood Ink S2 Upgrade (1-Pass Curl Fluid + Amortized Dirty JFA/RC + 3-Tier Loop)
+
+**Task.** Execute S2 performance optimization: collapse ink fluid into a single Ping-Pong pass using analytic divergence-free 2D Curl Noise + advection + ring-buffer splats (`1` draw/frame vs `3-4`), add 2-frame amortization to dirty JFA/RC moves (`5` + `8` passes) while preserving instant 1-frame polarity-flip flushes, unify 3-tier `high / medium / low` adaptive thresholds in `snowGpuTimer.ts`, and expand unit coverage in `tests/inkAbilitySystem.test.ts`.
+
+**Baseline.** Local `main` at `a53c8fc` + P0/P1/P2/S0/S1 ink upgrades + preserved `tools/knowledge-system/` uncommitted work.
+
+**Changed Files (all 4 core modules <= 250L):**
+- `src/frontend/src/render/lighting/inkFluidShaders.ts` (`118L`): Single unified `INK_FLUID_STEP_FRAG` (analytic `curlFlow` + scroll-compensated semi-Lagrangian advection + damping + 4-splat loop) + `INK_FLUID_COMPOSITE_CHUNK`.
+- `src/frontend/src/render/lighting/inkFluidGl.ts` (`178L`): Compiles/releases 1 `step` program instead of 3.
+- `src/frontend/src/render/lighting/InkFluidField.ts` (`249L`): Executes 1 Ping-Pong pass/step, exposes `maxSplats`, `queuedCount`, `tier`, and consumes `INK_GPU_THRESHOLDS`.
+- `src/frontend/src/render/lighting/inkRadianceGl.ts` (`205L`): Extracted `drawRadiancePass` & `unbindRadianceUnits` helpers.
+- `src/frontend/src/render/lighting/InkRadiancePass.ts` (`250L`): Added 2-frame dirty amortization (`bakePhase 1->2`, 0 passes steady), synchronous 1-frame `setPolarityInvert` / `immediate` flush, and 3-tier `high (4 RC) -> medium (3 RC) -> low (disabled)` adaptation via `INK_GPU_THRESHOLDS`.
+- `src/frontend/src/game/dev/snowGpuTimer.ts` (`143L`): Exported `InkQualityTier` & `INK_GPU_THRESHOLDS`.
+- `src/frontend/src/game/atmosphere/inkFluidBridge.ts` (`203L`): Instant reshape flush (`immediateRadiance`) + zero radiance work when `radiance.disabled`.
+- `tests/inkAbilitySystem.test.ts` (`301L`), `tests/inkFluidField.test.ts` (`125L`), `tests/inkRadianceGrid.test.ts` (`130L`): Added ring-buffer overflow & `inkRadianceGrid` packing/polarity tests + S2 pass-count/amortization assertions.
+
+**Verified Checks (after final edits):**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`611 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28` tables + `27` semantic + `10` syntax JSONs).
+- `node scripts/check-hygiene.mjs`: PASS (`546 files scanned`, 0 new violations).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `pnpm.cmd test`: PASS (`594/594`, incl. `24/24` ink tests across 6 suites).
+- `pnpm.cmd build && pnpm.cmd check:production && node scripts/check-bundle-budget.mjs`: PASS (`totalGzipBytes: 2073065`, `+93 B` vs S1; `maxJsGzipBytes: 315223`).
+- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `26.9s`; 4x CPU Stage 4 `32.43 FPS`, `renderCpuMs: 12.69ms`, `draws: [0, 72, 0]`).
+
+**Still to Verify:**
+- Physical mobile and desktop hardware timing via `EXT_disjoint_timer_query` (`snowGpuProfile`) to confirm GPU frame time < 1.2ms during active Stage 4 fluid+radiance motion.
+
+---
+
+# Emberwood Ink S1 Upgrade (Dimensional Dominance, 3-Beat Impact, Cunfa & Seal HUD)
+
+**Task.** Implement S1 visual/sensory dominance pass: world-anchored paper & `uCameraWorldPx`/`uPixelScale` IGN hard-cuts, zero-alloc 3-beat decree & burning wavefront state machine (`InkBeatState`), pressure-sensitive Cunfa strokes, strict 10 Hz world line-boil vs 60 FPS hero sovereign rim glow, 200ms audio vacuum + chime (`survivalWind` + `inkAudio`), and non-reflow GPU Cinnabar Seal colophon stamp in `InkAbilityHud.tsx`.
+
+**Baseline.** Local `main` at `a53c8fc` + P0/P1/P2/S0 ink upgrades + preserved `tools/knowledge-system/` uncommitted work.
+
+**Changed & Added Files (all <= 261L):**
+- `src/frontend/src/game/atmosphere/inkBeatState.ts` (`102L`, new): Pure 3-beat state machine (Beat 1 `0-33ms` paper+ink silhouette, Beat 2 `33-66ms` black ink + platinum/vermilion rims + Einstein pinch, Beat 3 `66-366ms` noise-perturbed burning wavefront, Idle >= `366ms`).
+- `src/frontend/src/render/lighting/inkPostFxInputs.ts` (`165L`): Added `beatId`, `beatProgress`, `beatStrength`.
+- `src/frontend/src/render/lighting/inkPaperStage.ts` (`81L`): Added pressure-sensitive Cunfa strokes (charred ink shadow accumulation + lit-edge Kasure threads).
+- `src/frontend/src/render/lighting/inkImpactStage.ts` (`194L`): Added `uCameraWorldPx`, `uPixelScale`, `uBeatState`, strict 10 Hz `floor(timeSec * 10.0)` boil, `applyThreeBeatImpact`, and 2–4px burning vermilion/Kasure wavefront.
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` (`219L`): Uploads `uCameraWorldPx`, `uPixelScale`, and `uBeatState`.
+- `src/frontend/src/game/audio/survivalWind.ts` (`128L`) & `inkAudio.ts` (`219L`): Added `duckVacuum` / `triggerGlobalWindVacuum` and `playDecreeVacuumAndChime` (200ms lowpass vacuum press -> harmonic bronze chime).
+- `src/frontend/src/game/atmosphere/inkVfxAudio.ts` (`261L`): Adopted `InkBeatState`, 50ms hitstop + 4% zoom recoil on decree bursts, and vacuum/chime triggers.
+- `src/frontend/src/game/world/HeroArtLayers.ts` (`146L`): Refined 60 FPS hero inner platinum/vermilion sovereign aura (`0xfaf4e6` / `0xf22e1f`).
+- `src/frontend/src/game/ui/InkAbilityHud.tsx` (`95L`): Pure CSS `will-change-transform` Cinnabar Seal stamp on stage upshift / polarity flip.
+- `tests/inkBeatState.test.ts` (`49L`, new) & `tests/inkTuning.test.ts` (`45L`): Unit tests for 3-beat timing, reduced-motion bypass, and 10 Hz / uniform shader tokens.
+
+**Verified Checks (after final edits):**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`611 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28` tables + `27` semantic + `10` syntax JSONs).
+- `node scripts/check-hygiene.mjs`: PASS (`546 files scanned`, 0 new violations).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `node tests/run-unit-tests.mjs tests/inkAbilitySystem.test.ts ... tests/inkBeatState.test.ts`: PASS (`22/22`).
+- `pnpm.cmd test`: PASS (`592/592`).
+- `pnpm.cmd build && pnpm.cmd check:production && node scripts/check-bundle-budget.mjs`: PASS (`totalGzipBytes: 2072972`, `+1532 B` vs S0; `maxJsGzipBytes: 315223`).
+- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `27.8s`; 4-core & 8-core pixel invariance PASS; 4x CPU Stage 4 `33.66 FPS`, `renderCpuMs: 11.81ms`, `draws: [0, 72, 0]`).
+
+**Still to Verify:**
+- Live manual playtest of 3-beat flash cadence, burning wavefront transition, Cunfa gradient thickness, 200ms audio vacuum + bronze chime, and `InkAbilityHud` seal colophon stamp.
+
+---
+
+# Emberwood Ink S0 Refactor (Pipeline Decoupling & Hot-Tuning)
+
+**Task.** Execute S0 strictly equivalent refactor of `InkWorldPostFX.ts` (slimmed to `216L <= 220L`) into modular GLSL stages (`<= 240L`), delete superseded P0 chunk files, add `snowGpuTimer` PostFX CPU/draw profiling hooks, and wire zero-restart runtime hot-tuning into `worldTuningHotReload.ts` + `DevToolbar.tsx`.
+
+**Baseline.** Local `main` at `a53c8fc` + P0/P1/P2 ink upgrades + preserved `tools/knowledge-system/` uncommitted work.
+
+**Changed, Added & Removed Files:**
+- `src/frontend/src/render/lighting/inkTuning.ts` (`68L`, new): Mutable runtime tuning dictionary (`impactFlashMs`, `edgeWidth`, `paperWorldScale`, `kasureThreshold`, `vermilionStrength`) with clamping & reset.
+- `src/frontend/src/render/lighting/inkShaderCommon.ts` (`48L`, new): Shared GLSL HSV/luma math, `ign`, `worldPaperPx`, `snapLogicUv`, and `chromaticExempt`.
+- `src/frontend/src/render/lighting/inkPaperStage.ts` (`75L`, new): `samplePaperLut` + `applyInkStage` consuming `uInkTune`.
+- `src/frontend/src/render/lighting/inkImpactStage.ts` (`164L`, new): `boilHash`, `sampleBoilGradient`, `computeEclipseLens`, `applyInkLetterbox`, `applyImpactFlash`, and `INK_WORLD_FRAG_SHADER`.
+- Deleted superseded `inkPaperShaderChunk.ts` and `inkEclipseShaderChunk.ts`.
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` (`216L <= 220L`): Slim lifecycle shell uploading `uInkTune` and reporting `recordInkPostFxDraw` to `snowGpuTimer`.
+- `src/frontend/src/game/dev/snowGpuTimer.ts` (`131L`): Added `inkPostFxCpuMs`, `inkPostFxDraws`, and `recordInkPostFxDraw`.
+- `src/frontend/src/game/dev/worldTuningHotReload.ts` (`66L`): Exposes dev-only `window.__EMBERWOOD_INK_TUNING__` (`get/set/reset`) + optional `inkTuning` override on `Alt+Shift+R`.
+- `src/frontend/src/game/dev/InkTuningPanel.tsx` (`112L`, new) & `DevToolbar.tsx` (`244L`): Dev-only collapsible 5-slider live tuning panel.
+- `src/frontend/src/game/atmosphere/inkVfxAudio.ts` (`295L`): Reads `inkTuning.impactFlashMs` dynamically.
+- `tests/inkTuning.test.ts` (`45L`, new): Unit tests for `patchInkTuning` clamping, reset, and shader chunk assembly.
+
+**Verified Checks (all run after final source edit):**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`610 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28` tables + `27` semantic + `10` syntax JSONs).
+- `node scripts/check-hygiene.mjs`: PASS (`545 files scanned`, 0 new violations).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `node tests/run-unit-tests.mjs tests/inkAbilitySystem.test.ts ... tests/inkTuning.test.ts`: PASS (`20/20`).
+- `pnpm.cmd test`: PASS (`590/590`).
+- `pnpm.cmd build && pnpm.cmd check:production && node scripts/check-bundle-budget.mjs`: PASS (`totalGzipBytes: 2071440`, `+433 B` vs P2; `maxJsGzipBytes: 315223`).
+- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `29.2s`; 4-core & 8-core pixel invariance PASS; Stage 4 4x CPU `32.98 FPS`, `draws: [0, 72, 0]`).
+
+**Still to Verify:**
+- Interactive in-game slider scrubbing inside `DevToolbar` (`InkTuningPanel`) and `Alt+Shift+R` / `window.__EMBERWOOD_INK_TUNING__` live adjustment during gameplay.
+
+---
+
+# Emberwood Ink P2 Upgrade (Jump Flood SDF + 2D Radiance Cascades)
+
+**Task.** Implement P2 real-time 2D global illumination & SDF edge effects by packing `inkPolarity`/`inkGridBake` data into a dirty-only `128x128` RGBA8 texture (`64x64` tiles around hero at `2x2` texel precision), computing 7-step Jump Flood SDF + 4/3-cascade 2D Radiance Cascades on GPU, instant 1-frame polarity inversion, `d ∈ [0, 3px]` IGN-dithered SDF ink halo / vermilion glyph rims in `InkWorldPostFX`, and smooth `TorchlightAtmosphereLayer` halo handover.
+
+**Baseline.** Local `main` at `a53c8fc` + P0 & P1 ink upgrades + preserved `tools/knowledge-system/` uncommitted work.
+
+**Changed & Added Files:**
+- `src/frontend/src/systems/ink/inkRadianceGrid.ts` (`162L`, new): Pure grid signature & `Uint8Array` packer (`R/G` emission gold/vermilion/flame, `B` occluder, `A` polarity/seal-rift glyph mark) + `mapPolarityCell`.
+- `src/frontend/src/render/lighting/inkRadianceShaders.ts` (`185L`, new): `INK_JFA_SEED_FRAG`, `INK_JFA_STEP_FRAG`, `INK_SDF_FINAL_FRAG`, `INK_RADIANCE_CASCADE_FRAG` (4 sphere-traced rays/probe across 4 or 3 radial cascades), and `INK_RADIANCE_COMPOSITE_CHUNK` (`applyInkRadiance` + `d <= 3px` ink/cinnabar edge VFX).
+- `src/frontend/src/render/lighting/inkRadianceGl.ts` (`160L`, new): Allocates/releases `gridTex`, ping-pong `jfaTex/Fbo`, `sdfTex/Fbo`, ping-pong `radTex/Fbo`, quad VBO, and 4 shader programs reusing `linkProgram`.
+- `src/frontend/src/render/lighting/InkRadiancePass.ts` (`233L`, new): Dirty-only scheduler (0 steady passes; 13 dirty passes @ 4 cascades desktop, 12 dirty passes @ 3 cascades mobile/throttled), 1-frame `setPolarityInvert`, and `snowGpuTimer` auto-degradation.
+- `src/frontend/src/render/lighting/inkFluidGl.ts` (`201L`): Exported `linkProgram`.
+- `src/frontend/src/render/lighting/inkPostFxInputs.ts` (`153L`): Added `radianceStrength`, `polarityInvert`, `radOriginX/Y`, `radWorldW/H`, `radPxScale`.
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` (`287L`): Added `TEXTURE3`/`TEXTURE4` bindings (`uRadianceTex`, `uSdfTex`), `uRadTransform`, `uRadMeta`, and zero-alloc `bindTexUnit` unbinds.
+- `src/frontend/src/game/atmosphere/inkFluidBridge.ts` (`195L`): Owns pre-allocated `gridBuf`, `InkRadiancePass`, dirty-only upload trigger, `snowGpuTimer` quality sync, and GL cleanup.
+- `src/frontend/src/game/atmosphere/inkVfxAudio.ts` (`297L`): Marks radiance dirty on seal/reshape/rift events and passes `state, sys` to `InkFluidBridge`.
+- `src/frontend/src/game/atmosphere/TorchlightAtmosphereLayer.ts` (`313L`): Handover alpha multiplier (`1 -> 0.8 -> 0.55 -> 0.22` across stages `0..4`).
+- `tests/inkRadianceGrid.test.ts` (`115L`, new): Tests grid packing, signature stability/invalidation, polarity inversion mapping, dirty-only 4/3 cascade pass counts, and WebGL teardown.
+
+**Verified Checks & Metrics (after final edit):**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`607 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28` tables + `27` semantic + `10` syntax JSONs).
+- `node scripts/check-hygiene.mjs`: PASS (`542 files scanned`, 0 new violations).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `pnpm.cmd test`: PASS (`588/588`, incl. `18/18` ink tests).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `pnpm.cmd build && pnpm.cmd check:production && node scripts/check-bundle-budget.mjs`: PASS (`totalGzipBytes: 2071007`, `+4031 B` / `+3.94 KiB` vs P1 `2066976 B`; `maxJsGzipBytes: 315223` unchanged).
+- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `28.4s`; Stage 4 4x CPU `32.78 FPS`, `renderCpuMs: 13.71ms`, `inkUpdateMs: 0.42ms`, `draws: [0, 72, 0]`).
+
+**Still to Verify:**
+- Live manual playtest of Jump Flood SDF edges (`d in [0, 3px]`), Radiance Cascades glow falloff, 1-frame polarity inversion flash, and 4 -> 3 cascade adaptation on real mobile hardware.
+
+---
+
+# Emberwood Ink P1 Upgrade (GPU Living Ink Fluid Field)
+
+**Task.** Implement P1 GPU Ping-Pong 1/4-res fluid advection layer for Emberwood's ink sea ("Moses parting the sea" hero wakes, stage/reshape/rift impulses, IGN crisp hard-cut compositing, `snowGpuTimer` adaptive degradation, and complete GL teardown).
+
+**Baseline.** Local `main` at `a53c8fc` + P0 ink upgrade + preserved `tools/knowledge-system/` uncommitted work.
+
+**Changed & Added Files (new <= 254L, modified <= 291L):**
+- `src/frontend/src/render/lighting/inkFluidShaders.ts` (`169L`, new): WebGL 1 GLSL shaders (`INK_FLUID_VERT`, multi-splat `INK_FLUID_SPLAT_FRAG`, `INK_FLUID_VORTICITY_FRAG`, scroll-compensated `INK_FLUID_ADVECTION_FRAG`) + `INK_FLUID_COMPOSITE_CHUNK` (`proceduralCurlFluid`, `applyInkFluid` using logical-pixel snapping and IGN `step(...)` hard cuts).
+- `src/frontend/src/render/lighting/inkFluidGl.ts` (`201L`, new): Half-Float (`OES_texture_half_float` + `OES_texture_half_float_linear`) probing with RGBA8 fallback, FBO completeness check, 3 shader programs, static quad VBO, and complete `releaseFluidResources`.
+- `src/frontend/src/render/lighting/InkFluidField.ts` (`254L`, new): `160x90` / `240x135` Ping-Pong fluid simulator, 16-slot `Float32Array` impulse ring buffer, `full -> halfRate -> curlFallback` adaptive FSM, and full GL state preservation + `destroy(gl)`.
+- `src/frontend/src/render/lighting/inkPostFxInputs.ts` (`125L`): Added `fluidStrength` & `fluidCurlFallback` scalar uniforms.
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` (`259L`): Bound `uFluidTex` on `TEXTURE2` + `uFluidMeta`, runs `fluid.step()` before `rebind()`, composites with `applyInkFluid(..., px * max(uCameraZoom, vec2(1.0)), ...)`, and unbinds `TEXTURE2` post-draw to prevent FBO feedback loops.
+- `src/frontend/src/game/dev/snowGpuTimer.ts` (`119L`): Made `installSnowGpuTimer` idempotent, added rolling `recentGpuMs` updates (1 query every 4 frames post-warmup) and `readGpuFrameMs(scene)`.
+- `src/frontend/src/game/atmosphere/inkRiftHints.ts` (`104L`) & `inkOverlay.ts` (`191L`): Added zero-alloc `forEachActiveRift` / `forEachRift`.
+- `src/frontend/src/game/atmosphere/inkFluidBridge.ts` (`130L`, new): Coordinates `InkFluidField`, `snowGpuTimer`, camera UV projection + `scrollShift`, hero wake/dash Moses split, stage/reshape/rift bursts, and rift swirls.
+- `src/frontend/src/game/atmosphere/inkVfxAudio.ts` (`291L`): Wired `InkFluidBridge`.
+- `tests/inkFluidField.test.ts` (`123L`, new): Unit tests for grid sizing, VRAM byte calculation, splat ring buffer, `RGBA8` / `curlFallback` fallbacks, adaptive FSM, and GL deletion counts.
+
+**Verified Checks & Metrics (after final edit):**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`603 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28` tables + `27` semantic + `10` syntax JSONs).
+- `node scripts/check-hygiene.mjs`: PASS (`538 files scanned`, 0 new violations).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `pnpm.cmd test`: PASS (`585/585`, including `tests/inkFluidField.test.ts` `3/3` and `ink` subset `15/15`).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `pnpm.cmd build && pnpm.cmd check:production && node scripts/check-bundle-budget.mjs`: PASS (`totalGzipBytes: 2066976`, `+5374 B` / `+5.25 KiB` vs P0 `2061602`; `maxJsGzipBytes: 315223` unchanged).
+- Chrome `E2E_TARGET=ink`: PASS (`3/3` in `29.3s`; 4-core & 8-core pan/zoom/resize exact pixel invariance PASS; 4x CPU Stage 4 `34.03 FPS`, `renderCpuMs: 13.77ms`, `inkUpdateMs: 0.50ms`, `draws: [0, 72, 0]`).
+
+**Still to Verify:**
+- Interactive live combat playtest of fluid motion feel (dash wake split, Yin-Yang burst swirl, active rift curl, and adaptive degradation trigger on sustained >6.5ms GPU frames).
+
+---
+
+# Emberwood Ink P0 Upgrade (Decree Burst & Physical Paper)
+
+**Task.** Upgrade Emberwood's ink rendering pipeline (P0) from a grayscale/ink filter into a "dimensional rewrite" visual system: Decree Burst impact frames + Ink Eclipse gravitational lens & shockwave, fibrous rice-paper LUT + wet edge darkening + Kasure flying-white + IGN dithering, Stage 4 chromatic sovereignty (vermilion/molten-gold exemption) + ink letterbox, and 9 FPS line boil vs. crisp hero sovereign outline.
+
+**Baseline.** Local `main` at `a53c8fc` (preserving pre-existing uncommitted `tools/knowledge-system/`, `tests/knowledgeSystem.test.js`, `.gitignore`, `package.json`).
+
+**Uncommitted Changes (P0 Ink Upgrade, all files <= 280 lines):**
+- `src/frontend/src/core/events.ts` (`62L`): Added `EVT.inkRiftHarvested = "ink.rift_harvested"`.
+- `src/frontend/src/systems/ink/inkRift.ts` (`43L`): Emit `EVT.inkRiftHarvested` (`{ tx, ty, wood }`) in `harvestInkRift()`.
+- `src/frontend/src/render/lighting/inkPaperLut.ts` (`120L`): Periodic directional fibrous rice-paper R-channel (`24x6` primary + `6x20` cross + `10x10` base), G-channel `4x4` pigment granulation, B-channel 16x16 blue noise, `FilterMode.NEAREST`.
+- `src/frontend/src/render/lighting/inkPaperShaderChunk.ts` (`104L`, new): `rgb2hsv`/`hsv2rgb`/`luma`/`ign`/`hueBand`, `chromaticExempt` (vermilion stamps/danger + molten-gold lantern/rift cores), and `applyInkStage` (3-tier paper/smoke/soot + Beer-Lambert absorption, 1-2px wet edge darkening, velocity/rift Kasure flying-white streaks, IGN dithering).
+- `src/frontend/src/render/lighting/inkEclipseShaderChunk.ts` (`89L`, new): `boilHash`/`sampleBoilGradient` (9 FPS `floor(timeSec * 9.0)` 2x2-block `±0.42 px` boil, `0` when `timeSec <= 0.001`), `computeEclipseLens` (0-120ms barrel pinch + Einstein ring), `applyInkLetterbox` (6.5% ragged border), `applyImpactFlash` (B&W invert).
+- `src/frontend/src/render/lighting/inkPostFxInputs.ts` (`117L`): Scalar uniforms (`impactFlash`, `eclipseOriginX/Y`, `eclipseProgress`, `heroVelX/Y`, `heroSpeed`, `riftIntensity`, `timeSec`, `letterbox`, `lineBoil`) with zero per-frame allocations.
+- `src/frontend/src/render/lighting/InkWorldPostFX.ts` (`213L`): Composed fragment shader from paper + eclipse chunks; added `uEclipseOrigin`, `uEclipseProgress`, `uWaveRadius`, `uImpactFlash`, `uVelocity`, `uInkMeta`; quantized `worldPx = mod(floor(outPaperCoord * 64.0 + 1.0e-4), 64.0)` for pan/zoom/resize IGN invariance.
+- `src/frontend/src/game/audio/inkAudio.ts` (`181L`): Added `playRiftTear()` procedural Web Audio tear + thud.
+- `src/frontend/src/game/atmosphere/inkVfxAudio.ts` (`280L`): Scalar `waveOriginX`/`waveOriginY`; `triggerEclipseBurst` on `inkStageChanged` (`!revert`), `inkWorldReshaped`, `inkRiftHarvested` driving hitstop (45/60/50ms), camera shake/micro-zoom recoil (3.8%/4.8%/4.2%), flash (48/50/42ms), 0-120ms pinch -> 120-360ms wave expansion, asymmetric letterbox ease (open rate `10`, close rate `22`, snap `< 0.01`).
+- `src/frontend/src/game/world/HeroArtLayers.ts` (`146L`): Lazy 4-sprite 1px offset `outline` + `syncInkSovereignty()` rendering platinum (`0xf6f0e2`) / vermilion (`0xe8281c`) breathing contour at stages `3-4`.
+- `src/frontend/src/game/world/EntityViews.ts` (`274L`): Called `this.heroArt.syncInkSovereignty(ink.stage, ink.inverted, timeSec)` in `syncHero()`.
+
+**Reproduction & Acceptance Criteria:**
+- Trigger ink stage upshift, Yin-Yang inversion (`inkWorldReshaped`), or rift harvest (`inkRiftHarvested`): verify 42-50ms hitstop, 2-3 frame B&W impact flash, 0-120ms radial barrel pinch + Einstein ring, 120-360ms noise-edged rewrite wave, and micro-zoom recoil.
+- Enter Stage 4: verify 3-tier rice-paper ink suppression, glowing vermilion/molten-gold exemption, wet edges, motion flying-white, 9 FPS line boil, 6.5% ragged letterbox, and crisp sovereign hero outline.
+- Return to Stage 0: verify letterbox snaps below `0.01` and `InkWorldPostFX` detaches (`draws === 0`).
+
+**Verified Checks & Results:**
+- `pnpm.cmd fix && pnpm.cmd check && pnpm.cmd typecheck`: PASS (`Checked 599 files`, 0 TS errors).
+- `node scripts/validate-data.mjs`: PASS (`28 validated game tables + survival-balance.json + 27 semantically checked auxiliary JSONs + 10 syntax-only`).
+- `node scripts/check-hygiene.mjs`: PASS (`534 files scanned | 10 oversized (>300L) | 0 escape hatches | 13 empty catches`; all 11 P0 files `<= 280L`).
+- `node scripts/check-depcruise-budget.mjs`: PASS (`0 errors, 0/0 warnings`).
+- `pnpm.cmd test`: PASS (`tests 582 | pass 582 | fail 0`, includes `inkAbilitySystem.test.ts` and `inkPresentation.test.ts`).
+- `KNIP_DISABLE_RAW_TRANSFER=1 pnpm.cmd knip`: PASS.
+- `pnpm.cmd build && pnpm.cmd check:production && pnpm.cmd check:bundle`: PASS (`totalGzipBytes: 2061602`, `maxJsGzipBytes: 315223`).
+- Chrome `E2E_TARGET=ink` (`ink-render.visual.spec.ts` 4-core & 8-core, `ink-timing.spec.ts`): PASS (`3/3`, Stage 4 4x CPU `34.04 FPS`, `renderCpuMs: 15.64ms`, `inkUpdateMs: 0.335ms`, `postFxGpuMs: 2.712ms`, Stage 0 returns to `draws: 0`).
+
+**Still to Verify:**
+- Live manual gameplay inspection of Decree Burst feel, Eclipse ring legibility, flying-white streaks during fast movement, and hero sovereign outline contrast across biomes/enemies (automated E2E covers shader compilation, pan/zoom/resize pixel determinism, and 4x CPU timing, not subjective aesthetic feel during active combat).
+
+---
+
 # Emberwood Ink Render Integration
 
 **Task.** Understand `Emberwood-Ink-Render.zip`, merge it into the repository, verify the game and commit the result.
@@ -39,6 +245,79 @@ See [the v3 excerpts and verification at the end](#ink-ultra-v3-excerpts-and-ver
 **Acceptance criteria.** For merge acceptance, the TypeScript, dependency, data, hygiene, test and build gates pass, and the keyboard actions run through Adventure and update the HUD. For the later manual pass, check the 40 ms stage hitstop, diffusion and particles, world-anchored paper grain and retained cinnabar, sharp full-color seal cutout, live Paper/Ink movement and drain, 60 ms reshape hitstop and 0.12 s inversion, brush-peak terrain refresh, repeat-cast scar exclusion, weather clearing, phase flip, a minimum HP cap of four, and the color restore's 0.25 s chromatic effect and backlash.
 
 See [the merge excerpts and verification at the bottom](#ink-upgrade-excerpts-and-verification). Prior handoffs follow.
+
+# Emberwood Knowledge System: the repository as an interactive Solar System
+
+**Task.** Search the web, combine it with GitHub, and build an interactive knowledge base that uses the Solar System as its outer template. The user chose the Emberwood project as the content and a standalone tool under `tools/knowledge-system`.
+
+**Baseline.** `2245a98` (refactor: consolidate modules, add blue-noise terrain, and fix visual regressions).
+
+**Uncommitted changes at the start.** None. The working tree was clean.
+
+**Sources.**
+- Orbits: JPL "Approximate Positions of the Planets", Table 1 (J2000, valid 1800-2050): https://ssd.jpl.nasa.gov/planets/approx_pos.html. Pluto uses the older JPL table values.
+- Planet facts (diameter, period, day length, mean temperature, moon count): NASA NSSDCA Planetary Fact Sheet: https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+- GitHub REST API: `repos/{owner}/{repo}` and `repos/{owner}/{repo}/languages` for this repository and the 27 repositories cited in the docs and `CREDITS.txt`.
+
+## Reproduction and acceptance
+
+1. Run `pnpm kb`, open http://127.0.0.1:4190.
+2. The Sun is the project core. Eight planets plus Pluto are knowledge domains; moons are documents. The Commit Belt holds one asteroid per commit; comets are cited GitHub repositories.
+3. Clicking a planet zooms in and spreads its moons. Clicking a moon shows lines, commits touching it, outline and cross-document links, and "Read document" opens the rendered Markdown.
+4. `/` search finds documents, modules, commits and repositories (Chinese works through substring matching). Picking a result flies to the body.
+5. Accept when the gates pass and `pnpm kb:build` writes a working static site.
+
+## Changed files
+
+| Path | Responsibility | Lines |
+| --- | --- | ---: |
+| `tools/knowledge-system/constellation.json` | Body-to-domain mapping (paths and globs), JPL elements, NASA facts | 88 |
+| `tools/knowledge-system/collect.mjs` | Reads docs, `git log`, source tree; writes `generated/knowledge.json` | 152 |
+| `tools/knowledge-system/github.mjs` | GitHub API with `.cache/github.json` fallback, `KB_OFFLINE`, `GITHUB_TOKEN` | 69 |
+| `tools/knowledge-system/src/orbits.js` | Kepler solver, J2000 positions, log distance compression, seeded random | 78 |
+| `tools/knowledge-system/src/system.js` | Builds planets, moons, belt and comets; moves them in time | 118 |
+| `tools/knowledge-system/src/camera.js` | Orbit camera, projection, drag and wheel input | 71 |
+| `tools/knowledge-system/src/render.js`, `bodies.js` | Canvas 2D frame, lit planets, tilted rings, comet tails, picking | 143, 120 |
+| `tools/knowledge-system/src/panel.js`, `reader.js`, `markdown.js` | Inspector, document reader, escaped Markdown renderer | 107, 67, 106 |
+| `tools/knowledge-system/src/search.js`, `controls.js`, `main.js`, `dom.js` | Search, clock and keys, wiring, DOM helper | 53, 113, 123, 15 |
+| `tools/knowledge-system/index.html`, `style.css`, `vite.config.mjs`, `README.md` | Page, styles, Vite config (port 4190), usage | 37, 121, 13, 31 |
+| `tests/knowledgeSystem.test.js` | Kepler, Earth position, compression order, Markdown safety, search | 55 |
+| `package.json` | `kb` and `kb:build` scripts | +2 |
+| `.gitignore` | Ignores `tools/knowledge-system/generated/` | +1 |
+
+No game source under `src/frontend/src` changed.
+
+## Key excerpts
+
+```js
+// orbits.js: heliocentric position from J2000 elements
+const n = 360 / periodDays(el.a);
+const M = ((((el.L - el.peri + n * days) % 360) + 540) % 360 - 180) * RAD;
+const E = solveKepler(M, el.e);
+// compressRadius(au) = 70 + 112 * log2(1 + au)
+```
+
+```js
+// collect.mjs: constellation.json globs decide the body; unmatched docs go to Pluto
+const rules = [config.sun, ...config.planets].flatMap((b) => (b.docs ?? []).map((g) => [globRe(g), b.id]));
+for (const d of docs) d.body = rules.find(([re]) => re.test(d.path))?.[1] ?? fallback;
+```
+
+The Markdown renderer escapes all text before applying inline markup. Links become `http(s)` anchors with `rel="noopener noreferrer"`, in-repo document links, or plain text; `javascript:` never becomes a link.
+
+## Tests and results
+
+- `pnpm typecheck`, `pnpm check`, `pnpm depcruise` (0 violations), `pnpm validate:data`, `pnpm check:hygiene`, `pnpm knip`: pass.
+- `pnpm test`: 570/570 pass, including 6 new knowledge-system tests. The Kepler test found that the first solver did not converge at e = 0.85; it now starts from `M + e sin M` and iterates to 1e-12.
+- `pnpm build` and `pnpm kb:build`: pass. Collector output: 44 docs, 11 modules, 131 commits, 27 cited repos, GitHub live.
+- Browser check in a 555 px wide panel: overview, `#saturn` deep link, document panel, reader open and `Esc` close, search for `blue-noise` and jump to the comet all worked with no console errors.
+
+## Still to verify
+
+- Wide desktop layout (above 900 px) and touch drag on a phone were not checked by a person.
+- Cross-document links use filename matching, so a doc that mentions `HANDOFF.md` inside `AI_HANDOFF.md` text can produce an extra link.
+
+---
 
 # Survival terrain: blue-noise ground, macro-block water and soft biome fringes
 

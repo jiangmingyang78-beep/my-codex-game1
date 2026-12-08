@@ -159,6 +159,10 @@ export class InkOverlay {
     }
   }
 
+  forEachRift(cb: (wx: number, wy: number, sign: number) => void): void {
+    this.rifts.forEachActiveRift(cb);
+  }
+
   private addScar(key: string, tx: number, ty: number, size: number): void {
     this.drawnScars.add(key);
     const x = tx * size;

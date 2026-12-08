@@ -85,6 +85,19 @@ export class InkRiftHints {
     }
     return mask !== 0;
   }
+  forEachActiveRift(cb: (wx: number, wy: number, sign: number) => void): void {
+    if (!this.mask || !this.size) return;
+    for (let i = 0; i < 25; i++) {
+      if (!(this.mask & (1 << i))) continue;
+      const tx = this.cx + (i % 5) - 2;
+      const ty = this.cy + Math.floor(i / 5) - 2;
+      cb(
+        (tx + 0.5) * this.size,
+        (ty + 0.62) * this.size,
+        (tx ^ ty) & 1 ? 1 : -1,
+      );
+    }
+  }
   destroy(): void {
     this.g.destroy();
   }

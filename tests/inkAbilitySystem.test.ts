@@ -16,14 +16,9 @@ import { getSystems } from "@/core/systems";
 import type { GameEvent } from "@/core/types";
 import { INK_LIMITS } from "@/systems/ink/inkAbilityConfig";
 import { dispatchInkAction } from "@/systems/ink/inkGridBake";
-import {
-  getInkState,
-  inkArchive,
-  isInsideInkSeal,
-  isTileScarred,
-  canHarvestInkRift,
-  sampleInkPolarity,
-} from "@/systems/ink/inkPolarity";
+import { getInkState, inkArchive, isInsideInkSeal, isTileScarred, canHarvestInkRift, sampleInkPolarity } from "@/systems/ink/inkPolarity";
+import { InkFluidField } from "@/render/lighting/InkFluidField";
+import { INK_RADIANCE_GRID_SIZE, mapPolarityCell, packInkRadianceGrid } from "@/systems/ink/inkRadianceGrid";
 import {
   revertInkColor,
   stepInkStage,
@@ -254,4 +249,53 @@ test("F and X in one step bake a substantially larger safe paper area than an or
   const flared = bake(true);
   t.diagnostic(`safe tiles: normal=${normal}, flare=${flared}`);
   assert.ok(flared >= normal + 12);
+});
+
+test("InkFluidField impulse ring buffer bounds zero-alloc capacity across overflow splats", () => {
+  const f = new InkFluidField(false, false);
+  for (let i = 0; i < 32; i++) {
+    f.queueSplat(0.1 * (i % 9), 0.5, 0.08, 0.2, -0.1, 0.4, 0.5, 0.3, 0.2);
+  }
+  assert.equal(f.queuedCount, f.maxSplats);
+  assert.equal(f.tier, "medium");
+  const noop = () => undefined;
+  let draws = 0;
+  const gl = new Proxy(
+    {
+      FRAMEBUFFER_COMPLETE: 0x8cd5,
+      COMPILE_STATUS: 0x8b81,
+      LINK_STATUS: 0x8b82,
+      TEXTURE0: 0x84c0,
+      getExtension: () => null,
+      createShader: () => ({}),
+      getShaderParameter: () => true,
+      createProgram: () => ({}),
+      getProgramParameter: () => true,
+      getAttribLocation: () => 0,
+      getUniformLocation: () => ({}),
+      createTexture: () => ({}),
+      createFramebuffer: () => ({}),
+      createBuffer: () => ({}),
+      checkFramebufferStatus: () => 0x8cd5,
+      getParameter: (k: number) => (k === 0x84c0 ? 0x84c0 : null),
+      isEnabled: () => false,
+      drawArrays: () => draws++,
+    } as Record<string, unknown>,
+    { get: (t, p) => (typeof p === "string" && p in t ? t[p] : typeof p === "string" && /^[A-Z0-9_]+$/.test(p) ? 1 : noop) },
+  ) as unknown as WebGLRenderingContext;
+  f.step(gl);
+  assert.equal(draws, 1);
+  assert.equal(f.queuedCount, f.maxSplats - 4);
+  f.destroy(gl);
+});
+
+test("inkRadianceGrid Uint8Array packing and Yin-Yang polarity mapping invert cleanly", () => {
+  const { state, sys, tx, ty } = inkField();
+  const buf = new Uint8Array(INK_RADIANCE_GRID_SIZE * INK_RADIANCE_GRID_SIZE * 4);
+  const bounds = { originX: 0, originY: 0, worldW: 1, worldH: 1, centerTx: tx, centerTy: ty, signature: "" };
+  packInkRadianceGrid(state, sys, buf, bounds);
+  assert.equal(buf.length, 128 * 128 * 4);
+  assert.deepEqual(mapPolarityCell(255, 0, 0, false), { occluder: true, glyph: false });
+  assert.deepEqual(mapPolarityCell(255, 0, 0, true), { occluder: false, glyph: false });
+  assert.deepEqual(mapPolarityCell(0, 255, 0, true), { occluder: true, glyph: false });
 });

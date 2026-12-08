@@ -2,9 +2,17 @@ const NOISE_RATE = 22_050;
 const NOISE_SECONDS = 2;
 const WIND_GAIN = 0.11;
 const LOOP_EDGE_SAMPLES = 220;
+const activeWinds = new Set<SurvivalWind>();
+
+/** Briefly ducks and low-passes all active environmental wind loops for vacuum decrees. */
+export function triggerGlobalWindVacuum(durationSec = 0.2): void {
+  for (const wind of activeWinds) wind.duckVacuum(durationSec);
+}
 
 /** One quiet procedural wind loop on the independent Survival mixer. */
 export class SurvivalWind {
+  private ctx?: AudioContext;
+  private filter?: BiquadFilterNode;
   private gain?: GainNode;
   private originalMix?: GainNode;
   private pineMix?: GainNode;
@@ -12,6 +20,22 @@ export class SurvivalWind {
   private level = 0;
 
   constructor(readonly pineSampleUrl?: string) {}
+
+  duckVacuum(durationSec = 0.2): void {
+    const { ctx, filter, gain } = this;
+    if (!ctx || ctx.state === "closed") {
+      activeWinds.delete(this);
+      return;
+    }
+    if (!filter || !gain || ctx.state !== "running") return;
+    const t = ctx.currentTime;
+    filter.frequency.cancelScheduledValues(t);
+    filter.frequency.setTargetAtTime(140, t, 0.025);
+    filter.frequency.setTargetAtTime(620, t + durationSec, 0.14);
+    gain.gain.cancelScheduledValues(t);
+    gain.gain.setTargetAtTime(0.008, t, 0.02);
+    gain.gain.setTargetAtTime(this.level * WIND_GAIN, t + durationSec, 0.16);
+  }
 
   sync(
     ctx: AudioContext | undefined,
@@ -44,6 +68,9 @@ export class SurvivalWind {
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.value = 620;
+      this.ctx = ctx;
+      this.filter = filter;
+      activeWinds.add(this);
       this.gain = ctx.createGain();
       this.gain.gain.value = 0;
       source.connect(filter);

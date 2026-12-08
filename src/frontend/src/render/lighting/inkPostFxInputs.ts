@@ -16,6 +16,29 @@ export interface InkPostFxUniforms {
   worldY: number;
   worldWidth: number;
   worldHeight: number;
+  impactFlash?: number;
+  eclipseOriginX?: number;
+  eclipseOriginY?: number;
+  eclipseProgress?: number;
+  heroVelX?: number;
+  heroVelY?: number;
+  heroSpeed?: number;
+  riftIntensity?: number;
+  timeSec?: number;
+  letterbox?: number;
+  lineBoil?: number;
+  fluidStrength?: number;
+  fluidCurlFallback?: boolean;
+  radianceStrength?: number;
+  polarityInvert?: boolean;
+  radOriginX?: number;
+  radOriginY?: number;
+  radWorldW?: number;
+  radWorldH?: number;
+  radPxScale?: number;
+  beatId?: number;
+  beatProgress?: number;
+  beatStrength?: number;
 }
 
 /** World-space inputs are projected by the camera at draw time. */
@@ -33,6 +56,29 @@ export class InkPostFxInputs {
   chromaSplit = 0;
   brushDryness = 0;
   lowQuality = false;
+  impactFlash = 0;
+  eclipseOriginX = 0;
+  eclipseOriginY = 0;
+  eclipseProgress = 1;
+  heroVelX = 0;
+  heroVelY = 0;
+  heroSpeed = 0;
+  riftIntensity = 0;
+  timeSec = 0;
+  letterbox = 0;
+  lineBoil = 0;
+  fluidStrength = 0;
+  fluidCurlFallback = false;
+  radianceStrength = 0;
+  polarityInvert = false;
+  radOriginX = 0;
+  radOriginY = 0;
+  radWorldW = 1;
+  radWorldH = 1;
+  radPxScale = 256;
+  beatId = 0;
+  beatProgress = 0;
+  beatStrength = 0;
 
   private readonly legacy: InkPostFxUniforms = {
     stage: 0,
@@ -52,6 +98,29 @@ export class InkPostFxInputs {
     worldY: 0,
     worldWidth: 1,
     worldHeight: 1,
+    impactFlash: 0,
+    eclipseOriginX: 0,
+    eclipseOriginY: 0,
+    eclipseProgress: 1,
+    heroVelX: 0,
+    heroVelY: 0,
+    heroSpeed: 0,
+    riftIntensity: 0,
+    timeSec: 0,
+    letterbox: 0,
+    lineBoil: 0,
+    fluidStrength: 0,
+    fluidCurlFallback: false,
+    radianceStrength: 0,
+    polarityInvert: false,
+    radOriginX: 0,
+    radOriginY: 0,
+    radWorldW: 1,
+    radWorldH: 1,
+    radPxScale: 256,
+    beatId: 0,
+    beatProgress: 0,
+    beatStrength: 0,
   };
 
   sync(next: Partial<InkPostFxUniforms>): void {
@@ -69,5 +138,28 @@ export class InkPostFxInputs {
     this.chromaSplit = u.chromaSplit;
     this.brushDryness = u.brushDryness;
     this.lowQuality = u.lowQuality;
+    this.impactFlash = u.impactFlash ?? 0;
+    this.eclipseOriginX = u.eclipseOriginX ?? this.originX;
+    this.eclipseOriginY = u.eclipseOriginY ?? this.originY;
+    this.eclipseProgress = u.eclipseProgress ?? 1;
+    this.heroVelX = u.heroVelX ?? 0;
+    this.heroVelY = u.heroVelY ?? 0;
+    this.heroSpeed = u.heroSpeed ?? 0;
+    this.riftIntensity = u.riftIntensity ?? 0;
+    this.timeSec = u.timeSec ?? 0;
+    this.letterbox = u.letterbox ?? 0;
+    this.lineBoil = u.lineBoil ?? 0;
+    this.fluidStrength = u.fluidStrength ?? 0;
+    this.fluidCurlFallback = u.fluidCurlFallback ?? false;
+    this.radianceStrength = u.radianceStrength ?? 0;
+    this.polarityInvert = u.polarityInvert ?? false;
+    this.radOriginX = u.radOriginX ?? 0;
+    this.radOriginY = u.radOriginY ?? 0;
+    this.radWorldW = u.radWorldW ?? 1;
+    this.radWorldH = u.radWorldH ?? 1;
+    this.radPxScale = u.radPxScale ?? 256;
+    this.beatId = u.beatId ?? 0;
+    this.beatProgress = u.beatProgress ?? 0;
+    this.beatStrength = u.beatStrength ?? 0;
   }
 }

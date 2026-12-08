@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PixelButton } from "../ui/PixelButton";
 import { type DevEnemyOption, commands } from "../ui/commands";
 import { toast } from "../ui/toastBridge";
+import { InkTuningPanel } from "./InkTuningPanel";
 import { renderMetrics } from "./renderMetrics";
 import { spawnDebug } from "./spawnDebug";
 
@@ -237,6 +238,7 @@ export function DevToolbar() {
           Clear
         </PixelButton>
       </div>
+      <InkTuningPanel />
     </section>
   );
 }

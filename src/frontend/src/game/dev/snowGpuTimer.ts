@@ -13,9 +13,24 @@ interface TimerQuery {
   deleteQueryEXT(query: Query): void;
 }
 
+export type InkQualityTier = "high" | "medium" | "low";
+
+export const INK_GPU_THRESHOLDS = {
+  downgradeMs: 6.5,
+  recoverMs: 4.0,
+  downgradeFps: 46,
+  recoverFps: 56,
+  highToMedFrames: 12,
+  medToLowFrames: 24,
+  recoverFrames: 90,
+} as const;
+
 interface SnowGpuProfile {
   status: "canvas" | "unsupported" | "measuring";
   samplesMs: number[];
+  recentGpuMs: number | null;
+  inkPostFxCpuMs: number;
+  inkPostFxDraws: number;
   discarded: number;
   frames: number;
   renderer?: string;
@@ -30,12 +45,28 @@ export function snowGpuProfile(scene: Phaser.Scene) {
   return profiles.get(scene);
 }
 
+export function readGpuFrameMs(scene: Phaser.Scene): number | null {
+  return profiles.get(scene)?.recentGpuMs ?? null;
+}
+
+export function recordInkPostFxDraw(scene: Phaser.Scene, cpuMs: number): void {
+  const p = profiles.get(scene);
+  if (!p) return;
+  p.inkPostFxDraws++;
+  p.inkPostFxCpuMs =
+    p.inkPostFxDraws === 1 ? cpuMs : p.inkPostFxCpuMs * 0.85 + cpuMs * 0.15;
+}
+
 /** Phaser 3.90 creates a WebGL 1 context. Use its asynchronous timer extension when exposed. */
 export function installSnowGpuTimer(scene: Phaser.Scene): void {
+  if (profiles.has(scene)) return;
   const renderer = scene.game.renderer;
   const profile: SnowGpuProfile = {
     status: "canvas",
     samplesMs: [],
+    recentGpuMs: null,
+    inkPostFxCpuMs: 0,
+    inkPostFxDraws: 0,
     discarded: 0,
     frames: 0,
   };
@@ -79,12 +110,16 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
       timer.deleteQueryEXT(query);
       if (!Number.isFinite(nanoseconds) || nanoseconds <= 0)
         profile.discarded++;
-      else if (profile.samplesMs.length < MAX_SAMPLES)
-        profile.samplesMs.push(nanoseconds / 1e6);
+      else {
+        const ms = nanoseconds / 1e6;
+        profile.recentGpuMs = ms;
+        if (profile.samplesMs.length < MAX_SAMPLES) profile.samplesMs.push(ms);
+      }
     }
     if (
       pending.length >= MAX_PENDING ||
-      profile.samplesMs.length + pending.length >= MAX_SAMPLES
+      (profile.samplesMs.length + pending.length >= MAX_SAMPLES &&
+        (profile.frames & 3) !== 0)
     )
       return;
     active = timer.createQueryEXT();

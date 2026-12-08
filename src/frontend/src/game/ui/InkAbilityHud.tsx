@@ -1,5 +1,5 @@
 import type { InkHudState } from "@/systems/ink/inkWorldSim";
-import { memo } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 interface InkAbilityHudProps {
   ink: InkHudState;
@@ -17,6 +17,32 @@ export const InkAbilityHud = memo(function InkAbilityHud({
   ink,
 }: InkAbilityHudProps) {
   const cd = Math.ceil(ink.reshapeCooldownSec);
+  const prevStageRef = useRef(ink.stage);
+  const prevPolRef = useRef(ink.polarity);
+  const [stamp, setStamp] = useState<{ key: number; label: string } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let nextLabel = "";
+    if (ink.stage > prevStageRef.current) {
+      nextLabel = ink.stage === 4 ? "INK IV" : `SHIFT ${ink.stage}`;
+    } else if (
+      ink.stage === 4 &&
+      ink.polarity &&
+      prevPolRef.current &&
+      ink.polarity !== prevPolRef.current
+    ) {
+      nextLabel = ink.polarity === "INK_BLACK" ? "INVERT" : "PAPER";
+    }
+    prevStageRef.current = ink.stage;
+    prevPolRef.current = ink.polarity;
+    if (!nextLabel) return;
+    setStamp({ key: Date.now(), label: nextLabel });
+    const id = window.setTimeout(() => setStamp(null), 900);
+    return () => window.clearTimeout(id);
+  }, [ink.stage, ink.polarity]);
+
   return (
     <div
       data-hud-ink
@@ -26,11 +52,21 @@ export const InkAbilityHud = memo(function InkAbilityHud({
         <span className={`font-pixel ${STAGE_ACCENTS[ink.stage]}`}>
           {ink.stage} · {ink.name}
         </span>
-        {ink.sealActive && (
-          <span className="rounded bg-red-700/80 px-1 py-0.5 text-[10px] font-semibold text-amber-100">
-            Cinnabar Seal
-          </span>
-        )}
+        <div className="flex items-center gap-1">
+          {stamp && (
+            <span
+              key={stamp.key}
+              className="animate-pulse border border-red-400 bg-red-800/90 px-1.5 py-0.5 font-pixel text-[9px] tracking-wider text-amber-100 will-change-transform"
+            >
+              {stamp.label}
+            </span>
+          )}
+          {ink.sealActive && (
+            <span className="rounded bg-red-700/80 px-1 py-0.5 text-[10px] font-semibold text-amber-100">
+              Cinnabar Seal
+            </span>
+          )}
+        </div>
       </div>
 
       {ink.stage === 4 && ink.polarity && (

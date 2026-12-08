@@ -31,6 +31,7 @@ export function harvestInkRift(
   if (wood > 0 && addItem(data, inventory, "wood", wood))
     discoverRecipes(state, sys, events);
   events.push(
+    makeEvent(EVT.inkRiftHarvested, hero.x, hero.y, { tx, ty, wood }),
     makeEvent(EVT.notice, hero.x, hero.y, {
       message:
         wood > 0
