@@ -1,6 +1,7 @@
 import type { EnemyAttack } from "../dataTypes";
 import { EVT } from "../events";
 import { invalid } from "../schemaChecks";
+import { distance2D } from "../spatialHash";
 import type { AiAction, AiArg, AiCondition } from "./aiSchema";
 import type {
   ActionNode,
@@ -24,7 +25,7 @@ function toward(
 ): void {
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
-  const scale = (speed * dt) / (Math.hypot(dx, dy) || 1);
+  const scale = (speed * dt) / (distance2D(dx, dy) || 1);
   ctx.moveBy(enemy, dx * scale, dy * scale);
 }
 
@@ -40,7 +41,7 @@ function windup(
 ): void {
   const dx = target.x - enemy.x;
   const dy = target.y - enemy.y;
-  const distance = Math.hypot(dx, dy) || 1;
+  const distance = distance2D(dx, dy) || 1;
   enemy.dirX = dx / distance;
   enemy.dirY = dy / distance;
   enemy.phase = "windup";
@@ -121,7 +122,7 @@ export function makeAction(node: AiAction, attack: EnemyAttack): ActionNode {
           const dx = p.x - e.x;
           const dy = p.y - e.y;
           const scale =
-            (speed * dt * node.retreatSpeed) / (Math.hypot(dx, dy) || 1);
+            (speed * dt * node.retreatSpeed) / (distance2D(dx, dy) || 1);
           ctx.moveBy(e, dx * scale, dy * scale);
         } else return false;
         return true;

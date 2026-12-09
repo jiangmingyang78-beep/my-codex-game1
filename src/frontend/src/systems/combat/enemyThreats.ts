@@ -24,16 +24,20 @@ export function clearPath(
   bx: number,
   by: number,
 ) {
-  const length = distance2D(bx - ax, by - ay);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const { world } = sys;
+  const { changesByObjectId } = state;
+  const length = distance2D(dx, dy);
   const samples = Math.ceil(length / (sys.data.tileSize / 2));
   for (let i = 1; i <= samples; i++) {
     const fraction = i / samples;
     if (
       blockedAt(
-        sys.world,
-        state.changesByObjectId,
-        ax + (bx - ax) * fraction,
-        ay + (by - ay) * fraction,
+        world,
+        changesByObjectId,
+        ax + dx * fraction,
+        ay + dy * fraction,
         0.1,
       )
     )

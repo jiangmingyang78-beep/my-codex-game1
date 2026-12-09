@@ -26,6 +26,7 @@ export class FlowField {
   private readonly dist: Float64Array;
   private readonly next: Int32Array;
   private readonly heap: Int32Array;
+  private readonly priorities: Float64Array;
   private readonly position: Int32Array;
   private readonly affected: Int32Array;
   private readonly marked: Uint8Array;
@@ -46,42 +47,49 @@ export class FlowField {
     this.dist = new Float64Array(area);
     this.next = new Int32Array(area).fill(-1);
     this.heap = new Int32Array(area);
-    this.position = new Int32Array(area);
+    this.priorities = new Float64Array(area);
+    this.position = new Int32Array(area).fill(-1);
   }
   private push(cell: number) {
-    const { position, heap, dist } = this;
+    const { position, heap, priorities, dist } = this;
     const value = dist[cell];
     let i = position[cell];
     if (i < 0) i = this.count++;
     while (i > 0) {
       const parent = (i - 1) >> 1;
       const other = heap[parent];
-      if (dist[other] <= value) break;
+      const priority = priorities[parent];
+      if (priority <= value) break;
       heap[i] = other;
+      priorities[i] = priority;
       position[other] = i;
       i = parent;
     }
     heap[i] = cell;
+    priorities[i] = value;
     position[cell] = i;
   }
   private pop() {
-    const { heap, dist, position } = this;
+    const { heap, priorities, position } = this;
     const first = heap[0];
     const count = --this.count;
     const last = heap[count];
-    const value = dist[last];
+    const value = priorities[count];
     let i = 0;
     while (i * 2 + 1 < count) {
       let child = i * 2 + 1;
-      if (child + 1 < count && dist[heap[child + 1]] < dist[heap[child]])
+      if (child + 1 < count && priorities[child + 1] < priorities[child])
         child++;
       const other = heap[child];
-      if (value <= dist[other]) break;
+      const priority = priorities[child];
+      if (value <= priority) break;
       heap[i] = other;
+      priorities[i] = priority;
       position[other] = i;
       i = child;
     }
     heap[i] = last;
+    priorities[i] = value;
     position[last] = i;
     position[first] = -1;
     return first;
@@ -101,7 +109,6 @@ export class FlowField {
     this.left = x - half;
     this.top = y - half;
     this.dist.fill(Number.POSITIVE_INFINITY);
-    this.position.fill(-1);
     this.next.fill(-1);
     this.count = 0;
     if (typeof cost === "function") {
