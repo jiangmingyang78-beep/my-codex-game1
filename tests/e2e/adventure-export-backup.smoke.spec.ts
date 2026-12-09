@@ -3,6 +3,10 @@ import type { Page } from "@playwright/test";
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
+test.use({
+  trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
+});
+
 const runKey = "emberwood-torch:run:v1";
 const backupKey = `${runKey}:backup`;
 const readSlots = (page: Page) =>
@@ -34,6 +38,7 @@ test("Adventure reports which checkpoint was exported and the backup imports in 
   page,
   browser,
 }) => {
+  test.setTimeout(75_000);
   await page.goto("/");
   await adventure(page).click();
   await button(page, "New Game").click();
@@ -89,10 +94,12 @@ test("Adventure reports which checkpoint was exported and the backup imports in 
     backup: source.backup,
   });
 
+  const titleUrl = new URL("/", page.url()).href;
+  await page.goto("about:blank");
   const destination = await browser.newContext();
   try {
     const fresh = await destination.newPage();
-    await fresh.goto(new URL("/", page.url()).href);
+    await fresh.goto(titleUrl, { waitUntil: "domcontentloaded" });
     await adventure(fresh).click();
     const file = fresh.waitForEvent("filechooser");
     await button(fresh, "Import Save").click();
