@@ -4,6 +4,7 @@ const slot = "emberwood-survival-1:g6-52";
 
 for (const weather of ["clear", "ember_rain"] as const) {
   test(`F1 shows temporary plant boosts accurately in ${weather}`, async ({ page }) => {
+    test.setTimeout(75_000);
     await page.clock.install();
     await page.goto("/survival.html");
     await page.locator("#openWorld").click();

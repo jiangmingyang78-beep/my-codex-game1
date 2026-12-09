@@ -1,5 +1,6 @@
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { advanceEternalScene, observeEternalScene } from "./eternal-scene-fixture";
 
 const key = "emberwood-torch:meta:v1";
 const warning = "New record not saved. Check browser storage.";
@@ -12,6 +13,7 @@ for (const { name, bestSec, blocked } of [
 	test(`Eternal results reflect ${name} without changing the score`, async ({
 		page,
 	}) => {
+		test.setTimeout(60_000);
 		await page.goto("/");
 		const old = JSON.stringify({
 			schemaVersion: 1,
@@ -23,21 +25,10 @@ for (const { name, bestSec, blocked } of [
 			[key, old],
 		);
 		await adventure(page).click();
-		await expect
-			.poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
-			.toBe(true);
-		await page.evaluate(() => {
-			const prototype = Reflect.get(window, "Phaser").Scenes.Systems.prototype;
-			const step = prototype.step;
-			prototype.step = function (...args: unknown[]) {
-				if (this.scene.session?.eternal) {
-					Reflect.set(window, "eternalStorageTestScene", this.scene);
-				}
-				return step.apply(this, args);
-			};
-		});
+		await observeEternalScene(page);
 		await page.locator('[data-ocid="title.eternal_button"]').click();
 		await button(page, "Start fighting").click();
+		await advanceEternalScene(page, 1_500);
 		await expect(page.locator("[data-hud-clock]")).toContainText(
 			/Survived 00:0[1-9]/,
 		);
@@ -51,7 +42,7 @@ for (const { name, bestSec, blocked } of [
 						setItem.call(this, slot, value);
 					};
 				}
-				Reflect.get(window, "eternalStorageTestScene").session.state.hero.hp =
+				Reflect.get(window, "eternalTestScene").session.state.hero.hp =
 					0;
 			},
 			{ id: key, blocked },

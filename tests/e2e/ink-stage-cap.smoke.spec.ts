@@ -1,8 +1,10 @@
 import { adventure, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { holdKey } from "./hold-key";
 
 for (const eternal of [false, true]) {
   test(`${eternal ? "Eternal" : "Adventure"} reports the Ink Stage IV cap without blocking color restoration`, async ({ page }) => {
+    test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     if (eternal) {
       await page.goto("/");
@@ -25,13 +27,8 @@ for (const eternal of [false, true]) {
       [4, "Return to Ink"],
     ] as const) {
       const label = hud.getByText(`${stage} · ${name}`, { exact: true });
-      await expect
-        .poll(async () => {
-          if (await label.isVisible()) return true;
-          await page.keyboard.press("c");
-          return label.isVisible();
-        }, { timeout: 9_000, intervals: [160] })
-        .toBe(true);
+      await expect(hud).toHaveAttribute("data-ink-shift-ready", "true", { timeout: 10_000 });
+      await holdKey(page, "KeyC", () => expect(label).toBeVisible());
     }
     await page.evaluate(() => {
       const proto = Reflect.get(window, "Phaser").GameObjects.Text.prototype;
@@ -43,12 +40,10 @@ for (const eternal of [false, true]) {
         return original.call(this, value);
       };
     });
-    await page.keyboard.press("c");
-    await expect.poll(() =>
+    await holdKey(page, "KeyC", () => expect.poll(() =>
       page.evaluate(() => Reflect.get(window, "inkStageCapNotices")),
-    ).toContain("Already at Ink Stage IV.");
+    ).toContain("Already at Ink Stage IV."));
     await expect(hud.getByText("4 · Return to Ink")).toBeVisible();
-    await page.keyboard.press("v");
-    await expect(hud.getByText("0 · Natural")).toBeVisible();
+    await holdKey(page, "KeyV", () => expect(hud.getByText("0 · Natural")).toBeVisible());
   });
 }

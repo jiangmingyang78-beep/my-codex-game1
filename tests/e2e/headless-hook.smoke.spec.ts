@@ -72,34 +72,3 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });
-
-test("DEV tape export, import and seek reproduce the displayed live tick", async ({page})=>{
-  await page.goto("/");
-  await page.locator(ocid("title.adventure_button")).click();
-  await page.locator(ocid("title.new_game_button")).click();
-  await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
-  await expect(page.locator("[data-hud-ink]")).toContainText("0 · Natural");
-  await page.keyboard.down("KeyD");
-  await page.keyboard.down("KeyC");
-  await expect(page.locator("[data-hud-ink]")).toContainText("1 · Faded Verdant");
-  await page.keyboard.up("KeyC");
-  await page.keyboard.up("KeyD");
-  await page.keyboard.press("Backquote");
-  const panel = page.getByRole("group",{name:"Command tape"});
-  const downloadEvent=page.waitForEvent("download");
-  await panel.getByText("Export tape JSON").click();
-  const download=await downloadEvent;
-  const status=panel.locator("output");
-  const end=await status.innerText();
-  expect(end).toMatch(/^Tick [1-9]\d* .* [0-9a-f]{8}$/);
-  await panel.getByLabel("Target tick").fill("0");
-  await panel.getByText("Seek to tick").click();
-  await expect(status).toContainText("Tick 0 ·");
-  const chooser=page.waitForEvent("filechooser");
-  await panel.getByText("Import and replay").click();
-  await (await chooser).setFiles((await download.path())!);
-  await expect(status).toHaveText(end);
-  await panel.getByLabel("Target tick").fill("1");
-  await panel.getByText("Seek to tick").click();
-  await expect(status).toContainText("Tick 1 ·");
-});

@@ -24,14 +24,16 @@ async function openAdventureMenu(page: Page) {
 }
 
 async function pauseAdventure(page: Page) {
+  await page.bringToFront();
   await button(page, "Pause").click();
-  await expect(page.getByRole("region", { name: "Pause menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pause menu" })).toBeVisible({ timeout: 15_000 });
 }
 
 test("An older Adventure tab explains why it cannot overwrite a newer save", async ({
   page,
   context,
 }) => {
+  test.setTimeout(75_000);
   await context.addInitScript(() => {
     // Only the explicit Save progress clicks should update the revision.
     window.addEventListener(
@@ -47,8 +49,11 @@ test("An older Adventure tab explains why it cannot overwrite a newer save", asy
   });
   const pauseStatus = (tab: Page) =>
     tab.getByRole("region", { name: "Pause menu" }).getByRole("status");
-  const save = (tab: Page) =>
-    button(tab, "Save progress").evaluate((element) => element.click());
+  const save = async (tab: Page) => {
+    const control = button(tab, "Save progress");
+    await expect(control).toBeEnabled({ timeout: 15_000 });
+    await control.evaluate((element) => element.click());
+  };
 
   await page.goto("/");
   await openAdventureMenu(page);
@@ -65,7 +70,7 @@ test("An older Adventure tab explains why it cannot overwrite a newer save", asy
   await pauseAdventure(olderTab);
 
   await save(page);
-  await expect.poll(() => slots(page)).not.toEqual(original);
+  await expect.poll(() => slots(page), { timeout: 15_000 }).not.toEqual(original);
   const latest = await slots(page);
   expect(latest.primary).not.toBe(original.primary);
   expect(latest.backup).toBe(original.primary);

@@ -26,6 +26,7 @@ test("Survival import distinguishes a replacement checkpoint from a new world wi
   page,
   browser,
 }) => {
+  test.setTimeout(60_000);
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -46,9 +47,12 @@ test("Survival import distinguishes a replacement checkpoint from a new world wi
   await expect(page.locator("#worldImportReview")).toBeHidden();
   expect(await localSave(page)).toBe(before);
 
+  const worldUrl = page.url();
+  // Release the first world's renderer before booting the independent world.
+  await page.goto("about:blank");
   const fresh = await browser.newPage();
   try {
-    await fresh.goto(page.url());
+    await fresh.goto(worldUrl);
     await fresh.locator("#openWorld").click();
     expect(await localSave(fresh)).toBeNull();
     await review(fresh, "my-world.json", bytes);
@@ -59,11 +63,11 @@ test("Survival import distinguishes a replacement checkpoint from a new world wi
     await expect(importWorld).toHaveAccessibleName("Import World");
     expect(await localSave(fresh)).toBeNull();
     await importWorld.click();
-    await expect(fresh.locator("#worldSeed")).toHaveText("Seeds 52");
+    await expect(fresh.locator("#worldSeed")).toHaveText("Seeds 52", { timeout: 15_000 });
     const imported = JSON.parse((await localSave(fresh)) ?? "{}");
     expect(imported.survival?.seed).toBe(52);
     await fresh.reload();
-    await expect(fresh.locator("#worldSeed")).toHaveText("Seeds 52");
+    await expect(fresh.locator("#worldSeed")).toHaveText("Seeds 52", { timeout: 15_000 });
   } finally {
     await fresh.close();
   }

@@ -18,7 +18,8 @@ async function begin(page: Page) {
 }
 
 async function blockCheckpoint(page: Page) {
-	await page.evaluate((key) => {
+	return page.evaluate((key) => {
+		const before = localStorage.getItem(key);
 		const native = Storage.prototype.setItem;
 		Reflect.set(window, "stopCheckpoint", true);
 		Reflect.set(window, "rejectedCheckpoint", 0);
@@ -40,6 +41,7 @@ async function blockCheckpoint(page: Page) {
 			}
 			native.call(this, item, value);
 		};
+		return before;
 	}, slot);
 }
 const recover = (page: Page) =>
@@ -115,8 +117,8 @@ test("A caravan delivery warns when not saved and does not repeat the reward", a
 		localStorage.setItem(key, JSON.stringify(save));
 	}, slot);
 	await start(page).click();
-	const bytes = await saved(page);
-	await blockCheckpoint(page);
+	await expect(page.locator("#worldSeed")).toContainText("52");
+	const bytes = await blockCheckpoint(page);
 	await page.locator("#openTech").click();
 	const order = page.locator('#supplyOrders [data-route="hearth"]');
 	await order.click();

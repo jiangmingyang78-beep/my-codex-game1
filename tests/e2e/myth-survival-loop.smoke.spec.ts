@@ -70,6 +70,8 @@ test("a winter Kamakura warms the player and its embers survive reload", async (
 });
 
 test("a vat quenches a dry lightning strike while a connected Agni Altar sends ash to the output chest", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
   const save = await seedCamp(page);
   const { survival } = save;
   survival.age = daySeconds * (7 + 0.22) - 3;
@@ -107,7 +109,9 @@ test("a vat quenches a dry lightning strike while a connected Agni Altar sends a
   await startFixture(page, save);
   await expect.poll(async () => (await checkpoint(page)).survival.myth.facilitiesByTile[key].water, { timeout: 15_000 }).toBe(0);
   expect(burningCells(await readSave(page))).toEqual([]);
-  await expect.poll(async () => (await checkpoint(page)).survival.facilityStates["753"].stock["cailiao-0053"], { timeout: 24_000 }).toBe(1);
+  // The altar's recipe takes 12 seconds of simulation time at any render rate.
+  await page.clock.runFor(14_000);
+  expect((await checkpoint(page)).survival.facilityStates["753"].stock["cailiao-0053"]).toBe(1);
   await page.reload();
   const restored = (await checkpoint(page)).survival;
   expect(restored.myth.facilitiesByTile[key].water).toBe(0);

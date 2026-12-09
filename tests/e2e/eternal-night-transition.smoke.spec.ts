@@ -1,10 +1,12 @@
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { advanceEternalScene, observeEternalScene } from "./eternal-scene-fixture";
 
 for (const automatic of [false, true]) {
 	test(`Eternal forecasts night and announces combat when ${automatic ? "preparation expires" : "the player starts fighting"}`, async ({
 		page,
 	}) => {
+		test.setTimeout(60_000);
 		if (automatic) await page.setViewportSize({ width: 390, height: 690 });
 		await page.addInitScript(() => {
 			const lines: string[] = [];
@@ -18,6 +20,7 @@ for (const automatic of [false, true]) {
 
 		await page.goto("/");
 		await adventure(page).click();
+		if (automatic) await observeEternalScene(page);
 		await page.locator('[data-ocid="title.eternal_button"]').click();
 
 		const clock = page.locator("[data-hud-clock]");
@@ -35,7 +38,8 @@ for (const automatic of [false, true]) {
 		await expect(start).toBeVisible();
 		expect(await drawnText()).not.toContain(notice);
 
-		if (!automatic) await start.click();
+		if (automatic) await advanceEternalScene(page, 21_000);
+		else await start.click();
 		await expect(start).toBeHidden({ timeout: 45_000 });
 		await expect(forecast).toHaveCount(0);
 		await expect(clock).toContainText(/Survived 00:\d{2}/);

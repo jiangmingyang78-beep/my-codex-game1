@@ -1,21 +1,12 @@
-import type { Page } from "@playwright/test";
 import { adventure } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { holdKey } from "./hold-key";
 
 // Keep the action log and the failure screenshot without packaging the
 // renderer's DOM snapshots and resources at Chromium context teardown.
 test.use({
   trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
 });
-
-async function holdKey(page: Page, key: string, verify: () => Promise<void>) {
-  await page.keyboard.down(key);
-  try {
-    await verify();
-  } finally {
-    await page.keyboard.up(key);
-  }
-}
 
 test("Adventure consumes each ink hotkey once and applies the stage four reshape", async ({
   page,

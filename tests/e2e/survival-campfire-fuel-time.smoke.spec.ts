@@ -12,6 +12,7 @@ for (const setup of scenarios) {
   test(`The campfire F1 forecast follows ${setup.weather}, windbreak=${setup.windbreak}, drain=${setup.drain}, fuel=${setup.fuel}`, async ({
     page,
   }) => {
+    await page.clock.install();
     if (setup.drain === 0) {
       await page.route("**/survival-balance.json", (route) =>
         route.fulfill({ json: { fuelConsumptionMultiplier: 0 } }),
@@ -69,20 +70,19 @@ for (const setup of scenarios) {
     }
 
     await expect(time).toHaveText(/^~\d+ s at current rate$/);
-    const checkpoint = async (): Promise<{ fuel: number; age: number }> => {
-      await saveWorld.click();
-      return page.evaluate((slot) => {
+    const checkpoint = () =>
+      page.evaluate((slot): { fuel: number; age: number } => {
+        document.querySelector<HTMLButtonElement>("#saveFarm")!.click();
         const raw = localStorage.getItem(slot);
         if (!raw) throw new Error("Missing saved fuel");
         const { fuel, age } = JSON.parse(raw).survival;
         return { fuel, age };
       }, key);
-    };
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
     const before = await checkpoint();
-    await expect
-      .poll(async () => (await checkpoint()).age)
-      .toBeGreaterThan(before.age + 2);
+    await page.clock.runFor(2_300);
     const after = await checkpoint();
+    expect(after.age).toBeGreaterThan(before.age + 2);
     const actual = (before.fuel - after.fuel) / (after.age - before.age);
     expect(actual).toBeCloseTo(setup.drain, 3);
     const estimate = Number((await time.textContent())?.match(/\d+/)?.[0]);

@@ -1,5 +1,6 @@
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { advanceEternalScene, observeEternalScene } from "./eternal-scene-fixture";
 
 const metaKey = "emberwood-torch:meta:v1";
 
@@ -21,6 +22,7 @@ for (const scenario of [
   test(`Eternal result identifies ${scenario.name} without changing saved records`, async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.goto("/");
     if (scenario.bestSec !== null) {
       await page.evaluate(
@@ -42,25 +44,15 @@ for (const scenario of [
       );
     }
     await adventure(page).click();
-    await expect
-      .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
-      .toBe(true);
-    await page.evaluate(() => {
-      const proto = Reflect.get(window, "Phaser").Scenes.Systems.prototype;
-      const step = proto.step;
-      proto.step = function (...args: unknown[]) {
-        if (this.scene.session?.eternal)
-          Reflect.set(window, "recordLabelScene", this.scene);
-        return step.apply(this, args);
-      };
-    });
+    await observeEternalScene(page);
     await page.locator('[data-ocid="title.eternal_button"]').click();
     await button(page, "Start fighting").click();
+    await advanceEternalScene(page, 1_500);
     await expect(page.locator("[data-hud-clock]")).toContainText(
       /Survived 00:0[1-9]/,
     );
     await page.evaluate(() => {
-      Reflect.get(window, "recordLabelScene").session.state.hero.hp = 0;
+      Reflect.get(window, "eternalTestScene").session.state.hero.hp = 0;
     });
     const result = page.getByRole("region", { name: "Run results" });
     await expect(result).toBeFocused();

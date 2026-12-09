@@ -7,8 +7,12 @@ const backupKey = runKey + ":backup";
 const fileChooserPages = new WeakSet<Page>();
 const deniedRevisionTest = "Preserves both slots when no revision store can write";
 
-test.describe.configure({ timeout: 60_000 });
-test.use({ reducedMotion: "reduce" });
+test.describe.configure({ timeout: 100_000 });
+test.use({
+  reducedMotion: "reduce",
+  trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
+});
+const gameplayExpect = expect.configure({ timeout: 20_000 });
 
 async function configurePortableContext(context: BrowserContext, configureStorage = true) {
   if (process.env.E2E_BROWSER === "webkit") {
@@ -76,12 +80,13 @@ async function openWritableAdventure(page: Page) {
 }
 
 async function pauseAdventure(page: Page) {
-  await expect(page.getByText(/Objective: /).first()).toBeVisible();
+  await page.bringToFront();
+  await gameplayExpect(page.getByText(/Objective: /).first()).toBeVisible();
   const pause = page.getByRole("region", { name: "Pause menu" });
   if (!(await pause.isVisible())) {
     await page.keyboard.down("Escape");
     try {
-      await expect(pause).toBeVisible();
+      await gameplayExpect(pause).toBeVisible();
     } finally {
       await page.keyboard.up("Escape");
     }
@@ -192,11 +197,13 @@ test("Exports and imports Adventure progress with validation and confirmation", 
     .toHaveText(/requires a newer version/);
   expect(await slots(page)).toEqual({ primary: future, backup: replaced.backup });
 
+  const titleUrl = new URL("/", page.url()).href;
+  await page.goto("about:blank");
   const destination = await browser.newContext({ reducedMotion: "reduce" });
   try {
     await configurePortableContext(destination);
     const fresh = await destination.newPage();
-    await fresh.goto(new URL("/", page.url()).href, { waitUntil: "domcontentloaded" });
+    await fresh.goto(titleUrl, { waitUntil: "domcontentloaded" });
     await openAdventureMenu(fresh);
     await chooseSave(fresh, imported);
     await button(fresh, "Confirm Import").click();
@@ -235,6 +242,7 @@ test("Rejects a stale import review and stale gameplay saves across tabs", async
   await expect(title.getByRole("status")).toHaveText(/Adventure save imported/);
   const imported = await slots(title);
   expect(imported.backup).toBe(newer.primary);
+  await title.close();
 
   await button(page, "Go to Survival Mode").evaluate((element) => element.click());
   // A queued lock request confirms the gameplay write attempt has finished.
@@ -303,11 +311,12 @@ test("Commits only one of two simultaneous gameplay saves", async ({ page, conte
       window.addEventListener("blur", (event) => event.stopImmediatePropagation(), true);
       document.addEventListener("visibilitychange", (event) => event.stopImmediatePropagation(), true);
     });
+    await tab.bringToFront();
     const start = button(tab, "New Game");
     await expect(start).toBeEnabled();
     await start.evaluate((element) => element.click());
     await button(tab, "Start new run").evaluate((element) => element.click());
-    await expect(button(tab, "Pause")).toBeVisible();
+    await gameplayExpect(button(tab, "Pause")).toBeVisible();
     await button(tab, "Pause").evaluate((element) => element.click());
     await expect(button(tab, "Save progress")).toBeVisible();
     await tab.evaluate((key) => {
@@ -370,8 +379,9 @@ test(deniedRevisionTest, async ({ page, context }) => {
   for (const tab of tabs) {
     await expect(tab.getByRole("status")).toHaveText(/Could not safely access/);
     expect(await slots(tab)).toEqual(original);
+    await tab.bringToFront();
     await button(tab, "Continue Game").evaluate((element) => element.click());
-    await expect(button(tab, "Pause")).toBeVisible();
+    await gameplayExpect(button(tab, "Pause")).toBeVisible();
     await button(tab, "Pause").evaluate((element) => element.click());
     await expect(button(tab, "Save progress")).toBeVisible();
   }

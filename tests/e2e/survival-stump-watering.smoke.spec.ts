@@ -49,7 +49,7 @@ test("Watering a stump explains the obstacle without draining the can", async ({
 			timeout: 5000,
 		},
 	);
-	await expect(can).toHaveAccessibleName(/×6/);
+	await expect(can).toHaveAccessibleName(/Water 6\/6$/);
 	await save.click();
 	const after = await page.evaluate(
 		(key) => JSON.parse(localStorage.getItem(key)!).survival,
@@ -60,5 +60,5 @@ test("Watering a stump explains the obstacle without draining the can", async ({
 	);
 	await page.reload();
 	await expect(coords).toHaveText("5, 16");
-	await expect(can).toHaveAccessibleName(/×6/);
+	await expect(can).toHaveAccessibleName(/Water 6\/6$/);
 });

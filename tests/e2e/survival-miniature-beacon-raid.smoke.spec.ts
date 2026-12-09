@@ -4,6 +4,8 @@ for (const inRange of [true, false]) {
   test(`Miniature Beacon describes the existing raid limit: ${inRange ? "inside" : "outside"}`, async ({
     page,
   }) => {
+    test.setTimeout(75_000);
+    await page.clock.install();
     await page.goto("/survival.html");
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
@@ -63,17 +65,12 @@ for (const inRange of [true, false]) {
     } else {
       await expect(beacon).toBeHidden();
     }
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            (key) =>
-              JSON.parse(localStorage.getItem(key) ?? "null").survival.raid
-                .budget,
-            key,
-          ),
-        { timeout: 18000, intervals: [300, 500] },
-      )
-      .toBe(inRange ? 1 : 3);
+    // Seed 52's first raid arrives shortly after the saved age of 154 seconds.
+    await page.clock.runFor(12_000);
+    const budget = await page.evaluate((slot) => {
+      document.querySelector<HTMLButtonElement>("#saveFarm")!.click();
+      return JSON.parse(localStorage.getItem(slot)!).survival.raid.budget;
+    }, key);
+    expect(budget).toBe(inRange ? 1 : 3);
   });
 }

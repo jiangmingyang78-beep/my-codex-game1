@@ -1,27 +1,30 @@
 # Tool & Changed Files
 
-Codex 修复 `394e2bf` 上的 Linux E2E 分片超时。[详细交接](AI_HANDOFF.md)
+Codex 修复 `52dd4a0` 上 Linux E2E 的 23 项失败。[详细交接](AI_HANDOFF.md)
 
-- `.github/workflows/ci-e2e.yml`（86 行）
-- `src/frontend/tests/adventure-regression.js`（395 行，≥240）
-- `adventure-import-focus.smoke.spec.ts`（117 行）、`survival-forage-regrowth.smoke.spec.ts`（97 行）
-- `docs/AI_HANDOFF.md`（3195 行，≥240）和 `docs/HANDOFF.md`（27 行）
+- `playwright.config.ts`（88 行）、`eternal-scene-fixture.ts`（24 行）、`hold-key.ts`（10 行）
+- `eternal-night-transition.smoke.spec.ts`（51 行）、`eternal-record-label.smoke.spec.ts`（93 行）、`eternal-record-storage.smoke.spec.ts`（74 行）
+- `headless-hook.smoke.spec.ts`（74 行）、`tape-replay.dev.spec.ts`（40 行）、`ink-hotkeys.smoke.spec.ts`（63 行）、`ink-stage-cap.smoke.spec.ts`（49 行）
+- `adventure-stale-pause-save.smoke.spec.ts`（127 行）、`portable-save.smoke.spec.ts`（392 行，≥240）、`survival-world-import-intent.smoke.spec.ts`（105 行）
+- `myth-survival-loop.smoke.spec.ts`（180 行）、`survival-campfire-fuel-time.smoke.spec.ts`（93 行）、`survival-miniature-beacon-raid.smoke.spec.ts`（76 行）、`survival-plant-buff-details.smoke.spec.ts`（69 行）
+- `survival-save-recovery.smoke.spec.ts`（181 行）、`survival-stump-watering.smoke.spec.ts`（64 行）
+- `docs/AI_HANDOFF.md`（3221 行，≥240）和 `docs/HANDOFF.md`（30 行）
 
 # Verified Items
 
 - 类型、Biome、依赖边界、数据、卫生、831 项单测、生产构建与三个入口检查通过。
-- 19 项 LDtk、平衡摘要、两项开发 Adventure 回归通过。
-- 12 片并集等于 811 项完整生产清单，每项分配一次，各片 62–74 项。
+- 37 项相关生产、3 项开发 E2E 和 6 项冒烟在本机通过。
+- 清单核对通过，810 项生产、3 项开发，共 813 项，冒烟仍有 6 项。
 
 # Unverified & Known Risks
 
-- 12 个 Linux 分片的实际耗时、失败重试及 Pages 由推送后的工作流验证。
+- 本机为 Windows，Linux 全套及 Pages 由推送后的工作流验证。
 
 # Locked Interfaces & Constraints
 
-- 各生产分片单 worker、任务预算 30 分钟，单个失败用例可重试一次。LDtk、平衡数据与开发回归为独立必过任务。
-- 开发 Adventure 通过三级营火制作操作进入最终信标验证。
+- 保留 12 个生产分片和所有 Pages 门禁。DEV 录像在开发与冒烟入口执行。
+- 定时用例推进真实模拟，存档用例保留写失败、竞争、旧版本、主槽与备份槽断言。
 
 # Next Turn Tasks
 
-1. 核对本次提交的 12 片生产 E2E、开发回归和 Pages 部署结果。
+1. 核对本次提交的 Linux E2E、Windows 与 Linux 冒烟和 Pages 部署。
