@@ -11,15 +11,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.23.5
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Five runs of the X3 P95 gate
+      - name: Profile X1 and X3 on the same VM
+        run: node scripts/profile-windows-x3.mjs
+      - name: Golden command tapes
+        shell: pwsh
+        run: |
+          node scripts/check-golden-tapes.mjs *> x3-results/golden-tapes.log
+          $code = $LASTEXITCODE
+          Get-Content x3-results/golden-tapes.log
+          exit $code
+      - name: Five runs of the fixed X3 P95 gate
+        if: success() || failure()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force x3-results | Out-Null
@@ -28,8 +39,9 @@ jobs:
           $failed = $false
           foreach ($i in 1..5) {
             node --expose-gc scripts/bench-sim.mjs --check --no-profile > x3-results/x3-win-$i.json
-            $failed = $failed -or ($LASTEXITCODE -ne 0)
-            Write-Output "BEGIN X3 RESULT $i"
+            $code = $LASTEXITCODE
+            $failed = $failed -or ($code -ne 0)
+            Write-Output "BEGIN X3 RESULT $i EXIT $code"
             Get-Content x3-results/x3-win-$i.json
             Write-Output "END X3 RESULT $i"
           }
@@ -37,6 +49,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: x3-windows-acceptance
+          name: x3-windows-profile-${{ github.run_attempt }}
           path: x3-results/
-          if-no-files-found: warn
+          if-no-files-found: error
