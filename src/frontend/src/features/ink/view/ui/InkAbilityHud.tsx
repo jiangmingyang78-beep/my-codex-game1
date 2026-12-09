@@ -59,6 +59,7 @@ function InkReadout({ ink }: InkAbilityHudProps) {
   return (
     <div
       data-hud-ink
+      data-ink-shift-ready={ink.shiftReady}
       className="pixel-panel-flat flex flex-col gap-1 px-2.5 py-1.5 text-[11px] leading-tight"
     >
       <div

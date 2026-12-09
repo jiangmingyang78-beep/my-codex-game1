@@ -13,6 +13,7 @@ export interface InkHudState {
   polarity: InkPolarity | null;
   sealActive: boolean;
   sealInside: boolean;
+  shiftReady: boolean;
   reshapeCooldownSec: number;
   erosionSec: number;
   backlashSec: number;
@@ -27,6 +28,7 @@ export const InkStatusTrait = defineTrait<InkHudState>(() => ({
   polarity: null,
   sealActive: false,
   sealInside: false,
+  shiftReady: true,
   reshapeCooldownSec: 0,
   erosionSec: 0,
   backlashSec: 0,
@@ -47,6 +49,7 @@ export function publishInkStatus(
   draft.name = INK_STAGES[ink.stage].name;
   draft.polarity = ink.stage === 4 ? ink.heroPolarity : null;
   draft.sealActive = ink.seal?.active === true;
+  draft.shiftReady = ink.stage < 4 && ink.stageCooldownSec === 0;
   const { tileSize } = sys.world;
   draft.sealInside = isInsideInkSeal(
     state,

@@ -73,53 +73,6 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
   expect(pageErrors).toEqual([]);
 });
 
-test("Adventure consumes each ink hotkey once and applies the stage four reshape", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.locator(ocid("title.adventure_button")).click();
-  await page.locator(ocid("title.new_game_button")).click();
-  await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
-
-  const inkHud = page.locator("[data-hud-ink]");
-  await expect(inkHud).toContainText("0 · Natural");
-  await page.keyboard.press("KeyC");
-  await expect(inkHud).toContainText("1 · Faded Verdant");
-  // A buffered edge used to replay after the stage cooldown elapsed.
-  await page.waitForTimeout(1100);
-  await expect(inkHud).toContainText("1 · Faded Verdant");
-
-  for (const stage of ["2 · Severed Azure", "3 · Snuffed Crimson", "4 · Return to Ink"]) {
-    await expect(async () => {
-      await page.keyboard.press("KeyC");
-      await expect(inkHud).toContainText(stage, { timeout: 220 });
-    }).toPass({ intervals: [280, 450], timeout: 8000 });
-  }
-  await expect(inkHud).toContainText(/Paper · Faster|Ink · Slower/);
-
-  const seal = inkHud.getByText("Cinnabar Seal", { exact: true });
-  await page.keyboard.press("KeyZ");
-  await expect(seal).toBeVisible();
-  await page.keyboard.press("KeyZ");
-  await expect(seal).toHaveCount(0);
-
-  const readHud = () => page.evaluate(() => window.__EMBERWOOD_TEST__?.getState().hud);
-  const before = await readHud();
-  await page.keyboard.press("KeyX");
-  await expect(inkHud).toContainText("HP Cap -");
-  if (before) {
-    const after = await readHud();
-    expect(after?.ink?.scarCount).toBeGreaterThan(0);
-    expect(after?.phase).not.toBe(before.phase);
-    expect(after?.maxHp).toBeLessThan(before.maxHp);
-    expect(after?.maxHp).toBeGreaterThanOrEqual(4);
-  }
-
-  await page.keyboard.press("KeyV");
-  await expect(inkHud).toContainText("0 · Natural");
-  await expect(inkHud).toContainText("Backlash");
-});
-
 test("DEV tape export, import and seek reproduce the displayed live tick", async ({page})=>{
   await page.goto("/");
   await page.locator(ocid("title.adventure_button")).click();

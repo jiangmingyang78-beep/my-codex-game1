@@ -1,3 +1,16 @@
+# Emberwood Windows 与 Linux 墨印快捷键冒烟修复
+
+**任务**　修复 Adventure 墨印快捷键在 Windows CI 的 Chromium 上下文关闭超时和 Linux CI 的 `Cinnabar Seal` 未显示，验证后推送 `main` 并核对 Pages。基线为 `2940a38`。
+
+**开工时未提交改动**　无。
+
+**复现**　运行 `pnpm test:smoke`。基线 Windows 日志记录用例执行和 Chromium `context` 关闭先后超时，Trace ZIP 未完整生成。Linux Trace 显示等待升阶时多次按 `C`，第四阶出现后一次 `Z` 轻点，随后等待 `Cinnabar Seal` 失败。
+
+**验收标准**　使用真实键盘事件完成逐阶转换、放置与撤销朱印、第四阶重塑及恢复颜色。等待模拟中实际的升阶冷却。保留冒烟失败的操作日志、截图和浏览器异常诊断，Windows 与 Linux 执行同一用例。核对推送后的部署门禁。
+
+<details>
+<summary>Adventure 启动及此前交接</summary>
+
 # Emberwood Windows Adventure 冒烟启动超时修复
 
 **任务**　修复 Windows CI 上 Adventure 启动冒烟超时，验证后提交并推送到 `main`，核对 Pages 部署。基线为 `8aec409`。
@@ -3141,3 +3154,15 @@ return prepareBlueprints(input);
 - 本机使用 Chromium 人为延迟 `New Game` 按钮 32 秒，Adventure 冒烟用例用时 39.0 秒并通过原有断言。
 - Windows 本机 `pnpm test:smoke` 六项通过，总用时 51.6 秒，Adventure 启动用例用时 4.0 秒。
 - 远端 Windows CI 和 Pages 部署在推送后核对。
+
+</details>
+
+## 墨印快捷键改动与验证
+
+- `publishInkStatus` 根据 `ink.stage < 4 && ink.stageCooldownSec === 0` 发布 `shiftReady`。HUD 的 `data-ink-shift-ready` 供开发和生产预览共用。
+- `ink-hotkeys.smoke.spec.ts` 在冷却结束后按键，观察该键的游戏效果后释放。第一阶跨冷却持续按住 `C`，检查单次按下只升一阶。`Z` 两次按键分别验证墨印出现和消失。
+- 单独为墨印用例分配 60 秒，并使用 `trace: { mode: "retain-on-failure", screenshots: false, snapshots: false }`，保留 Playwright 操作记录和失败截图，减少上下文关闭时打包的资源。
+- 本机类型、Biome、依赖边界、数据、卫生、831 项单测、生产构建以及三个生产入口检查通过。
+- 本机完整 Chromium 冒烟 6 项通过，墨印用例用时 8.7 秒。生产预览的同一用例通过，用时 7.5 秒。
+- Chromium 四倍 CPU 降速复跑 3 次全部通过。人为触发失败后仍生成失败截图和可读取的约 111 KiB Trace，包含按键和关闭上下文记录。
+- 远端 Windows、Linux 和 Pages 在推送后核对。
