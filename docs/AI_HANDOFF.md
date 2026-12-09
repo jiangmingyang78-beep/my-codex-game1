@@ -1,3 +1,16 @@
+# Emberwood Windows Adventure 冒烟启动超时修复
+
+**任务**　修复 Windows CI 上 Adventure 启动冒烟超时，验证后提交并推送到 `main`，核对 Pages 部署。基线为 `8aec409`。
+
+**开工时未提交改动**　无。
+
+**复现**　在 Windows 使用仓库锁定的 Chromium 运行 `pnpm test:smoke`。基线 Windows CI Trace 记录 `New Game` 点击耗时 26.3 秒，于测试启动后 32.9 秒完成，超过 30 秒用例上限。用例结束后的 Trace 仍记录到 WebGL 画布、HUD、帧率以及无浏览器异常的断言完成。
+
+**验收标准**　首条 Adventure 冒烟用例可在出现类似延迟时启动并完成原有断言。失败报告能定位到标题交互或画面就绪阶段。Pages 继续使用现有 Windows 和 Linux 门禁。
+
+<details>
+<summary>平衡报告及此前交接</summary>
+
 # Emberwood 平衡报告掉落蓝图修复
 
 **任务**　修复 Linux E2E 第 3 分片的平衡报告崩溃，验证后提交并推送到 `main`，跟踪 Pages 部署。基线为 `95d0978`。
@@ -3117,3 +3130,14 @@ return prepareBlueprints(input);
 - 已在旧版本复现 `(e.drops || []).filter is not a function`。修复后，LDtk 19 项通过，`--summary` 正常退出。地图控制台输入包含 Frost Rat 和 Scarred Alpha 时，报告能够识别展开后的掉落配置。
 - 本机 SWC 依赖门禁、类型检查、Biome、数据、卫生、Knip、831 项单测、生产构建和三个入口通过。
 - GitHub 托管检查在本次推送后运行。前次工作流还有一项独立的 Linux Chromium 冒烟失败，需观察这次的远端结果。
+
+</details>
+
+## Adventure 冒烟改动与验证
+
+`tests/e2e/headless-hook.smoke.spec.ts` 的首条用例单独使用 `test.setTimeout(60_000)`。`title.new_game_button` 的点击使用 `{ timeout: 40_000 }`。Playwright 分别记录标题界面交互以及 WebGL 和 HUD 就绪，随后检查键盘输入、帧率、帧时间和浏览器异常。
+
+- 本机通过类型检查、`fix`、Biome、依赖边界、数据及卫生检查、831 项单测、生产构建和三个生产入口检查。
+- 本机使用 Chromium 人为延迟 `New Game` 按钮 32 秒，Adventure 冒烟用例用时 39.0 秒并通过原有断言。
+- Windows 本机 `pnpm test:smoke` 六项通过，总用时 51.6 秒，Adventure 启动用例用时 4.0 秒。
+- 远端 Windows CI 和 Pages 部署在推送后核对。
