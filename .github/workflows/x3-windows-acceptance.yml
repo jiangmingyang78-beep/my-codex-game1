@@ -1,0 +1,42 @@
+name: X3 simulation gate acceptance
+on:
+  push:
+    branches: [codex/x3-windows-acceptance-20261209]
+permissions:
+  contents: read
+jobs:
+  windows-perf:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Five runs of the X3 P95 gate
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force x3-results | Out-Null
+          @{ os=$env:ImageOS; image=$env:ImageVersion; run=$env:GITHUB_RUN_ID; sha=$env:GITHUB_SHA; runner=$env:RUNNER_NAME } | ConvertTo-Json | Set-Content x3-results/runner.json
+          Get-Content x3-results/runner.json
+          $failed = $false
+          foreach ($i in 1..5) {
+            node --expose-gc scripts/bench-sim.mjs --check --no-profile > x3-results/x3-win-$i.json
+            $failed = $failed -or ($LASTEXITCODE -ne 0)
+            Write-Output "BEGIN X3 RESULT $i"
+            Get-Content x3-results/x3-win-$i.json
+            Write-Output "END X3 RESULT $i"
+          }
+          if ($failed) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: x3-windows-acceptance
+          path: x3-results/
+          if-no-files-found: warn

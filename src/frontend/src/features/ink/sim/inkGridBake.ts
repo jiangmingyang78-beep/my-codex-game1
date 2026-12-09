@@ -1,16 +1,13 @@
 import { chunkCoordinate, chunkKey } from "@/core/dirtyChunkManager";
 import { EVT, makeEvent } from "@/core/events";
 import { drawStream } from "@/core/rngStreams";
+import { tileDisk } from "@/core/spatialHash";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { heroMaxHp } from "../../../systems/itemEffects";
 import { forceCycleWeather } from "../../../systems/survival/weatherSystem";
 import { shiftTimedLights } from "../../../systems/world/runLight";
 import { runTerrain } from "../../../systems/world/runTerrain";
-import {
-  INK_LIMITS,
-  type InkActionKey,
-  type InkPolarity,
-} from "./inkAbilityConfig";
+import { INK_LIMITS, type InkActionKey } from "./inkAbilityConfig";
 import { INK_CUE, inkCue } from "./inkCues";
 import { inkAdjustedMaxHp } from "./inkEffects";
 import {
@@ -23,6 +20,17 @@ import {
 } from "./inkPolarity";
 import { requestInkStageStep } from "./inkStageRequest";
 import { revertInkColor, toggleInkSeal } from "./inkWorldSim";
+
+const coarseOffsets = tileDisk(INK_LIMITS.coarseReshapeRadiusTiles);
+const reshapeRadius = INK_LIMITS.reshapeRadiusTiles;
+const reshapeOffsets = tileDisk(reshapeRadius);
+const rim = new Uint8Array(reshapeOffsets.length / 2);
+for (let i = 0; i < reshapeOffsets.length; i += 2)
+  rim[i / 2] = Number(
+    Math.hypot(reshapeOffsets[i], reshapeOffsets[i + 1]) >=
+      reshapeRadius - 1.05,
+  );
+const candidateSlots = new WeakMap<RunState, Uint8Array>();
 
 function advanceClockToOppositePhase(state: RunState, sys: Systems): void {
   const { daySec, nightSec } = sys.data.balance.clock;
@@ -61,41 +69,33 @@ function castReshapeHeavenEarth(
   const cx = Math.floor(state.hero.x / size);
   const cy = Math.floor(state.hero.y / size);
   const terrain = runTerrain(state, sys);
-  const dirtySet = new Set<string>();
+  const dirtySet = new Set<number | string>();
   const scarTiles: { tx: number; ty: number }[] = [];
   let modifiedCells = 0;
 
   if (ink.stage < 4) {
     // Coarse reshape (stages 0-3): rough local terrain scramble + weather perturbation + steep direct cost.
     const salt = Math.floor(drawStream(state, "ink") * 2 ** 32);
-    const r = INK_LIMITS.coarseReshapeRadiusTiles;
-    for (let dy = -r; dy <= r; dy++) {
-      for (let dx = -r; dx <= r; dx++) {
-        const dist = Math.hypot(dx, dy);
-        if (dist > r) continue;
-        const tx = cx + dx;
-        const ty = cy + dy;
-        if (
-          tx < 0 ||
-          ty < 0 ||
-          tx >= world.widthTiles ||
-          ty >= world.heightTiles ||
-          isInsideInkSeal(state, tx, ty) ||
-          isTileScarred(state, tx, ty) ||
-          terrain.fireproof(tx, ty)
-        )
-          continue;
-        const hash = ((tx * 73856093) ^ (ty * 19349663) ^ salt) & 3;
-        if (hash === 0) state.elements.scorch(tx, ty, 24, terrain, events);
-        else if (hash === 1)
-          state.elements.freeze(tx, ty, terrain, events, true);
-        else state.elements.meltGround(tx, ty, events, false);
-        state.elements.terrainChanged(tx, ty);
-        dirtySet.add(
-          String(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty))),
-        );
-        modifiedCells++;
-      }
+    for (let i = 0; i < coarseOffsets.length; i += 2) {
+      const tx = cx + coarseOffsets[i];
+      const ty = cy + coarseOffsets[i + 1];
+      if (
+        tx < 0 ||
+        ty < 0 ||
+        tx >= world.widthTiles ||
+        ty >= world.heightTiles ||
+        isInsideInkSeal(state, tx, ty) ||
+        isTileScarred(state, tx, ty) ||
+        terrain.fireproof(tx, ty)
+      )
+        continue;
+      const hash = ((tx * 73856093) ^ (ty * 19349663) ^ salt) & 3;
+      if (hash === 0) state.elements.scorch(tx, ty, 24, terrain, events);
+      else if (hash === 1) state.elements.freeze(tx, ty, terrain, events, true);
+      else state.elements.meltGround(tx, ty, events, false);
+      state.elements.terrainChanged(tx, ty);
+      dirtySet.add(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty)));
+      modifiedCells++;
     }
     const { hp } = state.hero;
     const cost = INK_LIMITS.coarseReshapeHpCost;
@@ -111,7 +111,7 @@ function castReshapeHeavenEarth(
     );
     const weatherChanged = state.weather.weatherId !== "blizzard";
     forceCycleWeather(state.weather, "blizzard", 35);
-    const dirtyChunkIds = [...dirtySet];
+    const dirtyChunkIds = Array.from(dirtySet, String);
     inkCue(events, INK_CUE.rewrite, state.hero.x, state.hero.y, {
       stage: ink.stage,
       inverted: false,
@@ -129,45 +129,36 @@ function castReshapeHeavenEarth(
   // Stage 4 「归墨」: 提笔改画 -> 阴阳倒转 -> 落墨成实 -> 飞白界痕 -> 留白重题.
   if (invert) ink.inverted = !ink.inverted;
   const lights = collectInkLights(state, sys);
-  const r = INK_LIMITS.reshapeRadiusTiles;
-  const candidates: {
-    tx: number;
-    ty: number;
-    dist: number;
-    polarity: InkPolarity;
-  }[] = [];
-
-  for (let dy = -r; dy <= r; dy++) {
-    for (let dx = -r; dx <= r; dx++) {
-      const dist = Math.hypot(dx, dy);
-      if (dist > r) continue;
-      const tx = cx + dx;
-      const ty = cy + dy;
-      if (
-        tx < 0 ||
-        ty < 0 ||
-        tx >= world.widthTiles ||
-        ty >= world.heightTiles ||
-        isInsideInkSeal(state, tx, ty) ||
-        isTileScarred(state, tx, ty) ||
-        terrain.fireproof(tx, ty)
-      )
-        continue;
-      const sample = sampleInkPolarity(
-        state,
-        sys,
-        tx,
-        ty,
-        lights,
-        ink.inverted,
-      );
-      candidates.push({ tx, ty, dist, polarity: sample.polarity });
-    }
+  let candidates = candidateSlots.get(state);
+  if (!candidates) {
+    candidates = new Uint8Array(reshapeOffsets.length / 2);
+    candidateSlots.set(state, candidates);
+  }
+  candidates.fill(0);
+  for (let i = 0; i < reshapeOffsets.length; i += 2) {
+    const tx = cx + reshapeOffsets[i];
+    const ty = cy + reshapeOffsets[i + 1];
+    if (
+      tx < 0 ||
+      ty < 0 ||
+      tx >= world.widthTiles ||
+      ty >= world.heightTiles ||
+      isInsideInkSeal(state, tx, ty) ||
+      isTileScarred(state, tx, ty) ||
+      terrain.fireproof(tx, ty)
+    )
+      continue;
+    const sample = sampleInkPolarity(state, sys, tx, ty, lights, ink.inverted);
+    candidates[i / 2] = sample.polarity === "PAPER_WHITE" ? 1 : 2;
   }
 
-  for (const item of candidates) {
-    const { tx, ty, dist, polarity } = item;
-    if (polarity === "PAPER_WHITE") {
+  // Read every candidate's original polarity before rewriting any neighbor.
+  for (let i = 0; i < reshapeOffsets.length; i += 2) {
+    const polarity = candidates[i / 2];
+    if (!polarity) continue;
+    const tx = cx + reshapeOffsets[i];
+    const ty = cy + reshapeOffsets[i + 1];
+    if (polarity === 1) {
       // Safe passable surface: neutralize scorch/frost into clear melted passage.
       state.elements.blastGround(tx, ty, true, events);
     } else {
@@ -175,9 +166,9 @@ function castReshapeHeavenEarth(
       state.elements.scorch(tx, ty, 45, terrain, events);
     }
     state.elements.terrainChanged(tx, ty);
-    dirtySet.add(String(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty))));
+    dirtySet.add(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty)));
     modifiedCells++;
-    if (dist >= r - 1.05) {
+    if (rim[i / 2]) {
       ink.scarMask.add(scarKey(tx, ty));
       scarTiles.push({ tx, ty });
     }
@@ -208,7 +199,7 @@ function castReshapeHeavenEarth(
   const clearDuration = 90;
   forceCycleWeather(state.weather, "clear", clearDuration);
   state.weather.clearUntilSec = state.elapsedSec + clearDuration;
-  const dirtyChunkIds = [...dirtySet];
+  const dirtyChunkIds = Array.from(dirtySet, String);
 
   inkCue(
     events,

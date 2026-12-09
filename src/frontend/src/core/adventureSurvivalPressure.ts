@@ -68,11 +68,8 @@ function updateClimate(
       shelter: hero.inFire && shelteredByHeat(heat),
       heat,
       dark: Boolean(light && isPitchDark(night, light.sky, light.block)),
-      elite: hasNearbyElite(
-        hero,
-        Object.values(state.enemiesById),
-        tile,
-        (enemy) => Boolean(enemy.boss || enemy.category === "elite"),
+      elite: hasNearbyElite(hero, state.enemiesById, tile, (enemy) =>
+        Boolean(enemy.boss || enemy.category === "elite"),
       ),
     },
     state.inventory,

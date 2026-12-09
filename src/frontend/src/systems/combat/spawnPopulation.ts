@@ -5,10 +5,25 @@ import { tileNeighborhood } from "../world/elementGrid";
 import { syncRunLight } from "../world/runLight";
 import { spawnDirector } from "../world/worldContext";
 import { ENEMY_RADIUS } from "./combatMath";
+import { enemyPool } from "./enemyPool";
 import { projectilePool } from "./projectilePool";
-import { MobPool, shouldDespawn, spawnRadii } from "./spawnRules";
+import { shouldDespawn, spawnRadii } from "./spawnRules";
 
-export const enemyPool = new MobPool<EnemyState>(96, () => ({}) as EnemyState);
+export { enemyPool } from "./enemyPool";
+
+export function aliveEnemyCount(state: RunState, sys: Systems): number {
+  let n = 0;
+  for (const id in state.enemiesById) {
+    const e = state.enemiesById[id];
+    if (
+      e.nightRound !== null ||
+      sys.world.spawns.get(e.spawnId)?.regionId === state.regionId
+    )
+      n++;
+  }
+  return n;
+}
+
 type Point = { x: number; y: number };
 const SPAWN_ATTEMPTS = 96;
 const MIN_GROUP_SPACING = 2 * ENEMY_RADIUS;
@@ -136,20 +151,13 @@ export function acquireEnemy(
   hp: number,
   nightRound: number | null,
 ): EnemyState {
-  const enemy = enemyPool.take() ?? ({} as EnemyState);
+  const enemy = enemyPool.take();
   enemy.id = id;
   enemy.enemyId = enemyId;
   enemy.spawnId = spawnId;
   enemy.homeX = enemy.x = x;
   enemy.homeY = enemy.y = y;
   enemy.hp = hp;
-  enemy.phase = "idle";
-  enemy.phaseSec = 0;
-  enemy.cooldownSec = 0;
-  enemy.dirX = 0;
-  enemy.dirY = 1;
-  enemy.moveIndex = 0;
-  enemy.hitDone = false;
   enemy.persistent = nightRound === null;
   enemy.nightRound = nightRound;
   return enemy;

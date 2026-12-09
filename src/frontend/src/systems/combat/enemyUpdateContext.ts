@@ -2,6 +2,7 @@ import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyDef } from "@/core/dataTypes";
 import { makeEvent } from "@/core/events";
 import { simFeatures } from "@/core/features/featureRegistry";
+import { withinRadius } from "@/core/spatialHash";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { AdventureSpecialBehavior } from "@/entities/adventureSpecialEnemies";
 import { isEternalRun } from "../eternal/eternalRuntime";
@@ -11,7 +12,7 @@ import { heldTorchRadius, syncRunLight } from "../world/runLight";
 import type { updateBossCombat } from "./bossCombat";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { difficultyModifiers } from "./difficultyContracts";
-import { PLAYER } from "./ecology";
+import { snapshotEnemyCrowd } from "./enemyCrowd";
 import { moveEnemyBy } from "./enemyMovement";
 import { clearPath, spawnThreat, strike } from "./enemyThreats";
 import {
@@ -20,59 +21,21 @@ import {
   torchBand,
 } from "./tacticalMovement";
 
-export function rangedEnemy(config: EnemyDef) {
-  return (
-    config.seedType === "ranged_telegraph" ||
-    config.attack.type === "projectile"
-  );
-}
-
-export function meleeEnemy(config: EnemyDef) {
-  return (
-    !rangedEnemy(config) &&
-    config.seedType !== "warden_phase" &&
-    config.attack.type !== "alternating"
-  );
-}
-
-/** Owns one update's crowd snapshot, active target and lazily allocated AI hooks. */
-export function createEnemyUpdateContext(
-  state: RunState,
-  sys: Systems,
-  dt: number,
-  events: GameEvent[],
-) {
-  const tileSize = sys.data.tileSize;
-
+function reusableEnemyContext(state: RunState, sys: Systems) {
+  let tileSize: number;
+  let dt: number;
+  let events: GameEvent[];
+  let context: ReturnType<typeof runContext>;
+  let light: ReturnType<typeof syncRunLight>;
+  let adventure: boolean;
+  let peak: boolean;
+  let pack: number;
+  let hasBand: boolean;
+  const ids: string[] = [];
+  const band = torchBand(0);
+  const desired = { x: 0, y: 0 };
   const move = (enemy: EnemyState, dx: number, dy: number) =>
     moveEnemyBy(state, sys, enemy, dx, dy);
-  const context = runContext(state, sys);
-  const light = syncRunLight(state, sys);
-  const adventure = !isEternalRun(state);
-  const peak = adventure && state.tension?.phase === "peak";
-  const radius = adventure ? heldTorchRadius(state, sys) : 0;
-  const band = radius > 0 ? torchBand(radius) : undefined;
-  let pack = 0;
-  context.clearCrowd();
-  for (const id in state.enemiesById) {
-    const enemy = state.enemiesById[id];
-    context.addActor(enemy);
-    if (
-      !adventure ||
-      enemy.hp <= 0 ||
-      enemy.targetId !== PLAYER ||
-      (enemy.phase !== "chase" && enemy.phase !== "SKIRT_LIGHT") ||
-      enemy.retreating
-    )
-      continue;
-    const def = sys.data.enemies.get(enemy.enemyId);
-    if (
-      def &&
-      meleeEnemy(def) &&
-      Math.hypot(state.hero.x - enemy.x, state.hero.y - enemy.y) <= 8 * tileSize
-    )
-      pack++;
-  }
   const pursue = (enemy: EnemyState, dx: number, dy: number) => {
     const step = chaseDisplacement(state, sys, enemy, dx, dy);
     move(enemy, step.x, step.y);
@@ -81,9 +44,11 @@ export function createEnemyUpdateContext(
   let currentEnemy: EnemyState;
   let shadowFlank = false;
   const approach = (enemy: EnemyState, dx: number, dy: number) => {
+    desired.x = dx;
+    desired.y = dy;
     const step = tacticalPursuit(
       enemy,
-      { x: dx, y: dy },
+      desired,
       dt,
       state,
       sys,
@@ -103,20 +68,18 @@ export function createEnemyUpdateContext(
       currentTarget.x,
       currentTarget.y,
     );
-  const edge = band
-    ? (enemy: EnemyState, speed: number) =>
-        positionAtTorchEdge(
-          enemy,
-          speed,
-          dt,
-          state,
-          sys,
-          context,
-          band,
-          clearShot(),
-          move,
-        )
-    : undefined;
+  const edge = (enemy: EnemyState, speed: number) =>
+    positionAtTorchEdge(
+      enemy,
+      speed,
+      dt,
+      state,
+      sys,
+      context,
+      band,
+      clearShot(),
+      move,
+    );
   const hit = (damage: number) =>
     strike(
       state,
@@ -129,10 +92,9 @@ export function createEnemyUpdateContext(
       currentEnemy.enemyId,
     );
   let hooks: Parameters<typeof updateBossCombat>[3];
-  const windupMultiplier = difficultyModifiers(state).enemyWindupMultiplier;
   const makeHooks = (config: EnemyDef): typeof hooks => ({
     config,
-    windupMultiplier,
+    windupMultiplier: difficultyModifiers(state).enemyWindupMultiplier,
     distance: 0,
     tileSize,
     hasTag: (tag) => simFeatures.hasTag(state, tag, sys),
@@ -159,8 +121,11 @@ export function createEnemyUpdateContext(
             coneDeg,
             HERO_RADIUS,
           )
-        : Math.hypot(currentTarget.x - source.x, currentTarget.y - source.y) <=
-          reach) &&
+        : withinRadius(
+            currentTarget.x - source.x,
+            currentTarget.y - source.y,
+            reach,
+          )) &&
       clearPath(
         state,
         sys,
@@ -191,14 +156,26 @@ export function createEnemyUpdateContext(
       distance: Math.hypot(state.hero.x - enemy.x, state.hero.y - enemy.y),
     });
   return {
-    tileSize,
-    light,
-    adventure,
-    pack,
+    sys,
+    ids,
+    get tileSize() {
+      return tileSize;
+    },
+    get light() {
+      return light;
+    },
+    get adventure() {
+      return adventure;
+    },
+    get pack() {
+      return pack;
+    },
     move,
     pursue,
     approach,
-    edge,
+    get edge() {
+      return hasBand ? edge : undefined;
+    },
     hit,
     updateSpecial,
     select(enemy: EnemyState, target: Point, flank: boolean) {
@@ -210,5 +187,48 @@ export function createEnemyUpdateContext(
       hooks ??= makeHooks(config);
       return hooks;
     },
+    prepare(sec: number, output: GameEvent[]) {
+      dt = sec;
+      events = output;
+      tileSize = sys.data.tileSize;
+      context = runContext(state, sys);
+      light = syncRunLight(state, sys);
+      adventure = !isEternalRun(state);
+      peak = adventure && state.tension?.phase === "peak";
+      const radius = adventure ? heldTorchRadius(state, sys) : 0;
+      hasBand = radius > 0;
+      if (hasBand) torchBand(radius, band);
+      currentTarget = state.hero;
+      pack = snapshotEnemyCrowd(state, sys, context, adventure, tileSize, ids);
+      if (hooks) {
+        hooks.pursue = pursue;
+        hooks.moveBy = move;
+        hooks.positionRanged = undefined;
+        hooks.windupMultiplier =
+          difficultyModifiers(state).enemyWindupMultiplier;
+        hooks.tileSize = tileSize;
+      }
+    },
   };
+}
+
+const contexts = new WeakMap<
+  RunState,
+  ReturnType<typeof reusableEnemyContext>
+>();
+
+/** Scratch and hooks are owned by one run and refreshed before dispatching AI. */
+export function createEnemyUpdateContext(
+  state: RunState,
+  sys: Systems,
+  dt: number,
+  events: GameEvent[],
+) {
+  let frame = contexts.get(state);
+  if (frame?.sys !== sys) {
+    frame = reusableEnemyContext(state, sys);
+    contexts.set(state, frame);
+  }
+  frame.prepare(dt, events);
+  return frame;
 }

@@ -1,6 +1,7 @@
 import { runEnemyAi } from "@/core/ai/aiRunner";
 import { enemyAiPrograms } from "@/core/ai/compileEnemyAi";
 import { adventureEnemyDefinition } from "@/core/spatialEncounters";
+import { distance2D } from "@/core/spatialHash";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
 import { tickEnemyImpact } from "@/shared/monsterCatalog.js";
@@ -12,12 +13,9 @@ import {
 import { isBossCombatEnemy } from "./combat/bossMoves";
 import { PLAYER, factionOf, selectTarget } from "./combat/ecology";
 import { updateLegacyEnemy, updateProjectiles } from "./combat/enemyAi";
+import { meleeEnemy, rangedEnemy } from "./combat/enemyCrowd";
 import { clearPath, strike } from "./combat/enemyThreats";
-import {
-  createEnemyUpdateContext,
-  meleeEnemy,
-  rangedEnemy,
-} from "./combat/enemyUpdateContext";
+import { createEnemyUpdateContext } from "./combat/enemyUpdateContext";
 import { skirtLight } from "./combat/skirtLight";
 import { TENSION_SCOUT_SPAWN } from "./combat/tensionDirector";
 export { hitEnemy } from "./combat/enemyDamage";
@@ -41,6 +39,7 @@ export function updateEnemies(
   const programs = enemyAiPrograms(sys.data);
   const frame = createEnemyUpdateContext(state, sys, dt, events);
   const {
+    ids,
     tileSize,
     light,
     adventure,
@@ -52,8 +51,9 @@ export function updateEnemies(
     hit,
     updateSpecial,
   } = frame;
-  for (const id in state.enemiesById) {
-    const enemy = state.enemiesById[id];
+  for (let i = 0; i < ids.length; i++) {
+    const enemy = state.enemiesById[ids[i]];
+    if (!enemy) continue;
     const definition = sys.data.enemies.get(enemy.enemyId);
     if (!definition || enemy.hp <= 0) continue;
     const config = adventure
@@ -105,7 +105,7 @@ export function updateEnemies(
       const dy = (marching ? state.hero.y : enemy.homeY) - enemy.y;
       const scale = Math.min(
         1,
-        (config.moveSpeedPxPerSec * dt) / (Math.hypot(dx, dy) || 1),
+        (config.moveSpeedPxPerSec * dt) / (distance2D(dx, dy) || 1),
       );
       if (dx || dy) (marching ? pursue : move)(enemy, dx * scale, dy * scale);
       continue;
@@ -115,7 +115,7 @@ export function updateEnemies(
       if (skirtLight(enemy, config, target, light, dt, tileSize, move))
         continue;
     }
-    const distance = Math.hypot(target.x - enemy.x, target.y - enemy.y);
+    const distance = distance2D(target.x - enemy.x, target.y - enemy.y);
     if (updateSpecial(special, enemy, config) === true) {
       continue;
     }

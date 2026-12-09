@@ -3,6 +3,8 @@ import { ATTR } from "@/core/features/attributes";
 import { simFeatures } from "@/core/features/featureRegistry";
 import { adventureTier } from "@/core/spatialEncounters";
 import { spatialScale } from "@/core/spatialGradient";
+import { distance2D } from "@/core/spatialHash";
+import { SpatialHash } from "@/core/spatialHash";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { rules } from "../runtimeRules";
 import { torchStance } from "../world/torchStance";
@@ -16,6 +18,13 @@ const hostile: Record<Faction, readonly Faction[]> = {
   construct: [],
   neutral: [],
 };
+const visitors: Record<Faction, readonly Faction[]> = {
+  beast: ["construct", "neutral"],
+  shadow: ["construct", "neutral"],
+  construct: ["beast", "shadow", "neutral"],
+  neutral: ["beast", "shadow", "construct"],
+};
+const neutrals = ["neutral"] as const;
 
 export function factionOf(def: EnemyDef): Faction {
   if (def.faction) return def.faction;
@@ -39,19 +48,27 @@ const perception = (sys: Systems, enemy: EnemyState) =>
   sys.data.tileSize *
   awareness(sys, enemy);
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.hypot(a.x - b.x, a.y - b.y);
+  distance2D(a.x - b.x, a.y - b.y);
 
 // One frozen coordinate sample per living actor. Reuse slots across sensing passes.
 class Neighborhood {
   at = Number.NaN;
-  private groups = new Map<
+  private readonly groups = new Map<
     Faction,
-    { count: number; slots: { enemy: EnemyState; x: number; y: number }[] }
+    {
+      hash: SpatialHash;
+      actors: EnemyState[];
+      count: number;
+    }
   >();
+  private matches = new Int32Array(128);
   refresh(state: RunState, sys: Systems) {
     if (this.at === state.elapsedSec) return;
     this.at = state.elapsedSec;
-    for (const group of this.groups.values()) group.count = 0;
+    for (const group of this.groups.values()) {
+      group.hash.clear();
+      group.count = 0;
+    }
     for (const id in state.enemiesById) {
       const enemy = state.enemiesById[id];
       const def = sys.data.enemies.get(enemy.enemyId);
@@ -59,16 +76,13 @@ class Neighborhood {
       const faction = factionOf(def);
       let group = this.groups.get(faction);
       if (!group) {
-        group = { count: 0, slots: [] };
+        group = { hash: new SpatialHash(6), actors: [], count: 0 };
         this.groups.set(faction, group);
       }
-      const index = group.count++;
-      if (!group.slots[index]) group.slots[index] = { enemy, x: 0, y: 0 };
-      const slot = group.slots[index];
-      slot.enemy = enemy;
-      slot.x = enemy.x;
-      slot.y = enemy.y;
+      group.hash.add(enemy.x, enemy.y);
+      group.actors[group.count++] = enemy;
     }
+    for (const group of this.groups.values()) group.actors.length = group.count;
   }
   visit(
     center: EnemyState,
@@ -80,12 +94,27 @@ class Neighborhood {
     for (const faction of factions) {
       const group = this.groups.get(faction);
       if (!group) continue;
-      for (let i = 0; i < group.count; i++) {
-        const slot = group.slots[i];
-        const dx = slot.x - center.x;
-        const dy = slot.y - center.y;
-        if (slot.enemy.hp <= 0 || dx * dx + dy * dy > limit * limit) continue;
-        limit = accept(slot.enemy, Math.hypot(dx, dy));
+      const { hash, actors } = group;
+      if (actors.length > this.matches.length)
+        this.matches = new Int32Array(2 ** Math.ceil(Math.log2(actors.length)));
+      const matches = this.matches;
+      let searched = limit;
+      let end = hash.queryRadius(center.x, center.y, searched, matches);
+      for (let pos = 0; pos < end; pos++) {
+        const i = matches[pos];
+        const enemy = actors[i];
+        const dx = hash.x(i) - center.x;
+        const dy = hash.y(i) - center.y;
+        if (enemy.hp <= 0 || dx * dx + dy * dy > limit * limit) continue;
+        limit = accept(enemy, distance2D(dx, dy));
+        // Hearing uses live actors. A failed test can restore a larger search radius.
+        if (limit > searched) {
+          searched = limit;
+          end = hash.queryRadius(center.x, center.y, searched, matches);
+          pos = 0;
+          while (pos < end && matches[pos] <= i) pos++;
+          pos--;
+        }
       }
     }
   }
@@ -117,7 +146,7 @@ export function provoke(
   if (def && factionOf(def) === "neutral") {
     const radius = perception(sys, e);
     const context = runContext(state, sys);
-    neighborhood(state, sys).visit(e, ["neutral"], radius, (ally) => {
+    neighborhood(state, sys).visit(e, neutrals, radius, (ally) => {
       if (
         ally.enemyId === e.enemyId &&
         ally.id !== source &&
@@ -152,12 +181,17 @@ export function selectTarget(
   e.nextSense = state.elapsedSec + 0.2;
   const previous = e.targetId;
   e.targetId = undefined;
-  const radius = perception(sys, e);
-  const home = { x: e.homeX, y: e.homeY };
+  const scale = awareness(sys, e);
+  const radius =
+    (rules.perception?.aggroTiles ?? 8) * sys.data.tileSize * scale;
   const territory =
     (def.territoryRadius ?? rules.perception?.leashTiles ?? 16) *
     sys.data.tileSize;
-  if (e.nightRound === null && distance(home, e) > territory) return;
+  if (
+    e.nightRound === null &&
+    distance2D(e.homeX - e.x, e.homeY - e.y) > territory
+  )
+    return;
   const attacker = actor(state, e.threatId);
   if (
     attacker &&
@@ -187,15 +221,15 @@ export function selectTarget(
   if (e.targetId) return actor(state, e.targetId);
   const pursuing = e.phase !== "idle" && (!previous || previous === PLAYER);
   const reach = pursuing
-    ? (rules.perception?.leashTiles ?? 16) *
-      sys.data.tileSize *
-      awareness(sys, e)
+    ? (rules.perception?.leashTiles ?? 16) * sys.data.tileSize * scale
     : radius;
   // Raids arrive with an assigned objective. Only new creature targets require a spatial query.
   const heroDistance = distance(e, state.hero);
   const heroInvades =
     !heroOutside &&
-    (e.nightRound !== null || distance(home, state.hero) <= territory) &&
+    (e.nightRound !== null ||
+      distance2D(e.homeX - state.hero.x, e.homeY - state.hero.y) <=
+        territory) &&
     heroDistance <=
       reach *
         (previous === PLAYER
@@ -208,11 +242,11 @@ export function selectTarget(
   if (heroInvades) e.targetId = PLAYER;
   if (def.territoryRadius !== undefined && e.nightRound === null) {
     let limit = heroInvades ? Math.min(radius, heroDistance) : radius;
-    const visitors = (Object.keys(hostile) as Faction[]).filter(
-      (f) => f !== faction && !hostile[faction].includes(f),
-    );
-    neighborhood(state, sys).visit(e, visitors, limit, (other, d) => {
-      if (distance(home, other) <= territory && context.senses(e, other)) {
+    neighborhood(state, sys).visit(e, visitors[faction], limit, (other, d) => {
+      if (
+        distance2D(e.homeX - other.x, e.homeY - other.y) <= territory &&
+        context.senses(e, other)
+      ) {
         e.targetId = other.id;
         limit = d;
       }

@@ -29,10 +29,18 @@ export function inCone(
 ): boolean {
   const dx = tx - ox;
   const dy = ty - oy;
+  const reach = rangePx + targetRadius;
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) return false;
   const dist = Math.hypot(dx, dy);
-  if (dist > rangePx + targetRadius) return false;
+  if (dist > reach) return false;
   if (dist <= targetRadius) return true;
-  return angleBetweenDeg(dirX, dirY, dx, dy) <= arcDegrees / 2;
+  const facingLength = Math.hypot(dirX, dirY);
+  if (facingLength === 0 || dist === 0) return 0 <= arcDegrees / 2;
+  const cos = (dirX * dx + dirY * dy) / (facingLength * dist);
+  return (
+    (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI <=
+    arcDegrees / 2
+  );
 }
 
 /** Safe unit vector normalization; returns fallback direction on zero-length inputs. */
