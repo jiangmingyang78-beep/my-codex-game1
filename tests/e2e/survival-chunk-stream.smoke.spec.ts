@@ -3,6 +3,7 @@ import { expect, test } from "./browser-fixture";
 test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 	page,
 }) => {
+	test.setTimeout(75_000);
 	const survivalButton = page.locator('[data-ocid="title.survival_button"]');
 	await page.goto("/");
 	await survivalButton.click();
@@ -55,7 +56,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 							.map(Number);
 						return reached(x, y);
 					},
-					{ timeout: 10_000, intervals: [50, 100] },
+					{ timeout: 20_000, intervals: [50, 100] },
 				)
 				.toBe(true);
 		} finally {

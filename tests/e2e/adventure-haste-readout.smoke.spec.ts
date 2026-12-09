@@ -36,12 +36,26 @@ test("Adventure shows active attack speed, keeps the real cooldown and clears th
     const systems = Reflect.get(window, "Phaser").Scenes.Systems.prototype;
     const step = systems.step;
     const cooldowns: number[] = [];
+    const observed = new WeakSet<object>();
     Reflect.set(window, "hasteCooldownProbe", cooldowns);
     systems.step = function (...args: unknown[]) {
-      const result = Reflect.apply(step, this, args);
-      const cd = this.scene.session?.state.hero.attackCooldownSec;
-      if (cd > 0 && cooldowns.at(-1) !== cd) cooldowns.push(cd);
-      return result;
+      const hero = this.scene.session?.state.hero;
+      if (hero && !observed.has(hero)) {
+        // One render frame can execute several simulation ticks. Record the
+        // assigned cooldown before subsequent ticks subtract from it.
+        let cooldown = hero.attackCooldownSec;
+        Object.defineProperty(hero, "attackCooldownSec", {
+          configurable: true,
+          enumerable: true,
+          get: () => cooldown,
+          set(value: number) {
+            if (value > cooldown) cooldowns.push(value);
+            cooldown = value;
+          },
+        });
+        observed.add(hero);
+      }
+      return Reflect.apply(step, this, args);
     };
   });
   await button(page, "Continue Game").click();

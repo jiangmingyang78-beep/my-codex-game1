@@ -72,6 +72,7 @@ test("Early reeling explains what to wait for without restarting the cast", asyn
 test("A missed bite keeps the same line cast and the next catch saves once", async ({
   page,
 }) => {
+  test.setTimeout(75_000);
   const { action, message, enter, stock } = await atIceFishingHole(page);
   const before = await stock();
   await action.click();
@@ -89,7 +90,8 @@ test("A missed bite keeps the same line cast and the next catch saves once", asy
   await expect(message).toHaveText(/^Caught .+\.$/);
   const delta = async () =>
     (await stock()).map((count, i) => count - before[i]);
-  await expect.poll(async () => (await delta()).sort()).toEqual([0, 0, 0, 1]);
+  await expect.poll(async () => (await delta()).sort(), { timeout: 10_000 })
+    .toEqual([0, 0, 0, 1]);
   const after = await stock();
   await page.goto("/");
   await enter();

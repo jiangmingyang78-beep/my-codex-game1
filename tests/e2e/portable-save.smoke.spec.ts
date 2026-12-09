@@ -14,7 +14,14 @@ test.use({
 });
 const gameplayExpect = expect.configure({ timeout: 20_000 });
 
-async function configurePortableContext(context: BrowserContext, configureStorage = true) {
+async function configurePortableContext(context: BrowserContext, revisionDenied = false) {
+  // Two live games are needed for the denied-store race. Use the supported
+  // Canvas renderer so both tabs can start on one software-rendered runner.
+  if (revisionDenied) {
+    await context.addInitScript(() => {
+      Object.defineProperty(globalThis, "WebGLRenderingContext", { value: undefined });
+    });
+  }
   if (process.env.E2E_BROWSER === "webkit") {
     await context.addInitScript(() => {
       const getContext = HTMLCanvasElement.prototype.getContext;
@@ -25,7 +32,7 @@ async function configurePortableContext(context: BrowserContext, configureStorag
       });
     });
   }
-  if (!configureStorage) return;
+  if (revisionDenied) return;
   if (process.env.E2E_CACHE_STORAGE === "missing") {
     await context.addInitScript(() => {
       Object.defineProperty(globalThis, "caches", { value: undefined });
@@ -45,7 +52,7 @@ async function configurePortableContext(context: BrowserContext, configureStorag
 }
 
 test.beforeEach(async ({ context }, info) => {
-  await configurePortableContext(context, info.title !== deniedRevisionTest);
+  await configurePortableContext(context, info.title === deniedRevisionTest);
 });
 
 function slots(page: Page) {
@@ -380,7 +387,7 @@ test(deniedRevisionTest, async ({ page, context }) => {
     await expect(tab.getByRole("status")).toHaveText(/Could not safely access/);
     expect(await slots(tab)).toEqual(original);
     await tab.bringToFront();
-    await button(tab, "Continue Game").evaluate((element) => element.click());
+    await button(tab, "Continue Game").click();
     await gameplayExpect(button(tab, "Pause")).toBeVisible();
     await button(tab, "Pause").evaluate((element) => element.click());
     await expect(button(tab, "Save progress")).toBeVisible();
