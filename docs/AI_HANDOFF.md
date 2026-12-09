@@ -1,3 +1,16 @@
+# Emberwood Windows Adventure 启动冒烟修复
+
+**任务**　修复 Windows CI 上 Adventure 的 `New Game` 点击超时，保留原有冒烟断言，在本机验证后推送 `main` 并核对 Pages。基线为 `566da0f`。
+
+**开工时未提交改动**　无。
+
+**复现**　运行 `pnpm test:smoke`。基线 Windows CI `48306201396` 的首条 Adventure 启动用例耗尽 40 秒鼠标点击上限。Windows Chromium Trace 中，点击开始约 35 秒后定位到按钮，约 38 秒后完成滚动，随后超时。其他五项通过，Linux E2E 的 810 项生产与 3 项开发用例通过。
+
+**验收标准**　通过真实浏览器输入激活标题页的 `New Game` 按钮，仍实际启动 Adventure。保留 WebGL 画布、目标 HUD、键盘输入、运行状态、帧率、帧增量上限、截图、生产包测试钩子隔离和零浏览器错误检查。核对推送后 Windows CI 和 Pages 的实际结果。
+
+<details>
+<summary>Linux E2E 及此前交接</summary>
+
 # Emberwood Linux E2E 失败用例修复
 
 **任务**　修复 GitHub Actions `48287931159` 中重试仍失败的 23 项 Chromium 用例，保留测试覆盖。基线为 `52dd4a0`。
@@ -3233,3 +3246,12 @@ return prepareBlueprints(input);
 - 跨区块测试继续使用真实键盘移动并验证保存与重载，钓鱼用例继续经历漏钩、重新咬钩、单次入库以及重载。两条跨多个阶段的用例获得独立的 75 秒总时限。
 - 本机禁用重试时，攻速连续通过两次、双标签页连续通过三次，跨区块和钓鱼所在文件的 9 项通过。提交门禁、831 项单测和生产入口检查通过。
 - 最终提交的 GitHub Pages 结果由新工作流核对。
+
+</details>
+
+## Windows Adventure 启动改动与验证
+
+- `headless-hook.smoke.spec.ts` 先确认 `New Game` 可见且启用，再通过 Playwright `press("Enter")` 激活同一原生按钮。该用例总预算为 90 秒，按钮就绪等待可用 45 秒、按键可用 40 秒，WebGL 和 HUD 可见性各可等待 20 秒。
+- 本机类型、Biome、依赖边界、数据、卫生、831 项单测、构建、三个生产入口与 6 项 Chromium 冒烟均通过。Adventure 启动在生产预览中用时 3.8 秒并通过。
+- 在本机让 `New Game` 延迟显示 32 秒并阻断鼠标命中，原有冒烟检查用时 38.2 秒并通过。探针验证 Enter 触发浏览器的可信 `click` 事件，同一鼠标路径的对照用例确认点不中按钮。
+- 远端 Windows 冒烟及 Pages 在推送后核对。

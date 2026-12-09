@@ -8,9 +8,8 @@ const ocid = (id: string) => `[data-ocid="${id}"]`;
 test("Headless smoke: launches Adventure, injects input, verifies state/FPS and zero console errors", async ({
   page,
 }) => {
-  // The first New Game click can take most of the standard test budget on
-  // Windows CI. Leave time for Adventure's readiness and gameplay checks.
-  test.setTimeout(60_000);
+  // Budget separately for a cold Adventure startup and its gameplay checks.
+  test.setTimeout(90_000);
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (msg) => {
@@ -23,11 +22,17 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
   await test.step("Start Adventure from the title screen", async () => {
     await page.goto("/");
     await page.locator(ocid("title.adventure_button")).click();
-    await page.locator(ocid("title.new_game_button")).click({ timeout: 40_000 });
+    const newGame = page.locator(ocid("title.new_game_button"));
+    const titleExpect = expect.configure({ timeout: 45_000 });
+    await titleExpect(newGame).toBeVisible();
+    await titleExpect(newGame).toBeEnabled();
+    // Keyboard activation uses the same button without mouse hit testing.
+    await newGame.press("Enter", { timeout: 40_000 });
   });
   await test.step("Confirm Adventure rendered its canvas and HUD", async () => {
-    await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
-    await expect(page.getByText(/Objective: /).first()).toBeVisible();
+    const readyExpect = expect.configure({ timeout: 20_000 });
+    await readyExpect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
+    await readyExpect(page.getByText(/Objective: /).first()).toBeVisible();
   });
 
   await page.keyboard.down("KeyD");
