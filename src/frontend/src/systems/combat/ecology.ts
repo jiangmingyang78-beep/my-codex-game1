@@ -3,14 +3,11 @@ import { ATTR } from "@/core/features/attributes";
 import { simFeatures } from "@/core/features/featureRegistry";
 import { adventureTier } from "@/core/spatialEncounters";
 import { spatialScale } from "@/core/spatialGradient";
-import { distance2D } from "@/core/spatialHash";
-import { SpatialHash } from "@/core/spatialHash";
+import { SpatialHash, distance2D } from "@/core/spatialHash";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { rules } from "../runtimeRules";
-import { torchStance } from "../world/torchStance";
-
 import { runContext } from "../world/runContext";
-import { torchPerceptionMultiplier } from "../world/torchStance";
+import { torchPerceptionMultiplier, torchStance } from "../world/torchStance";
 export const PLAYER = "player";
 const hostile: Record<Faction, readonly Faction[]> = {
   beast: ["shadow"],
@@ -178,6 +175,16 @@ export function selectTarget(
     e.phase === "windup" || e.phase === "attack" || e.phase === "recovery";
   if (committed) return actor(state, e.targetId ?? PLAYER);
   if (state.elapsedSec < (e.nextSense ?? 0)) return actor(state, e.targetId);
+  return senseTarget(state, sys, e, def, heroOutside);
+}
+
+function senseTarget(
+  state: RunState,
+  sys: Systems,
+  e: EnemyState,
+  def: EnemyDef,
+  heroOutside: boolean,
+) {
   e.nextSense = state.elapsedSec + 0.2;
   const previous = e.targetId;
   e.targetId = undefined;

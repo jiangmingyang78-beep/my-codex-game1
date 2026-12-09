@@ -20,8 +20,8 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
-      - name: Profile X1 and X3 on the same VM
-        run: node scripts/profile-windows-x3.mjs
+      - name: Profile X1, original X3, and current X3 on the same VM
+        run: node scripts/profile-windows-x3.mjs compare-candidate
       - name: Golden command tapes
         shell: pwsh
         run: |

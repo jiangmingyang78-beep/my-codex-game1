@@ -2,7 +2,7 @@ import { distance2D } from "@/core/spatialHash";
 import type { GameEvent } from "@/core/types";
 import { CrowdSeparation } from "./crowdSeparation";
 import type { ElementGrid, ElementTerrain } from "./elementGrid";
-import { FlowField, withLightAvoidance } from "./flowField";
+import { FlowField, lightAvoidanceCost } from "./flowField";
 import { VisibilityMask } from "./fovShadowcast";
 import type { LightGrid } from "./lightGrid";
 type Point = { x: number; y: number };
@@ -38,10 +38,10 @@ export type { ISpawnDirector } from "../combat/spawnRules";
 
 export class WorldContext implements IWorldContext {
   readonly flow = new FlowField();
-  private shadow?: {
-    flow: FlowField;
-    cost: ReturnType<typeof withLightAvoidance>;
-  };
+  private shadow?: FlowField;
+  private shadowCosts?: Float64Array;
+  private readonly costs = new Float64Array(this.flow.size ** 2);
+  private readonly burning = new Uint8Array(this.costs.length);
   private sight = new VisibilityMask(24);
   private readonly observerMasks = new Array<VisibilityMask | null>(64).fill(
     null,
@@ -148,14 +148,34 @@ export class WorldContext implements IWorldContext {
     }
     return mask.has(x, y);
   }
-  private readonly cost = (x: number, y: number) =>
-    this.map.solid(x, y)
-      ? 0
-      : 1 +
-        (this.light.blockAt(x, y) >= 10 ? this.tuning.brightCost : 0) +
-        (this.elements.size && this.elements.at(x, y)?.burning
-          ? this.tuning.fireCost
-          : 0);
+  private fillCosts(grid: LightGrid) {
+    const { size } = this.flow;
+    const left = this.cx - (size >> 1);
+    const top = this.cy - (size >> 1);
+    const { burning, costs, shadowCosts, elements } = this;
+    const { brightCost, fireCost } = this.tuning;
+    burning.fill(0);
+    for (const fire of elements.lights) {
+      const x = Math.floor(fire.x / elements.tileSize) - left;
+      const y = Math.floor(fire.y / elements.tileSize) - top;
+      if (x >= 0 && x < size && y >= 0 && y < size) burning[y * size + x] = 1;
+    }
+    for (let y = top, i = 0; y < top + size; y++) {
+      for (let x = left; x < left + size; x++, i++) {
+        const solid = this.map.solid(x, y);
+        const block = solid ? 0 : grid.blockAt(x, y);
+        const base = solid
+          ? 0
+          : 1 + (block >= 10 ? brightCost : 0) + (burning[i] ? fireCost : 0);
+        costs[i] = base;
+        if (shadowCosts)
+          shadowCosts[i] =
+            base > 0 && Number.isFinite(base)
+              ? base + lightAvoidanceCost(block)
+              : base;
+      }
+    }
+  }
   private flowLightRevision(grid: LightGrid, replaced: boolean) {
     if (!this.dirty && !replaced && this.checkedLightRevision === grid.revision)
       return this.localLightStamp;
@@ -180,32 +200,30 @@ export class WorldContext implements IWorldContext {
     const grid = this.light;
     const gridReplaced = this.checkedLightGrid !== grid;
     const lightStamp = this.flowLightRevision(grid, gridReplaced);
-    if (
+    const refresh =
       this.dirty ||
       gridReplaced ||
       this.lightStamp !== lightStamp ||
       this.fireStamp !== this.elements.lightRevision ||
       this.bright !== this.tuning.brightCost ||
-      this.fire !== this.tuning.fireCost
-    ) {
-      this.flow.update(this.cx, this.cy, this.cost);
-      if (this.shadow)
-        this.shadow.flow.update(this.cx, this.cy, this.shadow.cost);
+      this.fire !== this.tuning.fireCost;
+    const createShadow = shadowFlank && !this.shadow;
+    if (createShadow) {
+      this.shadow = new FlowField();
+      this.shadowCosts = new Float64Array(this.costs.length);
+    }
+    if (refresh || createShadow) {
+      this.fillCosts(grid);
+      if (refresh) this.flow.update(this.cx, this.cy, this.costs);
+      if (this.shadow && this.shadowCosts)
+        this.shadow.update(this.cx, this.cy, this.shadowCosts);
       this.lightStamp = lightStamp;
       this.fireStamp = this.elements.lightRevision;
       this.bright = this.tuning.brightCost;
       this.fire = this.tuning.fireCost;
       this.dirty = false;
     }
-    if (shadowFlank && !this.shadow) {
-      const flow = new FlowField();
-      const cost = withLightAvoidance(this.cost, {
-        blockAt: (x, y) => this.light.blockAt(x, y),
-      });
-      flow.compute(this.cx, this.cy, cost);
-      this.shadow = { flow, cost };
-    }
-    const field = (shadowFlank ? this.shadow?.flow : undefined) ?? this.flow;
+    const field = (shadowFlank ? this.shadow : undefined) ?? this.flow;
     const size = this.tileSize;
     const x = Math.floor(actor.x / size);
     const y = Math.floor(actor.y / size);

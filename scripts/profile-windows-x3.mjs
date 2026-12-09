@@ -33,13 +33,16 @@ const limitMs = baseline.p95Ms * 1.15;
 assert.ok(Math.abs(limitMs - 0.47288) < 1e-12);
 
 function overlay(variant) {
-  let paths = [];
-  if (variant === "x1") paths = x1Modules.map(path => prefix+path);
-  else if (variant === "x3") paths = git("diff","--diff-filter=M","--name-only",x3,"HEAD","--",prefix).trim().split("\n").filter(Boolean);
-  else assert.equal(variant,"candidate");
-  return new Map(paths.map(file=>{
-    let source=git("show",(variant==="x1"?x1:x3)+":"+file);
-    if(variant==="x1" && file.endsWith("/spawnPopulation.ts")){
+  if (variant === "candidate") return new Map();
+  assert.ok(variant === "x1" || variant === "x3");
+  const changed = git("diff", "--diff-filter=M", "--name-only", x3, "HEAD", "--", prefix)
+    .trim().split("\n").filter(Boolean);
+  const origins = new Map(changed.map(file => [file, x3]));
+  if (variant === "x1")
+    for (const path of x1Modules) origins.set(prefix + path, x1);
+  return new Map([...origins].map(([file, origin]) => {
+    let source = git("show", origin + ":" + file);
+    if (origin === x1 && file.endsWith("/spawnPopulation.ts")) {
       const original=git("show",x3+":"+file);
       const helper=original.match(/export function aliveEnemyCount[\s\S]*?\n}/);
       assert.ok(helper);
