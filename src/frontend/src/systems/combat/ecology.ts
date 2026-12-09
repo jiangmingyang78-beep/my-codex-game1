@@ -44,40 +44,41 @@ const perception = (tile: number, scale: number) =>
   (rules.perception?.aggroTiles ?? 8) * tile * scale;
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   distance2D(a.x - b.x, a.y - b.y);
-
 // One frozen coordinate sample per living actor. Reuse slots across sensing passes.
+const factionGroup = () => ({
+  hash: new SpatialHash(6),
+  actors: [] as EnemyState[],
+  count: 0,
+});
 class Neighborhood {
   at = Number.NaN;
-  private readonly groups = new Map<
-    Faction,
-    {
-      hash: SpatialHash;
-      actors: EnemyState[];
-      count: number;
-    }
-  >();
+  private readonly groups = {
+    beast: factionGroup(),
+    shadow: factionGroup(),
+    construct: factionGroup(),
+    neutral: factionGroup(),
+  };
+  private readonly allGroups = Object.values(this.groups);
   private matches = new Int32Array(128);
   refresh(state: RunState, sys: Systems) {
     if (this.at === state.elapsedSec) return;
     this.at = state.elapsedSec;
-    for (const group of this.groups.values()) {
+    for (const group of this.allGroups) {
       group.hash.clear();
       group.count = 0;
     }
-    for (const id in state.enemiesById) {
-      const enemy = state.enemiesById[id];
-      const def = sys.data.enemies.get(enemy.enemyId);
-      if (!def || enemy.hp <= 0) continue;
-      const faction = factionOf(def);
-      let group = this.groups.get(faction);
-      if (!group) {
-        group = { hash: new SpatialHash(6), actors: [], count: 0 };
-        this.groups.set(faction, group);
-      }
+    const { enemiesById } = state;
+    const definitions = sys.data.enemies;
+    for (const id in enemiesById) {
+      const enemy = enemiesById[id];
+      if (enemy.hp <= 0) continue;
+      const def = definitions.get(enemy.enemyId);
+      if (!def) continue;
+      const group = this.groups[factionOf(def)];
       group.hash.add(enemy.x, enemy.y);
       group.actors[group.count++] = enemy;
     }
-    for (const group of this.groups.values()) group.actors.length = group.count;
+    for (const group of this.allGroups) group.actors.length = group.count;
   }
   visit(
     center: EnemyState,
@@ -87,8 +88,8 @@ class Neighborhood {
   ) {
     let limit = radius;
     for (const faction of factions) {
-      const group = this.groups.get(faction);
-      if (!group) continue;
+      const group = this.groups[faction];
+      if (!group.count) continue;
       const { hash, actors } = group;
       if (actors.length > this.matches.length)
         this.matches = new Int32Array(2 ** Math.ceil(Math.log2(actors.length)));

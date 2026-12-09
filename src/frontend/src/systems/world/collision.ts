@@ -37,6 +37,7 @@ export function blockedAt(
   const x1 = Math.floor((x + radius - 1e-6) / s);
   const y0 = Math.floor((y - radius) / s);
   const y1 = Math.floor((y + radius - 1e-6) / s);
+  if (x0 === x1 && y0 === y1) return solidAt(world, changes, x0, y0);
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++)
       if (solidAt(world, changes, tx, ty)) return true;
@@ -61,16 +62,22 @@ export function moveWithCollision(
   out: MoveOut,
 ): MoveOut {
   const span = world.tileSize;
-  const boundedX =
-    Math.sign(dx) * Math.min(Math.abs(dx), span * world.widthTiles);
-  const boundedY =
-    Math.sign(dy) * Math.min(Math.abs(dy), span * world.heightTiles);
-  const steps = Math.max(
-    1,
-    Math.ceil(Math.max(Math.abs(boundedX), Math.abs(boundedY)) / (span / 2)),
-  );
-  const stepX = boundedX / steps;
-  const stepY = boundedY / steps;
+  const halfTile = span / 2;
+  let steps = 1;
+  let stepX = dx;
+  let stepY = dy;
+  if (!(Math.max(Math.abs(dx), Math.abs(dy)) <= halfTile)) {
+    const boundedX =
+      Math.sign(dx) * Math.min(Math.abs(dx), span * world.widthTiles);
+    const boundedY =
+      Math.sign(dy) * Math.min(Math.abs(dy), span * world.heightTiles);
+    steps = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(boundedX), Math.abs(boundedY)) / halfTile),
+    );
+    stepX = boundedX / steps;
+    stepY = boundedY / steps;
+  }
   let nx = x;
   let ny = y;
   for (let i = 0; i < steps; i++) {
