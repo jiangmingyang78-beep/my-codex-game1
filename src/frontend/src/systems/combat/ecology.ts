@@ -40,10 +40,8 @@ const awareness = (sys: Systems, enemy: EnemyState) =>
   enemy.spawnId === "eternal"
     ? 1
     : spatialScale("awareness", adventureTier(sys, enemy.homeX, enemy.homeY));
-const perception = (sys: Systems, enemy: EnemyState) =>
-  (rules.perception?.aggroTiles ?? 8) *
-  sys.data.tileSize *
-  awareness(sys, enemy);
+const perception = (tile: number, scale: number) =>
+  (rules.perception?.aggroTiles ?? 8) * tile * scale;
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   distance2D(a.x - b.x, a.y - b.y);
 
@@ -141,7 +139,7 @@ export function provoke(
   alert(e);
   const def = sys.data.enemies.get(e.enemyId);
   if (def && factionOf(def) === "neutral") {
-    const radius = perception(sys, e);
+    const radius = perception(sys.data.tileSize, awareness(sys, e));
     const context = runContext(state, sys);
     neighborhood(state, sys).visit(e, neutrals, radius, (ally) => {
       if (
@@ -189,11 +187,10 @@ function senseTarget(
   const previous = e.targetId;
   e.targetId = undefined;
   const scale = awareness(sys, e);
-  const radius =
-    (rules.perception?.aggroTiles ?? 8) * sys.data.tileSize * scale;
-  const territory =
-    (def.territoryRadius ?? rules.perception?.leashTiles ?? 16) *
-    sys.data.tileSize;
+  const tile = sys.data.tileSize;
+  const radius = perception(tile, scale);
+  const leash = rules.perception?.leashTiles ?? 16;
+  const territory = (def.territoryRadius ?? leash) * tile;
   if (
     e.nightRound === null &&
     distance2D(e.homeX - e.x, e.homeY - e.y) > territory
@@ -227,9 +224,7 @@ function senseTarget(
   }
   if (e.targetId) return actor(state, e.targetId);
   const pursuing = e.phase !== "idle" && (!previous || previous === PLAYER);
-  const reach = pursuing
-    ? (rules.perception?.leashTiles ?? 16) * sys.data.tileSize * scale
-    : radius;
+  const reach = pursuing ? leash * tile * scale : radius;
   // Raids arrive with an assigned objective. Only new creature targets require a spatial query.
   const heroDistance = distance(e, state.hero);
   const heroInvades =
