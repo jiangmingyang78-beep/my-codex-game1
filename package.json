@@ -40,11 +40,11 @@
     "test:smoke:mobile": "node scripts/run-mobile-smoke.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.58.2",
-    "@swc/core": "^1.16.22",
+    "@playwright/test": "1.65.2",
+    "@swc/core": "^1.16.30",
     "dependency-cruiser": "^18.9.0",
-    "knip": "^6.49.0",
+    "knip": "^6.52.0",
     "pngjs": "7.0.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   }
 }
