@@ -104,7 +104,9 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   const teleport = (target) =>
     page.evaluate((target) => {
       const { state, sys } = window.adventureQA.session;
-      const p = target.node
+      const p = target.campfire
+        ? sys.world.campfire
+        : target.node
         ? sys.world.objectList.find(
             (o) =>
               o.regionId === target.region &&
@@ -209,7 +211,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     const { createMemoryStorage, createRun, getSystems, saveRun } = await import("/src/core/index.ts");
     const sys = getSystems();
     const state = createRun({ seed: 42, runId: "browser-playtest", systems: sys });
-    state.inventory = { wood: 17, stone: 4, ember_seal: 2 };
+    state.inventory = { wood: 17, stone: 4, ingot: 1, ember_seal: 2 };
     state.seals = ["old_mill_ember_seal", "ice_gorge_ember_seal"];
     state.collectedPickups = [...state.seals];
     state.campLevel = 2;
@@ -351,13 +353,22 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     Object.assign(state.hero, { x: boss.x - 16, y: boss.y, facingX: 1, facingY: 0, attackCooldownSec: 0 });
   });
   await key("Space");
-  await page.getByText(/Objective: Reach the east end of the ridge and light the beacon/).waitFor();
+  await page.getByText(/Objective: Upgrade the Campfire to Level 3/).waitFor();
   await toast("Alvin");
   await chooseBoon();
   check(
     await page.evaluate(() => window.adventureQA.session.state.inventory.ember_seal === 3),
     "legacy seal still present",
   );
+  await teleport({ campfire: true, dx: -16 });
+  await button("Campfire: Craft").click();
+  const crafting = page.getByRole("dialog", { name: "Campfire crafting" });
+  const upgrade = crafting.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name: "Upgrade Campfire to Level 3" }),
+  });
+  await upgrade.getByRole("button", { name: "Craft", exact: true }).click();
+  await crafting.getByRole("button", { name: "Close" }).click();
+  await page.getByText(/Objective: Reach the east end of the ridge and light the beacon/).waitFor();
   await teleport({ id: "final_beacon", dx: -16 });
   await key("e");
   const won = page.getByRole("heading", { name: "The Beacon Rekindled" });

@@ -38,6 +38,8 @@ test("A successful fresh import focuses Continue Game and Enter starts the impor
 	page,
 	browser,
 }) => {
+	// Exercise two cold Adventure starts and the import in one test.
+	test.setTimeout(60_000);
 	const json = await makeSave(page);
 	const context = await browser.newContext({ reducedMotion: "reduce" });
 	try {

@@ -7,6 +7,8 @@ const worldKey = "emberwood-survival-1:g6-52";
 test("F1 shows live wild-forage regrowth and restores Harvest when the bush grows back", async ({
   page,
 }) => {
+  // The mock clock drives every render frame in the regrowth interval.
+  test.setTimeout(60_000);
   await page.clock.install();
   const title = page.locator('[data-ocid="title.survival_button"]');
   const save = page.locator("#saveFarm");

@@ -11,14 +11,49 @@ permissions:
 
 jobs:
   e2e:
-    name: Chromium shard ${{ matrix.shard }}/3
+    name: Chromium shard ${{ matrix.shard }}/${{ strategy.job-total }}
     # Match the supported Linux dependencies in pinned Playwright 1.58.2.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        # Keep one browser worker per runner and divide the full suite by file.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build production game
+        env:
+          VITE_COMMIT_SHA: ${{ github.sha }}
+        run: pnpm build
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - name: Run E2E shard
+        id: e2e
+        env:
+          PLAYWRIGHT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test:e2e --shard="$PLAYWRIGHT_SHARD" --retries=1
+      - name: Upload failed shard report
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shard-${{ matrix.shard }}-failure-${{ github.run_attempt }}
+          path: |
+            .cache/playwright-report/production/
+            .cache/ci-playwright/production/
+          include-hidden-files: true
+          if-no-files-found: warn
+  adventure:
+    name: LDtk, balance data, and development Adventure regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,30 +65,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Validate LDtk and balance data once
-        if: matrix.shard == 3
         run: |
           node tests/run-ldtk-test.mjs
           node tools/balance-report.mjs --summary
-      - name: Build production game
-        env:
-          VITE_COMMIT_SHA: ${{ github.sha }}
-        run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: Run E2E shard
-        id: e2e
-        run: pnpm test:e2e --shard=${{ matrix.shard }}/3
-      - name: Upload failed shard report
-        if: failure() && steps.e2e.outcome == 'failure'
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-shard-${{ matrix.shard }}-failure-${{ github.run_attempt }}
-          path: |
-            .cache/playwright-report/production/
-            .cache/ci-playwright/production/
-          include-hidden-files: true
-          if-no-files-found: warn
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
       - name: Run development Adventure regression once
-        if: matrix.shard == 3
         id: adventure
         env:
           E2E_TARGET: development

@@ -1,3 +1,16 @@
+# Emberwood Linux E2E 分片超时修复
+
+**任务**　解决 Linux 生产 E2E 分片达到 25 分钟后被取消的问题，保留完整覆盖，验证后推送 `main` 并核对 GitHub Pages。基线为 `394e2bf`。
+
+**开工时未提交改动**　无。
+
+**复现**　基线 GitHub Actions 运行 `48261297900` 的三个 Ubuntu 任务使用单 Chromium worker，每片 269–271 项。取消前分别完成了 186、150、139 项。旧工作流把开发 Adventure 回归排在第三个生产分片之后，该分片超时便无法执行开发回归。
+
+**验收标准**　生产分片的 Playwright 用例和未分片清单完全一致，每项分配一次。LDtk、平衡摘要及两个开发 Adventure 用例仍是 Pages 必须通过的门禁。托管运行结果可区分任务超时、偶发测试重试及可复现断言失败。
+
+<details>
+<summary>墨印冒烟及此前交接</summary>
+
 # Emberwood Windows 与 Linux 墨印快捷键冒烟修复
 
 **任务**　修复 Adventure 墨印快捷键在 Windows CI 的 Chromium 上下文关闭超时和 Linux CI 的 `Cinnabar Seal` 未显示，验证后推送 `main` 并核对 Pages。基线为 `2940a38`。
@@ -3166,3 +3179,17 @@ return prepareBlueprints(input);
 - 本机完整 Chromium 冒烟 6 项通过，墨印用例用时 8.7 秒。生产预览的同一用例通过，用时 7.5 秒。
 - Chromium 四倍 CPU 降速复跑 3 次全部通过。人为触发失败后仍生成失败截图和可读取的约 111 KiB Trace，包含按键和关闭上下文记录。
 - 远端 Windows、Linux 和 Pages 在推送后核对。
+
+</details>
+
+## Linux E2E 分片改动与验证
+
+- `.github/workflows/ci-e2e.yml` 将生产 E2E 扩为 12 个 Ubuntu 分片。分片总数从 `strategy.job-total` 读取，每片保留一个 Chromium worker，任务上限 30 分钟。失败用例重试一次，重试仍失败会阻止部署。安装 Chromium headless shell 和 Linux 运行依赖。
+- 独立任务在 15 分钟内运行 LDtk、平衡报告和两项开发 Adventure 回归。生产 E2E、开发回归和 Windows、Linux 验证都由现有 Pages 部署依赖等待。
+- 开发回归先核对两枚 Ember Seal 之后的营火升级目标，再通过正常制作界面升级营火到三级，接着点燃信标并验证存档与胜利结算。测试存档增加该配方需要的一块铁锭。
+- 单独调整已有 30 秒超时记录的首次导入和野外采集再生用例至 60 秒。本机旧 Trace 显示，导入后的游戏约在 32.8 秒就绪，采集再生断言在约 32.2 秒完成。
+- 逐片对照 Playwright 用例 ID。12 片覆盖 811 项，每片 62–74 项，无重复、无计划跳过。开发目标仍列出两项。
+- 本机类型、Biome、依赖边界、数据、卫生、831 项单测、生产构建、三个生产入口、19 项 LDtk 和平衡摘要通过。
+- 两项开发 Adventure 回归通过。复测过去 Linux 日志中出现失败的 13 项生产用例时，11 项首次通过，导入和采集再生各在一次重试后通过。
+- 调整两条用例各自的时限后，导入与采集文件的四项生产测试全部首次通过，共 54.9 秒。
+- 远端 E2E 与 Pages 状态在推送后核对。
