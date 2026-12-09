@@ -1,3 +1,16 @@
+# Emberwood 平衡报告掉落蓝图修复
+
+**任务**　修复 Linux E2E 第 3 分片的平衡报告崩溃，验证后提交并推送到 `main`，跟踪 Pages 部署。基线为 `95d0978`。
+
+**开工时未提交改动**　无。
+
+**复现**　在已安装锁定依赖的仓库运行 `node tests/run-ldtk-test.mjs` 与 `node tools/balance-report.mjs --summary`。旧报告在 `frost_rat` 和 `scarred_alpha` 的掉落数组补丁上执行 `.filter` 时退出。
+
+**验收标准**　报告复用游戏的蓝图展开规则，使用展开后的掉落条目计算来源和数量。命令行摘要与地图控制台报告正常生成。GitHub Pages 保留现有 Windows 与 Linux 门禁。
+
+<details>
+<summary>第 41–60 批及此前交接</summary>
+
 # Emberwood 第 41–60 批合并交接
 
 **任务**　合并 `Emberwood-Post-Baseline-41-60.zip` 的 20 批、80 项改动。当前基线为 `3a9a6fe`，归档补丁基线为 `60905be9d0268ae66dfed6569e469cabb449cd45`。
@@ -3087,3 +3100,20 @@ const guidance = target
 - 全量单测 831/831，模拟 8/8，黄金回放 3/3。资源 gzip 总量 2,140,518 B，最大 JavaScript gzip 315,223 B，均在原预算内。
 - Windows 生产版 Chromium 通过 45 项定向用例（含修正后复测）。覆盖蓝冰蠕虫、水墨裂隙与印域、配方搜索、冲刺姿态、火炬和攻速读数、永恒记录与补给、Forest Edge、商队、植物、鱼获交易和快速堆叠。广泛并行首跑中断，冰蠕虫超时用例随后串行通过。Windows CI 使用的开发冒烟 6/6。
 - 完整浏览器矩阵和实体触屏需要进一步验收。
+
+</details>
+
+## 本轮源码摘录与验证
+
+平衡报告通过 Vite 的 Node 模块加载器调用游戏现有的 `prepareBlueprints`，随后以同一份展开后的物品、配方和敌人表计算报告。临时 Vite 实例会在成功或出错时关闭。
+
+```js
+const { prepareBlueprints } = await server.ssrLoadModule(
+  "/src/frontend/src/core/schema/prepareBlueprints.ts",
+);
+return prepareBlueprints(input);
+```
+
+- 已在旧版本复现 `(e.drops || []).filter is not a function`。修复后，LDtk 19 项通过，`--summary` 正常退出。地图控制台输入包含 Frost Rat 和 Scarred Alpha 时，报告能够识别展开后的掉落配置。
+- 本机 SWC 依赖门禁、类型检查、Biome、数据、卫生、Knip、831 项单测、生产构建和三个入口通过。
+- GitHub 托管检查在本次推送后运行。前次工作流还有一项独立的 Linux Chromium 冒烟失败，需观察这次的远端结果。

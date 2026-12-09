@@ -3,6 +3,7 @@ import { winterDay, raidBudget, raidRules, winter } from "../src/frontend/src/sy
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveBalanceBlueprints } from "./resolve-balance-blueprints.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "src", "frontend", "src", "data");
@@ -122,11 +123,14 @@ function calcThreat(e, heroSpeed) {
   return { dmg, spd, aps, cyc, score, credits, tier };
 }
 
-function main() {
+async function main() {
   const balance = readJson("balance.json") || { hero: { attackDamage: 1, attackCooldownSec: 0.42, moveSpeedPxPerSec: 80, quickUseItemIds: [] }, stats: { hp: { max: 6 } } };
-  const itemsData = readJson("items.json") || { items: [] };
-  const recipesData = readJson("recipes.json") || { recipes: [] };
-  const enemiesData = readJson("enemies.json") || { enemies: [] };
+  const { items: itemsData, recipes: recipesData, enemies: enemiesData } =
+    await resolveBalanceBlueprints(ROOT, {
+      items: readJson("items.json") || { items: [] },
+      recipes: readJson("recipes.json") || { recipes: [] },
+      enemies: readJson("enemies.json") || { enemies: [] },
+    });
 
   const regionsData = readJson("regions.json") || { regions: [], dawnRenewal: { renewableItemIds: [] } };
   const heroesData = readJson("heroes.json"), plantsData = readJson("plants.json"), catalogData = readJson("catalogDefinitions.json");
@@ -316,4 +320,4 @@ function main() {
   fs.writeFileSync(REPORT_PATH, md, "utf8");
   console.log(c.green(`\nReport written to ${path.relative(ROOT, REPORT_PATH)}\n`)); emit();
 }
-main();
+await main();
