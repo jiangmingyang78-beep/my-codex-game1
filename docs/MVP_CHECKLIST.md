@@ -329,3 +329,11 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify fire lamps refresh after extinction or a world swap, and plants that mature in place still begin to emit light.
 - [x] Verify animal and visitor draw reuse, depth updates, animation and visibility, plus the existing particle pool regression.
 - [x] Run production Chrome smoke for Light2D, WebGL context loss, Canvas fallback, F9, folklore weather, camp recovery and save reload. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Forest Edge expedition
+
+- [x] Open Forest Edge from the title screen and walk to the stump. Verify the keep, window, and side-opening plans change the shelterbelt, canopy, and wildlife as expected.
+- [x] Spend wood to build a garden fence, wait at the cabin until dusk, reload during the night, sleep to dawn, and harvest.
+- [x] Verify the path selection, dawn rations, gathering, replanting, and wolf encounter with deterministic unit scenarios.
+- [x] Verify touch map input at 390 px, malformed save recovery, and restart confirmation in Chromium.
+- [ ] Play multiple expeditions on physical phones and review long-run resource balance. [AI_HANDOFF.md](AI_HANDOFF.md)

@@ -31,6 +31,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         survival: fileURLToPath(new URL("./survival.html", import.meta.url)),
+        forestEdge: fileURLToPath(new URL("./forest-edge.html", import.meta.url)),
       },
     },
   },

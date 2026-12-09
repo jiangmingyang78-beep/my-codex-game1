@@ -1,3 +1,24 @@
+# Emberwood Forest Edge 合并交接
+
+**任务**　把 `Emberwood-Forest-Edge-Complete.zip` 的可玩林缘地图合并到 Emberwood，排查回归并提交 Git。基线是 `e8c54abf01ce0f44332fa0cedb010bacfbfe4ad1`，当时本地 `main` 比 `origin/main` 多一个提交。
+
+**开工时未提交改动**　无。压缩包里的 `START-HERE.md` 是原型玩法与验证记录。
+
+**复现**　在项目根目录运行 `pnpm build`，再运行 `pnpm --dir src/frontend exec vite preview`。从主菜单选 **Forest Edge**。先开林窗并去菜地修篱，回木屋等到黄昏，刷新继续，睡到黎明后收割。切换到 390 像素视口再用触屏点地图并选择开侧口。
+
+**验收标准**　三种采伐方式影响林冠、风向下的气味、夜间兽道和次晨产出。可以采集、造篱、补栽、夜间行走、刷新续玩及确认重开。新模式使用 Phaser 3.90.0、英文游戏文案、客户端存档和 JSON 配置，现有两入口的测试继续通过。
+
+## 合并与排错
+
+- 按仓库现有的多入口结构增加 `forest-edge.html`。地图保留压缩包的 36 × 22 格和像素画，React 界面通过会话提交命令。规则在 `features/forestEdge/sim/`，地图、伐木方案和主要数值在 `data/forestEdge.json`。
+- 寻路共用一次广度优先搜索，区分已经到达和无法抵达。狼袭回屋后取消剩余路线。临时被占用的树位在下一次黎明恢复。切换采伐方案会更新所选状态，已伐出的地块要靠补栽恢复。
+- 缓存地表和树木、岩石等静态像素物件，并保留原来的绘制深度。动效按 8 帧每秒更新，有状态变动时立即在下一次 Phaser 更新中绘制。尊重浏览器的减少动态效果设置。
+- 生产浏览器测试发现窄屏画布把父网格撑到 602 像素。把画布移出普通布局流并限制网格列的最小宽度后，触屏烟测继续检查 390 像素视口没有横向溢出。
+- 专属存档键为 `emberwood:forest-edge:v1`。压缩包的 `file:` 版本使用各文件来源自己的存储，项目入口从新会话开始。已存在的林缘网页存档通过格式和坐标校验后继续。
+
+<details>
+<summary>上轮 A5 合并与历史交接</summary>
+
 # Emberwood A5 Trait HUD 与原子 AI 合并交接
 
 **任务**　将 `Emberwood-A5-Trait-AI-Source.zip` 集成到本地 `main`，排查回归并提交。本地基线为 `60905be9d0268ae66dfed6569e469cabb449cd45`，压缩包的交付说明记录其 A4 重建基线为 `98c791f`。
@@ -2687,3 +2708,36 @@ return (
 - Chromium 热更新 5/5，冒烟 4/4。热更新和普通视觉回归使用独立 Vite 会话，防止测试的直接模块导入与热更新图使用不同版本的模块。HUD 外壳、快捷栏和水墨面板在静止与移动时分别为 2、1、1 次累计提交。切换水墨后水墨面板增至 2 次。
 - 定向视觉回归水墨 8/8、雪夜 2/2。生产预览首轮覆盖 54 项，53 项通过，发现短屏结算的首个 Tab 进入卷轴按钮。调整为重开、返回、卷轴后，重建双入口产物，14 项受影响的生产用例全部通过。水墨卷轴用例在修改后也单独通过。
 - 本轮使用 SwiftShader。4× CPU 测试通过，GPU 计时没有可用样本。实体手机、硬件 GPU 的 Stage IV 帧耗时仍待复测。历史实测数据对应合并前样本。
+
+</details>
+
+## 本轮相关源码摘录
+
+占用树位的玩家可以在黎明继续移动和存档。摘自 `features/forestEdge/sim/ecology.ts`。
+
+```ts
+if (
+  planted &&
+  state.day >= planted + balance.growthDays &&
+  distance(state.player, belt[index]) > 0
+) {
+  state.cuts[index] = 0;
+  state.saplings[index] = 0;
+}
+```
+
+存档入口在任何游戏逻辑运行前验证字段和玩家位置。摘自 `features/forestEdge/sim/save.ts`。
+
+```ts
+export function parseForestSave(value: unknown): ForestState | null {
+  return forestSave(value) && passable(value, value.player) ? value : null;
+}
+```
+
+## 本轮测试结果
+
+- `pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm build` 和 `pnpm knip` 通过。依赖检查覆盖 857 个模块、3,513 条依赖，零违规和警告。本机的 SWC 缓存需在 Windows 用户环境中访问。
+- `pnpm test` 742/742，含林缘规则 9 项。黄金回放 3/3，模拟 8/8。三个黄金终点仍是 `4275646c`、`ab938e21`、`e3cd62b6`。
+- 生产包三个入口和测试钩子检查通过。资源 gzip 共 2,131,949 B，最大 JavaScript gzip 315,223 B，均在 Git 基线预算内。
+- Chrome 生产预览林缘冒烟 2/2，覆盖主菜单进入、键盘和触屏移动、采伐、造篱、夜间刷新、黎明收割、坏档恢复和取消或确认重开。原 Survival 存档回归 5/5。开发冒烟报告 6 个用例通过，含原 Adventure、水墨和回放。生产复测运行 `pnpm exec playwright test forest-edge.smoke.spec.ts survival-save-recovery.smoke.spec.ts`。
+- 待验收实体手机触控、长一轮以上的林缘资源平衡和其他浏览器的地图缩放。

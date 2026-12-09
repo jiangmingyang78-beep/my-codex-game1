@@ -1,0 +1,96 @@
+import { type RefObject, useEffect } from "react";
+import { availableActions } from "../sim/commands";
+import { type Point, landmarks } from "../sim/state";
+import { near } from "../sim/terrain";
+import type { ForestSession } from "./session";
+
+const movement = new Map<string, Point>([
+  ["arrowright", { x: 1, y: 0 }],
+  ["d", { x: 1, y: 0 }],
+  ["arrowdown", { x: 0, y: 1 }],
+  ["s", { x: 0, y: 1 }],
+  ["arrowleft", { x: -1, y: 0 }],
+  ["a", { x: -1, y: 0 }],
+  ["arrowup", { x: 0, y: -1 }],
+  ["w", { x: 0, y: -1 }],
+]);
+
+export function useForestControls(
+  session: ForestSession,
+  dialog: RefObject<HTMLDialogElement | null>,
+) {
+  useEffect(() => {
+    const held = new Set<string>();
+    const paused = () => document.hidden || dialog.current?.open;
+    let lastMove = 0;
+    let nextNightTick = 0;
+    const pressed = (event: KeyboardEvent) => {
+      if (paused() || event.altKey || event.ctrlKey || event.metaKey) return;
+      const key = event.key.toLowerCase();
+      const delta = movement.get(key);
+      if (delta) {
+        event.preventDefault();
+        if (event.repeat) return;
+        held.add(key);
+        session.walk(delta);
+        lastMove = performance.now();
+        return;
+      }
+      if (event.repeat || (key !== "e" && key !== "f")) return;
+      const { state } = session.getSnapshot();
+      const actions = availableActions(state);
+      if (key === "e" && near(state, landmarks.lookout))
+        session.returnHome("short");
+      else {
+        const action =
+          key === "f"
+            ? actions.find(({ id }) => id === "heal" || id === "eat")
+            : actions[0];
+        if (action) session.act(action.id);
+      }
+    };
+    const released = (event: KeyboardEvent) => {
+      held.delete(event.key.toLowerCase());
+    };
+    const stop = () => {
+      held.clear();
+      nextNightTick = 0;
+      session.flush();
+    };
+    const loop = window.setInterval(() => {
+      if (paused()) {
+        held.clear();
+        nextNightTick = 0;
+        return;
+      }
+      const now = performance.now();
+      if (now - lastMove >= 119) {
+        lastMove = now;
+        const key = Array.from(held).at(-1);
+        session.walk(key ? movement.get(key) : undefined);
+      }
+      if (!session.getSnapshot().state.night) nextNightTick = 0;
+      else if (nextNightTick === 0) nextNightTick = now + 760;
+      else if (now >= nextNightTick) {
+        nextNightTick = now + 760;
+        session.tickNight();
+      }
+    }, 40);
+    const save = window.setInterval(session.flush, 1000);
+    window.addEventListener("keydown", pressed);
+    window.addEventListener("keyup", released);
+    window.addEventListener("blur", stop);
+    window.addEventListener("pagehide", session.flush);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      window.clearInterval(loop);
+      window.clearInterval(save);
+      window.removeEventListener("keydown", pressed);
+      window.removeEventListener("keyup", released);
+      window.removeEventListener("blur", stop);
+      window.removeEventListener("pagehide", session.flush);
+      document.removeEventListener("visibilitychange", stop);
+      session.flush();
+    };
+  }, [session, dialog]);
+}

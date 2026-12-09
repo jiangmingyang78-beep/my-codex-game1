@@ -7,6 +7,7 @@ import { HeroPortrait } from "./Overlays";
 import { PixelButton } from "./PixelButton";
 import { PortableSaveControls } from "./PortableSaveControls";
 import { SeasonsDiorama } from "./SeasonsDiorama";
+import { TitleModeOptions } from "./TitleModeOptions";
 import { commands } from "./commands";
 import { useUi } from "./store";
 import { watchTitleSave } from "./titleInfo";
@@ -293,32 +294,12 @@ export function TitleScreen() {
           ) : (
             <>
               <SeasonsDiorama />
-              <div className="grid grid-cols-2 gap-2">
-                <PixelButton
-                  data-ocid="title.adventure_button"
-                  onClick={() => setAdventureOpen(true)}
-                  className="flex flex-col items-center justify-center gap-0.5 py-3 text-base"
-                >
-                  <span>Adventure Mode</span>
-                  <span className="text-xs font-normal">
-                    {title.hasSave
-                      ? "Continue a saved game · Explore the snowy woods"
-                      : "Explore the snowy woods · Light the beacon"}
-                  </span>
-                </PixelButton>
-                <PixelButton
-                  variant="ghost"
-                  data-ocid="title.survival_button"
-                  onClick={() => window.location.assign("./survival.html")}
-                  className="flex flex-col items-center justify-center gap-0.5 py-3 text-base"
-                >
-                  <span>Survival Mode</span>
-                  <span className="text-xs font-normal text-frost">
-                    Sandbox camp · Cross-mode unlocks{" "}
-                    {title.crossModeUnlockCount}/{title.crossModeUnlockTotal}
-                  </span>
-                </PixelButton>
-              </div>
+              <TitleModeOptions
+                hasSave={title.hasSave}
+                crossModeUnlockCount={title.crossModeUnlockCount}
+                crossModeUnlockTotal={title.crossModeUnlockTotal}
+                onAdventure={() => setAdventureOpen(true)}
+              />
             </>
           )}
           {title.notice && (

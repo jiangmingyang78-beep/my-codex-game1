@@ -235,3 +235,10 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 
 - Warm-shelter drawing reuses the screen view for the current frame and caches its gradient by geometry within the current canvas. Fire lamps use the ElementGrid identity and light revision. Plant light membership still reads live maturity and stump state because both can change in place.
 - Survival's animal and visitor entries are weakly keyed by entity. Each frame supplies the current draw depth and visitor animation inputs. Pooled particles initialize their fields directly. In Chrome, the shelter rendered identical pixels across 40 comparison frames while gradient creation fell from 40 to 4. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Forest Edge expedition
+
+- The title links to a third Vite entry. Forest Edge runs in React with a Phaser 3.90.0 Canvas scene. The feature keeps its map and balance in `data/forestEdge.json` and its rules in `features/forestEdge/sim`. The deterministic simulation uses tile and time commands and runs in Node.
+- Routing uses one breadth-first search for exact or adjacent destinations. Rule code owns patrols and plant growth. The view caches terrain and a prop atlas and retains depth ordering for the player, vegetation, and wildlife.
+- The session owns pending paths, browser timers, and the `emberwood:forest-edge:v1` save. The parser validates persisted position, clock, and patrol data before simulation resumes. Adventure and Survival use their original save readers.
+- Production checks require all three entries. The forest data participates in unit scenarios for each logging plan, crop damage, fencing, wind, dawn, and save recovery. The browser smoke covers the title link, pointer coordinates, and the mobile layout. [AI_HANDOFF.md](AI_HANDOFF.md)

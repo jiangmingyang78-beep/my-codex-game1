@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../src/frontend/dist/", import.meta.url));
-for (const name of ["index.html", "survival.html"]) {
+for (const name of ["index.html", "survival.html", "forest-edge.html"]) {
   if (!statSync(join(dist, name)).size) throw new Error(`Empty build entry: ${name}`);
 }
 
@@ -15,4 +15,4 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
     throw new Error(`Production build exposes a test hook: ${path}`);
   }
 }
-console.log("Both production entry points exist and the test hooks are absent.");
+console.log("All three production entry points exist and the test hooks are absent.");
