@@ -1,3 +1,22 @@
+# Emberwood SWC 预检与 Windows CI 交接
+
+**任务**　为依赖检查增加 SWC 预检，在 GitHub Actions 加入 Windows 构建和 Chromium 冒烟任务，验证后提交 Git。基线是 `1210c9790c2ffe51b891901ab4061f9858bbcfd1`。
+
+**开工时未提交改动**　无。
+
+**复现**　在 Windows 用仓库锁定的 pnpm 安装依赖，运行 `pnpm check:swc`、`pnpm typecheck`、`pnpm depcruise`、`pnpm build`、`pnpm check:production`、`pnpm exec playwright install --only-shell chromium` 和 `pnpm test:smoke`。若 SWC 提示缓存权限，核对运行命令的账号是否拥有该缓存，或用 `SWC_NATIVE_BINDING_CACHE` 指定该账号自己的绝对路径。
+
+**验收标准**　预检须用原生 SWC 解析 TypeScript，成功时显示版本和目标平台，失败时保留原始诊断并返回非零退出码。依赖检查遇到 SWC 加载失败时也应立即中止。Windows 任务用 Node 22 和锁定依赖跑上述检查，并在 Chromium 冒烟失败时上传报告。
+
+## 改动
+
+- `scripts/check-swc.cjs` 提供独立预检，依赖分析配置调用同一实现。使用失败账户的 SWC 原始错误判断缓存异常，并提示核对缓存归属和访问权限。
+- 复用 `.github/workflows/check.yml`，增加 Windows Server 2025 任务。PR、非主分支推送和调用该工作流的 Pages 验证都会运行它。Ubuntu 任务也在安装依赖后运行预检。
+- Windows 任务下载 Chromium Headless Shell，运行现有的六项冒烟用例。报告使用 Windows 专属 artifact 名称。
+
+<details>
+<summary>Forest Edge 及此前交接</summary>
+
 # Emberwood Forest Edge 合并交接
 
 **任务**　把 `Emberwood-Forest-Edge-Complete.zip` 的可玩林缘地图合并到 Emberwood，排查回归并提交 Git。基线是 `e8c54abf01ce0f44332fa0cedb010bacfbfe4ad1`，当时本地 `main` 比 `origin/main` 多一个提交。
@@ -2741,3 +2760,29 @@ export function parseForestSave(value: unknown): ForestState | null {
 - 生产包三个入口和测试钩子检查通过。资源 gzip 共 2,131,949 B，最大 JavaScript gzip 315,223 B，均在 Git 基线预算内。
 - Chrome 生产预览林缘冒烟 2/2，覆盖主菜单进入、键盘和触屏移动、采伐、造篱、夜间刷新、黎明收割、坏档恢复和取消或确认重开。原 Survival 存档回归 5/5。开发冒烟报告 6 个用例通过，含原 Adventure、水墨和回放。生产复测运行 `pnpm exec playwright test forest-edge.smoke.spec.ts survival-save-recovery.smoke.spec.ts`。
 - 待验收实体手机触控、长一轮以上的林缘资源平衡和其他浏览器的地图缩放。
+
+</details>
+
+## 本轮相关源码摘录
+
+`scripts/check-swc.cjs` 读取 SWC 的原生目标信息，并用 TypeScript 语法执行一次同步解析。
+
+```js
+const { target } = swc.getBinaryMetadata();
+if (!target) throw new Error("SWC did not load a native binding.");
+swc.parseSync("export const ready: boolean = true;", { syntax: "typescript" });
+```
+
+`.dependency-cruiser.cjs` 在加载分析配置时执行同一预检。
+
+```js
+require("./scripts/check-swc.cjs")();
+```
+
+## 本轮验证
+
+- Windows 沙箱账户重现 SWC 缓存所有权错误。独立预检与 `pnpm depcruise` 都输出原始缓存诊断和处理提示，退出码均为 1。正常 Windows 用户环境检测到 SWC 1.16.22，目标为 `x86_64-pc-windows-msvc`，TypeScript 样例解析通过。
+- Windows 本机锁文件检查、类型检查、Biome、依赖及警告预算、数据、卫生、Knip、生产构建、三入口以及 gzip 预算通过。全量单测 742/742。
+- Playwright 1.58.2 用其锁定的 Chromium Headless Shell 145.0.7632.6 在本机通过 6/6 项冒烟。浏览器安装落在 Windows 用户的 Playwright 默认缓存。
+- `actionlint` 1.7.12 校验通过，范围包含复用工作流、PR 调用方和 Pages 调用方。
+- GitHub 托管任务在提交进入 GitHub Actions 后执行。本机验证覆盖当前 Windows 环境。

@@ -1,33 +1,26 @@
 # Tool & Changed Files
 
-Codex 把 Forest Edge 采伐与生态原型合并到 `e8c54ab`，在 Emberwood 标题页加入独立远征入口。[完整交接](AI_HANDOFF.md)
+Codex 在 `1210c97` 上新增原生 SWC 预检和 Windows CI。[完整交接](AI_HANDOFF.md)
 
-- `src/frontend/forest-edge.html`（12 行），`src/frontend/vite.config.js`（74 行）
-- `src/frontend/src/data/forestEdge.json`（160 行）
-- `features/forestEdge/sim/` 的 `commands.ts`（233 行）、`ecology.ts`（233 行）、`save.ts`（103 行）、`state.ts`（57 行）、`terrain.ts`（107 行）
-- `features/forestEdge/view/` 的 `ForestEdge.tsx`（207 行）、`ForestMap.tsx`（65 行）、`session.ts`（209 行）、`useForestControls.ts`（96 行）、`entry.tsx`（5 行）
-- `features/forestEdge/view/` 的 `drawGround.ts`（98 行）、`mapDetails.ts`（97 行）、`mapPainter.ts`（132 行）、`mapProps.ts`（168 行）、`pixelArt.ts`（22 行）、`forestEdge.css`（168 行）
-- `game/ui/TitleScreen.tsx`（339 行，≥240），`game/ui/TitleModeOptions.tsx`（51 行）
-- `tests/forestEdge.test.ts`（179 行），`tests/e2e/forest-edge.smoke.spec.ts`（72 行）
-- `playwright.config.ts`（88 行），`scripts/check-production-build.mjs`（18 行）
-- `docs/ARCHITECTURE_REVIEW.md`（244 行，≥240），`docs/MVP_CHECKLIST.md`（339 行，≥240），`docs/AI_HANDOFF.md`（2743 行，≥240），`docs/HANDOFF.md`（33 行）
+- `scripts/check-swc.cjs`（32 行），`.dependency-cruiser.cjs`（84 行），`package.json`（50 行）
+- `.github/workflows/check.yml`（161 行）
+- `docs/AI_HANDOFF.md`（2788 行，≥240），`docs/HANDOFF.md`（26 行）
 
 # Verified Items
 
-- 类型、Biome、依赖、数据、卫生、Knip、三个入口构建和 gzip 预算通过。全量单测 742/742，模拟 8/8，黄金回放 3/3。
-- 生产 Chrome 林缘冒烟 2/2，覆盖键盘、鼠标、触屏、造篱、夜间存读档、收割、重开和 390 像素宽视口。原 Survival 存档回归 5/5，开发冒烟 6 个用例通过。
+- Windows 正常用户通过 SWC 1.16.22 TypeScript 解析、类型、Biome、依赖和预算、数据、卫生、Knip、生产构建和 gzip 预算检查。单测 742/742。
+- 沙箱账户的缓存所有权错误可重复触发，SWC 预检和依赖检查均返回非零退出码并给出缓存诊断。
+- `actionlint` 1.7.12 通过复用工作流、PR 和 Pages 调用方校验。Playwright 锁定 Chromium Headless Shell 145 的本机冒烟 6/6。
 
 # Unverified & Known Risks
 
-- 林缘触屏已在 Chromium 的 390 像素视口模拟。实体手机、其他浏览器和长线资源平衡待验证。
+- GitHub 托管 Windows 任务待本提交进入远端 CI 后验证。
 
 # Locked Interfaces & Constraints
 
-- 保持 Phaser 3.90.0、客户端存档、VFX 公开接口和 Tape v1。
-- `forest-edge.html` 使用 `emberwood:forest-edge:v1`。位移目标和待执行伐木命令只在会话内保存。
-- 规则层可在 Node 运行，读写浏览器存档和 Phaser 绘制集中在 `view/`。
+- `pnpm check:swc` 和 dependency-cruiser 配置共用同一个原生加载与解析检查。
+- Windows 任务用 Node 22、锁定依赖和 Playwright Chromium Headless Shell，失败报告使用 Windows 专属 artifact 名称。
 
 # Next Turn Tasks
 
-1. 在实体手机上跑一轮三种采伐方案。
-2. 试玩连续多日后的食物、补栽和菜地恢复节奏。
+1. 查看该提交触发的首个 GitHub 托管 Windows 任务。

@@ -31,6 +31,8 @@ jobs:
           cache: pnpm
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
+      - name: Preflight native SWC
+        run: pnpm check:swc
       - name: Typecheck
         run: pnpm typecheck
       - name: Biome
@@ -113,3 +115,47 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: src/frontend/dist/
+
+  check-windows:
+    name: Windows build and Chromium smoke tests
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Preflight native SWC
+        run: pnpm check:swc
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Check dependency boundaries
+        run: pnpm depcruise
+      - name: Build production game
+        env:
+          VITE_BASE_PATH: ${{ inputs.pages-base || '/' }}
+          VITE_COMMIT_SHA: ${{ github.sha }}
+        run: pnpm build
+      - name: Verify production output
+        run: pnpm check:production
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --only-shell chromium
+      - name: Headless smoke
+        id: smoke
+        run: pnpm test:smoke
+      - name: Upload failed smoke report
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-smoke-failure-${{ github.run_attempt }}
+          path: |
+            .cache/playwright-report/smoke/
+            .cache/ci-playwright/smoke/
+          include-hidden-files: true
+          if-no-files-found: warn

@@ -1,5 +1,5 @@
 // Fail closed: without SWC, the fallback parser misclassifies TypeScript edges.
-require("@swc/core");
+require("./scripts/check-swc.cjs")();
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {

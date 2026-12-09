@@ -16,6 +16,7 @@
     "test:simulation": "node scripts/smoke-simulation.mjs",
     "check": "pnpm -r --if-present run check",
     "check:all": "pnpm typecheck && pnpm check && pnpm test && pnpm build",
+    "check:swc": "node scripts/check-swc.cjs",
     "depcruise": "depcruise src/frontend/src --config .dependency-cruiser.cjs",
     "depcruise:budget": "node scripts/check-depcruise-budget.mjs",
     "check:production": "node scripts/check-production-build.mjs",
