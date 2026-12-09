@@ -108,6 +108,18 @@
   max-height: calc(100% - 4rem);
   overflow: auto;
 }
+/* Share the right rail without covering the Adventure/Eternal HUD actions. */
+[data-adventure-canvas] > .world-lookup {
+  --lookup-top: 4rem;
+  top: var(--lookup-top);
+  max-height: calc(100% - var(--lookup-top) - 0.6rem);
+  box-sizing: border-box;
+}
+@media (any-pointer: coarse) {
+  [data-adventure-canvas] > .world-lookup {
+    --lookup-top: 8.5rem;
+  }
+}
 .world-lookup dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

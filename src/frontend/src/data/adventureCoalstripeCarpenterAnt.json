@@ -1,0 +1,30 @@
+{
+  "name": "Coalstripe Carpenter Ant",
+  "region": "burnt_caravan",
+  "seam": [31, 85],
+  "palette": {
+    "D": "#2e272b",
+    "C": "#53413a",
+    "R": "#97553a",
+    "A": "#c0784f",
+    "G": "#8b7767"
+  },
+  "rest": [
+    "............",
+    "..........G.",
+    "..CCC...CD.D",
+    ".CRRCDDDCRD.",
+    ".CCCDDCDDD..",
+    "...D.D.D....",
+    "..D.D...D..."
+  ],
+  "step": [
+    "............",
+    ".........G..",
+    "..CCC...CD.D",
+    ".CRACDDDCRD.",
+    ".CCCDDCDDD..",
+    "....D.D..D..",
+    "...D...D..D."
+  ]
+}

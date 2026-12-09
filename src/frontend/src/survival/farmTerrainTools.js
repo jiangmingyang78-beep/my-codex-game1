@@ -1,9 +1,4 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
-import {
-  assessHarvest,
-  mineralAttributes,
-  survivalTileAttributes,
-} from "../core/elementAttributes.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
 import {
   recordSacredLogging,
@@ -13,6 +8,7 @@ import { modifier } from "../systems/omens/almanac.js";
 import { inOriginalMap } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, TILL_INTERVAL, hash } from "./config.js";
 import { createFarmWatering } from "./farmWatering.js";
+import { terrainHarvestWork } from "./terrainHarvestWork.js";
 
 export function createFarmTerrainTools(deps, actionState, links) {
   const {
@@ -52,15 +48,8 @@ export function createFarmTerrainTools(deps, actionState, links) {
     const isPick = resource.tool === "pick";
     const material = isPick ? rockMaterial(x, y, type) : null;
     const ore = material && oreTypes[material];
-    const vajra =
-      isPick && s.vajra_rod > 0 && heldQuickItem()?.key === "vajra_rod";
-    const upgraded = isPick && (s.copperPick > 0 || vajra);
-    const tool = upgraded ? "copperPick" : resource.tool;
-    const work = assessHarvest(
-      tool,
-      material ? mineralAttributes(material) : survivalTileAttributes(type),
-    );
-    if (!work.allowed && !vajra) {
+    const work = terrainHarvestWork(resource, type, material, s, heldQuickItem);
+    if (!work.allowed) {
       const name = ore?.name ?? "This resource";
       const message =
         material === "frostOre"
@@ -72,7 +61,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     const need = resource.hits;
     const hits = Math.min(
       need,
-      (actionState.naturalHits.get(id) || 0) + (upgraded ? 2 : 1),
+      (actionState.naturalHits.get(id) || 0) + work.workPerStrike,
     );
     actionState.nextWork =
       tick +
@@ -81,7 +70,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
         wetWorkMultiplier(survival.survivalCondition)) /
         (bundleMilestones.perks(survival.bundleProgress).gather *
           (isPick ? modifier(survival, "LeyLine") : 1));
-    actionAt("chop", at, tool);
+    actionAt("chop", at, work.tool);
     const completed = hits === need;
     const chips = material
       ? rockArt.chipColor(completed ? material : "stone")

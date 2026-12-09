@@ -60,7 +60,8 @@ const EquipmentBadge = memo(
   function EquipmentBadge({
     item,
     canUse,
-  }: { item: HudEquipmentItem; canUse: boolean }) {
+    postureBlocked,
+  }: { item: HudEquipmentItem; canUse: boolean; postureBlocked: boolean }) {
     const tooltipId = useId();
     const { tooltip, position } = useEquipmentTooltipPosition();
     const pulse = useRef<HTMLSpanElement>(null);
@@ -68,17 +69,19 @@ const EquipmentBadge = memo(
     const remaining = item.cooldownSec;
     const max = item.maxCooldownSec ?? 0;
     const cooling = remaining !== null && remaining > 0;
-    const ready = remaining === 0 && canUse;
+    const ready = remaining === 0 && canUse && !postureBlocked;
     const seconds = Math.ceil(remaining ?? 0);
     const readyRatio =
       max > 0 ? Math.min(1, Math.max(0, 1 - (remaining ?? 0) / max)) : 1;
-    const status = cooling
-      ? `Cool ${seconds} s`
-      : ready
-        ? "Ready"
-        : remaining === 0
-          ? "Low fullness: dash unavailable"
-          : null;
+    const status = postureBlocked
+      ? "Posture broken · Dash unavailable"
+      : cooling
+        ? `Cool ${seconds} s`
+        : ready
+          ? "Ready"
+          : remaining === 0
+            ? "Low fullness: dash unavailable"
+            : null;
     const url = getEquipmentIconUrl(item.id);
     const FallbackIcon = FALLBACK_ICONS.get(item.id) ?? Shield;
 
@@ -190,13 +193,16 @@ const EquipmentBadge = memo(
     );
   },
   (prev, next) =>
-    prev.canUse === next.canUse && sameEquipment(prev.item, next.item),
+    prev.canUse === next.canUse &&
+    prev.postureBlocked === next.postureBlocked &&
+    sameEquipment(prev.item, next.item),
 );
 
 export const EquipmentRingRail = memo(function EquipmentRingRail({
   items,
 }: { items: readonly HudEquipmentItem[] }) {
   const canFuelDash = useTrait(HUD_ENTITY, DashTrait, "fueled") ?? true;
+  const postureBlocked = useTrait(HUD_ENTITY, DashTrait, "blocked") ?? false;
   return (
     <ul
       data-hud-equipment
@@ -208,6 +214,7 @@ export const EquipmentRingRail = memo(function EquipmentRingRail({
           key={item.id}
           item={item}
           canUse={item.id !== "iron_boots" || canFuelDash}
+          postureBlocked={item.id === "iron_boots" && postureBlocked}
         />
       ))}
     </ul>

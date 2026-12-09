@@ -1,6 +1,7 @@
 import { assessHarvest, objectAttributes } from "@/core/elementAttributes";
 import { EVT, makeEvent } from "@/core/events";
 import { simFeatures } from "@/core/features/featureRegistry";
+import { itemName } from "@/core/gameData";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
 import { discoverRecipes } from "@/systems/recipeBook";
@@ -163,6 +164,7 @@ function inspectStoryProp(
         makeEvent(EVT.pickupRefused, o.x, o.y, {
           itemId: o.itemId,
           reason: "inventory_full",
+          message: `Make room for ${itemName(sys.data, o.itemId)} ×${count}, then inspect again.`,
         }),
       );
     }

@@ -1,3 +1,4 @@
+import { attackSpeedMultiplier } from "@/systems/buffs";
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
 import { isPostureBroken } from "@/systems/combat/riposteState";
 import { buildEternalHud } from "@/systems/eternal/eternalHud";
@@ -200,5 +201,7 @@ function publishBuffs(
     else
       draft.lightBuff = Math.max(draft.lightBuff, Math.ceil(buff.remainingSec));
   }
+  draft.attackSpeedMultiplier =
+    draft.attackBuff > 0 ? attackSpeedMultiplier(state) : 1;
   world.commit(entity, BuffTrait);
 }

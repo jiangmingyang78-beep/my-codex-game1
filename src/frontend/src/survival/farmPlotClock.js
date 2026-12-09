@@ -1,5 +1,6 @@
 import config from "../data/survivalConfig.json";
 import { ripeCrop } from "../systems/survival/plantSystem.ts";
+import { wheatClimateMultiplier } from "./wheatClimate.js";
 
 let { target, perSecond } = config.wheatGrowth;
 export const refreshFarmClock = import.meta.env.DEV
@@ -27,9 +28,7 @@ export function tickFarmPlot(
         dt *
           perSecond *
           localGrowth *
-          (stabilized && winter
-            ? Math.max(weather.plantGrowthMult, 0.75)
-            : weather.plantGrowthMult),
+          wheatClimateMultiplier(weather.plantGrowthMult, stabilized, winter),
     );
   }
   if (!weather.autoWater) {

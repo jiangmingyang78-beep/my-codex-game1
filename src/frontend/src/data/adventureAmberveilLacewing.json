@@ -1,0 +1,31 @@
+{
+  "name": "Amberveil Lacewing",
+  "region": "old_mill",
+  "eave": [79, 11],
+  "palette": {
+    "D": "#3d332f",
+    "A": "#775539",
+    "B": "#986b40",
+    "V": "#bc945e",
+    "L": "#dcc59a",
+    "G": "#70704d"
+  },
+  "closed": [
+    ".............",
+    ".........D.D.",
+    "....AAV..GD..",
+    "..ABLVLBAGD..",
+    ".AVLVLBAGDA..",
+    "....DAADDD...",
+    "......D.D...."
+  ],
+  "open": [
+    "...A..A......",
+    "..AVVLVA.D.D.",
+    ".ABLVLBVAGD..",
+    ".ALVVBVBAGD..",
+    "..ABLBVAGDA..",
+    "....DAADDD...",
+    "......D.D...."
+  ]
+}

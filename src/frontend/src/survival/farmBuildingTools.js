@@ -57,7 +57,10 @@ export function createFarmBuildingTools(deps, actionState, links) {
             .find((p) => clearAt(p.x, p.y, 3))
         : null;
     if (chosenPlan === "coop" && !roost) {
-      links.say("A single standing ground is needed by the barn.", "denied");
+      links.say(
+        `Leave one side of the ${plan.name} open for the chicken.`,
+        "denied",
+      );
       return;
     }
     stockPay(placement.cost);

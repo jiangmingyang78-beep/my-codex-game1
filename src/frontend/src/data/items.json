@@ -243,7 +243,7 @@
         { "trigger": "owned", "type": "add_owned_stat", "stat": "maxHp", "value": 3 },
         { "trigger": "owned", "type": "add_owned_stat", "stat": "coldResist", "value": 0.25 }
       ],
-      "description": "A heavy pelt cloak lined with Frost Crow Feathers to block the bitter woodland wind."
+      "description": "While carried, adds 3 maximum Health and 25% cold resistance. Cold resistance slows nighttime torch drain at Frost Ridge Trail and Ridge Beacon."
     },
     {
       "id": "iron_blade",

@@ -8,7 +8,8 @@ export function HudBuffs({ eternal }: { eternal: boolean }) {
     <>
       {buff.attackBuff > 0 && (
         <p className="text-xs text-ember">
-          Attack speed up · {buff.attackBuff} s
+          Attack speed ×{Number(buff.attackSpeedMultiplier.toFixed(2))} ·{" "}
+          {buff.attackBuff} s
         </p>
       )}
       {!eternal && buff.torch !== "normal" && (

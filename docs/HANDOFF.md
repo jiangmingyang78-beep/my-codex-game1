@@ -1,26 +1,29 @@
 # Tool & Changed Files
 
-Codex 在 `1210c97` 上新增原生 SWC 预检和 Windows CI。[完整交接](AI_HANDOFF.md)
+Codex 将第 41–60 批合并到 `3a9a6fe` 的工作树。完整的源码与测试行数见 [详细交接](AI_HANDOFF.md)。
 
-- `scripts/check-swc.cjs`（32 行），`.dependency-cruiser.cjs`（84 行），`package.json`（50 行）
-- `.github/workflows/check.yml`（161 行）
-- `docs/AI_HANDOFF.md`（2788 行，≥240），`docs/HANDOFF.md`（26 行）
+- `core/hud.ts`（207 行），`core/ecs/hudTraits.ts`（115 行）
+- `features/ink/sim/inkGridBake.ts`（245 行，≥240），`inkStatusTrait.ts`（66 行），`inkStageRequest.ts`（17 行）
+- `features/ink/view/ui/InkAbilityHud.tsx`（119 行），`game/ui/uiSync.ts`（61 行）
+- `systems/eternal/eternalHud.ts`（64 行），`survival/survivalWorldDetails.js`（237 行），`vfx/enemyTextures.js`（245 行，≥240）
+- `docs/ARCHITECTURE_REVIEW.md`（250 行，≥240），`docs/MVP_CHECKLIST.md`（347 行，≥240），`docs/AI_HANDOFF.md`（3089 行，≥240），`docs/HANDOFF.md`（29 行）
 
 # Verified Items
 
-- Windows 正常用户通过 SWC 1.16.22 TypeScript 解析、类型、Biome、依赖和预算、数据、卫生、Knip、生产构建和 gzip 预算检查。单测 742/742。
-- 沙箱账户的缓存所有权错误可重复触发，SWC 预检和依赖检查均返回非零退出码并给出缓存诊断。
-- `actionlint` 1.7.12 通过复用工作流、PR 和 Pages 调用方校验。Playwright 锁定 Chromium Headless Shell 145 的本机冒烟 6/6。
+- 归档 42 项校验和与合并树散列匹配。14 处冲突已处理，保留 A5、Forest Edge 和 Windows CI。
+- 类型、Biome、依赖、数据、卫生、Knip、生产构建、三个入口和 gzip 预算通过。单测 831/831，模拟 8/8，黄金回放 3/3。
+- Windows 生产 Chromium 串行通过 45 项定向用例（含修正后复测），开发冒烟 6/6。
 
 # Unverified & Known Risks
 
-- GitHub 托管 Windows 任务待本提交进入远端 CI 后验证。
+- 完整 Playwright 和实体手机需要进一步验收。并行首跑的冰蠕虫超时已在串行复测中通过。
 
 # Locked Interfaces & Constraints
 
-- `pnpm check:swc` 和 dependency-cruiser 配置共用同一个原生加载与解析检查。
-- Windows 任务用 Node 22、锁定依赖和 Playwright Chromium Headless Shell，失败报告使用 Windows 专属 artifact 名称。
+- 保持 Phaser 3.90.0、客户端存档、Tape v1、VFX 公开接口和现有 Windows 门禁。
+- 水墨读数、攻速与冲刺状态继续通过现有 HUD Traits 投影。F1 的地形抗性使用模拟层的属性。
 
 # Next Turn Tasks
 
-1. 查看该提交触发的首个 GitHub 托管 Windows 任务。
+1. 分批执行归档其余的浏览器用例。
+2. 在实体手机验收小屏印域与暂停控制页。

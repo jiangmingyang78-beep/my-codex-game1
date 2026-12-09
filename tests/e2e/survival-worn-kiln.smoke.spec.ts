@@ -82,7 +82,7 @@ for (const unlocked of [false, true]) {
 		await clickLocal(-16, 0);
 		await expect(kilnStatus).toHaveText(
 			unlocked
-				? "Kiln Charcoal · 0% · Waiting"
+				? "Kiln Charcoal · 0% · Waiting · Need Wood ×2"
 				: "Kiln Charcoal · 0% · Worn out",
 		);
 	});

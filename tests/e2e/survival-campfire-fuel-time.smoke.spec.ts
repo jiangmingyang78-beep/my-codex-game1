@@ -1,0 +1,93 @@
+import { expect, test } from "./browser-fixture";
+
+const scenarios = [
+  { weather: "clear", windbreak: false, drain: 0.55, fuel: 40 },
+  { weather: "blizzard", windbreak: false, drain: 0.7975, fuel: 40 },
+  { weather: "blizzard", windbreak: true, drain: 0.5995, fuel: 40 },
+  { weather: "clear", windbreak: false, drain: 0, fuel: 40 },
+  { weather: "clear", windbreak: false, drain: 0.55, fuel: 0 },
+] as const;
+
+for (const setup of scenarios) {
+  test(`The campfire F1 forecast follows ${setup.weather}, windbreak=${setup.windbreak}, drain=${setup.drain}, fuel=${setup.fuel}`, async ({
+    page,
+  }) => {
+    if (setup.drain === 0) {
+      await page.route("**/survival-balance.json", (route) =>
+        route.fulfill({ json: { fuelConsumptionMultiplier: 0 } }),
+      );
+    }
+    await page.goto("/survival.html");
+    await page.locator("#openWorld").click();
+    await page.locator("#seedInput").fill("52");
+    await page.locator("#createWorld").click();
+    await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+    const saveWorld = page.locator("#saveFarm");
+    await saveWorld.click();
+    await page.goto("/env.json");
+    const key = await page.evaluate(({ weather, fuel, windbreak }) => {
+      const slot = Object.keys(localStorage).find((id) =>
+        /^emberwood-survival-1:g\d+-52$/.test(id),
+      );
+      if (!slot) throw new Error("Missing disposable Survival world");
+      const raw = localStorage.getItem(slot);
+      if (!raw) throw new Error("Missing seed 52 checkpoint");
+      const snapshot = JSON.parse(raw);
+      Object.assign(snapshot.survival, {
+        age: 20,
+        fuel,
+        weather: { weatherId: weather, remainingSec: 70 },
+        campProjects: windbreak ? { windHearth: { stone: 6, wood: 2 } } : {},
+      });
+      localStorage.setItem(slot, JSON.stringify(snapshot));
+      return slot;
+    }, setup);
+    await page.goto("/survival.html");
+    await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+    const canvas = await page.locator("#game").boundingBox();
+    if (!canvas) throw new Error("Missing Survival canvas");
+    await page.mouse.move(
+      canvas.x + (208 * canvas.width) / 384,
+      canvas.y + canvas.height / 2,
+    );
+    await page.keyboard.press("F1");
+    const details = page.getByRole("complementary", { name: "World details" });
+    await expect(
+      details.getByRole("heading", { name: /campfire/i }),
+    ).toBeVisible();
+    const timeLabel = details.getByText("Fuel time", { exact: true });
+    const time = timeLabel.locator("xpath=following-sibling::dd[1]");
+    if (setup.fuel === 0) {
+      await expect(details).toContainText("0 / 240");
+      await expect(timeLabel).toHaveCount(0);
+      return;
+    }
+    if (setup.drain === 0) {
+      await expect(time).toHaveText("No passive fuel use");
+      await expect(details).toContainText("40 / 240");
+      return;
+    }
+
+    await expect(time).toHaveText(/^~\d+ s at current rate$/);
+    const checkpoint = async (): Promise<{ fuel: number; age: number }> => {
+      await saveWorld.click();
+      return page.evaluate((slot) => {
+        const raw = localStorage.getItem(slot);
+        if (!raw) throw new Error("Missing saved fuel");
+        const { fuel, age } = JSON.parse(raw).survival;
+        return { fuel, age };
+      }, key);
+    };
+    const before = await checkpoint();
+    await expect
+      .poll(async () => (await checkpoint()).age)
+      .toBeGreaterThan(before.age + 2);
+    const after = await checkpoint();
+    const actual = (before.fuel - after.fuel) / (after.age - before.age);
+    expect(actual).toBeCloseTo(setup.drain, 3);
+    const estimate = Number((await time.textContent())?.match(/\d+/)?.[0]);
+    expect(
+      Math.abs(estimate - Math.ceil(after.fuel / actual)),
+    ).toBeLessThanOrEqual(1);
+  });
+}

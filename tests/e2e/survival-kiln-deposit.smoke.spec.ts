@@ -113,3 +113,32 @@ test("A chest with charcoal still accepts finished charcoal", async ({
 	await ui.deposit("charBlock");
 	await expect(ui.slot("charBlock")).toContainText("×99");
 });
+
+test("An idle kiln names the wood still needed for its next batch", async ({
+	page,
+}) => {
+	const ui = await openFacility(page, kiln, {});
+	const status = page.locator("#storageStatus");
+	await expect(status).toHaveText(
+		"Kiln Charcoal · 0% · Waiting · Need Wood ×2",
+	);
+	await ui.deposit("wood");
+	await expect(status).toHaveText(
+		"Kiln Charcoal · 0% · Waiting · Need Wood ×1",
+	);
+	await expect(ui.slot("wood")).toContainText("×1");
+	await page.locator("#closePack").click();
+	await page.locator("#saveFarm").click();
+	expect((await ui.read()).facilityStates[cell]).toMatchObject({
+		hp: 100,
+		progress: 0,
+		stock: { [wood]: 1 },
+	});
+	expect((await ui.read()).stock[wood]).toBe(0);
+	await page.reload();
+	await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+	await ui.open();
+	await expect(status).toHaveText(
+		"Kiln Charcoal · 0% · Waiting · Need Wood ×1",
+	);
+});

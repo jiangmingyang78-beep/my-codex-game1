@@ -35,3 +35,30 @@ test("worn processor promises the unlocked camp repair only where it applies", (
 	assert.match(getStatus("804", perk), /Processing$/);
 	assert.deepEqual(state.stock, { wood: 2 });
 });
+
+test("idle kiln names only missing wood without changing its buffered items", () => {
+	const def = facilities.processor;
+	const status = { textContent: "" };
+	const cell = "804";
+	const deps = {
+		$: () => status,
+		recipes,
+		stockLabels: { charBlock: "Kiln Charcoal", wood: "Wood" },
+	};
+	const getStatus = (saved: Parameters<typeof readFacility>[1]) => {
+		const state = readFacility(def, saved);
+		paintProcessorStatus(
+			deps,
+			{ facilityStates: { [cell]: state } },
+			cell,
+			def,
+		);
+		assert.deepEqual(state.stock, saved?.stock ?? {});
+		return status.textContent;
+	};
+	assert.match(getStatus({ stock: {} }), /Waiting · Need Wood ×2$/);
+	assert.match(getStatus({ stock: { wood: 1 } }), /Waiting · Need Wood ×1$/);
+	assert.match(getStatus({ stock: { wood: 2 } }), /Processing$/);
+	assert.match(getStatus({ stock: { wood: 2, charBlock: 99 } }), /Waiting$/);
+	assert.match(getStatus({ stock: {}, job: "ready" }), /Output blocked$/);
+});

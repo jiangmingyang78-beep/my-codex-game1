@@ -5,10 +5,11 @@ export function survivalEnemyDetails(run, index, enemy) {
   const def = enemy._def;
   if (!def) return null;
   const loot = index.enemyDrops(enemy.enemyId);
+  const health = enemy.hp < 0.01 ? "<0.01" : Number(enemy.hp.toFixed(2));
   return {
     title: def.name,
     rows: [
-      ["Health", `${enemy.hp} / ${enemy.max}`],
+      ["Health", `${health} / ${enemy.max}`],
       ...loot.map((drop) => [
         survivalLookupName(run, drop.id),
         `×${drop.count} · ${drop.chance * 100}%`,

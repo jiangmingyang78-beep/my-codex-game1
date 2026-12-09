@@ -15,7 +15,6 @@ import {
 } from "./eternalRuntime";
 import {
   eternalEnemyCount,
-  eternalHpMultiplier,
   spawnEternalBoss,
   spawnEternalWave,
 } from "./eternalSpawn";

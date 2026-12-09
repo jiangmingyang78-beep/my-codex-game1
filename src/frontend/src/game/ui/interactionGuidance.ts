@@ -1,10 +1,25 @@
 import { type RunState, type Systems, itemName } from "@/core";
+import { maxCampLevel } from "@/systems/crafting";
 import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import {
   BEACON_SEAL_IDS,
   countBeaconSeals,
   gateAccess,
 } from "@/systems/world/dawn";
+
+const campLevelCaps = new WeakMap<Systems["data"], number>();
+
+function campfireGuidance(state: RunState, sys: Systems): string {
+  if (isEternalRun(state)) return "Arena campfire: craft";
+  let cap = campLevelCaps.get(sys.data);
+  if (cap === undefined) {
+    cap = maxCampLevel(sys);
+    campLevelCaps.set(sys.data, cap);
+  }
+  return state.campLevel >= cap
+    ? "Max-level campfire: craft"
+    : "Campfire: craft and upgrade";
+}
 
 function action(text: string, key = "E") {
   return { key, text };
@@ -19,11 +34,7 @@ export function interactionGuidance(
 ): ReturnType<typeof action> | null {
   switch (kind) {
     case "campfire":
-      return action(
-        isEternalRun(state)
-          ? "Arena campfire: craft"
-          : "Campfire: craft and upgrade",
-      );
+      return action(campfireGuidance(state, sys));
     case "node":
       return action(`Collect ${itemName(sys.data, itemId ?? "")}`);
     case "gate": {

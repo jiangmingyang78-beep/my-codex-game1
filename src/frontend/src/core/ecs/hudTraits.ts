@@ -82,6 +82,7 @@ export const BuffTrait = defineTrait(() => ({
   torchSeconds: 0,
   lightBuff: 0,
   attackBuff: 0,
+  attackSpeedMultiplier: 1,
 }));
 export const EternalTrait = defineTrait(
   () => ({ hud: null as EternalHud | null }),

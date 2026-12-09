@@ -1,0 +1,45 @@
+{
+  "name": "Rosepine Grosbeak",
+  "region": "frozen_brook",
+  "tree": [52, 72],
+  "palette": {
+    "D": "#292734",
+    "R": "#ac5368",
+    "H": "#d77c86",
+    "S": "#53576b",
+    "W": "#cbd2d2",
+    "E": "#e5cb96",
+    "N": "#736357",
+    "B": "#ad8a77"
+  },
+  "frames": [
+    [
+      "....DDDD.........",
+      "...DRRRRD........",
+      "..NDRERHRD.......",
+      "..DDRRHHHRD......",
+      "...DDWHRRRRD.....",
+      "....DRHRRSSDDD...",
+      "....DRRRDSSSSSDD.",
+      ".....DRRDWSWSSSDD",
+      "......DRRDSSSSD..",
+      ".......DDDDDD....",
+      ".......B..B......",
+      ".......BB.BB....."
+    ],
+    [
+      ".................",
+      ".................",
+      "..........DDDD...",
+      "........DDSSSSD..",
+      "....DDRRRDSSSSSD.",
+      ".DDDRRRRDWSWSSSDD",
+      ".NDRHRHRRDWSSSSD.",
+      ".NEDRHHRRDDSSD...",
+      "...DDRRRRRDD.....",
+      ".....DDDDDD......",
+      ".......B..B......",
+      ".......BB.BB....."
+    ]
+  ]
+}

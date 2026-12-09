@@ -71,6 +71,7 @@ export class RunSession {
   enemiesDefeated: number;
   lastCause: string | null = null;
   eternalRecord: EternalRecord | null = null;
+  #eternalRecordUnsaved = false;
 
   constructor(
     mode: StartMode,
@@ -226,7 +227,9 @@ export class RunSession {
       ? this.adapter.recordResult?.(this.meta, this.state)
       : undefined;
     if (result) this.eternalRecord = result.record;
-    if (changed || result?.changed) saveMeta(this.storage, this.meta);
+    if (changed || result?.changed)
+      if (!saveMeta(this.storage, this.meta) && result?.changed)
+        this.#eternalRecordUnsaved = true;
     let autosaved: SessionOutput["autosaved"] = false;
     if (ended) {
       this.adapter.clearSave?.(this.storage);
@@ -244,6 +247,9 @@ export class RunSession {
   }
 
   result() {
-    return buildResultView(this);
+    const view = buildResultView(this);
+    if (this.#eternalRecordUnsaved)
+      view.epilogue = "New record not saved. Check browser storage.";
+    return view;
   }
 }

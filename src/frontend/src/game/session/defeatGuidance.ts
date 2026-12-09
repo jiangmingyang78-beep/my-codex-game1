@@ -36,6 +36,11 @@ export function defeatGuidance(
         cause: "The ink shift drained your last Health.",
         advice: "Stand inside a Cinnabar Seal to slow the drain.",
       };
+    case "frost_spikes":
+      return {
+        cause: "Frost spikes took your last Health.",
+        advice: "Step off ice or water, or stand inside a Cinnabar Seal.",
+      };
     case "ink_backlash":
       return {
         cause: "Restoring color triggered a fatal ink backlash.",
@@ -45,6 +50,11 @@ export function defeatGuidance(
       return {
         cause: "You were overcome by flames.",
         advice: "Step off burning ground as soon as it ignites.",
+      };
+    case "bog_spitter":
+      return {
+        cause: "The Bog Spitter caught you in its blast.",
+        advice: "Move out of the marked circle as soon as it appears.",
       };
     case "projectile":
       return {

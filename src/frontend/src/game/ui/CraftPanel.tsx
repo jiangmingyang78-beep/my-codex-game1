@@ -1,4 +1,5 @@
 import { HUD_ENTITY, HudPresenceTrait } from "@/core/ecs/hudTraits";
+import itemCatalog from "@/data/items.json";
 import { Flame, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
@@ -8,6 +9,10 @@ import { type RecipeCategory, useUi } from "./store";
 import { useTrait } from "./useTrait";
 
 type CraftFilter = "all" | RecipeCategory;
+
+const outputNames = new Map(
+  itemCatalog.items.map(({ id, name }) => [id, name.toLowerCase()]),
+);
 
 const FILTERS: readonly { id: CraftFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -44,6 +49,8 @@ export function CraftPanel() {
     if (readyOnly && !canCraft(row)) return false;
     if (newOnly && (!row.unlocked || !row.unread)) return false;
     if (row.name.toLowerCase().includes(query)) return true;
+    const output = row.outputItemId && outputNames.get(row.outputItemId);
+    if (output?.includes(query)) return true;
     return row.materials.some((material) =>
       material.name.toLowerCase().includes(query),
     );
@@ -153,7 +160,7 @@ export function CraftPanel() {
               ref={searchInput}
               type="search"
               aria-label="Search recipes"
-              placeholder="Search by recipe or ingredient"
+              placeholder="Search by recipe, item, or ingredient"
               className="w-full min-w-0 border-2 border-border bg-muted px-2 py-1 text-sm text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base"
               value={search}
               onChange={(event) => setSearch(event.target.value)}

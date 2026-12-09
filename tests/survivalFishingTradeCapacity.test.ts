@@ -38,7 +38,7 @@ function exchangeWith(woodStacks: number, watches = 1) {
 
 test("A fishing trade checks the net pack after giving up the last watch", () => {
 	const full = exchangeWith(47);
-	assert.equal(full.notice, "Make room in your pack for the trade rewards.");
+	assert.equal(full.notice, "Trade needs 1 more pack slot.");
 	assert.equal(full.saves, 0);
 	assert.deepEqual(full.stock, {
 		wood: 47 * 99,

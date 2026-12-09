@@ -68,7 +68,7 @@ export interface ResultView {
   epilogue: string;
   stats: { label: string; value: string }[];
   notes: string[];
-  eternal?: { newRecord: boolean };
+  eternal?: { newRecord: boolean; recordLabel?: string };
 }
 
 interface TitleHero {

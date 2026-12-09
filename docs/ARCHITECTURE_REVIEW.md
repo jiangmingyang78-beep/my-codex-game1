@@ -242,3 +242,9 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - Routing uses one breadth-first search for exact or adjacent destinations. Rule code owns patrols and plant growth. The view caches terrain and a prop atlas and retains depth ordering for the player, vegetation, and wildlife.
 - The session owns pending paths, browser timers, and the `emberwood:forest-edge:v1` save. The parser validates persisted position, clock, and patrol data before simulation resumes. Adventure and Survival use their original save readers.
 - Production checks require all three entries. The forest data participates in unit scenarios for each logging plan, crop damage, fencing, wind, dawn, and save recovery. The browser smoke covers the title link, pointer coordinates, and the mobile layout. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Batches 41–60 integration
+
+- Adventure presents ink boundaries and harvest availability through the existing InkStatusTrait. Attack speed and posture feedback use BuffTrait and DashTrait. The Rift prompt reads the published HUD state. Terrain resistance inspection queries the same attribute as the environment simulation.
+- Eternal keeps its separate HUD builder and caps the displayed reserve picks against the remaining equipment options. Survival presentation uses focused helpers for fuel, harvest time, materials, crate capacity, and save feedback. Data tables still supply wildlife and item definitions.
+- The merge builds the same three client entries. The Windows SWC preflight and dependency ratchet still run on the combined tree. The three golden command tapes retain their terminal hashes. [AI_HANDOFF.md](AI_HANDOFF.md)

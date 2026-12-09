@@ -83,9 +83,9 @@ export function createCampCrittersActivity(deps) {
         campCritters[chore.worker].kind === "fox" ? "Fox" : "Squirrel";
       const held = carriedCritterItem(critterWork, chore.worker);
       const action = held
-        ? held === "wood"
-          ? "carrying a twig"
-          : "carrying berries"
+        ? chore.plan.kind === "fuel"
+          ? "bringing wood for the campfire"
+          : `hauling ${held === "wood" ? "wood" : "berries"} to camp`
         : (choreActionLabels[chore.plan.kind] ?? "gathering fallen supplies");
       text = `${name} · ${action}`;
     }

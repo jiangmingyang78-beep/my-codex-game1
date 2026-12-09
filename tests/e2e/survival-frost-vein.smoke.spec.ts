@@ -30,23 +30,47 @@ async function restoreAtVein(page: Page, tool: Tool) {
   }, tool);
   await survival.click();
   await expect(page.locator("#mapCoordinates")).toHaveText("-27, 7");
-  const read = () => page.evaluate((id) => JSON.parse(localStorage.getItem(id)!), key);
+  const read = () =>
+    page.evaluate((id) => JSON.parse(localStorage.getItem(id)!), key);
   const box = await page.locator("#game").boundingBox();
   if (!box) throw new Error("Missing game canvas");
   const point = {
     x: box.x + box.width / 2,
-    y: box.y + (112 - 20) * box.height / 224,
+    y: box.y + ((112 - 20) * box.height) / 224,
   };
   return { point, save, read, message: page.locator("#message") };
 }
 
 for (const tool of ["basic", "copper", "vajra"] as const) {
-  test(`Frost Crystal Vein gives the existing harvest result with ${tool}`, async ({ page }) => {
+  test(`Frost Crystal Vein gives the existing harvest result with ${tool}`, async ({
+    page,
+  }) => {
     const vein = await restoreAtVein(page, tool);
     if (tool === "vajra") {
       await page.keyboard.press("2");
-      await expect(page.locator('#quickSlots [data-quick-slot="1"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(
+        page.locator('#quickSlots [data-quick-slot="1"]'),
+      ).toHaveAttribute("aria-pressed", "true");
     }
+    const details = page.getByRole("complementary", { name: "World details" });
+    await page.mouse.move(vein.point.x, vein.point.y);
+    await page.keyboard.press("F1");
+    await expect(
+      details.getByRole("heading", { name: "Frost Crystal Vein" }),
+    ).toBeVisible();
+    const required = details.locator('dt:text-is("Tool required") + dd');
+    const strikes = details.locator('dt:text-is("Strikes to harvest") + dd');
+    const stronger = "Carry a Copper Pickaxe or hold a Vajra Rod.";
+    if (tool === "basic") await expect(required).toHaveText(stronger);
+    else await expect(strikes).toHaveText("1");
+    if (tool === "vajra") {
+      await page.keyboard.press("1");
+      await expect(required).toHaveText(stronger);
+      await page.keyboard.press("2");
+      await expect(strikes).toHaveText("1");
+    }
+    await page.keyboard.press("Escape");
+    await expect(details).toBeHidden();
     const prior = await vein.read();
     await page.mouse.move(vein.point.x, vein.point.y);
     await page.mouse.down();
@@ -63,16 +87,21 @@ for (const tool of ["basic", "copper", "vajra"] as const) {
     const after = await vein.read();
     if (tool === "basic") {
       expect(after.survival.stock).toEqual(prior.survival.stock);
-      expect(after.worldGrid.layers.terrain).toEqual(prior.worldGrid.layers.terrain);
+      expect(after.worldGrid.layers.terrain).toEqual(
+        prior.worldGrid.layers.terrain,
+      );
       expect(after.survival.groundItems).toEqual(prior.survival.groundItems);
     } else {
-      expect(after.worldGrid.layers.terrain).not.toEqual(prior.worldGrid.layers.terrain);
+      expect(after.worldGrid.layers.terrain).not.toEqual(
+        prior.worldGrid.layers.terrain,
+      );
       const pile = after.survival.groundItems["-27,6"]?.items ?? {};
       for (const [item, count] of [
         ["cailiao-0002", 2],
         ["cailiao-0012", 1],
       ] as const) {
-        const collected = after.survival.stock[item] - prior.survival.stock[item];
+        const collected =
+          after.survival.stock[item] - prior.survival.stock[item];
         expect(collected + (pile[item] ?? 0)).toBe(count);
       }
       for (const item of ["gongju-0007", "gongju-0008"]) {

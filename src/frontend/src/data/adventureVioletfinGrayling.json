@@ -1,0 +1,36 @@
+{
+  "name": "Violetfin Grayling",
+  "region": "frozen_brook",
+  "pool": [59, 67],
+  "palette": {
+    "o": "#253747",
+    "d": "#465765",
+    "s": "#7a9097",
+    "p": "#d0ded9",
+    "v": "#777495",
+    "h": "#a298b3",
+    "e": "#151f33"
+  },
+  "frames": [
+    [
+      "......ooo........",
+      ".....ovhvo.......",
+      "....ovhhvvo...oo.",
+      "..oooosdvdo..odo.",
+      ".osedsssdssoddo..",
+      "odppppsdssdoo....",
+      ".ooodpppdoo..odo.",
+      "....ooovoo....oo."
+    ],
+    [
+      "......ooo........",
+      ".....ovhvo.......",
+      "....ovhhvvo......",
+      "..oooosdvdo....oo",
+      ".osedsssdssodddo.",
+      "odppppsdssdoo....",
+      ".ooodpppdoo..oo..",
+      "....ooovoo...o..."
+    ]
+  ]
+}

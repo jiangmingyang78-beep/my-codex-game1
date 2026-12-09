@@ -14,6 +14,13 @@ function formatDuration(sec: number): string {
   return `${Math.floor(total / 60)} m ${String(total % 60).padStart(2, "0")} s`;
 }
 
+const eternalRecordLabels = {
+  first: "First Eternal result",
+  time: "New survival time record",
+  kills: "New kill record",
+  both: "New survival time and kill records",
+} as const;
+
 function buildEternalResultView(
   session: RunSession,
   cause: string,
@@ -41,7 +48,12 @@ function buildEternalResultView(
       { label: "Most kills", value: `${record?.bestKills ?? 0}` },
     ],
     notes: [],
-    eternal: { newRecord: record?.newRecord ?? false },
+    eternal: {
+      newRecord: record?.newRecord ?? false,
+      recordLabel: record?.improvement
+        ? eternalRecordLabels[record.improvement]
+        : undefined,
+    },
   };
 }
 
@@ -55,9 +67,17 @@ export function buildResultView(session: RunSession): ResultView {
     cause ? sys.data.enemies.get(cause)?.name : undefined,
   );
   if (session.eternal) {
+    const { lantern = 0, ember_lantern = 0 } = state.inventory;
+    const refill = "Refill your torch at the arena campfire.";
+    const advice =
+      cause !== "darkness"
+        ? feedback.advice
+        : lantern > 0 || ember_lantern > 0
+          ? refill
+          : `Choose an Iron Lantern to slow torch drain. ${refill}`;
     return {
       ...buildEternalResultView(session, feedback.cause),
-      advice: feedback.advice,
+      advice,
     };
   }
   const status = state.status === "playing" ? "dead" : state.status;

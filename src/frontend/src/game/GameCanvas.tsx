@@ -9,5 +9,11 @@ export function GameCanvas() {
     if (!el) return;
     return createGame(el);
   }, []);
-  return <div ref={host} className="absolute inset-0 touch-none" />;
+  return (
+    <div
+      ref={host}
+      data-adventure-canvas
+      className="absolute inset-0 touch-none"
+    />
+  );
 }

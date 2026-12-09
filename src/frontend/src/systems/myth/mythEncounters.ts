@@ -108,7 +108,11 @@ export function settleFolkloreEncounter(
       break;
     case "kitsune_parade":
       result = c.trueClue
-        ? { message: "You followed the true fox procession.", loot: reward(id) }
+        ? {
+            message:
+              "The true fox procession left 1 Kitsunebi Dust and 1 Washi Paper on the ground.",
+            loot: reward(id),
+          }
         : {
             message: "A false fox procession led you into deep snow.",
             sanity: -12,

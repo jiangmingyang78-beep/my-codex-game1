@@ -19,6 +19,7 @@ type Fixture = {
   recipes?: string[];
   seals?: readonly string[];
   changes?: Record<string, { opened?: boolean; defeated?: boolean }>;
+  defeatedResidents?: readonly string[];
   groundLoot?: Record<string, { itemId: string; count: number; x: number; y: number; pickupId?: string }>;
 };
 
@@ -40,6 +41,10 @@ export async function restore(page: Page, fixture: Fixture, resume = true) {
       Object.assign(save.state.inventory, fixture.inventory);
       Object.assign(save.state.groundLoot, fixture.groundLoot);
       Object.assign(save.state.changesByObjectId, fixture.changes);
+      for (const spawnId of fixture.defeatedResidents ?? []) {
+        save.state.changesByObjectId[spawnId] = { defeated: true };
+        Reflect.deleteProperty(save.state.enemiesById, spawnId);
+      }
       if (fixture.seals) save.state.seals = fixture.seals;
       if (fixture.recipes)
         save.state.unlockedRecipeIds.push(...fixture.recipes);

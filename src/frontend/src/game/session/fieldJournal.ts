@@ -1,14 +1,13 @@
 import { adventureProgress, objectiveLine } from "@/core/ecs/hudObjective";
 import type { RunState, Systems } from "@/core/types";
 import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
+import { evaluateRegionModifiers } from "@/systems/world/regionModifiers";
 
 const hazardHelp: Record<string, string> = {
   slippery_ice:
     "Steer early on ice: you keep sliding after letting go. Use snow or paths to avoid sliding.",
   periodic_gale:
     "Gusts push you west. Stay inside a fire station’s light to avoid the push.",
-  low_pressure_storm:
-    "The cold storm drains torchlight faster at night. Cold-resistant gear helps.",
   mirror_darkroom:
     "The room dims your light until enough mirror lamps are lit.",
 };
@@ -81,7 +80,9 @@ export function buildFieldJournal(
           ? `Outside firelight at night, fog drains torchlight ${Math.round((rule.fogLightDrainMult - 1) * 100)}% faster. Carry an Iron Lantern or Ember Lantern to cancel the fog penalty. Stay on paths to avoid bog slowdown.`
           : rule?.type === "explosive_barrels"
             ? `Resin barrels hit enemies within ${rule.blastRadiusTiles} tiles. Watch for burning ground.`
-            : (hazardHelp[rule?.type ?? ""] ?? ""),
+            : rule?.type === "low_pressure_storm"
+              ? `Night torch drain outside firelight: ×${Number(evaluateRegionModifiers(state, sys).lightDrainMult.toFixed(4))} from this region with your current gear. A Fur Cloak or Heavy Wrought-Iron Helm reduces this multiplier.`
+              : (hazardHelp[rule?.type ?? ""] ?? ""),
     },
     progress: { current: objectiveLine(state, sys, progress), milestones },
     notes,

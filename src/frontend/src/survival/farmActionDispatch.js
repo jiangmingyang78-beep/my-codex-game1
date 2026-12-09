@@ -10,7 +10,7 @@ import {
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, point } from "./config.js";
 import { interactFolklore } from "./folkloreRuntime.js";
-import { saveRetryHelp } from "./saveWarning.js";
+import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
 
 export function createFarmActionDispatch(deps, actionState, links) {
   const {
@@ -74,9 +74,11 @@ export function createFarmActionDispatch(deps, actionState, links) {
         );
         return;
       }
-      links.say("Xirang Silt has stabilized the ground.", "grass");
       survivalHud();
-      writeSave();
+      links.say(
+        withSaveWarning("Xirang Silt has stabilized the ground.", writeSave()),
+        "grass",
+      );
       return;
     }
     if (plant && (tool === "hand" || tool === "gather")) {

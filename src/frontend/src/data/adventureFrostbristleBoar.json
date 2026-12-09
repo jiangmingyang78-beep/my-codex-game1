@@ -1,0 +1,45 @@
+{
+  "name": "Frostbristle Boar",
+  "region": "deep_woods",
+  "bank": [124, 21],
+  "palette": {
+    "d": "#241f2a",
+    "s": "#9c8f96",
+    "B": "#72616a",
+    "D": "#574550",
+    "M": "#4a3945",
+    "e": "#19141d",
+    "n": "#9a7776",
+    "t": "#ded0af"
+  },
+  "frames": [
+    [
+      "......d.d..d........",
+      ".....dsdsddsd.......",
+      "....dsBBBBBsd.d.....",
+      "..ddBBBBBBBBddsd....",
+      ".dsBBBBBBBBBBBDdd...",
+      "d.dBBBBBBBBBBDDeDdd.",
+      "..dBBBBBMMMMDDDDMMnd",
+      "..dMMMMMMMMMDDDtMdd.",
+      "...dMMMMMMMMdddtd...",
+      "....ddddd.dddd......",
+      "....dd....dd.d......",
+      "....dd....dd.d......"
+    ],
+    [
+      "......d.d..d........",
+      ".....dsdsdds........",
+      "....dsBBBBBsd.......",
+      "..ddBBBBBBBBdd......",
+      ".dsBBBBBBBBBBBd.....",
+      "d.dBBBBBBBBBBBDd....",
+      "..dBBBBBMMMMBDDdd...",
+      "..dMMMMMMMMMDDDsdd..",
+      "...dMMMMMMMMddDDeDd.",
+      "....ddddd.ddddMDMnd.",
+      "....dd....dd.dtdtd..",
+      "....dd....dd.dd....."
+    ]
+  ]
+}

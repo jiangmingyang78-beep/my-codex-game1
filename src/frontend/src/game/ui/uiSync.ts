@@ -1,20 +1,25 @@
 import type { RunState, Systems } from "@/core";
+import { HUD_ENTITY, hudWorld } from "@/core/ecs/hudTraits";
+import { InkStatusTrait } from "@/features/ink/sim/inkStatusTrait";
 import { nearestInteractable } from "@/systems";
 import type Phaser from "phaser";
 import { interactionGuidance } from "./interactionGuidance";
 import { type Prompt, uiStore } from "./store";
 
-/** Nearest interactable as a screen-space prompt, plus whether it is the main campfire. */
+/** Screen-space prompt for the next interact action, preferring nearby world objects. */
 export function currentPrompt(
   state: RunState,
   sys: Systems,
   camera: Phaser.Cameras.Scene2D.Camera,
   target = nearestInteractable(state, sys),
 ): { prompt: Prompt | null; nearCamp: boolean } {
-  const o = target;
-  if (!o) return { prompt: null, nearCamp: false };
-  const guidance = interactionGuidance(o.kind, o.itemId, o.id, state, sys);
+  const guidance = target
+    ? interactionGuidance(target.kind, target.itemId, target.id, state, sys)
+    : hudWorld.read(HUD_ENTITY, InkStatusTrait)?.riftAvailable
+      ? { key: "E", text: "Harvest Ink Rift" }
+      : null;
   if (!guidance) return { prompt: null, nearCamp: false };
+  const point = target ?? state.hero;
   const scale = camera.scene.scale;
   const root = scale.parent?.getBoundingClientRect();
   const view = camera.worldView;
@@ -24,13 +29,14 @@ export function currentPrompt(
     prompt: {
       ...guidance,
       x: Math.round(
-        displayX + ((o.x - view.x) * camera.zoom) / scale.displayScale.x,
+        displayX + ((point.x - view.x) * camera.zoom) / scale.displayScale.x,
       ),
       y: Math.round(
-        displayY + ((o.y - 14 - view.y) * camera.zoom) / scale.displayScale.y,
+        displayY +
+          ((point.y - 14 - view.y) * camera.zoom) / scale.displayScale.y,
       ),
     },
-    nearCamp: o.kind === "campfire",
+    nearCamp: target?.kind === "campfire",
   };
 }
 

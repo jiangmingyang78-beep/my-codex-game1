@@ -1,0 +1,43 @@
+{
+  "name": "Emberwing Wallcreeper",
+  "region": "old_mill",
+  "wall": [72, 34],
+  "palette": {
+    "D": "#272731",
+    "M": "#414550",
+    "S": "#767d86",
+    "L": "#b4b9ba",
+    "W": "#ded9cd",
+    "R": "#9f444c",
+    "P": "#c65d62",
+    "T": "#77706c"
+  },
+  "frames": [
+    [
+      ".......DD......",
+      ".......DSD.....",
+      "......DSWDD....",
+      ".....DLSLDSD...",
+      ".....DSSLMRD...",
+      ".....DMSMRD....",
+      "......DMMMD....",
+      "......TDDMT....",
+      "........DMD....",
+      ".........DD....",
+      "..........D...."
+    ],
+    [
+      ".......DD......",
+      ".......DSD.....",
+      ".DD...DSWDD..D.",
+      "DWMD.DLSLDSDDWD",
+      "DMPPRDSSLDRRPMD",
+      ".DWPRRDSMDRPWD.",
+      "..DWMDRMMDRMD..",
+      "...DDD.TDMDD...",
+      "........DMT....",
+      ".........DD....",
+      "..........D...."
+    ]
+  ]
+}

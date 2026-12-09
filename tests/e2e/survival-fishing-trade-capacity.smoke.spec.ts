@@ -49,7 +49,7 @@ test("A fishing trade needs room for both rewards and can be retried without los
 	await expect(slots).toHaveCount(48);
 	await trade.click();
 	await expect(page.locator("#packStatus")).toHaveText(
-		"Make room in your pack for the trade rewards.",
+		"Trade needs 1 more pack slot.",
 	);
 	await expect(slots).toHaveCount(48);
 	await expect(trade).toBeVisible();

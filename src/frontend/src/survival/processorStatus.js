@@ -5,6 +5,8 @@ import {
   survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 
+import { materialShortfall } from "./materialShortfall.js";
+
 function processingState(state, def, recipe, cell, bundleProgress) {
   if (state.job === "ready") return "Output blocked";
   if (state.hp > 0)
@@ -27,6 +29,10 @@ export function paintProcessorStatus(deps, survival, cell, def) {
     cell,
     survival.bundleProgress,
   );
+  const missing =
+    def.recipe === "charBlock" && status === "Waiting"
+      ? materialShortfall(recipe.cost, state.stock, deps.stockLabels)
+      : "";
   deps.$("storageStatus").textContent =
-    `${deps.stockLabels[def.recipe]} · ${progress}% · ${status}`;
+    `${deps.stockLabels[def.recipe]} · ${progress}% · ${status}${missing ? ` · ${missing}` : ""}`;
 }

@@ -18,6 +18,14 @@ const routes = [
       "The dark pool yielded Soma Dew and Ember Dust, but cost Temperature and Sanity.",
     paid: [0, 0, 1, 1],
   },
+  {
+    name: "dive with storage unavailable",
+    dive: true,
+    blocked: true,
+    message:
+      "The dark pool yielded Soma Dew and Ember Dust, but cost Temperature and Sanity.",
+    paid: [0, 0, 1, 1],
+  },
 ];
 
 for (const route of routes) {
@@ -72,6 +80,7 @@ for (const route of routes) {
       await page.locator("#saveFarm").click();
       return read();
     };
+    const raw = () => page.evaluate((key) => localStorage.getItem(key), slot);
     await page.goto("/survival.html");
     await expect(page.locator("#mapCoordinates")).toHaveText(
       `${target.x - 1}, ${target.y}`,
@@ -87,8 +96,15 @@ for (const route of routes) {
         );
         if (checkMessage) {
           await page.clock.runFor(34);
-          await expect(page.locator("#message")).toHaveText(route.message);
-        } else await page.waitForTimeout(220);
+          const log = page.locator("#message");
+          if (route.blocked) {
+            await expect(log).toContainText(route.message, { timeout: 4000 });
+            await expect(log).toContainText("save again before leaving", {
+              timeout: 4000,
+            });
+          } else await expect(log).toHaveText(route.message);
+        } else if (route.blocked) await page.clock.runFor(34);
+        else await page.waitForTimeout(220);
       } finally {
         if (route.dive) await page.keyboard.up("Shift");
       }
@@ -97,7 +113,39 @@ for (const route of routes) {
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
     await page.locator("#saveFarm").evaluate((button) => button.click());
     const before = await read();
+    const oldBytes = route.blocked ? await raw() : null;
+    if (route.blocked) {
+      await page.evaluate((key) => {
+        const set = Storage.prototype.setItem;
+        Reflect.set(window, "milkPoolSaveBlocked", true);
+        Storage.prototype.setItem = function (slot, value) {
+          if (
+            this === localStorage &&
+            slot === key &&
+            Reflect.get(window, "milkPoolSaveBlocked")
+          ) {
+            throw new DOMException(
+              "Disposable quota failure",
+              "QuotaExceededError",
+            );
+          }
+          set.call(this, slot, value);
+        };
+      }, slot);
+    }
     await clickPool(true);
+    if (route.blocked) {
+      expect(await raw()).toBe(oldBytes);
+      await clickPool(false);
+      expect(await raw()).toBe(oldBytes);
+      await page.evaluate(() =>
+        Reflect.set(window, "milkPoolSaveBlocked", false),
+      );
+      await page.locator("#saveFarm").evaluate((button) => button.click());
+      await expect(page.locator("#message")).toHaveText(
+        "Survival progress saved.",
+      );
+    }
     const after = await read();
     const total = before.total.map((count, i) => count + route.paid[i]);
     expect(after).toMatchObject({ claim: true, day: 4, total });

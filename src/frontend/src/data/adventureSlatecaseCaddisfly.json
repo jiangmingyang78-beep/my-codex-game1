@@ -1,0 +1,35 @@
+{
+  "name": "Slatecase Caddisfly",
+  "region": "frozen_brook",
+  "ice": [80, 74],
+  "palette": {
+    "D": "#292c36",
+    "S": "#52616a",
+    "O": "#887d6d",
+    "H": "#c5ae8c",
+    "A": "#825841",
+    "L": "#ce9b65"
+  },
+  "frames": [
+    [
+      "............",
+      "..DDDDD.....",
+      ".DSOHDOD....",
+      "DSHOSOSHDA..",
+      "DSOSHDOSDLD.",
+      ".DSODDDDAD..",
+      "..DDDD......",
+      "............"
+    ],
+    [
+      "............",
+      "..DDDDD.....",
+      ".DSOHDOD....",
+      "DSHOSOSHDAAD",
+      "DSOSHDOSDLAD",
+      ".DSODDDDAD..",
+      "..DDDD..D.D.",
+      "............"
+    ]
+  ]
+}

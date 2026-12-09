@@ -1,3 +1,24 @@
+# Emberwood 第 41–60 批合并交接
+
+**任务**　合并 `Emberwood-Post-Baseline-41-60.zip` 的 20 批、80 项改动。当前基线为 `3a9a6fe`，归档补丁基线为 `60905be9d0268ae66dfed6569e469cabb449cd45`。
+
+**开工时未提交改动**　无。本次合并保留原工作区的提交历史，在当前分支的工作树交付。
+
+**复现**　在正常 Windows 用户环境中依次运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test` 和 `pnpm build`。使用 Playwright 锁定的 Chromium 从生产预览复测墨阶、印域、配方搜索、永恒补给、农作物和容器交互。
+
+**验收标准**　归档综合补丁重现 `aa222a787db5e0b86ca1f2e919d27b203abe8da3`。新玩法与 A5 Trait HUD、原子 AI、Forest Edge、SWC 预检和 Windows CI 同时存在。游戏继续使用 Phaser 3.90.0、本地存档和 Tape v1。类型、模拟、数据、构建及选定的交互用例通过。
+
+## 合并与排错
+
+- 在隔离仓库核对归档的 42 项 SHA‑256，并用原基线重建并核对源码树。将该树与当前 Git 分支做三方合并，整理了 14 处文件冲突。
+- 将裂隙可采提示、朱印范围状态、攻速倍率和姿态破损回执接到 A5 Trait HUD。F1 地形抗性详情读取现有元素结算的属性，保留地形与直接伤害的原有边界。
+- 保留水墨 4 阶封顶回执和残血重塑不会抬高生命值的规则，更新受目录迁移影响的旧测试。保留祭坛、商队、工位、木箱与收获状态的具体回执。
+- 综合补丁包含第 43 批的印域文案测试，实际显示文案漏入。按单批补丁补回 `Outside seal` 提示，并用原测试复测。
+- 保留归档里的新野生动物、Bog Spitter 图形、公用英文游戏文案、永恒记录与补给修正。浏览器生产包保持三个入口。
+
+<details>
+<summary>SWC、Forest Edge 与此前交接</summary>
+
 # Emberwood SWC 预检与 Windows CI 交接
 
 **任务**　为依赖检查增加 SWC 预检，在 GitHub Actions 加入 Windows 构建和 Chromium 冒烟任务，验证后提交 Git。基线是 `1210c9790c2ffe51b891901ab4061f9858bbcfd1`。
@@ -2786,3 +2807,283 @@ require("./scripts/check-swc.cjs")();
 - Playwright 1.58.2 用其锁定的 Chromium Headless Shell 145.0.7632.6 在本机通过 6/6 项冒烟。浏览器安装落在 Windows 用户的 Playwright 默认缓存。
 - `actionlint` 1.7.12 校验通过，范围包含复用工作流、PR 调用方和 Pages 调用方。
 - GitHub 托管任务在提交进入 GitHub Actions 后执行。本机验证覆盖当前 Windows 环境。
+
+</details>
+
+## 第 41–60 批合并文件清单
+
+<details>
+<summary>源码与测试文件及行数</summary>
+
+| 文件 | 类型 | 行数 |
+| --- | --- | ---: |
+| `src/frontend/src/core/ecs/hudTraits.ts` | 修改 | 115 |
+| `src/frontend/src/core/hud.ts` | 修改 | 207 |
+| `src/frontend/src/data/adventureAmberveilLacewing.json` | 新增 | 31 |
+| `src/frontend/src/data/adventureBlueglassIceWorm.json` | 新增 | 31 |
+| `src/frontend/src/data/adventureBlushtrailLongtail.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureBrassclawPseudoscorpion.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureCinderglassRockDove.json` | 新增 | 42 |
+| `src/frontend/src/data/adventureCoalstripeCarpenterAnt.json` | 新增 | 30 |
+| `src/frontend/src/data/adventureCopperthroatAccentor.json` | 新增 | 38 |
+| `src/frontend/src/data/adventureEmberwingWallcreeper.json` | 新增 | 43 |
+| `src/frontend/src/data/adventureFrostbristleBoar.json` | 新增 | 45 |
+| `src/frontend/src/data/adventurePearlthroatDipper.json` | 新增 | 39 |
+| `src/frontend/src/data/adventureRosepineGrosbeak.json` | 新增 | 45 |
+| `src/frontend/src/data/adventureRosewhiskerSnowMole.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureRussetbandWoollyBear.json` | 新增 | 33 |
+| `src/frontend/src/data/adventureRustcrestMerganser.json` | 新增 | 41 |
+| `src/frontend/src/data/adventureSlatecaseCaddisfly.json` | 新增 | 35 |
+| `src/frontend/src/data/adventureSootscaleSkink.json` | 新增 | 36 |
+| `src/frontend/src/data/adventureVioletfinGrayling.json` | 新增 | 36 |
+| `src/frontend/src/data/adventureWillowbackMoose.json` | 新增 | 64 |
+| `src/frontend/src/data/items.json` | 修改 | 610 ⚠ |
+| `src/frontend/src/features/ink/sim/inkGridBake.ts` | 修改 | 245 ⚠ |
+| `src/frontend/src/features/ink/sim/inkRift.ts` | 修改 | 49 |
+| `src/frontend/src/features/ink/sim/inkStageRequest.ts` | 新增 | 17 |
+| `src/frontend/src/features/ink/sim/inkStatusTrait.ts` | 修改 | 66 |
+| `src/frontend/src/features/ink/view/ui/InkAbilityHud.tsx` | 修改 | 119 |
+| `src/frontend/src/game/GameCanvas.tsx` | 修改 | 19 |
+| `src/frontend/src/game/scenes/adventureEnemyHealthRow.ts` | 新增 | 10 |
+| `src/frontend/src/game/scenes/adventureGroundLookup.ts` | 新增 | 33 |
+| `src/frontend/src/game/scenes/adventureTransparency.ts` | 修改 | 239 |
+| `src/frontend/src/game/scenes/enemyTerrainResistance.ts` | 新增 | 26 |
+| `src/frontend/src/game/session/combatEventFeedback.ts` | 修改 | 106 |
+| `src/frontend/src/game/session/craftView.ts` | 修改 | 135 |
+| `src/frontend/src/game/session/defeatGuidance.ts` | 修改 | 69 |
+| `src/frontend/src/game/session/fieldJournal.ts` | 修改 | 92 |
+| `src/frontend/src/game/session/resultView.ts` | 修改 | 136 |
+| `src/frontend/src/game/session/RunSession.ts` | 修改 | 255 ⚠ |
+| `src/frontend/src/game/ui/CraftPanel.tsx` | 修改 | 239 |
+| `src/frontend/src/game/ui/EquipmentRingRail.tsx` | 修改 | 222 |
+| `src/frontend/src/game/ui/Hud.tsx` | 修改 | 243 ⚠ |
+| `src/frontend/src/game/ui/HudBuffs.tsx` | 修改 | 24 |
+| `src/frontend/src/game/ui/interactionGuidance.ts` | 修改 | 79 |
+| `src/frontend/src/game/ui/pausedSaveActions.tsx` | 新增 | 76 |
+| `src/frontend/src/game/ui/PlayControls.tsx` | 修改 | 128 |
+| `src/frontend/src/game/ui/playerFeedback.css` | 修改 | 18 |
+| `src/frontend/src/game/ui/RecipeCard.tsx` | 修改 | 161 |
+| `src/frontend/src/game/ui/ResultScreen.tsx` | 修改 | 77 |
+| `src/frontend/src/game/ui/store.ts` | 修改 | 209 |
+| `src/frontend/src/game/ui/uiSync.ts` | 修改 | 61 |
+| `src/frontend/src/game/world/AdventureWildlife.ts` | 修改 | 143 |
+| `src/frontend/src/game/world/AmberveilLacewing.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/BlueglassIceWorm.ts` | 新增 | 69 |
+| `src/frontend/src/game/world/BlushtrailLongtail.ts` | 新增 | 61 |
+| `src/frontend/src/game/world/BrassclawPseudoscorpion.ts` | 新增 | 69 |
+| `src/frontend/src/game/world/CinderglassRockDove.ts` | 新增 | 65 |
+| `src/frontend/src/game/world/CoalstripeCarpenterAnt.ts` | 新增 | 71 |
+| `src/frontend/src/game/world/copperthroatAccentor.ts` | 新增 | 66 |
+| `src/frontend/src/game/world/emberwingWallcreeper.ts` | 新增 | 71 |
+| `src/frontend/src/game/world/FrostbristleBoar.ts` | 新增 | 62 |
+| `src/frontend/src/game/world/PearlthroatDipper.ts` | 新增 | 64 |
+| `src/frontend/src/game/world/RosepineGrosbeak.ts` | 新增 | 59 |
+| `src/frontend/src/game/world/RosewhiskerSnowMole.ts` | 新增 | 66 |
+| `src/frontend/src/game/world/RussetbandWoollyBear.ts` | 新增 | 73 |
+| `src/frontend/src/game/world/RustcrestMerganser.ts` | 新增 | 65 |
+| `src/frontend/src/game/world/SlatecaseCaddisfly.ts` | 新增 | 76 |
+| `src/frontend/src/game/world/sootscaleSkink.ts` | 新增 | 61 |
+| `src/frontend/src/game/world/VioletfinGrayling.ts` | 新增 | 68 |
+| `src/frontend/src/game/world/WillowbackMoose.ts` | 新增 | 67 |
+| `src/frontend/src/shared/transparency.css` | 修改 | 245 ⚠ |
+| `src/frontend/src/survival/campCrittersActivity.js` | 修改 | 201 |
+| `src/frontend/src/survival/campSupplyBoard.js` | 新增 | 97 |
+| `src/frontend/src/survival/campTechPanel.js` | 修改 | 167 |
+| `src/frontend/src/survival/chestQuickStack.js` | 修改 | 37 |
+| `src/frontend/src/survival/ecologyContent.js` | 修改 | 200 |
+| `src/frontend/src/survival/farmActionDispatch.js` | 修改 | 224 |
+| `src/frontend/src/survival/farmBuildingTools.js` | 修改 | 149 |
+| `src/frontend/src/survival/farmPlotClock.js` | 修改 | 54 |
+| `src/frontend/src/survival/farmTerrainTools.js` | 修改 | 174 |
+| `src/frontend/src/survival/farmWatering.js` | 修改 | 97 |
+| `src/frontend/src/survival/fishingExchange.js` | 修改 | 39 |
+| `src/frontend/src/survival/folkloreRuntime.js` | 修改 | 230 |
+| `src/frontend/src/survival/mythGearRuntime.js` | 修改 | 217 |
+| `src/frontend/src/survival/processorStatus.js` | 修改 | 38 |
+| `src/frontend/src/survival/provisionEffects.js` | 修改 | 45 |
+| `src/frontend/src/survival/storageAutomationUi.js` | 修改 | 113 |
+| `src/frontend/src/survival/survivalBuildingDetails.js` | 修改 | 110 |
+| `src/frontend/src/survival/survivalCampSiteDetails.js` | 修改 | 37 |
+| `src/frontend/src/survival/survivalEnemyDetails.js` | 修改 | 20 |
+| `src/frontend/src/survival/survivalWorldDetails.js` | 修改 | 237 |
+| `src/frontend/src/survival/terrainHarvestWork.js` | 新增 | 23 |
+| `src/frontend/src/survival/tradeCapacity.js` | 修改 | 13 |
+| `src/frontend/src/survival/wheatClimate.js` | 新增 | 6 |
+| `src/frontend/src/systems/eternal/eternalDirector.ts` | 修改 | 208 |
+| `src/frontend/src/systems/eternal/eternalHud.ts` | 修改 | 64 |
+| `src/frontend/src/systems/eternal/eternalWorld.ts` | 修改 | 142 |
+| `src/frontend/src/systems/myth/mythEncounters.ts` | 修改 | 179 |
+| `src/frontend/src/systems/world/interact.ts` | 修改 | 227 |
+| `src/frontend/src/vfx/enemyTextures.js` | 修改 | 245 ⚠ |
+| `tests/adventureAmberveilLacewing.test.ts` | 新增 | 31 |
+| `tests/adventureBlueglassIceWorm.test.ts` | 新增 | 25 |
+| `tests/adventureBlushtrailLongtail.test.ts` | 新增 | 32 |
+| `tests/adventureBrassclawPseudoscorpion.test.ts` | 新增 | 33 |
+| `tests/adventureCinderglassRockDove.test.ts` | 新增 | 45 |
+| `tests/adventureCoalstripeAnt.test.ts` | 新增 | 31 |
+| `tests/adventureCopperthroatAccentor.test.ts` | 新增 | 43 |
+| `tests/adventureEmberwingWallcreeper.test.ts` | 新增 | 44 |
+| `tests/adventureEnemyHealthRow.test.ts` | 新增 | 12 |
+| `tests/adventureEnemyTerrainResistance.test.ts` | 新增 | 49 |
+| `tests/adventureFrostbristleBoar.test.ts` | 新增 | 41 |
+| `tests/adventureFurCloakDetails.test.ts` | 新增 | 40 |
+| `tests/adventureGroundLookup.test.ts` | 新增 | 38 |
+| `tests/adventureGuardBreakFeedback.test.ts` | 新增 | 29 |
+| `tests/adventureHerbBasketReward.test.ts` | 新增 | 42 |
+| `tests/adventureInkSealEffects.test.ts` | 新增 | 31 |
+| `tests/adventureInkSealPosition.test.ts` | 新增 | 36 |
+| `tests/adventurePearlthroatDipper.test.ts` | 新增 | 26 |
+| `tests/adventureRelayCraftingCap.test.ts` | 新增 | 39 |
+| `tests/adventureReshapeHealthFloor.test.ts` | 新增 | 42 |
+| `tests/adventureRosewhiskerSnowMole.test.ts` | 新增 | 45 |
+| `tests/adventureSootscaleSkink.test.ts` | 新增 | 40 |
+| `tests/adventureStormDrainJournal.test.ts` | 新增 | 46 |
+| `tests/adventureWillowbackMoose.test.ts` | 新增 | 46 |
+| `tests/bogSpitterArt.test.ts` | 新增 | 20 |
+| `tests/bogSpitterDefeat.test.ts` | 新增 | 11 |
+| `tests/e2e/adventure-amberveil-lacewing.smoke.spec.ts` | 新增 | 115 |
+| `tests/e2e/adventure-blueglass-ice-worm.smoke.spec.ts` | 新增 | 129 |
+| `tests/e2e/adventure-blushtrail-longtail.smoke.spec.ts` | 新增 | 110 |
+| `tests/e2e/adventure-bog-spitter-art.smoke.spec.ts` | 新增 | 132 |
+| `tests/e2e/adventure-bog-spitter-defeat.smoke.spec.ts` | 新增 | 28 |
+| `tests/e2e/adventure-brassclaw-pseudoscorpion.smoke.spec.ts` | 新增 | 144 |
+| `tests/e2e/adventure-campfire-max-prompt.smoke.spec.ts` | 新增 | 41 |
+| `tests/e2e/adventure-cinderglass-rock-dove.smoke.spec.ts` | 新增 | 118 |
+| `tests/e2e/adventure-coalstripe-ant.smoke.spec.ts` | 新增 | 125 |
+| `tests/e2e/adventure-copperthroat-accentor.smoke.spec.ts` | 新增 | 136 |
+| `tests/e2e/adventure-crafting-materials.smoke.spec.ts` | 修改 | 65 |
+| `tests/e2e/adventure-crafting-output-search.smoke.spec.ts` | 新增 | 67 |
+| `tests/e2e/adventure-emberwing-wallcreeper.smoke.spec.ts` | 新增 | 134 |
+| `tests/e2e/adventure-flare-daylight-hud.smoke.spec.ts` | 新增 | 48 |
+| `tests/e2e/adventure-frost-spikes-defeat.smoke.spec.ts` | 新增 | 81 |
+| `tests/e2e/adventure-frostbristle-boar.smoke.spec.ts` | 新增 | 122 |
+| `tests/e2e/adventure-ground-inspection.smoke.spec.ts` | 新增 | 85 |
+| `tests/e2e/adventure-guard-break-feedback.smoke.spec.ts` | 新增 | 151 |
+| `tests/e2e/adventure-haste-readout.smoke.spec.ts` | 新增 | 68 |
+| `tests/e2e/adventure-herb-basket-full.smoke.spec.ts` | 新增 | 73 |
+| `tests/e2e/adventure-ink-rift-prompt.smoke.spec.ts` | 新增 | 86 |
+| `tests/e2e/adventure-ink-rift-receipt.smoke.spec.ts` | 新增 | 80 |
+| `tests/e2e/adventure-ink-seal-effect-copy.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/adventure-ink-seal-position.smoke.spec.ts` | 新增 | 81 |
+| `tests/e2e/adventure-inspect-enemy-health.smoke.spec.ts` | 修改 | 140 |
+| `tests/e2e/adventure-inspect-terrain-resistance.smoke.spec.ts` | 新增 | 83 |
+| `tests/e2e/adventure-inspection-toolbar.smoke.spec.ts` | 新增 | 94 |
+| `tests/e2e/adventure-large-ink-hud.smoke.spec.ts` | 新增 | 78 |
+| `tests/e2e/adventure-pearlthroat-dipper.smoke.spec.ts` | 新增 | 108 |
+| `tests/e2e/adventure-relay-crafting-cap.smoke.spec.ts` | 新增 | 60 |
+| `tests/e2e/adventure-reshape-health-floor.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/adventure-rosepine-grosbeak.smoke.spec.ts` | 新增 | 135 |
+| `tests/e2e/adventure-rosewhisker-snow-mole.smoke.spec.ts` | 新增 | 118 |
+| `tests/e2e/adventure-russetband-woolly-bear.smoke.spec.ts` | 新增 | 113 |
+| `tests/e2e/adventure-rustcrest-merganser.smoke.spec.ts` | 新增 | 126 |
+| `tests/e2e/adventure-save-fixture.ts` | 修改 | 72 |
+| `tests/e2e/adventure-slatecase-caddisfly.smoke.spec.ts` | 新增 | 145 |
+| `tests/e2e/adventure-sootscale-skink.smoke.spec.ts` | 新增 | 136 |
+| `tests/e2e/adventure-storm-drain-journal.smoke.spec.ts` | 新增 | 52 |
+| `tests/e2e/adventure-touch-dash-posture.smoke.spec.ts` | 修改 | 137 |
+| `tests/e2e/adventure-violetfin-grayling.smoke.spec.ts` | 新增 | 143 |
+| `tests/e2e/adventure-willowback-moose.smoke.spec.ts` | 新增 | 116 |
+| `tests/e2e/bundle-automation.smoke.spec.ts` | 修改 | 197 |
+| `tests/e2e/eternal-darkness-advice.smoke.spec.ts` | 新增 | 101 |
+| `tests/e2e/eternal-record-label.smoke.spec.ts` | 新增 | 101 |
+| `tests/e2e/eternal-record-storage.smoke.spec.ts` | 新增 | 83 |
+| `tests/e2e/eternal-resupply-crafted-gear.smoke.spec.ts` | 新增 | 105 |
+| `tests/e2e/fur-cloak-details.smoke.spec.ts` | 新增 | 70 |
+| `tests/e2e/ink-controls-help.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/ink-stage-cap.smoke.spec.ts` | 新增 | 54 |
+| `tests/e2e/survival-animal-pen-placement.smoke.spec.ts` | 新增 | 81 |
+| `tests/e2e/survival-campfire-fuel-time.smoke.spec.ts` | 新增 | 93 |
+| `tests/e2e/survival-campfire-out-inspection.smoke.spec.ts` | 新增 | 69 |
+| `tests/e2e/survival-caravans.smoke.spec.ts` | 修改 | 89 |
+| `tests/e2e/survival-chest-inspection.smoke.spec.ts` | 新增 | 99 |
+| `tests/e2e/survival-diya-expiry.smoke.spec.ts` | 新增 | 82 |
+| `tests/e2e/survival-fishing-trade-capacity.smoke.spec.ts` | 修改 | 91 |
+| `tests/e2e/survival-forage-regrowth.smoke.spec.ts` | 新增 | 95 |
+| `tests/e2e/survival-fox-wedding-reward.smoke.spec.ts` | 新增 | 71 |
+| `tests/e2e/survival-frost-vein.smoke.spec.ts` | 修改 | 112 |
+| `tests/e2e/survival-fusang-wheat-estimate.smoke.spec.ts` | 新增 | 81 |
+| `tests/e2e/survival-gate-details.smoke.spec.ts` | 新增 | 115 |
+| `tests/e2e/survival-helper-wood-destination.smoke.spec.ts` | 新增 | 85 |
+| `tests/e2e/survival-kiln-deposit.smoke.spec.ts` | 修改 | 144 |
+| `tests/e2e/survival-kiln-keyboard.smoke.spec.ts` | 修改 | 137 |
+| `tests/e2e/survival-miniature-beacon-raid.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/survival-ocean-milk-pool.smoke.spec.ts` | 修改 | 166 |
+| `tests/e2e/survival-plant-buff-details.smoke.spec.ts` | 新增 | 68 |
+| `tests/e2e/survival-provisions.smoke.spec.ts` | 修改 | 184 |
+| `tests/e2e/survival-quick-stack.smoke.spec.ts` | 修改 | 138 |
+| `tests/e2e/survival-raider-health-precision.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/survival-sentry-inspection.smoke.spec.ts` | 新增 | 51 |
+| `tests/e2e/survival-snow-shelter-inspection.smoke.spec.ts` | 修改 | 96 |
+| `tests/e2e/survival-stump-watering.smoke.spec.ts` | 新增 | 64 |
+| `tests/e2e/survival-tengu-gust-receipt.smoke.spec.ts` | 新增 | 55 |
+| `tests/e2e/survival-tree-feedback.smoke.spec.ts` | 修改 | 125 |
+| `tests/e2e/survival-vajra-result.smoke.spec.ts` | 新增 | 87 |
+| `tests/e2e/survival-wheat-growth-guidance.smoke.spec.ts` | 新增 | 97 |
+| `tests/e2e/survival-wheat-weather-moisture.smoke.spec.ts` | 新增 | 83 |
+| `tests/e2e/survival-worn-kiln.smoke.spec.ts` | 修改 | 89 |
+| `tests/e2e/survival-xirang-save-retry.smoke.spec.ts` | 新增 | 96 |
+| `tests/e2e/survival-xirang-wheat-rate.smoke.spec.ts` | 新增 | 72 |
+| `tests/eternalDarknessResult.test.ts` | 新增 | 48 |
+| `tests/eternalRecordLabel.test.ts` | 新增 | 34 |
+| `tests/eternalRecordStorage.test.ts` | 新增 | 74 |
+| `tests/eternalResupplyCraftedGear.test.ts` | 新增 | 40 |
+| `tests/foxWeddingReceipt.test.ts` | 新增 | 43 |
+| `tests/inkDefeatGuidance.test.ts` | 修改 | 24 |
+| `tests/inkRiftReceipt.test.ts` | 新增 | 45 |
+| `tests/inkStageRequest.test.ts` | 新增 | 46 |
+| `tests/rosepineGrosbeak.test.ts` | 新增 | 37 |
+| `tests/russetbandWoollyBear.test.ts` | 新增 | 36 |
+| `tests/rustcrestMerganser.test.ts` | 新增 | 30 |
+| `tests/slatecaseCaddisfly.test.ts` | 新增 | 41 |
+| `tests/survivalBuildingDetails.test.ts` | 新增 | 23 |
+| `tests/survivalCampSiteDetails.test.ts` | 修改 | 92 |
+| `tests/survivalCropTreeEstimate.test.ts` | 新增 | 50 |
+| `tests/survivalDiyaExpiry.test.ts` | 新增 | 42 |
+| `tests/survivalFishingTradeCapacity.test.ts` | 修改 | 65 |
+| `tests/survivalFishingTradeShortfall.test.ts` | 新增 | 42 |
+| `tests/survivalFolkloreSaveReceipt.test.ts` | 新增 | 85 |
+| `tests/survivalMiniatureBeaconDetails.test.ts` | 新增 | 38 |
+| `tests/survivalPlantBuffDetails.test.ts` | 新增 | 57 |
+| `tests/survivalProcessorLookup.test.ts` | 新增 | 31 |
+| `tests/survivalProcessorStatus.test.ts` | 修改 | 64 |
+| `tests/survivalProvisionResistance.test.ts` | 新增 | 29 |
+| `tests/survivalRaiderHealthPrecision.test.ts` | 新增 | 32 |
+| `tests/survivalSentryDetails.test.ts` | 新增 | 50 |
+| `tests/survivalSnowShelterDetails.test.ts` | 新增 | 36 |
+| `tests/survivalTenguGustReceipt.test.ts` | 新增 | 56 |
+| `tests/survivalTerrainHarvestWork.test.ts` | 新增 | 48 |
+| `tests/survivalVajraResult.test.ts` | 新增 | 67 |
+| `tests/survivalWheatGrowthGuidance.test.ts` | 新增 | 51 |
+| `tests/survivalWheatMoistureDetails.test.ts` | 新增 | 41 |
+| `tests/survivalXirangSaveRetry.test.ts` | 新增 | 46 |
+| `tests/survivalXirangWheatRate.test.ts` | 新增 | 52 |
+| `tests/violetfinGrayling.test.ts` | 新增 | 43 |
+
+</details>
+
+## 本轮相关源码摘录
+
+`src/frontend/src/features/ink/sim/inkGridBake.ts` 的粗略重塑扣血不会让残血回升。
+
+```ts
+const { hp } = state.hero;
+const cost = INK_LIMITS.coarseReshapeHpCost;
+state.hero.hp = Math.min(hp, Math.max(1, hp - cost));
+```
+
+`src/frontend/src/game/ui/uiSync.ts` 优先展示当前交互物件。无附近物件时，从水墨 HUD 投影读取裂隙可采状态。
+
+```ts
+const guidance = target
+  ? interactionGuidance(target.kind, target.itemId, target.id, state, sys)
+  : hudWorld.read(HUD_ENTITY, InkStatusTrait)?.riftAvailable
+    ? { key: "E", text: "Harvest Ink Rift" }
+    : null;
+```
+
+## 本轮测试结果
+
+- Windows 通过 SWC 预检、类型、Biome、依赖、数据、卫生、Knip、生产构建及三入口检查。依赖图为 901 个模块、3,692 条依赖，零违规。
+- 全量单测 831/831，模拟 8/8，黄金回放 3/3。资源 gzip 总量 2,140,518 B，最大 JavaScript gzip 315,223 B，均在原预算内。
+- Windows 生产版 Chromium 通过 45 项定向用例（含修正后复测）。覆盖蓝冰蠕虫、水墨裂隙与印域、配方搜索、冲刺姿态、火炬和攻速读数、永恒记录与补给、Forest Edge、商队、植物、鱼获交易和快速堆叠。广泛并行首跑中断，冰蠕虫超时用例随后串行通过。Windows CI 使用的开发冒烟 6/6。
+- 完整浏览器矩阵和实体触屏需要进一步验收。

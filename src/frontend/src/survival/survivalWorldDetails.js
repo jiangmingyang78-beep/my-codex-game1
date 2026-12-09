@@ -1,3 +1,5 @@
+import { climateForDay } from "../core/cyclePressureSystem.ts";
+import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import {
   plantGrowthFactors,
   plantWarmth,
@@ -7,9 +9,12 @@ import { winterPhase } from "../systems/survival/rhythm.js";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { SIZE } from "./config.js";
 import { farmPlotGrowth } from "./farmPlotClock.js";
+import { growNearSacredTrees } from "./mythTreeRuntime.js";
 import { survivalBuildingDetails } from "./survivalBuildingDetails.js";
 import { survivalCampSiteDetails } from "./survivalCampSiteDetails.js";
 import { survivalEnemyDetails } from "./survivalEnemyDetails.js";
+import { terrainHarvestWork } from "./terrainHarvestWork.js";
+import { wheatClimateMultiplier } from "./wheatClimate.js";
 
 const factor = (value) => `×${Number(value.toFixed(2))}`;
 const seconds = (n) => `${Math.ceil(n)} s`;
@@ -30,7 +35,7 @@ export function survivalWorldDetails(run, index) {
         title: def.name,
         rows: [
           ["State", "Stump"],
-          ["Durability", String(plant.hp)],
+          ["Durability", `${plant.hp} / ${def.stumpHp}`],
         ],
       };
     const weather = run.weatherMods;
@@ -49,6 +54,18 @@ export function survivalWorldDetails(run, index) {
       plant.growthSec;
     const blocked =
       plant.stage === 1 && def.solid && !run.canMatureSurvivalPlant(plant);
+    const growing = plant.stage < 2;
+    const water = growing
+      ? weather.autoWater
+        ? " · Watered by weather"
+        : plant.wateredSec > 0
+          ? ` · ${seconds(plant.wateredSec)} left`
+          : " · Dry"
+      : "";
+    const fertilizer =
+      growing && plant.fertilizedSec > 0
+        ? ` · ${seconds(plant.fertilizedSec)} left`
+        : "";
     return {
       title: def.name,
       rows: [
@@ -62,14 +79,19 @@ export function survivalWorldDetails(run, index) {
                 ? `~${seconds(remaining / rate)} at current rate`
                 : "Paused",
         ],
+        ...(plant.stage === 2 &&
+        def.harvestMode === "fell" &&
+        plant.plantId !== "shinboku_cedar"
+          ? [["Durability", `${plant.hp} / ${def.chopHp}`]]
+          : []),
         ["Weather", `${weather.name} ${factor(bonuses.climate)}`],
-        ["Water", factor(bonuses.moisture)],
+        ["Water", `${factor(bonuses.moisture)}${water}`],
         [
           "Warmth",
           `${factor(bonuses.warmth)}${bonuses.protectedFromFrost ? " · Frost protected" : ""}`,
         ],
         ["Preferred weather", factor(bonuses.favorite)],
-        ["Fertilizer", factor(bonuses.fertilizer)],
+        ["Fertilizer", `${factor(bonuses.fertilizer)}${fertilizer}`],
         ["Habitat", factor(habitat)],
       ],
     };
@@ -85,7 +107,31 @@ export function survivalWorldDetails(run, index) {
     const plot = survival.plots[id];
     if (plot?.crop) {
       const night = winterPhase(run.dailyClock, run.dayTime) === "night";
-      const env = farmPlotGrowth(plot, night, run.weatherMods);
+      const weather = run.weatherMods;
+      const effectiveClimate = wheatClimateMultiplier(
+        weather.plantGrowthMult,
+        hasXirang(survival.myth, x, y),
+        climateForDay(run.dailyClock.day).season.id === "winter",
+      );
+      const improvedClimate = effectiveClimate > weather.plantGrowthMult;
+      const env = farmPlotGrowth(
+        plot,
+        night,
+        improvedClimate
+          ? { ...weather, plantGrowthMult: effectiveClimate }
+          : weather,
+      );
+      const nextStep = night
+        ? env.watered
+          ? "Wait for daylight."
+          : "Water the soil, then wait for daylight."
+        : env.watered
+          ? null
+          : "Use the Watering Can on this plot.";
+      const treeGrowth =
+        env.seconds && !night
+          ? growNearSacredTrees(run, x, y, night, false)
+          : 1;
       return {
         title: run.contentById.get(plot.crop).name,
         rows: [
@@ -95,17 +141,35 @@ export function survivalWorldDetails(run, index) {
               ? "Ready to harvest"
               : env.seconds === null
                 ? "Paused"
-                : `~${seconds(env.seconds)} at current rate`,
+                : `~${seconds(env.seconds / treeGrowth)} at current rate`,
           ],
           [
             "Moisture",
-            env.watered ? `Watered · ${seconds(plot.water)}` : "Dry",
+            run.weatherMods.autoWater
+              ? "Weather keeps soil moist"
+              : env.watered
+                ? `Watered · ${seconds(plot.water)}`
+                : "Dry",
           ],
           ["Daylight", night ? "Night" : "Daylight"],
+          ...(env.seconds === null && nextStep
+            ? [["Next step", nextStep]]
+            : []),
           [
             "Weather",
             `${run.weatherMods.name} ${factor(run.weatherMods.plantGrowthMult)}`,
           ],
+          ...(improvedClimate && env.seconds
+            ? [
+                [
+                  "Xirang soil",
+                  `Winter growth floor ${factor(effectiveClimate)}`,
+                ],
+              ]
+            : []),
+          ...(treeGrowth !== 1
+            ? [["Nearby tree warmth", factor(treeGrowth)]]
+            : []),
         ],
       };
     }
@@ -123,24 +187,45 @@ export function survivalWorldDetails(run, index) {
           String(count),
         ]),
       };
-    const wild = run.wildPlantAt(x, y, tile);
+    const regrowth = survival.wildPlantTimers[id] - survival.age;
+    const wild = run.wildPlantAt(x, y, tile, undefined, regrowth > 0);
     if (wild)
       return {
         title: run.wildPlants[wild].name,
-        rows: [["Harvest", run.stockLabels[wild]]],
+        rows: [
+          regrowth > 0
+            ? ["Regrowth", `Ready in ${seconds(regrowth)}`]
+            : ["Harvest", run.stockLabels[wild]],
+        ],
       };
     const resource = run.harvestResource(tile);
     if (!resource) return null;
     const ore = run.veinAt(x, y, tile);
+    const material =
+      resource.tool === "pick" ? run.rockMaterial(x, y, tile) : null;
+    const work = terrainHarvestWork(
+      resource,
+      tile,
+      material,
+      survival.stock,
+      () => run.heldQuickItem(),
+    );
+    const remaining = resource.hits - (run.getNaturalHits().get(id) ?? 0);
+    const status = work.allowed
+      ? [
+          "Strikes to harvest",
+          String(Math.ceil(remaining / work.workPerStrike)),
+        ]
+      : [
+          "Tool required",
+          ore === "frostOre"
+            ? `Carry a ${run.stockLabels.copperPick} or hold a ${run.stockLabels.vajra_rod}.`
+            : "Use a stronger tool.",
+        ];
     return {
       title:
         (ore ? run.oreTypes[ore]?.name : null) ?? run.terrainContent[tile].name,
-      rows: [
-        [
-          "Work remaining",
-          `${resource.hits - (run.getNaturalHits().get(id) ?? 0)} / ${resource.hits} hits`,
-        ],
-      ],
+      rows: [status],
     };
   }
 

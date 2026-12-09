@@ -123,7 +123,11 @@ test("Unneeded warm medicine is unavailable and explains refusal without consumi
   await expect(medicine).toHaveAttribute("aria-disabled", "true");
   await medicine.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#packStatus")).toHaveText("This item would not improve your health, fullness or warmth.");
+  await expect(page.locator("#packStatus")).toHaveText(
+    /^No recovery\. Cold resistance won't extend \(\d+ s left\)\.$/,
+  );
+  const reason = await page.locator("#packStatus").textContent();
+  await expect(medicine).toHaveAttribute("title", reason ?? "");
   expect((await read()).survival.stock["zhiliao-0005"]).toBe(1);
   expect((await read()).survival.warmUntil).toBe(200);
 });

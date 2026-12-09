@@ -1,0 +1,41 @@
+{
+  "name": "Rustcrest Merganser",
+  "region": "frozen_brook",
+  "bank": [85, 60],
+  "palette": {
+    "D": "#272331",
+    "R": "#7c463d",
+    "C": "#b36a4d",
+    "K": "#4b5567",
+    "S": "#778899",
+    "W": "#e3dad1",
+    "B": "#cb633e",
+    "E": "#fff0cb"
+  },
+  "frames": [
+    [
+      "..........DDD..",
+      ".........DRCCD.",
+      "........DRCEDDB",
+      ".........DCRDB.",
+      "........DKWWD..",
+      "..DDDDDDDKWWD..",
+      ".DKKSSKSSWWWD..",
+      "DDKSSDKKWWWDD..",
+      ".DDDDDDDDDD....",
+      ".....DD.DD....."
+    ],
+    [
+      "...............",
+      "...............",
+      "...............",
+      "......DDDD.....",
+      ".....DCCRD.....",
+      "..DDDDRECDDD...",
+      ".DKKSSDRDBWD...",
+      "DDKSSDKKWWWDD..",
+      ".DDDDDDDDDD....",
+      ".....DD.DD....."
+    ]
+  ]
+}

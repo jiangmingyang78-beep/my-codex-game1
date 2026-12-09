@@ -26,7 +26,7 @@ export function ResultScreen() {
         </h2>
         {result.eternal?.newRecord && (
           <p className="font-pixel text-center text-sm font-bold text-warning">
-            New record
+            {result.eternal.recordLabel ?? "New record"}
           </p>
         )}
         {result.cause && (

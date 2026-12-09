@@ -34,7 +34,12 @@ export function tickMythGear(run, before, day, dt) {
   const { x, y } = run.worldCell(player);
   const inside = snowShelterAt(survival.myth, x, y, survival.age).sheltered;
   chargeVajra(survival, before, day, storm && !inside, indra);
+  const lamp = survival.myth.equipment?.agni_diya;
+  const wasLit = lamp?.lit;
   burnDiya(survival, dt);
+  if (wasLit && !lamp.lit) {
+    run.say("Agni's Diya ran out of fuel. Use Homa Ghee to relight it.", "cue");
+  }
   if (
     carriesMythItem(survival.stock, "peachwood_charm") &&
     survival.survivalCondition.sanity < 30
@@ -68,14 +73,19 @@ function swingVajra(run, dx, dy) {
     return false;
   player.cooldown = 0.55;
   run.startAction("attack", 0.22, dx, dy);
+  let reached = 0;
   nearbyEffects(run, dx, dy, vajra.arcRadius * SIZE, -1, (e, x, y) => {
+    reached++;
     e.exposed = Math.max(e.exposed ?? 0, 1.25);
     e.stun = Math.max(e.stun ?? 0, 0.5);
     run.strikeEnemy(e, vajra.arcDamage, x, y, true);
   });
   run.sparks(player.x, player.y - 5, "#a2cfff", 12, "magic");
+  const outcome = reached
+    ? `Arc reached ${reached} ${reached === 1 ? "enemy" : "enemies"}.`
+    : "No enemies in range.";
   run.say(
-    withSaveWarning("Vajra Rod discharged a storm charge.", run.writeSave()),
+    withSaveWarning(`Vajra Rod spent 1 charge. ${outcome}`, run.writeSave()),
     "cue",
   );
   return true;
@@ -92,13 +102,16 @@ function blowGust(run, cell) {
   const dx = length ? aimX / length : player.dx;
   const dy = length ? aimY / length : player.dy;
   const events = [];
+  let extinguished = 0;
   for (let y = -fan.rangeTiles; y <= fan.rangeTiles; y++) {
     for (let x = -fan.rangeTiles; x <= fan.rangeTiles; x++) {
       const d = Math.hypot(x, y);
       if (d > fan.rangeTiles || (d > 0 && (x * dx + y * dy) / d < 0.45))
         continue;
-      if (run.elementGrid.at(from.x + x, from.y + y)?.burning)
+      if (run.elementGrid.at(from.x + x, from.y + y)?.burning) {
         run.elementGrid.blastGround(from.x + x, from.y + y, false, events);
+        extinguished++;
+      }
     }
   }
   nearbyEffects(run, dx, dy, fan.rangeTiles * SIZE, 0.45, (e, x, y) => {
@@ -107,7 +120,8 @@ function blowGust(run, cell) {
       run.move(e, (x * SIZE) / 4, (y * SIZE) / 4, 4);
   });
   run.presentElements(events);
-  return "The Tengu Fan cleared fire and fog from the path.";
+  if (!extinguished) return "Tengu Fan: Gust released.";
+  return `Tengu Fan put out ${extinguished} burning tile${extinguished === 1 ? "" : "s"}.`;
 }
 
 export function activateMythTool(run, id, cell) {

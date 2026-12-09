@@ -35,6 +35,8 @@ export function buildEternalHud(
   const prepLeft = Math.ceil(rt.prepRemainingSec);
   const bossIn = Math.max(0, rt.nextBossSec - rt.combatElapsedSec);
   const quotas = loadoutQuotas(state, sys);
+  const options = loadoutOptions(state, sys);
+  const unowned = options.length - quotas.weapon.used - quotas.gear.used;
   const tier = Math.floor(rt.combatElapsedSec / 60) + 1;
   const hpScale = eternalHpMultiplier(rt.combatElapsedSec);
   return {
@@ -45,7 +47,7 @@ export function buildEternalHud(
     bossInSec: bossIn,
     bossWave: rt.bossWaveCount,
     loadoutMode: rt.loadoutMode,
-    pendingPicks: rt.pendingPicks,
+    pendingPicks: Math.min(rt.pendingPicks, unowned),
     clockText: prep
       ? "Preparing"
       : `Survived ${formatEternalClock(rt.combatElapsedSec)}  ·  Defeated ${rt.kills}`,
@@ -55,7 +57,7 @@ export function buildEternalHud(
     objective: prep
       ? `Choose your gear before combat (${prepLeft}s left).`
       : `Next boss wave in ${formatEternalClock(Math.ceil(bossIn))}${arenaBossStatus(state, sys)}`,
-    options: loadoutOptions(state, sys),
+    options,
     weaponQuota: quotas.weapon,
     gearQuota: quotas.gear,
   };

@@ -22,6 +22,7 @@ import {
 import { journal } from "../systems/omens/almanac.js";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, point } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 import { createSnowVisitorHint } from "./snowVisitorHint.js";
 
 export function makeFolkloreTick(run) {
@@ -218,8 +219,12 @@ export function interactFolklore(deps, links, cell, at) {
     Math.min(100, condition.sanity + (result.sanity ?? 0)),
   );
   if (result.loot) deps.dropGroundItems(at, result.loot);
-  links.say(result.message, "cue");
   deps.survivalHud();
-  deps.writeSave();
+  const saved = deps.writeSave();
+  const claimed = mythClaimedToday(survival.myth, day, id);
+  links.say(
+    claimed ? withSaveWarning(result.message, saved) : result.message,
+    "cue",
+  );
   return true;
 }

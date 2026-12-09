@@ -158,7 +158,7 @@ export const ENEMY_TEXTURE_DEFS = [
     ].join(" ")
   },
   {
-    // 9. Frozen marsh thugs: mushrooms/bladium, dark green cover, fluorescent poison spots
+    // 9. Bog Spitter: spotted moss cap, low snout and broad feet
     key: "enemy:bog_spitter",
     size: 16,
     anchorX: 8,
@@ -166,13 +166,16 @@ export const ENEMY_TEXTURE_DEFS = [
     refine: "pad",
     palette: { o: "#151f1b", g: "#3a6b54", p: "#8be055", d: "#264738", s: "#758c7e" },
     pattern: [
-      "..oooooo..",
-      ".oggpgggo.",
-      "ogpggggpgo",
-      "oddddddddo",
-      "..osssso..",
-      ".oossssoo.",
-      "..oo..oo.."
+      "....ooooo.....",
+      "...ogggggo....",
+      "..oggppgggo...",
+      ".ogpggggpggo..",
+      ".odggggggddoo.",
+      "..odssssdossgo",
+      "...ossssooddoo",
+      "..ooossooo....",
+      "..odoooodo....",
+      "..oo....oo...."
     ].join(" ")
   },
   {

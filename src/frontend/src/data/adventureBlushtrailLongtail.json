@@ -1,0 +1,37 @@
+{
+  "name": "Blushtrail Longtail",
+  "perchTree": [50, 22],
+  "palette": {
+    "D": "#202437",
+    "K": "#393c4b",
+    "S": "#727d89",
+    "P": "#c696a4",
+    "W": "#eee6db",
+    "B": "#a78e72",
+    "T": "#506274"
+  },
+  "poses": [
+    [
+      "............DD..",
+      "...........DWWD.",
+      "..........DWDWDB",
+      ".........DKKKWD.",
+      ".......DDKSPPD..",
+      "...DDDDKKSPPPD..",
+      "DDDKKSSDDDDDD...",
+      ".DDDD.....D.D...",
+      "TTTTTTTTTSTTTT.."
+    ],
+    [
+      "............DD..",
+      "...........DWWD.",
+      "D.........DWDWDB",
+      ".DD......DKKKWD.",
+      "..DKDD.DDKSPPD..",
+      "...DDDKKKSPPPD..",
+      "......SDDDDDD...",
+      "..........D.D...",
+      "TTTTTTTTTSTTTT.."
+    ]
+  ]
+}

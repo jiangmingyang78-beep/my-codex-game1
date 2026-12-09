@@ -163,12 +163,21 @@ test("a full output survives and removing a real floor isolates the input chest"
   expect((await read()).facilityStates["804"].stock["cailiao-0001"]).toBe(4);
   expect((await read()).facilityStates["704"].job).toBeUndefined();
 
+  const details = page.getByRole("complementary", { name: "World details" });
+  await page.mouse.move(kiln.x, kiln.y);
+  await page.keyboard.press("F1");
+  await expect(details.getByText("Waiting for ingredients", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+
   await page.keyboard.press("4");
   await page.locator("#blueprintBtn").click();
   await page.locator('#blueprintList [data-plan="floor"]').click();
   await page.mouse.click(floor.x, floor.y, { button: "right" });
   await expect.poll(async () => (await read(true)).facilityStates["804"].stock["cailiao-0001"]).toBe(2);
   expect((await read()).facilityStates["704"].job).toBe("working");
+  await page.mouse.move(kiln.x, kiln.y);
+  await page.keyboard.press("F1");
+  await expect(details.getByText("Processing", { exact: true })).toBeVisible();
 });
 
 test("dismantling an empty stone vat does not report or save a drop", async ({ page }) => {

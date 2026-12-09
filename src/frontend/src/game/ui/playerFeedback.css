@@ -1,9 +1,18 @@
 .emberwood-ui[data-large-hud="true"] [data-hud-top-left] .text-xs,
-.emberwood-ui[data-large-hud="true"] [data-hud-clock] .text-xs {
+.emberwood-ui[data-large-hud="true"] [data-hud-clock] .text-xs,
+.emberwood-ui[data-large-hud="true"] [data-hud-ink] {
   font-size: 0.875rem;
   line-height: 1.25;
 }
 
 .emberwood-ui[data-large-hud="true"] [data-hud-top-left] [data-hud-stat-label] {
   width: 4.4rem;
+}
+
+.emberwood-ui[data-large-hud="true"] [data-hud-ink-caption] {
+  font-size: 0.75rem;
+}
+
+.emberwood-ui[data-large-hud="true"] [data-hud-ink-heading] {
+  flex-wrap: wrap;
 }

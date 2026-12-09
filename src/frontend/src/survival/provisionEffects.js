@@ -19,7 +19,8 @@ export function provisionProblem(provision, survival, player, id) {
   )
     return "";
   if (provision.warmth) {
-    if (survival.age + provision.warmth > (survival.warmUntil ?? 0)) return "";
+    const warmUntil = survival.warmUntil ?? 0;
+    if (survival.age + provision.warmth > warmUntil) return "";
     const recovered = {
       hunger: survival.hunger,
       temperature: survival.temperature,
@@ -33,7 +34,8 @@ export function provisionProblem(provision, survival, player, id) {
       (survival.shivering && !recovered.shivering)
     )
       return "";
-    return "This item would not improve your health, fullness or warmth.";
+    const seconds = Math.ceil(warmUntil - survival.age);
+    return `No recovery. Cold resistance won't extend (${seconds} s left).`;
   }
   if (provision.health && provision.hunger)
     return "Health and Fullness are already full.";

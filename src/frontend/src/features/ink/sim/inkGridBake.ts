@@ -21,7 +21,8 @@ import {
   sampleInkPolarity,
   scarKey,
 } from "./inkPolarity";
-import { revertInkColor, stepInkStage, toggleInkSeal } from "./inkWorldSim";
+import { requestInkStageStep } from "./inkStageRequest";
+import { revertInkColor, toggleInkSeal } from "./inkWorldSim";
 
 function advanceClockToOppositePhase(state: RunState, sys: Systems): void {
   const { daySec, nightSec } = sys.data.balance.clock;
@@ -96,7 +97,9 @@ function castReshapeHeavenEarth(
         modifiedCells++;
       }
     }
-    state.hero.hp = Math.max(1, state.hero.hp - INK_LIMITS.coarseReshapeHpCost);
+    const { hp } = state.hero;
+    const cost = INK_LIMITS.coarseReshapeHpCost;
+    state.hero.hp = Math.min(hp, Math.max(1, hp - cost));
     state.hero.hunger = Math.max(
       0,
       state.hero.hunger - INK_LIMITS.coarseReshapeHungerCost,
@@ -232,7 +235,7 @@ export function dispatchInkAction(
   events: GameEvent[],
   damage?: (amount: number, cause: string) => boolean,
 ): void {
-  if (action === "step_stage") stepInkStage(state, events);
+  if (action === "step_stage") requestInkStageStep(state, events);
   else if (action === "revert_color") revertInkColor(state, events, damage);
   else if (action === "toggle_seal") toggleInkSeal(state, sys, events);
   else if (action === "reshape")

@@ -1,17 +1,17 @@
+import type { Page } from "@playwright/test";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 620 } });
 
-test("The touch Dash button explains a real posture break and then becomes ready again", async ({
-	page,
-}) => {
+async function checkPostureCallout(page: Page, boots: boolean) {
 	await restore(
 		page,
 		{
 			camp: 3,
 			elapsed: 40,
 			weather: "clear",
+			...(boots && { inventory: { iron_boots: 1 } }),
 			hero: {
 				x: 2576,
 				y: 472,
@@ -35,6 +35,7 @@ test("The touch Dash button explains a real posture break and then becomes ready
 			broken: 0,
 			descriptions: [] as string[],
 			captions: [] as string[],
+			bootStates: [] as string[],
 		};
 		Reflect.set(window, "testDashPosture", probe);
 		const observer = new MutationObserver(() => {
@@ -42,6 +43,15 @@ test("The touch Dash button explains a real posture break and then becomes ready
 				'button[aria-label="Dash"][data-dash-status]',
 			);
 			if (!dash) return;
+			const boot = document.querySelector(
+				'[data-hud-equipment] button[data-lookup-item="iron_boots"]',
+			);
+			const tip = document.getElementById(
+				boot?.getAttribute("aria-describedby") ?? "",
+			);
+			const state = tip?.querySelector("p:nth-child(2)")?.textContent;
+			if (state && state !== probe.bootStates.at(-1))
+				probe.bootStates.push(state);
 			const status = document.getElementById(
 				dash.getAttribute("aria-describedby") ?? "",
 			);
@@ -106,4 +116,22 @@ test("The touch Dash button explains a real posture break and then becomes ready
 		.toContain("Posture broken. Dash unavailable.");
 	await expect.poll(async () => (await read()).captions).toContain("Staggered");
 	await expect(button(page, "Dash")).toHaveAccessibleDescription("Ready");
-});
+	if (boots) {
+		const states: string[] = (await read()).bootStates;
+		const broken = states.indexOf("Posture broken · Dash unavailable");
+		expect(broken).toBeGreaterThan(0);
+		expect(states.slice(0, broken)).toContain("Ready");
+		expect(states.slice(broken + 1).join(" ")).toMatch(/Cool [1-9]\d* s/);
+		const boot = button(page, "Iron Snow Boots");
+		await boot.focus();
+		await expect(boot).toHaveAccessibleDescription(/^Iron Snow Boots Ready /);
+	}
+}
+
+test("The touch Dash button explains a real posture break and then becomes ready again", ({
+	page,
+}) => checkPostureCallout(page, false));
+
+test("Iron Snow Boots distinguish a posture break from the remaining cooldown", ({
+	page,
+}) => checkPostureCallout(page, true));

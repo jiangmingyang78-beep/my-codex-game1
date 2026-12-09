@@ -39,9 +39,11 @@ export function createFarmWatering(deps, links) {
       }
       if (!waterPlantAt(plantRegistry, x, y)) {
         links.say(
-          plant.stage === 2
-            ? "This plant does not need water."
-            : "The soil is already wet.",
+          plant.stump
+            ? "A stump won't grow back. Clear it before planting."
+            : plant.stage === 2
+              ? "This plant does not need water."
+              : "The soil is already wet.",
           "denied",
         );
         return;

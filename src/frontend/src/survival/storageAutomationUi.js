@@ -9,6 +9,7 @@ import {
 } from "../systems/survival/facilities.ts";
 import { syncPack } from "../systems/survival/packStorage.ts";
 import { survivalCellCoordinates } from "../systems/survival/survivalBiomes.ts";
+import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
 import { automationFor } from "./survivalAutomation.js";
 
 const directionHelp = {
@@ -54,7 +55,8 @@ export function bindStorageAutomation(deps, activeStorage, changed) {
     if (entry?.def.kind !== "process" || entry.state.job !== "ready") return;
     const { survival, state, def } = entry;
     const stock = { ...survival.stock };
-    stock[def.recipe] += recipes[def.recipe].count;
+    const count = recipes[def.recipe].count;
+    stock[def.recipe] += count;
     const { slots, stackSize } = packRules;
     const capacity = syncPack(
       survival.packSlots,
@@ -73,6 +75,14 @@ export function bindStorageAutomation(deps, activeStorage, changed) {
     survival.stock[def.recipe] = stock[def.recipe];
     clearMachineOutput(state);
     changed();
+    const status = $("storageStatus");
+    if (status.textContent === saveRetryHelp) {
+      status.setAttribute("role", "status");
+      status.textContent = withSaveWarning(
+        `Collected ${stockLabels[def.recipe]} ×${count} into your pack.`,
+        false,
+      );
+    }
     if (restoreFocus) $("closePack").focus();
   });
 

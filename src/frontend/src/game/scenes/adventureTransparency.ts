@@ -16,7 +16,10 @@ import type { WorldObject } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import type { RunSession } from "../session/RunSession";
 import { AdventureCoverage } from "./adventureCoverage";
+import { enemyHealthRow } from "./adventureEnemyHealthRow";
+import { groundLootDetails, pickGroundLoot } from "./adventureGroundLookup";
 import type { PlayScreen } from "./bindSceneCommands";
+import { terrainResistanceRows } from "./enemyTerrainResistance";
 
 const lookupByData = new WeakMap<RunSession["sys"]["data"], LookupIndex>();
 
@@ -82,7 +85,12 @@ function lookupIndex({ sys }: RunSession): LookupIndex {
   return index;
 }
 
-type Target = { key: string; enemy?: EnemyState; object?: WorldObject };
+type Target = {
+  key: string;
+  enemy?: EnemyState;
+  object?: WorldObject;
+  lootId?: string;
+};
 type Details = { title: string; rows: string[][] };
 
 export function createAdventureTransparency(
@@ -133,10 +141,12 @@ export function createAdventureTransparency(
       target = { key: object.id, object };
       best = sq;
     }
-    return target;
+    return pickGroundLoot(state.groundLoot, aim, best) ?? target;
   }
 
   function read(target: Target): Details | null {
+    if (target.lootId !== undefined)
+      return groundLootDetails(state.groundLoot[target.lootId], name);
     if (target.enemy) {
       const enemy = target.enemy;
       if (enemy.hp <= 0 || state.enemiesById[enemy.id] !== enemy) return null;
@@ -150,7 +160,8 @@ export function createAdventureTransparency(
       return {
         title: def.name,
         rows: [
-          ["Health", `${Math.ceil(enemy.hp)} / ${Math.ceil(maxHp)}`],
+          enemyHealthRow(enemy.hp, maxHp),
+          ...terrainResistanceRows(state, def.elementResistance),
           ...drops.map((drop) => {
             const issued =
               drop.pickupId &&

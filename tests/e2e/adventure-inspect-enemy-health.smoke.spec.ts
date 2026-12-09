@@ -66,7 +66,7 @@ async function pickEnemy(page: Page, eternal: boolean) {
     enemy.phase = "recovery";
     enemy.phaseSec = 50;
     enemy.cooldownSec = 50;
-    enemy.hp = 2.25;
+    enemy.hp = 1.25;
     const camera = scene.cameras.main;
     const canvas = scene.game.canvas as HTMLCanvasElement;
     const lo = camera.getWorldPoint(0, 0);
@@ -74,7 +74,7 @@ async function pickEnemy(page: Page, eternal: boolean) {
     const bounds = canvas.getBoundingClientRect();
     return {
       title: def.name,
-      full: Math.ceil(full),
+      full,
       base,
       id: enemy.id,
       x: bounds.left + (bounds.width * (enemy.x - lo.x)) / (hi.x - lo.x),
@@ -92,12 +92,24 @@ async function checkInspection(page: Page, eternal: boolean) {
   await expect(inspector.getByRole("heading")).toHaveText(target.title);
   const health = inspector.getByText("Health", { exact: true });
   const value = health.locator("xpath=following-sibling::dd[1]");
-  await expect(value).toHaveText(`3 / ${target.full}`);
+  const maximum = Number(target.full.toFixed(2));
+  await expect(value).toHaveText(`1.25 / ${maximum}`);
+  await page.evaluate((id) => {
+    const scene = Reflect.get(window, "testInspectionScene");
+    scene.session.state.enemiesById[id].hp = 0.004;
+  }, target.id);
+  await expect(value).toHaveText(`<0.01 / ${maximum}`);
+  expect(
+    await page.evaluate((id) => {
+      const scene = Reflect.get(window, "testInspectionScene");
+      return scene.session.state.enemiesById[id].hp;
+    }, target.id),
+  ).toBe(0.004);
   await page.evaluate((id) => {
     const scene = Reflect.get(window, "testInspectionScene");
     scene.session.state.enemiesById[id].hp = 1;
   }, target.id);
-  await expect(value).toHaveText(`1 / ${target.full}`);
+  await expect(value).toHaveText(`1 / ${maximum}`);
   await page.keyboard.press("Escape");
   await expect(inspector).toBeHidden();
 }

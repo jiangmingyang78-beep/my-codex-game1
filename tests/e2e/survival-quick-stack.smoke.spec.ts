@@ -6,7 +6,7 @@ const wood = "cailiao-0001";
 const stone = "cailiao-0002";
 const cell = "804";
 
-async function openChest(page: Page) {
+async function openChest(page: Page, chestWood = 97, packWood = 5) {
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -14,16 +14,19 @@ async function openChest(page: Page) {
   await page.locator("#saveFarm").click();
   await page.goto("/env.json");
   await page.evaluate(
-    ({ slot, cell, wood, stone }) => {
+    ({ slot, cell, wood, stone, chestWood, packWood }) => {
       const raw = localStorage.getItem(slot);
       if (!raw) throw new Error("Missing disposable seed 52");
       const save = JSON.parse(raw);
       save.survival.builds[cell] = "jianzhu-0012";
-      save.survival.facilityStates[cell] = { hp: 40, stock: { [wood]: 97 } };
-      Object.assign(save.survival.stock, { [wood]: 5, [stone]: 2 });
+      save.survival.facilityStates[cell] = {
+        hp: 40,
+        stock: chestWood ? { [wood]: chestWood } : {},
+      };
+      Object.assign(save.survival.stock, { [wood]: packWood, [stone]: 2 });
       localStorage.setItem(slot, JSON.stringify(save));
     },
-    { slot, cell, wood, stone },
+    { slot, cell, wood, stone, chestWood, packWood },
   );
   await page.goto("/survival.html");
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
@@ -63,7 +66,7 @@ test("Quick stack reports exactly the items moved and explains a no-op", async (
   await expect(status).toHaveAttribute("role", "status");
   await quick.click();
   await expect(status).toHaveText(
-    "Nothing moved. Only existing chest stacks with room can be topped up.",
+    "Nothing moved. Matching chest stacks are full.",
   );
   expect(await read()).toBe(saved);
   await page.reload();
@@ -111,3 +114,25 @@ test("A refused save keeps the Quick Stack receipt and retry warning", async ({
   expect(confirmed.facilityStates[cell].stock[wood]).toBe(99);
   expect(confirmed.stock[wood]).toBe(3);
 });
+
+for (const [chestWood, packWood, message] of [
+  [0, 5, "Nothing moved. Chest is empty. Deposit an item to start a stack."],
+  [97, 0, "Nothing moved. No pack items match this chest."],
+] as const) {
+  test(`Quick Stack explains: ${message}`, async ({ page }) => {
+    const { status, quick, read } = await openChest(page, chestWood, packWood);
+    const before = await read();
+    await quick.click();
+    await expect(status).toHaveText(message);
+    await expect(status).toHaveAttribute("role", "status");
+    expect(await read()).toBe(before);
+    await page.locator("#closePack").click();
+    await page.locator("#saveFarm").click();
+    const after = JSON.parse((await read()) ?? "null").survival;
+    expect(after.stock[wood] ?? 0).toBe(packWood);
+    expect(after.stock[stone]).toBe(2);
+    expect(after.facilityStates[cell].stock).toEqual(
+      chestWood ? { [wood]: chestWood } : {},
+    );
+  });
+}

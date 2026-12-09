@@ -75,15 +75,20 @@ export function describeCombatFeedback(
           }
         : { sfx: "riposte_strike" };
     }
-    case EVT.bossStaggered:
+    case EVT.bossStaggered: {
+      const enemy = sys.data.enemies
+        .get(text(p.enemyId))
+        ?.name.replace(/ \([^()]+\)$/, "");
+      const target = enemy ? `Guard broken: ${enemy}` : "Guard broken";
       return {
         toast: {
           kind: "gain",
-          label: `Guard broken · ${e.payload.damageMultiplier}× damage for ${e.payload.durationSec} s`,
+          label: `${target} · Takes ×${p.damageMultiplier} damage for ${p.durationSec} s`,
           key: `guard:${text(p.id)}`,
         },
         sfx: "guard_break",
       };
+    }
     case EVT.enemyPhaseChanged:
       return Number(p.phaseIndex) > 0
         ? {

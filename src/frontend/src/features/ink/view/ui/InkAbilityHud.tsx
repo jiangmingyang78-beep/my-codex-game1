@@ -26,6 +26,7 @@ export const InkAbilityHud = memo(function InkAbilityHud() {
 
 function InkReadout({ ink }: InkAbilityHudProps) {
   const cd = Math.ceil(ink.reshapeCooldownSec);
+  const paper = ink.polarity === "PAPER_WHITE";
   const prevStageRef = useRef(ink.stage);
   const prevPolRef = useRef(ink.polarity);
   const [stamp, setStamp] = useState<{ key: number; label: string } | null>(
@@ -60,7 +61,10 @@ function InkReadout({ ink }: InkAbilityHudProps) {
       data-hud-ink
       className="pixel-panel-flat flex flex-col gap-1 px-2.5 py-1.5 text-[11px] leading-tight"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div
+        data-hud-ink-heading
+        className="flex items-center justify-between gap-2"
+      >
         <span className={`font-pixel ${STAGE_ACCENTS[ink.stage]}`}>
           {ink.stage} · {ink.name}
         </span>
@@ -68,6 +72,7 @@ function InkReadout({ ink }: InkAbilityHudProps) {
           {stamp && (
             <span
               key={stamp.key}
+              data-hud-ink-caption
               className="border border-red-400 bg-red-800/90 px-1.5 py-0.5 font-pixel text-[9px] tracking-wider text-amber-100 will-change-transform motion-safe:animate-pulse"
             >
               {stamp.label}
@@ -75,8 +80,12 @@ function InkReadout({ ink }: InkAbilityHudProps) {
           )}
           <InkScrollControls />
           {ink.sealActive && (
-            <span className="rounded bg-red-700/80 px-1 py-0.5 text-[10px] font-semibold text-amber-100">
-              Cinnabar Seal
+            <span
+              data-hud-ink-caption
+              className="rounded bg-red-700/80 px-1 py-0.5 text-[10px] font-semibold text-amber-100"
+            >
+              <span>Cinnabar Seal</span> ·{" "}
+              {ink.sealInside ? "Inside" : "Outside"}
             </span>
           )}
         </div>
@@ -84,9 +93,9 @@ function InkReadout({ ink }: InkAbilityHudProps) {
 
       {ink.stage === 4 && ink.polarity && (
         <p className="text-foreground">
-          {ink.polarity === "PAPER_WHITE"
-            ? "Paper · Faster movement · Soul Drain"
-            : "Ink · Slower movement"}
+          {paper ? "Paper" : "Ink"}
+          {ink.sealActive ? " · Outside seal: " : " · "}
+          {paper ? "Faster movement · Extra Soul Drain" : "Slower movement"}
           {ink.riftAvailable && " · Rift Ready"}
         </p>
       )}
@@ -99,7 +108,7 @@ function InkReadout({ ink }: InkAbilityHudProps) {
         </p>
       )}
 
-      <p className="text-[10px] text-muted-foreground">
+      <p data-hud-ink-caption className="text-[10px] text-muted-foreground">
         [C] Shift Ink [V] Restore Color [Z] Seal [X] Reshape
         {ink.stage === 4 && " · [R] Invert"}
         {cd > 0 &&

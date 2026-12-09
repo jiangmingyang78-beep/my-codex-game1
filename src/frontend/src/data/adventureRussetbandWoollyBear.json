@@ -1,0 +1,33 @@
+{
+  "name": "Russetband Woolly Bear",
+  "region": "frost_ridge",
+  "shelf": [207, 22],
+  "palette": {
+    "o": "#262332",
+    "s": "#5d5466",
+    "r": "#8b503f",
+    "w": "#b87d56",
+    "l": "#d69d68",
+    "e": "#e4cda6"
+  },
+  "frames": [
+    [
+      ".............",
+      "...s.wl.s....",
+      "..osowwooso..",
+      ".ossrwrrorso.",
+      ".oorwrrrooseo",
+      "..o.oo.oo.oo.",
+      "............."
+    ],
+    [
+      ".............",
+      ".............",
+      "...s.lw..s...",
+      "..ssorwrsoso.",
+      ".ossrwrrwsseo",
+      "..o.oo.o.ooo.",
+      "............."
+    ]
+  ]
+}

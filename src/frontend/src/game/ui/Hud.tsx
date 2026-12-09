@@ -192,7 +192,9 @@ function VitalsPanel({ eternal }: { eternal: boolean }) {
                 : "In firelight: torch recharging"
               : night
                 ? "The torch fades at night"
-                : "The torch stays lit during daylight"}
+                : flare
+                  ? "Flare uses fuel even in daylight"
+                  : "The torch stays lit during daylight"}
         </p>
         {lightBuff > 0 && (
           <p className="text-frost">

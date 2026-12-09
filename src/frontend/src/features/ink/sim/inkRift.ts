@@ -20,10 +20,18 @@ export function harvestInkRift(
   ink.scarMask.add(scarKey(tx, ty));
 
   const maxLight = data.balance.stats.light.max;
+  const lightBefore = hero.light;
   hero.light = Math.min(
     maxLight,
-    hero.light + maxLight * INK_LIMITS.riftTorchRestoreRatio,
+    lightBefore + maxLight * INK_LIMITS.riftTorchRestoreRatio,
   );
+  const restored = hero.light - lightBefore;
+  const torchReceipt =
+    restored <= 0
+      ? "Torch already full"
+      : restored < 0.01
+        ? "Torchlight +<0.01"
+        : `Torchlight +${Number(restored.toFixed(2))}`;
   const wood = Math.min(
     INK_LIMITS.riftWoodReward,
     freeSpace(data, inventory, "wood"),
@@ -34,10 +42,7 @@ export function harvestInkRift(
   inkCue(events, INK_CUE.rift, hero.x, hero.y, { tx, ty, wood });
   events.push(
     makeEvent(EVT.notice, hero.x, hero.y, {
-      message:
-        wood > 0
-          ? `Tore an Ink Rift: +${wood} Wood & Torchlight restored.`
-          : "Tore an Ink Rift: Torchlight restored.",
+      message: `Tore an Ink Rift: ${wood > 0 ? `+${wood} Wood · ` : ""}${torchReceipt}.`,
     }),
   );
   return { ok: true, events };

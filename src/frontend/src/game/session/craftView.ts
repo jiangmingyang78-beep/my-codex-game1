@@ -28,6 +28,27 @@ function categoryFor(sys: Systems, recipe: RecipeDef): RecipeCategory {
   return "camp";
 }
 
+function blockedReasonFor(
+  availability: ReturnType<typeof craftAvailability>,
+  unlitRelays: number,
+  relayPackCapacity: number | undefined,
+): string | null {
+  if (availability.ok || availability.reason === "missing_material")
+    return null;
+  if (availability.reason === "already_upgraded") return "Upgrade complete";
+  if (availability.reason === "no_free_relay_slot") {
+    return unlitRelays > 0
+      ? "You already carry a Relay Brazier for every unlit fire station."
+      : "No unlit fire stations remain.";
+  }
+  if (
+    availability.reason === "inventory_full" &&
+    relayPackCapacity !== undefined
+  )
+    return `Your pack holds up to ${relayPackCapacity} Relay Braziers. Use one at a fire station first.`;
+  return reasonMessage(availability.reason, availability.detail);
+}
+
 function rowFor(
   state: RunState,
   sys: Systems,
@@ -82,12 +103,13 @@ function rowFor(
         ? `Campfire Lv. ${state.campLevel} → Lv. ${out.level}`
         : null,
     minCampLevel: recipe.minCampLevel,
-    blockedReason:
-      availability.ok || availability.reason === "missing_material"
-        ? null
-        : availability.reason === "already_upgraded"
-          ? "Upgrade complete"
-          : reasonMessage(availability.reason, availability.detail),
+    blockedReason: blockedReasonFor(
+      availability,
+      unlitRelays,
+      out.type === "item" && out.id === "relay_kit"
+        ? sys.data.items.get(out.id)?.maxStack
+        : undefined,
+    ),
     shortfallText: gaps
       ? `Missing ${gaps.map((g) => `${itemName(sys.data, g.itemId)} ×${g.missing}`).join(", ")}`
       : null,

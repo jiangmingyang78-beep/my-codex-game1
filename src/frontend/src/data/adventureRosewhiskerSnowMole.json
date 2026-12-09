@@ -1,0 +1,37 @@
+{
+  "name": "Rosewhisker Snow Mole",
+  "region": "herbalist_hollow",
+  "ledge": [111, 72],
+  "palette": {
+    "D": "#262a35",
+    "S": "#4e5662",
+    "d": "#70818d",
+    "O": "#aa9c91",
+    "r": "#ad6975",
+    "p": "#ce9293",
+    "P": "#e6abb0",
+    "K": "#1a1d26"
+  },
+  "frames": [
+    [
+      "...............",
+      ".........rrr...",
+      "....DDDDDprrr..",
+      "...DSSSDKDPrr..",
+      "..DSSSSDDDDrr..",
+      "...DDDSDDD.....",
+      "..OD..ODO......",
+      ".ddddddddddd..."
+    ],
+    [
+      "...............",
+      "...............",
+      "...............",
+      ".......DDD.....",
+      ".....DDSDD.....",
+      "....DSDDDDp....",
+      "...ODDDDOOr....",
+      ".ddddddddddd..."
+    ]
+  ]
+}

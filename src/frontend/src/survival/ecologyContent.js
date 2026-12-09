@@ -138,7 +138,13 @@ export function createEcologyQueries(deps, content) {
       : names.join(" · ");
   }
 
-  function wildPlantAt(x, y, tile = terrainTile(x, y), biome = undefined) {
+  function wildPlantAt(
+    x,
+    y,
+    tile = terrainTile(x, y),
+    biome = undefined,
+    showRegrowth = false,
+  ) {
     const { mode, survival, seededWorld } = getState();
     if (
       mode !== "survival" ||
@@ -160,7 +166,7 @@ export function createEcologyQueries(deps, content) {
       survival.builds[id] ||
       survival.plots[id] ||
       cultivatedAt(x, y) ||
-      survival.wildPlantTimers[id] > survival.age
+      (!showRegrowth && survival.wildPlantTimers[id] > survival.age)
     )
       return null;
     return feature === FEATURE.berry

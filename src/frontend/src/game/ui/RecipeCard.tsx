@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import type { RecipeRow } from "./store";
@@ -34,6 +34,7 @@ export function RecipeCard({
   onView,
 }: { row: RecipeRow; onView: (id: string) => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const availabilityId = useId();
   const [showSlots, setShowSlots] = useState(false);
   const lookup = row.outputItemId && (
     <button
@@ -80,10 +81,9 @@ export function RecipeCard({
           <button
             type="button"
             title={
-              disabled
-                ? "Requirements not met"
-                : "Click to craft · Shift-click for a batch"
+              disabled ? undefined : "Click to craft · Shift-click for a batch"
             }
+            aria-describedby={disabled ? availabilityId : undefined}
             aria-disabled={disabled}
             data-lookup-item={row.outputItemId ?? undefined}
             onClick={(event) => {
@@ -121,6 +121,7 @@ export function RecipeCard({
       {lookup}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <p
+          id={availabilityId}
           className={`text-xs ${row.blockedReason ? "text-warning" : "text-hp"}`}
         >
           {note ?? "All materials are available"}

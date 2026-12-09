@@ -97,3 +97,41 @@ test("A blocked kiln collection keeps focus and the waiting output", async ({
   await expect(page.locator("#packStatus")).toContainText("Make room");
   expect(await inventory(page)).toEqual(before);
 });
+
+test("Kiln collection reports the item even when saving fails, then persists it once", async ({
+  page,
+}) => {
+  const collect = await openKiln(page, false);
+  const before = await inventory(page);
+  await page.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (this === localStorage && name === key)
+        throw new DOMException("Test quota", "QuotaExceededError");
+      write.call(this, name, value);
+    };
+    Object.defineProperty(window, "restoreKilnSave", {
+      value: () => {
+        Storage.prototype.setItem = write;
+      },
+    });
+  }, key);
+  await page.keyboard.press("Enter");
+  await expect(collect).toBeHidden();
+  const status = page.locator("#storageStatus");
+  await expect(status).toContainText(
+    "Collected Kiln Charcoal ×1 into your pack.",
+  );
+  await expect(status).toContainText("only in the current tab");
+  await expect(status).toHaveAttribute("role", "status");
+  expect(await inventory(page)).toEqual(before);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#packDialog")).toBeHidden();
+  await page.evaluate(() => Reflect.get(window, "restoreKilnSave")());
+  await page.locator("#saveFarm").click();
+  const collected = { count: before.count + 1, job: undefined, stored: 99 };
+  expect(await inventory(page)).toEqual(collected);
+  await page.reload();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  expect(await inventory(page)).toEqual(collected);
+});

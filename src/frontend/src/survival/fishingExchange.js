@@ -1,5 +1,5 @@
 import { saveRetryHelp } from "./saveWarning.js";
-import { canAcceptTrade } from "./tradeCapacity.js";
+import { tradeSlotShortfall } from "./tradeCapacity.js";
 
 export function createFishingExchange(deps) {
   const { $, getState, writeSave } = deps;
@@ -16,9 +16,10 @@ export function createFishingExchange(deps) {
     const { stock } = survival;
     const after = { ...stock, [id]: stock[id] - 1 };
     for (const [item, count] of Object.entries(reward)) after[item] += count;
-    if (!canAcceptTrade(survival, after)) {
+    const missing = tradeSlotShortfall(survival, after);
+    if (missing > 0) {
       $("packStatus").textContent =
-        "Make room in your pack for the trade rewards.";
+        `Trade needs ${missing} more pack ${missing === 1 ? "slot" : "slots"}.`;
       return;
     }
     Object.assign(stock, after);

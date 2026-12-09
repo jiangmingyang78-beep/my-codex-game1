@@ -34,6 +34,7 @@ test("A camp trades once, sees tomorrow's orders, and earns rank two after sleep
   await expect(ridge).toBeEnabled();
   await hearth.click();
   await expect(page.locator("#techStatus")).toContainText("You received");
+  await expect(page.locator("#techStatus")).not.toContainText("Reached Rank");
   await expect(ridge).toBeDisabled();
   const tomorrow = await hearth.locator("..").locator("p").first().innerText();
   expect((await saved()).supplyLedger).toMatchObject({lastDay:1, deliveries:{hearth:1,ridge:0}});
@@ -47,8 +48,19 @@ test("A camp trades once, sees tomorrow's orders, and earns rank two after sleep
   await tech.click();
   await expect(hearth.locator("..").locator("p").first()).toHaveText(tomorrow);
   await hearth.click();
+  await expect(page.locator("#techStatus")).toContainText(
+    "Reached Rank 2 with Hearth Caravan. New orders tomorrow.",
+  );
+  await expect(page.locator("#supplyStatus")).toBeFocused();
+  await expect(hearth).toBeDisabled();
+  await expect(ridge).toBeDisabled();
   await expect(page.locator("#supplyOrders")).toContainText("Hearth Caravan · Rank 2");
   await expect(page.locator("#supplyOrders")).toContainText("Ridge Caravan · Rank 1");
+  expect((await saved()).supplyLedger).toEqual({lastDay:2,deliveries:{hearth:2,ridge:0}});
+  await page.reload();
+  await tech.click();
+  await expect(page.locator("#supplyOrders")).toContainText("Hearth Caravan · Rank 2");
+  await expect(page.locator("#techStatus")).not.toContainText("Reached Rank");
   expect((await saved()).supplyLedger).toEqual({lastDay:2,deliveries:{hearth:2,ridge:0}});
 });
 

@@ -63,10 +63,21 @@ test("Snow shelter inspection separates embers and shelter after reload", async 
 		await expect(details).toContainText("Shelter radius");
 		await expect(details).toContainText("1.5 tiles");
 		await expect(details).toContainText(embers);
-		await page.keyboard.press("Escape");
 	}
 
 	await inspect("Lit · Gives warmth");
+	const warmth = details
+		.locator("dt", { hasText: /^Warmth left$/ })
+		.locator("xpath=following-sibling::dd[1]");
+	await expect(warmth).toHaveText(/^[1-9]\d* s$/);
+	const initial = Number.parseInt(await warmth.innerText(), 10);
+	expect(initial).toBeGreaterThan(180);
+	expect(initial).toBeLessThanOrEqual(192);
+	await expect
+		.poll(async () => Number.parseInt(await warmth.innerText(), 10))
+		.toBeLessThan(initial);
+	await page.keyboard.press("Escape");
+
 	const expired = await saved();
 	const shelter = expired.survival.myth.facilitiesByTile["6,17"];
 	expect(shelter.embersUntilAgeSec).toBeGreaterThan(expired.survival.age);
@@ -76,6 +87,8 @@ test("Snow shelter inspection separates embers and shelter after reload", async 
 	await page.goto("/survival.html");
 	await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
 	await inspect("Out · No warmth");
+	await expect(warmth).toHaveCount(0);
+	await page.keyboard.press("Escape");
 	await page.locator("#saveFarm").click();
 	expect((await saved()).survival.myth.facilitiesByTile["6,17"]).toEqual(
 		shelter,

@@ -337,3 +337,11 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify the path selection, dawn rations, gathering, replanting, and wolf encounter with deterministic unit scenarios.
 - [x] Verify touch map input at 390 px, malformed save recovery, and restart confirmation in Chromium.
 - [ ] Play multiple expeditions on physical phones and review long-run resource balance. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Batches 41–60 integration
+
+- [x] Reconstruct the package's exact source tree from its published baseline and merge it with the A5, Forest Edge, and Windows CI work.
+- [x] Verify the ink stage cap, seal boundaries, terrain resistance, Survival estimates and receipts, and wildlife definitions in the merged unit suite.
+- [x] Verify all three production entries, dependency and gzip budgets, and the existing golden tapes.
+- [x] Pass 45 targeted Chromium checks across Adventure, Eternal, Survival, and Forest Edge, including the ink-seal and resupply regressions.
+- [ ] Complete the full cross-browser suite and physical-device playtest. [AI_HANDOFF.md](AI_HANDOFF.md)

@@ -5,13 +5,14 @@ import {
   type InkPolarity,
   type InkStage,
 } from "./inkAbilityConfig";
-import { canHarvestInkRift, getInkState } from "./inkPolarity";
+import { canHarvestInkRift, getInkState, isInsideInkSeal } from "./inkPolarity";
 
 export interface InkHudState {
   stage: InkStage;
   name: string;
   polarity: InkPolarity | null;
   sealActive: boolean;
+  sealInside: boolean;
   reshapeCooldownSec: number;
   erosionSec: number;
   backlashSec: number;
@@ -25,6 +26,7 @@ export const InkStatusTrait = defineTrait<InkHudState>(() => ({
   name: "",
   polarity: null,
   sealActive: false,
+  sealInside: false,
   reshapeCooldownSec: 0,
   erosionSec: 0,
   backlashSec: 0,
@@ -45,6 +47,12 @@ export function publishInkStatus(
   draft.name = INK_STAGES[ink.stage].name;
   draft.polarity = ink.stage === 4 ? ink.heroPolarity : null;
   draft.sealActive = ink.seal?.active === true;
+  const { tileSize } = sys.world;
+  draft.sealInside = isInsideInkSeal(
+    state,
+    Math.floor(state.hero.x / tileSize),
+    Math.floor(state.hero.y / tileSize),
+  );
   draft.reshapeCooldownSec = Math.ceil(ink.reshapeCooldownSec);
   draft.erosionSec = Math.ceil(ink.erosionSec);
   draft.backlashSec =

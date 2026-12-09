@@ -100,6 +100,7 @@ export interface EternalRecord {
   bestSec: number;
   bestKills: number;
   newRecord: boolean;
+  improvement?: "first" | "time" | "kills" | "both";
 }
 
 /** Writes the best eternal results into the shared meta document; returns whether it changed. */
@@ -113,7 +114,18 @@ export function recordEternalBest(
   const prevKills = meta.eternalBestKills ?? 0;
   const first =
     meta.eternalBestSec === undefined && meta.eternalBestKills === undefined;
-  const newRecord = first || sec > prevSec || kills > prevKills;
+  const betterTime = sec > prevSec;
+  const betterKills = kills > prevKills;
+  const improvement = first
+    ? "first"
+    : betterTime && betterKills
+      ? "both"
+      : betterTime
+        ? "time"
+        : betterKills
+          ? "kills"
+          : undefined;
+  const newRecord = improvement !== undefined;
   meta.eternalBestSec = Math.max(prevSec, sec);
   meta.eternalBestKills = Math.max(prevKills, kills);
   return {
@@ -123,6 +135,7 @@ export function recordEternalBest(
       bestSec: meta.eternalBestSec,
       bestKills: meta.eternalBestKills,
       newRecord,
+      ...(improvement ? { improvement } : {}),
     },
     changed: newRecord,
   };
