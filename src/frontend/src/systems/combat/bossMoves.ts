@@ -26,7 +26,7 @@ export function isBossCombatEnemy(enemy: EnemyState, def: EnemyDef): boolean {
     def.seedType === "warden_phase" ||
     def.attack.type === "alternating" ||
     (enemy.category ?? categoryOf(enemy.enemyId)) === "elite" ||
-    specialBosses.has(def.specialKey ?? "")
+    (def.specialKey !== undefined && specialBosses.has(def.specialKey))
   );
 }
 

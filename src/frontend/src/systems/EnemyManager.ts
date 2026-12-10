@@ -37,6 +37,7 @@ export function updateEnemies(
   events: GameEvent[],
 ) {
   const programs = enemyAiPrograms(sys.data);
+  const definitions = sys.data.enemies;
   const frame = createEnemyUpdateContext(state, sys, dt, events);
   const {
     ids,
@@ -53,9 +54,9 @@ export function updateEnemies(
   } = frame;
   for (let i = 0; i < ids.length; i++) {
     const enemy = state.enemiesById[ids[i]];
-    if (!enemy) continue;
-    const definition = sys.data.enemies.get(enemy.enemyId);
-    if (!definition || enemy.hp <= 0) continue;
+    if (!enemy || enemy.hp <= 0) continue;
+    const definition = definitions.get(enemy.enemyId);
+    if (!definition) continue;
     const config = adventure
       ? adventureEnemyDefinition(sys, enemy, definition)
       : definition;

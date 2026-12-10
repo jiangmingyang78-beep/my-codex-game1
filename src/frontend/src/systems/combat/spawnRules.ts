@@ -49,7 +49,7 @@ export function spawnLightAllowed(grid: LightGrid, p: Point, id: string) {
   );
 }
 export function categoryOf(id: string): Category {
-  return ["frozen_guard", "ice_ram", "shadow_lynx"].includes(id)
+  return id === "frozen_guard" || id === "ice_ram" || id === "shadow_lynx"
     ? "elite"
     : "hostile";
 }

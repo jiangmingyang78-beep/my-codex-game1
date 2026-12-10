@@ -1,5 +1,5 @@
 import type { EnemyDef } from "@/core/dataTypes";
-import { withinRadius } from "@/core/spatialHash";
+import { distance2D } from "@/core/spatialHash";
 import type { RunState, Systems } from "@/core/types";
 import type { runContext } from "../world/runContext";
 import { PLAYER } from "./ecology";
@@ -28,11 +28,14 @@ export function snapshotEnemyCrowd(
   ids: string[],
 ): number {
   let pack = 0;
+  const { enemiesById, hero } = state;
+  const definitions = sys.data.enemies;
+  const reach = 8 * tileSize;
   context.clearCrowd();
   let count = 0;
-  for (const id in state.enemiesById) {
+  for (const id in enemiesById) {
     ids[count++] = id;
-    const enemy = state.enemiesById[id];
+    const enemy = enemiesById[id];
     context.addActor(enemy);
     if (
       !adventure ||
@@ -42,13 +45,11 @@ export function snapshotEnemyCrowd(
       enemy.retreating
     )
       continue;
-    const def = sys.data.enemies.get(enemy.enemyId);
-    if (
-      def &&
-      meleeEnemy(def) &&
-      withinRadius(state.hero.x - enemy.x, state.hero.y - enemy.y, 8 * tileSize)
-    )
-      pack++;
+    const dx = hero.x - enemy.x;
+    const dy = hero.y - enemy.y;
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+    const def = definitions.get(enemy.enemyId);
+    if (def && meleeEnemy(def) && distance2D(dx, dy) <= reach) pack++;
   }
   ids.length = count;
   return pack;

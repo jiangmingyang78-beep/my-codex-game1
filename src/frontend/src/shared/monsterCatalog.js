@@ -77,7 +77,8 @@ export function createSurvivalSeedEnemy(enemyId, x, y, index, enemy = {}) {
 }
 
 export function tickEnemyImpact(enemy, dt, moveBy) {
-  enemy.hurtTimer = Math.max(0, (enemy.hurtTimer ?? 0) - dt);
+  if (!Object.is(enemy.hurtTimer, 0) || !(dt >= 0))
+    enemy.hurtTimer = Math.max(0, (enemy.hurtTimer ?? 0) - dt);
   if (enemy.knockbackTimer > 0) {
     const sec = Math.min(dt, enemy.knockbackTimer);
     moveBy(enemy, enemy.knockbackVx * sec, enemy.knockbackVy * sec);

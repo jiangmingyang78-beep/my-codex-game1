@@ -3,14 +3,11 @@ import { ATTR } from "@/core/features/attributes";
 import { simFeatures } from "@/core/features/featureRegistry";
 import { adventureTier } from "@/core/spatialEncounters";
 import { spatialScale } from "@/core/spatialGradient";
-import { distance2D } from "@/core/spatialHash";
-import { SpatialHash } from "@/core/spatialHash";
+import { SpatialHash, distance2D } from "@/core/spatialHash";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { rules } from "../runtimeRules";
-import { torchStance } from "../world/torchStance";
-
 import { runContext } from "../world/runContext";
-import { torchPerceptionMultiplier } from "../world/torchStance";
+import { torchPerceptionMultiplier, torchStance } from "../world/torchStance";
 export const PLAYER = "player";
 const hostile: Record<Faction, readonly Faction[]> = {
   beast: ["shadow"],
@@ -43,46 +40,45 @@ const awareness = (sys: Systems, enemy: EnemyState) =>
   enemy.spawnId === "eternal"
     ? 1
     : spatialScale("awareness", adventureTier(sys, enemy.homeX, enemy.homeY));
-const perception = (sys: Systems, enemy: EnemyState) =>
-  (rules.perception?.aggroTiles ?? 8) *
-  sys.data.tileSize *
-  awareness(sys, enemy);
+const perception = (tile: number, scale: number) =>
+  (rules.perception?.aggroTiles ?? 8) * tile * scale;
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   distance2D(a.x - b.x, a.y - b.y);
-
 // One frozen coordinate sample per living actor. Reuse slots across sensing passes.
+const factionGroup = () => ({
+  hash: new SpatialHash(6),
+  actors: [] as EnemyState[],
+  count: 0,
+});
 class Neighborhood {
   at = Number.NaN;
-  private readonly groups = new Map<
-    Faction,
-    {
-      hash: SpatialHash;
-      actors: EnemyState[];
-      count: number;
-    }
-  >();
+  private readonly groups = {
+    beast: factionGroup(),
+    shadow: factionGroup(),
+    construct: factionGroup(),
+    neutral: factionGroup(),
+  };
+  private readonly allGroups = Object.values(this.groups);
   private matches = new Int32Array(128);
   refresh(state: RunState, sys: Systems) {
     if (this.at === state.elapsedSec) return;
     this.at = state.elapsedSec;
-    for (const group of this.groups.values()) {
+    for (const group of this.allGroups) {
       group.hash.clear();
       group.count = 0;
     }
-    for (const id in state.enemiesById) {
-      const enemy = state.enemiesById[id];
-      const def = sys.data.enemies.get(enemy.enemyId);
-      if (!def || enemy.hp <= 0) continue;
-      const faction = factionOf(def);
-      let group = this.groups.get(faction);
-      if (!group) {
-        group = { hash: new SpatialHash(6), actors: [], count: 0 };
-        this.groups.set(faction, group);
-      }
+    const { enemiesById } = state;
+    const definitions = sys.data.enemies;
+    for (const id in enemiesById) {
+      const enemy = enemiesById[id];
+      if (enemy.hp <= 0) continue;
+      const def = definitions.get(enemy.enemyId);
+      if (!def) continue;
+      const group = this.groups[factionOf(def)];
       group.hash.add(enemy.x, enemy.y);
       group.actors[group.count++] = enemy;
     }
-    for (const group of this.groups.values()) group.actors.length = group.count;
+    for (const group of this.allGroups) group.actors.length = group.count;
   }
   visit(
     center: EnemyState,
@@ -92,8 +88,8 @@ class Neighborhood {
   ) {
     let limit = radius;
     for (const faction of factions) {
-      const group = this.groups.get(faction);
-      if (!group) continue;
+      const group = this.groups[faction];
+      if (!group.count) continue;
       const { hash, actors } = group;
       if (actors.length > this.matches.length)
         this.matches = new Int32Array(2 ** Math.ceil(Math.log2(actors.length)));
@@ -144,7 +140,7 @@ export function provoke(
   alert(e);
   const def = sys.data.enemies.get(e.enemyId);
   if (def && factionOf(def) === "neutral") {
-    const radius = perception(sys, e);
+    const radius = perception(sys.data.tileSize, awareness(sys, e));
     const context = runContext(state, sys);
     neighborhood(state, sys).visit(e, neutrals, radius, (ally) => {
       if (
@@ -178,15 +174,24 @@ export function selectTarget(
     e.phase === "windup" || e.phase === "attack" || e.phase === "recovery";
   if (committed) return actor(state, e.targetId ?? PLAYER);
   if (state.elapsedSec < (e.nextSense ?? 0)) return actor(state, e.targetId);
+  return senseTarget(state, sys, e, def, heroOutside);
+}
+
+function senseTarget(
+  state: RunState,
+  sys: Systems,
+  e: EnemyState,
+  def: EnemyDef,
+  heroOutside: boolean,
+) {
   e.nextSense = state.elapsedSec + 0.2;
   const previous = e.targetId;
   e.targetId = undefined;
   const scale = awareness(sys, e);
-  const radius =
-    (rules.perception?.aggroTiles ?? 8) * sys.data.tileSize * scale;
-  const territory =
-    (def.territoryRadius ?? rules.perception?.leashTiles ?? 16) *
-    sys.data.tileSize;
+  const tile = sys.data.tileSize;
+  const radius = perception(tile, scale);
+  const leash = rules.perception?.leashTiles ?? 16;
+  const territory = (def.territoryRadius ?? leash) * tile;
   if (
     e.nightRound === null &&
     distance2D(e.homeX - e.x, e.homeY - e.y) > territory
@@ -220,9 +225,7 @@ export function selectTarget(
   }
   if (e.targetId) return actor(state, e.targetId);
   const pursuing = e.phase !== "idle" && (!previous || previous === PLAYER);
-  const reach = pursuing
-    ? (rules.perception?.leashTiles ?? 16) * sys.data.tileSize * scale
-    : radius;
+  const reach = pursuing ? leash * tile * scale : radius;
   // Raids arrive with an assigned objective. Only new creature targets require a spatial query.
   const heroDistance = distance(e, state.hero);
   const heroInvades =

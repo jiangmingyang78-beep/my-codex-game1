@@ -1,6 +1,12 @@
 import type { LightGrid } from "./lightGrid";
 
 type TravelCost = (x: number, y: number) => number;
+type Costs = TravelCost | Float64Array;
+
+export function lightAvoidanceCost(block: number): number {
+  const brightness = Math.max(0, block - 3) / 12;
+  return 8 * brightness ** 2;
+}
 
 /** Only opt-in fields pay the gradient. Uniform ambient light gives no steering cue. */
 export function withLightAvoidance(
@@ -10,8 +16,7 @@ export function withLightAvoidance(
   return (x, y) => {
     const base = baseCost(x, y);
     if (base <= 0 || !Number.isFinite(base)) return base;
-    const brightness = Math.max(0, light.blockAt(x, y) - 3) / 12;
-    return base + 8 * brightness ** 2;
+    return base + lightAvoidanceCost(light.blockAt(x, y));
   };
 }
 /** Reverse four-connected Dijkstra with an indexed binary heap and reusable storage.
@@ -21,9 +26,11 @@ export class FlowField {
   private readonly dist: Float64Array;
   private readonly next: Int32Array;
   private readonly heap: Int32Array;
+  private readonly priorities: Float64Array;
   private readonly position: Int32Array;
   private readonly affected: Int32Array;
   private readonly marked: Uint8Array;
+  private readonly columns: Uint32Array;
   private initialized = false;
   private count = 0;
   private left = 0;
@@ -34,73 +41,84 @@ export class FlowField {
     const area = size * size;
     this.affected = new Int32Array(area);
     this.marked = new Uint8Array(area);
+    this.columns = new Uint32Array(area);
+    for (let i = 0; i < area; i++) this.columns[i] = i % size;
     this.costs = new Float64Array(area);
     this.dist = new Float64Array(area);
     this.next = new Int32Array(area).fill(-1);
     this.heap = new Int32Array(area);
-    this.position = new Int32Array(area);
+    this.priorities = new Float64Array(area);
+    this.position = new Int32Array(area).fill(-1);
   }
   private push(cell: number) {
-    let i = this.position[cell];
+    const { position, heap, priorities, dist } = this;
+    const value = dist[cell];
+    let i = position[cell];
     if (i < 0) i = this.count++;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      const other = this.heap[parent];
-      if (this.dist[other] <= this.dist[cell]) break;
-      this.heap[i] = other;
-      this.position[other] = i;
+      const other = heap[parent];
+      const priority = priorities[parent];
+      if (priority <= value) break;
+      heap[i] = other;
+      priorities[i] = priority;
+      position[other] = i;
       i = parent;
     }
-    this.heap[i] = cell;
-    this.position[cell] = i;
+    heap[i] = cell;
+    priorities[i] = value;
+    position[cell] = i;
   }
   private pop() {
-    const first = this.heap[0];
-    const last = this.heap[--this.count];
+    const { heap, priorities, position } = this;
+    const first = heap[0];
+    const count = --this.count;
+    const last = heap[count];
+    const value = priorities[count];
     let i = 0;
-    while (i * 2 + 1 < this.count) {
+    while (i * 2 + 1 < count) {
       let child = i * 2 + 1;
-      if (
-        child + 1 < this.count &&
-        this.dist[this.heap[child + 1]] < this.dist[this.heap[child]]
-      )
+      if (child + 1 < count && priorities[child + 1] < priorities[child])
         child++;
-      const other = this.heap[child];
-      if (this.dist[last] <= this.dist[other]) break;
-      this.heap[i] = other;
-      this.position[other] = i;
+      const other = heap[child];
+      const priority = priorities[child];
+      if (value <= priority) break;
+      heap[i] = other;
+      priorities[i] = priority;
+      position[other] = i;
       i = child;
     }
-    this.heap[i] = last;
-    this.position[last] = i;
-    this.position[first] = -1;
+    heap[i] = last;
+    priorities[i] = value;
+    position[last] = i;
+    position[first] = -1;
     return first;
   }
   private relax(from: number, to: number, via: number) {
-    if (
-      this.costs[to] <= 0 ||
-      !Number.isFinite(this.costs[to]) ||
-      via >= this.dist[to]
-    )
+    if (via >= this.dist[to]) return;
+    if (!(this.costs[to] > 0 && this.costs[to] < Number.POSITIVE_INFINITY))
       return;
     this.dist[to] = via;
     this.next[to] = from;
     this.push(to);
   }
-  compute(x: number, y: number, cost: TravelCost) {
+  compute(x: number, y: number, cost: Costs) {
     const n = this.size;
     const half = n >> 1;
     this.initialized = true;
     this.left = x - half;
     this.top = y - half;
     this.dist.fill(Number.POSITIVE_INFINITY);
-    this.position.fill(-1);
     this.next.fill(-1);
     this.count = 0;
-    for (let row = 0, i = 0; row < n; row++) {
-      const tileY = this.top + row;
-      for (let col = 0; col < n; col++, i++)
-        this.costs[i] = cost(this.left + col, tileY);
+    if (typeof cost === "function") {
+      for (let row = 0, i = 0; row < n; row++) {
+        const tileY = this.top + row;
+        for (let col = 0; col < n; col++, i++)
+          this.costs[i] = cost(this.left + col, tileY);
+      }
+    } else {
+      this.costs.set(cost);
     }
     const goal = half * n + half;
     this.dist[goal] = 0;
@@ -109,7 +127,7 @@ export class FlowField {
   }
 
   /** Keep unaffected shortest paths when hazards or walls change in place. */
-  update(x: number, y: number, cost: TravelCost) {
+  update(x: number, y: number, cost: Costs) {
     const n = this.size;
     const half = n >> 1;
     if (!this.initialized || this.left !== x - half || this.top !== y - half) {
@@ -121,7 +139,8 @@ export class FlowField {
     for (let row = 0, i = 0; row < n; row++) {
       const tileY = this.top + row;
       for (let col = 0; col < n; col++, i++) {
-        const value = cost(this.left + col, tileY);
+        const value =
+          typeof cost === "function" ? cost(this.left + col, tileY) : cost[i];
         if (value === this.costs[i]) continue;
         this.costs[i] = value;
         this.marked[i] = 1;
@@ -161,9 +180,9 @@ export class FlowField {
     const n = this.size;
     switch (direction) {
       case 0:
-        return i % n > 0 ? i - 1 : -1;
+        return this.columns[i] > 0 ? i - 1 : -1;
       case 1:
-        return i % n < n - 1 ? i + 1 : -1;
+        return this.columns[i] < n - 1 ? i + 1 : -1;
       case 2:
         return i >= n ? i - n : -1;
       default:
@@ -171,16 +190,17 @@ export class FlowField {
     }
   }
   private propagate(goal: number) {
-    const n = this.size;
+    const { size: n, columns, dist, costs } = this;
+    const bottom = n * (n - 1);
     while (this.count) {
       const i = this.pop();
-      const col = i % n;
-      const via =
-        this.dist[i] + (i === goal && !(this.costs[i] > 0) ? 1 : this.costs[i]);
+      const col = columns[i];
+      const cost = costs[i];
+      const via = dist[i] + (i === goal && !(cost > 0) ? 1 : cost);
       if (col > 0) this.relax(i, i - 1, via);
       if (col < n - 1) this.relax(i, i + 1, via);
       if (i >= n) this.relax(i, i - n, via);
-      if (i < n * (n - 1)) this.relax(i, i + n, via);
+      if (i < bottom) this.relax(i, i + n, via);
     }
   }
   /** Writes the next tile into caller-owned storage. */

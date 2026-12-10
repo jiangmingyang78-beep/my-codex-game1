@@ -1,4 +1,22 @@
-# Emberwood G4 Hotspot R4 合并交接
+# Emberwood Windows P95 修复交接
+
+**任务**　修复 `ebab63a` 在 GitHub Actions 的 Windows 模拟 P95 超限，保留 0.47288 ms 门槛，通过验证后推送 `main` 并核对 Pages。
+
+**基线**　`ebab63aeee3ae36bf730353283cba89d8716e1df`。其托管 EPYC 7763 的 P95 为 0.721100 ms，场景摘要为 `f363ff99`。[失败的 Windows 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48544553595/job/149145185753)
+
+**工作区改动**　起始工作区干净。对照目标文件在 `4d920cf` 与 `ebab63a` 中的 Git blob 后，将 `242dfab` 已验证的 11 个模拟源文件改动移植到当前版本。R4 的游戏和渲染改动继续保留。
+
+**复现**　执行 `node --expose-gc scripts/bench-sim.mjs --check --no-profile` 和 `pnpm check:tapes`。Windows 使用相同 Node 版本、原种子 42、3,600 个预热 tick 和 3,600 个计时 tick，分别观察 P95 和状态摘要。
+
+**验收**　原场景、测试覆盖和摘要须保持一致，P95 不超过 0.47288 ms。托管分支门禁须通过。发布后核对 Pages 成功部署记录对应新的 `main` SHA。
+
+## 修复范围
+
+- 普通与避光流场共享一趟代价扫描，定长堆按槽缓存优先值。仍按左右上下访问邻居，保留同代价分支的顺序及墙、火和光照语义。
+- 敌人感知在感知间隔届满后才构造搜索回调，复用阵营与群体快照。运动与碰撞使用原有按轴滑动与长位移分步。原子 AI 复用现有双分量范数。
+- 基准脚本、频率、战斗规则、存档格式、工作流和性能门槛保持原样。
+
+## 既有 G4 Hotspot R4 合并记录
 
 **任务**　审查用户提供的 `Emberwood-G4-Hotspot-R4-Source.zip`，将适合当前工作区的性能优化合入 Emberwood。
 
@@ -3640,3 +3658,23 @@ if (loadTarget && !saved) {
 | Survival CDP 节点 | 5,118 / 5,138 / 5,131 | 4,899 / 4,884 / 4,897 | 5,131 → 4,897 |
 
 实体移动设备、低端硬件 GPU 的画面和地形上传耗时仍待复测。
+
+## Windows P95 修复摘录和验证
+
+```ts
+this.fillCosts(grid);
+if (refresh) this.flow.update(this.cx, this.cy, this.costs);
+if (this.shadow && this.shadowCosts)
+  this.shadow.update(this.cx, this.cy, this.shadowCosts);
+```
+
+本地 Windows 使用 Node v22.23.5。每次测量运行独立进程，沿用 0.47288 ms 门限。
+
+| 快照 | 五次 P95（ms） | 通过 |
+| --- | --- | --- |
+| `ebab63a` | 0.4176、0.4847、0.7461、0.4322、0.4171 | 3/5 |
+| 修复候选 | 0.2892、0.3009、0.3064、0.2741、0.2761 | 5/5 |
+
+- 与 `ebab63a` 对照，3,600 tick 的未取整英雄、敌人、弹道、掉落、库存、天气、随机数和水墨状态一致。逐 tick 哈希序列 SHA-256 为 `a602a7526de0bca0b9594bef3e5957c6dce36b93254e891e7ef0d7f9edfa821a`，原场景摘要仍为 `f363ff99`。
+- 本地通过类型、Biome、数据、卫生、依赖边界与预算、Knip、845 项单测、三条黄金磁带、模拟冒烟、生产构建、入口及包体检查。
+- 托管 Windows 与 Pages 以本提交的 GitHub 作业和部署记录核验。
