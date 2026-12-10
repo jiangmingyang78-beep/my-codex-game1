@@ -1,5 +1,10 @@
 import { useRef, useState, useSyncExternalStore } from "react";
-import { availableActions, canChoosePlan } from "../sim/commands";
+import { backbayLocal } from "../sim/backbay";
+import {
+  availableActions,
+  canChoosePlan,
+  primaryAction,
+} from "../sim/commands";
 import { canopy, habitat, wind } from "../sim/ecology";
 import {
   type Growth,
@@ -11,15 +16,13 @@ import {
   plans,
 } from "../sim/state";
 import { near } from "../sim/terrain";
+import { geography, waterDay } from "../sim/waterState";
 import { ForestMap } from "./ForestMap";
+import { LegacyDialog } from "./LegacyDialog";
+import { WaterGuide } from "./WaterGuide";
 import { ForestSession } from "./session";
+import { timeOfDay } from "./timeOfDay";
 import { useForestControls } from "./useForestControls";
-
-function timeOfDay(minutes: number) {
-  return [Math.floor(minutes / 60), minutes % 60]
-    .map((part) => String(part).padStart(2, "0"))
-    .join(":");
-}
 
 function growthStage(plant: Growth) {
   if (plant.ready) return "ready";
@@ -30,7 +33,8 @@ function growthStage(plant: Growth) {
 export function ForestEdge() {
   const [session] = useState(() => new ForestSession());
   const resetDialog = useRef<HTMLDialogElement>(null);
-  useForestControls(session, resetDialog);
+  const legacyDialog = useRef<HTMLDialogElement>(null);
+  useForestControls(session, resetDialog, legacyDialog);
   const { state, target, status } = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
@@ -38,7 +42,12 @@ export function ForestEdge() {
   const air = wind(state);
   const { shade, opening } = habitat(state);
   const atLookout = near(state, landmarks.lookout);
-  const actions = availableActions(state);
+  const atBay = backbayLocal(state) === "main";
+  const offered = availableActions(state);
+  const primary = primaryAction(state, offered);
+  const actions = offered.filter((action) => action !== primary);
+  const visit = state.water.chamber.visit;
+  const tide = waterDay(state.day);
 
   return (
     <main className="forest">
@@ -65,32 +74,56 @@ export function ForestEdge() {
               {state.night ? "Night" : "Daylight"}
             </span>
             <span>
-              {air.from} {air.arrow}
+              {visit
+                ? visit.layer === "low"
+                  ? "Underriver Cavern · Mud floor"
+                  : "Underriver Cavern · High shelf"
+                : `Water day ${tide}/${geography.cycle.length} · ${geography.cycle[tide - 1]}`}
             </span>
+            {!visit && (
+              <span>
+                {air.from} {air.arrow}
+              </span>
+            )}
           </div>
           <ForestMap session={session} />
-          <nav className="forest-landmarks" aria-label="Walk to a landmark">
-            {landmarkIds.map((id) => {
-              const landmark = landmarks[id];
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={
-                    target?.x === landmark.x && target.y === landmark.y
-                  }
-                  onClick={() => session.go(landmark)}
-                >
-                  {landmark.name}
-                </button>
-              );
-            })}
-          </nav>
+          {primary && (
+            <button
+              className="forest-primary"
+              type="button"
+              aria-label={primary.label}
+              aria-keyshortcuts="E"
+              onClick={() => session.act(primary.id)}
+            >
+              {primary.label} <kbd>E</kbd>
+            </button>
+          )}
+          {!visit && (
+            <nav className="forest-landmarks" aria-label="Walk to a landmark">
+              {landmarkIds.map((id) => {
+                const landmark = landmarks[id];
+                return (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={
+                      target?.x === landmark.x && target.y === landmark.y
+                    }
+                    onClick={() => session.go(landmark)}
+                  >
+                    {landmark.name}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+          <WaterGuide state={state} target={target} session={session} />
           <p className="forest-help">
             Tap the map or use WASD / arrow keys to move. E interacts and F uses
             a fern or food.
           </p>
           <output className="forest-log">{state.last}</output>
+          <LegacyDialog state={state} session={session} dialog={legacyDialog} />
         </section>
         <aside
           className="forest-panel"
@@ -128,26 +161,30 @@ export function ForestEdge() {
               </dd>
             </div>
           </dl>
-          <h2>Logging plan</h2>
-          <div className="forest-plans">
-            {planIds.map((plan) => (
-              <button
-                key={plan}
-                type="button"
-                disabled={!canChoosePlan(state, plan)}
-                aria-pressed={state.worked && state.plan === plan}
-                onClick={() => session.plan(plan)}
-              >
-                <strong>{plans[plan].label}</strong>
-                <small>{plans[plan].detail}</small>
-              </button>
-            ))}
-          </div>
-          <p className="forest-help">
-            A plan takes you to the logging stump. Felling changes the wolf
-            patrol and which plants grow after dawn.
-          </p>
-          {(atLookout || actions.length > 0) && (
+          {!visit && (
+            <>
+              <h2>Logging plan</h2>
+              <div className="forest-plans">
+                {planIds.map((plan) => (
+                  <button
+                    key={plan}
+                    type="button"
+                    disabled={!canChoosePlan(state, plan)}
+                    aria-pressed={state.worked && state.plan === plan}
+                    onClick={() => session.plan(plan)}
+                  >
+                    <strong>{plans[plan].label}</strong>
+                    <small>{plans[plan].detail}</small>
+                  </button>
+                ))}
+              </div>
+              <p className="forest-help">
+                A plan takes you to the logging stump. Felling changes the wolf
+                patrol and which plants grow after dawn.
+              </p>
+            </>
+          )}
+          {(atLookout || atBay || actions.length > 0) && (
             <section aria-label="Nearby actions" className="forest-actions">
               <h2>Actions</h2>
               {atLookout && (
@@ -163,6 +200,22 @@ export function ForestEdge() {
                     onClick={() => session.returnHome("long")}
                   >
                     Take the long riverside trail
+                  </button>
+                </>
+              )}
+              {atBay && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => session.returnFromBay("shortcut")}
+                  >
+                    Take the narrow bank home
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => session.returnFromBay("detour")}
+                  >
+                    Take the high-bank detour
                   </button>
                 </>
               )}

@@ -193,9 +193,13 @@ export function writeInkMiracleUniforms(
   width: number,
   height: number,
 ): void {
-  pipe.set1f("uPaletteFrom", u.paletteFrom);
-  pipe.set1f("uPaletteTo", u.paletteTo);
-  pipe.set1f("uPaletteBlend", u.paletteBlend);
+  pipe.set4f(
+    "uInkParams0",
+    u.paletteFrom,
+    u.paletteTo,
+    u.paletteBlend,
+    u.shatterStrength > 0.001 ? u.shatterDecay : 1,
+  );
   pipe.set4f(
     "uShatter",
     u.shatterStrength,
@@ -204,7 +208,6 @@ export function writeInkMiracleUniforms(
     +u.shatterDetail,
   );
   if (u.shatterStrength > 0.001) {
-    pipe.set1f("uShatterDecay", u.shatterDecay);
     pipe.set2f(
       "uShatterOrigin",
       (u.shatterX * zx + x) / width,

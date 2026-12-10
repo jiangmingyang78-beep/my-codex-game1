@@ -93,7 +93,7 @@ export class Scenery {
         : null;
     const { world, data } = sys;
     const reduced = prefersReducedMotion();
-    this.view = new WorldView(scene, sys, gen);
+    this.view = new WorldView(scene, sys);
     this.wildlife = showSnowClock
       ? createAdventureWildlife(scene, world, data.balance, gen, reduced)
       : null;

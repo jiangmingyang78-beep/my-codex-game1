@@ -1,3 +1,349 @@
+# Emberwood G4 Hotspot R4 合并交接
+
+**任务**　审查用户提供的 `Emberwood-G4-Hotspot-R4-Source.zip`，将适合当前工作区的性能优化合入 Emberwood。
+
+**基线**　`main` 的 HEAD 为 `6e3bf4a8b1909cb7a23dc29383ebe3a2812d6c57`。实测对照是本轮开始时的工作区，包含 150 条 Git 状态记录。以本地 `dcc9f1b` G4 快照辅助识别 ZIP 中的其他代际差异。用户附件 SHA-256 为 `b0b185dee81064ddfd97280d4189cb26d9e4f2e63c874651df995f6733054fba`。
+
+**未提交改动**　既有 Forest Edge 水域、洞窟与传承功能，Adventure 水墨预热、美术、启动入口，以及 X3 性能改动仍在工作区。本轮补充前端渲染、启动和存档选择优化，并回归三路入口。无存档格式或数据表变更。
+
+**复现步骤**　执行 `pnpm build`，使用 Playwright 配置的 Chromium SwiftShader 启动生产预览，运行 Forest Edge、Survival 世界切换、灯光、Adventure 和移动冒烟。移动冒烟用 `pnpm test:smoke:mobile`，沿用 390×844、DPR 3、4 倍 CPU 和 1.2 秒采样窗。开发启动与桥生命周期使用 `E2E_TARGET=smoke` 和 `VITE_EXPOSE_TEST_HOOKS=true`。这次 Windows 沙箱使用本机 Chrome 可执行文件，SWC 门禁使用主机用户已有的缓存。
+
+**验收条件**　Forest Edge 缩放后点按定位正确、拖动不移动并能保存重载。Adventure 能从触屏菜单启动，桌面和 Canvas 回退路径正常。Survival 仅对选中世界解码，损坏目标和写盘失败都保留当前世界。校验、黄金磁带、构建和对应浏览器冒烟继续通过。
+
+## R4 审查结论
+
+- 采用直接画布、触屏启动分包、只读静态纹理、敌人视图首次使用时注册、世界选择器延迟解码、打开世界弹窗时暂停后台绘制、图鉴与查阅索引延后构建，以及黄金磁带的 Rolldown 线程默认上限。
+- 触屏软件渲染默认采用 Survival LightGrid，在 Adventure 跳过可选的 Light2D 法线。桌面的默认光照和已有强制渲染入口继续可用。Survival 用 `?renderer=webgl`，Adventure 用 `?light2d=1` 请求启用相应的光照路径。
+- R4 的整图烘焙替换会移除工作区的地形分帧生成器。R4 的模拟缓存、水墨着色器、存档元数据和数据启动改动对应另一套源文件与回放基线。本轮保留了现有实现、敌人行为及全量数据校验。压缩包中 R3/R4 的 FPS 和 3,600 帧结果仅属于附件。
+
+## 既往记录
+
+### Emberwood X3 托管 Windows 配对剖析与优化
+
+**任务**　同一台托管 Windows 运行器上对照 X1、原 X3 和优化版，定位 P95 超限，定向优化后复跑 0.47288 ms 门禁和 A1 黄金磁带。低端真机待测。
+
+**基线**　X1 模拟来源 `6e3bf4a`，原 X3 验收快照 `4d920cfe`，当前候选提交 `242dfab`。源码提交仅位于 `codex/x3-windows-acceptance-20261209`。远端 `main` 及主工作区 HEAD 均为 `6e3bf4a8b1909cb7a23dc29383ebe3a2812d6c57`。[远端引用](perf/x3-acceptance/windows-paired/remote-refs.txt)
+
+**未提交改动**　本轮在共享工作区归档原始工件、作业日志、逐 tick 计时和核验汇总，更新此交接文档、`HANDOFF.md`、`MVP_CHECKLIST.md` 和验收索引。主工作区已有的 X1–X3 开发改动保留。
+
+**复现与验收**　从验收分支安装锁定依赖，在同一 `windows-2025` 作业内运行 `node scripts/profile-windows-x3.mjs compare-candidate`、`node scripts/check-golden-tapes.mjs`，再执行五次 `node --expose-gc scripts/bench-sim.mjs --check --no-profile`。Node 为 v22.23.5，各版本独立进程、原种子 42、预热及测量均为 3,600 tick。五次正式门禁均须满足 0.47288 ms，三条磁带的每个校验点与既有哈希一致。[配对原始数据和 X1 重建说明](perf/x3-acceptance/README.md)
+
+## 同机结果
+
+| 托管 CPU 与快照 | X1 中位 P95（ms） | 原 X3 中位 P95（ms） | 优化中位 P95（ms） | 正式红线 |
+| --- | ---: | ---: | ---: | ---: |
+| EPYC 7763，初始剖析 | 0.8252 | 0.6930 |  | 0/5 |
+| EPYC 9V45，`390fb77` 首轮 | 0.4780 | 0.4153 | 0.2940 | 5/5 |
+| EPYC 9V45，`390fb77` 复测 | 0.4836 | 0.4292 | 0.3069 | 5/5 |
+| EPYC 7763，`5826769` | 0.8072 | 0.6939 | 0.4677 | 1/5 |
+| Xeon Platinum 8573C，`977975e` | 0.7864 | 0.6529 | 0.4497 | 5/5 |
+| EPYC 7763，`977975e`复测 | 0.8095 | 0.6907 | 0.4624 | 2/5 |
+| EPYC 9V74，`242dfab` | 0.6393 | 0.5538 | 0.3742 | 5/5 |
+| EPYC 9V45，`242dfab`复测 | 0.4510 | 0.4041 | 0.2627 | 5/5 |
+
+Xeon 上 `977975e` 的正式 P95 依序为 **0.4421、0.4385、0.4433、0.4379、0.4394 ms**。配对探针的六次优化版计时中有一次 P95 为 0.5151 ms，原 X3 六次均超限。同提交在 EPYC 7763 的正式 P95 依序为 0.4929、0.4866、0.4630、0.4716、0.4730 ms。两种取样分别归档。[Xeon Windows 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48390314115/job/148612024418) · [EPYC Windows 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48390314115/job/148614040562) · [原始工件索引](perf/x3-acceptance/README.md)
+
+EPYC 9V74 上 `242dfab` 的正式 P95 为 **0.3610、0.3612、0.3471、0.3553、0.3502 ms**，全部过线。配对探针中位 P95 比同机原 X3 低 32.4%，六次探针中有一次 0.6313 ms。三条黄金磁带均通过。[最新 Windows 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48391811729/job/148617441903)
+
+同提交在 EPYC 9V45 的正式 P95 为 **0.2515、0.2590、0.2473、0.2457、0.2405 ms**，五次过线，三条黄金磁带通过。最新提交的两轮共 10/10 正式过线。EPYC 7763 上的同提交复验待排到该机型。[第二轮 Windows 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48391811729/job/148619089978)
+
+| EPYC 9V74 同机指标 | X1 | 原 X3 | 优化版 |
+| --- | ---: | ---: | ---: |
+| 中位 P99（ms） | 1.0248 | 0.9364 | 0.7143 |
+| 最大 tick 耗时的中位数（ms） | 10.0941 | 10.7826 | 8.9057 |
+| V8 采样估算分配（B/tick） | 148,906 | 46,295 | 31,115 |
+| 计时进程收集前堆净增量中位数（B/tick） | 1,850 | 2,344 | 1,433 |
+
+EPYC 9V74 的优化版有五组峰值下降、一组由 12.088 ms 升至 13.099 ms。优化版六次都在第 1 tick 达到峰值。AI 总耗时由 609.13 降至 523.53 ms，碰撞由 107.19 降至 102.27 ms。[逐 tick 与阶段报告](perf/x3-acceptance/windows-paired/latest/raw/ticks.ndjson.gz) · [核验汇总](perf/x3-acceptance/windows-paired/summary.json)
+
+| Xeon 同机指标 | X1 | 原 X3 | 优化版 |
+| --- | ---: | ---: | ---: |
+| 中位 P99（ms） | 1.3110 | 1.1825 | 0.9088 |
+| 最大 tick 耗时的中位数（ms） | 14.1615 | 13.4810 | 11.1864 |
+| V8 采样估算分配（B/tick） | 148,089 | 46,703 | 32,923 |
+| 计时进程收集前堆净增量中位数（B/tick） | 4,127 | 1,112 | 1,910 |
+
+Xeon 的六组原 X3 和优化版峰值都出现在第 1 tick，优化版每组峰值均下降。净堆增量受计时期间 GC 时点影响，V8 采样估算在独立进程中测累计分配。[精确 JSON](perf/x3-acceptance/windows-paired/summary.json)
+
+## P95 热点与改动
+
+- 初始 EPYC 7763 上，`EnemyManager.updateEnemies` 所在调用栈占原 X3 CPU 样本的 74.5%，其中 `WorldContext.steer` 占 22.8%，`FlowField.update` 占 18.7%。同机阶段计时中 X1 到原 X3 的 AI 从 1172.92 降到 922.76 ms，碰撞从 146.10 到 151.30 ms。CPU 栈的包含样本会重叠。
+- `worldContext.ts` 把普通和避光流场的地形、亮度与燃烧代价放入复用的 `Float64Array`。两张图共用格扫描。`flowField.ts` 复用列索引和堆缓冲，保留左右上下访问和同代价选择顺序。
+- `ecology.ts` 仅在达到感知间隔后进入创建搜索回调的路径，并复用四类阵营的空间快照。`EnemyManager.ts`、`enemyCrowd.ts`、`bossMoves.ts`、`spawnRules.ts` 减少敌人查表、临时分类数组和范围计算。`collision.ts` 让单格查询、半格以内位移走快速路径，长位移沿用分步滑墙。
+- `977975e` 在 EPYC 7763 的逐行 CPU 采样中，Dijkstra 堆的左右子节点比较一行占 `propagate` 123 个采样。另有 222 个在群体快照的敌人枚举，175 个在阵营网格快照的敌人枚举。`242dfab` 将优先值按堆槽位存储，避免逐次间接查距，原子 AI 复用已有的双分量精确距离。敌人冲击计时跳过重复写入零，视线探测复用同一位移和墙体引用。
+- Xeon 同机剖析中，流场更新及单独提取的代价填充占 CPU 样本的比重从 22.0% 降至 12.0%。AI 阶段由 702.24 降至 619.64 ms，碰撞由 134.70 降至 130.79 ms。EPYC 7763 的上一版复测中碰撞由 144.12 增至 145.78 ms，变化方向随运行器和轮次波动。[调用栈和分阶段原始数据](perf/x3-acceptance/windows-paired/summary.json)
+
+## 源码摘录与回归
+
+```ts
+if (state.elapsedSec < (e.nextSense ?? 0)) return actor(state, e.targetId);
+return senseTarget(state, sys, e, def, heroOutside);
+```
+
+`WorldContext.fillCosts(grid)` 同时准备普通与避光代价，`FlowField.update()` 接收调用方持有的定长代价表。`moveWithCollision()` 普通步进复用已有的按轴检测和写回逻辑。[分支实际差异](https://github.com/jiangmingyang78-beep/my-codex-game1/compare/4d920cfe...242dfab)
+
+- 最终提交 A1 黄金磁带 3/3，本地 831 项单测全过。类型、Biome、依赖、数据、卫生、生产构建、包体预算及三个生产入口均通过。依赖门禁为 0 错误、0/0 警告。每个改动源文件均 ≤260 行。[本地验证日志](perf/x3-acceptance/windows-paired/local/)
+- 原 X3 与当前候选 `242dfab` 逐 tick 对比英雄、敌人、弹道、物品和天气等未取整状态，3,600 个哈希全部一致，场景摘要为 `f363ff99`。另比对 3,840 次含负坐标、门切换、火和照明变化的普通与避光转向，输出逐坐标一致。[状态逐 tick 原始哈希](perf/x3-acceptance/windows-paired/local/latest-exact-state.ndjson.gz) · [转向对照](perf/x3-acceptance/windows-paired/local/flow-equivalence.json)
+- 低端真机的地形分片及单次 GPU 上传待测。上一轮软件渲染和 CPU 降速的记录仍可追溯。[地形代理数据](perf/x3-acceptance/terrain-summary.json)
+
+# Emberwood X3 初次收尾验收记录
+
+**任务**　核验 0.47288 ms 的 Windows CI 红线，复测最大 tick 与碰撞耗时，并分离地形 CPU 烘焙、单次 GPU 上传和纹理注册。
+
+**基线**　验收快照 `4d920cfe6b1a821df2026f2122223aa0fad42062` 发布到 `codex/x3-windows-acceptance-20261209`。推送前后远端 `main` 均指向 `6e3bf4a`，工作区 HEAD 也为 `6e3bf4a`。
+
+**未提交改动**　本轮新增托管 Windows 的两份原始作业日志、两个原始 ZIP、十份基准 JSON、核验汇总和交接记录。其它收尾数据和浏览器测量见验收目录。
+
+**复现与验收**　运行 `node --expose-gc scripts/bench-sim.mjs --check --no-profile`。核对每次 P95、退出码和 `f363ff99` 摘要。成组样本按 X1→X3 与 X3→X1 交替，用全体峰值与去首 tick 峰值分别判断。地形按同一 Canvas 引用匹配 WebGL 上传，在分开的启动中采 Timer Query 和同步完成时间。[原始数据及方法](perf/x3-acceptance/README.md)
+
+## Windows 红线
+
+托管 `windows-2025` 验收未通过。GitHub Actions 使用同一快照和 **0.47288 ms** 门槛执行两轮，每轮 5 个独立 Node 进程。两台运行器均为 Node v22.23.5 和 `windows-2025-vs2026` 镜像 `20261129.326.1`。10 个样本都执行了 3,600 个预热 tick 和 3,600 个计时 tick，摘要均为 `f363ff99`。[GitHub Actions 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48385494069)
+
+| 托管启动轮次 | CPU | 五次 P95（ms） | P95 中位（ms） | 通过 |
+| --- | --- | --- | ---: | ---: |
+| 1 | AMD EPYC 9V74 | 0.5966、0.5902、0.5513、0.5540、0.5549 | 0.5549 | 0/5 |
+| 2 | Intel Xeon Platinum 8573C | 0.6662、0.6639、0.6651、0.7021、0.7166 | 0.6662 | 0/5 |
+
+两轮作业均按门禁返回失败。原始 ZIP 已核验 SHA-256，逐份 JSON 与同一作业日志的输出一致。[托管归档索引](perf/x3-acceptance/README.md) · [核验汇总](perf/x3-acceptance/windows-hosted/summary.json)
+
+本地隔离快照连续五次通过，P95 分别为 0.4158、0.4161、0.4250、0.4040、0.4159 ms。五次摘要均为 `f363ff99`。[本地原始报告](perf/x3-acceptance/snapshot-gate-local.json)
+
+## 最大 tick 与碰撞复测
+
+Windows Intel i7-13620H、Node v22.23.5，X1、X3 各 12 个独立进程。交替运行使用同一基准输入和 3,600 tick 预热。24 份逐 tick 和阶段原始数据保存在验收目录。
+
+| 指标（ms） | X1 组中位 | X3 组中位 | X3 升高 / 降低 |
+| --- | ---: | ---: | ---: |
+| P95 | 0.4696 | 0.4054 | 0 / 12 |
+| 最大 tick | 2.5908 | 2.6524 | 7 / 5 |
+| 去掉第 1 tick 后的最大值 | 1.1051 | 1.1829 | 6 / 6 |
+| 碰撞独占总耗时 | 83.3758 | 80.8079 | 1 / 11 |
+
+24 个样本的最大值都出现在第 1 tick。配对峰值差中位为 +0.1087 ms，去掉首 tick 后为 −0.0475 ms。峰值回升的方向随样本变化。每次碰撞调用数均为 957,749，配对总耗时差中位为 −2.5243 ms，表现为多数样本下降。[配对统计](perf/x3-acceptance/paired-summary.json)
+
+## 地形分片与 GPU 上传
+
+Chrome 158.0.8127.108。4× 组使用 390×844、DPR 3 和 CDP 的 4× CPU 降速。表中每个环境和模式有八次首次加载，四次 Timer Query 和四次同步完成采样。真机待测。
+
+| 环境与地形 | 大于 8 ms 的 CPU 分片 | 最长 CPU 分片（ms） | GPU Timer 中位 / 最大（ms） | 同步完成最大（ms） |
+| --- | ---: | ---: | ---: | ---: |
+| Intel D3D11 1× · Adventure | 6 / 44 | 12.5 | 2.09 / 2.98 | 1.0 |
+| Intel D3D11 4× · Adventure | 34 / 134 | 13.4 | 2.68 / 2.99 | 6.8 |
+| SwiftShader 4× · Adventure | 40 / 151 | 13.4 | 4.10 / 4.32 | 12.1 |
+| Intel D3D11 1× · Eternal | 0 / 8 | 1.4 | 0.07 / 0.10 | 0.4 |
+| Intel D3D11 4× · Eternal | 0 / 8 | 6.4 | 0.10 / 0.10 | 1.4 |
+| SwiftShader 4× · Eternal | 0 / 9 | 7.5 | 0.21 / 0.23 | 1.8 |
+
+每张地形仅观察到一次上传，Adventure 为 3840×1536，Eternal 为 512×512。Adventure 的 4× 降速组 CPU 分片最长 13.4 ms。最后一片加纹理注册的最长自然路径在 Intel 4× 为 94.9 ms，在 SwiftShader 4× 为 152.4 ms。Timer Query 测量 GPU 命令时间，同步完成样本单独清空队列并计时至 `gl.finish()` 返回。[地形原始数据与方法](perf/x3-acceptance/README.md)
+
+补采在进入冒险前停止，只测标题场景的 Adventure 地形。Phaser 3.90.0 的 `CanvasTexture` 构造对同一张 Canvas 执行一次 `getImageData`，读取 22.5 MiB RGBA。三个环境各三次。读回中位为桌面 32.7 ms、Intel 4× 69.9 ms、SwiftShader 4× 118.9 ms。SwiftShader 最慢一次的最后一片加注册为 **175.8 ms**，注册 172.4 ms，其中读回 130.7 ms，同次 GPU Timer 4.30 ms。该环境补采的 Timer 峰值为 6.35 ms。[读回原始数据](perf/x3-acceptance/terrain-readback-runs.json)
+
+## 验证边界
+
+- 五次本地门禁、类型、Biome、生产构建和三个生产入口均通过。两轮托管 Windows 的红线验收失败，低端真机待测。
+- 当前最明显的启动风险是整图注册时的同步读回。CPU 分片、实际 WebGL 上传与 Canvas 读回已有独立计时。
+
+# Emberwood X3 模拟热点与属性测试
+
+**任务**　按 X1 基准定位模拟耗时和分配，优化敌人 AI、碰撞与气候近邻检查。在固定种子下验证 RLE 存档、水墨保底、蓝图继承和空间索引。将超出帧预算的地形烘焙切片。
+
+**基线**　Git `6e3bf4a` 加此前未提交的 Forest Edge、X1 和 X2。原 X1 JSON 留在本地 `.cache/x3-x1-baseline.json`，本轮改前复跑为 `.cache/x3-before-gc.json`。
+
+**未提交改动**　AI 和碰撞的可复用缓冲、印章半径及改天换地模板、地形启动切片、`fast-check` 开发依赖与测试、基准红线和交接文档。
+
+**复现**　运行 `node scripts/bench-sim.mjs` 比较时延和阶段，运行 `node --expose-gc scripts/bench-sim.mjs --check` 检查分配与新红线。属性测试用 `node tests/run-unit-tests.mjs tests/fuzzInvariants.test.ts tests/spatialHash.test.ts`。A1 用 `node scripts/check-golden-tapes.mjs`。
+
+**验收标准**　原 3,600 tick 测量场景、种子和覆盖条件完全匹配，A1 每个状态摘要相同。P95 与每 tick 分配下降，三个属性族各通过 1,000 个固定种子用例，静态门禁和生产构建通过。
+
+## X1 与 X3 同机对比
+
+Windows x64，Intel Core i7-13620H，Node 22.23.5。种子 42，每次独立启动，先热身 3,600 tick 再计时 3,600 tick。X3 取五次 P95 的中位样本。以下各行取同一份样本，阶段剖析与分配采样在独立重复中执行。
+
+| 指标 | X1 | X3 |
+| --- | ---: | ---: |
+| 平均 tick（ms） | 0.1668 | 0.1150 |
+| P95（ms） | 0.4578 | 0.4112 |
+| P99（ms） | 0.6001 | 0.5454 |
+| 最大 tick（ms） | 2.4185 | 2.5448 |
+| GC 前堆增长（B/tick） | 2,912.34 | 1,453.80 |
+| GC 后保留（B/tick） | 172.68 | 197.48 |
+| 采样估算分配（B/tick） | 146,352.69 | 48,540.97 |
+| AI 独占耗时（ms） | 570.05 | 419.87 |
+| 碰撞独占耗时（ms） | 82.25 | 86.16 |
+| 网格独占耗时（ms） | 20.19 | 20.87 |
+| 水墨独占耗时（ms） | 11.79 | 12.41 |
+| State Digest | `f363ff99` | `f363ff99` |
+
+X3 P95 五次分别为 0.4112、0.4072、0.4169、0.4082、0.4267 ms。新 CI 红线为 0.47288 ms，原红线为 0.52647 ms。带 `--check` 的探针也比对保存的场景摘要。原始样本位于 `.cache/x3-after-1.json` 至 `.cache/x3-after-5.json`。固定缓冲和 FOV 缓存增加了保留内存，最大帧和碰撞独占指标在所列样本中略升。
+
+## 热点与兼容接口
+
+- `ecology.ts` 使用每阵营的 `SpatialHash` 快照。整数键使用 `((cx & 0xffff) << 16) | (cy & 0xffff)`，桶、坐标、索引与结果位图复用。结果按插入顺序输出，保持等距目标的旧取舍规则。若感知半径因实时坐标扩大，只重查尚未遍历的候选。带宽小于扫描成本时才建立桶索引。
+- `EnemyManager.ts`、`enemyUpdateContext.ts`、`enemyCrowd.ts` 共用每次 AI 更新的有序名单，避免重复枚举。战术转向和碰撞复用输出坐标，敌人从固定字段顺序的对象池取得。原生数字坐标使用 Float64 精度。归一化的双分量长度与基线运行时的 `Math.hypot` 做了数值和轨迹对照。
+- `worldContext.ts` 的局部视野用有界槽位复用并在障碍版本变化时失效。`crowdSeparation.ts` 保持原有顺序、质心和近距离判定。气候检查直接读敌人记录，取消 `Object.values` 快照。
+- 弹道的既定目标使用同一半径边界，近战圆锥先做矩形排除。朱砂印沿用 4 格圆形边界。改天换地按原行序遍历 5 格模板，分别采样和落墨，持久化飞白界痕仍使用原存档表示。低占比的元胞自动机、机器泛洪和水墨粒子维持原有实现。
+- Adventure 3840×1536 的地面贴图改由 Phaser 更新周期完成。初测整图同步 50.8 ms，最终 Chrome 探针测得 6 片，最长 7.6 ms。Eternal 512×512 的地面用 1.1 ms 一片完成。逐像素 SHA-256 均与原烘焙器相同。探针排除 GPU 上传耗时，完整记录见本地 `.cache/x3-world-after.log`。
+
+## 测试及待验证事项
+
+- RLE 生成四层稀疏世界、连续字节和极端计数，验证 JSON 逐字段回读、校验和及畸形编码拒绝。水墨组合 C/V/X/R/Z/E、随机伤害、饥饿和天气，逐步检查有限数值、生命上限和冷却，验证同一局可以连续翻转极性并退出。蓝图测试嵌套增删、父类与兄弟对象隔离，以及 1–12 节点的循环。
+- 三条核心属性的种子分别为 5780225、5780226、5780227，各 1,000 次。额外空间查询和数值等价各 1,000 次。独立的 3,600 tick 差分核验逐 tick 比较未取整的角色、敌人、弹道、库存、天气与时钟哈希，全部相同。
+- 845 项单测通过，其中单独复跑的水墨单测 43 项。三条 A1 黄金磁带的 18 个摘要检查点一致，终点为 `4275646c`、`ab938e21`、`e3cd62b6`。类型、Biome、Knip、数据、源码卫生和依赖门禁通过。生产包总 gzip 1,481,602 B，最大 JS gzip 315,223 B，三个入口均通过。
+- 11 项生产 Chromium 冒烟通过，覆盖键盘、快捷栏、Eternal 触控、水墨印章和真实 WebGL 上下文恢复。X2 实机探针在 X3 包上通过，标题传输 90,668 B，8 次 1×1 预热绘制，首个水墨 IV 采样峰值 7.1 ms，首次施法窗口无新编译或链接。
+- 生产构建继续使用同一模拟与存档版本。需要观察托管 Windows CI 的 P95 分布和低端设备上不可中断的单次 Canvas/GPU 上传。
+
+# Emberwood X2 首屏、着色器和 HUD
+
+**任务**　减少标题首屏传输，在玩家施法前完成 WebGL 预热，并隔离 React HUD 的布局与绘制。
+
+**基线**　Git `6e3bf4a` 加当时未提交的 X1 与 Forest Edge。改动前的生产产物保存在本地 `.cache/x2-before-dist`，用于同机对照。
+
+**未提交改动**　标题入口与玩法分包、字体和五张立绘、Adventure 渲染和 HUD、Survival 稀有神谕入口、Playwright 性能探针、回归测试及交接文档。
+
+**复现**　运行 `pnpm subset:font`、`node tools/process-hero-portraits.mjs` 和 `pnpm build`。运行下列命令，另加 `--reshape-only` 分别启动新的浏览器测原色下的首次 X。没有 Playwright 管理的 Chromium 时，传 `--chrome=<Chrome 可执行文件>` 或设置 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`。
+
+```powershell
+node scripts/check-runtime-perf.mjs --native-gpu --dist=D:/Codex-Antigravity/.cache/x2-before-dist
+node scripts/check-runtime-perf.mjs --native-gpu --check
+```
+
+在其他工作目录将 `--dist` 改为改前产物的绝对路径。移除 `--native-gpu` 可用 SwiftShader 测对照。
+
+**验收标准**　根标题的 JS、字体和立绘合计传输至少减半。进入英雄选择只请求当前立绘。首次 C、首次水墨 IV、首次 X 和首次 R 都实际绘制水墨世界，采样窗口内无新着色器编译和链接。按相同窗口汇报 120 帧 P95、draw call、uniform 写入和浏览器布局计数。静态门禁、黄金磁带、单测和生产入口通过。
+
+## 同机实测
+
+Windows x64，Chrome 158.0.8127.108，1024×640，Intel UHD ANGLE D3D11，`KHR_parallel_shader_compile` 可用。新浏览器上下文和禁用 HTTP 缓存，生产预览运行在本机。传输按 Resource Timing 的 `transferSize`，包括 HTTP 头。首屏时间自页面导航起算，资产就绪为字体与图像就绪时刻。每次按键记录 18 个 RAF 间隔，X 的改前和改后使用独立冷开局。C4 前依次经过 I–III。稳态窗口连续采样 120 帧，draw call 包含 WebGL 的 `drawArrays` 和 `drawElements`。
+
+| 指标 | 改前 | 改后 |
+| --- | ---: | ---: |
+| 根标题 JS / 字体 / 立绘（B） | 708,956 / 695,124 / 0 | 81,800 / 8,868 / 0 |
+| 根标题合计（B） | 1,404,080 | 90,668 |
+| 根标题可见 / 资产就绪（ms） | 882.1 / 1,054.9 | 104.9 / 308.2 |
+| 进入英雄选择累计传输（B） | 2,454,632 | 799,440 |
+| 进入英雄选择时的立绘（请求数 / B） | 5 / 1,050,552 | 1 / 75,804 |
+| 预热 1×1 绘制数 | 0 | 8 |
+| 首次 C 入水墨 I 峰值（ms） | 430.4 | 7.1 |
+| 首次 C 到水墨 IV 峰值（ms） | 13.9 | 7.1 |
+| 独立冷开局首次 X 峰值（ms） | 444.3 | 7.0 |
+| 水墨 IV 首次 R 峰值（ms） | 20.9 | 13.8 |
+| 首次 C / C4 / X / R 编译加链接次数 | 3 / 0 / 6 / 3 | 0 / 0 / 0 / 0 |
+| 120 帧 RAF P95（ms） | 7.0 | 7.0 |
+| 120 帧 draw call（合计 / 每帧平均） | 2,930 / 24.42 | 2,930 / 24.42 |
+| 平均每帧 uniform 写入 | 32.90 | 31.27 |
+| 120 帧的布局次数 / 时间（ms） | 30 / 3.739 | 5 / 0.604 |
+
+完整 JSON 保存在本地 `.cache/x2-before-native.json`、`.cache/x2-after-native.json`、`.cache/x2-before-x-native.json` 与 `.cache/x2-after-x-native.json`。这些结果用于同机对照。不同驱动和刷新率下需重测。
+
+SwiftShader 未提供并行编译扩展。最终构建仍完成 8 次 1×1 绘制，且首次 C、C4 和 R 均记录 0 次编译或链接。软件渲染下首次 C 峰值 111.1 ms，稳态 P95 41.7 ms。数据保存在 `.cache/x2-after-swiftshader.json`。
+
+## 关键源码及边界
+
+- `main.tsx` 首先加载 `LandingScreen`。选择 Adventure 或 Eternal 才动态导入 `adventureBootstrap.ts`。Survival 沿独立 HTML 入口装载，神谕运行时和读数随该入口异步加载。`core/gameData.ts` 的同步验证仍会跨模式读取关联表，这些表随所选玩法入口加载。
+- 字体脚本扫描游戏 JSON、UI、功能视图及 Survival HTML。259 个字符生成 8,568 B 的 WOFF2，原始 694,824 B WOFF2 供缺失 CJK 字形按需加载，其他字形可由系统字体回退。标题立绘使用约 96 CSS px 的展示位，浏览器加载 288 px 三倍尺寸，无损 WebP 各自独立，原始画稿仍在仓库。
+- `BootScene` 启动空闲预热。六个原生程序优先通过 `COMPLETION_STATUS_KHR` 轮询编译完成，扩展缺失时分散到空闲回调。Phaser 水墨和 Light2D 在空闲期也提交 1×1 绘制。摄像机按需重用预热的水墨后处理实例，原生特效共用同一 WebGL 上下文内的程序。后台暂停时等待游戏恢复事件再继续预热。
+- `uEclipseParams`、`uInkParams0`、`uInkParams1` 合并相关输入。HUD 面板使用 contain，进度和印章通过 transform / opacity 变化，非交互装饰透过指针，跨出装备图标的提示保持可见。战斗文字重用对象池，文本与颜色一次更新，每帧只改位置与透明度。
+
+## 测试与待验证事项
+
+- `pnpm fix`、`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、数据验证、卫生、依赖预算、打包预算、`pnpm knip`、三条黄金磁带、839 项单测、生产构建和三个生产入口通过。生产 `dist/assets` 总 gzip 为 1,479,295 B，最大 JS gzip 为 315,223 B。
+- 17 项生产 Chromium 冒烟覆盖英雄立绘逐张请求、印章与减弱动态效果、大小 HUD、裂隙提示、装备提示边界、快捷槽存档和 Survival 营地入口。真实 WebGL 上下文恢复、后台挂起及 Canvas 回退连续通过两轮。另通过 3 项水墨视觉回归，并用子集外的字形验证完整字体按需获取。
+- HUD 跟踪数据显示布局次数减少，局部水墨文字仍可触发少量布局。设备相关的 RAF 抖动、其他厂商驱动及实体手机尚待复测。
+
+# Emberwood X1 性能基准与工具链
+
+**任务**　先量化无头模拟，再建立 P95 门禁、剪枝、强化 AST 卫生规则和测量原生类型检查。保留 A1 黄金磁带与客户端构建行为。
+
+**基线**　`6e3bf4a`。初始工作树已有上一轮未提交的 Forest Edge 合并和测试，保留这些改动。启动本轮源码剪枝前，采集了同机五次模拟基线。
+
+**未提交改动**　X1 探针、CI 门禁、本地类型检查、AST 规则、四个热路径、构建资源编码、依赖与 C# 缓存清理、测试和文档。
+
+**复现**　以 Node 22 运行 `node scripts/bench-sim.mjs` 和 `node --expose-gc scripts/bench-sim.mjs --check`。依次运行静态数据、AST 卫生、依赖预算、打包预算、黄金磁带、水墨单测和生产构建。通过 `pnpm typecheck:native` 并行检查前端和无 DOM 模拟项目。
+
+**验收标准**　每个测量样本完整执行 3,600 tick，覆盖高密度敌人、水墨 0→4、两次改天换地和暴风雪。P95 超过 0.52647 ms 时 CI 报错。静态门禁及黄金磁带通过，三个生产入口可用，打包预算保持原数值。
+
+## 模拟实测
+
+Windows x64，Core i7-13620H，Node 22.23.5，Adventure seed 42。每次测量先热身 3,600 tick。耗时测量包围正常模拟的输入排队和单 tick，观察与事件清队列在计时区外。阶段剖析与 V8 分配采样在独立的同场景跑次中采集。
+
+| 样本 | 平均 ms | P95 ms | P99 ms | 最大 ms | 堆增长 B/tick | 强制 GC 后保留 B/tick | 采样分配估计 B/tick |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 改前，五次 P95 的中位样本 | 0.166769 | 0.457800 | 0.600100 | 2.418500 | 2912.34 | 172.68 | 146352.69 |
+| 改后，带 GC 和门禁 | 0.172106 | 0.473900 | 0.586400 | 2.428000 | 2808.60 | 171.72 | 147840.30 |
+| 改后，不带 GC | 0.173158 | 0.477300 | 0.615400 | 2.581600 | — | — | — |
+| 改后，CI 参数 | 0.170243 | 0.472200 | 0.600400 | 3.113900 | 见运行 JSON | 见运行 JSON | — |
+
+- 基线五次 P95 为 0.4578、0.4554、0.4643、0.4573、0.4694 ms。正例低于阈值。用 `--no-opt` 压低 V8 性能复现了 3.3486 ms 的 P95 和退出码 1。
+- 两边都是 125–126 个活跃敌人、1,560 个暴风雪 tick。第 241、1,801 tick 改动 25、81 个格子，终态摘要同为 `f363ff99`。
+- 改前与改后堆增长分别为 10,484,416 与 10,110,968 B。强制 GC 后保留增量分别为 621,632 与 618,200 B。采样分配包含 V8 抽样到的已回收对象，精确堆读数记录的是时点用量。改后 P95 增加 3.52%，本轮没有测出此 Adventure 场景的 tick 提速。
+
+| 独占阶段 | 改前总 ms | 改后总 ms | 调用数 |
+| --- | ---: | ---: | ---: |
+| 敌人 AI 和投射物更新 | 570.0455 | 614.1156 | 3600 |
+| 世界碰撞 | 82.2523 | 86.7500 | 957749 |
+| 网格和环境推进 | 20.1902 | 22.8641 | 3600 |
+| 水墨状态和动作 | 11.7885 | 14.8998 | 3606 |
+
+## 工具链与清理
+
+| 两个相同项目，五次无增量、无输出检查 | 逐次耗时 ms | 中位 ms |
+| --- | --- | ---: |
+| JavaScript `tsc` 6.0.3，串行 | 7029.01, 7288.43, 7287.99, 7311.64, 7162.19 | 7287.99 |
+| 原生 `tsc` 7.0.2，串行 | 1095.73, 1013.06, 1009.15, 1020.98, 1090.26 | 1020.98 |
+| 原生 `tsc` 7.0.2，并行 | 876.66, 995.22, 869.24, 915.71, 954.57 | 915.71 |
+
+- 并行版较 JS 编译器缩短 87.44%，较原生串行缩短 10.31%。现有的增量 `pnpm typecheck` 保留。JS 编译器只在忽略的缓存中试跑。
+- Vite 8.3.4 已内建 Rolldown。保留 React、Environment 和 Stateful HMR 插件。开发端通过 Chromium 触发并接收了 `console.error` 和未捕获异常。[Vite 文档](https://vite.dev/config/server-options#server-forwardconsole)
+- 确认并删除 29 行孤儿源码，撤下 10 个未用导出，黄金磁带启动脚本缩短 28 行并复用探针加载器。移除一个直接依赖、九个专属传递包和 263 行已跟踪的 C# 编译缓存。冻结锁文件验证通过。
+- AST 检查空 catch、原样重抛、模拟热函数直接 map/filter 和调试 log。四处数组调用已改为复用容器、单次扫描、复用输出数组或按索引选择。旧基线登记的 13 个空 catch 保留。
+- 实测 4 KiB 和 8 KiB 内联并比较生产 gzip。8 KiB 将树图与两段雪地音频并入 JS，实际总 gzip 节省 2,027 B。五张法线图无损重编码另省 3,197 B，全部解码 RGBA 像素逐字节相等。旧构建 2,151,392 B，本轮 2,146,262 B，原上限 2,148,352 B。Survival 入口 gzip 由 204,599 升至 215,985 B，最大 JS 块仍为 315,223 B。
+
+## 关键源码与验收
+
+```js
+const limitMs = baseline.p95Ms * 1.15;
+const passed = metrics.p95Ms <= limitMs;
+```
+
+- 数据门禁通过，104 张引用图数据表、1,717 条引用。AST 扫描 764 个文件，依赖预算 0 错误、0/0 警告。Knip 清理后无普通报告项，按入口导出展开审计时，动态加载的探针和 Vite 配置属于显式入口。
+- 类型检查、并行原生检查、Biome、完整单测 839/839、水墨单测 43/43、三条黄金磁带均通过。黄金磁带总耗时 298.24 ms，三组哈希保留。生产构建、三个入口与五项 Chromium 冒烟通过，覆盖水墨 HUD 和营地小动物。
+- 打包总 gzip 2,146,262/2,148,352 B，最大 JS gzip 315,223/315,392 B，余量分别为 2,090 和 169 B。
+- 待在 GitHub 托管 Windows 比对绝对 P95 阈值的稳定性。本地门禁正例和负例均已验证。
+
+# Forest Edge 合并巢岛石室与背湾传承
+
+**任务**　将 Nest Cavern Fieldguide 和 Backbay Legacy 附件的两组玩法接进 Emberwood 主菜单的 Forest Edge 远征，在同一张地图及同一份本地存档中联动。
+
+**基线**　`6e3bf4a`，开始时工作树干净。
+
+**未提交改动**　Forest Edge 水候数据、纯模拟、Phaser 地图、React 操作与读档、规则和浏览器回归测试，以及交接、架构和验收文档。
+
+**复现**　从主菜单进入 **Forest Edge**。经 **River landmarks** 前往 **North gravel shoal** 检查泊绳，在 **Reed Weir** 拨开苇障。保持系留的路线在水候第 4～6 天走 **Underriver Gate**，系好石井绳后在第 7 天或第 1 天用 **High-bank Well**。放漂路线在第 7 天等巢岛靠南，次晨看巢鸟找老柳根。白天在背湾或支汊查看沉积和动物迹象，符合收获窗时拾取。第 15 天起有可继承地景时，在地图下方选择地景和手绘图，确认开启新局。
+
+**验收标准**　两条路线进入同一石室的不同水位层，涨退水时安全回岸。回水只按结算时的苇障状态落料，集中时鹿实际到访后狼才追到窄岸。地景和一张带原日期的图可读档复核。原有 Forest Edge v1 存档保留日程、背包、伐木、围栏和巡逻记录。
+
+## 接入与约定
+
+- 新规则沿用既有 Forest Edge 地图、寻路和昼夜循环。地形、水候、营地相关坐标和资源数值进 `src/frontend/src/data/forestWater.json`。玩法所需的泥滩、北坡和果鸟也接入同一循环。
+- `state.player` 始终是地表锚点。石室内行走更新 `state.water.chamber.visit.at`，离场或水位不符时清除本次进洞位置。
+- 保留 `emberwood:forest-edge:v1`。旧档补齐初始水候字段。继承通过现有存档先落盘再替换内存进度。可失败重试。
+- 新增界面沿用英文。地图下方主操作和 E 都由同一份动作优先级决定，路标估算会考虑步数、跨夜和抵达时水位。
+
+## 关键源码与验证
+
+```ts
+// ecology.ts，既有黎明结算之后
+shoreDawn(state, night, wind(state).dx);
+bayDawn(state);
+nestDawn(state);
+cavernDawn(state);
+```
+
+- `pnpm typecheck`、`pnpm fix`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`、`pnpm check:production` 通过。836 项单测全通过，依赖检查覆盖 917 模块且无违例。Windows 依赖检查与完整单测使用当前桌面用户的 SWC 原生缓存。
+- 生产预览的 4 项 Chromium 冒烟通过，覆盖主菜单进入、损坏存档回退、鼠标和触屏、双水位石室画面与重载、继承写入失败后的重试。规则测试另覆盖旧版 v1 存档、两条巢岛路线、两条背湾归径、自动撤离、夜间抵达提示及一次性收获。
+- 待人工试玩跨两个水候的节奏，包括无预置日期时的移动、食物补给和引导可读性。
+
 # Emberwood Windows Adventure 启动冒烟修复
 
 **任务**　修复 Windows CI 上 Adventure 的 `New Game` 点击超时，保留原有冒烟断言，在本机验证后推送 `main` 并核对 Pages。基线为 `566da0f`。
@@ -3255,3 +3601,42 @@ return prepareBlueprints(input);
 - 本机类型、Biome、依赖边界、数据、卫生、831 项单测、构建、三个生产入口与 6 项 Chromium 冒烟均通过。Adventure 启动在生产预览中用时 3.8 秒并通过。
 - 在本机让 `New Game` 延迟显示 32 秒并阻断鼠标命中，原有冒烟检查用时 38.2 秒并通过。探针验证 Enter 触发浏览器的可信 `click` 事件，同一鼠标路径的对照用例确认点不中按钮。
 - 远端 Windows 冒烟及 Pages 在推送后核对。
+
+## 本轮最小改动摘录
+
+```ts
+// Adventure 静态贴图注册。可编辑的画布不使用这条路径。
+const texture = manager.create(key, canvas);
+if (!texture) return null;
+texture.add("__BASE", 0, 0, 0, canvas.width, canvas.height);
+manager.emit(Phaser.Textures.Events.ADD, key, texture);
+manager.emit(Phaser.Textures.Events.ADD_KEY + key, texture);
+```
+
+```js
+// Survival 只解码要切换到的目标。读失败时保留当前世界和选择器。
+const loadTarget = loadExisting && id !== getActiveWorld();
+const saved = loadTarget ? readSave(id) : undefined;
+if (loadTarget && !saved) {
+  $("worldFileStatus").textContent = "Could not read that saved world.";
+  return;
+}
+```
+
+## 本轮验证结果
+
+- `pnpm typecheck`、`fix`、`check`、`depcruise`、`validate:data`、`check:hygiene`、`test`、`build`、`depcruise:budget`、`check:tapes`、`test:simulation`、`check:production`、`check:bundle` 和 `knip` 均通过。845 项单测与 8 项模拟冒烟通过，依赖图 933 个模块且零违规。
+- 三条黄金磁带与合并前的检查点和字节数一致。本轮最终 Node 总耗时 309.15 ms，沿用 1,000 ms 门限。
+- Forest Edge 4 项、Survival 世界/灯光与压缩存档 7 项、Adventure 备份/水墨/英雄列表 7 项、开发启动与桥生命周期 2 项通过。桥生命周期用例先从当前主菜单进入 Adventure，再验证替换宿主、销毁与重挂载。
+- 独立探针验证触屏 SwiftShader 的 Survival 默认走 LightGrid、显式指定 WebGL 后走 Light2D，以及 Adventure 在浏览器禁用 WebGL 时可启动 Canvas 2D。
+
+同机移动生产冒烟每版 3 次，全数通过。表内 FPS 是各轮采样帧率的中位数，节点数采用 Survival 采样结束时的 CDP 值。
+
+| 指标 | 合并前各轮 | 合并后各轮 | 中位数 |
+| --- | --- | --- | --- |
+| 测试正文（秒） | 14.86 / 14.34 / 15.95 | 12.75 / 13.25 / 12.52 | 14.86 → 12.75 |
+| Adventure FPS | 45.37 / 36.56 / 39.50 | 45.95 / 47.98 / 46.99 | 39.50 → 46.99 |
+| Survival FPS | 27.12 / 22.58 / 27.00 | 28.88 / 28.30 / 30.61 | 27.00 → 28.88 |
+| Survival CDP 节点 | 5,118 / 5,138 / 5,131 | 4,899 / 4,884 / 4,897 | 5,131 → 4,897 |
+
+实体移动设备、低端硬件 GPU 的画面和地形上传耗时仍待复测。

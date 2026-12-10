@@ -5,14 +5,13 @@ import {
   OUTLINE_TEXTURE,
   makeSnowWeaselOutline,
 } from "@/entities/snowWeaselOutline";
-import {
-  type createTextureGenerator,
-  registerCanvasTexture,
-} from "@/vfx/proceduralTextures";
+import { touchSoftwareRenderer } from "@/render/lighting/softwareRenderer";
+import type { createTextureGenerator } from "@/vfx/proceduralTextures";
 import Phaser from "phaser";
-import { ENABLE_LIGHT2D_NORMALS } from "../config";
+import { ENABLE_LIGHT2D_NORMALS, REGISTRY } from "../config";
 import { drawEncounterProp } from "./encounterProps";
 import { SNOW_PINE_FORMS, type SnowPineForm, paintSnowPine } from "./snowPine";
+import { staticCanvasTexture } from "./staticCanvasTexture";
 import { ALL_ENEMY_TEXTURES, TEX } from "./textureKeys";
 
 export { TEX } from "./textureKeys";
@@ -29,10 +28,11 @@ const PIXEL_SPRITES: readonly PixelSprite[] = spriteArtData;
 export type TextureGenerator = ReturnType<typeof createTextureGenerator>;
 
 export function light2DEnabled(scene: Phaser.Scene): boolean {
+  const preference = new URLSearchParams(window.location.search).get("light2d");
   return (
     ENABLE_LIGHT2D_NORMALS &&
     scene.game.renderer.type === Phaser.WEBGL &&
-    new URLSearchParams(window.location.search).get("light2d") !== "0"
+    (preference === "1" || (preference !== "0" && !touchSoftwareRenderer()))
   );
 }
 
@@ -76,12 +76,13 @@ function register(
   anchorX: number,
   anchorY: number,
 ): void {
-  const { originX, originY } = registerCanvasTexture(scene, key, {
-    canvas,
-    anchorX,
-    anchorY,
-  });
-  origins.set(key, { x: originX, y: originY });
+  const manager = scene.textures;
+  const texture = manager.exists(key)
+    ? manager.get(key)
+    : staticCanvasTexture(manager, key, canvas);
+  if (texture?.getSourceImage() !== canvas)
+    throw new Error(`Phaser texture key is already in use: ${key}`);
+  origins.set(key, { x: anchorX / canvas.width, y: anchorY / canvas.height });
 }
 
 function drawDoor(): HTMLCanvasElement {
@@ -169,19 +170,6 @@ export function registerGameTextures(
       }
     }
   }
-  for (const def of ALL_ENEMY_TEXTURES) {
-    const art = gen.generate(def);
-    register(scene, def.key, art.canvas, art.anchorX, art.anchorY);
-    if (def.key === TEX.enemy(OUTLINE_ENEMY)) {
-      register(
-        scene,
-        OUTLINE_TEXTURE,
-        makeSnowWeaselOutline(art.canvas),
-        art.anchorX + 1,
-        art.anchorY + 1,
-      );
-    }
-  }
   for (let v = 0; v < TREE_VARIANTS; v++) {
     register(
       scene,
@@ -222,6 +210,24 @@ export function registerWorldTexture(
   key: string = TEX.world,
 ): void {
   register(scene, key, canvas, 0, 0);
+}
+
+export function ensureEnemyTexture(scene: Phaser.Scene, key: string): void {
+  if (scene.textures.exists(key)) return;
+  const def = ALL_ENEMY_TEXTURES.find((sprite) => sprite.key === key);
+  if (!def) throw new Error(`Missing enemy texture definition: ${key}`);
+  const gen = scene.registry.get(REGISTRY.textureGenerator) as TextureGenerator;
+  const art = gen.generate(def);
+  register(scene, key, art.canvas, art.anchorX, art.anchorY);
+  if (key === TEX.enemy(OUTLINE_ENEMY)) {
+    register(
+      scene,
+      OUTLINE_TEXTURE,
+      makeSnowWeaselOutline(art.canvas),
+      art.anchorX + 1,
+      art.anchorY + 1,
+    );
+  }
 }
 
 /** Bakes drop colors into the sprite so Canvas and WebGL display the same palette. */

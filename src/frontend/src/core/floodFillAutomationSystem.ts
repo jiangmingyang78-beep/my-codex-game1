@@ -147,6 +147,7 @@ type Capacity = { stackSize: number; chestTypes: number };
 
 export class MachineGroupScheduler {
   private elapsed = 0;
+  private readonly containers: MachineState[] = [];
   activityRevision = 0;
 
   constructor(
@@ -163,10 +164,13 @@ export class MachineGroupScheduler {
     if (!(dt > 0) || !Number.isFinite(dt)) return false;
     this.elapsed += dt;
     let exhausted = false;
+    const { containers } = this;
     while (this.elapsed + 1e-9 >= this.interval) {
       this.elapsed = Math.max(0, this.elapsed - this.interval);
       for (const group of this.topology.processingGroups()) {
-        const containers = group.containers.map(readContainer);
+        containers.length = 0;
+        for (const cell of group.containers)
+          containers.push(readContainer(cell));
         for (const cell of group.machines) {
           const { state, spec, recipe, freeOfferingEvery } = readMachine(cell);
           const previous = state.job;
@@ -187,6 +191,7 @@ export class MachineGroupScheduler {
         }
       }
     }
+    containers.length = 0;
     return exhausted;
   }
 }

@@ -1,0 +1,306 @@
+{
+  "runs": [
+    {
+      "report": {
+        "scenario": "adventure-dense-ink-blizzard-v1",
+        "seed": 42,
+        "ticks": 3600,
+        "warmupTicks": 3600,
+        "runtime": {
+          "node": "v22.23.5",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+        },
+        "avgMs": 0.11917841666666805,
+        "p95Ms": 0.4157999999999902,
+        "p99Ms": 0.5861999999999625,
+        "maxMs": 2.5588000000000193,
+        "heap": {
+          "startBytes": 14657152,
+          "endBeforeGcBytes": 18914328,
+          "endAfterGcBytes": 15363456,
+          "deltaBytes": 4257176,
+          "bytesPerTick": 1182.548888888889,
+          "retainedDeltaBytes": 706304,
+          "retainedBytesPerTick": 196.19555555555556
+        },
+        "coverage": {
+          "executed": 3600,
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "blizzardTicks": 1560,
+          "minEnemies": 125,
+          "maxEnemies": 126,
+          "reshapes": [
+            {
+              "tick": 241,
+              "modifiedCells": 25,
+              "inverted": false
+            },
+            {
+              "tick": 1801,
+              "modifiedCells": 81,
+              "inverted": true
+            }
+          ],
+          "digest": "f363ff99"
+        },
+        "budget": {
+          "baselineMs": 0.4112,
+          "limitMs": 0.47287999999999997,
+          "passed": true
+        }
+      },
+      "attempt": 1,
+      "exitCode": 0
+    },
+    {
+      "report": {
+        "scenario": "adventure-dense-ink-blizzard-v1",
+        "seed": 42,
+        "ticks": 3600,
+        "warmupTicks": 3600,
+        "runtime": {
+          "node": "v22.23.5",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+        },
+        "avgMs": 0.11974966666666559,
+        "p95Ms": 0.41610000000014224,
+        "p99Ms": 0.5960999999999785,
+        "maxMs": 3.539800000000014,
+        "heap": {
+          "startBytes": 14660184,
+          "endBeforeGcBytes": 18063024,
+          "endAfterGcBytes": 15378520,
+          "deltaBytes": 3402840,
+          "bytesPerTick": 945.2333333333333,
+          "retainedDeltaBytes": 718336,
+          "retainedBytesPerTick": 199.5377777777778
+        },
+        "coverage": {
+          "executed": 3600,
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "blizzardTicks": 1560,
+          "minEnemies": 125,
+          "maxEnemies": 126,
+          "reshapes": [
+            {
+              "tick": 241,
+              "modifiedCells": 25,
+              "inverted": false
+            },
+            {
+              "tick": 1801,
+              "modifiedCells": 81,
+              "inverted": true
+            }
+          ],
+          "digest": "f363ff99"
+        },
+        "budget": {
+          "baselineMs": 0.4112,
+          "limitMs": 0.47287999999999997,
+          "passed": true
+        }
+      },
+      "attempt": 2,
+      "exitCode": 0
+    },
+    {
+      "report": {
+        "scenario": "adventure-dense-ink-blizzard-v1",
+        "seed": 42,
+        "ticks": 3600,
+        "warmupTicks": 3600,
+        "runtime": {
+          "node": "v22.23.5",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+        },
+        "avgMs": 0.11994422222222366,
+        "p95Ms": 0.4249999999999545,
+        "p99Ms": 0.6216999999999189,
+        "maxMs": 2.7875000000000227,
+        "heap": {
+          "startBytes": 14683376,
+          "endBeforeGcBytes": 18792544,
+          "endAfterGcBytes": 15383552,
+          "deltaBytes": 4109168,
+          "bytesPerTick": 1141.4355555555555,
+          "retainedDeltaBytes": 700176,
+          "retainedBytesPerTick": 194.49333333333334
+        },
+        "coverage": {
+          "executed": 3600,
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "blizzardTicks": 1560,
+          "minEnemies": 125,
+          "maxEnemies": 126,
+          "reshapes": [
+            {
+              "tick": 241,
+              "modifiedCells": 25,
+              "inverted": false
+            },
+            {
+              "tick": 1801,
+              "modifiedCells": 81,
+              "inverted": true
+            }
+          ],
+          "digest": "f363ff99"
+        },
+        "budget": {
+          "baselineMs": 0.4112,
+          "limitMs": 0.47287999999999997,
+          "passed": true
+        }
+      },
+      "attempt": 3,
+      "exitCode": 0
+    },
+    {
+      "report": {
+        "scenario": "adventure-dense-ink-blizzard-v1",
+        "seed": 42,
+        "ticks": 3600,
+        "warmupTicks": 3600,
+        "runtime": {
+          "node": "v22.23.5",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+        },
+        "avgMs": 0.11293005555555538,
+        "p95Ms": 0.40399999999999636,
+        "p99Ms": 0.5505000000000564,
+        "maxMs": 2.486599999999953,
+        "heap": {
+          "startBytes": 14660200,
+          "endBeforeGcBytes": 17954112,
+          "endAfterGcBytes": 15373008,
+          "deltaBytes": 3293912,
+          "bytesPerTick": 914.9755555555555,
+          "retainedDeltaBytes": 712808,
+          "retainedBytesPerTick": 198.00222222222223
+        },
+        "coverage": {
+          "executed": 3600,
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "blizzardTicks": 1560,
+          "minEnemies": 125,
+          "maxEnemies": 126,
+          "reshapes": [
+            {
+              "tick": 241,
+              "modifiedCells": 25,
+              "inverted": false
+            },
+            {
+              "tick": 1801,
+              "modifiedCells": 81,
+              "inverted": true
+            }
+          ],
+          "digest": "f363ff99"
+        },
+        "budget": {
+          "baselineMs": 0.4112,
+          "limitMs": 0.47287999999999997,
+          "passed": true
+        }
+      },
+      "attempt": 4,
+      "exitCode": 0
+    },
+    {
+      "report": {
+        "scenario": "adventure-dense-ink-blizzard-v1",
+        "seed": 42,
+        "ticks": 3600,
+        "warmupTicks": 3600,
+        "runtime": {
+          "node": "v22.23.5",
+          "platform": "win32",
+          "arch": "x64",
+          "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+        },
+        "avgMs": 0.1161283888888898,
+        "p95Ms": 0.4158999999999651,
+        "p99Ms": 0.5344000000000051,
+        "maxMs": 2.7282000000000153,
+        "heap": {
+          "startBytes": 14653808,
+          "endBeforeGcBytes": 19196296,
+          "endAfterGcBytes": 15376904,
+          "deltaBytes": 4542488,
+          "bytesPerTick": 1261.8022222222223,
+          "retainedDeltaBytes": 723096,
+          "retainedBytesPerTick": 200.86
+        },
+        "coverage": {
+          "executed": 3600,
+          "stages": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "blizzardTicks": 1560,
+          "minEnemies": 125,
+          "maxEnemies": 126,
+          "reshapes": [
+            {
+              "tick": 241,
+              "modifiedCells": 25,
+              "inverted": false
+            },
+            {
+              "tick": 1801,
+              "modifiedCells": 81,
+              "inverted": true
+            }
+          ],
+          "digest": "f363ff99"
+        },
+        "budget": {
+          "baselineMs": 0.4112,
+          "limitMs": 0.47287999999999997,
+          "passed": true
+        }
+      },
+      "attempt": 5,
+      "exitCode": 0
+    }
+  ],
+  "sha": "4d920cfe6b1a821df2026f2122223aa0fad42062",
+  "environment": "local isolated Windows checkout"
+}

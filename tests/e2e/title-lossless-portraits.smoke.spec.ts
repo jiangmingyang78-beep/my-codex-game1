@@ -1,6 +1,6 @@
 import { expect, test } from "./browser-fixture";
 
-test("The Adventure roster loads all five lossless hero portraits", async ({
+test("The Adventure roster fetches lossless hero portraits only as they are selected", async ({
   page,
 }) => {
   const portraits = new Map<string, string>();
@@ -14,16 +14,17 @@ test("The Adventure roster loads all five lossless hero portraits", async ({
     }
   });
   await page.goto("/");
+  expect(portraits.size).toBe(0);
   await page.locator('[data-ocid="title.adventure_button"]').click();
   const imgs = page.locator('[aria-label="Choose a hero"] img');
-  await expect(imgs).toHaveCount(5);
-  const heroes = [
-    "alvin_scribe",
-    "corvus_hunt",
-    "gale_smith",
-    "lin_tinder",
-    "suheng_herb",
-  ];
+  await expect(imgs).toHaveCount(1);
+  await expect.poll(() => [...portraits.keys()]).toEqual(["lin_tinder.webp"]);
+  const heroes = { Alvin: "alvin_scribe", Corvus: "corvus_hunt", Gale: "gale_smith", Lin: "lin_tinder", Suheng: "suheng_herb" };
+  for (const [name, id] of Object.entries(heroes)) {
+    await page.locator('[aria-label="Choose a hero"]').getByRole("button", {
+      name: new RegExp("^" + name + " "),
+    }).click();
+    await expect(imgs).toHaveCount(1);
   await expect
     .poll(() =>
       imgs.evaluateAll((images) =>
@@ -39,9 +40,9 @@ test("The Adventure roster loads all five lossless hero portraits", async ({
           .sort(),
       ),
     )
-    .toEqual(heroes.map((id) => [`${id}.webp`, 512, 512]));
-  for (const id of heroes)
+    .toEqual([[`${id}.webp`, 288, 288]]);
     expect(portraits.get(`${id}.webp`)).toContain("image/webp");
+  }
 });
 
 for (const unavailable of [false, true]) {
@@ -65,15 +66,7 @@ for (const unavailable of [false, true]) {
     if (unavailable) {
       await expect(lin.getByText("L", { exact: true })).toBeVisible();
       await expect(gale.getByText("G", { exact: true })).toBeVisible();
-    } else {
-      await expect
-        .poll(() =>
-          gale
-            .locator("img")
-            .evaluate((img: HTMLImageElement) => img.naturalWidth),
-        )
-        .toBe(512);
-    }
+    } else await expect(gale.locator("img")).toHaveCount(0);
     await expect(lin).toHaveAccessibleName("Lin Ember Gatherer Unlocked", {
       timeout: 2500,
     });
@@ -88,6 +81,8 @@ for (const unavailable of [false, true]) {
       page.getByRole("heading", { name: "Gale · Veteran Mill Blacksmith" }),
     ).toBeVisible();
     await expect(page.locator("#hero-unlock-condition")).toBeVisible();
+    if (unavailable) await expect(gale.getByText("G", { exact: true })).toBeVisible();
+    else await expect.poll(() => gale.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(288);
     await expect(newGame).toBeDisabled();
     await expect(page.getByRole("img", { name: "gale_smith" })).toHaveCount(0);
     await lin.focus();

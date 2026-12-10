@@ -39,7 +39,9 @@ test("InkBeatState sequences Beat 1 (0-33ms), Beat 2 (33-66ms), Beat 3 (66-366ms
 test("INK_WORLD_FRAG_SHADER locks 10 Hz boil and world-space pixel uniforms", () => {
   for (const token of [
     "uCameraWorldPx",
-    "uPixelScale",
+    "uResolution / logicScale",
+    "uniform vec4 uEclipseParams",
+    "uniform vec4 uInkParams0",
     "uBeatState",
     "floor(timeSec * 10.0)",
     "applyThreeBeatImpact",

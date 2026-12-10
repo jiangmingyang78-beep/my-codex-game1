@@ -239,7 +239,7 @@ export class InkVfxAudioController {
   destroy(): void {
     this.beats.destroy();
     this.fluid.destroy(this.postFx);
-    if (this.postFx) this.scene.cameras.main?.removePostPipeline(this.postFx);
+    if (this.postFx) setInkPostFxActive(this.scene, false);
     this.audio.destroy();
     this.particles.destroy();
     this.overlay.destroy();

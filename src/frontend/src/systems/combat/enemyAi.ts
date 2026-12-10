@@ -1,6 +1,7 @@
 import type { Point } from "@/core/ai/aiTypes";
 import type { AttackMove, EnemyDef } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { withinRadius } from "@/core/spatialHash";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import type { Projectile } from "@/core/types";
 import { chaseDisplacement } from "../movement";
@@ -244,7 +245,7 @@ export function updateProjectiles(
     const hit =
       !wall &&
       target &&
-      Math.hypot(target.x - p.x, target.y - p.y) <= HERO_RADIUS + 3;
+      withinRadius(target.x - p.x, target.y - p.y, HERO_RADIUS + 3);
     if (hit) strike(p, target);
     if (hit || wall || p.lifeSec <= 0) {
       const last = list.pop()!;

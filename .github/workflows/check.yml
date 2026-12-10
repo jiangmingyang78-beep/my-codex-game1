@@ -137,6 +137,8 @@ jobs:
         run: pnpm typecheck
       - name: Check dependency boundaries
         run: pnpm depcruise
+      - name: Headless simulation P95 budget
+        run: node --expose-gc scripts/bench-sim.mjs --check --no-profile
       - name: Build production game
         env:
           VITE_BASE_PATH: ${{ inputs.pages-base || '/' }}

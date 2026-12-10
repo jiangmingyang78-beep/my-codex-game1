@@ -1,4 +1,5 @@
 import { checkpointMemory } from "@/core/checkpointMemory";
+import { withinRadius } from "@/core/spatialHash";
 import type { RunState, Systems } from "@/core/types";
 import { forEachFireSource } from "../../../systems/campCircle";
 import {
@@ -94,7 +95,7 @@ export function isInsideInkSeal(
 ): boolean {
   const seal = getInkState(state).seal;
   if (!seal?.active) return false;
-  return Math.hypot(tx - seal.tx, ty - seal.ty) <= seal.radiusTiles;
+  return withinRadius(tx - seal.tx, ty - seal.ty, seal.radiusTiles);
 }
 
 export function isTileScarred(

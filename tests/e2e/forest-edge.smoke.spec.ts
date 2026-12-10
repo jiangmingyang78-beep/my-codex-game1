@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 test("Forest Edge plays from the title, builds a fence, and reloads the expedition", async ({ page }) => {
@@ -14,7 +15,17 @@ test("Forest Edge plays from the title, builds a fence, and reloads the expediti
     const ctx = (node as HTMLCanvasElement).getContext("2d");
     return ctx?.getImageData(8, 8, 1, 1).data[1];
   })).toBeGreaterThan(30);
-  await page.keyboard.press("ArrowLeft");
+  const box = (await canvas.boundingBox())!;
+  const leftTile = {
+    x: box.x + (6.5 * box.width) / 36,
+    y: box.y + (16.5 * box.height) / 22,
+  };
+  await page.mouse.move(leftTile.x, leftTile.y);
+  await page.mouse.down();
+  await page.mouse.move(leftTile.x + box.width / 36, leftTile.y);
+  await page.mouse.up();
+  await expect(page.getByText(/Day 1 · 08:00/)).toBeVisible();
+  await page.mouse.click(leftTile.x, leftTile.y);
   await expect(page.getByText(/Day 1 · 08:05/)).toBeVisible();
   await page.getByRole("button", { name: /Clear a forest window/ }).click();
   await expect(page.getByText(/Felled 10 trees/)).toBeVisible({ timeout: 8000 });
@@ -42,6 +53,86 @@ test("Forest Edge plays from the title, builds a fence, and reloads the expediti
   await page.getByRole("link", { name: "Main menu" }).click();
   await expect(page.getByRole("heading", { name: "Emberwood: Last Torch" })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+const forestKey = "emberwood:forest-edge:v1";
+
+async function forestCheckpoint(page: Page, day: number, x: number, y: number) {
+  await page.evaluate(({ key, day, x, y }) => {
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.day = day;
+    state.minute = 420;
+    state.player = { x, y };
+    state.night = null;
+    localStorage.setItem(key, JSON.stringify(state));
+  }, { key: forestKey, day, x, y });
+  await page.reload();
+}
+
+async function prepareForest(page: Page) {
+  await page.goto("/forest-edge.html");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText("Progress saved on this device.")).toBeVisible();
+}
+
+test("Forest Edge shows distinct low and high cavern levels and reloads a visit", async ({ page }) => {
+  await prepareForest(page);
+  await forestCheckpoint(page, 4, 30, 20);
+  await expect(page.getByRole("button", { name: "Underriver Gate", exact: true })).toContainText("Gate exposed");
+  await page.keyboard.press("e");
+  await expect(page.getByText("Underriver Cavern · Mud floor")).toBeVisible();
+  const canvas = page.locator(".forest-map canvas");
+  const floorColor = () => canvas.evaluate((element) =>
+    Array.from((element as HTMLCanvasElement).getContext("2d")!.getImageData(10 * 16 + 9, 14 * 16 + 9, 1, 1).data).join(","));
+  await expect.poll(floorColor).toBe("116,101,75,255");
+  await page.getByRole("button", { name: "Stone shaft", exact: true }).click();
+  await page.getByRole("button", { name: "Tie the old well rope" }).click();
+  await page.reload();
+  await expect(page.getByText("Underriver Cavern · Mud floor")).toBeVisible();
+  await page.getByRole("button", { name: "Gate to shore", exact: true }).click();
+  await page.getByRole("button", { name: "Follow the entrance back to shore" }).click();
+  await forestCheckpoint(page, 7, 26, 13);
+  await expect(page.getByRole("button", { name: "High-bank Well", exact: true })).toContainText("Well accessible");
+  await page.getByRole("button", { name: "Descend the well with the rope" }).click();
+  await expect(page.getByText("Underriver Cavern · High shelf")).toBeVisible();
+  await expect.poll(floorColor).not.toBe("116,101,75,255");
+  await page.getByRole("button", { name: "High shelf", exact: true }).click();
+  await page.getByRole("button", { name: "Gather a lantern fern and fruit seeds" }).click();
+  await expect(page.getByText(/You took a lantern fern/)).toBeVisible();
+});
+
+test("Forest Edge keeps weir and legacy actions in one save and retries an interrupted inheritance", async ({ page }) => {
+  await prepareForest(page);
+  await forestCheckpoint(page, 1, 27, 16);
+  await page.getByRole("button", { name: "Open two gaps in the weir" }).click();
+  await expect(page.getByText(/next return flow will feed both side channels/)).toBeVisible();
+  await forestCheckpoint(page, 3, 34, 5);
+  await page.getByRole("button", { name: /Weave a reed nursery/ }).click();
+  await forestCheckpoint(page, 15, 32, 5);
+  await page.getByRole("button", { name: "Leave a landmark and start the next expedition" }).click();
+  const dialog = page.getByRole("dialog", { name: "What should the next expedition inherit?" });
+  await dialog.getByLabel("Field map").selectOption("weir");
+  await page.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) {
+        Storage.prototype.setItem = write;
+        throw new DOMException("Test storage failure", "QuotaExceededError");
+      }
+      write.call(this, name, value);
+    };
+  }, forestKey);
+  await dialog.getByRole("button", { name: "Start new expedition with legacy" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).day, forestKey)).toBe(15);
+  await dialog.getByRole("button", { name: "Start new expedition with legacy" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/Day 1 · 08:00/)).toBeVisible();
+  await page.reload();
+  const inherited = page.getByRole("button", { name: /Inherited field map/ });
+  await expect(inherited).toContainText("Weir set to split the next flow");
+  await inherited.click();
+  await expect(page.getByRole("button", { name: "Open two gaps in the weir" })).toBeVisible();
 });
 
 test("Forest Edge accepts touch map input and recovers from invalid stored data", async ({ browser, baseURL }) => {

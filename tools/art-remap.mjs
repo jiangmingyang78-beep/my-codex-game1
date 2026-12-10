@@ -11,7 +11,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { ENVIRONMENT_PALETTE } from "./hero-sheets/palette.mjs";
 
-export const DAWNLIKE_COMMIT = "b5898187c2253d9213e4ae02d7228e81cdace302";
+const DAWNLIKE_COMMIT = "b5898187c2253d9213e4ae02d7228e81cdace302";
 const DAWNLIKE_BASE = `https://raw.githubusercontent.com/tommyettinger/DawnLikeAtlas/${DAWNLIKE_COMMIT}/renamed/`;
 
 export const INK = ENVIRONMENT_PALETTE.outline;
@@ -27,7 +27,7 @@ export function rgb(code) {
 }
 
 /** Nearest colour in a ramp, weighted towards perceived green luminance. */
-export function nearest(colors, r, g, b) {
+function nearest(colors, r, g, b) {
   let best = colors[0];
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const color of colors) {

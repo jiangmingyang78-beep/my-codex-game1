@@ -1,4 +1,8 @@
+import { bayActions } from "./backbay";
+import { cavernActions } from "./cavern";
 import { advance, checkWolfEncounter } from "./ecology";
+import { nestActions } from "./nest";
+import { habitatActions, shoalActions } from "./shore";
 import {
   type ForestState,
   type Plan,
@@ -7,20 +11,31 @@ import {
   landmarks,
   plans,
 } from "./state";
-import { distance, near, offset, passable } from "./terrain";
+import { distance, near, offset, passable, position } from "./terrain";
+import { type WaterAction, roomWalkable } from "./waterState";
 
 export function step(state: ForestState, delta: Point) {
-  const point = offset(state.player, delta);
-  if (distance(state.player, point) !== 1 || !passable(state, point))
-    return "blocked";
-  state.player = point;
+  const at = position(state);
+  const point = offset(at, delta);
+  if (distance(at, point) !== 1) return "blocked";
+  const visit = state.water.chamber.visit;
+  if (visit) {
+    if (!roomWalkable(visit.layer, point)) return "blocked";
+    visit.at = point;
+  } else {
+    if (!passable(state, point)) return "blocked";
+    state.player = point;
+  }
   advance(state, balance.walkMinutes);
+  if (visit !== state.water.chamber.visit || (!visit && state.player !== point))
+    return "retreated";
   return checkWolfEncounter(state);
 }
 
 export function canChoosePlan(state: ForestState, plan: Plan) {
   return (
     !state.night &&
+    !state.water.chamber.visit &&
     (!state.worked ||
       state.plan !== plan ||
       plans[plan].cuts.some((index) => !state.cuts[index]))
@@ -214,20 +229,67 @@ const actions = {
   }
 >;
 
-export type Action = keyof typeof actions;
-const actionIds = Object.keys(actions) as Action[];
+type BaseAction = keyof typeof actions;
+export type Action = BaseAction | WaterAction["id"];
+const actionIds = Object.keys(actions) as BaseAction[];
+
+function fieldActions(state: ForestState) {
+  const cavern = cavernActions(state);
+  if (state.water.chamber.visit) return cavern;
+  const waitTo = (minute: number) => advance(state, minute - state.minute);
+  return [
+    ...cavern,
+    ...nestActions(state, waitTo),
+    ...bayActions(state),
+    ...shoalActions(state),
+    ...habitatActions(state, waitTo),
+  ];
+}
+
+function baseAllowed(state: ForestState, id: BaseAction) {
+  return (
+    (!state.water.chamber.visit || id === "heal" || id === "eat") &&
+    actions[id].allowed(state)
+  );
+}
 
 export function availableActions(state: ForestState) {
-  return actionIds
-    .filter((id) => actions[id].allowed(state))
-    .map((id) => ({
+  return [
+    ...actionIds
+      .filter((id) => baseAllowed(state, id))
+      .map((id) => ({ id, label: actions[id].label, priority: undefined })),
+    ...fieldActions(state).map(({ id, label, priority }) => ({
       id,
-      label: actions[id].label,
-    }));
+      label,
+      priority,
+    })),
+  ];
+}
+
+export function primaryAction(
+  state: ForestState,
+  offered = availableActions(state),
+) {
+  const preferred = offered.reduce<(typeof offered)[number] | undefined>(
+    (best, action) =>
+      action.priority !== undefined &&
+      action.priority < (best?.priority ?? Number.POSITIVE_INFINITY)
+        ? action
+        : best,
+    undefined,
+  );
+  if (preferred) return preferred;
+  return offered.find(({ id }) => id !== "heal" && id !== "eat") ?? offered[0];
 }
 
 export function interact(state: ForestState, action: Action) {
-  if (!actions[action].allowed(state)) return false;
-  actions[action].run(state);
+  if (!Object.hasOwn(actions, action)) {
+    const chosen = fieldActions(state).find(({ id }) => id === action);
+    if (!chosen) return false;
+    chosen.run();
+    return true;
+  }
+  if (!baseAllowed(state, action as BaseAction)) return false;
+  actions[action as BaseAction].run(state);
   return true;
 }

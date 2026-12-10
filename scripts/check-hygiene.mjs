@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { sourceParser } from "./lib/node-bundle.mjs";
+import { inspectSource } from "./lib/source-hygiene.mjs";
 
 const MAX_LINES = 300;
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -15,8 +17,7 @@ const SOURCE_EXT = /\.(ts|tsx|js|jsx|mjs)$/;
 const EXCLUDE_RE = /(?:^|\/)(?:data|assets)\/|\.d\.ts$|\.(?:test|spec)\./;
 const ESCAPE_RE =
   /\bas\s+any\b|@ts-ignore\b|@ts-expect-error(?![ \t]*[:\-\w\s]{4,})/g;
-const EMPTY_CATCH_RE =
-  /\bcatch\s*(?:\([^)]*\))?\s*\{\s*(?:\/\/[^\n]*\n\s*)*\}/g;
+const parse = await sourceParser();
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -29,6 +30,7 @@ function walk(dir, out = []) {
 
 const currentOversized = {};
 const currentDefensive = {};
+const failures = [];
 let scanned = 0;
 
 for (const file of walk(srcRoot)) {
@@ -40,12 +42,29 @@ for (const file of walk(srcRoot)) {
   if (lines > MAX_LINES) currentOversized[rel] = lines;
 
   const escapeHatches = (text.match(ESCAPE_RE) ?? []).length;
-  const emptyCatches = (text.match(EMPTY_CATCH_RE) ?? []).length;
+  const ast = inspectSource(parse(rel, text), rel);
+  let emptyCatches = 0;
+  for (const { rule, start, method } of ast) {
+    if (rule === "empty-catch") {
+      emptyCatches++;
+    } else {
+      const line = text.slice(0, start).split("\n").length;
+      failures.push(rule + ": " + rel + ":" + line + (method ? " uses ." + method + "() in a simulation tick" : ""));
+    }
+  }
   if (escapeHatches > 0 || emptyCatches > 0) {
     currentDefensive[rel] = { escapeHatches, emptyCatches };
   }
 }
 
+function fail(failures) {
+  if (!failures.length) return;
+  console.error("[check:hygiene] FAILED:");
+  for (const issue of failures) console.error("  - " + issue);
+  process.exit(1);
+}
+
+fail(failures);
 if (initBaseline) {
   const payload = {
     maxLines: MAX_LINES,
@@ -71,7 +90,6 @@ if (!existsSync(baselinePath)) {
 }
 
 const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
-const failures = [];
 
 for (const [rel, lines] of Object.entries(currentOversized)) {
   const allowed = baseline.oversizedFiles?.[rel] ?? MAX_LINES;
@@ -99,11 +117,7 @@ for (const [rel, counts] of Object.entries(currentDefensive)) {
   }
 }
 
-if (failures.length > 0) {
-  console.error("[check:hygiene] FAILED:");
-  for (const f of failures) console.error(`  - ${f}`);
-  process.exit(1);
-}
+fail(failures);
 
 if (updateBaseline) {
   const nextOversized = {};

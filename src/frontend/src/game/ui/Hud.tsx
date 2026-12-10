@@ -50,7 +50,7 @@ const StatBar = memo(function StatBar({
   tone,
 }: BarProps) {
   const current = Math.max(0, Math.min(max, value));
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const fill = Math.round((current / max) * 1000) / 1000;
   return (
     <div
       role="meter"
@@ -65,7 +65,7 @@ const StatBar = memo(function StatBar({
         {icon}
       </span>
       <div className={`pixel-bar ${tone} min-w-0 flex-1`} aria-hidden="true">
-        <span style={{ width: `${pct}%` }} />
+        <span style={{ transform: `scaleX(${fill})` }} />
       </div>
       <span
         data-hud-stat-label
@@ -112,7 +112,7 @@ function CompassReadout() {
 function ObjectiveLine() {
   const text = useTrait(HUD_ENTITY, ObjectiveTrait, "text");
   return (
-    <p className="pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
+    <p className="hud-island pixel-panel-flat px-3 py-2 text-xs leading-4 text-foreground">
       {text}
     </p>
   );
@@ -142,7 +142,7 @@ function VitalsPanel({ eternal }: { eternal: boolean }) {
         : "");
   const torchFull = !eternal && hud.light >= hud.maxLight && !flare;
   return (
-    <div className="pixel-panel flex flex-col gap-2 p-2">
+    <div className="hud-island pixel-panel flex flex-col gap-2 p-2">
       <StatBar
         icon={HP_ICON}
         label="Health"
@@ -215,7 +215,7 @@ function HudClock({ eternal }: { eternal: boolean }) {
   return (
     <div
       data-hud-clock
-      className={`pixel-panel absolute right-2 top-14 flex max-w-[calc(58vw_-_1.5rem)] items-center gap-2 px-2 py-2 md:left-1/2 md:right-auto md:top-3 md:max-w-none md:-translate-x-1/2 md:justify-center md:gap-3 md:px-3 ${eternal ? "md:w-80" : "md:w-52"}`}
+      className={`hud-island pixel-panel absolute right-2 top-14 flex max-w-[calc(58vw_-_1.5rem)] items-center gap-2 px-2 py-2 md:left-1/2 md:right-auto md:top-3 md:max-w-none md:-translate-x-1/2 md:justify-center md:gap-3 md:px-3 ${eternal ? "md:w-80" : "md:w-52"}`}
     >
       {eternal ? (
         <InfinityIcon

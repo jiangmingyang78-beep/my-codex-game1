@@ -21,10 +21,20 @@ const {
 } = entryImports;
 
 export function createSurvivalEntryModeChange(run) {
+  function paintEcologyGuide() {
+    if (!run.$("ecologyGuide").open) return;
+    run.$("ecologyEntries").innerHTML = biomes
+      .map(
+        (biome) =>
+          `<dt>${biome.name}</dt><dd>${run.habitatSummary(biome)}</dd>`,
+      )
+      .join("");
+  }
   function changeMode(
     next,
     worldId = run.getActiveWorld(),
     preset = SURVIVAL_PRESETS.standard,
+    loadedSave = undefined,
   ) {
     if (next !== run.mode) return;
     breadcrumb("Load Survival world");
@@ -32,7 +42,7 @@ export function createSurvivalEntryModeChange(run) {
     run.resetHudState();
     run.clearNaturalHits();
     run.setActiveWorld(worldId);
-    const saved = run.readSave();
+    const saved = loadedSave ?? run.readSave();
     if (!saved && run.getActiveWorld() === "classic")
       run.setActiveWorld(run.randomWorldId());
     run.survival = saved?.survival ?? run.makeDefaultSurvival(preset);
@@ -163,9 +173,8 @@ export function createSurvivalEntryModeChange(run) {
     run.$("biomeLegend").innerHTML = biomes
       .map((b) => `<span><i style="background:${b.map}"></i>${b.name}</span>`)
       .join("");
-    run.$("ecologyEntries").innerHTML = biomes
-      .map((b) => `<dt>${b.name}</dt><dd>${run.habitatSummary(b)}</dd>`)
-      .join("");
+    run.$("ecologyGuide").ontoggle = paintEcologyGuide;
+    paintEcologyGuide();
     run.$("gameMode").textContent = "Survival";
     run.updateTime();
     run.renderHud();

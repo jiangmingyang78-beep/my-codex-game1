@@ -7,7 +7,6 @@ import {
 import { loadStructureSheet } from "../game/textures/survivalStructureArt";
 import { loadTreeSheet } from "../game/textures/survivalTreeArt";
 import { installShowcaseShortcut } from "../render/lighting/ShowcaseShortcut";
-import { installOmenSurvey } from "./omenRuntime.js";
 import { wireSurvivalEcology } from "./survivalEntryEcology.js";
 import { wireSurvivalEnvironment } from "./survivalEntryEnvironment.js";
 import { createSurvivalEntryFarmTick } from "./survivalEntryFarmTick.js";
@@ -59,15 +58,22 @@ Object.assign(assembly, createSurvivalEntryTick(assembly));
 Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
 Object.assign(assembly, createSurvivalEntryFrame(assembly));
 const { loadWorldTuning } = entryImports;
-const [tuning, oreSheet, treeSheet, rockSheet, structureSheet] =
-  await Promise.all([
-    // Activities replace the placeholder after tuning has loaded.
-    loadWorldTuning(() => assembly.clearRaidPaths()),
-    loadQuarryVeins(),
-    loadTreeSheet(),
-    loadRockSheet(),
-    loadStructureSheet(),
-  ]);
+const [
+  tuning,
+  oreSheet,
+  treeSheet,
+  rockSheet,
+  structureSheet,
+  { installOmenSurvey },
+] = await Promise.all([
+  // Activities replace the placeholder after tuning has loaded.
+  loadWorldTuning(() => assembly.clearRaidPaths()),
+  loadQuarryVeins(),
+  loadTreeSheet(),
+  loadRockSheet(),
+  loadStructureSheet(),
+  import("./omenRuntime.js"),
+]);
 assembly.tuning = tuning;
 const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
 initializeSurvivalEntrySession(state);
@@ -85,7 +91,7 @@ wireSurvivalRenderer(run);
 const drawWorld = run.draw;
 const survey = installOmenSurvey(run);
 const updateWorld = run.update;
-run.update = (dt) => {
+run.update = (/** @type {number} */ dt) => {
   if (run.survival) survey.sync();
   updateWorld(dt);
 };

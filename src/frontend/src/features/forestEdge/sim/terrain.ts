@@ -12,6 +12,7 @@ import {
   trees,
   width,
 } from "./state";
+import { exposed, geography, roomWalkable, shores } from "./waterState";
 
 const directions = points([
   [1, 0],
@@ -27,7 +28,9 @@ export const offset = (a: Point, b: Point): Point => ({
   y: a.y + b.y,
 });
 export const near = (state: ForestState, point: Point) =>
-  distance(state.player, point) <= 1;
+  !state.water.chamber.visit && distance(state.player, point) <= 1;
+export const position = (state: ForestState) =>
+  state.water.chamber.visit?.at ?? state.player;
 export const isWater = (x: number, y: number) =>
   x >= 33 - Number(y < 4 || (y > 10 && y < 14)) || (x < 3 && y < 4);
 
@@ -43,8 +46,15 @@ const trails = {
 
 export function passable(state: ForestState, point: Point, animal = false) {
   const { x, y } = point;
-  if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1 || isWater(x, y))
-    return false;
+  if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1) return false;
+  if (isWater(x, y))
+    return (
+      !animal &&
+      x >= 33 &&
+      shores.some(
+        (side) => y === geography.shore[side].bed.y && exposed(state.day, side),
+      )
+    );
   const key = tileKey(point);
   const tree = beltIndices.get(key);
   return (
@@ -64,7 +74,29 @@ export function route(
   animal = false,
   adjacent = false,
 ): Point[] | null {
-  if (!adjacent && !passable(state, to, animal)) return null;
+  return findRoute(
+    from,
+    to,
+    (point) => passable(state, point, animal),
+    adjacent,
+  );
+}
+
+export function walkingRoute(state: ForestState, to: Point) {
+  const visit = state.water.chamber.visit;
+  const canWalk = visit
+    ? (point: Point) => roomWalkable(visit.layer, point)
+    : (point: Point) => passable(state, point);
+  return findRoute(position(state), to, canWalk, !canWalk(to));
+}
+
+function findRoute(
+  from: Point,
+  to: Point,
+  canWalk: (point: Point) => boolean,
+  adjacent: boolean,
+): Point[] | null {
+  if (!adjacent && !canWalk(to)) return null;
   const queue = [from];
   const parents = new Map([[tileKey(from), -1]]);
   for (let i = 0; i < queue.length; i++) {
@@ -83,7 +115,7 @@ export function route(
     for (const direction of directions) {
       const next = offset(current, direction);
       const key = tileKey(next);
-      if (passable(state, next, animal) && !parents.has(key)) {
+      if (canWalk(next) && !parents.has(key)) {
         parents.set(key, i);
         queue.push(next);
       }

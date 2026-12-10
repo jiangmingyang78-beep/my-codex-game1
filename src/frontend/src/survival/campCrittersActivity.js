@@ -67,6 +67,7 @@ export function createCampCrittersActivity(deps) {
     createCampCritterSite(deps);
 
   let campCritters = [];
+  let nextCritters = [];
   let critterGiftBubble = null;
   let nextCritterCheck = 0;
   let critterWork = createCampCritterWork();
@@ -140,6 +141,7 @@ export function createCampCrittersActivity(deps) {
     const steer = site
       ? steerCampCritterWork(critterWork, campCritters, site)
       : undefined;
+    const previousCritters = campCritters;
     campCritters = stepCampCritters(
       campCritters,
       dt,
@@ -147,7 +149,9 @@ export function createCampCrittersActivity(deps) {
       player,
       player.campSpeed ?? 0,
       steer,
+      nextCritters,
     );
+    nextCritters = previousCritters;
     const result =
       site && finishCampCritterStep(critterWork, campCritters, site);
     if (result) {
@@ -183,6 +187,7 @@ export function createCampCrittersActivity(deps) {
 
   function resetCampCritters(critterWorkClock) {
     campCritters = [];
+    nextCritters.length = 0;
     critterGiftBubble = null;
     nextCritterCheck = 0;
     critterWork = createCampCritterWork(critterWorkClock);

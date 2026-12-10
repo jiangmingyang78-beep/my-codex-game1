@@ -11,7 +11,11 @@ import type Phaser from "phaser";
 import { InkDissolveEffect } from "../../features/ink/view/fx/inkDissolveEffect";
 import { EnemyImpactPool } from "../feedback/enemyImpactPool";
 import { RENDER_DEPTH } from "../renderDepth";
-import { TEX, originOf } from "../textures/registerTextures";
+import {
+  TEX,
+  ensureEnemyTexture,
+  originOf,
+} from "../textures/registerTextures";
 
 const specialOverlays = new Map<string, SpecialOverlayRenderer>([
   [
@@ -140,6 +144,7 @@ export class EnemyViews {
       let body = this.enemies.get(e.id);
       if (!body) {
         const key = TEX.enemy(e.enemyId);
+        ensureEnemyTexture(this.scene, key);
         const o = originOf(key);
         body =
           this.freeEnemies.get(key)?.pop() ??

@@ -1,6 +1,6 @@
 /** Art Style Spec v1.0 palettes and hero sheet colors, in RGBA. */
 
-export function hex(code, alpha = 255) {
+function hex(code, alpha = 255) {
   const clean = code.replace("#", "");
   return [
     Number.parseInt(clean.slice(0, 2), 16),
@@ -31,7 +31,7 @@ export const TORCH_PALETTE = {
 };
 
 /** Lit terrain base colors, with an emissive accent for glowing embers. */
-export const TERRAIN_PALETTE = {
+const TERRAIN_PALETTE = {
   snow: {
     base: ENVIRONMENT_PALETTE.snowShadow,
     highlight: ENVIRONMENT_PALETTE.snowHighlight,
@@ -42,7 +42,7 @@ export const TERRAIN_PALETTE = {
 };
 
 /** Emissive and warning colors rendered without nighttime darkening. */
-export const SIGNAL_PALETTE = {
+const SIGNAL_PALETTE = {
   attackWarning: hex("#FF2A4B"),
   parryFlash: hex("#FFE84D"),
   poisonEcology: hex("#4CE062"),

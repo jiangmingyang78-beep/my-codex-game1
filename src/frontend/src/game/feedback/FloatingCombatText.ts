@@ -44,6 +44,7 @@ export class FloatingCombatText {
         .setDepth(RENDER_DEPTH.floatingText)
         .setVisible(false)
         .setActive(false);
+      text.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.pool.push({
         text,
         ageMs: 0,
@@ -71,12 +72,11 @@ export class FloatingCombatText {
     slot.y = Math.round(y);
     slot.risePx = spec.risePx;
 
-    slot.text
-      .setText(text)
-      .setColor(spec.color)
-      .setAlpha(1)
-      .setVisible(true)
-      .setActive(true);
+    const colorChanged = slot.text.style.color !== spec.color;
+    slot.text.style.color = spec.color;
+    if (slot.text.text !== text) slot.text.setText(text);
+    else if (colorChanged) slot.text.updateText();
+    slot.text.setAlpha(1).setVisible(true).setActive(true);
     // Place simultaneous nearby hits on separate lines so their digits do not merge.
     for (const other of this.pool) {
       if (other === slot || !this.active.has(other) || other.ageMs > 120)
@@ -90,7 +90,6 @@ export class FloatingCombatText {
       }
     }
     slot.text.setPosition(slot.x, slot.y);
-    slot.text.texture?.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
   update(dt: number): void {

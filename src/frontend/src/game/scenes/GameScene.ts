@@ -5,8 +5,9 @@ import { HUD_REFRESH_SEC, SCENE } from "../config";
 import { breadcrumb, setSnapshotReader } from "../diagnostics/report";
 import { touchInput } from "../input/touchInput";
 import { devFrame } from "../runtime/frameDelta";
-import { RunSession, type StartMode } from "../session/RunSession";
-import { reportFailure, takePendingRun } from "../session/activeRun";
+import type { RunSession } from "../session/RunSession";
+import { reportFailure } from "../session/activeRun";
+import { prepareWorldTexture } from "../textures/prepareWorldTexture";
 import { claimHud } from "../ui/hudLifetime";
 import { uiStore } from "../ui/store";
 import {
@@ -31,19 +32,14 @@ import {
   syncBoonOffer,
   watchTab,
 } from "./presentSceneOutput";
-
-interface StartOptions {
-  mode?: StartMode;
-  fromTitle?: boolean;
-  heroId?: string;
-  difficultyContractIds?: readonly string[];
-}
+import { type SceneStartOptions, attachSceneRun } from "./sceneRunStart";
 
 /** Samples input and presents the active simulation. */
 export class GameScene extends Phaser.Scene {
-  private start: StartOptions = {};
+  private start: SceneStartOptions = {};
   private session!: RunSession;
   private view: GameSceneView | null = null;
+  private loading: Promise<boolean> | undefined;
   private runInput = new SceneRunInput();
   private screen: PlayScreen = "playing";
   private cleanups: (() => void)[] = [];
@@ -53,7 +49,7 @@ export class GameScene extends Phaser.Scene {
     super(SCENE.game);
   }
 
-  init(data: StartOptions): void {
+  init(data: SceneStartOptions): void {
     this.start = data ?? {};
   }
   preload(): void {
@@ -68,34 +64,34 @@ export class GameScene extends Phaser.Scene {
     this.hudClock = 0;
     this.runInput = new SceneRunInput();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.teardown, this);
-    try {
-      registerHeroAnimations(this);
-      const attached = takePendingRun();
-      if (this.start.fromTitle && !attached) return;
-      this.view = this.build(attached);
-    } catch (error) {
+    void this.startView().catch((error) => {
       console.error(error);
       reportFailure(
         "Playground is starting unsuccessfully. Please return the title and try again.",
         error,
       );
       this.teardown();
-    }
+    });
   }
-  private build(attached: RunSession | null): GameSceneView {
-    this.session =
-      attached ??
-      new RunSession(
-        this.start.mode ?? "new",
-        this.start.heroId,
-        undefined,
-        this.start.difficultyContractIds,
-      );
+  private async startView(): Promise<void> {
+    registerHeroAnimations(this);
+    const session = attachSceneRun(this.start);
+    if (!session) return;
+    this.cleanups.push(() => session.release());
+    const bake = prepareWorldTexture(this, session.sys.world);
+    if (bake) {
+      this.loading = bake;
+      if (!(await bake) || this.loading !== bake) return;
+      this.loading = undefined;
+    }
+    this.session = session;
+    this.view = this.build();
+  }
+  private build(): GameSceneView {
     const { state, eternal } = this.session;
     this.cleanups.push(
       claimHud(this.session),
       setSnapshotReader(() => summarizeRunSnapshot(state, eternal)),
-      () => this.session.release(),
     );
     if (!eternal) this.cleanups.push(fitAdventureViewport(this.scale));
     const view = new GameSceneView(this, this.session, (cleanup) => {
@@ -121,7 +117,7 @@ export class GameScene extends Phaser.Scene {
   update(time: number, deltaMs: number): void {
     const view = this.view;
     if (!view) {
-      if (!uiStore.get().error) this.scene.start(SCENE.title);
+      if (!this.loading && !uiStore.get().error) this.scene.start(SCENE.title);
       return;
     }
     const sec = Math.min(deltaMs / 1000, 0.1);
@@ -255,6 +251,7 @@ export class GameScene extends Phaser.Scene {
     clearGameplayToasts(this);
     this.runInput.clear();
     this.view = null;
+    this.loading = undefined;
     for (const cleanup of this.cleanups.splice(0)) cleanup();
   }
 }

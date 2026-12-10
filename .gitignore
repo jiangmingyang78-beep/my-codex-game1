@@ -12,3 +12,5 @@ dist/
 /Emberwood-game-source-*.zip
 /Emberwood-AI-Source.md
 /tools/knowledge-system/generated/
+/mods/**/obj/
+/mods/**/bin/

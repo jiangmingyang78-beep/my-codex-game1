@@ -72,7 +72,11 @@ const EquipmentBadge = memo(
     const ready = remaining === 0 && canUse && !postureBlocked;
     const seconds = Math.ceil(remaining ?? 0);
     const readyRatio =
-      max > 0 ? Math.min(1, Math.max(0, 1 - (remaining ?? 0) / max)) : 1;
+      max > 0
+        ? Math.round(
+            Math.min(1, Math.max(0, 1 - (remaining ?? 0) / max)) * 48,
+          ) / 48
+        : 1;
     const status = postureBlocked
       ? "Posture broken · Dash unavailable"
       : cooling
@@ -116,7 +120,7 @@ const EquipmentBadge = memo(
           aria-label={item.name}
           aria-describedby={tooltipId}
           onClick={(event) => event.currentTarget.focus()}
-          className="relative isolate flex h-9 w-9 items-center justify-center rounded-full before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-card before:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:h-10 sm:w-10"
+          className="hud-island relative isolate flex h-9 w-9 items-center justify-center rounded-full before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-card before:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:h-10 sm:w-10"
         >
           <svg
             viewBox="0 0 40 40"
@@ -207,7 +211,7 @@ export const EquipmentRingRail = memo(function EquipmentRingRail({
     <ul
       data-hud-equipment
       aria-label="Carried equipment"
-      className="flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
+      className="hud-rail flex max-h-[42dvh] flex-col flex-wrap content-start items-start gap-2 overflow-visible"
     >
       {items.map((item) => (
         <EquipmentBadge

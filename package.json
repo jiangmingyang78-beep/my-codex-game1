@@ -11,9 +11,13 @@
   "scripts": {
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
+    "typecheck:native": "node scripts/typecheck-native.mjs",
+    "subset:font": "node scripts/subset-font.mjs",
+    "check:runtime-perf": "node scripts/check-runtime-perf.mjs",
     "test": "node tests/run-unit-tests.mjs",
     "check:tapes": "node scripts/check-golden-tapes.mjs",
     "test:simulation": "node scripts/smoke-simulation.mjs",
+    "bench:sim": "node --expose-gc scripts/bench-sim.mjs",
     "check": "pnpm -r --if-present run check",
     "check:all": "pnpm typecheck && pnpm check && pnpm test && pnpm build",
     "check:swc": "node scripts/check-swc.cjs",
@@ -43,8 +47,10 @@
     "@playwright/test": "1.58.2",
     "@swc/core": "^1.16.22",
     "dependency-cruiser": "^18.9.0",
+    "fast-check": "4.11.0",
     "knip": "^6.49.0",
     "pngjs": "7.0.0",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "subset-font": "2.4.0"
   }
 }

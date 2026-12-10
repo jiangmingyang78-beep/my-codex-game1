@@ -17,6 +17,8 @@ export function bindInputWorldDialogs(deps) {
     setPhase,
     clearDiscoveryTimer,
     writeSave,
+    readSave,
+    getActiveWorld,
     survivalHud,
     paintNightForecast,
     paintVisitorOffer,
@@ -146,18 +148,28 @@ export function bindInputWorldDialogs(deps) {
     }
   });
 
-  function enterWorld(id, preset = SURVIVAL_PRESETS.standard) {
+  function enterWorld(
+    id,
+    preset = SURVIVAL_PRESETS.standard,
+    loadExisting = false,
+  ) {
     if (getState().phase !== "worlds" || !validWorldId(id)) return;
+    const loadTarget = loadExisting && id !== getActiveWorld();
+    const saved = loadTarget ? readSave(id) : undefined;
+    if (loadTarget && !saved) {
+      $("worldFileStatus").textContent = "Could not read that saved world.";
+      return;
+    }
     if (!writeSave(true)) {
       $("worldFileStatus").textContent =
         "World not switched. The current world could not be saved. Check browser storage permissions or free up space, then try again.";
       return;
     }
     $("worldDialog").close();
-    changeMode("survival", id, preset);
+    changeMode("survival", id, preset, saved);
   }
   $("loadWorld").addEventListener("click", () =>
-    enterWorld($("savedWorlds").value),
+    enterWorld($("savedWorlds").value, SURVIVAL_PRESETS.standard, true),
   );
   $("createWorld").addEventListener("click", () =>
     enterWorld(

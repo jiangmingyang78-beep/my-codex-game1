@@ -1,0 +1,56 @@
+{
+  "scenario": "adventure-dense-ink-blizzard-v1",
+  "seed": 42,
+  "ticks": 3600,
+  "warmupTicks": 3600,
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "AMD EPYC 7763 64-Core Processor                "
+  },
+  "avgMs": 0.20223427777777728,
+  "p95Ms": 0.4716000000000804,
+  "p99Ms": 0.8393000000000939,
+  "maxMs": 4.988499999999931,
+  "heap": {
+    "startBytes": 14674776,
+    "endBeforeGcBytes": 23471944,
+    "endAfterGcBytes": 15322656,
+    "deltaBytes": 8797168,
+    "bytesPerTick": 2443.657777777778,
+    "retainedDeltaBytes": 647880,
+    "retainedBytesPerTick": 179.96666666666667
+  },
+  "coverage": {
+    "executed": 3600,
+    "stages": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "blizzardTicks": 1560,
+    "minEnemies": 125,
+    "maxEnemies": 126,
+    "reshapes": [
+      {
+        "tick": 241,
+        "modifiedCells": 25,
+        "inverted": false
+      },
+      {
+        "tick": 1801,
+        "modifiedCells": 81,
+        "inverted": true
+      }
+    ],
+    "digest": "f363ff99"
+  },
+  "budget": {
+    "baselineMs": 0.4112,
+    "limitMs": 0.47287999999999997,
+    "passed": true
+  }
+}

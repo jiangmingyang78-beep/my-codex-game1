@@ -47,11 +47,24 @@ export function isPitchDark(
 
 export function hasNearbyElite<T extends Position & { hp: number }>(
   position: Position,
-  enemies: Iterable<T>,
+  enemies: Iterable<T> | Readonly<Record<string, T>>,
   tile: number,
   elite: (enemy: T) => boolean,
 ): boolean {
   const range = (sanity.eliteRangeTiles * tile) ** 2;
+  if (!(Symbol.iterator in enemies)) {
+    for (const id in enemies) {
+      const enemy = enemies[id];
+      if (
+        enemy.hp > 0 &&
+        elite(enemy) &&
+        Object.hasOwn(enemies, id) &&
+        (enemy.x - position.x) ** 2 + (enemy.y - position.y) ** 2 <= range
+      )
+        return true;
+    }
+    return false;
+  }
   for (const enemy of enemies) {
     if (
       enemy.hp > 0 &&

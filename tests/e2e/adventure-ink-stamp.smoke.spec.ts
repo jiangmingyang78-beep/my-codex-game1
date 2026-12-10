@@ -13,7 +13,7 @@ test("the short ink stamp follows the active stage after a quick restore", async
 	await page.keyboard.press("c");
 	await expect(hud.getByText("1 · Faded Verdant")).toBeVisible();
 	await expect(stamp).toBeVisible();
-	await expect(stamp).toHaveCSS("animation-name", "pulse", { timeout: 500 });
+	await expect(stamp).toHaveCSS("animation-name", "ink-hud-stamp", { timeout: 500 });
 
 	await page.keyboard.press("v");
 	await expect(hud.getByText("0 · Natural")).toBeVisible();

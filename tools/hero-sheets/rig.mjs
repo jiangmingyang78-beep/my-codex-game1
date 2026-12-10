@@ -4,7 +4,7 @@
  */
 import { O } from "./palette.mjs";
 
-export const FOOT_FILL_Y = 26;
+const FOOT_FILL_Y = 26;
 
 /** Returns the standard action posture parameter according to frame serial number 0.15. */
 export function poseFor(frame) {

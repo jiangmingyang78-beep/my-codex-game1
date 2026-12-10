@@ -2,6 +2,15 @@
 
 Use this checklist for browser automation or manual playtesting. The game runs client-side in Phaser 3.90.0 and saves to `localStorage`. Rule systems live in `src/frontend/src/core` and `src/frontend/src/systems`. JSON files under `src/frontend/src/data` are the source of truth.
 
+## R4 性能回归验收
+
+| 操作 | 预期 |
+| --- | --- |
+| 触屏打开 Adventure 菜单后开始游戏并点击 Attack | Phaser 在开局时加载，攻击、画面和 HUD 正常就绪。 |
+| Forest Edge 点按地图移动、尝试拖动，再保存并刷新 | 点按落到缩放后的正确格子，拖动不触发移动，刷新恢复已保存进度。 |
+| 打开 Survival 世界列表，切换有效存档，再选择一个已损坏的世界 | 有效世界恢复原进度。损坏世界显示提示，当前世界仍可继续。 |
+| 在触屏软件渲染、桌面 Light2D 和强制 Canvas 下启动 Survival | 各路径均能显示世界与光照。桌面 Light2D 丢失上下文后回退到 LightGrid。 |
+
 ## A5 回归验收
 
 | 操作 | 预期 |
@@ -333,6 +342,11 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 ## Forest Edge expedition
 
 - [x] Open Forest Edge from the title screen and walk to the stump. Verify the keep, window, and side-opening plans change the shelterbelt, canopy, and wildlife as expected.
+- [x] Keep the nest island moored. Enter the low gate on water day 4, gather timber, tie the rope, reload in the cavern, and use the high well during return flow.
+- [x] Let the island drift south on water day 7. Wait at the south mooring on day 8, observe the birds, and use the willow roots to reach the same high shelf. Verify automatic retreat when the entrance floods or loses its float.
+- [x] Compare concentrated and split backbay drift, the landing birds, actual deer visits and the wolf route, the two return paths, and once-per-site harvests.
+- [x] Confirm the primary action below the map agrees with E and that the field guide reports night travel and water conditions. Check touch movement at a phone viewport.
+- [x] Inherit a reed nursery and field map from day 15, verify the old date survives reload, and retry a rejected save without losing the current expedition.
 - [x] Spend wood to build a garden fence, wait at the cabin until dusk, reload during the night, sleep to dawn, and harvest.
 - [x] Verify the path selection, dawn rations, gathering, replanting, and wolf encounter with deterministic unit scenarios.
 - [x] Verify touch map input at 390 px, malformed save recovery, and restart confirmation in Chromium.
@@ -345,3 +359,31 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Verify all three production entries, dependency and gzip budgets, and the existing golden tapes.
 - [x] Pass 45 targeted Chromium checks across Adventure, Eternal, Survival, and Forest Edge, including the ink-seal and resupply regressions.
 - [ ] Complete the full cross-browser suite and physical-device playtest. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X1 performance checks
+
+- [x] Run the 3,600-tick Adventure workload with dense combat, all ink stages, both reshape routes, and a blizzard. Verify the P95 gate accepts normal execution and rejects the intentionally slowed control run.
+- [x] Run the AST hygiene fixtures, Knip, static data and dependency budgets, all three golden tapes, ink tests, the full unit suite, and the production gzip budgets.
+- [x] Verify all three production entry points, the Vite browser-error forwarding, and pixel equality after lossless normal-map recompression.
+- [ ] Confirm the first hosted Windows run within the committed P95 budget. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X2 startup and rendering checks
+
+- [x] Compare the cold page and Adventure hero chooser on the same Chrome and production preview. Verify lazy portraits and full-font fallback for a missing glyph.
+- [x] Observe all eight 1×1 WebGL draws and confirm the first C, X, R and stage IV windows render ink without shader compile/link calls. Record 120 consecutive RAF intervals and WebGL draw counts.
+- [x] Verify keyboard selection, ink shortcuts, reduced-motion stamp, equipment tooltip bounds, saved quick slots, Survival entry, real WebGL loss recovery and Canvas fallback.
+- [x] Pass static budgets, all three golden tapes, unit tests and the production build.
+- [ ] Repeat the GPU measurements on other GPU drivers and physical phones. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X3 simulation and loading checks
+
+- [x] Repeat the X1 workload five times and compare tick cost, garbage collection metrics, coverage and digest. Compare unrounded state hashes for all 3,600 ticks.
+- [x] Exercise 3,000 fixed-seed RLE, ink and blueprint cases, plus 2,000 spatial and distance equivalence cases.
+- [x] Verify the sliced Adventure and Eternal terrain canvases against the original painter by full pixel hash.
+- [x] Pass 11 production Chromium smoke cases and rerun the X2 shader probe on the final build.
+- [x] Run the 0.47288 ms P95 gate twice on hosted Windows and archive the raw evidence. Both runners exceeded the budget. [AI_HANDOFF.md](AI_HANDOFF.md)
+- [x] Run X1, original X3 and optimized X3 on the same `windows-2025` VM per job. Archive each uninstrumented timing, CPU profile, allocation profile and job log. [Raw evidence](perf/x3-acceptance/README.md)
+- [x] Pass all five formal 0.47288 ms P95 gate runs and the three golden tapes on the Xeon Platinum 8573C acceptance job at `977975e`. Record the separate paired sample above budget. [Results](AI_HANDOFF.md)
+- [x] Pass five formal P95 gate runs and three golden tapes on each of EPYC 9V74 and 9V45 at `242dfab`. [Windows jobs](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48391811729)
+- [ ] Recheck `242dfab` on EPYC 7763 when the hosted runner schedules that CPU.
+- [ ] Measure terrain slices and the single ground-texture upload on a physical low-end device.

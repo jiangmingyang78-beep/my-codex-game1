@@ -1,7 +1,6 @@
 import { type RefObject, useEffect } from "react";
-import { availableActions } from "../sim/commands";
-import { type Point, landmarks } from "../sim/state";
-import { near } from "../sim/terrain";
+import { availableActions, primaryAction } from "../sim/commands";
+import type { Point } from "../sim/state";
 import type { ForestSession } from "./session";
 
 const movement = new Map<string, Point>([
@@ -18,10 +17,12 @@ const movement = new Map<string, Point>([
 export function useForestControls(
   session: ForestSession,
   dialog: RefObject<HTMLDialogElement | null>,
+  legacy: RefObject<HTMLDialogElement | null>,
 ) {
   useEffect(() => {
     const held = new Set<string>();
-    const paused = () => document.hidden || dialog.current?.open;
+    const paused = () =>
+      document.hidden || dialog.current?.open || legacy.current?.open;
     let lastMove = 0;
     let nextNightTick = 0;
     const pressed = (event: KeyboardEvent) => {
@@ -39,15 +40,11 @@ export function useForestControls(
       if (event.repeat || (key !== "e" && key !== "f")) return;
       const { state } = session.getSnapshot();
       const actions = availableActions(state);
-      if (key === "e" && near(state, landmarks.lookout))
-        session.returnHome("short");
-      else {
-        const action =
-          key === "f"
-            ? actions.find(({ id }) => id === "heal" || id === "eat")
-            : actions[0];
-        if (action) session.act(action.id);
-      }
+      const action =
+        key === "f"
+          ? actions.find(({ id }) => id === "heal" || id === "eat")
+          : primaryAction(state, actions);
+      if (action) session.act(action.id);
     };
     const released = (event: KeyboardEvent) => {
       held.delete(event.key.toLowerCase());
@@ -92,5 +89,5 @@ export function useForestControls(
       document.removeEventListener("visibilitychange", stop);
       session.flush();
     };
-  }, [session, dialog]);
+  }, [session, dialog, legacy]);
 }

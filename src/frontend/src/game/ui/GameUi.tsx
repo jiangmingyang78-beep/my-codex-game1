@@ -1,4 +1,4 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { CraftPanel } from "./CraftPanel";
 import { ErrorScreen } from "./ErrorScreen";
 import { EternalOverlay } from "./EternalPrepPanel";
@@ -20,11 +20,15 @@ const DevToolbar = import.meta.env.DEV
   : null;
 
 /** DOM layer over the Phaser canvas. Everything is click-through except its buttons and panels. */
-export function GameUi() {
+export function GameUi({ initialAdventure }: { initialAdventure: boolean }) {
   const screen = useUi((s) => s.screen);
   const error = useUi((s) => s.error);
   const { largeHud } = usePlayerFeedback();
   const touch = useTouchControls();
+  const [adventureOpen, setAdventureOpen] = useState(initialAdventure);
+  useEffect(() => {
+    if (screen !== "title") setAdventureOpen(false);
+  }, [screen]);
   return (
     <div
       className="emberwood-ui game-play-overlay pointer-events-none absolute inset-0 overflow-hidden"
@@ -39,7 +43,10 @@ export function GameUi() {
       {error ? (
         <ErrorScreen report={error} onBack={() => commands.toTitle()} />
       ) : screen === "title" ? (
-        <TitleScreen />
+        <TitleScreen
+          adventureOpen={adventureOpen}
+          setAdventureOpen={setAdventureOpen}
+        />
       ) : (
         <>
           <div className="contents" inert={screen === "result"}>

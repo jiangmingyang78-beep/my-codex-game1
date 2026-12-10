@@ -1,4 +1,5 @@
 import config from "@/data/forestEdge.json";
+import { freshWater } from "./waterState";
 
 export type Point = { x: number; y: number };
 export type Plan = keyof typeof config.plans;
@@ -53,5 +54,6 @@ export function freshForest() {
     night: null as Night | null,
     lastHarvest: 0,
     last: initialMessage,
+    water: freshWater(),
   };
 }

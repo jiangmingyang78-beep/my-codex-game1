@@ -1,6 +1,7 @@
 import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyAttack } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { distance2D } from "@/core/spatialHash";
 import type {
   EnemyState,
   GameEvent,
@@ -23,7 +24,7 @@ export function clearPath(
   bx: number,
   by: number,
 ) {
-  const length = Math.hypot(bx - ax, by - ay);
+  const length = distance2D(bx - ax, by - ay);
   const samples = Math.ceil(length / (sys.data.tileSize / 2));
   for (let i = 1; i <= samples; i++) {
     const fraction = i / samples;
@@ -61,7 +62,7 @@ export function spawnThreat(
       }),
     );
     if (
-      Math.hypot(aim.x - target.x, aim.y - target.y) <= radius &&
+      distance2D(aim.x - target.x, aim.y - target.y) <= radius &&
       clearPath(state, sys, enemy.x, enemy.y, aim.x, aim.y) &&
       clearPath(state, sys, aim.x, aim.y, target.x, target.y)
     )
@@ -79,7 +80,7 @@ export function spawnThreat(
   }
   const dx = aim.x - enemy.x;
   const dy = aim.y - enemy.y;
-  const length = Math.hypot(dx, dy) || 1;
+  const length = distance2D(dx, dy) || 1;
   const speed = attack.projectileSpeedPxPerSec ?? 100;
   spawnEnemyProjectile(
     state,

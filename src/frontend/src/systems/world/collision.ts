@@ -61,10 +61,10 @@ export function moveWithCollision(
   out: MoveOut,
 ): MoveOut {
   const span = world.tileSize;
-  const bound = (delta: number, tiles: number) =>
-    Math.sign(delta) * Math.min(Math.abs(delta), span * tiles);
-  const boundedX = bound(dx, world.widthTiles);
-  const boundedY = bound(dy, world.heightTiles);
+  const boundedX =
+    Math.sign(dx) * Math.min(Math.abs(dx), span * world.widthTiles);
+  const boundedY =
+    Math.sign(dy) * Math.min(Math.abs(dy), span * world.heightTiles);
   const steps = Math.max(
     1,
     Math.ceil(Math.max(Math.abs(boundedX), Math.abs(boundedY)) / (span / 2)),

@@ -1,4 +1,8 @@
 import config from "@/data/forestEdge.json";
+import { bayDawn, bayDeerStop, bayNightPassed, bayWolfStop } from "./backbay";
+import { cavernDawn } from "./cavern";
+import { nestClock, nestDawn } from "./nest";
+import { fruitClock, shoreDawn } from "./shore";
 import {
   type Animal,
   type ForestState,
@@ -10,6 +14,7 @@ import {
   points,
 } from "./state";
 import { distance, journey, route } from "./terrain";
+import { geography, waterLayer } from "./waterState";
 
 const {
   wolfDen,
@@ -24,16 +29,8 @@ const guardRoute = [
   quietGrove,
   wolfGate,
   ...points(config.wildlife.guardRoute),
-  quietGrove,
-  wolfDen,
 ];
-const roamRoute = [
-  wolfDen,
-  quietGrove,
-  ...points(config.wildlife.roamRoute),
-  quietGrove,
-  wolfDen,
-];
+const roamRoute = [wolfDen, quietGrove, ...points(config.wildlife.roamRoute)];
 
 export function wind(state: ForestState) {
   const nightShift = state.minute >= balance.dusk && state.day % 4 === 3;
@@ -91,15 +88,28 @@ function beginNight(state: ForestState) {
     hasWolf &&
     !distantSignal &&
     (treesLeft >= 7 || (treesLeft >= 5 && wind(state).dx < 0) || edgeSignal);
+  const wolfStops = [...(guard ? guardRoute : roamRoute)];
+  const bayWolf = bayWolfStop(state);
+  if (bayWolf) wolfStops.push(geography.bay.narrows, bayWolf);
+  if (state.day > 1 && waterLayer(state.day) === "high")
+    wolfStops.push(geography.chamber.high.bank);
   const wolf = hasWolf
-    ? (journey(state, guard ? guardRoute : roamRoute, true) ?? [])
+    ? (journey(state, [...wolfStops, quietGrove, wolfDen], true) ?? [])
     : [];
-  const deerGoal = guard
-    ? deerRefuge
-    : state.fence
-      ? deerFenceApproach
-      : landmarks.garden;
-  const deer = journey(state, [deerEntry, deerGoal, deerEntry], true) ?? [];
+  const avoidSlope =
+    guard || (state.day === 1 && state.water.legacy?.kind === "grove");
+  const { west, meadow } = geography.habitat;
+  const deerStops = avoidSlope
+    ? [west, meadow]
+    : [deerRefuge, state.fence ? deerFenceApproach : landmarks.garden];
+  const bayDeer = bayDeerStop(state);
+  if (bayDeer) deerStops.push(bayDeer);
+  const deer =
+    journey(
+      state,
+      [deerEntry, ...deerStops, ...(avoidSlope ? [west] : []), deerEntry],
+      true,
+    ) ?? [];
   const reach = deer.findIndex(
     (cell) => distance(cell, landmarks.garden) === 0,
   );
@@ -118,7 +128,7 @@ function beginNight(state: ForestState) {
     pursuit: null,
   };
   state.last = guard
-    ? "The wolf patrols the forest edge. Deer turn north before reaching the garden."
+    ? "The wolf patrols the forest edge. Deer take the western path to the meadow."
     : state.fence
       ? "Deer linger outside the garden fence."
       : "The garden is exposed. Watch for deer coming down from the woods.";
@@ -167,6 +177,11 @@ function finishNight(
   ];
   state.bait = "off";
   state.night = null;
+  bayNightPassed(state, night);
+  if (
+    night.wolf.some((cell) => distance(cell, geography.chamber.high.bank) === 0)
+  )
+    state.water.chamber.wolfDay = state.day;
   state.day++;
   state.minute = balance.dawn;
   for (const [index, planted] of state.saplings.entries()) {
@@ -189,10 +204,17 @@ function finishNight(
       plant.ready = Math.min(3, plant.ready + 1);
     if (plant.age === 0) plant.ready = 0;
   }
+  shoreDawn(state, night, wind(state).dx);
+  bayDawn(state);
+  nestDawn(state);
+  cavernDawn(state);
 }
 
 export function advance(state: ForestState, minutes: number) {
+  const before = state.minute;
   state.minute += minutes;
+  nestClock(state, before);
+  fruitClock(state, before);
   if (!state.night && state.minute >= balance.dusk) beginNight(state);
   const night = state.night;
   if (!night) return;
@@ -208,7 +230,8 @@ export function advance(state: ForestState, minutes: number) {
 
 export function checkWolfEncounter(state: ForestState): "moved" | "retreated" {
   const night = state.night;
-  if (!night || state.wolfHit === state.day) return "moved";
+  if (!night || state.water.chamber.visit || state.wolfHit === state.day)
+    return "moved";
   const wolf = wildlife(state).find((animal) => animal.kind === "wolf");
   if (!wolf) return "moved";
   const follows =

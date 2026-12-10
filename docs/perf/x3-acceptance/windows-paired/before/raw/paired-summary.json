@@ -1,0 +1,250 @@
+{
+  "commit": "e4c532857c0d72fae35505a42ddc2de56a653801",
+  "baselineX1": "6e3bf4a8b1909cb7a23dc29383ebe3a2812d6c57",
+  "baselineX3": "4d920cfe6b1a821df2026f2122223aa0fad42062",
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "logicalCpus": 4
+  },
+  "limitMs": 0.47287999999999997,
+  "pairs": 6,
+  "summaries": [
+    {
+      "variant": "x1",
+      "p95Ms": [
+        0.8061999999999898,
+        0.8108000000001994,
+        0.819999999999709,
+        0.8303999999998268,
+        0.8532000000000153,
+        0.8730000000000473
+      ],
+      "medianP95Ms": 0.8251999999997679,
+      "ok": 0,
+      "phases": [
+        {
+          "phase": "ai",
+          "totalMs": 1172.917100000046,
+          "calls": 3600,
+          "avgMsPerTick": 0.32581030555556834
+        },
+        {
+          "phase": "collision",
+          "totalMs": 146.09589999989475,
+          "calls": 957749,
+          "avgMsPerTick": 0.04058219444441521
+        },
+        {
+          "phase": "grid",
+          "totalMs": 42.70219999998881,
+          "calls": 3600,
+          "avgMsPerTick": 0.011861722222219113
+        },
+        {
+          "phase": "ink",
+          "totalMs": 29.80880000003708,
+          "calls": 3606,
+          "avgMsPerTick": 0.008280222222232523
+        }
+      ],
+      "cpuTop": [
+        {
+          "samples": 2428,
+          "name": "updateEnemies",
+          "line": 19288
+        },
+        {
+          "samples": 1470,
+          "name": "stepCombat",
+          "line": 19672
+        },
+        {
+          "samples": 1106,
+          "name": "updateClimate",
+          "line": 19901
+        },
+        {
+          "samples": 577,
+          "name": "selectTarget",
+          "line": 16219
+        },
+        {
+          "samples": 560,
+          "name": "createEnemyUpdateContext",
+          "line": 18969
+        },
+        {
+          "samples": 358,
+          "name": "propagate",
+          "line": 14676
+        },
+        {
+          "samples": 278,
+          "name": "separate",
+          "line": 14816
+        },
+        {
+          "samples": 265,
+          "name": "refresh",
+          "line": 16148
+        },
+        {
+          "samples": 225,
+          "name": "updateAdventurePressure",
+          "line": 19932
+        },
+        {
+          "samples": 179,
+          "name": "updateBossCombat",
+          "line": 15866
+        },
+        {
+          "samples": 168,
+          "name": "steer",
+          "line": 14929
+        },
+        {
+          "samples": 154,
+          "name": "(garbage collector)",
+          "line": 0
+        },
+        {
+          "samples": 134,
+          "name": "compute",
+          "line": 14603
+        },
+        {
+          "samples": 127,
+          "name": "",
+          "line": 14533
+        },
+        {
+          "samples": 124,
+          "name": "clearPath",
+          "line": 18781
+        }
+      ],
+      "sampledBytes": 533224936
+    },
+    {
+      "variant": "x3",
+      "p95Ms": [
+        0.6876999999999498,
+        0.6883000000002539,
+        0.6885999999999513,
+        0.6973000000000411,
+        0.697400000000016,
+        0.7160999999998694
+      ],
+      "medianP95Ms": 0.6929499999999962,
+      "ok": 0,
+      "phases": [
+        {
+          "phase": "ai",
+          "totalMs": 922.7550999987943,
+          "calls": 3600,
+          "avgMsPerTick": 0.2563208611107762
+        },
+        {
+          "phase": "collision",
+          "totalMs": 151.2954000013051,
+          "calls": 957749,
+          "avgMsPerTick": 0.042026500000362524
+        },
+        {
+          "phase": "grid",
+          "totalMs": 42.05179999996835,
+          "calls": 3600,
+          "avgMsPerTick": 0.011681055555546764
+        },
+        {
+          "phase": "ink",
+          "totalMs": 30.39429999998538,
+          "calls": 3606,
+          "avgMsPerTick": 0.00844286111110705
+        }
+      ],
+      "cpuTop": [
+        {
+          "samples": 1202,
+          "name": "updateEnemies",
+          "line": 19612
+        },
+        {
+          "samples": 689,
+          "name": "stepCombat",
+          "line": 19997
+        },
+        {
+          "samples": 447,
+          "name": "snapshotEnemyCrowd",
+          "line": 19019
+        },
+        {
+          "samples": 399,
+          "name": "refresh",
+          "line": 16370
+        },
+        {
+          "samples": 341,
+          "name": "propagate",
+          "line": 14883
+        },
+        {
+          "samples": 249,
+          "name": "hasNearbyElite",
+          "line": 15406
+        },
+        {
+          "samples": 216,
+          "name": "selectTarget",
+          "line": 16451
+        },
+        {
+          "samples": 141,
+          "name": "compute",
+          "line": 14810
+        },
+        {
+          "samples": 135,
+          "name": "",
+          "line": 14740
+        },
+        {
+          "samples": 134,
+          "name": "clearPath",
+          "line": 19036
+        },
+        {
+          "samples": 126,
+          "name": "updateClimate",
+          "line": 20226
+        },
+        {
+          "samples": 116,
+          "name": "adventureEnemyDefinition",
+          "line": 16315
+        },
+        {
+          "samples": 111,
+          "name": "separate",
+          "line": 14699
+        },
+        {
+          "samples": 104,
+          "name": "cost",
+          "line": 15065
+        },
+        {
+          "samples": 99,
+          "name": "at",
+          "line": 12949
+        }
+      ],
+      "sampledBytes": 166097088
+    }
+  ]
+}

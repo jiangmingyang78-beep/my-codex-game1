@@ -1,5 +1,7 @@
+import { bayTrail } from "../sim/backbay";
 import { type Action, choosePlan, interact, step } from "../sim/commands";
 import { advance } from "../sim/ecology";
+import { startWithLegacy } from "../sim/legacy";
 import { parseForestSave } from "../sim/save";
 import {
   type Plan,
@@ -9,7 +11,7 @@ import {
   freshForest,
   landmarks,
 } from "../sim/state";
-import { homeTrail, near, passable, route } from "../sim/terrain";
+import { homeTrail, near, position, route, walkingRoute } from "../sim/terrain";
 
 const saveKey = "emberwood:forest-edge:v1";
 const noRoute =
@@ -125,18 +127,11 @@ export class ForestSession {
   }
 
   go(point: Point) {
-    this.start(
-      route(
-        this.state,
-        this.state.player,
-        point,
-        false,
-        !passable(this.state, point),
-      ),
-    );
+    this.start(walkingRoute(this.state, point));
   }
 
   plan(plan: Plan) {
+    if (this.state.water.chamber.visit) return;
     this.start(
       route(this.state, this.state.player, landmarks.board, false, true),
       plan,
@@ -160,14 +155,16 @@ export class ForestSession {
     this.start(toLookout && home ? [...toLookout, ...home.slice(1)] : null);
   }
 
+  returnFromBay(trail: "shortcut" | "detour") {
+    this.start(bayTrail(this.state, trail));
+  }
+
   walk(manual?: Point) {
     const next = this.path[this.pathIndex];
     if (!manual && !next) return;
     if (manual) this.stop();
-    const delta = manual ?? {
-      x: next.x - this.state.player.x,
-      y: next.y - this.state.player.y,
-    };
+    const { x, y } = position(this.state);
+    const delta = manual ?? { x: next.x - x, y: next.y - y };
     const result = step(this.state, delta);
     if (result !== "moved") {
       if (!manual && result === "blocked")
@@ -197,8 +194,29 @@ export class ForestSession {
 
   tickNight() {
     if (!this.state.night) return;
+    const at = position(this.state);
     advance(this.state, balance.nightTickMinutes);
+    if (at !== position(this.state)) this.stop();
     this.commit();
+  }
+
+  inherit(kind: string, noteId: string) {
+    const next = startWithLegacy(this.state, kind, noteId);
+    if (!next) return false;
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(next));
+    } catch {
+      this.status =
+        "The inherited expedition could not be saved. Your current expedition is still open.";
+      this.publish();
+      return false;
+    }
+    this.stop();
+    this.state = next;
+    this.status = saved;
+    this.dirty = false;
+    this.publish();
+    return true;
   }
 
   reset() {

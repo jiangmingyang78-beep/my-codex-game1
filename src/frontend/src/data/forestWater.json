@@ -1,0 +1,91 @@
+{
+  "cycle": [
+    "Return flow",
+    "Rising water",
+    "First ebb",
+    "Low water",
+    "Low water",
+    "Last ebb",
+    "Channel return"
+  ],
+  "returnDay": 7,
+  "benchDays": [1, 7],
+  "archDays": [4, 5, 6],
+  "inheritDay": 15,
+  "shore": {
+    "north": {
+      "name": "North gravel shoal",
+      "bank": { "x": 32, "y": 5 },
+      "bed": { "x": 34, "y": 5 },
+      "island": { "x": 34, "y": 6 },
+      "from": 3,
+      "until": 4,
+      "stock": 2
+    },
+    "south": {
+      "name": "South reed point",
+      "bank": { "x": 32, "y": 20 },
+      "bed": { "x": 34, "y": 20 },
+      "island": { "x": 34, "y": 18 },
+      "from": 4,
+      "until": 6,
+      "stock": 1
+    }
+  },
+  "nest": {
+    "landing": 720,
+    "takeoff": 551,
+    "watch": 571,
+    "seed": 645,
+    "watchEnd": 775
+  },
+  "chamber": {
+    "low": {
+      "bank": { "x": 30, "y": 20, "name": "Underriver Gate" },
+      "entry": { "x": 9, "y": 14, "name": "Gate to shore" },
+      "floor": [9, 12, 25, 15]
+    },
+    "high": {
+      "bank": { "x": 26, "y": 13, "name": "High-bank Well" },
+      "entry": { "x": 17, "y": 7, "name": "Well to shore" },
+      "floor": [13, 6, 25, 9]
+    },
+    "shaft": { "x": 17, "y": 11, "name": "Stone shaft" },
+    "wood": { "x": 23, "y": 14, "name": "Bundled timber" },
+    "shelf": { "x": 24, "y": 7, "name": "High shelf" },
+    "ledge": { "x": 18, "y": 10 },
+    "pillars": [[13, 13], [21, 12], [20, 7]],
+    "timber": 2
+  },
+  "bay": {
+    "fork": { "x": 27, "y": 16, "name": "Reed Weir" },
+    "narrows": { "x": 30, "y": 16 },
+    "sites": {
+      "main": { "x": 31, "y": 16, "name": "Backbay" },
+      "west": { "x": 26, "y": 15, "name": "West Reed Channel" },
+      "east": { "x": 28, "y": 19, "name": "South Sand Channel" }
+    },
+    "shortcut": [[30, 16], [27, 16], [22, 16], [17, 16]],
+    "detour": [[31, 20], [24, 19], [7, 19], [7, 17]],
+    "harvestFrom": 3,
+    "expiresAfter": 5,
+    "birdsFrom": 450,
+    "birdsUntil": 845
+  },
+  "habitat": {
+    "north": { "x": 13, "y": 6, "name": "North Slope" },
+    "south": { "x": 29, "y": 17, "name": "South Hollow" },
+    "source": { "x": 29, "y": 12, "name": "Streamside Berries" },
+    "meadow": { "x": 14, "y": 18, "name": "South Meadow" },
+    "west": { "x": 6, "y": 11 },
+    "groveTrees": [[12, 7], [14, 5], [14, 7]],
+    "birdLand": 640,
+    "birdTakeoff": 580,
+    "birdWatch": 598,
+    "birdDepart": 810,
+    "ripeDays": 3,
+    "sproutDays": 2,
+    "nurseryWood": 2,
+    "maxSnails": 4
+  }
+}

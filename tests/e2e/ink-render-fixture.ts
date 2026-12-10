@@ -16,6 +16,7 @@ export async function openRun(page: Page) {
 				"view",
 			),
 	);
+	await page.waitForFunction(() => performance.getEntriesByName("adventure-shaders-ready").length > 0);
 	await page.evaluate(async () => {
 		const path = "/src/features/ink/sim/inkPolarity.ts";
 		const { getInkState } = await import(/* @vite-ignore */ path);

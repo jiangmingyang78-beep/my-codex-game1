@@ -59,7 +59,15 @@ function bindBundleHints(run) {
 }
 
 export function wireSurvivalTransparency(run) {
-  const index = createSurvivalLookupIndex(run);
+  let cached;
+  const current = () => {
+    cached ??= createSurvivalLookupIndex(run);
+    return cached;
+  };
+  const index = {
+    get: (id, mode) => current().get(id, mode),
+    enemyDrops: (id) => current().enemyDrops(id),
+  };
   bindBundleHints(run);
   bindItemLookup({
     index,

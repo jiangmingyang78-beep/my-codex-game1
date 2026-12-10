@@ -2,7 +2,7 @@
 // inline markup is applied, and links are limited to http(s) and repo paths.
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export const slugify = (text) =>
+const slugify = (text) =>
   text.toLowerCase().replace(/[`*_]/g, "").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
 /** Resolves a relative link against the folder of the document that contains it. */

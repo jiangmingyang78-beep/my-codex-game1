@@ -1,5 +1,33 @@
 import { expect, test } from "./browser-fixture";
 
+test("A listed world with a damaged save leaves the active world open", async ({ page }) => {
+  await page.goto("/survival.html");
+  const world = page.locator("#worldSeed");
+  async function createWorld(seed: string) {
+    await page.locator("#openWorld").click();
+    await page.locator("#seedInput").fill(seed);
+    await page.locator("#createWorld").click();
+    await expect(world).toContainText(seed);
+  }
+  await createWorld("52");
+  await createWorld("53");
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(
+      (entry) => entry.includes("emberwood-survival-1") && entry.endsWith("-52"),
+    );
+    if (!key) throw new Error("Missing seed 52 checkpoint");
+    localStorage.setItem(key, "{");
+  });
+  await page.reload();
+  await expect(world).toContainText("53");
+  await page.locator("#openWorld").click();
+  await page.locator("#savedWorlds").selectOption("52");
+  await page.locator("#loadWorld").click();
+  await expect(page.locator("#worldFileStatus")).toHaveText("Could not read that saved world.");
+  await expect(page.locator("#worldDialog")).toBeVisible();
+  await expect(world).toContainText("53");
+});
+
 test("A failed checkpoint keeps the current world open and permits a later switch", async ({
   page,
 }) => {

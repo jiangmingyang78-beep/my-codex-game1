@@ -1,4 +1,5 @@
-import { type RunState, type Systems, createRun, getSystems } from "@/core";
+import { type RunState, createRun, getSystems } from "@/core";
+import { prewarmAdventureShaders } from "@/features/ink/view/lighting/inkShaderWarmup";
 import { DUAL_OVERLAYS, type DualSurface } from "@/systems/world/dualGrid";
 import { createTextureGenerator } from "@/vfx/proceduralTextures";
 import Phaser from "phaser";
@@ -7,6 +8,7 @@ import { defaultGameBridge } from "../bridge/gameBridge";
 import { REGISTRY, SCENE } from "../config";
 import { breadcrumb } from "../diagnostics/report";
 import { hasPendingRun, reportFailure } from "../session/activeRun";
+import { prepareWorldTexture } from "../textures/prepareWorldTexture";
 import {
   type TextureGenerator,
   light2DEnabled,
@@ -83,16 +85,31 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     breadcrumb(`Scene ${SCENE.boot}`);
+    const title = () => this.scene.start(SCENE.title);
+    prewarmAdventureShaders(this.game);
     try {
       const gen = createTextureGenerator();
       registerGameTextures(this, gen);
       this.bakeTerrain();
       this.registry.set(REGISTRY.textureGenerator, gen);
+      const bake = prepareWorldTexture(this, getSystems().world);
+      if (bake) {
+        void bake.then(
+          (ready) => {
+            if (ready) title();
+          },
+          (error: unknown) => {
+            console.error(error);
+            title();
+          },
+        );
+        return;
+      }
     } catch (error) {
       // The title still starts; the game scene reports the failure if it needs the textures.
       console.error(error);
     }
-    this.scene.start(SCENE.title);
+    title();
   }
 }
 
@@ -101,8 +118,7 @@ const TITLE_DARKNESS = 0.6;
 /** Title backdrop: the camp at night; moves to GameScene once the UI starts a run. */
 export class TitleScene extends Phaser.Scene {
   private scenery: Scenery | null = null;
-  private rules: Systems = getSystems();
-  private run: RunState = createRun({ systems: this.rules });
+  private run: RunState | null = null;
   private starting = false;
 
   constructor() {
@@ -113,8 +129,6 @@ export class TitleScene extends Phaser.Scene {
     breadcrumb(`Scene ${SCENE.title}`);
     defaultGameBridge.markTitleReady();
     this.starting = false;
-    this.rules = getSystems();
-    this.run = createRun({ systems: this.rules });
     refreshTitleInfo();
     if (!hasPendingRun() && !uiStore.get().error) {
       uiStore.set({
@@ -124,14 +138,18 @@ export class TitleScene extends Phaser.Scene {
         result: null,
       });
     }
+    if (hasPendingRun() || matchMedia("(pointer: coarse)").matches) return;
+    const rules = getSystems();
+    const run = createRun({ systems: rules });
+    this.run = run;
     let unfit: (() => void) | null = null;
     try {
       const gen = this.registry.get(
         REGISTRY.textureGenerator,
       ) as TextureGenerator;
-      this.scenery = new Scenery(this, this.rules, gen, this.run);
-      unfit = configureCamera(this, this.rules);
-      const { campfire } = this.rules.world;
+      this.scenery = new Scenery(this, rules, gen, run);
+      unfit = configureCamera(this, rules);
+      const { campfire } = rules.world;
       this.cameras.main.centerOn(campfire.x, campfire.y - 24);
     } catch (error) {
       console.error(error);
@@ -140,6 +158,7 @@ export class TitleScene extends Phaser.Scene {
       unfit?.();
       this.scenery?.destroy();
       this.scenery = null;
+      this.run = null;
     });
   }
 
@@ -157,10 +176,11 @@ export class TitleScene extends Phaser.Scene {
       }
       return;
     }
-    this.scenery?.update(
-      this.run,
-      Math.min(deltaMs / 1000, 0.1),
-      TITLE_DARKNESS,
-    );
+    if (this.run)
+      this.scenery?.update(
+        this.run,
+        Math.min(deltaMs / 1000, 0.1),
+        TITLE_DARKNESS,
+      );
   }
 }

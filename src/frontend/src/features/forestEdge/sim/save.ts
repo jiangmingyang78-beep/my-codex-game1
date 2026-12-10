@@ -1,3 +1,4 @@
+import { integer, point, record } from "./saveValues";
 import {
   type ForestState,
   type Growth,
@@ -11,22 +12,8 @@ import {
   width,
 } from "./state";
 import { passable } from "./terrain";
-
-const record = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-const integer = (
-  value: unknown,
-  min = 0,
-  max = Number.MAX_SAFE_INTEGER,
-): value is number =>
-  typeof value === "number" &&
-  Number.isSafeInteger(value) &&
-  value >= min &&
-  value <= max;
-const point = (value: unknown): value is Point =>
-  record(value) &&
-  integer(value.x, 1, width - 2) &&
-  integer(value.y, 1, height - 2);
+import { validWater } from "./waterSave";
+import { freshWater } from "./waterState";
 const path = (value: unknown): value is Point[] =>
   Array.isArray(value) && value.length <= width * height && value.every(point);
 const track = (value: unknown): value is Track =>
@@ -57,7 +44,9 @@ function dates(value: unknown, day: number): value is number[] {
   );
 }
 
-function forestSave(value: unknown): value is ForestState {
+function forestSave(
+  value: unknown,
+): value is Omit<ForestState, "water"> & { water?: unknown } {
   if (
     !record(value) ||
     value.version !== 1 ||
@@ -99,5 +88,9 @@ function forestSave(value: unknown): value is ForestState {
 }
 
 export function parseForestSave(value: unknown): ForestState | null {
-  return forestSave(value) && passable(value, value.player) ? value : null;
+  if (!forestSave(value)) return null;
+  const water = value.water === undefined ? freshWater() : value.water;
+  if (!validWater(water, value.day, value.minute, value.player)) return null;
+  const restored = { ...value, water };
+  return passable(restored, restored.player) ? restored : null;
 }

@@ -6,6 +6,7 @@ import {
 import Phaser from "phaser";
 import { light2DEnabled } from "./registerTextures";
 import { SNOW_VARIANT_COUNT, makeSnowVariants } from "./snowVariants";
+import { staticCanvasTexture } from "./staticCanvasTexture";
 import { paintTerrainBase } from "./terrainBasePaint";
 import { bakeTerrainBaseNormals } from "./terrainNormalMath.mjs";
 import {
@@ -48,7 +49,7 @@ function registerSnowVariantTexture(
       normal.ctx.putImageData(normals, frame * SIZE, 0);
     }
   });
-  const texture = scene.textures.addCanvas(key, diffuse.canvas);
+  const texture = staticCanvasTexture(scene.textures, key, diffuse.canvas);
   if (!texture) throw new Error(`Cannot register snow variants ${key}.`);
   if (normal) texture.setDataSource(normal.canvas);
   for (let frame = 0; frame < SNOW_VARIANT_COUNT; frame++)
@@ -184,7 +185,11 @@ export function registerTerrainTextures(
     );
   }
   const nearest = Phaser.Textures.FilterMode.NEAREST;
-  const snowTexture = textures.addCanvas(TERRAIN_TEXTURE.snow, snow.canvas);
+  const snowTexture = staticCanvasTexture(
+    textures,
+    TERRAIN_TEXTURE.snow,
+    snow.canvas,
+  );
   const snowNormal = lit
     ? baseNormal("snow", snow.pixels, normalSources.snow)
     : null;
@@ -206,7 +211,7 @@ export function registerTerrainTextures(
     [TERRAIN_TEXTURE.transitions, atlas.canvas, normalAtlas?.canvas],
     [TERRAIN_TEXTURE.embers, embers.canvas],
   ] as const) {
-    const texture = textures.addCanvas(key, canvas);
+    const texture = staticCanvasTexture(textures, key, canvas);
     if (!texture) throw new Error(`Cannot register terrain texture ${key}.`);
     if (normal) texture.setDataSource(normal);
     let frame = 0;

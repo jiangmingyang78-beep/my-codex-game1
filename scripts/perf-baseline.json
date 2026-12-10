@@ -1,0 +1,91 @@
+{
+  "scenario": "adventure-dense-ink-blizzard-v1",
+  "seed": 42,
+  "ticks": 3600,
+  "warmupTicks": 3600,
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H"
+  },
+  "avgMs": 0.11504894444444456,
+  "p95Ms": 0.4112,
+  "p99Ms": 0.5453999999999724,
+  "maxMs": 2.5448000000000093,
+  "heap": {
+    "startBytes": 14649664,
+    "endBeforeGcBytes": 19883328,
+    "endAfterGcBytes": 15360576,
+    "deltaBytes": 5233664,
+    "bytesPerTick": 1453.7955555555557,
+    "retainedDeltaBytes": 710912,
+    "retainedBytesPerTick": 197.47555555555556,
+    "sampledAllocations": {
+      "samplingIntervalBytes": 32768,
+      "estimatedBytes": 174747496,
+      "estimatedBytesPerTick": 48540.97111111111
+    }
+  },
+  "coverage": {
+    "executed": 3600,
+    "stages": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "blizzardTicks": 1560,
+    "minEnemies": 125,
+    "maxEnemies": 126,
+    "reshapes": [
+      {
+        "tick": 241,
+        "modifiedCells": 25,
+        "inverted": false
+      },
+      {
+        "tick": 1801,
+        "modifiedCells": 81,
+        "inverted": true
+      }
+    ],
+    "digest": "f363ff99"
+  },
+  "hotspots": [
+    {
+      "phase": "ai",
+      "totalMs": 419.86750000005236,
+      "calls": 3600,
+      "avgMsPerTick": 0.11662986111112565
+    },
+    {
+      "phase": "collision",
+      "totalMs": 86.16149999994309,
+      "calls": 957749,
+      "avgMsPerTick": 0.02393374999998419
+    },
+    {
+      "phase": "grid",
+      "totalMs": 20.869499999990694,
+      "calls": 3600,
+      "avgMsPerTick": 0.005797083333330748
+    },
+    {
+      "phase": "ink",
+      "totalMs": 12.407700000009982,
+      "calls": 3606,
+      "avgMsPerTick": 0.003446583333336106
+    }
+  ],
+  "baselineCommit": "6e3bf4a8b1909cb7a23dc29383ebe3a2812d6c57",
+  "baselineStage": "X3",
+  "p95SamplesMs": [
+    0.4112,
+    0.4072,
+    0.4169,
+    0.4082,
+    0.4267
+  ]
+}

@@ -1,3 +1,4 @@
+import { webglDriver } from "@/render/lighting/softwareRenderer";
 import Phaser from "phaser";
 import { bindAudioUnlock, syncMuteState } from "./audio/sfx";
 import { lifecycleAudioContext, unlockAudioContext } from "./audio/zzfx";
@@ -56,18 +57,6 @@ function installPhaserLifecycle(game: Phaser.Game): void {
   });
 }
 
-/** True when the browser can create a WebGL context; otherwise Phaser must use the 2D canvas renderer. */
-function webglAvailable(): boolean {
-  try {
-    const probe = document.createElement("canvas");
-    const gl = probe.getContext("webgl2") ?? probe.getContext("webgl");
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return gl !== null;
-  } catch {
-    return false;
-  }
-}
-
 /** Phaser destroys scenes without emitting SHUTDOWN when the whole game is destroyed. */
 class HostedGame extends Phaser.Game {
   override destroy(removeCanvas: boolean, noReturn = false): void {
@@ -120,7 +109,7 @@ function launchSafely(
   parent: HTMLElement,
   onBoot: (game: Phaser.Game) => void,
 ): Phaser.Game | null {
-  const first = webglAvailable() ? Phaser.AUTO : Phaser.CANVAS;
+  const first = webglDriver() === null ? Phaser.CANVAS : Phaser.AUTO;
   try {
     return launch(parent, first, onBoot);
   } catch (error) {

@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { PNG } from "pngjs";
+import sharp from "sharp";
 import {
   TERRAIN_NORMAL_PRESETS,
   bakeTerrainBaseNormals,
@@ -158,7 +159,7 @@ function createLaigterRunner() {
   };
 }
 
-function main(argv) {
+async function main(argv) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -202,13 +203,15 @@ function main(argv) {
     const pixels = material
       ? Buffer.from(bakeTerrainBaseNormals(diffuse.data, width, height, material, normal ?? undefined))
       : normal ?? sobelNormals(diffuse, frameWidth, frameHeight);
-    fs.writeFileSync(output, encodeRgbaPng(width, height, pixels));
+    await sharp(pixels, { raw: { width, height, channels: 4 } })
+      .png({ compressionLevel: 9, adaptiveFiltering: true })
+      .toFile(output);
     console.log(`[${normal ? "Laigter" : "Sobel"}] ${path.relative(process.cwd(), output)} (${width}x${height}${material ? `, ${material}` : ""})`);
   }
 }
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

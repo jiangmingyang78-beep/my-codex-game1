@@ -4,18 +4,10 @@ import { ETERNAL_TEXTURE_KEY } from "@/systems/eternal/eternalWorld";
 import { appearanceRevision } from "@/systems/world/worldTypes";
 import type Phaser from "phaser";
 import { RENDER_DEPTH, entityDepthAt } from "../renderDepth";
-import {
-  TEX,
-  TREE_VARIANTS,
-  registerWorldTexture,
-} from "../textures/registerTextures";
+import { TEX, TREE_VARIANTS } from "../textures/registerTextures";
 import type { SnowPineForm } from "../textures/snowPine";
 import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
-import {
-  type TileArt,
-  bakeWorldCanvas,
-  tileHash,
-} from "../textures/worldTexture";
+import { tileHash } from "../textures/worldTexture";
 import { ElementSurfaceView } from "./ElementSurfaceView";
 
 function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
@@ -52,24 +44,14 @@ export class WorldView {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly sys: Systems,
-    art: TileArt,
   ) {
     const { world } = sys;
     this.worldHeightPx = world.heightTiles * world.tileSize;
     const key = world.textureKey ?? TEX.world;
     const snowTexture = scene.textures.get(TERRAIN_TEXTURE.snowVariants);
     const separateSnow = snowTexture.dataSource.length > 0;
-    if (!scene.textures.exists(key)) {
-      const snow = snowTexture.getSourceImage();
-      if (!(snow instanceof HTMLCanvasElement))
-        throw new Error("Missing baked snow base.");
-      registerWorldTexture(
-        scene,
-        bakeWorldCanvas(world, art, separateSnow ? null : snow),
-        key,
-      );
-      if (world.arena) this.ownedGroundKey = key;
-    }
+    if (!scene.textures.exists(key)) throw new Error("Missing baked world.");
+    if (world.arena) this.ownedGroundKey = key;
     this.ground = scene.add
       .image(0, 0, key)
       .setOrigin(0)

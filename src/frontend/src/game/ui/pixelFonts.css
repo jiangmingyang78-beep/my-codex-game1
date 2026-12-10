@@ -1,0 +1,36 @@
+@font-face {
+  font-family: "PixelZH Full";
+  src: url("/fonts/pixel-zh-full.woff2") format("woff2");
+  font-style: normal;
+  font-weight: normal;
+  font-display: swap;
+  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF, U+20000-323AF;
+}
+
+@font-face {
+  font-family: "PixelZH";
+  src: url("/fonts/pixel-zh.woff2") format("woff2");
+  font-style: normal;
+  font-weight: normal;
+  font-display: swap;
+}
+
+.pixel-hud-text {
+  font-family: "PixelZH", "PixelZH Full", monospace;
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  /* biome-ignore lint/correctness/noUnknownProperty: Optional pixel font smoothing hint. */
+  font-smooth: never;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/assets/fonts/JetBrainsMono.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/assets/fonts/GeneralSans.woff2") format("woff2");
+  font-display: swap;
+}

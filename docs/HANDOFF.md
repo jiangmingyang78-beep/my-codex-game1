@@ -1,24 +1,31 @@
 # Tool & Changed Files
 
-Codex 修复 `566da0f` 上 Windows Adventure 启动冒烟的 `New Game` 超时。[详细交接](AI_HANDOFF.md)
+Codex 在 `main` 的 `6e3bf4a` 工作区合入 G4 Hotspot R4 的前端优化。详细变更、取舍、验证结果和历次 X3 记录见 [AI_HANDOFF.md](AI_HANDOFF.md)。
 
-- `tests/e2e/headless-hook.smoke.spec.ts`（79 行）
-- `docs/AI_HANDOFF.md`（3257 行，≥240）和 `docs/HANDOFF.md`（24 行）
+- `scripts/check-golden-tapes.mjs` 14 行。
+- `features/forestEdge/view/ForestMap.tsx` 83 行，`forestEdge.css` 208 行。
+- `game/GameCanvas.tsx` 52 行，`game/createGame.ts` 200 行，`game/scenes/BootScene.ts` 186 行。
+- `game/textures/registerTextures.ts` 252 行（≥240），`staticCanvasTexture.ts` 15 行，`terrainTextures.ts` 225 行，`game/world/EnemyViews.ts` 224 行。
+- `render/lighting/SurvivalLightingBridge.ts` 118 行，`SurvivalPostFX.ts` 61 行，`softwareRenderer.ts` 27 行。
+- `survival/inputWorldDialogs.js` 271 行（≥240），`save.js` 244 行（≥240），`survivalEntryFrame.js` 96 行，`survivalEntryModeChange.js` 187 行，`survivalTransparency.js` 87 行。
+- `tests/e2e/forest-edge.smoke.spec.ts` 163 行，`game-bridge.lifecycle.spec.ts` 124 行，`survival-world-save-failure.smoke.spec.ts` 128 行。
+- 更新 [架构复审](ARCHITECTURE_REVIEW.md) 和 [MVP 核对清单](MVP_CHECKLIST.md)。
 
 # Verified Items
 
-- 类型、Biome、依赖边界、数据、卫生、831 项单测、生产构建与三个入口检查通过。
-- 本机 6 项 Chromium 冒烟及生产预览启动用例通过。鼠标受阻并延迟按钮时，Enter 仍触发原生点击事件。
+- 类型、格式、Biome、数据、卫生、依赖图及预算、Knip、845 项单测、模拟冒烟、构建、生产入口和包体门禁通过。三条黄金磁带哈希一致。
+- 20 项 Playwright 用例验证 Forest Edge 移动、传承与读档，Survival 世界切换与 Light2D 回退，Adventure 冷启动、桥生命周期、水墨与便携备份。移动用例使用同一 Windows 机器和 SwiftShader，每版 3 次均通过，测试正文中位数由 14.86 秒降到 12.75 秒。
 
 # Unverified & Known Risks
 
-- GitHub 托管 Windows 冒烟、Linux E2E 与 Pages 由推送后的工作流验证。
+- 实体移动设备和低端 GPU 的帧率与首次纹理上传尚未实测。
 
 # Locked Interfaces & Constraints
 
-- Adventure 冒烟用原生键盘激活，保留 WebGL、HUD、键盘输入、帧率、帧时长上限与浏览器错误断言。
-- 保留 12 个生产 E2E 分片、全部冒烟用例和 Pages 部署依赖。
+- Forest Edge 地图发送原有会话移动命令。Adventure 地形沿用分帧烘焙，只读纹理和可写画布分别使用 Phaser Texture 与 CanvasTexture。
+- Survival 存档仍使用已有编解码器和保存失败保护。软渲染触屏默认轻量光照，桌面默认 Light2D，现有手动渲染覆盖入口继续可用。
 
 # Next Turn Tasks
 
-1. 核对本次提交的 Windows 启动冒烟与 Pages 部署。
+1. 在实体移动设备比较触屏启动、Survival 世界列表和 LightGrid 帧率。
+2. 在低端 GPU 核查 Adventure 分帧烘焙结束后的上传耗时，再评估视口分块方案。

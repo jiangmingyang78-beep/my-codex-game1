@@ -21,6 +21,7 @@ test("GameBridge supports early title input, host replacement, external destroy 
     if (message.type() === "error") errors.push(message.text());
   });
   await page.goto("/");
+  await page.locator('[data-ocid="title.adventure_button"]').click();
   await page.waitForFunction(() => window.__EMBERWOOD_TEST__?.getState().gameRunning);
 
   const earlyInput = await page.evaluate(async () => {

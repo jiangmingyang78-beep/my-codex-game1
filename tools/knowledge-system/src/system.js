@@ -3,7 +3,7 @@
 // repositories fly on comet orbits.
 import { heliocentric, orbitPath, seededRandom, toWorld } from "./orbits.js";
 
-export const SUN_RADIUS = 34;
+const SUN_RADIUS = 34;
 const planetRadius = (diameterKm) => 4 + 3.2 * Math.log2(1 + diameterKm / 2000);
 const moonRadius = (lines) => Math.min(6, 1.6 + Math.sqrt(lines) / 8);
 

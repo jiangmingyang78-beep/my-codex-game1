@@ -3,7 +3,11 @@ import {
   BACKLASH_WIDTH,
   INK_BACKLASH_STEP,
 } from "./inkBacklashShaders";
-import { type FluidProgram, linkProgram } from "./inkFluidGl";
+import {
+  type FluidProgram,
+  linkProgram,
+  releaseInkProgram,
+} from "./inkFluidGl";
 
 const TRIANGLE = new Float32Array([-1, -1, 3, -1, -1, 3]);
 
@@ -77,7 +81,7 @@ export function createBacklashResources(
   }
   if (a) releaseTarget(gl, a);
   if (b) releaseTarget(gl, b);
-  gl.deleteProgram(program.prog);
+  releaseInkProgram(gl, program);
   gl.deleteBuffer(mesh);
   return null;
 }
@@ -94,6 +98,6 @@ export function releaseBacklashResources(res: BacklashResources): void {
   const { gl, targets, program, mesh } = res;
   releaseTarget(gl, targets[0]);
   releaseTarget(gl, targets[1]);
-  gl.deleteProgram(program.prog);
+  releaseInkProgram(gl, program);
   gl.deleteBuffer(mesh);
 }

@@ -1,0 +1,13 @@
+{
+  "runnerLabel": "windows-2025",
+  "runId": 48390314115,
+  "jobId": 148612024418,
+  "attempt": 1,
+  "conclusion": "success",
+  "artifact": {
+    "id": 16328191887,
+    "name": "x3-windows-profile-1",
+    "digest": "sha256:9198f16d792964a74b21800cb7bef9fc0d90ddb65993bbced97193b80d5b5525",
+    "sizeInBytes": 1407191
+  }
+}

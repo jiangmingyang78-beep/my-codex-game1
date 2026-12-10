@@ -1,4 +1,8 @@
-import { type FluidProgram, linkProgram } from "./inkFluidGl";
+import {
+  type FluidProgram,
+  linkProgram,
+  releaseInkProgram,
+} from "./inkFluidGl";
 import {
   INK_JFA_SEED_FRAG,
   INK_JFA_STEP_FRAG,
@@ -133,7 +137,7 @@ export function createRadianceResources(
       if (item?.fbo) gl.deleteFramebuffer(item.fbo);
     }
     if (quadVbo) gl.deleteBuffer(quadVbo);
-    for (const p of [seed, jfa, sdf, cascade]) if (p) gl.deleteProgram(p.prog);
+    for (const p of [seed, jfa, sdf, cascade]) if (p) releaseInkProgram(gl, p);
     return null;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, quadVbo);
@@ -167,10 +171,10 @@ export function releaseRadianceResources(
   }
   gl.deleteFramebuffer(r.sdfFbo);
   for (const f of r.jfaFbo) gl.deleteFramebuffer(f);
-  gl.deleteProgram(r.seed.prog);
-  gl.deleteProgram(r.jfa.prog);
-  gl.deleteProgram(r.sdf.prog);
-  gl.deleteProgram(r.cascade.prog);
+  releaseInkProgram(gl, r.seed);
+  releaseInkProgram(gl, r.jfa);
+  releaseInkProgram(gl, r.sdf);
+  releaseInkProgram(gl, r.cascade);
   gl.deleteBuffer(r.quadVbo);
 }
 

@@ -108,11 +108,7 @@ uniform sampler2D uFluidTex;
 uniform sampler2D uRadianceTex;
 uniform sampler2D uSdfTex;
 uniform sampler2D uMineralTex;
-uniform float uSdfReady;
-uniform float uPaletteFrom;
-uniform float uPaletteTo;
-uniform float uPaletteBlend;
-uniform float uShatterDecay;
+uniform vec4 uInkParams0;
 uniform vec2 uShatterOrigin;
 uniform vec4 uShatter;
 uniform vec2 uRayOrigin;
@@ -120,15 +116,11 @@ uniform vec4 uMiracleRays;
 uniform vec2 uResolution;
 uniform vec2 uCameraZoom;
 uniform vec2 uCameraWorldPx;
-uniform vec2 uPixelScale;
 uniform vec4 uStages;
 uniform vec4 uEffects;
 uniform vec2 uOriginUV;
 uniform vec3 uSeal;
-uniform vec2 uEclipseOrigin;
-uniform float uEclipseProgress;
-uniform float uWaveRadius;
-uniform float uImpactFlash;
+uniform vec4 uEclipseParams;
 uniform vec4 uBeatState;
 uniform vec4 uVelocity;
 uniform vec4 uInkMeta;
@@ -149,7 +141,7 @@ ${INK_FLUID_COMPOSITE_CHUNK}
 ${INK_RADIANCE_COMPOSITE_CHUNK}
 void main() {
   vec2 px = 1.0 / max(uResolution, vec2(1.0));
-  vec2 logicScale = max(uPixelScale, max(uCameraZoom, vec2(1.0)));
+  vec2 logicScale = max(uCameraZoom, vec2(1.0));
   vec2 logicPx = px * logicScale;
   float aspect = uResolution.x / max(uResolution.y, 1.0);
   vec3 lut = samplePaperLut(uPaperTex, outPaperCoord, uInkTune.y);
@@ -160,8 +152,8 @@ void main() {
   vec2 anchoredPx = floor(uCameraWorldPx + outTexCoord * (uResolution / logicScale));
   float ignVal = ign(worldPx);
 
-  vec4 eclipse = computeEclipseLens(outTexCoord, uEclipseOrigin, aspect, uEclipseProgress, fiber);
-  vec4 shatter = shatterInk(outTexCoord, eclipse.xy, logicPx, px, uShatterOrigin, uShatter, uShatterDecay, aspect);
+  vec4 eclipse = computeEclipseLens(outTexCoord, uEclipseParams.xy, aspect, uEclipseParams.z, fiber);
+  vec4 shatter = shatterInk(outTexCoord, eclipse.xy, logicPx, px, uShatterOrigin, uShatter, uInkParams0.w, aspect);
   vec2 uv = shatter.xy;
   vec4 base = texture2D(uMainSampler, uv);
   if (uEffects.y > 0.001 && uShatter.x <= 0.001) {
@@ -173,9 +165,9 @@ void main() {
   float grad = sampleBoilGradient(uMainSampler, uv, px, uInkMeta.x, uInkMeta.z, uEffects.w);
   float effStage = uStages.x;
   float waveEdge = 0.0;
-  float w = min(uStages.z, uWaveRadius);
+  float w = uStages.z;
   if (w < 2.0) {
-    vec2 waveCenter = uEclipseProgress > 0.001 && uEclipseProgress < 1.0 ? uEclipseOrigin : uOriginUV;
+    vec2 waveCenter = uEclipseParams.z > 0.001 && uEclipseParams.z < 1.0 ? uEclipseParams.xy : uOriginUV;
     float wNoise = (fiber - 0.5) * 0.08 + (ign(mod(anchoredPx, 64.0)) - 0.5) * 0.025;
     float d = length((uv - waveCenter) * vec2(aspect, 1.0)) + wNoise;
     effStage = mix(uStages.y, uStages.x, 1.0 - smoothstep(w - 0.03, w + 0.015, d));
@@ -194,8 +186,8 @@ void main() {
   if (effStage > 0.001 || uMiracleRays.x > 0.001) {
     exempt = clamp(chromaticExempt(base.rgb, max(3.0, effStage), 0.0).x * uInkTune.w, 0.0, 1.0);
   }
-  if (uPaletteFrom >= 0.0 || uPaletteTo >= 0.0)
-    col = applyInkMinerals(uMineralTex, col, base.rgb, effStage, grad, uPaletteFrom, uPaletteTo, uPaletteBlend, exempt);
+  if (uInkParams0.x >= 0.0 || uInkParams0.y >= 0.0)
+    col = applyInkMinerals(uMineralTex, col, base.rgb, effStage, grad, uInkParams0.x, uInkParams0.y, uInkParams0.z, exempt);
   col = applyInkFluid(col, uv, logicPx, effStage, fiber, ignVal, uFluidTex, uFluidMeta, uVelocity);
   col = applyInkRadiance(col, uv, logicPx, uRadTransform, uRadMeta, fiber, ignVal, uRadianceTex, uSdfTex);
   if (uInkMeta.z > 0.001 && effStage >= 3.0) {
@@ -213,9 +205,9 @@ void main() {
   float rayJitter = (uMiracleRays.x > 0.001 || uShatter.x > 0.001)
     ? ign(mod(floor(outTexCoord / logicPx), 64.0)) : 0.0;
   col = applyInkGodRays(uMainSampler, uSdfTex, col, outTexCoord, logicPx, uRayOrigin,
-    uMiracleRays, uRadTransform, uSdfReady, aspect, rayJitter, exempt);
+    uMiracleRays, uRadTransform, uInkParams1.w, aspect, rayJitter, exempt);
   col = applyInkLetterbox(col, outTexCoord, uInkMeta.y, fiber, grain, ignVal);
-  col = applyThreeBeatImpact(col, grad, fiber, ignVal, eclipse.z, uBeatState, max(uEffects.x, uImpactFlash));
+  col = applyThreeBeatImpact(col, grad, fiber, ignVal, eclipse.z, uBeatState, max(uEffects.x, uEclipseParams.w));
   float matte = step(0.065 * uInkMeta.y, min(outTexCoord.y, 1.0 - outTexCoord.y));
   if (shatter.z > 0.001 || shatter.w > 0.001)
     col = inkCrackLight(col, shatter.zw * matte, uMiracleRays.z, fiber, rayJitter);

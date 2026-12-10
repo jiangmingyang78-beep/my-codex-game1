@@ -4,6 +4,7 @@ import type {
 } from "./LightingAndAtmosphereSystem";
 import { normalSurface } from "./NormalSurface";
 import { SurvivalPostFX } from "./SurvivalPostFX";
+import { touchSoftwareRenderer } from "./softwareRenderer";
 
 const passes = new WeakMap<
   CanvasRenderingContext2D,
@@ -24,9 +25,10 @@ export function currentPass(ctx: CanvasRenderingContext2D) {
 }
 
 function create(ctx: CanvasRenderingContext2D) {
-  const forced =
-    new URLSearchParams(location.search).get("renderer") === "canvas";
-  const capture = forced ? undefined : normalSurface(ctx);
+  const renderer = new URLSearchParams(location.search).get("renderer");
+  const lightweight =
+    renderer === "canvas" || (renderer !== "webgl" && touchSoftwareRenderer());
+  const capture = lightweight ? undefined : normalSurface(ctx);
   const postFX = new SurvivalPostFX();
   let webgl: LightingAndAtmosphereSystem | undefined;
   let disposed = false;
@@ -110,7 +112,7 @@ function create(ctx: CanvasRenderingContext2D) {
     },
     post(time: number, cold: number, sanity: number, reduced: boolean) {
       // The existing weather renderer owns rain and snow on the game canvas.
-      postFX.draw(ctx, time, false, cold, sanity, reduced);
+      postFX.draw(ctx, time, false, cold, sanity, reduced || lightweight);
     },
   };
 }

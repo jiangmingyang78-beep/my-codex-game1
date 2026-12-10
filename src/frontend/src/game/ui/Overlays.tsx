@@ -8,11 +8,16 @@ import { useUi } from "./store";
 export function HeroPortrait({
   hero,
   unlocked,
-}: { hero: Pick<HeroDef, "id" | "name">; unlocked: boolean }) {
+  displayImage = true,
+}: {
+  hero: Pick<HeroDef, "id" | "name">;
+  unlocked: boolean;
+  displayImage?: boolean;
+}) {
   const [failedId, setFailedId] = useState<string | null>(null);
   const failed = failedId === hero.id;
   const frame = `h-24 w-24 shrink-0 border border-border select-none ${unlocked ? "" : "grayscale brightness-50"}`;
-  if (failed) {
+  if (failed || !displayImage) {
     return (
       <div
         aria-hidden="true"
@@ -30,6 +35,7 @@ export function HeroPortrait({
       src={`${import.meta.env.BASE_URL}assets/portraits/${hero.id}.webp`}
       className={`${frame} object-cover object-center [image-rendering:auto]`}
       alt=""
+      decoding="async"
       draggable={false}
       onError={() => setFailedId(hero.id)}
     />
@@ -57,7 +63,7 @@ export function Toasts() {
   if (toasts.length === 0) return null;
   return (
     <div
-      className="pointer-events-none absolute bottom-28 left-1/2 flex w-[min(24rem,90vw)] -translate-x-1/2 flex-col items-center gap-2 sm:bottom-32"
+      className="hud-island pointer-events-none absolute bottom-28 left-1/2 flex w-[min(24rem,90vw)] -translate-x-1/2 flex-col items-center gap-2 sm:bottom-32"
       aria-live="polite"
     >
       {toasts.map((t) => (
@@ -117,11 +123,11 @@ export function PromptBubble() {
         {
           "--prompt-x": `${prompt.x}px`,
           "--prompt-y": `${prompt.y}px`,
-          left: "clamp(8px, calc(var(--prompt-x) - var(--prompt-width, 0px) / 2), calc(100% - var(--prompt-width, 0px) - 8px))",
-          top: "clamp(8px, calc(var(--prompt-y) - var(--prompt-height, 0px)), calc(100% - var(--prompt-height, 0px) - 8px))",
+          transform:
+            "translate3d(clamp(8px, calc(var(--prompt-x) - var(--prompt-width, 0px) / 2), calc(100dvw - var(--prompt-width, 0px) - 8px)), clamp(8px, calc(var(--prompt-y) - var(--prompt-height, 0px)), calc(100dvh - var(--prompt-height, 0px) - 8px)), 0)",
         } as CSSProperties
       }
-      className="pixel-panel-flat font-pixel pointer-events-auto absolute w-max max-w-[min(16rem,calc(100%_-_1rem))] break-words px-3 py-1 text-xs text-ember-glow focus-visible:outline-2 focus-visible:outline-frost [@media(pointer:coarse)]:min-h-11"
+      className="hud-island pixel-panel-flat font-pixel pointer-events-auto absolute left-0 top-0 w-max max-w-[min(16rem,calc(100%_-_1rem))] break-words px-3 py-1 text-xs text-ember-glow focus-visible:outline-2 focus-visible:outline-frost [@media(pointer:coarse)]:min-h-11"
     >
       <kbd className="mr-2 rounded border border-current px-1 [@media(pointer:coarse)]:hidden">
         {prompt.key}

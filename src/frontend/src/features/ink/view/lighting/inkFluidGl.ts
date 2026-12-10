@@ -1,9 +1,11 @@
+import { linkUnverified, warmedShader } from "@/render/lighting/shaderPrewarm";
 import { INK_FLUID_STEP_FRAG, INK_FLUID_VERT } from "./inkFluidShaders";
 
 export type InkFluidFormat = "halfFloat" | "rgba8" | "none";
 
 export interface FluidProgram {
   prog: WebGLProgram;
+  shared: boolean;
   aPos: number;
   u: Record<string, WebGLUniformLocation | null>;
 }
@@ -19,46 +21,34 @@ export interface FluidGlResources {
 
 const QUAD_VERTS = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
 
-function compileShader(gl: WebGLRenderingContext, type: number, src: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, src);
-  gl.compileShader(shader);
-  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
-  gl.deleteShader(shader);
-  return null;
-}
-
 export function linkProgram(
   gl: WebGLRenderingContext,
   fragSrc: string,
   names: readonly string[],
 ): FluidProgram | null {
-  const vs = compileShader(gl, gl.VERTEX_SHADER, INK_FLUID_VERT);
-  const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragSrc);
-  if (!vs || !fs) {
-    if (vs) gl.deleteShader(vs);
-    if (fs) gl.deleteShader(fs);
-    return null;
-  }
-  const prog = gl.createProgram();
-  if (!prog) {
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-    return null;
-  }
-  gl.attachShader(prog, vs);
-  gl.attachShader(prog, fs);
-  gl.linkProgram(prog);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+  const source = [INK_FLUID_VERT, fragSrc] as const;
+  const warmed = warmedShader(gl, source);
+  const prog = warmed ?? linkUnverified(gl, source);
+  if (!prog) return null;
+  if (!warmed && !gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     gl.deleteProgram(prog);
     return null;
   }
   const u: Record<string, WebGLUniformLocation | null> = {};
   for (const n of names) u[n] = gl.getUniformLocation(prog, n);
-  return { prog, aPos: gl.getAttribLocation(prog, "aPosition"), u };
+  return {
+    prog,
+    shared: !!warmed,
+    aPos: gl.getAttribLocation(prog, "aPosition"),
+    u,
+  };
+}
+
+export function releaseInkProgram(
+  gl: WebGLRenderingContext,
+  program: FluidProgram,
+): void {
+  if (!program.shared) gl.deleteProgram(program.prog);
 }
 
 function allocTargets(
@@ -151,7 +141,7 @@ export function createFluidResources(
   if (!step || !quadVbo) {
     for (const t of targets.tex) gl.deleteTexture(t);
     for (const f of targets.fbo) gl.deleteFramebuffer(f);
-    if (step) gl.deleteProgram(step.prog);
+    if (step) releaseInkProgram(gl, step);
     if (quadVbo) gl.deleteBuffer(quadVbo);
     return null;
   }
@@ -173,6 +163,6 @@ export function releaseFluidResources(
 ): void {
   for (const t of res.tex) gl.deleteTexture(t);
   for (const f of res.fbo) gl.deleteFramebuffer(f);
-  gl.deleteProgram(res.step.prog);
+  releaseInkProgram(gl, res.step);
   gl.deleteBuffer(res.quadVbo);
 }

@@ -4,6 +4,7 @@ import { seededValue } from "./survivalNoise";
 
 export const CAMPFIRE_EVENT_MIN_IDLE_SEC = 5;
 export const CAMPFIRE_EVENT_COOLDOWN_SEC = 55;
+const dayStories = stories.nodes.filter((node) => node.when !== "night");
 
 export interface CampfireStoryState {
   rolls: number;
@@ -52,14 +53,15 @@ export function tickCampfireEvent(
     story.readyAt = ctx.age + 10 + random(82) * 6;
     return;
   }
-  const eligible = stories.nodes.filter(
-    (node) => node.id !== story.lastId && (node.when !== "night" || ctx.night),
-  );
-  if (!eligible.length) {
+  const options = ctx.night ? stories.nodes : dayStories;
+  const excluded = options.findIndex((node) => node.id === story.lastId);
+  const count = options.length - Number(excluded >= 0);
+  if (!count) {
     story.readyAt = ctx.age + 10;
     return;
   }
-  const node = eligible[Math.floor(random(83) * eligible.length)];
+  const index = Math.floor(random(83) * count);
+  const node = options[index + Number(excluded >= 0 && index >= excluded)];
   story.lastId = node.id;
   story.readyAt = ctx.age + CAMPFIRE_EVENT_COOLDOWN_SEC + random(84) * 25;
   return node;

@@ -1,0 +1,367 @@
+{
+  "commit": "242dfab9dc4a051ad7b4114d42da82274e6f94df",
+  "baselineX1": "6e3bf4a8b1909cb7a23dc29383ebe3a2812d6c57",
+  "baselineX3": "4d920cfe6b1a821df2026f2122223aa0fad42062",
+  "runtime": {
+    "node": "v22.23.5",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 4
+  },
+  "limitMs": 0.47287999999999997,
+  "pairs": 6,
+  "summaries": [
+    {
+      "variant": "x1",
+      "p95Ms": [
+        0.6278999999999542,
+        0.6304999999997563,
+        0.6368999999999687,
+        0.6417999999998756,
+        0.6449000000002343,
+        0.6888999999996486
+      ],
+      "medianP95Ms": 0.6393499999999221,
+      "ok": 0,
+      "phases": [
+        {
+          "phase": "ai",
+          "totalMs": 863.263100000484,
+          "calls": 3600,
+          "avgMsPerTick": 0.23979530555568998
+        },
+        {
+          "phase": "collision",
+          "totalMs": 108.22269999954551,
+          "calls": 957749,
+          "avgMsPerTick": 0.030061861110984866
+        },
+        {
+          "phase": "grid",
+          "totalMs": 31.975300000010975,
+          "calls": 3600,
+          "avgMsPerTick": 0.008882027777780827
+        },
+        {
+          "phase": "ink",
+          "totalMs": 20.575500000042666,
+          "calls": 3606,
+          "avgMsPerTick": 0.005715416666678518
+        }
+      ],
+      "cpuTop": [
+        {
+          "samples": 1723,
+          "name": "updateEnemies",
+          "line": 19288
+        },
+        {
+          "samples": 971,
+          "name": "stepCombat",
+          "line": 19672
+        },
+        {
+          "samples": 832,
+          "name": "updateClimate",
+          "line": 19901
+        },
+        {
+          "samples": 442,
+          "name": "selectTarget",
+          "line": 16219
+        },
+        {
+          "samples": 403,
+          "name": "createEnemyUpdateContext",
+          "line": 18969
+        },
+        {
+          "samples": 280,
+          "name": "propagate",
+          "line": 14676
+        },
+        {
+          "samples": 208,
+          "name": "refresh",
+          "line": 16148
+        },
+        {
+          "samples": 203,
+          "name": "separate",
+          "line": 14816
+        },
+        {
+          "samples": 144,
+          "name": "steer",
+          "line": 14929
+        },
+        {
+          "samples": 124,
+          "name": "clearPath",
+          "line": 18781
+        },
+        {
+          "samples": 118,
+          "name": "(garbage collector)",
+          "line": 0
+        },
+        {
+          "samples": 115,
+          "name": "",
+          "line": 14533
+        },
+        {
+          "samples": 110,
+          "name": "updateBossCombat",
+          "line": 15866
+        },
+        {
+          "samples": 110,
+          "name": "updateAdventurePressure",
+          "line": 19932
+        },
+        {
+          "samples": 106,
+          "name": "compute",
+          "line": 14603
+        }
+      ],
+      "sampledBytes": 536060024
+    },
+    {
+      "variant": "x3",
+      "p95Ms": [
+        0.5378000000000611,
+        0.5498999999999796,
+        0.5509000000001834,
+        0.5567000000000917,
+        0.5717000000001917,
+        0.572400000000016
+      ],
+      "medianP95Ms": 0.5538000000001375,
+      "ok": 0,
+      "phases": [
+        {
+          "phase": "ai",
+          "totalMs": 609.1340999995282,
+          "calls": 3600,
+          "avgMsPerTick": 0.16920391666653561
+        },
+        {
+          "phase": "collision",
+          "totalMs": 107.18920000043818,
+          "calls": 957749,
+          "avgMsPerTick": 0.029774777777899494
+        },
+        {
+          "phase": "grid",
+          "totalMs": 27.045499999982894,
+          "calls": 3600,
+          "avgMsPerTick": 0.007512638888884138
+        },
+        {
+          "phase": "ink",
+          "totalMs": 18.34500000004755,
+          "calls": 3606,
+          "avgMsPerTick": 0.0050958333333465415
+        }
+      ],
+      "cpuTop": [
+        {
+          "samples": 798,
+          "name": "updateEnemies",
+          "line": 19612
+        },
+        {
+          "samples": 356,
+          "name": "stepCombat",
+          "line": 19997
+        },
+        {
+          "samples": 311,
+          "name": "snapshotEnemyCrowd",
+          "line": 19019
+        },
+        {
+          "samples": 298,
+          "name": "propagate",
+          "line": 14883
+        },
+        {
+          "samples": 272,
+          "name": "refresh",
+          "line": 16370
+        },
+        {
+          "samples": 168,
+          "name": "selectTarget",
+          "line": 16451
+        },
+        {
+          "samples": 155,
+          "name": "hasNearbyElite",
+          "line": 15406
+        },
+        {
+          "samples": 117,
+          "name": "",
+          "line": 14740
+        },
+        {
+          "samples": 110,
+          "name": "clearPath",
+          "line": 19036
+        },
+        {
+          "samples": 96,
+          "name": "compute",
+          "line": 14810
+        },
+        {
+          "samples": 93,
+          "name": "separate",
+          "line": 14699
+        },
+        {
+          "samples": 91,
+          "name": "compute",
+          "line": 13924
+        },
+        {
+          "samples": 82,
+          "name": "at",
+          "line": 12949
+        },
+        {
+          "samples": 72,
+          "name": "at",
+          "line": 12949
+        },
+        {
+          "samples": 71,
+          "name": "tacticalPursuit",
+          "line": 19200
+        }
+      ],
+      "sampledBytes": 166663560
+    },
+    {
+      "variant": "candidate",
+      "p95Ms": [
+        0.34920000000010987,
+        0.3557999999998174,
+        0.3586999999999989,
+        0.389699999999948,
+        0.435799999999972,
+        0.6313000000000102
+      ],
+      "medianP95Ms": 0.37419999999997344,
+      "ok": 5,
+      "phases": [
+        {
+          "phase": "ai",
+          "totalMs": 523.5323000001054,
+          "calls": 3600,
+          "avgMsPerTick": 0.14542563888891816
+        },
+        {
+          "phase": "collision",
+          "totalMs": 102.2680999998147,
+          "calls": 957749,
+          "avgMsPerTick": 0.02840780555550408
+        },
+        {
+          "phase": "grid",
+          "totalMs": 26.748400000052243,
+          "calls": 3600,
+          "avgMsPerTick": 0.007430111111125623
+        },
+        {
+          "phase": "ink",
+          "totalMs": 17.47120000002269,
+          "calls": 3606,
+          "avgMsPerTick": 0.004853111111117414
+        }
+      ],
+      "cpuTop": [
+        {
+          "samples": 780,
+          "name": "updateEnemies",
+          "line": 19669
+        },
+        {
+          "samples": 351,
+          "name": "propagate",
+          "line": 14902
+        },
+        {
+          "samples": 349,
+          "name": "stepCombat",
+          "line": 20055
+        },
+        {
+          "samples": 270,
+          "name": "snapshotEnemyCrowd",
+          "line": 19066
+        },
+        {
+          "samples": 216,
+          "name": "refresh",
+          "line": 16418
+        },
+        {
+          "samples": 158,
+          "name": "hasNearbyElite",
+          "line": 15443
+        },
+        {
+          "samples": 90,
+          "name": "selectTarget",
+          "line": 16493
+        },
+        {
+          "samples": 86,
+          "name": "separate",
+          "line": 14706
+        },
+        {
+          "samples": 76,
+          "name": "steer",
+          "line": 15116
+        },
+        {
+          "samples": 75,
+          "name": "compute",
+          "line": 14076
+        },
+        {
+          "samples": 75,
+          "name": "fillCosts",
+          "line": 15085
+        },
+        {
+          "samples": 75,
+          "name": "distance2D",
+          "line": 9035
+        },
+        {
+          "samples": 73,
+          "name": "tacticalPursuit",
+          "line": 19257
+        },
+        {
+          "samples": 69,
+          "name": "clearPath",
+          "line": 19089
+        },
+        {
+          "samples": 68,
+          "name": "updateBossCombat",
+          "line": 16109
+        }
+      ],
+      "sampledBytes": 112013600
+    }
+  ]
+}

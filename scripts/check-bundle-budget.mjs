@@ -56,7 +56,7 @@ function main() {
     const tightened = Object.fromEntries(metrics.map((key) => [key, Math.min(Math.ceil(report[key] / 1024) * 1024, limits[key])]));
     writeFileSync(join(root, budgetFile), JSON.stringify(tightened, null, 2) + "\n");
   }
-  console.log("Bundle gzip budget passed (assets only, gzip level 9; public/ files excluded).");
+  console.log("Bundle gzip budget passed (dist/assets, including copied public/assets, gzip level 9).");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

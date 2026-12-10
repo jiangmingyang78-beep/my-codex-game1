@@ -5,20 +5,23 @@ export function TitleModeOptions({
   crossModeUnlockCount,
   crossModeUnlockTotal,
   onAdventure,
+  pending = false,
 }: {
   hasSave: boolean;
   crossModeUnlockCount: number;
   crossModeUnlockTotal: number;
   onAdventure: () => void;
+  pending?: boolean;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
       <PixelButton
         data-ocid="title.adventure_button"
+        disabled={pending}
         onClick={onAdventure}
         className="flex flex-col items-center justify-center gap-0.5 py-3 text-base"
       >
-        <span>Adventure Mode</span>
+        <span>{pending ? "Loading Adventure…" : "Adventure Mode"}</span>
         <span className="text-xs font-normal">
           {hasSave
             ? "Continue a saved game · Explore the snowy woods"

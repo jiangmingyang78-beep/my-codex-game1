@@ -24,9 +24,8 @@ function makeMockGl(opts: {
           ? {}
           : null,
     createShader: () => ({ id: id++ }),
-    getShaderParameter: () => opts.shaderCompile !== false,
     createProgram: () => ({ id: id++ }),
-    getProgramParameter: () => true,
+    getProgramParameter: () => opts.shaderCompile !== false,
     getAttribLocation: () => 0,
     getUniformLocation: () => ({ id: id++ }),
     createTexture: () => (++counts.tex, { id: id++ }),

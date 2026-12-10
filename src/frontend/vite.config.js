@@ -18,6 +18,7 @@ export default defineConfig({
     global: "globalThis",
   },
   build: {
+    assetsInlineLimit: 8 * 1024,
     emptyOutDir: true,
     sourcemap: false,
     minify: true,
@@ -41,6 +42,7 @@ export default defineConfig({
     },
   },
   server: {
+    forwardConsole: { unhandledErrors: true, logLevels: ["error"] },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:4943",
@@ -69,6 +71,5 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("./src", import.meta.url)),
       },
     ],
-    dedupe: ["@icp-sdk/core"]
   },
 });

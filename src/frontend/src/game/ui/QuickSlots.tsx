@@ -21,7 +21,7 @@ export function AnchorCompassHud({
   const nearby = compass.distanceTiles <= 1;
   return (
     <div
-      className="pixel-panel-flat flex items-center gap-2 px-2 py-1.5 text-xs"
+      className="hud-island pixel-panel-flat flex items-center gap-2 px-2 py-1.5 text-xs"
       data-ocid="hud.anchor_compass"
     >
       {!nearby && (
@@ -49,12 +49,12 @@ export function SurvivalPressureHud({ condition }: { condition: WinterHud }) {
   return (
     <>
       <div
-        className="survival-mind"
+        className="pointer-events-none survival-mind"
         data-sanity-tier={condition.tier}
         aria-hidden="true"
       />
       <div
-        className="condition-summary pixel-panel-flat absolute bottom-24 left-2 sm:bottom-3 sm:left-3 px-2 py-1.5 text-xs"
+        className="hud-island condition-summary pixel-panel-flat absolute bottom-24 left-2 sm:bottom-3 sm:left-3 px-2 py-1.5 text-xs"
         aria-label="Survival condition"
       >
         <p>{condition.season}</p>
@@ -106,7 +106,7 @@ export const QuickSlots = memo(function QuickSlots({
   return (
     <div
       data-hud-hotbar
-      className="adventure-hotbar absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%_-_1rem)] -translate-x-1/2 flex-wrap justify-center gap-2"
+      className="hud-island adventure-hotbar absolute bottom-3 left-1/2 flex w-max max-w-[calc(100%_-_1rem)] -translate-x-1/2 flex-wrap justify-center gap-2"
     >
       {slots.map((slot) => (
         <button

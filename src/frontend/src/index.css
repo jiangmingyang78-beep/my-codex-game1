@@ -1,3 +1,6 @@
+@import "./game/ui/pixelFonts.css";
+@import "./game/ui/hudCompositing.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,42 +13,14 @@ canvas {
   -webkit-touch-callout: none;
 }
 
-@font-face {
-  font-family: "PixelZH";
-  src: url("/fonts/pixel-zh.woff2") format("woff2");
-  font-style: normal;
-  font-weight: normal;
-  font-display: block;
-}
-
-.pixel-hud-text {
-  font-family: "PixelZH", monospace;
-  font-synthesis: none;
-  -webkit-font-smoothing: none;
-  /* biome-ignore lint/correctness/noUnknownProperty: Optional pixel font smoothing hint. */
-  font-smooth: never;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/assets/fonts/JetBrainsMono.woff2") format("woff2");
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "General Sans";
-  src: url("/assets/fonts/GeneralSans.woff2") format("woff2");
-  font-display: swap;
-}
-
 @layer base {
   /* Dark-only game: night palette lives on :root; .dark mirrors it. */
   :root,
   .dark {
-    --font-display: "PixelZH", "JetBrains Mono", "PingFang SC",
+    --font-display: "PixelZH", "PixelZH Full", "JetBrains Mono", "PingFang SC",
       "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", monospace;
-    --font-body: "PixelZH", "General Sans", "PingFang SC", "Microsoft YaHei",
-      "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+    --font-body: "PixelZH", "PixelZH Full", "General Sans", "PingFang SC",
+      "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
     --radius: 0px;
 
@@ -214,34 +189,6 @@ canvas {
   .pixel-btn-ghost:hover {
     border-color: oklch(var(--ring));
     color: oklch(var(--foreground));
-  }
-
-  /* Segmented status bar */
-  .pixel-bar {
-    height: 14px;
-    background: oklch(var(--night-deep));
-    border: 2px solid oklch(var(--border));
-    padding: 1px;
-  }
-  .pixel-bar > span {
-    display: block;
-    height: 100%;
-    background-image: repeating-linear-gradient(
-      90deg,
-      transparent 0 6px,
-      oklch(var(--night-deep) / 0.55) 6px 8px
-    );
-    background-color: var(--bar-color, oklch(var(--hp)));
-    transition: width 0.2s steps(6);
-  }
-  .bar-hp {
-    --bar-color: oklch(var(--hp));
-  }
-  .bar-hunger {
-    --bar-color: oklch(var(--hunger));
-  }
-  .bar-torch {
-    --bar-color: oklch(var(--torch));
   }
 
   .slot-selected {

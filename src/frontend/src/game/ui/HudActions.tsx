@@ -12,7 +12,7 @@ export const HudActions = memo(function HudActions() {
     <>
       <div
         data-hud-actions
-        className="absolute right-2 top-2 flex gap-2 sm:right-3 sm:top-3"
+        className="hud-rail absolute right-2 top-2 flex gap-2 sm:right-3 sm:top-3"
       >
         <PixelButton
           variant="ghost"

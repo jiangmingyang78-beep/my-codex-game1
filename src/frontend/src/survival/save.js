@@ -192,6 +192,14 @@ export function createSurvivalSave(deps) {
     } catch {}
   }
 
+  function hasSavedWorld(id) {
+    try {
+      return worldBackups.has(id) || readRaw(id) !== null;
+    } catch {
+      return false;
+    }
+  }
+
   function openWorldPicker() {
     const { phase, craftJob } = getState();
     if (mode !== "survival" || phase !== "play" || craftJob) return;
@@ -199,7 +207,7 @@ export function createSurvivalSave(deps) {
     clearGameplayInput();
     const options = [];
     for (const id of new Set([...knownWorlds, "classic"])) {
-      if (readSave(id))
+      if (hasSavedWorld(id))
         options.push(`<option value="${id}">${worldLabel(id)}</option>`);
     }
     const savedWorlds = $("savedWorlds");

@@ -1,0 +1,3079 @@
+{
+  "measuredAt": "2026-12-09T18:35:32.102Z",
+  "profiles": [
+    {
+      "name": "intel-1x-desktop",
+      "rate": 1,
+      "mobile": false,
+      "software": false
+    },
+    {
+      "name": "intel-4x-mobile",
+      "rate": 4,
+      "mobile": true,
+      "software": false
+    },
+    {
+      "name": "swiftshader-4x-mobile",
+      "rate": 4,
+      "mobile": true,
+      "software": true
+    }
+  ],
+  "runs": [
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 1,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1059.8999999985099,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1072.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1511.8999999985099,
+              "durationMs": 12.5,
+              "final": false
+            },
+            {
+              "startMs": 1525.0999999977648,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1534.3999999985099,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1543,
+              "durationMs": 1.5,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 2.258228,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 2.800000000745058,
+              "query": true
+            }
+          ],
+          "first": 1059.8999999985099,
+          "finished": true,
+          "paintElapsedMs": 484.6000000014901,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 55
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 2,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 437.70000000298023,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 450.20000000298023,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 462.30000000074506,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 493.6000000014901,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 502,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 510.70000000298023,
+              "durationMs": 0.5,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.5,
+              "submitMs": 0.5,
+              "query": false
+            }
+          ],
+          "first": 437.70000000298023,
+          "finished": true,
+          "paintElapsedMs": 73.5,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 41.600000001490116
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 713.8000000007451,
+              "durationMs": 1.1000000014901161,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.4000000022351742,
+              "submitMs": 0.30000000074505806,
+              "query": false
+            }
+          ],
+          "first": 713.8000000007451,
+          "finished": true,
+          "paintElapsedMs": 1.1000000014901161,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 4.599999997764826
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 3,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 427.1000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 438.9000000022352,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 451.6000000014901,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 484.70000000298023,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 493.30000000074506,
+              "durationMs": 7.300000000745058,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 1.913176,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 0.8999999985098839,
+              "query": true
+            }
+          ],
+          "first": 427.1000000014901,
+          "finished": true,
+          "paintElapsedMs": 73.5,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 39.899999998509884
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 4,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 425.30000000074506,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 438.69999999925494,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 451.3999999985099,
+              "durationMs": 8.200000002980232,
+              "final": false
+            },
+            {
+              "startMs": 486.6000000014901,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 494.69999999925494,
+              "durationMs": 7,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1,
+              "submitMs": 0.8999999985098839,
+              "query": false
+            }
+          ],
+          "first": 425.30000000074506,
+          "finished": true,
+          "paintElapsedMs": 76.39999999850988,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 37.099999997764826
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 679,
+              "durationMs": 1.199999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.30000000074505806,
+              "submitMs": 0.30000000074505806,
+              "query": false
+            }
+          ],
+          "first": 679,
+          "finished": true,
+          "paintElapsedMs": 1.199999999254942,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 4.400000002235174
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 5,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 441.8999999985099,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 454.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 482.5999999977648,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 492.0999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 500.80000000074506,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 508.69999999925494,
+              "durationMs": 1.199999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 2.978384,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 1.5999999977648258,
+              "query": true
+            }
+          ],
+          "first": 441.8999999985099,
+          "finished": true,
+          "paintElapsedMs": 68,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 43.80000000074506
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 6,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 449.5,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 462,
+              "durationMs": 11.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 494.1000000014901,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 502.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 511.19999999925494,
+              "durationMs": 7.5,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.5999999977648258,
+              "submitMs": 0.5999999977648258,
+              "query": false
+            }
+          ],
+          "first": 449.5,
+          "finished": true,
+          "paintElapsedMs": 69.19999999925494,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 37.099999997764826
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 726.1999999992549,
+              "durationMs": 1.1000000014901161,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.30000000074505806,
+              "submitMs": 0.30000000074505806,
+              "query": false
+            }
+          ],
+          "first": 726.1999999992549,
+          "finished": true,
+          "paintElapsedMs": 1.1000000014901161,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 4.399999998509884
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 7,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 404.80000000074506,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 417.19999999925494,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 429.80000000074506,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 458.80000000074506,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 466.8999999985099,
+              "durationMs": 7.300000000745058,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 1.92151,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 0.6000000014901161,
+              "query": true
+            }
+          ],
+          "first": 404.80000000074506,
+          "finished": true,
+          "paintElapsedMs": 69.39999999850988,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 34.69999999925494
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-1x-desktop",
+        "rate": 1,
+        "mobile": false,
+        "software": false
+      },
+      "attempt": 8,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 419,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 432.4000000022352,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 446,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 477,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 485,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 493.6000000014901,
+              "durationMs": 0.30000000074505806,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.30000000074505806,
+              "submitMs": 0.30000000074505806,
+              "query": false
+            }
+          ],
+          "first": 419,
+          "finished": true,
+          "paintElapsedMs": 74.90000000223517,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 40.100000001490116
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 667.5,
+              "durationMs": 1,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.20000000298023224,
+              "submitMs": 0.20000000298023224,
+              "query": false
+            }
+          ],
+          "first": 667.5,
+          "finished": true,
+          "paintElapsedMs": 1,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 4.400000002235174
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 1,
+      "viewport": {
+        "width": 1024,
+        "height": 640
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 1,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1660.199999999255,
+              "durationMs": 9.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2086.099999997765,
+              "durationMs": 9.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2112.39999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2131.099999997765,
+              "durationMs": 11.5,
+              "final": false
+            },
+            {
+              "startMs": 2151.2999999970198,
+              "durationMs": 8.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2165.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2179.099999997765,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2197.599999997765,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2209,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2220.7999999970198,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2236.599999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2255.2999999970198,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2273.89999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2294.89999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2318.89999999851,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2337,
+              "durationMs": 4.899999998509884,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 2.390832,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 7.5,
+              "query": true
+            }
+          ],
+          "first": 1660.199999999255,
+          "finished": true,
+          "paintElapsedMs": 681.6999999992549,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 80.60000000149012
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 2,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1351.3999999985099,
+              "durationMs": 9.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1387.0999999977648,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1407.8999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1430.5999999977648,
+              "durationMs": 7.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 1443.8999999985099,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1456.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1468.8999999985099,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1486.800000000745,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1498.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1510.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1525.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1538.300000000745,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1554.300000000745,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1571.8999999985099,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1598.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1612.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1630.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1646.8999999985099,
+              "durationMs": 3.600000001490116,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 5.300000000745058,
+              "submitMs": 5.300000000745058,
+              "query": false
+            }
+          ],
+          "first": 1351.3999999985099,
+          "finished": true,
+          "paintElapsedMs": 299.1000000014901,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 76.90000000223517
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 2195.199999999255,
+              "durationMs": 6.199999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.199999999254942,
+              "submitMs": 1.199999999254942,
+              "query": false
+            }
+          ],
+          "first": 2195.199999999255,
+          "finished": true,
+          "paintElapsedMs": 6.199999999254942,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 5.800000000745058
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 3,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1269.5999999977648,
+              "durationMs": 9.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1302.0999999977648,
+              "durationMs": 7.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 1323.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1340.5999999977648,
+              "durationMs": 7.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 1353.5,
+              "durationMs": 8.300000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1366.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1379,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1392.800000000745,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1406.8999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1421.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1438.0999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1458.0999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1474.300000000745,
+              "durationMs": 8.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1499.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1527.300000000745,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1546.8999999985099,
+              "durationMs": 4.600000001490116,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 1.952551,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 5.599999997764826,
+              "query": true
+            }
+          ],
+          "first": 1269.5999999977648,
+          "finished": true,
+          "paintElapsedMs": 281.9000000022352,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 78
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 4,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1282,
+              "durationMs": 9.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1316.300000000745,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1336.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1359.6000000014901,
+              "durationMs": 10.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1376.199999999255,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1389.199999999255,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 1403.8999999985099,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1421.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1432.8999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1449,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1468,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1486.8999999985099,
+              "durationMs": 8.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 1507.8999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1533.3999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1555.199999999255,
+              "durationMs": 5,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 6.800000000745058,
+              "submitMs": 6.800000000745058,
+              "query": false
+            }
+          ],
+          "first": 1282,
+          "finished": true,
+          "paintElapsedMs": 278.19999999925494,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 79.90000000223517
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 2072.800000000745,
+              "durationMs": 5.5,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.2000000029802322,
+              "submitMs": 1.2000000029802322,
+              "query": false
+            }
+          ],
+          "first": 2072.800000000745,
+          "finished": true,
+          "paintElapsedMs": 5.5,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 6.5
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 5,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1261.300000000745,
+              "durationMs": 8.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1293.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1314.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1333.8999999985099,
+              "durationMs": 8.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1346.800000000745,
+              "durationMs": 9.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1359.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1373.800000000745,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 1390.300000000745,
+              "durationMs": 7.799999997019768,
+              "final": false
+            },
+            {
+              "startMs": 1401.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1416.199999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1434.0999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1451.3999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1468.3999999985099,
+              "durationMs": 8.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1489.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1515.8999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1534.5999999977648,
+              "durationMs": 5.700000002980232,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 2.98729,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 4.800000000745058,
+              "query": true
+            }
+          ],
+          "first": 1261.300000000745,
+          "finished": true,
+          "paintElapsedMs": 279,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 75.09999999776483
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 6,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1269.199999999255,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 1303.800000000745,
+              "durationMs": 7.899999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1324.1000000014901,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1344.800000000745,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1358.199999999255,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1371.6000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1384.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1398.8999999985099,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 1412,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1424.300000000745,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1438.6000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1455.800000000745,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 1476.1000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1497.6000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1515.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1533.8999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1554.800000000745,
+              "durationMs": 1.300000000745058,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.699999999254942,
+              "submitMs": 1.699999999254942,
+              "query": false
+            }
+          ],
+          "first": 1269.199999999255,
+          "finished": true,
+          "paintElapsedMs": 286.9000000022352,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 70.10000000149012
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 2071.199999999255,
+              "durationMs": 5.400000002235174,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.4000000022351742,
+              "submitMs": 1.4000000022351742,
+              "query": false
+            }
+          ],
+          "first": 2071.199999999255,
+          "finished": true,
+          "paintElapsedMs": 5.400000002235174,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 8.300000000745058
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 7,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1493.3999999985099,
+              "durationMs": 13.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1537.3999999985099,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1561.8999999985099,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1584.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1599.5999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1611.8999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1624.3999999985099,
+              "durationMs": 8.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1639.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1653.300000000745,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 1667.5999999977648,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1677.800000000745,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1691.699999999255,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1708.199999999255,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1729,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1750.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1768.0999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1786.699999999255,
+              "durationMs": 8.399999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1806,
+              "durationMs": 6.699999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": 2.978488,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 9.599999997764826,
+              "query": true
+            }
+          ],
+          "first": 1493.3999999985099,
+          "finished": true,
+          "paintElapsedMs": 319.30000000074506,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 88.20000000298023
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "intel-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": false
+      },
+      "attempt": 8,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1349.3999999985099,
+              "durationMs": 11,
+              "final": false
+            },
+            {
+              "startMs": 1386,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1407.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1429.300000000745,
+              "durationMs": 10.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1445.800000000745,
+              "durationMs": 8.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1459.300000000745,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1472,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 1492.699999999255,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1507.699999999255,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1518.3999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1534.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1551.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1570,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1589.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1613.1000000014901,
+              "durationMs": 8.299999997019768,
+              "final": false
+            },
+            {
+              "startMs": 1631.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1652.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1669.8999999985099,
+              "durationMs": 1.4000000022351742,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 4.199999999254942,
+              "submitMs": 4.099999997764826,
+              "query": false
+            }
+          ],
+          "first": 1349.3999999985099,
+          "finished": true,
+          "paintElapsedMs": 321.9000000022352,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 72.89999999850988
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 2215.39999999851,
+              "durationMs": 6,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.199999999254942,
+              "submitMs": 1.0999999977648258,
+              "query": false
+            }
+          ],
+          "first": 2215.39999999851,
+          "finished": true,
+          "paintElapsedMs": 6,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 7.5
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 1,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 2206.7999999970198,
+              "durationMs": 10.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2314.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2338.7999999970198,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2420.599999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2511.2999999970198,
+              "durationMs": 7.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 2521.599999997765,
+              "durationMs": 11.300000000745058,
+              "final": false
+            },
+            {
+              "startMs": 2542.199999999255,
+              "durationMs": 9.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2565.2999999970198,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2575.099999997765,
+              "durationMs": 9.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2592.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2708.599999997765,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2727.699999999255,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 2744.7999999970198,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2762.599999997765,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2780.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2882.199999999255,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 2903.39999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2921.2999999970198,
+              "durationMs": 7.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 2952.199999999255,
+              "durationMs": 1.699999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": 4.1348,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 2.099999997764826,
+              "query": true
+            }
+          ],
+          "first": 2206.7999999970198,
+          "finished": true,
+          "paintElapsedMs": 747.1000000014901,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 150.69999999925494
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 2,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1690.800000000745,
+              "durationMs": 10.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1797,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1820.6000000014901,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1893.5,
+              "durationMs": 11.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1990.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2004.9000000022352,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 2021.4000000022352,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2033.9000000022352,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 2050.900000002235,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2067.400000002235,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2191.300000000745,
+              "durationMs": 8.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2211.400000002235,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 2230.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2260.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2284.10000000149,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2377.10000000149,
+              "durationMs": 6.399999998509884,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 12.100000001490116,
+              "submitMs": 12,
+              "query": false
+            }
+          ],
+          "first": 1690.800000000745,
+          "finished": true,
+          "paintElapsedMs": 692.6999999992549,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 129.19999999925494
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 3149.900000002235,
+              "durationMs": 6.099999997764826,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.4000000022351742,
+              "submitMs": 1.300000000745058,
+              "query": false
+            }
+          ],
+          "first": 3149.900000002235,
+          "finished": true,
+          "paintElapsedMs": 6.099999997764826,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 9.899999998509884
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 3,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1559.1000000014901,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1572.2000000029802,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1678.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1694,
+              "durationMs": 8.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1774.1000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1835.1000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1848.6000000014901,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1867,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1891.300000000745,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1919.4000000022352,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1991.1000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2008.2000000029802,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2021.6000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2039.1000000014901,
+              "durationMs": 8.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2057.300000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2154.60000000149,
+              "durationMs": 8.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2171.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2188.7000000029802,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2205.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2224,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 2314.900000002235,
+              "durationMs": 0.8000000007450581,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": 3.7501,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 1.1000000014901161,
+              "query": true
+            }
+          ],
+          "first": 1559.1000000014901,
+          "finished": true,
+          "paintElapsedMs": 756.6000000014901,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 104
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 4,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1549,
+              "durationMs": 9.5,
+              "final": false
+            },
+            {
+              "startMs": 1646.8999999985099,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1672.300000000745,
+              "durationMs": 11.399999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1754.300000000745,
+              "durationMs": 7.799999997019768,
+              "final": false
+            },
+            {
+              "startMs": 1832.199999999255,
+              "durationMs": 9.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1849.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1867.8999999985099,
+              "durationMs": 8.199999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1883.300000000745,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 1910.3999999985099,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1920.199999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2012.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2029.8999999985099,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 2050.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2066.199999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2080.599999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2193.5,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 2209.599999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2225,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 2256.89999999851,
+              "durationMs": 4.600000001490116,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 7.899999998509884,
+              "submitMs": 7.899999998509884,
+              "query": false
+            }
+          ],
+          "first": 1549,
+          "finished": true,
+          "paintElapsedMs": 712.5,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 140.59999999776483
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 3014.39999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 3029.099999997765,
+              "durationMs": 0.20000000298023224,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 0.3999999985098839,
+              "submitMs": 0.3999999985098839,
+              "query": false
+            }
+          ],
+          "first": 3014.39999999851,
+          "finished": true,
+          "paintElapsedMs": 14.900000002235174,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 12.5
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 5,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1578.5999999977648,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1676.199999999255,
+              "durationMs": 7.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1698.7999999970198,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1770.5,
+              "durationMs": 11.399999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1867.3999999985099,
+              "durationMs": 9,
+              "final": false
+            },
+            {
+              "startMs": 1883,
+              "durationMs": 9.399999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1899.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1925.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1938.2999999970198,
+              "durationMs": 7.900000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1951.5999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2040.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2053.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2069.099999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2091.5,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2109.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2209.699999999255,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2228.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2242.599999997765,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2279.2999999970198,
+              "durationMs": 6.800000000745058,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": 4.3205,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 12.199999999254942,
+              "query": true
+            }
+          ],
+          "first": 1578.5999999977648,
+          "finished": true,
+          "paintElapsedMs": 707.5,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 143.59999999776483
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 6,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1541,
+              "durationMs": 9.300000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1643.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1666.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1740.4000000022352,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 1752.1000000014901,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1847.6000000014901,
+              "durationMs": 7.899999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1870.9000000022352,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1892.9000000022352,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1906.6000000014901,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1927.9000000022352,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2033.199999999255,
+              "durationMs": 8.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2051.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2069.400000002235,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2104.900000002235,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2121.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2211.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2227.60000000149,
+              "durationMs": 5.800000000745058,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 7.800000000745058,
+              "submitMs": 7.800000000745058,
+              "query": false
+            }
+          ],
+          "first": 1541,
+          "finished": true,
+          "paintElapsedMs": 692.4000000022352,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 130.59999999776483
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 2953.699999999255,
+              "durationMs": 6,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.800000000745058,
+              "submitMs": 1.800000000745058,
+              "query": false
+            }
+          ],
+          "first": 2953.699999999255,
+          "finished": true,
+          "paintElapsedMs": 6,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 10.400000002235174
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 7,
+      "kind": "timer",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1540,
+              "durationMs": 8.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1633.800000000745,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 1662.199999999255,
+              "durationMs": 9.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 1744.199999999255,
+              "durationMs": 13.399999998509884,
+              "final": false
+            },
+            {
+              "startMs": 1819.5,
+              "durationMs": 8.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 1833.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1842.300000000745,
+              "durationMs": 8.299999997019768,
+              "final": false
+            },
+            {
+              "startMs": 1858.0999999977648,
+              "durationMs": 12.700000002980232,
+              "final": false
+            },
+            {
+              "startMs": 1879.699999999255,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1905.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2001.699999999255,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2022.5999999977648,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2037.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2047.3999999985099,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2075.099999997765,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2188.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2201.89999999851,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2224.099999997765,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2249.89999999851,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 2331.099999997765,
+              "durationMs": 1.6000000014901161,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": 4.0687,
+              "disjoint": false,
+              "completeMs": null,
+              "submitMs": 2.199999999254942,
+              "query": true
+            }
+          ],
+          "first": 1540,
+          "finished": true,
+          "paintElapsedMs": 792.6999999992549,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 104
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "profile": {
+        "name": "swiftshader-4x-mobile",
+        "rate": 4,
+        "mobile": true,
+        "software": true
+      },
+      "attempt": 8,
+      "kind": "finish",
+      "browser": "158.0.8127.108",
+      "bakes": [
+        {
+          "key": "world-ground",
+          "slices": [
+            {
+              "startMs": 1658.300000000745,
+              "durationMs": 10.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1761.300000000745,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1781.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 1919.9000000022352,
+              "durationMs": 8.599999997764826,
+              "final": false
+            },
+            {
+              "startMs": 1937.800000000745,
+              "durationMs": 8.400000002235174,
+              "final": false
+            },
+            {
+              "startMs": 1953,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 1982.800000000745,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2046.6000000014901,
+              "durationMs": 7.899999998509884,
+              "final": false
+            },
+            {
+              "startMs": 2063.5,
+              "durationMs": 8,
+              "final": false
+            },
+            {
+              "startMs": 2077.60000000149,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2087.800000000745,
+              "durationMs": 7.600000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2106.800000000745,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2133.900000002235,
+              "durationMs": 7.699999999254942,
+              "final": false
+            },
+            {
+              "startMs": 2218.300000000745,
+              "durationMs": 7.800000000745058,
+              "final": false
+            },
+            {
+              "startMs": 2236.10000000149,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2256.5,
+              "durationMs": 8.5,
+              "final": false
+            },
+            {
+              "startMs": 2285.10000000149,
+              "durationMs": 8.100000001490116,
+              "final": false
+            },
+            {
+              "startMs": 2305.900000002235,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2407.5,
+              "durationMs": 7.5,
+              "final": false
+            },
+            {
+              "startMs": 2427.60000000149,
+              "durationMs": 1.699999999254942,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 2.100000001490116,
+              "submitMs": 2.100000001490116,
+              "query": false
+            }
+          ],
+          "first": 1658.300000000745,
+          "finished": true,
+          "paintElapsedMs": 771,
+          "dimensions": [
+            3840,
+            1536
+          ],
+          "registrationMs": 136
+        },
+        {
+          "key": "world-ground-eternal",
+          "slices": [
+            {
+              "startMs": 3172.900000002235,
+              "durationMs": 4.899999998509884,
+              "final": true
+            }
+          ],
+          "uploads": [
+            {
+              "method": "texImage2D",
+              "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+              "gpuMs": null,
+              "disjoint": null,
+              "completeMs": 1.5,
+              "submitMs": 1.5,
+              "query": false
+            }
+          ],
+          "first": 3172.900000002235,
+          "finished": true,
+          "paintElapsedMs": 4.899999998509884,
+          "dimensions": [
+            512,
+            512
+          ],
+          "registrationMs": 10.199999999254942
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "cores": 16,
+      "dpr": 3,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}

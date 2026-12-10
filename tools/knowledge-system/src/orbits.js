@@ -2,7 +2,7 @@
 // distances are compressed logarithmically so Mercury and Neptune fit on one
 // screen while keeping their order and eccentric shapes.
 const RAD = Math.PI / 180;
-export const J2000_MS = Date.UTC(2000, 0, 1, 12);
+const J2000_MS = Date.UTC(2000, 0, 1, 12);
 const DAY_MS = 86_400_000;
 
 export const daysSinceJ2000 = (ms) => (ms - J2000_MS) / DAY_MS;
@@ -53,7 +53,7 @@ export function orbitPath(el, samples = 160) {
   return pts;
 }
 
-export const SCALE = { inner: 70, perOctave: 112 };
+const SCALE = { inner: 70, perOctave: 112 };
 
 /** Maps a distance in AU to world units: r -> 70 + 112 * log2(1 + r). */
 export const compressRadius = (au) => SCALE.inner + SCALE.perOctave * Math.log2(1 + au);

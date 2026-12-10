@@ -7,10 +7,12 @@ import {
   rocks,
   trees,
 } from "../sim/state";
+import { makeCavern } from "./cavernArt";
 import { drawGround } from "./drawGround";
 import { makeDetails } from "./mapDetails";
 import { makeProps } from "./mapProps";
 import { tileSize as S, center, makeRect, rand } from "./pixelArt";
+import { makeWaterDetails } from "./waterArt";
 
 function propAtlas(context: CanvasRenderingContext2D) {
   const size = 48;
@@ -43,6 +45,8 @@ export function makePainter(canvas: HTMLCanvasElement) {
   terrain.height = canvas.height;
   drawGround(terrain);
   const rect = makeRect(ctx);
+  const cavern = makeCavern(rect);
+  const water = makeWaterDetails(rect);
   const { stump, post, sprite } = makeProps(rect);
   const { farm, plants, windStreaks } = makeDetails(rect);
   const cache = propAtlas(ctx);
@@ -67,7 +71,13 @@ export function makePainter(canvas: HTMLCanvasElement) {
     selected: Point | null,
     tick: number,
   ) {
+    const { chamber } = state.water;
+    if (chamber.visit) {
+      cavern(chamber.visit, chamber, selected, tick);
+      return;
+    }
     ctx.drawImage(terrain, 0, 0);
+    water(state, tick);
     for (const track of state.tracks) {
       const [x, y] = center(track);
       const color = track.kind === "wolf" ? "#9faf9f" : "#cfac70";

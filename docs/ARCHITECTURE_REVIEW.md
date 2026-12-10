@@ -2,6 +2,13 @@
 
 Reviewed 2026-12-02 for `refactor/architecture-v1` → `main`. Source paths below are relative to `src/frontend/src/`; tooling/document paths are relative to the repository root.
 
+## R4 性能优化合并复审
+
+- Forest Edge 地图直接使用 Canvas 2D 绘制会话快照。动画和指针处理在视图层，移动仍调用原有会话命令，地图存档继续使用原格式。
+- Adventure 在触屏进入对局时加载 Phaser。桌面仍在菜单后台启动全景，静态 Canvas 贴图直接注册为只读纹理，地形仍按现有生成器分帧烘焙。敌人首次创建视图时注册贴图，有编辑和刷新需求的画布继续使用 Phaser CanvasTexture。
+- Survival 世界选择器先列出存在的本地存档，选定后复用原编解码器恢复。目标损坏时当前世界保持打开。触屏软件渲染沿用 LightGrid，桌面默认保有 Light2D。研发可用 `?renderer=webgl` 验证 Survival 的 Light2D 路径。
+- ZIP 的固定回放证据来自 R3 基线。工作区继续采用已有的模拟、规则校验和热更新实现，黄金磁带仍用工作区原有的三个用例和 1,000 ms 预算。
+
 ## A5 合并复审
 
 - `core/ecs/` 将模拟状态投影为 HUD Trait 快照，React 叶组件订阅对应 Trait，场景切换时释放当前 HUD 所有者。
@@ -241,6 +248,12 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - The title links to a third Vite entry. Forest Edge runs in React with a Phaser 3.90.0 Canvas scene. The feature keeps its map and balance in `data/forestEdge.json` and its rules in `features/forestEdge/sim`. The deterministic simulation uses tile and time commands and runs in Node.
 - Routing uses one breadth-first search for exact or adjacent destinations. Rule code owns patrols and plant growth. The view caches terrain and a prop atlas and retains depth ordering for the player, vegetation, and wildlife.
 - The session owns pending paths, browser timers, and the `emberwood:forest-edge:v1` save. The parser validates persisted position, clock, and patrol data before simulation resumes. Adventure and Survival use their original save readers.
+
+### Shared water cycle
+
+- `data/forestWater.json` defines moorings, cavern floors, water windows, side channels, and the river habitats. The Forest Edge simulation advances migration, flooding, drift, and wildlife on the existing clock. The view reads those states to render the two cavern levels, the river activity, and the field guide.
+- A cavern visit stores its floor position alongside a surface entrance anchor. Both layers use the expedition's existing path search. Changing water levels clears an unsafe visit and returns the player to its entrance.
+- The existing version-1 save reader supplies fresh water state for older Forest Edge saves. A new inherited expedition copies one eligible landmark and one dated field note, and the session writes that checkpoint to local storage before replacing the active expedition.
 - Production checks require all three entries. The forest data participates in unit scenarios for each logging plan, crop damage, fencing, wind, dawn, and save recovery. The browser smoke covers the title link, pointer coordinates, and the mobile layout. [AI_HANDOFF.md](AI_HANDOFF.md)
 
 ## Batches 41–60 integration
@@ -248,3 +261,21 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - Adventure presents ink boundaries and harvest availability through the existing InkStatusTrait. Attack speed and posture feedback use BuffTrait and DashTrait. The Rift prompt reads the published HUD state. Terrain resistance inspection queries the same attribute as the environment simulation.
 - Eternal keeps its separate HUD builder and caps the displayed reserve picks against the remaining equipment options. Survival presentation uses focused helpers for fuel, harvest time, materials, crate capacity, and save feedback. Data tables still supply wildlife and item definitions.
 - The merge builds the same three client entries. The Windows SWC preflight and dependency ratchet still run on the combined tree. The three golden command tapes retain their terminal hashes. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X1 performance measurement
+
+- The headless probe and golden tapes compile the production simulation through Vite's existing Rolldown. Tick latency uses the standard simulation. A separate run measures exclusive mesh, AI, collision, and ink time, and another samples V8 allocations when garbage collection is exposed.
+- The AST hygiene check reuses the installed parser. It checks explicit debug logs, empty or identity catches, and direct map/filter calls in named simulation hot functions. Machine input and critter output arrays are owned and reused by their respective schedulers.
+- The measured Windows P95 baseline is 0.4578 ms. Windows CI rejects P95 above 0.52647 ms. Compare machine and Node metadata when investigating results on a hosted runner. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X2 loading and rendering
+
+- The lightweight title entry loads Adventure and Eternal through their bootstrap after mode selection. Survival and Forest Edge keep separate Vite entries. The title requests the active portrait, and the display font loads the generated subset before any full-font glyph fallback.
+- Adventure warms the Phaser post pipeline and six raw GPU programs at boot. A scratch 1×1 framebuffer submits each real draw. The renderer owns and restores the warmed resources per WebGL context. The ink camera attaches the retained post pipeline when effects need it.
+- Independent HUD panels contain their layout and paint. Status bars and the ink stamp transform fixed-size elements. The browser probe tracks real ink draw calls, driver compile/link work, and RAF and layout timings. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## X3 simulation hot paths
+
+- Faction perception uses a per-run position snapshot with insertion-order radius results. Numeric hash buckets, result bits and the typed buffers survive a refresh. Actor health and visibility remain live at the point of use.
+- The combat frame owns its roster and steering scratch. A bounded observer mask cache invalidates on obstacle revision. The enemy pool returns the original optional-field defaults when reusing an object.
+- Canvas generation yields in short batches from the Phaser update loop. A scene attaches the completed texture and cancels pending work on shutdown. The frame budget applies to CPU baking. [AI_HANDOFF.md](AI_HANDOFF.md)

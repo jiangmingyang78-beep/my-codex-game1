@@ -76,7 +76,8 @@ body {
   background: #26352b;
 }
 .forest-map canvas {
-  position: absolute;
+  width: 100%;
+  touch-action: manipulation;
   image-rendering: pixelated;
   display: block;
 }
@@ -141,7 +142,10 @@ body {
 .forest-actions button {
   text-align: left;
 }
-.forest-plans small {
+.forest-plans small,
+.forest-water small,
+.forest-guide small,
+.forest-old-map small {
   display: block;
   color: var(--forest-paper);
 }
@@ -159,6 +163,42 @@ body {
 }
 .forest dialog p {
   margin-block: .75rem;
+}
+
+.forest .forest-primary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  text-align: left;
+  border-color: var(--forest-gold);
+  color: var(--forest-gold);
+}
+.forest-primary kbd {
+  border: 1px solid currentColor;
+  padding-inline: .35rem;
+  border-radius: .2rem;
+}
+.forest-guide summary {
+  cursor: pointer;
+  color: var(--forest-gold);
+}
+.forest-guide .forest-landmarks {
+  margin-top: .4rem;
+}
+.forest .forest-old-map {
+  border-style: dashed;
+  text-align: left;
+}
+.forest dialog label {
+  display: grid;
+  gap: .3rem;
+  width: 100%;
+}
+.forest dialog select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
 }
 
 @media (max-width: 48rem) {

@@ -1,5 +1,5 @@
 const BASE_FONT_SIZE = 16;
-export const PIXEL_FONT_FAMILY = '"PixelZH", monospace';
+export const PIXEL_FONT_FAMILY = '"PixelZH", "PixelZH Full", monospace';
 export const PIXEL_FONT_SIZE = `${BASE_FONT_SIZE}px`;
 
 let loading: Promise<boolean> | undefined;

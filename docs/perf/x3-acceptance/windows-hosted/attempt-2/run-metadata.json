@@ -1,0 +1,104 @@
+{
+  "runId": 48385494069,
+  "attempt": 2,
+  "jobId": 148596132191,
+  "sha": "4d920cfe6b1a821df2026f2122223aa0fad42062",
+  "branch": "codex/x3-windows-acceptance-20261209",
+  "repo": "jiangmingyang78-beep/my-codex-game1",
+  "runnerLabel": "windows-2025",
+  "job": {
+    "id": 148596132191,
+    "name": "windows-perf",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_id": 48385494069,
+    "logs_url": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Run pnpm/action-setup@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Install locked dependencies",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Five runs of the X3 P95 gate",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 6
+      },
+      {
+        "name": "Run actions/upload-artifact@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Post Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "skipped",
+        "number": 12
+      },
+      {
+        "name": "Post Run pnpm/action-setup@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 14
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 15
+      }
+    ]
+  },
+  "artifact": {
+    "id": 16324738456,
+    "name": "x3-windows-acceptance",
+    "size_in_bytes": 3490,
+    "url": "https://api.github.com/repos/jiangmingyang78-beep/my-codex-game1/actions/artifacts/16324738456",
+    "archive_download_url": "https://api.github.com/repos/jiangmingyang78-beep/my-codex-game1/actions/artifacts/16324738456/zip",
+    "expired": false,
+    "created_at": "2026-12-09T19:27:07Z",
+    "expires_at": "2027-03-09T19:26:22Z",
+    "updated_at": "2026-12-09T19:27:07Z",
+    "digest": "sha256:db371f6fa7b5f57c1d1a40bafb95c4cccbf08531a2e66032b1571e9304250c30",
+    "workflow_run": {
+      "id": 48385494069,
+      "repository_id": 1466573950,
+      "head_repository_id": 1466573950,
+      "head_branch": "codex/x3-windows-acceptance-20261209",
+      "head_sha": "4d920cfe6b1a821df2026f2122223aa0fad42062"
+    }
+  }
+}

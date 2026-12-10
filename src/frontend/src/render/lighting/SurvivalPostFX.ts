@@ -35,7 +35,7 @@ export class SurvivalPostFX {
       }
     }
     if (cold || tier) {
-      for (let j = 0; j < 12; j++) {
+      for (let j = 0; j < 12; j += reduced ? 3 : 1) {
         ctx.strokeStyle = tier ? "#412d53" : "#bfdee3";
         ctx.globalAlpha =
           (1 - j / 12) *

@@ -89,14 +89,22 @@ export function stepCampCritters(
   player: Point,
   speed: number,
   steer?: CampCritterSteering,
+  out: CampCritter[] = [],
 ) {
-  return flock.map((a, i) => {
-    if (steer?.worker === i) return stepToward(a, steer.waypoint, dt);
+  out.length = flock.length;
+  for (let i = 0; i < flock.length; i++) {
+    const a = flock[i];
+    if (steer?.worker === i) {
+      out[i] = stepToward(a, steer.waypoint, dt);
+      continue;
+    }
     const angle = i * 2.4;
     if (a.rejoining) {
       const landing = boundToRing(a, ring, angle);
-      if (Math.hypot(landing.x - a.x, landing.y - a.y) > 0.1)
-        return stepToward(a, landing, dt);
+      if (Math.hypot(landing.x - a.x, landing.y - a.y) > 0.1) {
+        out[i] = stepToward(a, landing, dt);
+        continue;
+      }
     }
     const dx = a.x - ring.center.x;
     const dy = a.y - ring.center.y;
@@ -133,8 +141,9 @@ export function stepCampCritters(
     vy /= limit;
     const at = { x: a.x + vx * dt, y: a.y + vy * dt };
     const hop = startled && a.hop <= 0 ? hopSec : Math.max(0, a.hop - dt);
-    return { kind: a.kind, ...boundToRing(at, ring, angle), vx, vy, hop };
-  });
+    out[i] = { kind: a.kind, ...boundToRing(at, ring, angle), vx, vy, hop };
+  }
+  return out;
 }
 
 export function critterHopHeight(hop: number) {

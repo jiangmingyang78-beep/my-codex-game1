@@ -1,0 +1,551 @@
+﻿2026-12-09T19:26:25.7726967Z Current runner version: '2.338.2'
+2026-12-09T19:26:25.7755668Z ##[group]Runner Image Provisioner
+2026-12-09T19:26:25.7756662Z Hosted Compute Agent
+2026-12-09T19:26:25.7757473Z Version: 20261111.635
+2026-12-09T19:26:25.7758212Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-09T19:26:25.7758953Z Build Date: 2026-11-11T01:49:01Z
+2026-12-09T19:26:25.7759647Z Worker ID: {ad9e550f-998e-4dec-8b19-5a2ae27f6088}
+2026-12-09T19:26:25.7760427Z Region: northcentralus
+2026-12-09T19:26:25.7760983Z Cloud: Azure
+2026-12-09T19:26:25.7761509Z ##[endgroup]
+2026-12-09T19:26:25.7762879Z ##[group]Operating System
+2026-12-09T19:26:25.7763497Z Microsoft Windows Server 2025
+2026-12-09T19:26:25.7764124Z 10.0.26100
+2026-12-09T19:26:25.7764662Z Datacenter
+2026-12-09T19:26:25.7765224Z ##[endgroup]
+2026-12-09T19:26:25.7765750Z ##[group]Runner Image
+2026-12-09T19:26:25.7766315Z Image: windows-2025-vs2026
+2026-12-09T19:26:25.7766931Z Version: 20261129.326.1
+2026-12-09T19:26:25.7768512Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261129.326/images/windows/Windows2025-VS2026-Readme.md
+2026-12-09T19:26:25.7770201Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261129.326
+2026-12-09T19:26:25.7771196Z ##[endgroup]
+2026-12-09T19:26:25.7773043Z ##[group]GITHUB_TOKEN Permissions
+2026-12-09T19:26:25.7775232Z Contents: read
+2026-12-09T19:26:25.7775827Z Metadata: read
+2026-12-09T19:26:25.7776385Z ##[endgroup]
+2026-12-09T19:26:25.7778730Z Secret source: Actions
+2026-12-09T19:26:25.7779667Z Cache mode: write
+2026-12-09T19:26:25.7780423Z Prepare workflow directory
+2026-12-09T19:26:25.8143062Z Prepare all required actions
+2026-12-09T19:26:25.8207077Z Getting action download info
+2026-12-09T19:26:26.1967268Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-09T19:26:26.3078385Z Download action repository 'pnpm/action-setup@v4' (SHA:b906affcce14559ad1aafd4ab0e942779e9f58b1)
+2026-12-09T19:26:26.6200246Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-09T19:26:26.7890848Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-09T19:26:27.1469154Z Complete job name: windows-perf
+2026-12-09T19:26:27.3301418Z ##[group]Run actions/checkout@v4
+2026-12-09T19:26:27.3303659Z with:
+2026-12-09T19:26:27.3304562Z   persist-credentials: false
+2026-12-09T19:26:27.3305674Z   repository: jiangmingyang78-beep/my-codex-game1
+2026-12-09T19:26:27.3313234Z   token: ***
+2026-12-09T19:26:27.3314099Z   ssh-strict: true
+2026-12-09T19:26:27.3314980Z   ssh-user: git
+2026-12-09T19:26:27.3315935Z   clean: true
+2026-12-09T19:26:27.3316891Z   sparse-checkout-cone-mode: true
+2026-12-09T19:26:27.3317938Z   fetch-depth: 1
+2026-12-09T19:26:27.3318936Z   fetch-tags: false
+2026-12-09T19:26:27.3319787Z   show-progress: true
+2026-12-09T19:26:27.3320650Z   lfs: false
+2026-12-09T19:26:27.3321524Z   submodules: false
+2026-12-09T19:26:27.3322470Z   set-safe-directory: true
+2026-12-09T19:26:27.3323458Z   allow-unsafe-pr-checkout: false
+2026-12-09T19:26:27.3324934Z ##[endgroup]
+2026-12-09T19:26:27.4955976Z Syncing repository: jiangmingyang78-beep/my-codex-game1
+2026-12-09T19:26:27.4959091Z ##[group]Getting Git version info
+2026-12-09T19:26:27.4960411Z Working directory is 'D:\a\my-codex-game1\my-codex-game1'
+2026-12-09T19:26:27.5757233Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-09T19:26:27.9554806Z git version 2.56.1.windows.1
+2026-12-09T19:26:27.9610952Z ##[endgroup]
+2026-12-09T19:26:27.9634628Z Temporarily overriding HOME='D:\a\_temp\449fc980-75f7-477c-89dc-66f35fd9c0b6' before making global git config changes
+2026-12-09T19:26:27.9638939Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T19:26:27.9648304Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\my-codex-game1\my-codex-game1
+2026-12-09T19:26:28.0416787Z Deleting the contents of 'D:\a\my-codex-game1\my-codex-game1'
+2026-12-09T19:26:28.0424385Z ##[group]Initializing the repository
+2026-12-09T19:26:28.0433804Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\my-codex-game1\my-codex-game1
+2026-12-09T19:26:28.1384965Z Initialized empty Git repository in D:/a/my-codex-game1/my-codex-game1/.git/
+2026-12-09T19:26:28.1440168Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/jiangmingyang78-beep/my-codex-game1
+2026-12-09T19:26:28.2138908Z ##[endgroup]
+2026-12-09T19:26:28.2140991Z ##[group]Disabling automatic garbage collection
+2026-12-09T19:26:28.2150671Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-12-09T19:26:28.2564523Z ##[endgroup]
+2026-12-09T19:26:28.2565910Z ##[group]Setting up auth
+2026-12-09T19:26:28.2576885Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T19:26:28.3184920Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-09T19:26:29.9686178Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T19:26:30.0090294Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-09T19:26:30.6043418Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T19:26:30.6481699Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-09T19:26:31.2160548Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-12-09T19:26:31.2591127Z ##[endgroup]
+2026-12-09T19:26:31.2592141Z ##[group]Fetching the repository
+2026-12-09T19:26:31.2608184Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +4d920cfe6b1a821df2026f2122223aa0fad42062:refs/remotes/origin/codex/x3-windows-acceptance-20261209
+2026-12-09T19:26:32.8164631Z From https://github.com/jiangmingyang78-beep/my-codex-game1
+2026-12-09T19:26:32.8169539Z  * [new ref]         4d920cfe6b1a821df2026f2122223aa0fad42062 -> origin/codex/x3-windows-acceptance-20261209
+2026-12-09T19:26:32.8223370Z ##[endgroup]
+2026-12-09T19:26:32.8224205Z ##[group]Determining the checkout info
+2026-12-09T19:26:32.8225230Z ##[endgroup]
+2026-12-09T19:26:32.8240485Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-12-09T19:26:32.8799035Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-12-09T19:26:32.9222920Z ##[group]Checking out the ref
+2026-12-09T19:26:32.9234067Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B codex/x3-windows-acceptance-20261209 refs/remotes/origin/codex/x3-windows-acceptance-20261209
+2026-12-09T19:26:33.3900270Z Switched to a new branch 'codex/x3-windows-acceptance-20261209'
+2026-12-09T19:26:33.3924296Z branch 'codex/x3-windows-acceptance-20261209' set up to track 'origin/codex/x3-windows-acceptance-20261209'.
+2026-12-09T19:26:33.3995301Z ##[endgroup]
+2026-12-09T19:26:33.4548252Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-12-09T19:26:33.4962394Z 4d920cfe6b1a821df2026f2122223aa0fad42062
+2026-12-09T19:26:33.5011296Z ##[group]Removing auth
+2026-12-09T19:26:33.5021737Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T19:26:33.5439479Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-09T19:26:34.1701955Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T19:26:34.2073696Z http.https://github.com/.extraheader
+2026-12-09T19:26:34.2141348Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-12-09T19:26:34.2627324Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-09T19:26:34.9158965Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T19:26:34.9576309Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-09T19:26:35.5947014Z ##[endgroup]
+2026-12-09T19:26:35.6385026Z ##[group]Run pnpm/action-setup@v4
+2026-12-09T19:26:35.6385487Z with:
+2026-12-09T19:26:35.6385811Z   dest: ~/setup-pnpm
+2026-12-09T19:26:35.6386148Z   run_install: null
+2026-12-09T19:26:35.6386448Z   cache: false
+2026-12-09T19:26:35.6386760Z   cache_dependency_path: pnpm-lock.yaml
+2026-12-09T19:26:35.6387166Z   package_json_file: package.json
+2026-12-09T19:26:35.6387536Z   standalone: false
+2026-12-09T19:26:35.6387829Z ##[endgroup]
+2026-12-09T19:26:35.8327035Z ##[group]Running self-installer...
+2026-12-09T19:26:36.2910980Z (node:8984) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-09T19:26:36.2912072Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-09T19:26:36.4365832Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-09T19:26:36.4470887Z Packages: +1
+2026-12-09T19:26:36.4471468Z +
+2026-12-09T19:26:38.9835471Z Progress: resolved 1, reused 0, downloaded 1, added 0
+2026-12-09T19:26:39.5903751Z Progress: resolved 1, reused 0, downloaded 1, added 1, done
+2026-12-09T19:26:39.6674285Z 
+2026-12-09T19:26:39.6675018Z dependencies:
+2026-12-09T19:26:39.6675500Z + pnpm 10.26.1 (12.28.0 is available)
+2026-12-09T19:26:39.6675802Z 
+2026-12-09T19:26:39.6811142Z Done in 3.6s
+2026-12-09T19:26:39.7095923Z ##[endgroup]
+2026-12-09T19:26:39.7096495Z Installation Completed!
+2026-12-09T19:26:39.7485345Z ##[group]Run actions/setup-node@v4
+2026-12-09T19:26:39.7485911Z with:
+2026-12-09T19:26:39.7486222Z   node-version: 22
+2026-12-09T19:26:39.7486518Z   cache: pnpm
+2026-12-09T19:26:39.7486828Z   always-auth: false
+2026-12-09T19:26:39.7487142Z   check-latest: false
+2026-12-09T19:26:39.7489705Z   token: ***
+2026-12-09T19:26:39.7489999Z env:
+2026-12-09T19:26:39.7490383Z   PNPM_HOME: C:\Users\runneradmin\setup-pnpm\node_modules\.bin
+2026-12-09T19:26:39.7490844Z ##[endgroup]
+2026-12-09T19:26:39.9951815Z Found in cache @ C:\hostedtoolcache\windows\node\22.23.5\x64
+2026-12-09T19:26:39.9960595Z (node:9108) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-09T19:26:39.9961793Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-09T19:26:39.9964620Z ##[group]Environment details
+2026-12-09T19:26:45.0183276Z node: v22.23.5
+2026-12-09T19:26:45.0183838Z npm: 10.9.9
+2026-12-09T19:26:45.0185103Z yarn: 1.22.22
+2026-12-09T19:26:45.0185783Z ##[endgroup]
+2026-12-09T19:26:45.0935273Z [command]C:\Windows\system32\cmd.exe /D /S /C "C:\Users\runneradmin\setup-pnpm\node_modules\.bin\pnpm.CMD store path --silent"
+2026-12-09T19:26:46.0290419Z D:\.pnpm-store\v10
+2026-12-09T19:26:46.3167754Z pnpm cache is not found
+2026-12-09T19:26:46.3510588Z ##[group]Run pnpm install --frozen-lockfile
+2026-12-09T19:26:46.3511452Z [36;1mpnpm install --frozen-lockfile[0m
+2026-12-09T19:26:46.4197768Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-09T19:26:46.4198250Z env:
+2026-12-09T19:26:46.4198690Z   PNPM_HOME: C:\Users\runneradmin\setup-pnpm\node_modules\.bin
+2026-12-09T19:26:46.4199115Z ##[endgroup]
+2026-12-09T19:26:47.2233380Z Scope: all 2 workspace projects
+2026-12-09T19:26:47.2842503Z Lockfile is up to date, resolution step is skipped
+2026-12-09T19:26:47.3179787Z Progress: resolved 1, reused 0, downloaded 0, added 0
+2026-12-09T19:26:47.3706988Z Packages: +191
+2026-12-09T19:26:47.3709974Z ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+2026-12-09T19:26:48.3183885Z Progress: resolved 191, reused 0, downloaded 39, added 9
+2026-12-09T19:26:49.3227746Z Progress: resolved 191, reused 0, downloaded 80, added 25
+2026-12-09T19:26:50.3224471Z Progress: resolved 191, reused 0, downloaded 90, added 29
+2026-12-09T19:26:51.3236677Z Progress: resolved 191, reused 0, downloaded 136, added 41
+2026-12-09T19:26:52.3243829Z Progress: resolved 191, reused 0, downloaded 162, added 53
+2026-12-09T19:26:53.3240235Z Progress: resolved 191, reused 0, downloaded 179, added 57
+2026-12-09T19:26:54.3255468Z Progress: resolved 191, reused 0, downloaded 191, added 177
+2026-12-09T19:26:54.7411658Z Progress: resolved 191, reused 0, downloaded 191, added 191, done
+2026-12-09T19:26:54.9498094Z .../node_modules/@biomejs/biome postinstall$ node scripts/postinstall.js
+2026-12-09T19:26:55.0321345Z .../node_modules/@biomejs/biome postinstall: Done
+2026-12-09T19:26:55.1380824Z 
+2026-12-09T19:26:55.1381666Z devDependencies:
+2026-12-09T19:26:55.1382271Z + @playwright/test 1.58.2
+2026-12-09T19:26:55.1382704Z + @swc/core 1.16.22
+2026-12-09T19:26:55.1383585Z + dependency-cruiser 18.9.0
+2026-12-09T19:26:55.1383978Z + fast-check 4.11.0
+2026-12-09T19:26:55.1384293Z + knip 6.49.0
+2026-12-09T19:26:55.1384643Z + pngjs 7.0.0
+2026-12-09T19:26:55.1384936Z + sharp 0.35.5
+2026-12-09T19:26:55.1385312Z + subset-font 2.4.0
+2026-12-09T19:26:55.1385495Z 
+2026-12-09T19:26:55.1649971Z ╭ Warning ─────────────────────────────────────────────────────────────────────╮
+2026-12-09T19:26:55.1650918Z │                                                                              │
+2026-12-09T19:26:55.1651866Z │   Ignored build scripts: @swc/core@1.16.22.                                  │
+2026-12-09T19:26:55.1652840Z │   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+2026-12-09T19:26:55.1654075Z │   to run scripts.                                                            │
+2026-12-09T19:26:55.1654863Z │                                                                              │
+2026-12-09T19:26:55.1655643Z ╰──────────────────────────────────────────────────────────────────────────────╯
+2026-12-09T19:26:55.1825950Z Done in 8.3s using pnpm v10.26.1
+2026-12-09T19:26:55.3553774Z ##[group]Run New-Item -ItemType Directory -Force x3-results | Out-Null
+2026-12-09T19:26:55.3554501Z [36;1mNew-Item -ItemType Directory -Force x3-results | Out-Null[0m
+2026-12-09T19:26:55.3555370Z [36;1m@{ os=$env:ImageOS; image=$env:ImageVersion; run=$env:GITHUB_RUN_ID; sha=$env:GITHUB_SHA; runner=$env:RUNNER_NAME } | ConvertTo-Json | Set-Content x3-results/runner.json[0m
+2026-12-09T19:26:55.3556152Z [36;1mGet-Content x3-results/runner.json[0m
+2026-12-09T19:26:55.3556525Z [36;1m$failed = $false[0m
+2026-12-09T19:26:55.3556885Z [36;1mforeach ($i in 1..5) {[0m
+2026-12-09T19:26:55.3557403Z [36;1m  node --expose-gc scripts/bench-sim.mjs --check --no-profile > x3-results/x3-win-$i.json[0m
+2026-12-09T19:26:55.3558143Z [36;1m  $failed = $failed -or ($LASTEXITCODE -ne 0)[0m
+2026-12-09T19:26:55.3558689Z [36;1m  Write-Output "BEGIN X3 RESULT $i"[0m
+2026-12-09T19:26:55.3559072Z [36;1m  Get-Content x3-results/x3-win-$i.json[0m
+2026-12-09T19:26:55.3559832Z [36;1m  Write-Output "END X3 RESULT $i"[0m
+2026-12-09T19:26:55.3560188Z [36;1m}[0m
+2026-12-09T19:26:55.3560571Z [36;1mif ($failed) { exit 1 }[0m
+2026-12-09T19:26:55.3634316Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-12-09T19:26:55.3634774Z env:
+2026-12-09T19:26:55.3635196Z   PNPM_HOME: C:\Users\runneradmin\setup-pnpm\node_modules\.bin
+2026-12-09T19:26:55.3635633Z ##[endgroup]
+2026-12-09T19:26:55.7875016Z {
+2026-12-09T19:26:55.7877534Z   "run": "48385494069",
+2026-12-09T19:26:55.7879161Z   "image": "20261129.326.1",
+2026-12-09T19:26:55.7880066Z   "sha": "4d920cfe6b1a821df2026f2122223aa0fad42062",
+2026-12-09T19:26:55.7881727Z   "os": "win25-vs2026",
+2026-12-09T19:26:55.7882834Z   "runner": "GitHub Actions 1000000320"
+2026-12-09T19:26:55.7884188Z }
+2026-12-09T19:26:57.9860375Z [bench:sim] p95 0.666200 ms exceeded 0.472880 ms
+2026-12-09T19:26:58.0133667Z BEGIN X3 RESULT 1
+2026-12-09T19:26:58.0143111Z {
+2026-12-09T19:26:58.0144702Z   "scenario": "adventure-dense-ink-blizzard-v1",
+2026-12-09T19:26:58.0145550Z   "seed": 42,
+2026-12-09T19:26:58.0147340Z   "ticks": 3600,
+2026-12-09T19:26:58.0148780Z   "warmupTicks": 3600,
+2026-12-09T19:26:58.0149729Z   "runtime": {
+2026-12-09T19:26:58.0151146Z     "node": "v22.23.5",
+2026-12-09T19:26:58.0153444Z     "platform": "win32",
+2026-12-09T19:26:58.0156948Z     "arch": "x64",
+2026-12-09T19:26:58.0158793Z     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+2026-12-09T19:26:58.0160402Z   },
+2026-12-09T19:26:58.0163415Z   "avgMs": 0.2008255277777786,
+2026-12-09T19:26:58.0164002Z   "p95Ms": 0.6661999999996624,
+2026-12-09T19:26:58.0165650Z   "p99Ms": 1.1992999999999938,
+2026-12-09T19:26:58.0167881Z   "maxMs": 5.8607999999999265,
+2026-12-09T19:26:58.0170485Z   "heap": {
+2026-12-09T19:26:58.0171506Z     "startBytes": 14652560,
+2026-12-09T19:26:58.0173179Z     "endBeforeGcBytes": 25694656,
+2026-12-09T19:26:58.0174500Z     "endAfterGcBytes": 15364312,
+2026-12-09T19:26:58.0176198Z     "deltaBytes": 11042096,
+2026-12-09T19:26:58.0177848Z     "bytesPerTick": 3067.248888888889,
+2026-12-09T19:26:58.0179247Z     "retainedDeltaBytes": 711752,
+2026-12-09T19:26:58.0181445Z     "retainedBytesPerTick": 197.70888888888888
+2026-12-09T19:26:58.0182958Z   },
+2026-12-09T19:26:58.0184954Z   "coverage": {
+2026-12-09T19:26:58.0186554Z     "executed": 3600,
+2026-12-09T19:26:58.0187845Z     "stages": [
+2026-12-09T19:26:58.0189555Z       0,
+2026-12-09T19:26:58.0191839Z       1,
+2026-12-09T19:26:58.0193524Z       2,
+2026-12-09T19:26:58.0195072Z       3,
+2026-12-09T19:26:58.0197105Z       4
+2026-12-09T19:26:58.0198491Z     ],
+2026-12-09T19:26:58.0199747Z     "blizzardTicks": 1560,
+2026-12-09T19:26:58.0201246Z     "minEnemies": 125,
+2026-12-09T19:26:58.0202582Z     "maxEnemies": 126,
+2026-12-09T19:26:58.0203723Z     "reshapes": [
+2026-12-09T19:26:58.0205057Z       {
+2026-12-09T19:26:58.0206783Z         "tick": 241,
+2026-12-09T19:26:58.0208854Z         "modifiedCells": 25,
+2026-12-09T19:26:58.0210235Z         "inverted": false
+2026-12-09T19:26:58.0214946Z       },
+2026-12-09T19:26:58.0215508Z       {
+2026-12-09T19:26:58.0215839Z         "tick": 1801,
+2026-12-09T19:26:58.0216544Z         "modifiedCells": 81,
+2026-12-09T19:26:58.0217826Z         "inverted": true
+2026-12-09T19:26:58.0219000Z       }
+2026-12-09T19:26:58.0221219Z     ],
+2026-12-09T19:26:58.0223283Z     "digest": "f363ff99"
+2026-12-09T19:26:58.0225009Z   },
+2026-12-09T19:26:58.0226318Z   "budget": {
+2026-12-09T19:26:58.0228024Z     "baselineMs": 0.4112,
+2026-12-09T19:26:58.0229921Z     "limitMs": 0.47287999999999997,
+2026-12-09T19:26:58.0231190Z     "passed": false
+2026-12-09T19:26:58.0232817Z   }
+2026-12-09T19:26:58.0234727Z }
+2026-12-09T19:26:58.0238811Z END X3 RESULT 1
+2026-12-09T19:27:00.1623560Z [bench:sim] p95 0.663900 ms exceeded 0.472880 ms
+2026-12-09T19:27:00.1843344Z BEGIN X3 RESULT 2
+2026-12-09T19:27:00.1869608Z {
+2026-12-09T19:27:00.1871250Z   "scenario": "adventure-dense-ink-blizzard-v1",
+2026-12-09T19:27:00.1872070Z   "seed": 42,
+2026-12-09T19:27:00.1874021Z   "ticks": 3600,
+2026-12-09T19:27:00.1874708Z   "warmupTicks": 3600,
+2026-12-09T19:27:00.1876572Z   "runtime": {
+2026-12-09T19:27:00.1878336Z     "node": "v22.23.5",
+2026-12-09T19:27:00.1878840Z     "platform": "win32",
+2026-12-09T19:27:00.1880734Z     "arch": "x64",
+2026-12-09T19:27:00.1881514Z     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+2026-12-09T19:27:00.1883623Z   },
+2026-12-09T19:27:00.1884217Z   "avgMs": 0.19750063888888966,
+2026-12-09T19:27:00.1886947Z   "p95Ms": 0.6639000000000124,
+2026-12-09T19:27:00.1888659Z   "p99Ms": 1.1450999999999567,
+2026-12-09T19:27:00.1890072Z   "maxMs": 5.888200000000097,
+2026-12-09T19:27:00.1891383Z   "heap": {
+2026-12-09T19:27:00.1893212Z     "startBytes": 14666968,
+2026-12-09T19:27:00.1893843Z     "endBeforeGcBytes": 25705136,
+2026-12-09T19:27:00.1895544Z     "endAfterGcBytes": 15366456,
+2026-12-09T19:27:00.1896511Z     "deltaBytes": 11038168,
+2026-12-09T19:27:00.1898295Z     "bytesPerTick": 3066.157777777778,
+2026-12-09T19:27:00.1900061Z     "retainedDeltaBytes": 699488,
+2026-12-09T19:27:00.1901312Z     "retainedBytesPerTick": 194.3022222222222
+2026-12-09T19:27:00.1902684Z   },
+2026-12-09T19:27:00.1903799Z   "coverage": {
+2026-12-09T19:27:00.1905096Z     "executed": 3600,
+2026-12-09T19:27:00.1906460Z     "stages": [
+2026-12-09T19:27:00.1907658Z       0,
+2026-12-09T19:27:00.1909430Z       1,
+2026-12-09T19:27:00.1910884Z       2,
+2026-12-09T19:27:00.1912154Z       3,
+2026-12-09T19:27:00.1913779Z       4
+2026-12-09T19:27:00.1914284Z     ],
+2026-12-09T19:27:00.1916335Z     "blizzardTicks": 1560,
+2026-12-09T19:27:00.1917732Z     "minEnemies": 125,
+2026-12-09T19:27:00.1919023Z     "maxEnemies": 126,
+2026-12-09T19:27:00.1919709Z     "reshapes": [
+2026-12-09T19:27:00.1921543Z       {
+2026-12-09T19:27:00.1922285Z         "tick": 241,
+2026-12-09T19:27:00.1923993Z         "modifiedCells": 25,
+2026-12-09T19:27:00.1924727Z         "inverted": false
+2026-12-09T19:27:00.1926272Z       },
+2026-12-09T19:27:00.1927597Z       {
+2026-12-09T19:27:00.1928912Z         "tick": 1801,
+2026-12-09T19:27:00.1929684Z         "modifiedCells": 81,
+2026-12-09T19:27:00.1931360Z         "inverted": true
+2026-12-09T19:27:00.1932679Z       }
+2026-12-09T19:27:00.1933947Z     ],
+2026-12-09T19:27:00.1935956Z     "digest": "f363ff99"
+2026-12-09T19:27:00.1937075Z   },
+2026-12-09T19:27:00.1938255Z   "budget": {
+2026-12-09T19:27:00.1939494Z     "baselineMs": 0.4112,
+2026-12-09T19:27:00.1940269Z     "limitMs": 0.47287999999999997,
+2026-12-09T19:27:00.1942178Z     "passed": false
+2026-12-09T19:27:00.1943453Z   }
+2026-12-09T19:27:00.1944878Z }
+2026-12-09T19:27:00.1948959Z END X3 RESULT 2
+2026-12-09T19:27:02.3477749Z [bench:sim] p95 0.665100 ms exceeded 0.472880 ms
+2026-12-09T19:27:02.3694168Z BEGIN X3 RESULT 3
+2026-12-09T19:27:02.3700993Z {
+2026-12-09T19:27:02.3702756Z   "scenario": "adventure-dense-ink-blizzard-v1",
+2026-12-09T19:27:02.3703382Z   "seed": 42,
+2026-12-09T19:27:02.3703868Z   "ticks": 3600,
+2026-12-09T19:27:02.3705085Z   "warmupTicks": 3600,
+2026-12-09T19:27:02.3706828Z   "runtime": {
+2026-12-09T19:27:02.3707347Z     "node": "v22.23.5",
+2026-12-09T19:27:02.3707733Z     "platform": "win32",
+2026-12-09T19:27:02.3708283Z     "arch": "x64",
+2026-12-09T19:27:02.3709543Z     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+2026-12-09T19:27:02.3710041Z   },
+2026-12-09T19:27:02.3710482Z   "avgMs": 0.20144983333333313,
+2026-12-09T19:27:02.3711032Z   "p95Ms": 0.6650999999999385,
+2026-12-09T19:27:02.3711523Z   "p99Ms": 1.1866999999999734,
+2026-12-09T19:27:02.3712025Z   "maxMs": 6.089799999999968,
+2026-12-09T19:27:02.3712814Z   "heap": {
+2026-12-09T19:27:02.3713565Z     "startBytes": 14647824,
+2026-12-09T19:27:02.3714133Z     "endBeforeGcBytes": 25797784,
+2026-12-09T19:27:02.3714678Z     "endAfterGcBytes": 15351208,
+2026-12-09T19:27:02.3715158Z     "deltaBytes": 11149960,
+2026-12-09T19:27:02.3715644Z     "bytesPerTick": 3097.211111111111,
+2026-12-09T19:27:02.3716196Z     "retainedDeltaBytes": 703384,
+2026-12-09T19:27:02.3716770Z     "retainedBytesPerTick": 195.38444444444445
+2026-12-09T19:27:02.3717247Z   },
+2026-12-09T19:27:02.3717623Z   "coverage": {
+2026-12-09T19:27:02.3718364Z     "executed": 3600,
+2026-12-09T19:27:02.3718802Z     "stages": [
+2026-12-09T19:27:02.3719222Z       0,
+2026-12-09T19:27:02.3719615Z       1,
+2026-12-09T19:27:02.3719973Z       2,
+2026-12-09T19:27:02.3720319Z       3,
+2026-12-09T19:27:02.3720689Z       4
+2026-12-09T19:27:02.3721033Z     ],
+2026-12-09T19:27:02.3721568Z     "blizzardTicks": 1560,
+2026-12-09T19:27:02.3722183Z     "minEnemies": 125,
+2026-12-09T19:27:02.3723121Z     "maxEnemies": 126,
+2026-12-09T19:27:02.3723831Z     "reshapes": [
+2026-12-09T19:27:02.3725052Z       {
+2026-12-09T19:27:02.3725560Z         "tick": 241,
+2026-12-09T19:27:02.3726051Z         "modifiedCells": 25,
+2026-12-09T19:27:02.3726730Z         "inverted": false
+2026-12-09T19:27:02.3727195Z       },
+2026-12-09T19:27:02.3728009Z       {
+2026-12-09T19:27:02.3728888Z         "tick": 1801,
+2026-12-09T19:27:02.3729408Z         "modifiedCells": 81,
+2026-12-09T19:27:02.3729975Z         "inverted": true
+2026-12-09T19:27:02.3730430Z       }
+2026-12-09T19:27:02.3730910Z     ],
+2026-12-09T19:27:02.3732111Z     "digest": "f363ff99"
+2026-12-09T19:27:02.3732545Z   },
+2026-12-09T19:27:02.3733051Z   "budget": {
+2026-12-09T19:27:02.3733499Z     "baselineMs": 0.4112,
+2026-12-09T19:27:02.3733987Z     "limitMs": 0.47287999999999997,
+2026-12-09T19:27:02.3734705Z     "passed": false
+2026-12-09T19:27:02.3735420Z   }
+2026-12-09T19:27:02.3736840Z }
+2026-12-09T19:27:02.3740125Z END X3 RESULT 3
+2026-12-09T19:27:04.5692638Z [bench:sim] p95 0.702100 ms exceeded 0.472880 ms
+2026-12-09T19:27:04.5917120Z BEGIN X3 RESULT 4
+2026-12-09T19:27:04.5930391Z {
+2026-12-09T19:27:04.5931639Z   "scenario": "adventure-dense-ink-blizzard-v1",
+2026-12-09T19:27:04.5932259Z   "seed": 42,
+2026-12-09T19:27:04.5932661Z   "ticks": 3600,
+2026-12-09T19:27:04.5937388Z   "warmupTicks": 3600,
+2026-12-09T19:27:04.5938606Z   "runtime": {
+2026-12-09T19:27:04.5939580Z     "node": "v22.23.5",
+2026-12-09T19:27:04.5940446Z     "platform": "win32",
+2026-12-09T19:27:04.5940831Z     "arch": "x64",
+2026-12-09T19:27:04.5941502Z     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+2026-12-09T19:27:04.5942270Z   },
+2026-12-09T19:27:04.5943806Z   "avgMs": 0.21530855555555156,
+2026-12-09T19:27:04.5944556Z   "p95Ms": 0.7020999999999731,
+2026-12-09T19:27:04.5945069Z   "p99Ms": 1.2105999999998858,
+2026-12-09T19:27:04.5946182Z   "maxMs": 7.89449999999988,
+2026-12-09T19:27:04.5946709Z   "heap": {
+2026-12-09T19:27:04.5948331Z     "startBytes": 14684032,
+2026-12-09T19:27:04.5949168Z     "endBeforeGcBytes": 19636488,
+2026-12-09T19:27:04.5949766Z     "endAfterGcBytes": 15339880,
+2026-12-09T19:27:04.5950259Z     "deltaBytes": 4952456,
+2026-12-09T19:27:04.5952509Z     "bytesPerTick": 1375.6822222222222,
+2026-12-09T19:27:04.5953086Z     "retainedDeltaBytes": 655848,
+2026-12-09T19:27:04.5953741Z     "retainedBytesPerTick": 182.18
+2026-12-09T19:27:04.5954871Z   },
+2026-12-09T19:27:04.5955621Z   "coverage": {
+2026-12-09T19:27:04.5956121Z     "executed": 3600,
+2026-12-09T19:27:04.5956611Z     "stages": [
+2026-12-09T19:27:04.5956991Z       0,
+2026-12-09T19:27:04.5957363Z       1,
+2026-12-09T19:27:04.5957875Z       2,
+2026-12-09T19:27:04.5958509Z       3,
+2026-12-09T19:27:04.5959000Z       4
+2026-12-09T19:27:04.5959838Z     ],
+2026-12-09T19:27:04.5961031Z     "blizzardTicks": 1560,
+2026-12-09T19:27:04.5962312Z     "minEnemies": 125,
+2026-12-09T19:27:04.5963195Z     "maxEnemies": 126,
+2026-12-09T19:27:04.5963594Z     "reshapes": [
+2026-12-09T19:27:04.5964975Z       {
+2026-12-09T19:27:04.5965541Z         "tick": 241,
+2026-12-09T19:27:04.5965999Z         "modifiedCells": 25,
+2026-12-09T19:27:04.5966387Z         "inverted": false
+2026-12-09T19:27:04.5967626Z       },
+2026-12-09T19:27:04.5968475Z       {
+2026-12-09T19:27:04.5968986Z         "tick": 1801,
+2026-12-09T19:27:04.5970086Z         "modifiedCells": 81,
+2026-12-09T19:27:04.5971187Z         "inverted": true
+2026-12-09T19:27:04.5971793Z       }
+2026-12-09T19:27:04.5972354Z     ],
+2026-12-09T19:27:04.5973673Z     "digest": "f363ff99"
+2026-12-09T19:27:04.5974277Z   },
+2026-12-09T19:27:04.5975463Z   "budget": {
+2026-12-09T19:27:04.5976712Z     "baselineMs": 0.4112,
+2026-12-09T19:27:04.5977365Z     "limitMs": 0.47287999999999997,
+2026-12-09T19:27:04.5978373Z     "passed": false
+2026-12-09T19:27:04.5978771Z   }
+2026-12-09T19:27:04.5980091Z }
+2026-12-09T19:27:04.5984117Z END X3 RESULT 4
+2026-12-09T19:27:06.8773008Z [bench:sim] p95 0.716600 ms exceeded 0.472880 ms
+2026-12-09T19:27:06.8993757Z BEGIN X3 RESULT 5
+2026-12-09T19:27:06.9001345Z {
+2026-12-09T19:27:06.9002498Z   "scenario": "adventure-dense-ink-blizzard-v1",
+2026-12-09T19:27:06.9003437Z   "seed": 42,
+2026-12-09T19:27:06.9004168Z   "ticks": 3600,
+2026-12-09T19:27:06.9004661Z   "warmupTicks": 3600,
+2026-12-09T19:27:06.9005693Z   "runtime": {
+2026-12-09T19:27:06.9006196Z     "node": "v22.23.5",
+2026-12-09T19:27:06.9006720Z     "platform": "win32",
+2026-12-09T19:27:06.9007654Z     "arch": "x64",
+2026-12-09T19:27:06.9008265Z     "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+2026-12-09T19:27:06.9008874Z   },
+2026-12-09T19:27:06.9009300Z   "avgMs": 0.21700138888888654,
+2026-12-09T19:27:06.9009999Z   "p95Ms": 0.7165999999997439,
+2026-12-09T19:27:06.9011013Z   "p99Ms": 1.154800000000023,
+2026-12-09T19:27:06.9011593Z   "maxMs": 8.492300000000114,
+2026-12-09T19:27:06.9012662Z   "heap": {
+2026-12-09T19:27:06.9013713Z     "startBytes": 14681768,
+2026-12-09T19:27:06.9014767Z     "endBeforeGcBytes": 18438480,
+2026-12-09T19:27:06.9015270Z     "endAfterGcBytes": 15357112,
+2026-12-09T19:27:06.9015796Z     "deltaBytes": 3756712,
+2026-12-09T19:27:06.9016317Z     "bytesPerTick": 1043.5311111111112,
+2026-12-09T19:27:06.9017598Z     "retainedDeltaBytes": 675344,
+2026-12-09T19:27:06.9018310Z     "retainedBytesPerTick": 187.59555555555556
+2026-12-09T19:27:06.9019093Z   },
+2026-12-09T19:27:06.9020192Z   "coverage": {
+2026-12-09T19:27:06.9020728Z     "executed": 3600,
+2026-12-09T19:27:06.9021913Z     "stages": [
+2026-12-09T19:27:06.9022482Z       0,
+2026-12-09T19:27:06.9023345Z       1,
+2026-12-09T19:27:06.9024121Z       2,
+2026-12-09T19:27:06.9025204Z       3,
+2026-12-09T19:27:06.9025969Z       4
+2026-12-09T19:27:06.9026559Z     ],
+2026-12-09T19:27:06.9027920Z     "blizzardTicks": 1560,
+2026-12-09T19:27:06.9028686Z     "minEnemies": 125,
+2026-12-09T19:27:06.9029357Z     "maxEnemies": 126,
+2026-12-09T19:27:06.9029909Z     "reshapes": [
+2026-12-09T19:27:06.9030955Z       {
+2026-12-09T19:27:06.9031359Z         "tick": 241,
+2026-12-09T19:27:06.9032833Z         "modifiedCells": 25,
+2026-12-09T19:27:06.9033634Z         "inverted": false
+2026-12-09T19:27:06.9034615Z       },
+2026-12-09T19:27:06.9035250Z       {
+2026-12-09T19:27:06.9035682Z         "tick": 1801,
+2026-12-09T19:27:06.9036616Z         "modifiedCells": 81,
+2026-12-09T19:27:06.9037283Z         "inverted": true
+2026-12-09T19:27:06.9038415Z       }
+2026-12-09T19:27:06.9038799Z     ],
+2026-12-09T19:27:06.9040031Z     "digest": "f363ff99"
+2026-12-09T19:27:06.9040572Z   },
+2026-12-09T19:27:06.9041307Z   "budget": {
+2026-12-09T19:27:06.9042059Z     "baselineMs": 0.4112,
+2026-12-09T19:27:06.9042515Z     "limitMs": 0.47287999999999997,
+2026-12-09T19:27:06.9042979Z     "passed": false
+2026-12-09T19:27:06.9044125Z   }
+2026-12-09T19:27:06.9044478Z }
+2026-12-09T19:27:06.9048618Z END X3 RESULT 5
+2026-12-09T19:27:06.9676229Z ##[error]Process completed with exit code 1.
+2026-12-09T19:27:06.9886676Z ##[group]Run actions/upload-artifact@v4
+2026-12-09T19:27:06.9887164Z with:
+2026-12-09T19:27:06.9887491Z   name: x3-windows-acceptance
+2026-12-09T19:27:06.9887825Z   path: x3-results/
+2026-12-09T19:27:06.9888172Z   if-no-files-found: warn
+2026-12-09T19:27:06.9888505Z   compression-level: 6
+2026-12-09T19:27:06.9888820Z   overwrite: false
+2026-12-09T19:27:06.9889202Z   include-hidden-files: false
+2026-12-09T19:27:06.9889512Z env:
+2026-12-09T19:27:06.9889902Z   PNPM_HOME: C:\Users\runneradmin\setup-pnpm\node_modules\.bin
+2026-12-09T19:27:06.9890321Z ##[endgroup]
+2026-12-09T19:27:07.2128708Z (node:8428) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-09T19:27:07.2130413Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-09T19:27:07.2214530Z With the provided path, there will be 6 files uploaded
+2026-12-09T19:27:07.2220043Z Artifact name is valid!
+2026-12-09T19:27:07.2222120Z Root directory input is valid!
+2026-12-09T19:27:07.4839392Z Beginning upload of artifact content to blob storage
+2026-12-09T19:27:07.5193010Z (node:8428) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-09T19:27:07.6486066Z Uploaded bytes 3490
+2026-12-09T19:27:07.6877751Z Finished uploading artifact content to blob storage!
+2026-12-09T19:27:07.6878849Z SHA256 digest of uploaded artifact zip is db371f6fa7b5f57c1d1a40bafb95c4cccbf08531a2e66032b1571e9304250c30
+2026-12-09T19:27:07.6881138Z Finalizing artifact upload
+2026-12-09T19:27:08.0492932Z Artifact x3-windows-acceptance.zip successfully finalized. Artifact ID 16324738456
+2026-12-09T19:27:08.0494249Z Artifact x3-windows-acceptance has been successfully uploaded! Final size is 3490 bytes. Artifact ID is 16324738456
+2026-12-09T19:27:08.0506940Z Artifact download URL: https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48385494069/artifacts/16324738456
+2026-12-09T19:27:08.0928234Z Post job cleanup.
+2026-12-09T19:27:08.3089150Z Pruning is unnecessary.
+2026-12-09T19:27:08.3510050Z Post job cleanup.
+2026-12-09T19:27:08.5628182Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-12-09T19:27:08.6067457Z git version 2.56.1.windows.1
+2026-12-09T19:27:08.6157250Z Temporarily overriding HOME='D:\a\_temp\c544ed88-d28b-496e-866a-3b861a87436e' before making global git config changes
+2026-12-09T19:27:08.6158592Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-09T19:27:08.6171052Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\my-codex-game1\my-codex-game1
+2026-12-09T19:27:08.6672873Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-12-09T19:27:08.7193725Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-12-09T19:27:09.3362788Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-09T19:27:09.3796702Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-12-09T19:27:10.0131871Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-09T19:27:10.0558069Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-12-09T19:27:10.6987408Z Cleaning up orphan processes
+2026-12-09T19:27:10.7072380Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/upload-artifact@v4, pnpm/action-setup@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

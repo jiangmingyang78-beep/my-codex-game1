@@ -99,7 +99,6 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     this.set2f("uCameraScroll", (-x / zx) % 64, (-y / zy) % 64);
     this.set2f("uCameraZoom", zx, zy);
     this.set2f("uCameraWorldPx", -x / zx, -y / zy);
-    this.set2f("uPixelScale", zx, zy);
     this.set4f("uStages", u.stage, u.prevStage, u.waveRadius, +u.revert);
     const {
       invertFlash: inf,
@@ -108,9 +107,6 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
       lowQuality: lq,
     } = u;
     this.set4f("uEffects", inf, cs, bd, +lq);
-    this.set1f("uWaveRadius", u.waveRadius);
-    this.set1f("uImpactFlash", u.impactFlash);
-    this.set1f("uEclipseProgress", u.eclipseProgress);
     this.set4f("uBeatState", u.beatId, u.beatProgress, u.beatStrength, 0);
     const { heroVelX: vx, heroVelY: vy, heroSpeed: sp, riftIntensity: ri } = u;
     this.set4f("uVelocity", vx, vy, sp, ri);
@@ -140,12 +136,13 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
         (u.originX * zx + x) / width,
         1 - (u.originY * zy + y) / height,
       );
-    if (u.eclipseProgress < 1)
-      this.set2f(
-        "uEclipseOrigin",
-        (u.eclipseOriginX * zx + x) / width,
-        1 - (u.eclipseOriginY * zy + y) / height,
-      );
+    this.set4f(
+      "uEclipseParams",
+      u.eclipseProgress < 1 ? (u.eclipseOriginX * zx + x) / width : 0.5,
+      u.eclipseProgress < 1 ? 1 - (u.eclipseOriginY * zy + y) / height : 0.5,
+      u.eclipseProgress,
+      u.impactFlash,
+    );
     if (u.sealRadius > 0)
       this.set3f(
         "uSeal",
@@ -193,11 +190,15 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     const fbTex = paper?.webGLTexture ?? null;
     const backlash = this.backlash;
     const backlashTex = backlash?.getTexture();
-    this.set2f("uBacklash", backlash?.strength ?? 0, +!!backlashTex);
-    this.set1f("uBacklashRiftCount", backlash?.riftCount ?? 0);
+    this.set4f(
+      "uInkParams1",
+      backlash?.strength ?? 0,
+      +!!backlashTex,
+      backlash?.riftCount ?? 0,
+      +(!!sdfTex && !!this.radiance?.occlusionReady),
+    );
     if (backlash?.riftCount) this.set2fv("uBacklashRifts", backlash.rifts);
     if (!sdfTex) this.set4f("uRadMeta", 0, +f.polarityInvert, f.radPxScale, 0);
-    this.set1f("uSdfReady", +(!!sdfTex && !!this.radiance?.occlusionReady));
     const minerals =
       this.game.textures.get(INK_MINERAL_LUT_KEY).source[0].glTexture;
 

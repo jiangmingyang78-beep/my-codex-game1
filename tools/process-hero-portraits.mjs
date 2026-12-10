@@ -1,5 +1,5 @@
 /**
- * Resize the original hero portraits in assets/portraits-backup/ to 512×512
+ * Prepare lossless portraits at 3× the title's 96 CSS pixel display size
  * Lanczos lossless WebP files in src/frontend/public/assets/portraits/.
  * Run with node tools/process-hero-portraits.mjs.
  */
@@ -16,7 +16,7 @@ const HERO_IDS = [
   "alvin_scribe",
 ];
 
-const TARGET_SIZE = 512;
+const TARGET_SIZE = 288;
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const backupDir = path.join(rootDir, "assets/portraits-backup");

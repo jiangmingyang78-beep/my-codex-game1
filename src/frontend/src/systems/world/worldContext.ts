@@ -1,4 +1,6 @@
+import { distance2D } from "@/core/spatialHash";
 import type { GameEvent } from "@/core/types";
+import { CrowdSeparation } from "./crowdSeparation";
 import type { ElementGrid, ElementTerrain } from "./elementGrid";
 import { FlowField, withLightAvoidance } from "./flowField";
 import { VisibilityMask } from "./fovShadowcast";
@@ -41,9 +43,12 @@ export class WorldContext implements IWorldContext {
     cost: ReturnType<typeof withLightAvoidance>;
   };
   private sight = new VisibilityMask(24);
-  private observerSight = new VisibilityMask(24);
-  private observerX = Number.NaN;
-  private observerY = Number.NaN;
+  private readonly observerMasks = new Array<VisibilityMask | null>(64).fill(
+    null,
+  );
+  private readonly observerX = new Int32Array(64);
+  private readonly observerY = new Int32Array(64);
+  private readonly observerReady = new Uint8Array(64);
   private cx = Number.NaN;
   private cy = Number.NaN;
   private geometry = -1;
@@ -55,78 +60,13 @@ export class WorldContext implements IWorldContext {
   private bright = -1;
   private fire = -1;
   private dirty = true;
-  private count = new Uint16Array(32 * 32);
-  private sumX = new Float64Array(32 * 32);
-  private sumY = new Float64Array(32 * 32);
+  private readonly crowd = new CrowdSeparation();
+  private readonly crowdSolid = (x: number, y: number) => this.map.solid(x, y);
   clearCrowd() {
-    this.count.fill(0);
-    this.sumX.fill(0);
-    this.sumY.fill(0);
+    this.crowd.clear();
   }
   addActor(actor: Point) {
-    const x = Math.floor(actor.x / this.tileSize) - this.cx + 16;
-    const y = Math.floor(actor.y / this.tileSize) - this.cy + 16;
-    if (x < 0 || x >= 32 || y < 0 || y >= 32) return;
-    const i = y * 32 + x;
-    this.count[i]++;
-    this.sumX[i] += actor.x;
-    this.sumY[i] += actor.y;
-  }
-  private separate(
-    actor: Point & { id?: string | number },
-    out: Point,
-    step: number,
-  ) {
-    const size = this.tileSize;
-    const x = Math.floor(actor.x / size) - this.cx + 16;
-    const y = Math.floor(actor.y / size) - this.cy + 16;
-    let sx = 0;
-    let sy = 0;
-    for (let row = Math.max(0, y - 1); row <= Math.min(31, y + 1); row++)
-      for (let col = Math.max(0, x - 1); col <= Math.min(31, x + 1); col++) {
-        const i = row * 32 + col;
-        const n = this.count[i];
-        if (!n) continue;
-        const dx = actor.x - this.sumX[i] / n;
-        const dy = actor.y - this.sumY[i] / n;
-        const d = Math.hypot(dx, dy);
-        if (d < 0.01 && n > 1 && actor.id !== undefined) {
-          // Coincident centres need a stable tie break before separation has a direction.
-          const id = String(actor.id);
-          let hash = 0;
-          for (let k = 0; k < id.length; k++)
-            hash = (Math.imul(hash, 31) + id.charCodeAt(k)) | 0;
-          const angle = hash * 2.399963229728653;
-          sx += Math.cos(angle);
-          sy += Math.sin(angle);
-        }
-        if (d > 0.01 && d < size * 0.85) {
-          const w = (1 - d / (size * 0.85)) / d;
-          sx += dx * w;
-          sy += dy * w;
-        }
-      }
-    const scale = (step * 0.28) / Math.max(1, Math.hypot(sx, sy));
-    // Limit lateral drift in single-tile passages before collision sliding.
-    const nx = actor.x + out.x + sx * scale;
-    const ny = actor.y + out.y + sy * scale;
-    const radius = size * 0.375;
-    if (
-      sx &&
-      !this.solid(
-        Math.floor((nx + Math.sign(sx) * radius) / size),
-        Math.floor(actor.y / size),
-      )
-    )
-      out.x += sx * scale;
-    if (
-      sy &&
-      !this.solid(
-        Math.floor(actor.x / size),
-        Math.floor((ny + Math.sign(sy) * radius) / size),
-      )
-    )
-      out.y += sy * scale;
+    this.crowd.add(actor, this.cx, this.cy, this.tileSize);
   }
   private next = { x: 0, y: 0 };
   constructor(private readonly map: WorldAdapter) {}
@@ -161,7 +101,7 @@ export class WorldContext implements IWorldContext {
     const x = Math.floor(hero.x / this.tileSize);
     const y = Math.floor(hero.y / this.tileSize);
     if (x !== this.cx || y !== this.cy || this.geometry !== geometry) {
-      if (this.geometry !== geometry) this.observerX = Number.NaN;
+      if (this.geometry !== geometry) this.observerReady.fill(0);
       this.cx = x;
       this.cy = y;
       this.geometry = geometry;
@@ -180,7 +120,7 @@ export class WorldContext implements IWorldContext {
     if (
       Math.abs(dx) <= hearing &&
       Math.abs(dy) <= hearing &&
-      Math.hypot(dx, dy) <= hearing
+      distance2D(dx, dy) <= hearing
     )
       return true;
     const x = Math.floor(target.x / size);
@@ -188,12 +128,25 @@ export class WorldContext implements IWorldContext {
     const ox = Math.floor(observer.x / size);
     const oy = Math.floor(observer.y / size);
     if (x === this.cx && y === this.cy) return this.visible(ox, oy);
-    if (ox !== this.observerX || oy !== this.observerY) {
-      this.observerX = ox;
-      this.observerY = oy;
-      this.observerSight.compute(ox, oy, this.map.opaque);
+    if (
+      Math.abs(x - ox) > this.sight.radius ||
+      Math.abs(y - oy) > this.sight.radius
+    )
+      return false;
+    const slot = (Math.imul(ox, 0x9e3779b1) ^ Math.imul(oy, 0x85ebca6b)) & 63;
+    this.observerMasks[slot] ??= new VisibilityMask(this.sight.radius);
+    const mask = this.observerMasks[slot];
+    if (
+      !this.observerReady[slot] ||
+      this.observerX[slot] !== ox ||
+      this.observerY[slot] !== oy
+    ) {
+      this.observerReady[slot] = 1;
+      this.observerX[slot] = ox;
+      this.observerY[slot] = oy;
+      mask.compute(ox, oy, this.map.opaque);
     }
-    return this.observerSight.has(x, y);
+    return mask.has(x, y);
   }
   private readonly cost = (x: number, y: number) =>
     this.map.solid(x, y)
@@ -263,10 +216,18 @@ export class WorldContext implements IWorldContext {
     let ay = (this.next.y + 0.5) * size - actor.y;
     if (this.next.y === y && Math.abs(cy - actor.y) > size * 0.12) ax = 0;
     if (this.next.x === x && Math.abs(cx - actor.x) > size * 0.12) ay = 0;
-    const scale = Math.min(1, Math.hypot(dx, dy) / (Math.hypot(ax, ay) || 1));
+    const scale = Math.min(1, distance2D(dx, dy) / (distance2D(ax, ay) || 1));
     out.x = ax * scale;
     out.y = ay * scale;
-    this.separate(actor, out, Math.hypot(out.x, out.y));
+    this.crowd.separate(
+      actor,
+      out,
+      distance2D(out.x, out.y),
+      this.cx,
+      this.cy,
+      size,
+      this.crowdSolid,
+    );
     return out;
   }
 }

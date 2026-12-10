@@ -1,0 +1,3824 @@
+{
+  "thresholdMs": 0.47288,
+  "digest": "f363ff99",
+  "reports": [
+    {
+      "name": "before",
+      "commit": "e4c532857c0d72fae35505a42ddc2de56a653801",
+      "runner": {
+        "sha": "e4c532857c0d72fae35505a42ddc2de56a653801",
+        "os": "win25-vs2026",
+        "runner": "GitHub Actions 1000000321",
+        "run": "48387452617",
+        "image": "20261129.326.1"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48387452617,
+        "jobId": 148601692464,
+        "attempt": 1,
+        "conclusion": "failure",
+        "artifact": {
+          "id": 16326539801,
+          "name": "x3-windows-profile-1",
+          "digest": "sha256:3501f630d142815517ef76e178ff32bc96338d6535b395ddc24047b095c7b369",
+          "sizeInBytes": 1038955
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.9305999999996857,
+          "p99Ms": 1.7200000000000273,
+          "maxMs": 17.80560000000014,
+          "passed": false
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.7188000000001011,
+          "p99Ms": 1.2449000000001433,
+          "maxMs": 15.294100000000071,
+          "passed": false
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.7036000000002787,
+          "p99Ms": 1.287000000000262,
+          "maxMs": 13.35310000000004,
+          "passed": false
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.7092999999999847,
+          "p99Ms": 1.2395999999998821,
+          "maxMs": 8.035499999999956,
+          "passed": false
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.7136000000000422,
+          "p99Ms": 1.2258999999999105,
+          "maxMs": 6.664299999999912,
+          "passed": false
+        }
+      ],
+      "passed": 0,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.819999999999709,
+              "p99Ms": 1.2789999999999964,
+              "maxMs": 12.333000000000084,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2094.72
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.8532000000000153,
+              "p99Ms": 1.3285000000000764,
+              "maxMs": 13.829299999999876,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2224.3955555555553
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.8730000000000473,
+              "p99Ms": 1.382499999999709,
+              "maxMs": 19.74310000000014,
+              "maxTick": 1083,
+              "heapDeltaBytesPerTick": 1761.5244444444445
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.8108000000001994,
+              "p99Ms": 1.2736999999997352,
+              "maxMs": 14.772500000000036,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4023.0422222222223
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.8303999999998268,
+              "p99Ms": 1.3328000000001339,
+              "maxMs": 13.696600000000217,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2047.2377777777779
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.8061999999999898,
+              "p99Ms": 1.3324999999999818,
+              "maxMs": 12.80520000000024,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3998.02
+            }
+          ],
+          "medianP95Ms": 0.8251999999997679,
+          "medianP99Ms": 1.330500000000029,
+          "medianMaxMs": 13.762950000000046,
+          "medianHeapDeltaBytesPerTick": 2159.5577777777776,
+          "sampledAllocationBytesPerTick": 148118.0377777778,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 1172.917100000046,
+              "calls": 3600,
+              "avgMsPerTick": 0.32581030555556834
+            },
+            {
+              "phase": "collision",
+              "totalMs": 146.09589999989475,
+              "calls": 957749,
+              "avgMsPerTick": 0.04058219444441521
+            },
+            {
+              "phase": "grid",
+              "totalMs": 42.70219999998881,
+              "calls": 3600,
+              "avgMsPerTick": 0.011861722222219113
+            },
+            {
+              "phase": "ink",
+              "totalMs": 29.80880000003708,
+              "calls": 3606,
+              "avgMsPerTick": 0.008280222222232523
+            }
+          ],
+          "cpu": {
+            "samples": 12455,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 8464,
+                "self": 2429
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 10001,
+                "self": 1470
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 2228,
+                "self": 225
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 597,
+                "self": 150
+              },
+              "flowField.ts:update": {
+                "inclusive": 1552,
+                "self": 81
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1375,
+                "self": 177
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 514,
+                "self": 464
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 1103,
+                "self": 590
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 265,
+                "self": 265
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 11,
+                "self": 0
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 183,
+                "self": 183
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.697400000000016,
+              "p99Ms": 1.2164000000000215,
+              "maxMs": 14.535100000000057,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1318.2
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.6885999999999513,
+              "p99Ms": 1.1945000000000618,
+              "maxMs": 12.206899999999905,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1383.8822222222223
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.6883000000002539,
+              "p99Ms": 1.1820000000000164,
+              "maxMs": 12.270700000000033,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 830.8266666666667
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.7160999999998694,
+              "p99Ms": 1.1914999999999054,
+              "maxMs": 14.05379999999991,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 886.0222222222222
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.6973000000000411,
+              "p99Ms": 1.1739999999999782,
+              "maxMs": 13.12779999999998,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 725.16
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.6876999999999498,
+              "p99Ms": 1.201200000000199,
+              "maxMs": 13.30139999999983,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1640.7177777777779
+            }
+          ],
+          "medianP95Ms": 0.6929499999999962,
+          "medianP99Ms": 1.1929999999999836,
+          "medianMaxMs": 13.214599999999905,
+          "medianHeapDeltaBytesPerTick": 1102.111111111111,
+          "sampledAllocationBytesPerTick": 46138.08,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 922.7550999987943,
+              "calls": 3600,
+              "avgMsPerTick": 0.2563208611107762
+            },
+            {
+              "phase": "collision",
+              "totalMs": 151.2954000013051,
+              "calls": 957749,
+              "avgMsPerTick": 0.042026500000362524
+            },
+            {
+              "phase": "grid",
+              "totalMs": 42.05179999996835,
+              "calls": 3600,
+              "avgMsPerTick": 0.011681055555546764
+            },
+            {
+              "phase": "ink",
+              "totalMs": 30.39429999998538,
+              "calls": 3606,
+              "avgMsPerTick": 0.00844286111110705
+            }
+          ],
+          "cpu": {
+            "samples": 8409,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 6264,
+                "self": 1203
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 7052,
+                "self": 690
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1916,
+                "self": 119
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 623,
+                "self": 167
+              },
+              "flowField.ts:update": {
+                "inclusive": 1571,
+                "self": 89
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1403,
+                "self": 178
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 478,
+                "self": 429
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 811,
+                "self": 240
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 400,
+                "self": 400
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 504,
+                "self": 449
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 249,
+                "self": 249
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 229,
+                "self": 229
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -16.0264178380767,
+      "p95ChangeX3ToCandidatePct": null
+    },
+    {
+      "name": "after",
+      "commit": "390fb77611bc31c4c0ec686d9be63ab28c94485b",
+      "runner": {
+        "image": "20261207.335.1",
+        "runner": "GitHub Actions 1000000324",
+        "run": "48388367194",
+        "sha": "390fb77611bc31c4c0ec686d9be63ab28c94485b",
+        "os": "win25-vs2026"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48388367194,
+        "jobId": 148604988230,
+        "attempt": 1,
+        "conclusion": "success",
+        "artifact": {
+          "id": 16327231024,
+          "name": "x3-windows-profile-1",
+          "digest": "sha256:66a0edc12212a0cbebc068a9ce33b2bcfa576c1021e156ad3f571d98a3b02f10",
+          "sizeInBytes": 1353858
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.2801000000000613,
+          "p99Ms": 0.573099999999954,
+          "maxMs": 4.907100000000014,
+          "passed": true
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.2737999999999374,
+          "p99Ms": 0.5833999999999833,
+          "maxMs": 4.263399999999933,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.26579999999989923,
+          "p99Ms": 0.5325000000000273,
+          "maxMs": 3.155300000000011,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.31009999999992033,
+          "p99Ms": 0.6214999999999691,
+          "maxMs": 3.2707000000000335,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.27499999999997726,
+          "p99Ms": 0.5699999999999363,
+          "maxMs": 5.11609999999996,
+          "passed": true
+        }
+      ],
+      "passed": 5,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.48929999999973006,
+              "p99Ms": 0.8615999999999531,
+              "maxMs": 8.163300000000163,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2788.748888888889
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.4718000000000302,
+              "p99Ms": 0.7525000000000546,
+              "maxMs": 9.18119999999999,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2819.8
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.4918999999999869,
+              "p99Ms": 0.8725999999999203,
+              "maxMs": 8.1099999999999,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4720.28
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.47890000000006694,
+              "p99Ms": 0.7915000000000418,
+              "maxMs": 7.729400000000169,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2769.48
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.4522999999999229,
+              "p99Ms": 0.7771999999999935,
+              "maxMs": 8.25389999999993,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3563.4355555555558
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.47710000000006403,
+              "p99Ms": 0.7597999999998137,
+              "maxMs": 8.656299999999874,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3459.0177777777776
+            }
+          ],
+          "medianP95Ms": 0.4780000000000655,
+          "medianP99Ms": 0.7843500000000176,
+          "medianMaxMs": 8.208600000000047,
+          "medianHeapDeltaBytesPerTick": 3139.408888888889,
+          "sampledAllocationBytesPerTick": 148951.21777777778,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 635.3058000005567,
+              "calls": 3600,
+              "avgMsPerTick": 0.17647383333348798
+            },
+            {
+              "phase": "collision",
+              "totalMs": 89.60859999935838,
+              "calls": 957749,
+              "avgMsPerTick": 0.024891277777599547
+            },
+            {
+              "phase": "grid",
+              "totalMs": 25.07889999998679,
+              "calls": 3600,
+              "avgMsPerTick": 0.006966361111107441
+            },
+            {
+              "phase": "ink",
+              "totalMs": 12.796099999949547,
+              "calls": 3606,
+              "avgMsPerTick": 0.0035544722222082075
+            }
+          ],
+          "cpu": {
+            "samples": 6064,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 4300,
+                "self": 1094
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 4903,
+                "self": 563
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1319,
+                "self": 121
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 334,
+                "self": 80
+              },
+              "flowField.ts:update": {
+                "inclusive": 945,
+                "self": 43
+              },
+              "flowField.ts:compute": {
+                "inclusive": 862,
+                "self": 111
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 350,
+                "self": 317
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 523,
+                "self": 258
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 119,
+                "self": 119
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 3,
+                "self": 1
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 101,
+                "self": 101
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.43499999999994543,
+              "p99Ms": 0.8634000000001834,
+              "maxMs": 9.998499999999922,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 964.44
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.4035999999998694,
+              "p99Ms": 0.7524999999998272,
+              "maxMs": 8.026499999999942,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1622.9333333333334
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.41840000000001965,
+              "p99Ms": 0.8246999999998934,
+              "maxMs": 8.116199999999935,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1622.691111111111
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.3990999999998621,
+              "p99Ms": 0.7504999999998745,
+              "maxMs": 7.550799999999981,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1572.408888888889
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.41639999999983957,
+              "p99Ms": 0.7884000000000242,
+              "maxMs": 7.599800000000073,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2132.8088888888888
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.41409999999996217,
+              "p99Ms": 0.7377999999998792,
+              "maxMs": 7.599199999999996,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1713.7888888888888
+            }
+          ],
+          "medianP95Ms": 0.41524999999990087,
+          "medianP99Ms": 0.7704499999999257,
+          "medianMaxMs": 7.813150000000007,
+          "medianHeapDeltaBytesPerTick": 1622.8122222222223,
+          "sampledAllocationBytesPerTick": 46725.88,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 451.64439999990554,
+              "calls": 3600,
+              "avgMsPerTick": 0.12545677777775155
+            },
+            {
+              "phase": "collision",
+              "totalMs": 89.9275000001162,
+              "calls": 957749,
+              "avgMsPerTick": 0.02497986111114339
+            },
+            {
+              "phase": "grid",
+              "totalMs": 21.432799999999588,
+              "calls": 3600,
+              "avgMsPerTick": 0.005953555555555441
+            },
+            {
+              "phase": "ink",
+              "totalMs": 11.201599999999416,
+              "calls": 3606,
+              "avgMsPerTick": 0.0031115555555553936
+            }
+          ],
+          "cpu": {
+            "samples": 4060,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 3196,
+                "self": 576
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 3523,
+                "self": 286
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1085,
+                "self": 56
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 343,
+                "self": 82
+              },
+              "flowField.ts:update": {
+                "inclusive": 940,
+                "self": 48
+              },
+              "flowField.ts:compute": {
+                "inclusive": 844,
+                "self": 102
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 317,
+                "self": 291
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 420,
+                "self": 120
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 207,
+                "self": 207
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 215,
+                "self": 174
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 114,
+                "self": 114
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 118,
+                "self": 118
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.3585000000000491,
+              "p99Ms": 0.6397000000000617,
+              "maxMs": 8.477200000000039,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1908.6888888888889
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.2599999999999909,
+              "p99Ms": 0.5631000000000768,
+              "maxMs": 6.415200000000027,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1469.7311111111112
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.2899999999999636,
+              "p99Ms": 0.5572999999999411,
+              "maxMs": 7.405499999999961,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1818.36
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.29799999999977445,
+              "p99Ms": 0.6064000000001215,
+              "maxMs": 7.487300000000005,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1086.5511111111111
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.2856000000001586,
+              "p99Ms": 0.6458000000000084,
+              "maxMs": 7.069499999999948,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2405.2755555555555
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.3269999999999982,
+              "p99Ms": 0.6371999999998934,
+              "maxMs": 6.901200000000017,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1500.9688888888888
+            }
+          ],
+          "medianP95Ms": 0.29399999999986903,
+          "medianP99Ms": 0.6218000000000075,
+          "medianMaxMs": 7.2374999999999545,
+          "medianHeapDeltaBytesPerTick": 1659.6644444444444,
+          "sampledAllocationBytesPerTick": 34514.26666666667,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 402.8584000002634,
+              "calls": 3600,
+              "avgMsPerTick": 0.11190511111118427
+            },
+            {
+              "phase": "collision",
+              "totalMs": 90.19179999975177,
+              "calls": 957749,
+              "avgMsPerTick": 0.025053277777708823
+            },
+            {
+              "phase": "grid",
+              "totalMs": 21.18890000001784,
+              "calls": 3600,
+              "avgMsPerTick": 0.005885805555560511
+            },
+            {
+              "phase": "ink",
+              "totalMs": 11.701899999994112,
+              "calls": 3606,
+              "avgMsPerTick": 0.003250527777776142
+            }
+          ],
+          "cpu": {
+            "samples": 3470,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 2633,
+                "self": 541
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 2921,
+                "self": 265
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 588,
+                "self": 71
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 62,
+                "self": 61
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 357,
+                "self": 10
+              },
+              "flowField.ts:compute": {
+                "inclusive": 342,
+                "self": 4
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 343,
+                "self": 319
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 358,
+                "self": 56
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 299,
+                "self": 21
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 199,
+                "self": 199
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 237,
+                "self": 199
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 108,
+                "self": 108
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 112,
+                "self": 112
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -13.12761506279415,
+      "p95ChangeX3ToCandidatePct": -29.199277543663037
+    },
+    {
+      "name": "repeat",
+      "commit": "390fb77611bc31c4c0ec686d9be63ab28c94485b",
+      "runner": {
+        "os": "win25-vs2026",
+        "runner": "GitHub Actions 1000000327",
+        "sha": "390fb77611bc31c4c0ec686d9be63ab28c94485b",
+        "run": "48388367194",
+        "image": "20261129.326.1"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48388367194,
+        "jobId": 148606645972,
+        "attempt": 2,
+        "conclusion": "success",
+        "artifact": {
+          "id": 16327515759,
+          "name": "x3-windows-profile-2",
+          "digest": "sha256:bb41bee64ac1f6399ff9f0183524878de1e7fccdc13e958686d2e4b93f24bf01",
+          "sizeInBytes": 1351501
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.27959999999995944,
+          "p99Ms": 0.5420999999998912,
+          "maxMs": 4.989500000000021,
+          "passed": true
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.28890000000001237,
+          "p99Ms": 0.6141000000000076,
+          "maxMs": 4.558599999999956,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.2826999999999771,
+          "p99Ms": 0.547800000000052,
+          "maxMs": 4.337600000000066,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.27530000000001564,
+          "p99Ms": 0.5797000000000025,
+          "maxMs": 3.7706000000000586,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.27719999999999345,
+          "p99Ms": 0.5529999999999973,
+          "maxMs": 5.527000000000044,
+          "passed": true
+        }
+      ],
+      "passed": 5,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.5482999999999265,
+              "p99Ms": 0.9955999999997402,
+              "maxMs": 9.105099999999993,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1931.5511111111111
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.48250000000007276,
+              "p99Ms": 0.8079000000000178,
+              "maxMs": 9.437800000000152,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2134.588888888889
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.47679999999991196,
+              "p99Ms": 0.7693000000001575,
+              "maxMs": 7.688799999999901,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2096.7155555555555
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.48460000000000036,
+              "p99Ms": 0.8109999999999218,
+              "maxMs": 7.341499999999996,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3282.802222222222
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.47889999999983957,
+              "p99Ms": 0.8068000000000666,
+              "maxMs": 7.457699999999932,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2636.4866666666667
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.5072999999997592,
+              "p99Ms": 0.8378000000000156,
+              "maxMs": 9.59680000000003,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2669.4088888888887
+            }
+          ],
+          "medianP95Ms": 0.48355000000003656,
+          "medianP99Ms": 0.8094499999999698,
+          "medianMaxMs": 8.396949999999947,
+          "medianHeapDeltaBytesPerTick": 2385.5377777777776,
+          "sampledAllocationBytesPerTick": 147227.66222222222,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 645.3130000004339,
+              "calls": 3600,
+              "avgMsPerTick": 0.17925361111123164
+            },
+            {
+              "phase": "collision",
+              "totalMs": 92.81099999954586,
+              "calls": 957749,
+              "avgMsPerTick": 0.025780833333207184
+            },
+            {
+              "phase": "grid",
+              "totalMs": 27.941000000027998,
+              "calls": 3600,
+              "avgMsPerTick": 0.0077613888888966665
+            },
+            {
+              "phase": "ink",
+              "totalMs": 12.860900000008769,
+              "calls": 3606,
+              "avgMsPerTick": 0.003572472222224658
+            }
+          ],
+          "cpu": {
+            "samples": 6438,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 4515,
+                "self": 1179
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 5255,
+                "self": 691
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1405,
+                "self": 140
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 386,
+                "self": 106
+              },
+              "flowField.ts:update": {
+                "inclusive": 1029,
+                "self": 55
+              },
+              "flowField.ts:compute": {
+                "inclusive": 914,
+                "self": 111
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 334,
+                "self": 308
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 563,
+                "self": 271
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 148,
+                "self": 148
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 4,
+                "self": 0
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 95,
+                "self": 95
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.44290000000000873,
+              "p99Ms": 0.7774000000001706,
+              "maxMs": 8.202400000000125,
+              "maxTick": 21,
+              "heapDeltaBytesPerTick": 1490.951111111111
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.4420999999999822,
+              "p99Ms": 1.613800000000083,
+              "maxMs": 10.467200000000048,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1587.6666666666667
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.40869999999995343,
+              "p99Ms": 0.6733999999999014,
+              "maxMs": 9.142299999999977,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2818.7844444444445
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.41620000000011714,
+              "p99Ms": 0.7530000000001564,
+              "maxMs": 8.33540000000005,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3436.7644444444445
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.41600000000016735,
+              "p99Ms": 0.7247999999999593,
+              "maxMs": 10.567199999999957,
+              "maxTick": 17,
+              "heapDeltaBytesPerTick": 1972.5355555555554
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.44859999999994216,
+              "p99Ms": 0.7862999999999829,
+              "maxMs": 8.523999999999887,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2178.0533333333333
+            }
+          ],
+          "medianP95Ms": 0.42915000000004966,
+          "medianP99Ms": 0.7652000000001635,
+          "medianMaxMs": 8.833149999999932,
+          "medianHeapDeltaBytesPerTick": 2075.2944444444443,
+          "sampledAllocationBytesPerTick": 46483.857777777775,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 466.76899999998477,
+              "calls": 3600,
+              "avgMsPerTick": 0.12965805555555132
+            },
+            {
+              "phase": "collision",
+              "totalMs": 94.5289999999959,
+              "calls": 957749,
+              "avgMsPerTick": 0.026258055555554417
+            },
+            {
+              "phase": "grid",
+              "totalMs": 22.105799999997544,
+              "calls": 3600,
+              "avgMsPerTick": 0.0061404999999993175
+            },
+            {
+              "phase": "ink",
+              "totalMs": 11.743500000015047,
+              "calls": 3606,
+              "avgMsPerTick": 0.003262083333337513
+            }
+          ],
+          "cpu": {
+            "samples": 4133,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 3281,
+                "self": 575
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 3572,
+                "self": 254
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1169,
+                "self": 68
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 348,
+                "self": 100
+              },
+              "flowField.ts:update": {
+                "inclusive": 971,
+                "self": 47
+              },
+              "flowField.ts:compute": {
+                "inclusive": 878,
+                "self": 105
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 325,
+                "self": 308
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 414,
+                "self": 119
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 202,
+                "self": 202
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 212,
+                "self": 168
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 110,
+                "self": 110
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 139,
+                "self": 139
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.31330000000002656,
+              "p99Ms": 0.6333000000000766,
+              "maxMs": 7.806300000000078,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1500.3044444444445
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.286899999999946,
+              "p99Ms": 0.6207000000000562,
+              "maxMs": 7.139800000000037,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1829.9155555555556
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.302599999999984,
+              "p99Ms": 0.6123999999999796,
+              "maxMs": 9.45270000000005,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 949.2444444444444
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.31120000000009895,
+              "p99Ms": 0.6509999999999536,
+              "maxMs": 7.54950000000008,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2021.2711111111112
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.30189999999993233,
+              "p99Ms": 0.6849999999999454,
+              "maxMs": 8.18730000000005,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1077.4777777777779
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.3270999999999731,
+              "p99Ms": 0.6014000000000124,
+              "maxMs": 6.696800000000053,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 767.7977777777778
+            }
+          ],
+          "medianP95Ms": 0.3069000000000415,
+          "medianP99Ms": 0.6270000000000664,
+          "medianMaxMs": 7.677900000000079,
+          "medianHeapDeltaBytesPerTick": 1288.891111111111,
+          "sampledAllocationBytesPerTick": 33708.45333333333,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 428.154299999821,
+              "calls": 3600,
+              "avgMsPerTick": 0.11893174999995026
+            },
+            {
+              "phase": "collision",
+              "totalMs": 99.5956000002011,
+              "calls": 957749,
+              "avgMsPerTick": 0.027665444444500305
+            },
+            {
+              "phase": "grid",
+              "totalMs": 23.38679999998385,
+              "calls": 3600,
+              "avgMsPerTick": 0.006496333333328847
+            },
+            {
+              "phase": "ink",
+              "totalMs": 12.330000000009022,
+              "calls": 3606,
+              "avgMsPerTick": 0.0034250000000025063
+            }
+          ],
+          "cpu": {
+            "samples": 3655,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 2772,
+                "self": 527
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 3096,
+                "self": 295
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 649,
+                "self": 92
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 62,
+                "self": 62
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 375,
+                "self": 9
+              },
+              "flowField.ts:compute": {
+                "inclusive": 355,
+                "self": 8
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 357,
+                "self": 342
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 410,
+                "self": 56
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 350,
+                "self": 19
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 240,
+                "self": 240
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 236,
+                "self": 193
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 116,
+                "self": 116
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 118,
+                "self": 118
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -11.250129252400532,
+      "p95ChangeX3ToCandidatePct": -28.486543166723532
+    },
+    {
+      "name": "final",
+      "commit": "5826769bf321aa416f94143dcbead87c3d56ec06",
+      "runner": {
+        "sha": "5826769bf321aa416f94143dcbead87c3d56ec06",
+        "run": "48389233685",
+        "os": "win25-vs2026",
+        "image": "20261129.326.1",
+        "runner": "GitHub Actions 1000000328"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48389233685,
+        "jobId": 148608112294,
+        "attempt": 1,
+        "conclusion": "failure",
+        "artifact": {
+          "id": 16329705726,
+          "name": "x3-windows-profile-1",
+          "digest": "sha256:5b6de3907fd7d5fbb3b5557c38b3c852d10af57129afec367ee0651ff2668b88",
+          "sizeInBytes": 1423330
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.48309999999992215,
+          "p99Ms": 0.8361999999999625,
+          "maxMs": 9.884199999999964,
+          "passed": false
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.4720999999999549,
+          "p99Ms": 0.8550000000000182,
+          "maxMs": 9.113000000000056,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.4895000000001346,
+          "p99Ms": 0.809099999999944,
+          "maxMs": 4.731899999999996,
+          "passed": false
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.4776999999999134,
+          "p99Ms": 0.8527999999998883,
+          "maxMs": 6.934500000000071,
+          "passed": false
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.4773999999999887,
+          "p99Ms": 0.8478000000000065,
+          "maxMs": 7.050000000000182,
+          "passed": false
+        }
+      ],
+      "passed": 1,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.7936000000004242,
+              "p99Ms": 1.2044999999998254,
+              "maxMs": 14.416400000000067,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1964.9888888888888
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.8123000000000502,
+              "p99Ms": 1.4142000000001644,
+              "maxMs": 14.4050000000002,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3569.9444444444443
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.8099999999999454,
+              "p99Ms": 1.3029999999998836,
+              "maxMs": 14.356699999999819,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2207.2044444444446
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.8177999999998065,
+              "p99Ms": 1.265100000000075,
+              "maxMs": 13.224900000000162,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2044.5822222222223
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.7934000000000196,
+              "p99Ms": 1.2651999999998225,
+              "maxMs": 12.630799999999908,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1898.0422222222223
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.8043000000002394,
+              "p99Ms": 1.3130999999998494,
+              "maxMs": 13.396299999999883,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4180.042222222222
+            }
+          ],
+          "medianP95Ms": 0.8071500000000924,
+          "medianP99Ms": 1.284099999999853,
+          "medianMaxMs": 13.87649999999985,
+          "medianHeapDeltaBytesPerTick": 2125.8933333333334,
+          "sampledAllocationBytesPerTick": 148843.9622222222,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 1152.131700000249,
+              "calls": 3600,
+              "avgMsPerTick": 0.3200365833334025
+            },
+            {
+              "phase": "collision",
+              "totalMs": 146.6705999996957,
+              "calls": 957749,
+              "avgMsPerTick": 0.0407418333332488
+            },
+            {
+              "phase": "grid",
+              "totalMs": 42.58780000000297,
+              "calls": 3600,
+              "avgMsPerTick": 0.011829944444445269
+            },
+            {
+              "phase": "ink",
+              "totalMs": 28.793399999965914,
+              "calls": 3606,
+              "avgMsPerTick": 0.007998166666657197
+            }
+          ],
+          "cpu": {
+            "samples": 12633,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 8640,
+                "self": 2524
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 10152,
+                "self": 1431
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 2165,
+                "self": 232
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 571,
+                "self": 138
+              },
+              "flowField.ts:update": {
+                "inclusive": 1485,
+                "self": 82
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1327,
+                "self": 132
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 499,
+                "self": 455
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 1139,
+                "self": 624
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 254,
+                "self": 254
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 24,
+                "self": 4
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 195,
+                "self": 195
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.7490999999999985,
+              "p99Ms": 1.2475999999999203,
+              "maxMs": 14.43380000000002,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1452.98
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.679300000000012,
+              "p99Ms": 1.161200000000008,
+              "maxMs": 12.806099999999788,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 898.5933333333334
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.7123000000001412,
+              "p99Ms": 1.2166999999999462,
+              "maxMs": 14.09920000000011,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1677.691111111111
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.6984000000002197,
+              "p99Ms": 1.2460999999998421,
+              "maxMs": 13.810600000000022,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1420.5311111111112
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.6893999999997504,
+              "p99Ms": 1.1902000000000044,
+              "maxMs": 13.357999999999947,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 896.6733333333333
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.6839000000004489,
+              "p99Ms": 1.2188999999998487,
+              "maxMs": 15.26279999999997,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1727.44
+            }
+          ],
+          "medianP95Ms": 0.6938999999999851,
+          "medianP99Ms": 1.2177999999998974,
+          "medianMaxMs": 13.954900000000066,
+          "medianHeapDeltaBytesPerTick": 1436.7555555555555,
+          "sampledAllocationBytesPerTick": 46916.67333333333,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 825.0511999996888,
+              "calls": 3600,
+              "avgMsPerTick": 0.22918088888880245
+            },
+            {
+              "phase": "collision",
+              "totalMs": 144.12480000034338,
+              "calls": 957749,
+              "avgMsPerTick": 0.04003466666676205
+            },
+            {
+              "phase": "grid",
+              "totalMs": 39.53260000004775,
+              "calls": 3600,
+              "avgMsPerTick": 0.010981277777791041
+            },
+            {
+              "phase": "ink",
+              "totalMs": 27.40120000000752,
+              "calls": 3606,
+              "avgMsPerTick": 0.007611444444446534
+            }
+          ],
+          "cpu": {
+            "samples": 7847,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 5920,
+                "self": 1136
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 6580,
+                "self": 569
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1853,
+                "self": 131
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 599,
+                "self": 146
+              },
+              "flowField.ts:update": {
+                "inclusive": 1488,
+                "self": 75
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1323,
+                "self": 157
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 460,
+                "self": 421
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 776,
+                "self": 237
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 360,
+                "self": 360
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 496,
+                "self": 435
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 214,
+                "self": 214
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 205,
+                "self": 205
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.49350000000004,
+              "p99Ms": 0.8954000000001088,
+              "maxMs": 12.808199999999943,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2705.9088888888887
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.47199999999998,
+              "p99Ms": 0.8152000000000044,
+              "maxMs": 10.641300000000001,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2249.5133333333333
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.45860000000016043,
+              "p99Ms": 0.8463999999999032,
+              "maxMs": 11.351599999999962,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2136.2444444444445
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.46390000000019427,
+              "p99Ms": 0.9972999999999956,
+              "maxMs": 13.045100000000048,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2439.2355555555555
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.4591000000000349,
+              "p99Ms": 0.8765000000000782,
+              "maxMs": 10.328600000000051,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2401.5777777777776
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.4715000000001055,
+              "p99Ms": 0.8643999999999323,
+              "maxMs": 12.58159999999998,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2416.817777777778
+            }
+          ],
+          "medianP95Ms": 0.4677000000001499,
+          "medianP99Ms": 0.8704500000000053,
+          "medianMaxMs": 11.966599999999971,
+          "medianHeapDeltaBytesPerTick": 2409.1977777777774,
+          "sampledAllocationBytesPerTick": 34545.27111111111,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 753.3672999994797,
+              "calls": 3600,
+              "avgMsPerTick": 0.2092686944442999
+            },
+            {
+              "phase": "collision",
+              "totalMs": 145.78330000052483,
+              "calls": 957749,
+              "avgMsPerTick": 0.0404953611112569
+            },
+            {
+              "phase": "grid",
+              "totalMs": 40.26269999993747,
+              "calls": 3600,
+              "avgMsPerTick": 0.011184083333315963
+            },
+            {
+              "phase": "ink",
+              "totalMs": 27.833499999961532,
+              "calls": 3606,
+              "avgMsPerTick": 0.007731527777767092
+            }
+          ],
+          "cpu": {
+            "samples": 7117,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 5271,
+                "self": 1230
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 5954,
+                "self": 607
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1013,
+                "self": 138
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 123,
+                "self": 118
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 522,
+                "self": 11
+              },
+              "flowField.ts:compute": {
+                "inclusive": 499,
+                "self": 8
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 497,
+                "self": 463
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 682,
+                "self": 90
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 594,
+                "self": 66
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 396,
+                "self": 396
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 565,
+                "self": 474
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 201,
+                "self": 201
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 210,
+                "self": 210
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -14.0308492845313,
+      "p95ChangeX3ToCandidatePct": -32.59835711195274
+    },
+    {
+      "name": "acceptance",
+      "commit": "977975ec20a8e1644a805f30cf3b1db6bce26d80",
+      "runner": {
+        "image": "20261129.326.1",
+        "os": "win25-vs2026",
+        "run": "48390314115",
+        "runner": "GitHub Actions 1000000331",
+        "sha": "977975ec20a8e1644a805f30cf3b1db6bce26d80"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48390314115,
+        "jobId": 148612024418,
+        "attempt": 1,
+        "conclusion": "success",
+        "artifact": {
+          "id": 16328191887,
+          "name": "x3-windows-profile-1",
+          "digest": "sha256:9198f16d792964a74b21800cb7bef9fc0d90ddb65993bbced97193b80d5b5525",
+          "sizeInBytes": 1407191
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.4420999999999822,
+          "p99Ms": 0.9189000000001215,
+          "maxMs": 6.377300000000105,
+          "passed": true
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.43849999999997635,
+          "p99Ms": 0.8516000000001895,
+          "maxMs": 7.367999999999938,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.4432999999999083,
+          "p99Ms": 0.8669000000002143,
+          "maxMs": 7.659900000000107,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.4378999999998996,
+          "p99Ms": 0.8309999999999036,
+          "maxMs": 9.417399999999816,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.4393999999999778,
+          "p99Ms": 0.9024000000001706,
+          "maxMs": 6.29060000000004,
+          "passed": true
+        }
+      ],
+      "passed": 5,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.8429000000000997,
+              "p99Ms": 1.300499999999829,
+              "maxMs": 13.903200000000197,
+              "maxTick": 19,
+              "heapDeltaBytesPerTick": 4433.804444444444
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.8078000000000429,
+              "p99Ms": 1.3420999999998457,
+              "maxMs": 11.738800000000083,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4645.171111111111
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.7744999999999891,
+              "p99Ms": 1.269800000000032,
+              "maxMs": 14.690200000000004,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4024.008888888889
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.7863999999999578,
+              "p99Ms": 1.3092999999998938,
+              "maxMs": 18.082300000000032,
+              "maxTick": 2110,
+              "heapDeltaBytesPerTick": 4223.975555555556
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.7739999999998872,
+              "p99Ms": 1.3501000000001113,
+              "maxMs": 14.11830000000009,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4029.173333333333
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.7863999999999578,
+              "p99Ms": 1.3126000000002023,
+              "maxMs": 14.204600000000028,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2081.108888888889
+            }
+          ],
+          "medianP95Ms": 0.7863999999999578,
+          "medianP99Ms": 1.310950000000048,
+          "medianMaxMs": 14.161450000000059,
+          "medianHeapDeltaBytesPerTick": 4126.574444444444,
+          "sampledAllocationBytesPerTick": 148088.63777777777,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 1018.1181000002034,
+              "calls": 3600,
+              "avgMsPerTick": 0.2828105833333898
+            },
+            {
+              "phase": "collision",
+              "totalMs": 139.89059999969868,
+              "calls": 957749,
+              "avgMsPerTick": 0.0388584999999163
+            },
+            {
+              "phase": "grid",
+              "totalMs": 39.30020000001787,
+              "calls": 3600,
+              "avgMsPerTick": 0.010916722222227185
+            },
+            {
+              "phase": "ink",
+              "totalMs": 20.67839999998978,
+              "calls": 3606,
+              "avgMsPerTick": 0.005743999999997161
+            }
+          ],
+          "cpu": {
+            "samples": 10773,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 7461,
+                "self": 1998
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 8681,
+                "self": 1160
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 2072,
+                "self": 201
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 543,
+                "self": 140
+              },
+              "flowField.ts:update": {
+                "inclusive": 1480,
+                "self": 86
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1315,
+                "self": 178
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 474,
+                "self": 447
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 965,
+                "self": 510
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 249,
+                "self": 249
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 19,
+                "self": 0
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 182,
+                "self": 182
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.6962000000003172,
+              "p99Ms": 1.2787999999998192,
+              "maxMs": 13.913700000000063,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 924.2733333333333
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.6559000000002015,
+              "p99Ms": 1.1750999999999294,
+              "maxMs": 13.043500000000222,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 900.8355555555555
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.6489000000001397,
+              "p99Ms": 1.175799999999981,
+              "maxMs": 14.017100000000028,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3735.6266666666666
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.6575000000002547,
+              "p99Ms": 1.1438999999998032,
+              "maxMs": 11.214100000000144,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1485.2644444444445
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.6405999999999494,
+              "p99Ms": 1.1891000000000531,
+              "maxMs": 13.896199999999908,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1299.0466666666666
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.6498000000001412,
+              "p99Ms": 1.2024000000001251,
+              "maxMs": 13.065700000000106,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 683.6822222222222
+            }
+          ],
+          "medianP95Ms": 0.6528500000001713,
+          "medianP99Ms": 1.182450000000017,
+          "medianMaxMs": 13.480950000000007,
+          "medianHeapDeltaBytesPerTick": 1111.6599999999999,
+          "sampledAllocationBytesPerTick": 46702.90888888889,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 702.2430000010427,
+              "calls": 3600,
+              "avgMsPerTick": 0.19506750000028963
+            },
+            {
+              "phase": "collision",
+              "totalMs": 134.69679999884465,
+              "calls": 957749,
+              "avgMsPerTick": 0.037415777777456846
+            },
+            {
+              "phase": "grid",
+              "totalMs": 34.78529999998045,
+              "calls": 3600,
+              "avgMsPerTick": 0.009662583333327904
+            },
+            {
+              "phase": "ink",
+              "totalMs": 17.407800000067255,
+              "calls": 3606,
+              "avgMsPerTick": 0.004835500000018682
+            }
+          ],
+          "cpu": {
+            "samples": 6608,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 5105,
+                "self": 843
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 5614,
+                "self": 455
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1772,
+                "self": 109
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 550,
+                "self": 146
+              },
+              "flowField.ts:update": {
+                "inclusive": 1457,
+                "self": 64
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1300,
+                "self": 169
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 455,
+                "self": 422
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 683,
+                "self": 181
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 325,
+                "self": 325
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 372,
+                "self": 323
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 195,
+                "self": 195
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 198,
+                "self": 198
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.5151000000000749,
+              "p99Ms": 0.9506000000001222,
+              "maxMs": 11.286799999999857,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1263.4866666666667
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.44280000000003383,
+              "p99Ms": 0.911200000000008,
+              "maxMs": 10.85719999999992,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2033.3177777777778
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.451799999999821,
+              "p99Ms": 0.8319000000001324,
+              "maxMs": 12.225099999999884,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2137.3577777777778
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.4476999999999407,
+              "p99Ms": 0.9619999999999891,
+              "maxMs": 10.194600000000037,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1536.4022222222222
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.46860000000015134,
+              "p99Ms": 0.8548000000000684,
+              "maxMs": 11.338799999999992,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2613.5644444444442
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.44460000000003674,
+              "p99Ms": 0.9063000000001011,
+              "maxMs": 11.086099999999988,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1786.18
+            }
+          ],
+          "medianP95Ms": 0.44974999999988086,
+          "medianP99Ms": 0.9087500000000546,
+          "medianMaxMs": 11.186449999999923,
+          "medianHeapDeltaBytesPerTick": 1909.7488888888888,
+          "sampledAllocationBytesPerTick": 32922.64444444444,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 619.6402000000962,
+              "calls": 3600,
+              "avgMsPerTick": 0.1721222777778045
+            },
+            {
+              "phase": "collision",
+              "totalMs": 130.7891999999565,
+              "calls": 957749,
+              "avgMsPerTick": 0.03633033333332125
+            },
+            {
+              "phase": "grid",
+              "totalMs": 34.07030000003488,
+              "calls": 3600,
+              "avgMsPerTick": 0.009463972222231911
+            },
+            {
+              "phase": "ink",
+              "totalMs": 18.25720000001911,
+              "calls": 3606,
+              "avgMsPerTick": 0.005071444444449753
+            }
+          ],
+          "cpu": {
+            "samples": 5549,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 4166,
+                "self": 759
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 4651,
+                "self": 440
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 995,
+                "self": 117
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 118,
+                "self": 117
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 548,
+                "self": 16
+              },
+              "flowField.ts:compute": {
+                "inclusive": 516,
+                "self": 11
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 518,
+                "self": 495
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 559,
+                "self": 72
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 474,
+                "self": 42
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 290,
+                "self": 290
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 363,
+                "self": 332
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 164,
+                "self": 164
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 179,
+                "self": 174
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -16.98245167850885,
+      "p95ChangeX3ToCandidatePct": -31.109749559659516
+    },
+    {
+      "name": "acceptance-repeat",
+      "commit": "977975ec20a8e1644a805f30cf3b1db6bce26d80",
+      "runner": {
+        "runner": "GitHub Actions 1000000334",
+        "os": "win25-vs2026",
+        "run": "48390314115",
+        "image": "20261129.326.1",
+        "sha": "977975ec20a8e1644a805f30cf3b1db6bce26d80"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48390314115,
+        "jobId": 148614040562,
+        "attempt": 2,
+        "conclusion": "failure",
+        "artifact": {
+          "id": 16328803695,
+          "name": "x3-windows-profile-2",
+          "digest": "sha256:9d4ac914e1ac6ecdf64f46671cc3aad8d9691d62cc018c5f0403578a91d14b56",
+          "sizeInBytes": 1414695
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.49289999999996326,
+          "p99Ms": 0.843599999999924,
+          "maxMs": 5.949600000000146,
+          "passed": false
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.48659999999995307,
+          "p99Ms": 0.8969999999999345,
+          "maxMs": 6.293100000000095,
+          "passed": false
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.46299999999996544,
+          "p99Ms": 0.866800000000012,
+          "maxMs": 7.009999999999991,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.4716000000000804,
+          "p99Ms": 0.8393000000000939,
+          "maxMs": 4.988499999999931,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.47299999999995634,
+          "p99Ms": 0.7646000000002005,
+          "maxMs": 9.210600000000113,
+          "passed": false
+        }
+      ],
+      "passed": 2,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.8489999999997053,
+              "p99Ms": 1.3247999999998683,
+              "maxMs": 12.930699999999888,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1779.94
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.8108000000001994,
+              "p99Ms": 1.2826000000000022,
+              "maxMs": 15.091100000000097,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2237.9466666666667
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.8126999999999498,
+              "p99Ms": 1.2635999999997694,
+              "maxMs": 13.91859999999997,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4060.82
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.8081999999999425,
+              "p99Ms": 1.3130999999998494,
+              "maxMs": 13.220700000000306,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4053.5155555555557
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.8052000000002408,
+              "p99Ms": 1.2941999999998188,
+              "maxMs": 14.07490000000007,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3585.866666666667
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.8031999999998334,
+              "p99Ms": 1.2665000000001783,
+              "maxMs": 14.565499999999702,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4868.075555555555
+            }
+          ],
+          "medianP95Ms": 0.8095000000000709,
+          "medianP99Ms": 1.2883999999999105,
+          "medianMaxMs": 13.99675000000002,
+          "medianHeapDeltaBytesPerTick": 3819.6911111111112,
+          "sampledAllocationBytesPerTick": 148080.93333333332,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 1184.3693999998432,
+              "calls": 3600,
+              "avgMsPerTick": 0.3289914999999564
+            },
+            {
+              "phase": "collision",
+              "totalMs": 150.37360000010085,
+              "calls": 957749,
+              "avgMsPerTick": 0.041770444444472456
+            },
+            {
+              "phase": "grid",
+              "totalMs": 48.7607999999982,
+              "calls": 3600,
+              "avgMsPerTick": 0.013544666666666167
+            },
+            {
+              "phase": "ink",
+              "totalMs": 28.946300000006886,
+              "calls": 3606,
+              "avgMsPerTick": 0.008040638888890802
+            }
+          ],
+          "cpu": {
+            "samples": 12666,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 8569,
+                "self": 2494
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 10150,
+                "self": 1501
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 2194,
+                "self": 244
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 614,
+                "self": 158
+              },
+              "flowField.ts:update": {
+                "inclusive": 1498,
+                "self": 79
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1333,
+                "self": 143
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 472,
+                "self": 435
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 1097,
+                "self": 612
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 264,
+                "self": 264
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 29,
+                "self": 4
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 201,
+                "self": 201
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.7309999999997672,
+              "p99Ms": 1.2586999999998625,
+              "maxMs": 13.424999999999955,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3393.733333333333
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.6865999999999985,
+              "p99Ms": 1.159400000000005,
+              "maxMs": 13.469700000000103,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2970.0822222222223
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.687099999999873,
+              "p99Ms": 1.2106000000001131,
+              "maxMs": 13.543999999999869,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3171.657777777778
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.6828000000000429,
+              "p99Ms": 1.2122999999999138,
+              "maxMs": 13.555399999999963,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 938.6333333333333
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.694300000000112,
+              "p99Ms": 1.1635999999998603,
+              "maxMs": 12.982700000000023,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3244.3088888888888
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.6952000000001135,
+              "p99Ms": 1.1372999999998683,
+              "maxMs": 13.376899999999978,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1216.9711111111112
+            }
+          ],
+          "medianP95Ms": 0.6906999999999925,
+          "medianP99Ms": 1.1870999999999867,
+          "medianMaxMs": 13.447350000000029,
+          "medianHeapDeltaBytesPerTick": 3070.87,
+          "sampledAllocationBytesPerTick": 46643.88888888889,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 849.9339999996046,
+              "calls": 3600,
+              "avgMsPerTick": 0.23609277777766793
+            },
+            {
+              "phase": "collision",
+              "totalMs": 144.03130000032434,
+              "calls": 957749,
+              "avgMsPerTick": 0.04000869444453454
+            },
+            {
+              "phase": "grid",
+              "totalMs": 40.02910000009979,
+              "calls": 3600,
+              "avgMsPerTick": 0.011119194444472163
+            },
+            {
+              "phase": "ink",
+              "totalMs": 28.316999999999098,
+              "calls": 3606,
+              "avgMsPerTick": 0.007865833333333083
+            }
+          ],
+          "cpu": {
+            "samples": 8002,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 6098,
+                "self": 1204
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 6747,
+                "self": 575
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1859,
+                "self": 112
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 587,
+                "self": 157
+              },
+              "flowField.ts:update": {
+                "inclusive": 1503,
+                "self": 98
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1332,
+                "self": 154
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 433,
+                "self": 383
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 799,
+                "self": 231
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 422,
+                "self": 422
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 528,
+                "self": 460
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 220,
+                "self": 220
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 235,
+                "self": 235
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.5575999999998658,
+              "p99Ms": 0.9299000000000888,
+              "maxMs": 13.548699999999826,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1134.431111111111
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.46430000000009386,
+              "p99Ms": 0.8354999999999109,
+              "maxMs": 13.170999999999822,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1966.7866666666666
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.4638999999999669,
+              "p99Ms": 0.8642999999999574,
+              "maxMs": 11.575600000000122,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 746.2555555555556
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.4580000000000837,
+              "p99Ms": 0.9259999999999309,
+              "maxMs": 11.567600000000084,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1874.2977777777778
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.45600000000013097,
+              "p99Ms": 0.8562999999999192,
+              "maxMs": 11.470199999999977,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 787.4488888888889
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.46089999999981046,
+              "p99Ms": 0.8253999999999451,
+              "maxMs": 12.039399999999887,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1299.3733333333332
+            }
+          ],
+          "medianP95Ms": 0.4623999999998887,
+          "medianP99Ms": 0.8602999999999383,
+          "medianMaxMs": 11.807500000000005,
+          "medianHeapDeltaBytesPerTick": 1216.902222222222,
+          "sampledAllocationBytesPerTick": 32642.884444444444,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 743.3537000001261,
+              "calls": 3600,
+              "avgMsPerTick": 0.20648713888892392
+            },
+            {
+              "phase": "collision",
+              "totalMs": 138.68099999980677,
+              "calls": 957749,
+              "avgMsPerTick": 0.03852249999994633
+            },
+            {
+              "phase": "grid",
+              "totalMs": 42.84690000003684,
+              "calls": 3600,
+              "avgMsPerTick": 0.0119019166666769
+            },
+            {
+              "phase": "ink",
+              "totalMs": 26.579300000027615,
+              "calls": 3606,
+              "avgMsPerTick": 0.00738313888889656
+            }
+          ],
+          "cpu": {
+            "samples": 6838,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 5025,
+                "self": 1190
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 5639,
+                "self": 549
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1062,
+                "self": 138
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 121,
+                "self": 120
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 567,
+                "self": 11
+              },
+              "flowField.ts:compute": {
+                "inclusive": 549,
+                "self": 6
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 545,
+                "self": 523
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 639,
+                "self": 47
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 581,
+                "self": 44
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 372,
+                "self": 372
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 480,
+                "self": 439
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 189,
+                "self": 189
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 172,
+                "self": 170
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -14.675725756648294,
+      "p95ChangeX3ToCandidatePct": -33.053424062560644
+    },
+    {
+      "name": "latest",
+      "commit": "242dfab9dc4a051ad7b4114d42da82274e6f94df",
+      "runner": {
+        "run": "48391811729",
+        "sha": "242dfab9dc4a051ad7b4114d42da82274e6f94df",
+        "runner": "GitHub Actions 1000000337",
+        "os": "win25-vs2026",
+        "image": "20261129.326.1"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48391811729,
+        "jobId": 148617441903,
+        "attempt": 1,
+        "conclusion": "success",
+        "artifact": {
+          "id": 16329916271,
+          "name": "x3-windows-profile-1",
+          "digest": "sha256:f8c33ebdb7c3d7af98c64b8081d492d34feddd1e3967458c9079eebdbd54f610",
+          "sizeInBytes": 1387935
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.3610000000001037,
+          "p99Ms": 0.6856999999999971,
+          "maxMs": 4.280500000000075,
+          "passed": true
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.3611999999998261,
+          "p99Ms": 0.6846000000000458,
+          "maxMs": 4.7077999999999065,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.3470999999999549,
+          "p99Ms": 0.6709999999998217,
+          "maxMs": 6.366899999999987,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.3552999999999429,
+          "p99Ms": 0.6145999999998821,
+          "maxMs": 4.557299999999941,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.35019999999985885,
+          "p99Ms": 0.6361000000000558,
+          "maxMs": 4.76520000000005,
+          "passed": true
+        }
+      ],
+      "passed": 5,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.6304999999997563,
+              "p99Ms": 0.9985000000001492,
+              "maxMs": 9.505300000000261,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1821.388888888889
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.6278999999999542,
+              "p99Ms": 0.9555000000000291,
+              "maxMs": 9.749199999999746,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1775.1577777777777
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.6888999999996486,
+              "p99Ms": 1.0599999999999454,
+              "maxMs": 11.270799999999781,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1878.58
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.6417999999998756,
+              "p99Ms": 1.0511000000001332,
+              "maxMs": 10.816799999999603,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2423.842222222222
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.6449000000002343,
+              "p99Ms": 1.0736000000001695,
+              "maxMs": 10.067900000000009,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3187.5866666666666
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.6368999999999687,
+              "p99Ms": 0.9711999999999534,
+              "maxMs": 10.120200000000295,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1812.6222222222223
+            }
+          ],
+          "medianP95Ms": 0.6393499999999221,
+          "medianP99Ms": 1.0248000000001412,
+          "medianMaxMs": 10.094050000000152,
+          "medianHeapDeltaBytesPerTick": 1849.9844444444443,
+          "sampledAllocationBytesPerTick": 148905.56222222222,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 863.263100000484,
+              "calls": 3600,
+              "avgMsPerTick": 0.23979530555568998
+            },
+            {
+              "phase": "collision",
+              "totalMs": 108.22269999954551,
+              "calls": 957749,
+              "avgMsPerTick": 0.030061861110984866
+            },
+            {
+              "phase": "grid",
+              "totalMs": 31.975300000010975,
+              "calls": 3600,
+              "avgMsPerTick": 0.008882027777780827
+            },
+            {
+              "phase": "ink",
+              "totalMs": 20.575500000042666,
+              "calls": 3606,
+              "avgMsPerTick": 0.005715416666678518
+            }
+          ],
+          "cpu": {
+            "samples": 9173,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 6400,
+                "self": 1725
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 7443,
+                "self": 971
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1747,
+                "self": 198
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 481,
+                "self": 132
+              },
+              "flowField.ts:update": {
+                "inclusive": 1241,
+                "self": 58
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1107,
+                "self": 138
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 394,
+                "self": 373
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 861,
+                "self": 458
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 208,
+                "self": 208
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 27,
+                "self": 2
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 161,
+                "self": 161
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.5498999999999796,
+              "p99Ms": 0.9186999999999443,
+              "maxMs": 9.389499999999998,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1376.3044444444445
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.5378000000000611,
+              "p99Ms": 0.9373000000000502,
+              "maxMs": 9.681400000000167,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1237.8155555555556
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.5509000000001834,
+              "p99Ms": 0.9281999999998334,
+              "maxMs": 11.838700000000017,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3128.0133333333333
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.5567000000000917,
+              "p99Ms": 0.9354000000000724,
+              "maxMs": 12.75909999999999,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 5038.2844444444445
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.572400000000016,
+              "p99Ms": 0.9402999999999793,
+              "maxMs": 12.08849999999984,
+              "maxTick": 679,
+              "heapDeltaBytesPerTick": 1559.1355555555556
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.5717000000001917,
+              "p99Ms": 0.9682999999999993,
+              "maxMs": 9.726599999999962,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 3832.4244444444444
+            }
+          ],
+          "medianP95Ms": 0.5538000000001375,
+          "medianP99Ms": 0.9363500000000613,
+          "medianMaxMs": 10.78264999999999,
+          "medianHeapDeltaBytesPerTick": 2343.5744444444445,
+          "sampledAllocationBytesPerTick": 46295.433333333334,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 609.1340999995282,
+              "calls": 3600,
+              "avgMsPerTick": 0.16920391666653561
+            },
+            {
+              "phase": "collision",
+              "totalMs": 107.18920000043818,
+              "calls": 957749,
+              "avgMsPerTick": 0.029774777777899494
+            },
+            {
+              "phase": "grid",
+              "totalMs": 27.045499999982894,
+              "calls": 3600,
+              "avgMsPerTick": 0.007512638888884138
+            },
+            {
+              "phase": "ink",
+              "totalMs": 18.34500000004755,
+              "calls": 3606,
+              "avgMsPerTick": 0.0050958333333465415
+            }
+          ],
+          "cpu": {
+            "samples": 5732,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 4486,
+                "self": 799
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 4913,
+                "self": 356
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1527,
+                "self": 81
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 462,
+                "self": 104
+              },
+              "flowField.ts:update": {
+                "inclusive": 1259,
+                "self": 70
+              },
+              "flowField.ts:compute": {
+                "inclusive": 1119,
+                "self": 115
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 441,
+                "self": 383
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 581,
+                "self": 186
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 272,
+                "self": 272
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 375,
+                "self": 312
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 155,
+                "self": 155
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 154,
+                "self": 154
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.3557999999998174,
+              "p99Ms": 0.6611000000000331,
+              "maxMs": 8.648400000000038,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1157.66
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.3586999999999989,
+              "p99Ms": 0.6243999999999232,
+              "maxMs": 8.119199999999978,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2444.3933333333334
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.435799999999972,
+              "p99Ms": 1.3036999999999352,
+              "maxMs": 10.412199999999984,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1708.56
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.389699999999948,
+              "p99Ms": 0.7659000000001015,
+              "maxMs": 9.163000000000011,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 844.2155555555555
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.6313000000000102,
+              "p99Ms": 1.4334000000001197,
+              "maxMs": 13.099300000000085,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2663.3488888888887
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.34920000000010987,
+              "p99Ms": 0.6627000000000862,
+              "maxMs": 8.198599999999942,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 636.2333333333333
+            }
+          ],
+          "medianP95Ms": 0.37419999999997344,
+          "medianP99Ms": 0.7143000000000939,
+          "medianMaxMs": 8.905700000000024,
+          "medianHeapDeltaBytesPerTick": 1433.1100000000001,
+          "sampledAllocationBytesPerTick": 31114.88888888889,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 523.5323000001054,
+              "calls": 3600,
+              "avgMsPerTick": 0.14542563888891816
+            },
+            {
+              "phase": "collision",
+              "totalMs": 102.2680999998147,
+              "calls": 957749,
+              "avgMsPerTick": 0.02840780555550408
+            },
+            {
+              "phase": "grid",
+              "totalMs": 26.748400000052243,
+              "calls": 3600,
+              "avgMsPerTick": 0.007430111111125623
+            },
+            {
+              "phase": "ink",
+              "totalMs": 17.47120000002269,
+              "calls": 3606,
+              "avgMsPerTick": 0.004853111111117414
+            }
+          ],
+          "cpu": {
+            "samples": 4883,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 3665,
+                "self": 781
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 4081,
+                "self": 349
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 865,
+                "self": 108
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 98,
+                "self": 97
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 495,
+                "self": 13
+              },
+              "flowField.ts:compute": {
+                "inclusive": 476,
+                "self": 4
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 471,
+                "self": 441
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 478,
+                "self": 90
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 375,
+                "self": 36
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 220,
+                "self": 220
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 303,
+                "self": 270
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 158,
+                "self": 158
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 166,
+                "self": 165
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -13.380777351966067,
+      "p95ChangeX3ToCandidatePct": -32.43048031782584
+    },
+    {
+      "name": "latest-repeat",
+      "commit": "242dfab9dc4a051ad7b4114d42da82274e6f94df",
+      "runner": {
+        "image": "20261129.326.1",
+        "run": "48391811729",
+        "sha": "242dfab9dc4a051ad7b4114d42da82274e6f94df",
+        "runner": "GitHub Actions 1000000338",
+        "os": "win25-vs2026"
+      },
+      "runtime": {
+        "node": "v22.23.5",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "logicalCpus": 4
+      },
+      "meta": {
+        "runnerLabel": "windows-2025",
+        "runId": 48391811729,
+        "jobId": 148619089978,
+        "attempt": 2,
+        "conclusion": "success",
+        "artifact": {
+          "id": 16329945670,
+          "name": "x3-windows-profile-2",
+          "digest": "sha256:c5a499401c69b9e56f6273a2484682db56e992bd48b331cab12b70117390b672",
+          "sizeInBytes": 1347690
+        }
+      },
+      "gate": [
+        {
+          "sample": 1,
+          "p95Ms": 0.25149999999996453,
+          "p99Ms": 0.49480000000005475,
+          "maxMs": 5.847999999999956,
+          "passed": true
+        },
+        {
+          "sample": 2,
+          "p95Ms": 0.25900000000001455,
+          "p99Ms": 0.4864000000000033,
+          "maxMs": 2.1673999999999296,
+          "passed": true
+        },
+        {
+          "sample": 3,
+          "p95Ms": 0.24729999999999563,
+          "p99Ms": 0.4779999999999518,
+          "maxMs": 6.52010000000007,
+          "passed": true
+        },
+        {
+          "sample": 4,
+          "p95Ms": 0.24569999999994252,
+          "p99Ms": 0.48250000000007276,
+          "maxMs": 2.261700000000019,
+          "passed": true
+        },
+        {
+          "sample": 5,
+          "p95Ms": 0.24049999999999727,
+          "p99Ms": 0.4860999999999649,
+          "maxMs": 4.836300000000051,
+          "passed": true
+        }
+      ],
+      "passed": 5,
+      "goldenTapes": [
+        "5312b054 f8a4bb65 ad44381b 4275646c",
+        "681105f1 ba8ed5aa 9988220b 9ce2a5ac fba2a35b ac834c65 a2728b45 ab938e21",
+        "5622ef7a 8281ef5f 86fd9679 5b7e24f7 87c15b39 e3cd62b6"
+      ],
+      "paired": [
+        {
+          "variant": "x1",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.49929999999994834,
+              "p99Ms": 0.8031000000000859,
+              "maxMs": 7.201400000000149,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2584.6022222222223
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.4714000000001306,
+              "p99Ms": 0.7348999999999251,
+              "maxMs": 9.849099999999908,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 4333.873333333333
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.44479999999998654,
+              "p99Ms": 0.7626999999999953,
+              "maxMs": 7.14449999999988,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2136.831111111111
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.4488000000001193,
+              "p99Ms": 0.7138999999999669,
+              "maxMs": 7.905299999999897,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1770.18
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.4461999999998625,
+              "p99Ms": 0.6818999999998141,
+              "maxMs": 8.093499999999949,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2542.4444444444443
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.45309999999994943,
+              "p99Ms": 0.7364000000000033,
+              "maxMs": 7.7146000000000186,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1724.2911111111111
+            }
+          ],
+          "medianP95Ms": 0.4509500000000344,
+          "medianP99Ms": 0.7356499999999642,
+          "medianMaxMs": 7.809949999999958,
+          "medianHeapDeltaBytesPerTick": 2339.637777777778,
+          "sampledAllocationBytesPerTick": 148361.14,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 624.5580000000509,
+              "calls": 3600,
+              "avgMsPerTick": 0.17348833333334748
+            },
+            {
+              "phase": "collision",
+              "totalMs": 91.7737000000061,
+              "calls": 957749,
+              "avgMsPerTick": 0.02549269444444614
+            },
+            {
+              "phase": "grid",
+              "totalMs": 21.743999999990592,
+              "calls": 3600,
+              "avgMsPerTick": 0.006039999999997387
+            },
+            {
+              "phase": "ink",
+              "totalMs": 11.946499999985463,
+              "calls": 3606,
+              "avgMsPerTick": 0.0033184722222181842
+            }
+          ],
+          "cpu": {
+            "samples": 5926,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 4207,
+                "self": 1096
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 4860,
+                "self": 609
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1332,
+                "self": 140
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 369,
+                "self": 112
+              },
+              "flowField.ts:update": {
+                "inclusive": 965,
+                "self": 48
+              },
+              "flowField.ts:compute": {
+                "inclusive": 864,
+                "self": 102
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 311,
+                "self": 291
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 507,
+                "self": 272
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 120,
+                "self": 120
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": null,
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 8,
+                "self": 1
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 128,
+                "self": 128
+              }
+            }
+          }
+        },
+        {
+          "variant": "x3",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.44089999999982865,
+              "p99Ms": 1.1515999999999167,
+              "maxMs": 12.635299999999916,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2286.9
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.4097999999999047,
+              "p99Ms": 0.7128999999999905,
+              "maxMs": 7.098700000000008,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1666.128888888889
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.41049999999995634,
+              "p99Ms": 0.8231000000000677,
+              "maxMs": 8.294100000000071,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1903.5288888888888
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.3976000000000113,
+              "p99Ms": 0.6913999999999305,
+              "maxMs": 7.115299999999934,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1995.4422222222222
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.3897999999999229,
+              "p99Ms": 0.6830999999999676,
+              "maxMs": 7.641300000000001,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1019.9666666666667
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.39840000000003783,
+              "p99Ms": 0.6964000000000397,
+              "maxMs": 8.142499999999927,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1688.0133333333333
+            }
+          ],
+          "medianP95Ms": 0.40409999999997126,
+          "medianP99Ms": 0.7046500000000151,
+          "medianMaxMs": 7.891899999999964,
+          "medianHeapDeltaBytesPerTick": 1795.7711111111112,
+          "sampledAllocationBytesPerTick": 47000.10444444444,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 433.10949999972036,
+              "calls": 3600,
+              "avgMsPerTick": 0.12030819444436676
+            },
+            {
+              "phase": "collision",
+              "totalMs": 89.59970000033536,
+              "calls": 957749,
+              "avgMsPerTick": 0.02488880555564871
+            },
+            {
+              "phase": "grid",
+              "totalMs": 18.075600000017403,
+              "calls": 3600,
+              "avgMsPerTick": 0.005021000000004834
+            },
+            {
+              "phase": "ink",
+              "totalMs": 9.864399999988564,
+              "calls": 3606,
+              "avgMsPerTick": 0.0027401111111079344
+            }
+          ],
+          "cpu": {
+            "samples": 3856,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 3096,
+                "self": 509
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 3374,
+                "self": 246
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 1150,
+                "self": 70
+              },
+              "worldContext.ts:fillCosts": null,
+              "worldContext.ts:cost": {
+                "inclusive": 344,
+                "self": 95
+              },
+              "flowField.ts:update": {
+                "inclusive": 961,
+                "self": 51
+              },
+              "flowField.ts:compute": {
+                "inclusive": 855,
+                "self": 87
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 346,
+                "self": 306
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 366,
+                "self": 101
+              },
+              "ecology.ts:senseTarget": null,
+              "ecology.ts:refresh": {
+                "inclusive": 187,
+                "self": 185
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 233,
+                "self": 203
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 100,
+                "self": 100
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 124,
+                "self": 124
+              }
+            }
+          }
+        },
+        {
+          "variant": "candidate",
+          "samples": [
+            {
+              "pair": 1,
+              "p95Ms": 0.2801999999999225,
+              "p99Ms": 0.6286999999999807,
+              "maxMs": 6.286200000000008,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 1123.128888888889
+            },
+            {
+              "pair": 2,
+              "p95Ms": 0.37790000000018154,
+              "p99Ms": 0.779700000000048,
+              "maxMs": 9.65800000000013,
+              "maxTick": 744,
+              "heapDeltaBytesPerTick": 823.4266666666666
+            },
+            {
+              "pair": 3,
+              "p95Ms": 0.2598000000000411,
+              "p99Ms": 0.5348999999998796,
+              "maxMs": 6.697599999999966,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2698.56
+            },
+            {
+              "pair": 4,
+              "p95Ms": 0.26549999999997453,
+              "p99Ms": 0.52049999999997,
+              "maxMs": 7.69259999999997,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2254.968888888889
+            },
+            {
+              "pair": 5,
+              "p95Ms": 0.25310000000001764,
+              "p99Ms": 0.5038999999999305,
+              "maxMs": 7.116699999999923,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2881.3044444444445
+            },
+            {
+              "pair": 6,
+              "p95Ms": 0.2524999999998272,
+              "p99Ms": 0.47680000000002565,
+              "maxMs": 6.828500000000076,
+              "maxTick": 1,
+              "heapDeltaBytesPerTick": 2125.0377777777776
+            }
+          ],
+          "medianP95Ms": 0.2626500000000078,
+          "medianP99Ms": 0.5276999999999248,
+          "medianMaxMs": 6.9726,
+          "medianHeapDeltaBytesPerTick": 2190.003333333333,
+          "sampledAllocationBytesPerTick": 31791.277777777777,
+          "phases": [
+            {
+              "phase": "ai",
+              "totalMs": 372.1433000001175,
+              "calls": 3600,
+              "avgMsPerTick": 0.10337313888892152
+            },
+            {
+              "phase": "collision",
+              "totalMs": 86.60759999988886,
+              "calls": 957749,
+              "avgMsPerTick": 0.024057666666635794
+            },
+            {
+              "phase": "grid",
+              "totalMs": 18.415599999997085,
+              "calls": 3600,
+              "avgMsPerTick": 0.005115444444443635
+            },
+            {
+              "phase": "ink",
+              "totalMs": 10.178000000011707,
+              "calls": 3606,
+              "avgMsPerTick": 0.002827222222225474
+            }
+          ],
+          "cpu": {
+            "samples": 3191,
+            "functions": {
+              "EnemyManager.ts:updateEnemies": {
+                "inclusive": 2379,
+                "self": 456
+              },
+              "combat.ts:stepCombat": {
+                "inclusive": 2650,
+                "self": 233
+              },
+              "worldContext.ts:steer": {
+                "inclusive": 577,
+                "self": 74
+              },
+              "worldContext.ts:fillCosts": {
+                "inclusive": 74,
+                "self": 73
+              },
+              "worldContext.ts:cost": null,
+              "flowField.ts:update": {
+                "inclusive": 322,
+                "self": 8
+              },
+              "flowField.ts:compute": {
+                "inclusive": 313,
+                "self": 1
+              },
+              "flowField.ts:propagate": {
+                "inclusive": 313,
+                "self": 295
+              },
+              "ecology.ts:selectTarget": {
+                "inclusive": 320,
+                "self": 16
+              },
+              "ecology.ts:senseTarget": {
+                "inclusive": 301,
+                "self": 31
+              },
+              "ecology.ts:refresh": {
+                "inclusive": 173,
+                "self": 173
+              },
+              "enemyCrowd.ts:snapshotEnemyCrowd": {
+                "inclusive": 200,
+                "self": 184
+              },
+              "survivalExposure.ts:hasNearbyElite": {
+                "inclusive": 115,
+                "self": 115
+              },
+              "collision.ts:moveWithCollision": {
+                "inclusive": 108,
+                "self": 108
+              }
+            }
+          }
+        }
+      ],
+      "p95ChangeX1ToX3Pct": -10.38917840116632,
+      "p95ChangeX3ToCandidatePct": -35.00371195248045
+    }
+  ]
+}

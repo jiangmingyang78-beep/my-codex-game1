@@ -7,6 +7,7 @@ import {
   captureDiagnostic,
 } from "./game/diagnostics/report";
 import { ErrorScreen } from "./game/ui/ErrorScreen";
+import { LandingScreen } from "./game/ui/LandingScreen";
 import "./index.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
@@ -19,20 +20,31 @@ function showError(report: DiagnosticReport) {
 
 installDiagnosticListeners(showError);
 breadcrumb("The entrance to adventure with eternal night");
-try {
-  const { loadGameData } = await import("./core/gameData");
-  const data = loadGameData();
-  const { loadWorldTuning } = await import("./game/dev/worldTuningHotReload");
-  data.balance.survival = await loadWorldTuning();
-  if (import.meta.env.DEV) await import("./game/dev/statefulHmr");
-  const { default: App } = await import("./App");
-  if (!failed)
-    root.render(
-      <ErrorBoundary>
-        <App />
-      </ErrorBoundary>,
-    );
-} catch (error) {
-  console.error(error);
-  showError(captureDiagnostic("Game start failed.", error));
+let opening = false;
+async function enterAdventure() {
+  if (opening || failed) return;
+  opening = true;
+  renderTitle();
+  try {
+    const { openAdventure } = await import("./adventureBootstrap");
+    const { default: App } = await openAdventure();
+    if (!failed)
+      root.render(
+        <ErrorBoundary>
+          <App initialAdventure />
+        </ErrorBoundary>,
+      );
+  } catch (error) {
+    console.error(error);
+    showError(captureDiagnostic("Game start failed.", error));
+  }
 }
+
+function renderTitle() {
+  root.render(
+    <ErrorBoundary>
+      <LandingScreen open={enterAdventure} pending={opening} />
+    </ErrorBoundary>,
+  );
+}
+renderTitle();
