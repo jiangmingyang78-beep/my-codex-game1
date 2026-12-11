@@ -11,6 +11,7 @@
   "scripts": {
     "build": "pnpm -r --if-present run build",
     "typecheck": "pnpm -r --if-present run typecheck",
+    "preview": "pnpm --dir src/frontend preview",
     "typecheck:native": "node scripts/typecheck-native.mjs",
     "subset:font": "node scripts/subset-font.mjs",
     "check:runtime-perf": "node scripts/check-runtime-perf.mjs",
@@ -29,6 +30,7 @@
     "knip": "knip",
     "test:smoke": "node -e \"process.env.VITE_EXPOSE_TEST_HOOKS='true'; process.env.E2E_TARGET='smoke'; require('node:child_process').execSync('playwright test', { stdio: 'inherit' })\"",
     "test:e2e": "playwright test",
+    "test:gate": "playwright test -c playwright.gate.config.ts",
     "fix": "pnpm -r --if-present run fix",
     "bindgen": "caffeine-bindgen --did-file ./src/backend/dist/backend.did --out-dir ./src/frontend/src --actor-interface-file --force",
     "bal": "node tools/balance-report.mjs",

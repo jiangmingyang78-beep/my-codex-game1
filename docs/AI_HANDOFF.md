@@ -4473,3 +4473,22 @@ Forest Edge 点击淹没浅滩时，若返回路线为空，也会立刻发布�
 - 最终 Windows P95 为 0.2611 ms，历史摘要 `f363ff99`。总 gzip 为 1,529,573 B，最大单个 JS 为 175,122 B。
 
 托管 Windows、其他浏览器与实体移动设备仍待复验。
+
+## 质量门禁工作流（Quality Gate）
+
+本节只记录 CI 与测试工具改动，未修改任何玩法或业务代码。
+
+- `.github/workflows/ci.yml` 现为 Quality Gate：在 `pull_request` 和推送 `main` 时运行，使用 `pnpm@10.26.1` 与 Node 22（pnpm 缓存）。任务包括类型检查与构建、Knip 非阻断报告（写入 Job Summary 并上传 `knip-report`）、PR 与目标分支包体对比（自动评论），以及 Playwright + SwiftShader 三入口冒烟。
+- 原 `ci.yml`（Game Health Diagnostics，手动触发）原样移至 `.github/workflows/health-diagnostics.yml`。`check.yml` 中的阻断式 `pnpm knip` 不变。
+- `playwright.gate.config.ts` + `tests/e2e/quality-gate.spec.ts`：`pnpm preview --port 4173 --strictPort`，桌面 1280×720 与 Pixel 7 横屏触屏两个项目；断言根节点/画布挂载、零 pageerror、零 console.error、零本地请求 404/失败；Adventure 触屏视口检查 `TouchControls` 渲染并响应 Dash/Attack 点击。失败时保存截图与 trace。不含 FPS 断言。
+- `scripts/check-bundle-diff.mjs`：复用 `check-bundle-budget.mjs` 的 gzip 测量，只报告不阻断；硬上限仍由 `pnpm check:bundle` 负责。
+- `ANALYZE=true pnpm build` 会通过 `vite-bundle-analyzer` 输出 `src/frontend/dist/bundle-stats.json`；默认构建不加载该插件。
+- `knip.json` 的前端工作区以三个 HTML 为入口，并忽略 `phaser-source-build.mjs`、`vite-stateful-hmr.js` 及动态加载的肖像、英雄贴图、`pixel-zh` 字体和 `survival-balance.json`。
+
+本地复现：
+
+```bash
+pnpm install --frozen-lockfile && pnpm typecheck && pnpm build
+pnpm exec knip --no-exit-code
+pnpm exec playwright install chromium && pnpm test:gate
+```
