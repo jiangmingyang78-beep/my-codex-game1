@@ -12,6 +12,8 @@ const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
 const baseURL = externalURL ?? ("http://127.0.0.1:" + port);
 const vite = "node node_modules/vite/bin/vite.js";
+const serve = vite + (development ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort";
+const smokeBuild = " --config vite.smoke.config.js --mode smoke --outDir ../../.cache/smoke-app";
 const requestedBrowser = process.env.E2E_BROWSER;
 const browserName =
   requestedBrowser === "firefox" || requestedBrowser === "webkit"
@@ -81,7 +83,10 @@ export default defineConfig({
   },
   webServer: externalURL ? undefined : {
     cwd: resolve("src/frontend"),
-    command: vite + (development || smoke ? "" : " preview") + " --host 127.0.0.1 --port " + port + " --strictPort",
+    command: smoke ? vite + " build" + smokeBuild + " && " + serve + smokeBuild : serve,
+    // Include DEV hooks and the command tape in the isolated smoke bundle.
+    env: smoke ? { NODE_ENV: "development" } : undefined,
+    timeout: smoke ? 120_000 : undefined,
     url: baseURL,
     reuseExistingServer: false,
   },
