@@ -135,7 +135,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   check((await page.getByRole("button", { name: /Unlocked|Locked/ }).count()) === 5, "five title cards");
   await page.getByRole("button", { name: /Gale/ }).click();
   check(await start().isDisabled(), "locked new game");
-  await page.getByText(/Unlock requirement.*Old Mill Overseer/).waitFor();
+  await page.locator("#hero-unlock-condition").filter({ hasText: /Old Mill Overseer/ }).waitFor();
   await page.getByRole("button", { name: /Lin/ }).click();
   await startRun();
   await start().waitFor({ state: "detached" });
@@ -318,7 +318,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   await teleport({ id: "final_beacon", dx: -16 });
   await page.getByRole("button", { name: /Ridge Beacon: Ember Seals 1\/2/ }).waitFor();
   await key("e");
-  await toast("Recover the required Ember Seals first");
+  await toast("Ember Seals: 1/2. Find 1 more.");
   await page.evaluate(async () => {
     const { createBossFsm } = await import("/src/systems/combat/bossFsm.ts");
     const { bossProfileAtHealth } = await import("/src/systems/combat/bossMoves.ts");
