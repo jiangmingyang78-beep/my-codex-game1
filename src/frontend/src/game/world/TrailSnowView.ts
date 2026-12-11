@@ -33,14 +33,14 @@ function prepareTiles(scene: Phaser.Scene): boolean {
   canvas.height = SIZE;
   const g = canvas.getContext("2d");
   if (!g) return false;
-  BANKS.forEach((banks, frame) => {
+  for (const [frame, banks] of BANKS.entries()) {
     for (const [x, y, width] of banks) {
       g.fillStyle = "#a6b8cb";
       g.fillRect(frame * SIZE + x, y, width, 1);
       g.fillStyle = "#c4d3df";
       g.fillRect(frame * SIZE + x + 1, Math.min(y + 1, SIZE - 1), width - 1, 1);
     }
-  });
+  }
   return scene.textures.addCanvas(KEY, canvas) !== null;
 }
 
@@ -70,18 +70,24 @@ export class TrailSnowView {
       .setDepth(RENDER_DEPTH.trailSnow)
       .setVisible(false);
     const mill = MILL_BUILDING;
-    world.tiles.forEach((tile, index) => {
-      if (tile !== TILE.path) return;
+    for (const [index, tile] of world.tiles.entries()) {
+      if (tile !== TILE.path) continue;
       const x = index % widthTiles;
       const y = Math.floor(index / widthTiles);
-      if (x >= mill.x0 && x <= mill.x1 && y >= mill.y0 && y <= mill.y1) return;
+      if (x >= mill.x0 && x <= mill.x1 && y >= mill.y0 && y <= mill.y1)
+        continue;
       const variant = Math.floor(tileHash(x, y, 51) * (BANKS.length + 1));
       if (variant < BANKS.length) layer.putTileAt(variant, x, y, false);
-    });
+    }
   }
 
   sync(coverage: number): void {
-    this.layer?.setVisible(coverage > 0.02).setAlpha(coverage * 0.82);
+    const layer = this.layer;
+    if (!layer) return;
+    const visible = coverage > 0.02;
+    const alpha = coverage * 0.82;
+    if (layer.visible !== visible) layer.setVisible(visible);
+    if (layer.alpha !== alpha) layer.setAlpha(alpha);
   }
 
   destroy(): void {

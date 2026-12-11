@@ -21,10 +21,18 @@ export function advanceCycleWeather(
   if (clearHeld) weather.remainingSec = weather.clearUntilSec - age + dt;
   else if (hazard)
     forceCycleWeather(weather, hazard.weatherId, day * dayLength - age + dt);
-  const event = tickWeather(weather, dt, day, undefined, {
-    rain: season.rain * rainWeight,
-    scheduled: scheduledWeather,
-  });
+  const event = tickWeather(
+    weather,
+    dt,
+    day,
+    undefined,
+    weather.remainingSec > dt
+      ? undefined
+      : {
+          rain: season.rain * rainWeight,
+          scheduled: scheduledWeather,
+        },
+  );
   return (
     event ??
     (!clearHeld && hazard && previous !== hazard.weatherId

@@ -41,7 +41,7 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
   await expect(page.locator("#worldSeed")).toContainText("52");
   await inspect();
   await expect(detail.getByText("Harvest", { exact: true })).toBeVisible();
-  await expect(detail.getByText("Wild Berries", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Wild Berries ×2", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.mouse.down();
   await page.mouse.up();
@@ -86,11 +86,12 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
   await inspect();
   await expect(timer).toBeVisible();
   // Step the real render/update loop without relying on wall-clock browser frame rate.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
   await page.clock.runFor(6_500);
   await expect(detail.getByText("Harvest", { exact: true })).toBeVisible();
   await page.clock.resume();
   await expect(timer).toBeHidden();
+  await expect(detail.getByText("Wild Berries ×2", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await save.click();
   expect((await read()).stock[berries]).toBe(2);

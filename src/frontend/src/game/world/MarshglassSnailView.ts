@@ -52,11 +52,12 @@ export function createMarshglassSnail(
         (weather === "clear" ||
           weather === "light_snow" ||
           weather === "freezing_fog");
-      snail.setVisible(visible);
+      if (snail.visible !== visible) snail.setVisible(visible);
       if (!visible || reducedMotion) return;
       const phase = (state.elapsedSec * Math.PI) / 4;
       snail.x = x + Math.round(Math.sin(phase) * 2);
-      snail.setFlipX(Math.cos(phase) < 0);
+      const flipX = Math.cos(phase) < 0;
+      if (snail.flipX !== flipX) snail.setFlipX(flipX);
       const key = Math.floor(phase * 2) % 2 === 0 ? rest : glide;
       if (snail.texture.key !== key) snail.setTexture(key);
     },

@@ -38,9 +38,16 @@ test("A depleted default slot remains identified but cannot be activated", async
   await restore(page, { hero: { hunger: 50 }, inventory: { berry: 1 } });
   const full = button(page, "Quick slot 1: Red Berries, quantity 1");
   await expect(full).toBeEnabled();
-  await full.click();
+  await expect(full).toHaveAttribute("aria-keyshortcuts", "1");
+  await expect(full).toHaveAttribute("title", "Red Berries · Press 1");
   const empty = button(page, "Quick slot 1: Red Berries, quantity 0");
-  await expect(empty).toBeDisabled();
+  await page.keyboard.down("1");
+  try {
+    await expect(empty).toBeDisabled({ timeout: 12_000 });
+  } finally {
+    await page.keyboard.up("1");
+  }
+  await expect(empty).not.toHaveAttribute("aria-keyshortcuts");
   await expect(empty).toHaveAttribute("title", "Red Berries: empty");
 });
 

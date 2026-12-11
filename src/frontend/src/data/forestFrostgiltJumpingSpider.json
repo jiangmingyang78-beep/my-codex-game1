@@ -1,0 +1,13 @@
+{
+  "rock": [30, 11],
+  "palette": {
+    "s": "#382f31",
+    "g": "#bb7f62",
+    "e": "#efca9a",
+    "l": "#5c514c"
+  },
+  "frames": [
+    ["..l...l..", ".lsggl.s.", ".ssggss..", "l.ssesel.", ".l.s.s..l"],
+    [".........", "..lggl...", ".lsggssl.", ".lssesel.", "...l.l..."]
+  ]
+}

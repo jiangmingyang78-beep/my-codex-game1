@@ -1,0 +1,35 @@
+{
+  "name": "Chalkveil Lichen Moth",
+  "region": "beacon",
+  "ledge": [220, 13],
+  "palette": {
+    "D": "#343746",
+    "S": "#6b7880",
+    "L": "#a9ab9f",
+    "C": "#d4d2bb",
+    "Y": "#bca276",
+    "H": "#f2e7bd"
+  },
+  "frames": [
+    [
+      ".....D.D.....",
+      "......Y......",
+      "....DDYDD....",
+      "...DSLCLSD...",
+      "..DSLYCYLSD..",
+      "...DCHYHCD...",
+      "....DDYDD....",
+      "......D......"
+    ],
+    [
+      ".....D.D.....",
+      "..D...Y...D..",
+      ".DSDDDYDDDSD.",
+      "DSLLCLYCLLLSD",
+      ".DSLCYYYLCSL.",
+      "..DDCHYHCDD..",
+      "....DDYDD....",
+      "......D......"
+    ]
+  ]
+}

@@ -19,9 +19,9 @@ test("Survival processor F1 follows the batch state, not a stock prediction", ()
     survivalBuildingDetails(run, 804, "processor").rows.find(
       ([label]) => label === "Status",
     )?.[1];
-  assert.equal(status(), "Waiting for ingredients");
+  assert.equal(status(), "Waiting to start");
   state.job = "working";
-  assert.equal(status(), "Processing");
+  assert.equal(status(), "Processing · Room for 0 of 1 in this machine");
   state.job = "ready";
   state.hp = 0;
   assert.equal(status(), "Output blocked · Collect at machine");

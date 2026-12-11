@@ -1,18 +1,14 @@
 import { HUD_ENTITY, HudPresenceTrait } from "@/core/ecs/hudTraits";
-import itemCatalog from "@/data/items.json";
 import { Flame, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { RecipeCard, canCraft } from "./RecipeCard";
 import { commands } from "./commands";
+import { matchesCraftSearch } from "./craftSearch";
 import { type RecipeCategory, useUi } from "./store";
 import { useTrait } from "./useTrait";
 
 type CraftFilter = "all" | RecipeCategory;
-
-const outputNames = new Map(
-  itemCatalog.items.map(({ id, name }) => [id, name.toLowerCase()]),
-);
 
 const FILTERS: readonly { id: CraftFilter; label: string }[] = [
   { id: "all", label: "All" },
@@ -42,18 +38,13 @@ export function CraftPanel() {
   }, [hasCraft]);
   if (!craft) return null;
 
-  const query = search.trim().toLowerCase();
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = craft.rows.filter((row) => {
     if (filter !== "all" && row.category !== filter) return false;
     if (!showLocked && !row.unlocked) return false;
     if (readyOnly && !canCraft(row)) return false;
     if (newOnly && (!row.unlocked || !row.unread)) return false;
-    if (row.name.toLowerCase().includes(query)) return true;
-    const output = row.outputItemId && outputNames.get(row.outputItemId);
-    if (output?.includes(query)) return true;
-    return row.materials.some((material) =>
-      material.name.toLowerCase().includes(query),
-    );
+    return matchesCraftSearch(row, words);
   });
   const resultsText = rows.length
     ? `${rows.length} ${rows.length === 1 ? "recipe" : "recipes"}`

@@ -159,12 +159,12 @@ function startDash(
 export function moveHero(
   state: RunState,
   sys: Systems,
-  input: Pick<StepInputState, "moveX" | "moveY"> & { dashPressed?: boolean },
+  input: Partial<Pick<StepInputState, "moveX" | "moveY" | "dashPressed">>,
   sec: number,
   externalPosition?: { x: number; y: number },
 ): void {
   const { hero } = state;
-  const v = normalizeMove(input.moveX, input.moveY, dirScratch);
+  const v = normalizeMove(input.moveX ?? 0, input.moveY ?? 0, dirScratch);
   const len = v.x === 0 && v.y === 0 ? 0 : Math.hypot(v.x, v.y);
   if (len > 0) {
     hero.facingX = v.x / len;
@@ -183,7 +183,7 @@ export function moveHero(
   if (isPostureBroken(state)) {
     dash.activeSec = 0;
     dash.invulnSec = 0;
-  } else if (input.dashPressed) {
+  } else if (input.dashPressed === true) {
     const fx = len > 0 ? v.x / len : hero.facingX;
     const fy = len > 0 ? v.y / len : hero.facingY;
     startDash(state, sys, dash, fx, fy);

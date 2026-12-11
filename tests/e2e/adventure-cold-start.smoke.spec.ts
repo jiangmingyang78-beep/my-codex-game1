@@ -40,6 +40,7 @@ test("A stalled warm handoff still times out and can return to title", async ({
   page,
 }) => {
   await page.goto("/");
+  await adventure(page).click();
   await page.waitForFunction(() => {
     const Phaser = Reflect.get(window, "Phaser");
     const systems = Phaser?.Scenes?.Systems?.prototype;
@@ -67,7 +68,6 @@ test("A stalled warm handoff still times out and can return to title", async ({
       return start.call(this, key, ...args);
     };
   });
-  await adventure(page).click();
   await button(page, "New Game").click();
   const error = page.getByRole("region", { name: "Game error" });
   await expect(error).toBeVisible({ timeout: 9000 });

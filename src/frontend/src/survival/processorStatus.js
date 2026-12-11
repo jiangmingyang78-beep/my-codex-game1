@@ -8,13 +8,16 @@ import {
 import { materialShortfall } from "./materialShortfall.js";
 
 function processingState(state, def, recipe, cell, bundleProgress) {
-  if (state.job === "ready") return "Output blocked";
+  if (state.job === "ready")
+    return def.recipe === "charBlock"
+      ? "Output blocked · Use Collect to take the finished batch."
+      : "Output blocked";
   if (state.hp > 0)
     return canProcess(state, def.recipe, recipe) ? "Processing" : "Waiting";
   const repair = bundleMilestones.perks(bundleProgress).repair;
-  if (repair <= 0 || !insideSurvivalCamp(...survivalCellCoordinates(cell))) {
-    return "Worn out";
-  }
+  if (repair <= 0) return "Worn out";
+  if (!insideSurvivalCamp(...survivalCellCoordinates(cell)))
+    return "Worn out · Dawn repairs only work inside camp";
   return `Worn out · Repairs at dawn (+${Math.min(repair, def.hp)} durability)`;
 }
 

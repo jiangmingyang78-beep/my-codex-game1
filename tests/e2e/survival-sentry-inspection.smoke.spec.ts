@@ -19,6 +19,7 @@ test("Survival F1 distinguishes a ready sentry from a worn-out one", async ({
 	const details = page.getByRole("complementary", { name: "World details" });
 	for (const [hp, status] of [
 		[100, "Ready · Waiting for a target"],
+		[2, "Ready · Waiting for a target"],
 		[0, "Worn out · Cannot fire"],
 	] as const) {
 		original.survival.facilityStates[cell] = { hp, progress: 2, stock: {} };
@@ -39,6 +40,11 @@ test("Survival F1 distinguishes a ready sentry from a worn-out one", async ({
 		await expect(details).toContainText(`${hp} / 100`);
 		await expect(details).toContainText("5 tiles");
 		await expect(details).toContainText(status);
+		await expect(
+			details
+				.locator("dt", { hasText: "Shots before repair" })
+				.locator("xpath=following-sibling::dd[1]"),
+		).toHaveText(String(hp));
 		await page.keyboard.press("Escape");
 		await page.locator("#saveFarm").click();
 		const saved = await read();

@@ -67,3 +67,64 @@ for (const weather of ["clear", "ember_rain"] as const) {
     expect(plant[4]).toBeGreaterThan(0);
   });
 }
+
+test("F1 distinguishes expiring frost protection from fire warmth in a blizzard", async ({
+  page,
+}) => {
+  await page.goto("/survival.html");
+  await page.locator("#openWorld").click();
+  await page.locator("#seedInput").fill("52");
+  await page.locator("#createWorld").click();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  await page.locator("#saveFarm").click();
+  await page.goto("/env.json");
+  await page.evaluate((key) => {
+    const save = JSON.parse(localStorage.getItem(key)!);
+    const world = save.survival;
+    world.weather = { weatherId: "blizzard", remainingSec: 90 };
+    world.fuel = 0;
+    world.peacefulNight = true;
+    world.stock["cailiao-0001"] = 8;
+    world.plants.push([
+      "frost_pine",
+      5,
+      17,
+      0,
+      0,
+      4,
+      false,
+      0,
+      0,
+      1,
+      4,
+      0,
+      false,
+    ]);
+    localStorage.setItem(key, JSON.stringify(save));
+  }, slot);
+  await page.goto("/survival.html");
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  const box = (await page.locator("#game").boundingBox())!;
+  const point = {
+    x: box.x + box.width / 2,
+    y: box.y + (128 * box.height) / 224,
+  };
+  const panel = page.getByRole("complementary", { name: "World details" });
+  const warmth = panel
+    .getByText("Warmth", { exact: true })
+    .locator("xpath=following-sibling::dd[1]");
+  const inspect = async () => {
+    await page.mouse.move(point.x, point.y);
+    await page.keyboard.press("F1");
+    await expect(panel.getByRole("heading", { name: /Frost/ })).toBeVisible();
+  };
+  await inspect();
+  await expect(warmth).toHaveText(/^×1\.35 · Frost protection: [1-4] s left$/);
+  await expect(warmth).toHaveText("×1", { timeout: 45_000 });
+  await page.keyboard.press("Escape");
+  await page.locator("#openTech").click();
+  await page.locator('#hearthControls button[data-fuel="wood"]').click();
+  await page.locator("#closeTech").click();
+  await inspect();
+  await expect(warmth).toHaveText("×1.35 · Protected by nearby heat");
+});

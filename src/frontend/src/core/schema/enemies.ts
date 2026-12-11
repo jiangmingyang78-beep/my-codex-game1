@@ -78,6 +78,7 @@ export const enemiesSchema = shape({
       ai: optional(aiPatch),
       aiDriver: optional(oneOf("atomic")),
       specialKey: optional(string),
+      inkPolarity: optional(oneOf("white", "black")),
       knockbackSpeed: optional(nonnegative),
       phases: optional(
         list(

@@ -51,7 +51,7 @@ test("Relay prompt tells the player whether a brazier is still required", () => 
   const relay = sys.world.objects.get("old_mill_relay");
   assert.ok(relay);
   const prompt = () => interactionGuidance(relay.kind, relay.itemId, relay.id, state, sys);
-  assert.deepEqual(prompt(), { key: "E", text: "Fire station: requires a Relay Brazier" });
+  assert.deepEqual(prompt(), { key: "E", text: "Fire station: craft a Relay Brazier at the main campfire" });
   state.inventory.relay_kit = 1;
   assert.deepEqual(prompt(), { key: "E", text: "Light the fire station" });
 });

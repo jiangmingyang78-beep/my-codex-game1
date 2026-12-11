@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildFieldJournal } from "@/game/session/fieldJournal";
+import { evaluateRegionModifiers } from "@/systems/world/regionModifiers";
 import { createTestRun, getTestSystems } from "./fixtures/testFactories";
 
 test("Fog guidance names each region's existing nighttime torch penalty", () => {
@@ -19,6 +20,17 @@ test("Fog guidance names each region's existing nighttime torch penalty", () => 
 	for (const warning of warnings) {
 		assert.match(warning, /Iron Lantern or Ember Lantern/);
 		assert.match(warning, /Stay on paths to avoid bog slowdown/);
+	}
+	for (const region of fogs) {
+		state.regionId = region.id;
+		for (const id of ["lantern", "ember_lantern"]) {
+			state.inventory = { [id]: 1 };
+			assert.equal(evaluateRegionModifiers(state, sys).lightDrainMult, 1);
+			const hazard = buildFieldJournal(state, sys, []).location.hazard;
+			assert.match(hazard, /Your lantern cancels/);
+			assert.match(hazard, /Stay on paths to avoid bog slowdown/);
+			assert.doesNotMatch(hazard, /% faster/);
+		}
 	}
 	state.regionId = "camp_edge";
 	assert.equal(buildFieldJournal(state, sys, []).location.hazard, "");

@@ -1,12 +1,16 @@
 import config from "@/data/elements.json";
 import type { LightSource } from "@/systems/world/lightGrid";
-import { DirtyChunkManager, chunkCoordinate } from "./dirtyChunkManager";
+import {
+  DirtyChunkManager,
+  chunkCoordinate,
+  chunkKey,
+} from "./dirtyChunkManager";
 import type { ElementAttributes } from "./elementAttributes";
+import { ElementChemistry } from "./elementChemistry";
 import { makeEvent } from "./events";
 import {
   type FluidTerrain,
   LocalCellularAutomata,
-  wadingDepth,
 } from "./localCellularAutomata";
 import type { GameEvent } from "./types";
 import { WorldExploration } from "./worldExploration";
@@ -52,7 +56,6 @@ export const tileNeighborhood = [
 export type RiposteElement = "ice" | "scorched" | "water";
 export const elementalRules = config;
 export const MAX_SCORCH_SEC = 60;
-export const elementKey = (x: number, y: number) => `${x},${y}`;
 export const appearance = (t: ElementCell) =>
   t.burning
     ? "burning"
@@ -66,14 +69,15 @@ export const appearance = (t: ElementCell) =>
 
 /** World coordinates here are tile indices, including negative survival chunk coordinates. */
 export class ElementGridState {
-  protected cells = new Map<string, ElementCell>();
-  protected fires = new Map<string, LightSource>();
+  protected readonly cells = new Map<number | string, ElementCell>();
+  protected readonly fires = new Map<string, LightSource>();
   protected readonly dirtyChunks = new DirtyChunkManager(
     3,
     () => new Set<ElementCell>(),
   );
   protected readonly melted = new Set<ElementCell>();
   protected snowfall = false;
+  readonly chemistry: ElementChemistry;
   readonly water = new LocalCellularAutomata();
   readonly exploration = new WorldExploration();
   protected generation = 0;
@@ -83,6 +87,7 @@ export class ElementGridState {
     readonly tileSize: number,
     seed = 0,
   ) {
+    this.chemistry = new ElementChemistry(tileSize);
     this.rng = seed >>> 0;
   }
   lightRevision = 0;
@@ -90,13 +95,11 @@ export class ElementGridState {
     this.water.observe(x, y, terrain);
     this.exploration.reveal(x, y);
   }
-
   terrainChanged(x: number, y: number): void {
     this.water.terrainChanged(x, y);
     const tile = this.at(x, y);
     if (tile) this.activate(tile);
   }
-
   moistureAt(x: number, y: number, base: number): number {
     return Math.max(base, this.water.depthAt(x, y) / 255);
   }
@@ -111,7 +114,6 @@ export class ElementGridState {
       t.frostZone,
     ]);
   }
-
   get size() {
     return this.cells.size;
   }
@@ -119,23 +121,26 @@ export class ElementGridState {
     return this.fires.values();
   }
   at(x: number, y: number) {
-    return this.cells.get(elementKey(x, y));
+    if (Number.isInteger(x) && Number.isInteger(y))
+      return this.cells.get(chunkKey(x, y));
   }
   surfaceAt(
     x: number,
     y: number,
     baseIce: boolean,
   ): RiposteElement | "burning" | undefined {
+    const chemical = this.chemistry.get(x, y);
+    if (chemical && chemical.ice > this.chemistry.time) return "ice";
+    if (chemical && chemical.water > this.chemistry.time) return "water";
     const t = this.at(x, y);
     if (t?.burning) return "burning";
     if (t?.scorched) return "scorched";
     if (t?.frostZone) return "ice";
-    if (t?.meltedSnow || this.water.depthAt(x, y) >= wadingDepth)
-      return "water";
+    if (t?.meltedSnow || this.water.isWading(x, y)) return "water";
     if (baseIce) return "ice";
   }
   protected cell(x: number, y: number) {
-    const id = elementKey(x, y);
+    const id = chunkKey(x, y);
     let t = this.cells.get(id);
     if (
       !t &&
@@ -175,9 +180,7 @@ export class ElementGridState {
     surface = appearance(t),
   ) {
     const visual =
-      surface === "clear" && this.water.depthAt(t.x, t.y) >= wadingDepth
-        ? "melted"
-        : surface;
+      surface === "clear" && this.water.isWading(t.x, t.y) ? "melted" : surface;
     events.push(
       makeEvent(
         type,
@@ -212,7 +215,7 @@ export class ElementGridState {
     t.intensity = 1 - depth / (config.maxSpreadSteps + 2);
     t.burning = config.burnSec * t.intensity;
     t.frostZone = 0;
-    const id = elementKey(x, y);
+    const id = `${x},${y}`;
     this.lightRevision++;
     this.fires.set(id, {
       id: `element:${id}`,
@@ -249,7 +252,7 @@ export class ElementGridState {
     const t = this.cell(x, y);
     if (!t) return;
     const before = appearance(t);
-    if (this.fires.delete(elementKey(x, y))) this.lightRevision++;
+    if (this.fires.delete(`${x},${y}`)) this.lightRevision++;
     t.burning = 0;
     t.intensity = 0;
     t.frostZone = 0;
@@ -276,7 +279,7 @@ export class ElementGridState {
     const t = this.cell(x, y);
     if (!t || (!replaceHeat && (t.burning || t.scorched))) return;
     const before = appearance(t);
-    if (this.fires.delete(elementKey(x, y))) this.lightRevision++;
+    if (this.fires.delete(`${x},${y}`)) this.lightRevision++;
     t.burning = 0;
     t.intensity = 0;
     t.scorched = 0;
@@ -285,7 +288,9 @@ export class ElementGridState {
     if (before !== appearance(t)) this.event("element.changed", t, events);
   }
   speed(tx: number, ty: number, base: number, snowDepth: number) {
-    const melted = this.size && this.at(tx, ty)?.meltedSnow;
+    const melted =
+      Number(this.chemistry.isMeltwater(tx, ty)) ||
+      (this.size && this.at(tx, ty)?.meltedSnow);
     return melted
       ? (base * (1 - 0.3 * snowDepth * (1 - melted))) / (1 - 0.3 * snowDepth)
       : base;

@@ -71,6 +71,7 @@ async function forestCheckpoint(page: Page, day: number, x: number, y: number) {
 
 async function prepareForest(page: Page) {
   await page.goto("/forest-edge.html");
+  await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();
 }
@@ -86,9 +87,18 @@ test("Forest Edge shows distinct low and high cavern levels and reloads a visit"
     Array.from((element as HTMLCanvasElement).getContext("2d")!.getImageData(10 * 16 + 9, 14 * 16 + 9, 1, 1).data).join(","));
   await expect.poll(floorColor).toBe("116,101,75,255");
   await page.getByRole("button", { name: "Stone shaft", exact: true }).click();
-  await page.getByRole("button", { name: "Tie the old well rope" }).click();
+  const examineShaft = page.getByRole("button", { name: "Examine the stone shaft" });
+  const tieRope = page.getByRole("button", { name: "Tie the old well rope" });
+  const log = page.locator(".forest-log");
+  await examineShaft.click();
+  await expect(log).toContainText("You can fasten the old rope");
+  await tieRope.click();
   await page.reload();
   await expect(page.getByText("Underriver Cavern · Mud floor")).toBeVisible();
+  await examineShaft.click();
+  await expect(log).toContainText("The rope is already tied.");
+  await expect(log).toContainText("At high water, use the High-bank Well");
+  await expect(tieRope).toHaveCount(0);
   await page.getByRole("button", { name: "Gate to shore", exact: true }).click();
   await page.getByRole("button", { name: "Follow the entrance back to shore" }).click();
   await forestCheckpoint(page, 7, 26, 13);
@@ -111,6 +121,16 @@ test("Forest Edge keeps weir and legacy actions in one save and retries an inter
   await forestCheckpoint(page, 15, 32, 5);
   await page.getByRole("button", { name: "Leave a landmark and start the next expedition" }).click();
   const dialog = page.getByRole("dialog", { name: "What should the next expedition inherit?" });
+  await expect(dialog).toHaveAccessibleDescription(
+    "This replaces your current expedition. Only the landmark and field map carry over. The next expedition starts on Day 1.",
+  );
+  const trigger = page.getByRole("button", { name: "Leave a landmark and start the next expedition" });
+  await expect(dialog.getByRole("button", { name: "Keep current expedition" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByText(/Day 15 ·/)).toBeVisible();
+  await trigger.press("Enter");
   await dialog.getByLabel("Field map").selectOption("weir");
   await page.evaluate((key) => {
     const write = Storage.prototype.setItem;

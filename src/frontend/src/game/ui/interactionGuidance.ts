@@ -62,7 +62,7 @@ export function interactionGuidance(
       if (state.changesByObjectId[id]?.lit) return null;
       return (state.inventory.relay_kit ?? 0) > 0
         ? action("Light the fire station")
-        : action("Fire station: requires a Relay Brazier");
+        : action("Fire station: craft a Relay Brazier at the main campfire");
     case "story_prop":
       return action("Inspect the relic");
     case "explosive_barrel":

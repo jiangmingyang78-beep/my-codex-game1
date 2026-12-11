@@ -180,3 +180,34 @@ export class InkBrushStroke {
     );
   }
 }
+
+/** Screen-space bristles for the shared mouse/touch drawing surface. */
+export function drawInkStroke(
+  context: CanvasRenderingContext2D,
+  points: readonly { x: number; y: number; time?: number }[],
+  highlight: string | undefined,
+): void {
+  context.lineCap = "round";
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const speed =
+      Math.hypot(b.x - a.x, b.y - a.y) /
+      Math.max(1, (b.time ?? 0) - (a.time ?? 0));
+    const width =
+      (7 - Math.min(4, speed * 1.65)) *
+      Math.max(0.36, brushWidthAt(i / (points.length + 6)));
+    const line = (color: string, weight: number, offset = 0) => {
+      context.strokeStyle = color;
+      context.lineWidth = weight;
+      context.beginPath();
+      context.moveTo(a.x, a.y + offset);
+      context.lineTo(b.x, b.y + offset);
+      context.stroke();
+    };
+    line("#151116", width);
+    if (grain(i, 4) > 90)
+      line("#f6efe1", Math.max(0.7, width * 0.18), width * 0.28);
+    if (highlight && grain(i, 2) > 115) line(highlight, 1, -width * 0.45);
+  }
+}

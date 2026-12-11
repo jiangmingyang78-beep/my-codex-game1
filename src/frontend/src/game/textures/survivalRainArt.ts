@@ -16,10 +16,12 @@ export function createSurvivalRainArt() {
     y: 0,
     tileX: 0,
     tileY: 0,
-    age: Number.POSITIVE_INFINITY,
+    age: 0,
     surface: "water" as RainSurface,
   }));
   let next = 0;
+  // One bit per ring slot; visit active slots in their original paint order.
+  let active = 0;
 
   return {
     land(x: number, y: number, surface: RainSurface) {
@@ -30,20 +32,25 @@ export function createSurvivalRainArt() {
       impact.tileY = Math.floor(impact.y / TILE_SIZE) * TILE_SIZE;
       impact.surface = surface;
       impact.age = 0;
+      active |= 1 << next;
       next = (next + 1) % impacts.length;
     },
     clear() {
-      for (const impact of impacts) impact.age = Number.POSITIVE_INFINITY;
+      active = 0;
       next = 0;
     },
     updateAndDraw(ctx: CanvasRenderingContext2D, dt: number) {
-      for (const impact of impacts) {
+      for (let pending = active; pending; pending &= pending - 1) {
+        const bit = pending & -pending;
+        const impact = impacts[31 - Math.clz32(bit)];
         const { x, y, tileX, tileY, surface } = impact;
         const duration = DURATION[surface];
-        if (impact.age >= duration) continue;
         impact.age += dt;
         const progress = impact.age / duration;
-        if (progress >= 1) continue;
+        if (progress >= 1) {
+          active &= ~bit;
+          continue;
+        }
 
         ctx.save();
         ctx.beginPath();

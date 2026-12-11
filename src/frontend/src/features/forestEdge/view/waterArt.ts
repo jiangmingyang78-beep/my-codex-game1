@@ -1,13 +1,23 @@
-import { bayBirds, driftAmount } from "../sim/backbay";
+import { driftAmount } from "../sim/backbay";
+import { bayBirdCanFeed, bayBirdWindow } from "../sim/bayBirdHabitat";
 import { islandPosition } from "../sim/nest";
 import { type ForestState, type Point, balance, points } from "../sim/state";
-import { baySites, exposed, geography, shores } from "../sim/waterState";
+import {
+  type BaySite,
+  baySites,
+  exposed,
+  geography,
+  shores,
+} from "../sim/waterState";
 import { center, type makeRect, rand, tileSize as size } from "./pixelArt";
+
+import { drawSiltcrownCrane } from "./siltcrownCrane";
 
 const { bay, chamber, habitat, nest, shore } = geography;
 const newTrees = points(habitat.groveTrees);
 
 export function makeWaterDetails(rect: ReturnType<typeof makeRect>) {
+  const driftRows: Record<BaySite, number[]> = { main: [], west: [], east: [] };
   const bird = (point: Point, tick: number) => {
     const [x, y] = center(point);
     rect("#edd8a6", x - 3, y - 9, 7, 2);
@@ -90,27 +100,29 @@ export function makeWaterDetails(rect: ReturnType<typeof makeRect>) {
           (habitat.birdLand - habitat.birdTakeoff),
         tick,
       );
-    const birds = bayBirds(state);
+    const birdsActive = bayBirdWindow(state);
     for (const site of baySites) {
       const amount = driftAmount(state, site);
       if (!amount) continue;
       const { x, y } = bay.sites[site];
       const [px, py] = center({ x, y });
+      const gathered = state.water.bay.gathered[site];
       rect("#6d6450", px - 11, py - 1, 22, 7);
-      for (let i = 0; i < amount * 2; i++) {
+      const rows = driftRows[site];
+      const flecks = amount * 2;
+      for (let i = rows.length; i < flecks; i++)
+        rows.push(py + 1 + Math.floor(rand(x + i, y, 2) * 5));
+      for (let i = 0; i < flecks; i++) {
         rect(
-          state.water.bay.gathered[site]
-            ? "#82765a"
-            : i % 2
-              ? "#d8a85e"
-              : "#b8ae8c",
+          gathered ? "#82765a" : i % 2 ? "#d8a85e" : "#b8ae8c",
           px - 10 + i * 2,
-          py + 1 + Math.floor(rand(x + i, y, 2) * 5),
+          rows[i],
           2,
           2,
         );
       }
-      if (birds.includes(site)) bird({ x: x + 0.1, y }, tick);
+      if (birdsActive && bayBirdCanFeed(amount, gathered))
+        bird({ x: x + 0.1, y }, tick);
     }
     const [wx, wy] = center(bay.fork);
     const split = state.water.bay.valve === "split";
@@ -146,5 +158,6 @@ export function makeWaterDetails(rect: ReturnType<typeof makeRect>) {
         rect("#be7c6f", x + 1, y - 2, 2, 2);
       }
     }
+    drawSiltcrownCrane(rect, state, tick);
   };
 }

@@ -59,6 +59,7 @@ export interface CombatFeelPresets {
   hitstop: HitstopPreset;
   shake: ShakePreset;
   inputBuffer: InputBufferPreset;
+  inkPolarity: { breakHitstopMs: number; breakShake: ShakeSpec };
   telegraph: TelegraphPreset;
   qol: QolPreset;
 }

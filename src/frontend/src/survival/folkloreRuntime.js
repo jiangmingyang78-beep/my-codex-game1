@@ -9,6 +9,7 @@ import {
   foxLanternTracks,
   mythEncounterRoll,
   settleFolkloreEncounter,
+  yukiHearthFuel,
   yukiHearthRange,
   yukiKnockAt,
 } from "../systems/myth/mythEncounters.ts";
@@ -204,7 +205,7 @@ export function interactFolklore(deps, links, cell, at) {
     season: season.id,
     x: cell.x,
     y: cell.y,
-    light: survival.fuel >= 12 && range <= yukiHearthRange,
+    light: survival.fuel >= yukiHearthFuel && range <= yukiHearthRange,
     daring: state.keys.has("shift"),
     trueClue: trail?.genuine === true,
   });

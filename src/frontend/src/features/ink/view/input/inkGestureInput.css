@@ -1,0 +1,29 @@
+.ink-gesture-trace,
+.ink-gesture-hint {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.ink-gesture-trace {
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.ink-gesture-hint {
+  left: 50%;
+  bottom: max(0.45rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+  padding: 0.25em 0.6em;
+  border: 1px solid #684642;
+  background: #21191b;
+  color: #f5e9d5;
+  font: 600 clamp(10px, 2.6vw, 13px) system-ui, sans-serif;
+}
+
+[data-ink-brush] {
+  touch-action: none;
+}

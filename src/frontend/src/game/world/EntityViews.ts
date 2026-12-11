@@ -16,6 +16,7 @@ import {
   resolveHeroVisual,
   syncHeroAnimation,
 } from "./heroAnimations";
+import { worldPointVisible } from "./viewCull";
 
 /** Hero, enemies, ground loot and projectiles synchronized from RunState. */
 export class EntityViews {
@@ -66,17 +67,13 @@ export class EntityViews {
       normalLighting,
       flameDepth,
     );
-    this.heroShadow = this.shadow();
+    this.heroShadow = scene.add.image(0, 0, TEX.shadow).setOrigin(0.5, 0.5);
     this.heroShield = scene.add.graphics();
     this.enemies = new EnemyViews(scene, sys);
   }
 
   get torchOrigin(): Readonly<{ x: number; y: number }> {
     return this.heroArt.torchOrigin;
-  }
-
-  private shadow(): Phaser.GameObjects.Image {
-    return this.scene.add.image(0, 0, TEX.shadow).setOrigin(0.5, 0.5);
   }
 
   enemyDefeated(
@@ -101,6 +98,11 @@ export class EntityViews {
     for (const shot of state.projectiles) {
       this.liveShots.add(shot.id);
       let image = this.shots.get(shot.id);
+      if (!worldPointVisible(this.scene.cameras.main, shot.x, shot.y)) {
+        image?.setVisible(false);
+        continue;
+      }
+      if (image && !image.visible) image.setVisible(true);
       if (!image) {
         image =
           this.freeShots.pop() ??
@@ -111,6 +113,13 @@ export class EntityViews {
         this.shots.set(shot.id, image);
       }
       image.setPosition(shot.x, shot.y);
+      const tint =
+        shot.inkPolarity === "white"
+          ? 0xfff1d2
+          : shot.inkPolarity === "black"
+            ? 0xda473b
+            : 0xffffff;
+      if (image.tintTopLeft !== tint) image.setTint(tint);
     }
     for (const [id, image] of this.shots)
       if (!this.liveShots.has(id)) {
@@ -158,9 +167,18 @@ export class EntityViews {
     const depth = entityDepthAt(hero.y, heightTiles * tileSize);
     if (this.hero.depth !== depth) this.hero.setDepth(depth);
 
-    let bodyY = py;
+    const bodyY =
+      visual.kind !== "sheet" && !dead && moving
+        ? py + Math.round(Math.sin(timeSec * 16) * 0.6)
+        : py;
+    if (
+      this.hero.x !== px ||
+      this.hero.y !== bodyY ||
+      this.hero.z !== 0 ||
+      this.hero.w !== 0
+    )
+      this.hero.setPosition(px, bodyY);
     if (visual.kind === "sheet") {
-      this.hero.setPosition(px, py);
       const anim = this.heroAnimState;
       anim.dead = dead;
       anim.hurt = !dead && timeSec < this.hurtUntilSec;
@@ -169,19 +187,16 @@ export class EntityViews {
       anim.moving = moving;
       anim.facingX = hero.facingX;
       if (!holdPose) syncHeroAnimation(this.hero, state.heroId, anim);
-    } else {
-      bodyY =
-        py + (!dead && moving ? Math.round(Math.sin(timeSec * 16) * 0.6) : 0);
-      this.hero.setPosition(px, bodyY);
-      if (!holdPose && Math.abs(hero.facingX) > 0.05)
-        this.hero.setFlipX(hero.facingX < 0);
+    } else if (!holdPose && Math.abs(hero.facingX) > 0.05) {
+      this.hero.setFlipX(hero.facingX < 0);
     }
 
     const blinking =
       !dead && hero.invulnerableSec > 0 && Math.floor(timeSec * 16) % 2 === 0;
-    this.hero.setAlpha(
-      dashInvuln ? 0.4 : blinking && getPlayerFeedback().heroFlashes ? 0.35 : 1,
-    );
+    let alpha = 1;
+    if (dashInvuln) alpha = 0.4;
+    else if (blinking && getPlayerFeedback().heroFlashes) alpha = 0.35;
+    if (this.hero.alpha !== alpha) this.hero.setAlpha(alpha);
     if (
       !dead &&
       timeSec < this.flashUntilSec &&
@@ -189,7 +204,7 @@ export class EntityViews {
     )
       this.hero.setTintFill(0xffffff);
     else if (dashInvuln) this.hero.setTint(0x9fd8ff);
-    else this.hero.clearTint();
+    else if (this.hero.isTinted) this.hero.clearTint();
     this.heroArt.sync(
       visual.kind === "sheet" ? visual.emissiveKey : null,
       visual.kind === "sheet" && visual.emissiveTorch,
@@ -201,7 +216,13 @@ export class EntityViews {
       timeSec,
     );
 
-    this.heroShadow.setPosition(px, py + 1);
+    if (
+      this.heroShadow.x !== px ||
+      this.heroShadow.y !== py + 1 ||
+      this.heroShadow.z !== 0 ||
+      this.heroShadow.w !== 0
+    )
+      this.heroShadow.setPosition(px, py + 1);
     const shadowDepth = depth + RENDER_DEPTH.entityOffset.shadow;
     if (this.heroShadow.depth !== shadowDepth)
       this.heroShadow.setDepth(shadowDepth);

@@ -4,7 +4,9 @@ import { simFeatures } from "@/core/features/featureRegistry";
 import { itemName } from "@/core/gameData";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
+import { chargedInkRift, harvestInkRift } from "@/features/ink/sim/inkRift";
 import { discoverRecipes } from "@/systems/recipeBook";
+import { breakNearbyCrystal } from "../combat/chemistryCrystal";
 import { addItem, removeItems } from "../inventory";
 import { obstaclesChanged } from "./collision";
 import { gateAccess, materialFor, recordHarvest } from "./dawn";
@@ -89,7 +91,10 @@ function openGate(state: RunState, sys: Systems, o: WorldObject): ActionResult {
     });
   }
   if (access.sealsOwned < access.sealsRequired) {
-    return refused(o, EVT.gateRefused, "missing_seal");
+    return refused(o, EVT.gateRefused, "missing_seal", {
+      sealsOwned: access.sealsOwned,
+      sealsRequired: access.sealsRequired,
+    });
   }
   obstaclesChanged(state);
   appearanceChanged(state);
@@ -182,10 +187,25 @@ export function interact(
   sys: Systems,
   targetId?: string,
 ): ActionResult {
+  if (!targetId && chargedInkRift(state, sys)) {
+    const charged = harvestInkRift(state, sys);
+    if (charged) return charged;
+  }
   const o = targetId
     ? (sys.world.objects.get(targetId) ?? null)
     : nearestInteractable(state, sys);
   if (!o) {
+    const events: GameEvent[] = [];
+    if (
+      !targetId &&
+      breakNearbyCrystal(
+        state,
+        sys,
+        sys.data.balance.hero.interactRangeTiles * sys.world.tileSize,
+        events,
+      )
+    )
+      return { ok: true, events };
     const feature = targetId ? null : simFeatures.interact(state, sys);
     if (feature) return feature;
     const { hero } = state;

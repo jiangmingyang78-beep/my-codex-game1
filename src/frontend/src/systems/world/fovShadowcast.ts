@@ -15,12 +15,15 @@ export class VisibilityMask {
   readonly radius: number;
   private readonly side: number;
   private readonly cells: Uint8Array;
-  private x = 0;
+  private x = Number.NaN;
   private y = 0;
   constructor(radius: number) {
     this.radius = Math.ceil(radius);
     this.side = this.radius * 2 + 1;
     this.cells = new Uint8Array(this.side ** 2);
+  }
+  centeredAt(x: number, y: number) {
+    return x === this.x && y === this.y;
   }
   has(x: number, y: number) {
     const dx = x - this.x + this.radius;

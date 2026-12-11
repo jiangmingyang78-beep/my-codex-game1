@@ -6,6 +6,9 @@ import { firstScreen, installRuntimeCounters } from "./lib/runtime-perf-browser.
 
 const args = process.argv.slice(2);
 const values = new Map(args.map((arg) => arg.split(/=(.*)/s).slice(0, 2)));
+const mobile = values.has("--mobile");
+const seed = values.has("--seed") ? Number(values.get("--seed")) : null;
+assert.ok(seed === null || Number.isInteger(seed), "Expected an integer --seed");
 const root = fileURLToPath(new URL("../src/frontend", import.meta.url));
 const server = values.has("--url") ? null : await preview({
   root, logLevel: "silent", build: { outDir: values.get("--dist") ?? "dist" },
@@ -15,13 +18,18 @@ const url = values.get("--url") ?? "http://127.0.0.1:" + server.httpServer.addre
 const launchArgs = values.has("--native-gpu") ? [] : [
   "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl",
 ];
+if (values.has("--uncapped")) launchArgs.push("--disable-frame-rate-limit");
 let browser;
 try {
   browser = await chromium.launch({
     executablePath: values.get("--chrome") ?? process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: launchArgs,
   });
-  const context = await browser.newContext({ viewport: { width: 1024, height: 640 }, reducedMotion: "no-preference" });
+  const context = await browser.newContext({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 1024, height: 640 },
+    reducedMotion: "no-preference",
+    ...(mobile ? { deviceScaleFactor: 3, hasTouch: true, isMobile: true } : {}),
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(25000);
   const browserErrors = [];
@@ -31,8 +39,15 @@ try {
   });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Performance.enable");
+  if (mobile) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  if (seed !== null) {
+    await page.addInitScript((initial) => {
+      let state = initial >>> 0;
+      Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    }, seed);
+  }
   await page.addInitScript(installRuntimeCounters);
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor();
@@ -73,16 +88,17 @@ try {
     await hud.getByText(/Cooldown [1-9]/i).waitFor();
   } else {
     effects.stage1 = await pressStage(1);
-    await pressStage(2);
-    await pressStage(3);
+    effects.stage2 = await pressStage(2);
+    effects.stage3 = await pressStage(3);
     effects.stage4 = await pressStage(4);
     effects.invert = await action("r", "KeyR");
   }
-  await page.evaluate(() => window.runtimePerf.collect(40));
+  const uncapped = values.has("--uncapped");
+  await page.evaluate((minMs) => window.runtimePerf.collect(40, minMs), uncapped ? 1200 : 0);
   const metrics = async () => Object.fromEntries((await cdp.send("Performance.getMetrics"))
     .metrics.map(({ name, value }) => [name, value]));
   const before = await metrics();
-  const steady = await page.evaluate(() => window.runtimePerf.collect(120));
+  const steady = await page.evaluate((minMs) => window.runtimePerf.collect(120, minMs), uncapped ? 1800 : 0);
   const after = await metrics();
   steady.layoutCount = after.LayoutCount - before.LayoutCount;
   steady.layoutMs = (after.LayoutDuration - before.LayoutDuration) * 1000;
@@ -92,7 +108,7 @@ try {
   }));
   assert.deepEqual(browserErrors, []);
   console.log(JSON.stringify({
-    browser: browser.version(), viewport: page.viewportSize(), renderer,
+    browser: browser.version(), viewport: page.viewportSize(), renderer, uncapped, mobile, seed,
     title, adventureChooser, warmup, ...effects, steady,
   }, null, 2));
   if (values.has("--check")) {

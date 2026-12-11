@@ -2,10 +2,13 @@ import { gearEffect } from "../systems/myth/mythEquipment.ts";
 import { packRules } from "../systems/survival/facilities.ts";
 import { craftQuantity } from "../systems/survival/packStorage.ts";
 import { createInventoryCraftUX, lookupAttr } from "./InventoryCraftUX.js";
-import { MAX_HP } from "./config.js";
+import { planFishingExchange } from "./fishingExchange.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
+
 import { itemIcon } from "./itemSprites.js";
 import { paintPackMarkup } from "./paintPackMarkup.js";
 import { provisionAction, provisionProblem } from "./provisionEffects.js";
+import { previewFoodSanity } from "./provisionSanityPreview.js";
 import { saveRetryHelp } from "./saveWarning.js";
 
 const yubuDryingBonus = Math.round(
@@ -133,7 +136,11 @@ export function createCampPackUi(deps) {
           const exchange = iceFishingLoot.exchanges[id];
           if (exchange) {
             const tradeLabel = `Exchange ${name} for ${costLabel(exchange)} at camp`;
-            return `<button type="button" class="stock-item" data-exchange="${id}" title="${tradeLabel}" aria-label="${tradeLabel}">${label}</button>`;
+            const { spaceNeeded } = planFishingExchange(survival, id, exchange);
+            const accessible = spaceNeeded
+              ? `${tradeLabel}. ${spaceNeeded}`
+              : tradeLabel;
+            return `<button type="button" class="stock-item${spaceNeeded ? " stock-trade-short" : ""}" data-exchange="${id}" title="${accessible}" aria-label="${accessible}">${label}${spaceNeeded ? `<small>${spaceNeeded}</small>` : ""}</button>`;
           }
           if (!provisions[id]) return `<div class="stock-item">${label}</div>`;
           const effect = provisions[id];
@@ -141,11 +148,16 @@ export function createCampPackUi(deps) {
           const ready = stock[id] > 0 && !craftJob && !problem;
           const verb = provisionAction(id, effect.health).label;
           const health =
-            effect.health && Math.min(effect.health, MAX_HP - player.hp);
+            effect.health &&
+            Math.min(effect.health, survivalInkMaxHp(survival) - player.hp);
+          const sanity = Math.round(
+            previewFoodSanity(survival.survivalCondition, id),
+          );
           const value = [
             effect.warmth && `Cold resistance ${effect.warmth} s`,
             health > 0 && `Heal ${health} Health`,
             effect.hunger && `Restore ${effect.hunger} Fullness`,
+            sanity > 0 && `Restore ${sanity} Sanity`,
           ]
             .filter(Boolean)
             .join(" · ");

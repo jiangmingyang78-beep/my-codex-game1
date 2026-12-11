@@ -217,12 +217,12 @@ export function createSurvivalEntryTick(run) {
       run.emberBrazierTime += dt;
       if (run.emberBrazierTime >= 8) {
         run.emberBrazierTime -= 8;
-        run.player.hp = Math.min(run.maxHealth(), run.player.hp + 1);
+        const before = run.player.hp;
+        run.player.hp = Math.min(run.maxHealth(), before + 1);
         run.renderHud();
-        run.say(
-          "The warmth of the flame-throwing altar restored one point of life.",
-          "heal",
-        );
+        const gain = Number((run.player.hp - before).toFixed(2));
+        const amount = gain ? `Health +${gain}` : "Health gain <0.01";
+        run.say(`Ember Brazier: ${amount}.`, "heal");
         run.sparks(run.player.x, run.player.y - 4, "#ffd394", 8, "ember");
       }
     } else run.emberBrazierTime = 0;

@@ -74,7 +74,7 @@ export function stringDelaySamples(
 const samples = new WeakMap<BaseAudioContext, Map<StringVoice, AudioBuffer>>();
 const noise = new WeakMap<BaseAudioContext, AudioBuffer>();
 
-export function inkNoise(ctx: BaseAudioContext): AudioBuffer {
+function inkNoise(ctx: BaseAudioContext): AudioBuffer {
   let buffer = noise.get(ctx);
   if (!buffer) {
     buffer = ctx.createBuffer(

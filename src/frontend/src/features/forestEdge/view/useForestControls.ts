@@ -1,7 +1,13 @@
 import { type RefObject, useEffect } from "react";
+import {
+  forestControlPollMs,
+  forestNightDelayMs,
+  forestWalkDelayMs,
+} from "../controlTiming";
 import { availableActions, primaryAction } from "../sim/commands";
 import type { Point } from "../sim/state";
 import type { ForestSession } from "./session";
+import { stopForestWalk } from "./stopForestWalk";
 
 const movement = new Map<string, Point>([
   ["arrowright", { x: 1, y: 0 }],
@@ -28,6 +34,10 @@ export function useForestControls(
     const pressed = (event: KeyboardEvent) => {
       if (paused() || event.altKey || event.ctrlKey || event.metaKey) return;
       const key = event.key.toLowerCase();
+      if (key === "escape" && !event.repeat && stopForestWalk(session)) {
+        event.preventDefault();
+        return;
+      }
       const delta = movement.get(key);
       if (delta) {
         event.preventDefault();
@@ -61,18 +71,18 @@ export function useForestControls(
         return;
       }
       const now = performance.now();
-      if (now - lastMove >= 119) {
+      if (now - lastMove >= forestWalkDelayMs) {
         lastMove = now;
         const key = Array.from(held).at(-1);
         session.walk(key ? movement.get(key) : undefined);
       }
       if (!session.getSnapshot().state.night) nextNightTick = 0;
-      else if (nextNightTick === 0) nextNightTick = now + 760;
+      else if (nextNightTick === 0) nextNightTick = now + forestNightDelayMs;
       else if (now >= nextNightTick) {
-        nextNightTick = now + 760;
+        nextNightTick = now + forestNightDelayMs;
         session.tickNight();
       }
-    }, 40);
+    }, forestControlPollMs);
     const save = window.setInterval(session.flush, 1000);
     window.addEventListener("keydown", pressed);
     window.addEventListener("keyup", released);

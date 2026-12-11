@@ -12,35 +12,49 @@ const hazardHelp: Record<string, string> = {
     "The room dims your light until enough mirror lamps are lit.",
 };
 
+function fogHazard(state: RunState, sys: Systems, multiplier: number) {
+  const protectedByLantern =
+    evaluateRegionModifiers(state, sys).lightDrainMult === 1;
+  const torch = protectedByLantern
+    ? "Your lantern cancels the extra night torch drain from fog."
+    : `Outside firelight at night, fog drains torchlight ${Math.round((multiplier - 1) * 100)}% faster. Carry an Iron Lantern or Ember Lantern to cancel the fog penalty.`;
+  return `${torch} Stay on paths to avoid bog slowdown.`;
+}
+
 export function buildFieldJournal(
   state: RunState,
   sys: Systems,
   noteIds: readonly string[],
 ) {
   const { data } = sys;
-  type JournalItem = { id: string; name: string; count: number };
+  type JournalItem = {
+    id: string;
+    name: string;
+    count: number;
+    maxStack: number;
+  };
   const supplies: JournalItem[] = [];
   const materials: JournalItem[] = [];
   const equipment: JournalItem[] = [];
   const questItems: JournalItem[] = [];
-  for (const { id, name, type } of data.itemList) {
+  for (const { id, name, type, maxStack } of data.itemList) {
     const count = state.inventory[id];
     if (!(count > 0)) continue;
     switch (type) {
       case "food":
       case "medicine":
       case "consumable":
-        supplies.push({ id, name, count });
+        supplies.push({ id, name, count, maxStack });
         break;
       case "material":
       case "camp_kit":
-        materials.push({ id, name, count });
+        materials.push({ id, name, count, maxStack });
         break;
       case "equipment":
-        equipment.push({ id, name, count });
+        equipment.push({ id, name, count, maxStack });
         break;
       case "quest":
-        questItems.push({ id, name, count });
+        questItems.push({ id, name, count, maxStack });
         break;
     }
   }
@@ -70,14 +84,24 @@ export function buildFieldJournal(
     const note = data.lore.campNotes[id];
     return note ? [{ id, ...note }] : [];
   });
+  let description = data.lore.regionToasts[state.regionId] ?? "";
+  if (rule?.type === "periodic_gale") {
+    const phase = state.elapsedSec % rule.intervalSec;
+    const gustStart = rule.intervalSec - rule.durationSec;
+    const gust =
+      phase < gustStart
+        ? `Next gust in ${Math.ceil(gustStart - phase)} s.`
+        : `Gust underway · ends in ${Math.ceil(rule.intervalSec - phase)} s.`;
+    description = description ? `${description} ${gust}` : gust;
+  }
   return {
     inventory,
     location: {
       name: region?.name ?? state.regionId,
-      description: data.lore.regionToasts[state.regionId] ?? "",
+      description,
       hazard:
         rule?.type === "dense_fog_bog"
-          ? `Outside firelight at night, fog drains torchlight ${Math.round((rule.fogLightDrainMult - 1) * 100)}% faster. Carry an Iron Lantern or Ember Lantern to cancel the fog penalty. Stay on paths to avoid bog slowdown.`
+          ? fogHazard(state, sys, rule.fogLightDrainMult)
           : rule?.type === "explosive_barrels"
             ? `Resin barrels hit enemies within ${rule.blastRadiusTiles} tiles. Watch for burning ground.`
             : rule?.type === "low_pressure_storm"

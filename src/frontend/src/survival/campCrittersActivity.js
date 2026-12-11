@@ -75,7 +75,7 @@ export function createCampCrittersActivity(deps) {
   function paintCritterWork(nearCamp, age) {
     const status = $("critterWorkStatus");
     const visible = nearCamp && critterWork.nextAt !== undefined;
-    status.hidden = !visible;
+    if (status.hidden === visible) status.hidden = !visible;
     if (!visible) return;
     const chore = critterWork.chore;
     let text = `Camp helpers · Next work check in ${Math.max(0, Math.ceil(critterWork.nextAt - age))} s`;

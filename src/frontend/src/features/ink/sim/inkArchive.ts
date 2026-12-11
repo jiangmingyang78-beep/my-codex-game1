@@ -1,12 +1,16 @@
 import { isRecord } from "@/core/saveMigration";
 import type { RunState, Systems } from "@/core/types";
+import { heroMaxHp } from "@/systems/itemEffects";
 import { INK_LIMITS, type InkStage } from "./inkAbilityConfig";
+import { inkAdjustedMaxHp } from "./inkEffects";
 import {
   type InkSealAnchor,
   getInkState,
   sampleInkPolarity,
   scarKey,
 } from "./inkPolarity";
+
+import { inkResonance } from "./inkResonance";
 
 interface InkArchive {
   stage: InkStage;
@@ -25,7 +29,9 @@ export function inkArchive(state: RunState): InkArchive | undefined {
     stage: ink.stage,
     seal: ink.seal ? { ...ink.seal } : null,
     scars: [...ink.scarMask],
-    maxHpPenalty: ink.maxHpPenalty,
+    maxHpPenalty:
+      ink.maxHpPenalty +
+      (ink.stage === 4 ? inkResonance(state).heldHpPenalty : 0),
     inverted: ink.inverted,
     ...(ink.pendingScroll ? { pendingScroll: true } : {}),
   };
@@ -85,6 +91,10 @@ export function restoreInkArchive(
     maxHpPenalty >= 0
   )
     ink.maxHpPenalty = maxHpPenalty;
+  if (ink.maxHpPenalty > 0) {
+    const base = heroMaxHp(sys.data, state.inventory, state.heroId);
+    state.hero.hp = Math.min(state.hero.hp, inkAdjustedMaxHp(state, base));
+  }
   ink.inverted = raw.inverted === true && ink.stage === 4;
   ink.pendingScroll = raw.pendingScroll === true && ink.stage === 4;
   if (ink.stage === 4) {

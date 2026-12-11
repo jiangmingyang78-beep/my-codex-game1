@@ -74,6 +74,15 @@ export class CombatFeelController {
     this.scene.cameras.main?.shake(spec.durationMs, spec.intensity, force);
   }
 
+  setDirectorBreath(amount: number): void {
+    this.cameraPulse.setBreath(
+      this.shakeEnabled &&
+        allowCameraShake(getPlayerFeedback(), this.reducedMotion)
+        ? amount
+        : 0,
+    );
+  }
+
   get baseCameraZoom(): number {
     return this.cameraPulse.baseZoom;
   }
@@ -106,6 +115,11 @@ export class CombatFeelController {
     }
 
     for (const ev of events) {
+      if (
+        ev.type === "element.cue.shatter" ||
+        ev.type === "element.cue.polarity_shatter"
+      )
+        this.triggerHitstop(hitstop.heroStrikeMs);
       const px = ev.x ?? this.lastHeroX;
       const py = ev.y ?? this.lastHeroY;
 

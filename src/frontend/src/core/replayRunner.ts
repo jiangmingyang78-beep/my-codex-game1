@@ -56,6 +56,8 @@ export class ReplayRunner {
     const run = sim.state.view;
     const tape: CommandTape = {
       version: 1,
+      ...(run.elements.chemistry.enabled ? { chemistry: 1 } : {}),
+      ...(!run.legacyDirector && !isEternalRun(run) ? { director: 1 } : {}),
       seed: run.seed,
       mode: isEternalRun(run) ? "eternal" : "adventure",
       heroId: run.heroId,

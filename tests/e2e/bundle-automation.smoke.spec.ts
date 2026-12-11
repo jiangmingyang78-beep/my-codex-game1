@@ -166,7 +166,7 @@ test("a full output survives and removing a real floor isolates the input chest"
   const details = page.getByRole("complementary", { name: "World details" });
   await page.mouse.move(kiln.x, kiln.y);
   await page.keyboard.press("F1");
-  await expect(details.getByText("Waiting for ingredients", { exact: true })).toBeVisible();
+  await expect(details.getByText("Machine stock: Need Wood ×2", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.keyboard.press("4");

@@ -1,6 +1,12 @@
 import type { ObjectChange } from "@/core/types";
 import { TILE, type World } from "./worldTypes";
 
+const staticSolid = new Uint8Array(256);
+staticSolid[TILE.tree] =
+  staticSolid[TILE.wall] =
+  staticSolid[TILE.fireBase] =
+    1;
+
 function closedGateAt(
   world: World,
   changes: Record<string, ObjectChange>,
@@ -21,7 +27,7 @@ export function solidAt(
   const index = ty * world.widthTiles + tx;
   const tile = world.tiles[index];
   if (tile === TILE.door) return closedGateAt(world, changes, index);
-  return tile === TILE.tree || tile === TILE.wall || tile === TILE.fireBase;
+  return staticSolid[tile] === 1;
 }
 
 /** True when a circle (approximated by its AABB) at (x, y) overlaps any solid tile. */
@@ -37,10 +43,31 @@ export function blockedAt(
   const x1 = Math.floor((x + radius - 1e-6) / s);
   const y0 = Math.floor((y - radius) / s);
   const y1 = Math.floor((y + radius - 1e-6) / s);
+  return blockedTiles(world, changes, x0, y0, x1, y1);
+}
+
+function blockedTiles(
+  world: World,
+  changes: Record<string, ObjectChange>,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): boolean {
   if (x0 === x1 && y0 === y1) return solidAt(world, changes, x0, y0);
+  if (!(x0 <= x1 && y0 <= y1)) return false;
+  const { widthTiles: width, heightTiles: height, tiles } = world;
+  if (x0 < 0 || x1 >= width || y0 < 0 || y1 >= height) return true;
   for (let ty = y0; ty <= y1; ty++) {
-    for (let tx = x0; tx <= x1; tx++)
-      if (solidAt(world, changes, tx, ty)) return true;
+    const start = ty * width;
+    for (let index = start + x0, end = start + x1; index <= end; index++) {
+      const tile = tiles[index];
+      if (
+        staticSolid[tile] === 1 ||
+        (tile === TILE.door && closedGateAt(world, changes, index))
+      )
+        return true;
+    }
   }
   return false;
 }
@@ -83,10 +110,36 @@ export function moveWithCollision(
   for (let i = 0; i < steps; i++) {
     const previousX = nx;
     const previousY = ny;
-    if (stepX !== 0 && !blockedAt(world, changes, nx + stepX, ny, radius))
-      nx += stepX;
-    if (stepY !== 0 && !blockedAt(world, changes, nx, ny + stepY, radius))
-      ny += stepY;
+    let x0: number | undefined;
+    let x1: number | undefined;
+    let y0: number | undefined;
+    let y1: number | undefined;
+    if (stepX !== 0) {
+      const nextX = nx + stepX;
+      const left = Math.floor((nextX - radius) / span);
+      const right = Math.floor((nextX + radius - 1e-6) / span);
+      const top = Math.floor((ny - radius) / span);
+      const bottom = Math.floor((ny + radius - 1e-6) / span);
+      if (!blockedTiles(world, changes, left, top, right, bottom)) {
+        nx = nextX;
+        x0 = left;
+        x1 = right;
+        y0 = top;
+        y1 = bottom;
+      }
+    }
+    if (stepY !== 0) {
+      const nextY = ny + stepY;
+      const left = x0 ?? Math.floor((nx - radius) / span);
+      const right = x1 ?? Math.floor((nx + radius - 1e-6) / span);
+      const top = Math.floor((nextY - radius) / span);
+      const bottom = Math.floor((nextY + radius - 1e-6) / span);
+      if (
+        (top === y0 && bottom === y1) ||
+        !blockedTiles(world, changes, left, top, right, bottom)
+      )
+        ny = nextY;
+    }
     if (nx === previousX && ny === previousY) break;
   }
   out.x = nx;

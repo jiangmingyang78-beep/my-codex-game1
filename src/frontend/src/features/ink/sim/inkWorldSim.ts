@@ -1,10 +1,21 @@
+import { chemistryRules } from "@/core/elementAttributes";
 import { EVT, makeEvent } from "@/core/events";
 import { effectAllowed, remainingEffectTime } from "@/core/gas/gameplayEffects";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { INK_LIMITS, INK_STAGES, type InkStage } from "./inkAbilityConfig";
 import { INK_CUE, inkCue } from "./inkCues";
-import { applyInkDrain, frostSpike, inkTags } from "./inkEffects";
+import {
+  applyInkDrain,
+  applyInkHpPenalty,
+  frostSpike,
+  inkTags,
+} from "./inkEffects";
 import { getInkState, sampleInkPolarity } from "./inkPolarity";
+import {
+  advanceInkResonance,
+  inkResonance,
+  resetInkResonance,
+} from "./inkResonance";
 
 export function stepInkStage(state: RunState, events: GameEvent[]): boolean {
   const ink = getInkState(state);
@@ -35,6 +46,7 @@ export function revertInkColor(
   const prevStage = ink.stage;
   ink.prevStage = prevStage;
   ink.stage = 0;
+  if (prevStage === 4) resetInkResonance(state);
   ink.inverted = false;
   const backlashSec =
     INK_LIMITS.backlashBaseSec + prevStage * INK_LIMITS.backlashPerStageSec;
@@ -71,6 +83,7 @@ export function toggleInkSeal(
   if (ink.seal?.active) {
     const old = ink.seal;
     ink.seal = null;
+    ink.sealBoostSec = undefined;
     inkCue(events, INK_CUE.seal, old.x, old.y, { active: false });
     return true;
   }
@@ -106,6 +119,12 @@ export function tickInkWorld(
   const ink = getInkState(state);
   ink.stageCooldownSec = Math.max(0, ink.stageCooldownSec - sec);
   ink.reshapeCooldownSec = Math.max(0, ink.reshapeCooldownSec - sec);
+  if (ink.sealBoostSec)
+    ink.sealBoostSec = remainingEffectTime(ink.sealBoostSec, sec);
+  if (ink.spellSeal) {
+    ink.spellSeal.remaining = remainingEffectTime(ink.spellSeal.remaining, sec);
+    if (!ink.spellSeal.remaining) ink.spellSeal = undefined;
+  }
   ink.erosionSec = remainingEffectTime(ink.erosionSec, sec);
   ink.backlashSec = remainingEffectTime(ink.backlashSec, sec);
   if (ink.stage === 0) {
@@ -118,8 +137,22 @@ export function tickInkWorld(
   const tx = Math.floor(state.hero.x / size);
   const ty = Math.floor(state.hero.y / size);
 
-  if (ink.stage === 4)
+  if (ink.stage === 4) {
+    const current = inkResonance(state);
+    advanceInkResonance(current, sec);
+    if (current.invertSec === 0 && current.heldHpPenalty) {
+      const penalty = applyInkHpPenalty(state, sys, current.heldHpPenalty);
+      current.heldHpPenalty = 0;
+      if (penalty > 0)
+        events.push(
+          makeEvent(EVT.notice, state.hero.x, state.hero.y, {
+            message: `Invert missed · HP Cap -${penalty}`,
+            tone: "warn",
+          }),
+        );
+    }
     ink.heroPolarity = sampleInkPolarity(state, sys, tx, ty).polarity;
+  }
   const tags = inkTags(state, sys, tx, ty);
   const drainRate = applyInkDrain(ink.stage, tags);
 
@@ -132,7 +165,10 @@ export function tickInkWorld(
     }
   }
 
-  if (effectAllowed(tags, frostSpike)) {
+  if (
+    chemistryRules.adventure.playerSpikeDamage &&
+    effectAllowed(tags, frostSpike)
+  ) {
     const surface = state.elements.surfaceAt(tx, ty, false);
     const meta = sys.world.getTileMeta?.(tx, ty);
     const onMirror =

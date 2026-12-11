@@ -72,10 +72,16 @@ test("Keyboard collection moves focus to Return to game when the kiln action dis
   page,
 }) => {
   const collect = await openKiln(page, false);
+  await expect(collect).toHaveAccessibleDescription(
+    "Your pack has room for this output.",
+  );
   await expect(collect).toBeFocused();
   const before = await inventory(page);
   await page.keyboard.press("Enter");
   await expect(collect).toBeHidden();
+  const status = page.locator("#storageStatus");
+  await expect(status).toHaveText("Collected Kiln Charcoal ×1 into your pack.");
+  await expect(status).toHaveAttribute("role", "status");
   await expect(page.locator("#closePack")).toBeFocused();
   await expect(page.locator("#closePack")).toBeInViewport();
   const collected = { count: before.count + 1, job: undefined, stored: 99 };
@@ -87,15 +93,41 @@ test("Keyboard collection moves focus to Return to game when the kiln action dis
   expect(await inventory(page)).toEqual(collected);
 });
 
-test("A blocked kiln collection keeps focus and the waiting output", async ({
+test("A blocked kiln collection names the held output and can retry after freeing a slot", async ({
   page,
 }) => {
   const collect = await openKiln(page, true);
+  await expect(collect).toHaveAccessibleDescription(
+    "Need 1 more pack slot to collect this output.",
+  );
   const before = await inventory(page);
   await page.keyboard.press("Enter");
   await expect(collect).toBeFocused();
-  await expect(page.locator("#packStatus")).toContainText("Make room");
+  const status = page.locator("#storageStatus");
+  await expect(status).toHaveAttribute("role", "status");
+  await expect(status).toHaveText(
+    "Pack is full. Kiln Charcoal ×1 is still in the machine.",
+  );
+  await expect(collect).toHaveAccessibleDescription(
+    "Need 1 more pack slot to collect this output.",
+  );
   expect(await inventory(page)).toEqual(before);
+  await page
+    .locator('#packStackSlots [data-lookup-item="wood"]')
+    .first()
+    .click({ modifiers: ["Shift"] });
+  await expect(
+    page.locator('#storageSlots [data-storage-item="wood"]'),
+  ).toContainText("Wood ×99");
+  await collect.focus();
+  await page.keyboard.press("Enter");
+  await expect(collect).toBeHidden();
+  await expect(page.locator("#closePack")).toBeFocused();
+  const collected = { count: before.count + 1, job: undefined, stored: 99 };
+  expect(await inventory(page)).toEqual(collected);
+  await page.reload();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  expect(await inventory(page)).toEqual(collected);
 });
 
 test("Kiln collection reports the item even when saving fails, then persists it once", async ({

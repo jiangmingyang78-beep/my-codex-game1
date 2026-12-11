@@ -1,3 +1,5 @@
+import { survivalInkKey } from "./inkCombat.js";
+
 const movementKeys = new Set([
   "w",
   "a",
@@ -41,7 +43,8 @@ export function bindInputKeyboard(deps) {
   }
 
   window.addEventListener("keydown", (event) => {
-    const { mode, phase } = getState();
+    const run = getState();
+    const { mode, phase } = run;
     if (event.target.id === "oreFilter") return;
     const key = event.key.toLowerCase();
     if (phase === "worlds" || phase === "settings") return;
@@ -101,6 +104,10 @@ export function bindInputKeyboard(deps) {
         }
         return;
       }
+    }
+    if (phase === "play" && !event.repeat && survivalInkKey(run, key)) {
+      event.preventDefault();
+      return;
     }
     if (!activeKeys.has(key)) return;
     if (key === " " && event.target.tagName === "BUTTON" && phase !== "play") {

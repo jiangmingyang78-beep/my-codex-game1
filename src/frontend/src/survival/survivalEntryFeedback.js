@@ -13,6 +13,9 @@ const {
   SIZE,
 } = entryImports;
 const firewashResistance = { burn: 1 };
+import { chemistryVisual, inkGestureVisual } from "../core/vfxBridge";
+import { stepSurvivalChemistry } from "./elementChemistry.js";
+
 const sandalResistance = { chill: 1 };
 const clothingResistance = { burn: 1, chill: 1 };
 
@@ -137,9 +140,42 @@ export function createSurvivalEntryFeedback(run) {
 export function createSurvivalEntryElements(run) {
   function presentElements(events) {
     let steam = 0;
+    const playing = new Set();
     for (const event of events) {
       run.elementMarks.apply(event);
-      if (event.type === "element.steam" && steam < 4) {
+      const gesture = inkGestureVisual(event);
+      if (gesture) {
+        run.inkGestureMark = { gesture, begin: run.clock };
+        run.sound(
+          gesture.gesture === "slash"
+            ? "swing"
+            : gesture.gesture === "seal"
+              ? "seal"
+              : "frost",
+        );
+      }
+      const chemical = chemistryVisual(event);
+      if (chemical && !playing.has(chemical.sound)) {
+        playing.add(chemical.sound);
+        run.sound(chemical.sound);
+      }
+      if (chemical && event.type !== "element.cue.steam_burst") {
+        const output = toVfxEvent(event);
+        run.sparks(
+          event.x,
+          event.y,
+          chemical.color,
+          5,
+          "magic",
+          output?.payload.dx ?? 0,
+          output?.payload.dy ?? 0,
+        );
+      }
+      if (
+        (event.type === "element.steam" ||
+          event.type === "element.cue.steam_burst") &&
+        steam < 4
+      ) {
         const particle = toVfxEvent(event);
         if (particle) {
           run.spawn(
@@ -151,7 +187,7 @@ export function createSurvivalEntryElements(run) {
             0,
             9,
             0.55,
-            "#cadbd9",
+            particle.payload.color ?? "#cadbd9",
             "#9caeaf",
             1,
             3,
@@ -167,6 +203,7 @@ export function createSurvivalEntryElements(run) {
   function igniteBesideTorch(x, y) {
     const events = [];
     for (const [dx, dy] of neighbors) {
+      run.elementGrid.chemistry.requestHeat(x + dx, y + dy);
       if (run.elementTerrain.flammable(x + dx, y + dy))
         run.navigation.ignite(x + dx, y + dy, events);
     }
@@ -178,12 +215,22 @@ export function createSurvivalEntryElements(run) {
     const x = Math.floor(run.player.x / SIZE);
     const y = Math.floor(run.player.y / SIZE);
     run.elementGrid.observePlayer(x, y, run.elementTerrain);
-    if (!freeze && !run.elementGrid.size && !run.elementGrid.water.activeChunks)
-      return;
     const events = [];
+    stepSurvivalChemistry(run, dt, events, sleeping);
+    if (
+      !freeze &&
+      !run.elementGrid.size &&
+      !run.elementGrid.water.activeChunks
+    ) {
+      presentElements(events);
+      return;
+    }
     if (freeze && run.elementTerrain.snowy(x, y))
       run.navigation.freeze(x, y, events);
-    if (!run.elementGrid.size && !run.elementGrid.water.activeChunks) return;
+    if (!run.elementGrid.size && !run.elementGrid.water.activeChunks) {
+      presentElements(events);
+      return;
+    }
     run.elementGrid.advance(
       dt,
       run.weatherMods,

@@ -222,3 +222,13 @@ test("Cozy recovery food reports fullness including the recovery floor", () => {
   assert.equal(calls.saves, 1);
   assert.match(calls.notices.at(-1), /\b(?:Fullness|Hunger)\s*\+24\b/i);
 });
+
+test("New tea resistance reports its authored duration at a fractional world age", () => {
+  const { state, calls, api } = provisionFixture();
+  const age = 10.001;
+  Object.assign(state.survival, { age, warmUntil: 0 });
+  assert.ok(age + 55 - age > 55); // Binary rounding must not add a displayed second.
+  api.consumeProvision("pineTea");
+  assert.equal(state.survival.warmUntil, age + 55);
+  assert.match(calls.notices.at(-1), /Cold resistance 55 s\.$/);
+});

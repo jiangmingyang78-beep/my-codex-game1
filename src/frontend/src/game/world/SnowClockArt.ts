@@ -5,155 +5,21 @@ import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { TEX } from "../textures/registerTextures";
-import { TERRAIN_TILE_PALETTE } from "../textures/terrainTileArt";
-import { WINTER_TRAIL_PALETTE, tileHash } from "../textures/worldTexture";
+import { tileHash } from "../textures/worldTexture";
+import {
+  type SnowGroundPatch as Patch,
+  paintGroundAccents,
+} from "./snowClockGroundAccents";
 
-const rgb = (color: string): number => Number.parseInt(color.slice(1), 16);
-const GLINT = rgb(TERRAIN_TILE_PALETTE.snow.detail);
-const TRAIL_RIM = rgb(WINTER_TRAIL_PALETTE.rim);
-const TRAIL_SHOULDER = rgb(WINTER_TRAIL_PALETTE.shoulder);
-const TRAIL_BASE = rgb(WINTER_TRAIL_PALETTE.base);
 const DUSK_TAIL_SEC = DUSK_SEC * 0.6;
 const fade = (value: number): number => Math.min(1, Math.max(0, value));
 
-type DialClock = { cycle: number; duskStart: number; nightStart: number };
-type DialFace = DialClock & {
-  width: number;
-  sectors: readonly { path: Path2D; color: string }[];
-};
-const dialFaces = new WeakMap<HTMLCanvasElement, DialFace>();
-const dialAngle = (sec: number, cycle: number) =>
-  (sec / cycle) * Math.PI * 2 - Math.PI / 2;
-
-function dialFace(canvas: HTMLCanvasElement, clock: DialClock): DialFace {
-  const saved = dialFaces.get(canvas);
-  if (
-    saved?.width === canvas.width &&
-    saved.cycle === clock.cycle &&
-    saved.duskStart === clock.duskStart &&
-    saved.nightStart === clock.nightStart
-  )
-    return saved;
-
-  const r = canvas.width / 2;
-  let start = 0;
-  const sectors = [
-    [clock.duskStart, "#e5cc89"],
-    [clock.nightStart, "#cc8475"],
-    [clock.cycle, "#62729b"],
-  ] as const;
-  const face = {
-    ...clock,
-    width: canvas.width,
-    sectors: sectors.map(([end, color]) => {
-      const path = new Path2D();
-      path.moveTo(r, r);
-      path.arc(
-        r,
-        r,
-        r - 1,
-        dialAngle(start, clock.cycle),
-        dialAngle(end, clock.cycle),
-      );
-      path.closePath();
-      start = end;
-      return { path, color };
-    }),
-  };
-  dialFaces.set(canvas, face);
-  return face;
-}
-
-/** Survival HUD dial: shared sector paths and a continuously animated hand. */
-export function drawWinterDial(
-  canvas: HTMLCanvasElement,
-  clock: DialClock,
-  time: number,
-) {
-  const g = canvas.getContext("2d");
-  if (!g) return;
-  g.clearRect(0, 0, canvas.width, canvas.height);
-  for (const { path, color } of dialFace(canvas, clock).sectors) {
-    g.fillStyle = color;
-    g.fill(path);
-  }
-  const r = canvas.width / 2;
-  const angle = dialAngle(time, clock.cycle);
-  g.beginPath();
-  g.moveTo(r, r);
-  g.lineTo(r + (r - 2) * Math.cos(angle), r + (r - 2) * Math.sin(angle));
-  g.strokeStyle = "#171b26";
-  g.lineWidth = 2;
-  g.stroke();
-}
-
-interface Patch {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
+export { drawWinterDial } from "./WinterDialArt";
 
 interface Layer {
   key: string;
   texture: Phaser.Textures.CanvasTexture;
   image: Phaser.GameObjects.Image;
-}
-
-function paintGroundAccents(
-  ground: HTMLCanvasElement,
-  world: World,
-  patch: Patch,
-  dawn: CanvasRenderingContext2D,
-  night: CanvasRenderingContext2D,
-): void {
-  const { left, top, width, height } = patch;
-  const { tileSize: size, tiles, widthTiles, heightTiles } = world;
-  dawn.clearRect(0, 0, width, height);
-  dawn.drawImage(ground, -left, -top);
-  const snow = dawn.getImageData(0, 0, width, height);
-  const road = night.createImageData(width, height);
-  const a = snow.data;
-  const b = road.data;
-  for (let y = 0; y < height; y++) {
-    const ty = Math.floor((top + y) / size);
-    for (let start = 0; start < width; start += size) {
-      const tx = (left + start) / size;
-      const tile =
-        tx >= 0 && tx < widthTiles && ty >= 0 && ty < heightTiles
-          ? tiles[ty * widthTiles + tx]
-          : undefined;
-      const snowTile = tile === TILE.snow || tile === TILE.tree;
-      const end = (y * width + Math.min(width, start + size)) * 4;
-      for (let i = (y * width + start) * 4; i < end; i += 4) {
-        a[i + 3] = 0;
-        if (!snowTile && tile !== TILE.path) continue;
-        const pixel = (a[i] << 16) | (a[i + 1] << 8) | a[i + 2];
-        if (snowTile && pixel === GLINT) {
-          a[i] = 224;
-          a[i + 1] = 204;
-          a[i + 2] = 236;
-          a[i + 3] = 255;
-        } else if (tile === TILE.path && pixel === TRAIL_RIM) {
-          b[i] = 232;
-          b[i + 1] = 245;
-          b[i + 2] = 255;
-          b[i + 3] = 255;
-        } else if (
-          tile === TILE.path &&
-          (pixel === TRAIL_SHOULDER || pixel === TRAIL_BASE)
-        ) {
-          const shoulder = pixel === TRAIL_SHOULDER;
-          b[i] = shoulder ? 153 : 123;
-          b[i + 1] = shoulder ? 177 : 132;
-          b[i + 2] = shoulder ? 199 : 149;
-          b[i + 3] = shoulder ? 235 : 192;
-        }
-      }
-    }
-  }
-  dawn.putImageData(snow, 0, 0);
-  night.putImageData(road, 0, 0);
 }
 
 function paintTreeShadows(

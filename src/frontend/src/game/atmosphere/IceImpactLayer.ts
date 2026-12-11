@@ -62,7 +62,9 @@ export class IceImpactLayer {
       if (impact.age >= lifetime) {
         this.release(impact);
       } else if (!this.reducedMotion) {
-        impact.image.setFrame(Math.floor(impact.age / FRAME_SEC));
+        const frame = Math.floor(impact.age / FRAME_SEC);
+        if (Number(impact.image.frame.name) !== frame)
+          impact.image.setFrame(frame);
       }
       impact.age += dt;
     }

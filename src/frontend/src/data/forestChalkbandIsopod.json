@@ -1,0 +1,29 @@
+{
+  "name": "Chalkband Cave Isopod",
+  "origin": [354, 243],
+  "palette": {
+    "D": "#303236",
+    "G": "#676461",
+    "B": "#b3a38b",
+    "C": "#d4cbb4",
+    "L": "#8c7665"
+  },
+  "poses": [
+    [
+      "...DDDDDDD...",
+      "..DGCBCBCGD..",
+      ".DGCBCBCBCGDD",
+      ".DBGBGBGBGGD.",
+      "..DLLDLLDLL..",
+      "...D.D.D.D..."
+    ],
+    [
+      "...DDDDDDD...",
+      "..DGBCBCBGD..",
+      ".DGBCBCBCGDDD",
+      ".DBGBGBGBGGD.",
+      "...LDLDLDLL..",
+      "..D.D.D.D...."
+    ]
+  ]
+}

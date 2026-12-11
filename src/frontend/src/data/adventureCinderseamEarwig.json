@@ -1,0 +1,35 @@
+{
+  "name": "Cinderseam Earwig",
+  "region": "blackened_outpost",
+  "seam": [172, 66],
+  "palette": {
+    "o": "#2d2531",
+    "s": "#805645",
+    "r": "#a97552",
+    "h": "#d2a379",
+    "p": "#b08668",
+    "e": "#1b232d"
+  },
+  "frames": [
+    [
+      ".............",
+      ".o........o..",
+      "..o.o.o..or..",
+      ".oeorhrssroso",
+      ".oorhsrssroso",
+      "..o.o.o..or..",
+      ".o........o..",
+      "............."
+    ],
+    [
+      ".............",
+      "......o....o.",
+      "..oo.o..o.or.",
+      ".oeorhrssroso",
+      ".oorhsrssroso",
+      "..oo.o..o.or.",
+      "......o....o.",
+      "............."
+    ]
+  ]
+}

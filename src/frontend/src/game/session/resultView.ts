@@ -35,6 +35,17 @@ function buildEternalResultView(
     epilogue:
       "Fog swallowed the last lonely fire. The pines remember every second you held your ground.",
     stats: [
+      ...(rt
+        ? [
+            {
+              label: "Loadout",
+              value:
+                rt.loadoutMode === "free"
+                  ? "Free selection"
+                  : "Standard allowance",
+            },
+          ]
+        : []),
       {
         label: "Time survived",
         value: formatDuration(rt?.combatElapsedSec ?? 0),

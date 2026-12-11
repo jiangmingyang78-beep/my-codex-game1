@@ -1,3 +1,4 @@
+import type { ChemistryActor } from "@/core/chemistryStatus";
 import { getHero } from "@/core/gameData";
 import type { RunState, Systems } from "@/core/types";
 
@@ -82,7 +83,7 @@ export function lightDrainMultiplier(state: RunState, sys: Systems): number {
   return m;
 }
 
-export interface ThermalActor {
+export interface ThermalActor extends ChemistryActor {
   hp: number;
   thermal?: {
     burnUntil: number;
@@ -143,13 +144,13 @@ export function applyChill(
 }
 
 /** One fixed exposure step; fractional resistance affects burn frequency, never fractional HP. */
-export function tickExposure(
-  actor: ThermalActor,
+export function tickExposure<T extends ThermalActor>(
+  actor: T,
   time: number,
   dt: number,
   tile: { burning: number; frostZone: number } | undefined,
   resist: ElementResistance | undefined,
-  damage: () => void,
+  damage: (actor: T) => void,
 ) {
   if (tile?.burning) applyBurn(actor, time, 1.25, resist);
   if (tile?.frostZone) applyChill(actor, time, 1, 0.35, resist);
@@ -159,7 +160,7 @@ export function tickExposure(
     status.burnCharge += dt * (1 - (resist?.burn ?? 0));
     if (status.burnCharge >= 1) {
       status.burnCharge -= 1;
-      damage();
+      damage(actor);
     }
   } else status.burnCharge = 0;
   if (time >= status.burnUntil && time >= status.chillUntil)

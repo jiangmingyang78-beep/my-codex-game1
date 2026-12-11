@@ -47,6 +47,9 @@ for (const boon of [false, true]) {
       await page.reload();
       await adventure(page).click();
     }
+    await page.waitForFunction(
+      () => Boolean(Reflect.get(window, "Phaser")?.Scenes?.Systems),
+    );
     await page.evaluate(
       ({ tile, iceCode }) => {
         const systems = Reflect.get(window, "Phaser").Scenes.Systems.prototype;
@@ -65,7 +68,7 @@ for (const boon of [false, true]) {
               x: state.hero.x,
               light: state.hero.light,
               baseIce,
-              onIce: state.elements.surfaceAt(tile, tile, baseIce) === "ice",
+              surface: state.elements.surfaceAt(tile, tile, baseIce),
               melt: cell?.meltedSnow ?? 0,
               scorch: cell?.scorched ?? 0,
               rank: state.emberBoons?.ranks.cinder_stride ?? 0,
@@ -92,7 +95,7 @@ for (const boon of [false, true]) {
       region: "frozen_brook",
       x: center,
       baseIce: true,
-      onIce: true,
+      surface: "ice",
       melt: 0,
       rank: boon ? 1 : 0,
     });
@@ -113,11 +116,10 @@ for (const boon of [false, true]) {
     } finally {
       await page.keyboard.up("d");
     }
-    await expect
-      .poll(probe)
-      .toMatchObject(
-        boon ? { melt: 1, onIce: false } : { melt: 0, scorch: 0, onIce: true },
-      );
+    // Flare heat can temporarily turn the surface to water. Only the boon leaves a scorched trail.
+    await expect.poll(probe).toMatchObject(
+      boon ? { melt: 1 } : { melt: 0, scorch: 0, surface: "water" },
+    );
     if (boon) expect((await probe()).scorch).toBeGreaterThan(0);
   });
 }

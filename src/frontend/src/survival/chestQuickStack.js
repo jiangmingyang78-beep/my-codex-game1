@@ -11,6 +11,15 @@ function quickStackRefusal(stock, chest) {
     : "Nothing moved. No pack items match this chest.";
 }
 
+function quickStackReceipt(before, after, labels) {
+  const items = [];
+  for (const [id, previous] of Object.entries(before)) {
+    const count = after[id] - previous;
+    if (count > 0) items.push(`${labels[id]} ×${count}`);
+  }
+  return `Moved into chest: ${items.join(" · ")}.`;
+}
+
 export function bindChestQuickStack(deps, activeStorage, changed) {
   const { $, getState, getCraftJob } = deps;
   $("stackIntoChest").addEventListener("click", () => {
@@ -19,6 +28,7 @@ export function bindChestQuickStack(deps, activeStorage, changed) {
     if (phase !== "pack" || id === null || getCraftJob()) return;
     if (facilities[survival.builds[id]].kind !== "storage") return;
     const chest = survival.facilityStates[id];
+    const before = { ...chest.stock };
     const moved = stackIntoChest(
       survival.stock,
       chest.stock,
@@ -29,7 +39,7 @@ export function bindChestQuickStack(deps, activeStorage, changed) {
     const status = $("storageStatus");
     const saved = !status.textContent.includes(saveRetryHelp);
     const text = moved
-      ? `Moved ${moved} ${moved === 1 ? "item" : "items"} into existing chest stacks.`
+      ? quickStackReceipt(before, chest.stock, deps.stockLabels)
       : quickStackRefusal(survival.stock, chest.stock);
     status.setAttribute("role", "status");
     status.textContent = withSaveWarning(text, saved);

@@ -6,19 +6,28 @@ export class CrowdSeparation {
   private readonly count = new Uint16Array(32 * 32);
   private readonly sumX = new Float64Array(32 * 32);
   private readonly sumY = new Float64Array(32 * 32);
+  private readonly active = new Uint16Array(32 * 32);
+  private activeCount = 0;
+  private readonly centersX = new Float64Array(32 * 32);
+  private readonly centersY = new Float64Array(32 * 32);
+  private dirty = false;
   clear() {
-    this.count.fill(0);
-    this.sumX.fill(0);
-    this.sumY.fill(0);
+    for (let i = 0; i < this.activeCount; i++) this.count[this.active[i]] = 0;
+    this.activeCount = 0;
   }
   add(actor: Point, cx: number, cy: number, size: number) {
     const x = Math.floor(actor.x / size) - cx + 16;
     const y = Math.floor(actor.y / size) - cy + 16;
     if (x < 0 || x >= 32 || y < 0 || y >= 32) return;
     const i = y * 32 + x;
-    this.count[i]++;
+    if (this.count[i]++ === 0) {
+      this.active[this.activeCount++] = i;
+      this.sumX[i] = 0;
+      this.sumY[i] = 0;
+    }
     this.sumX[i] += actor.x;
     this.sumY[i] += actor.y;
+    this.dirty = true;
   }
   separate(
     actor: Point & { id?: string | number },
@@ -31,6 +40,14 @@ export class CrowdSeparation {
   ) {
     const x = Math.floor(actor.x / size) - cx + 16;
     const y = Math.floor(actor.y / size) - cy + 16;
+    if (this.dirty) {
+      for (let at = 0; at < this.activeCount; at++) {
+        const i = this.active[at];
+        this.centersX[i] = this.sumX[i] / this.count[i];
+        this.centersY[i] = this.sumY[i] / this.count[i];
+      }
+      this.dirty = false;
+    }
     const reach = size * 0.85;
     let sx = 0;
     let sy = 0;
@@ -39,8 +56,8 @@ export class CrowdSeparation {
         const i = row * 32 + col;
         const n = this.count[i];
         if (!n) continue;
-        const dx = actor.x - this.sumX[i] / n;
-        const dy = actor.y - this.sumY[i] / n;
+        const dx = actor.x - this.centersX[i];
+        const dy = actor.y - this.centersY[i];
         if (Math.abs(dx) >= reach || Math.abs(dy) >= reach) continue;
         const d = distance2D(dx, dy);
         if (d < 0.01 && n > 1 && actor.id !== undefined) {

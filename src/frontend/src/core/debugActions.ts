@@ -1,5 +1,6 @@
 import { cycleSec, dayAt, phaseAt } from "@/core/clock";
 import { isDevGodMode, toggleDevGodMode } from "@/core/devFlags";
+import { publishEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import type { GameEvent, RunState, Systems } from "@/core/types";
 import { ENEMY_RADIUS } from "@/systems/combat/combatMath";
@@ -92,7 +93,7 @@ function devSpawnEnemy(
     1,
   );
   enemy.phase = "chase";
-  state.enemiesById[id] = enemy;
+  publishEnemy(state, id, enemy);
   return true;
 }
 

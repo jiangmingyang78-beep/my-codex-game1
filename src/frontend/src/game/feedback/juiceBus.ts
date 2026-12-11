@@ -133,8 +133,10 @@ export class JuiceBus {
     } else if (event.type === EVT.boonSelected) {
       this.playSound(name);
       if (at) this.burst(EVT.campEmber, at, { count: 12, color: "#ffd285" });
-    } else if (name === "gather") this.emitHarvestChain();
-    else if (event.type === EVT.itemPicked && name === "pickup")
+    } else if (name === "gather") {
+      if (event.payload.material === "wood") this.playSound("materialWood");
+      this.emitHarvestChain();
+    } else if (event.type === EVT.itemPicked && name === "pickup")
       this.emitHarvestChain(at);
     else this.playSound(name);
   }

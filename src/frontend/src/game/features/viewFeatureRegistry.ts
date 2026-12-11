@@ -76,6 +76,10 @@ export class FeatureViews {
     }
   }
 
+  onCue(...args: Parameters<GameplayCues["on"]>): () => void {
+    return this.cues.on(...args);
+  }
+
   beforeTerrain(events: readonly GameEvent[]): void {
     for (const manifest of this.manifests)
       manifest.beforeTerrain?.(this.context, events);

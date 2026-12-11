@@ -11,7 +11,7 @@ import {
   Leaf,
   Soup,
 } from "lucide-react";
-import { type ReactNode, memo } from "react";
+import { type ReactNode, memo, useLayoutEffect, useRef } from "react";
 import { commands } from "./commands";
 import "./quickSlots.css";
 
@@ -103,6 +103,35 @@ const SHORT_NAMES: Record<string, string> = {
 export const QuickSlots = memo(function QuickSlots({
   slots,
 }: { slots: readonly QuickSlot[] }) {
+  const pending = useRef<{ button: HTMLButtonElement; slot: number } | null>(
+    null,
+  );
+  useLayoutEffect(() => {
+    const used = pending.current;
+    if (!used || slots.find((slot) => slot.slot === used.slot)?.count !== 0)
+      return;
+    const spent = used.button;
+    pending.current = null;
+    const active = document.activeElement;
+    if (active !== spent && active !== document.body) return;
+    const remaining =
+      spent.parentElement?.querySelectorAll<HTMLButtonElement>(
+        "button:enabled",
+      );
+    const next =
+      remaining &&
+      Array.from(remaining).find(
+        (item) =>
+          spent.compareDocumentPosition(item) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    (
+      next ??
+      remaining?.[0] ??
+      document.querySelector<HTMLButtonElement>('button[aria-label="Pause"]')
+    )?.focus();
+  }, [slots]);
+
   return (
     <div
       data-hud-hotbar
@@ -114,11 +143,28 @@ export const QuickSlots = memo(function QuickSlots({
           data-lookup-item={slot.itemId}
           type="button"
           aria-label={`Quick slot ${slot.slot}: ${slot.name}, quantity ${slot.count}`}
+          aria-keyshortcuts={slot.count > 0 ? String(slot.slot) : undefined}
           disabled={slot.count === 0}
-          title={slot.count === 0 ? `${slot.name}: empty` : slot.name}
-          onClick={(e) => {
+          title={
+            slot.count === 0
+              ? `${slot.name}: empty`
+              : `${slot.name} · Press ${slot.slot}`
+          }
+          onBlur={(event) => {
+            if (
+              pending.current?.button === event.currentTarget &&
+              !event.currentTarget.disabled
+            )
+              pending.current = null;
+          }}
+          onClick={(event) => {
+            const current = event.currentTarget;
+            pending.current =
+              event.detail === 0 && slot.count === 1
+                ? { button: current, slot: slot.slot }
+                : null;
             commands.quickUse(slot.slot);
-            e.currentTarget.blur();
+            if (event.detail !== 0) current.blur();
           }}
           className={`adventure-hotbar-slot pixel-panel-flat pointer-events-auto relative flex h-16 w-14 select-none flex-col items-center justify-center gap-1 transition-step enabled:hover:border-ring focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-frost disabled:cursor-not-allowed sm:h-[4.5rem] sm:w-16 ${
             slot.count === 0 ? "bg-card [&>span]:opacity-75" : ""

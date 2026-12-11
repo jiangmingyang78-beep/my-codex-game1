@@ -79,9 +79,10 @@ export class HeroArtLayers {
     if (this.emissiveKey !== emissiveKey)
       this.bindEmissive(emissiveKey, torchFlame);
     const frame = hero.frame.name;
-    this.emissive
-      ?.setFrame(frame)
-      .setPosition(hero.x, hero.y)
+    const { emissive } = this;
+    if (emissive && emissive.frame.name !== frame) emissive.setFrame(frame);
+    emissive
+      ?.setPosition(hero.x, hero.y)
       .setOrigin(hero.originX, hero.originY)
       .setScale(hero.scaleX, hero.scaleY)
       .setFlip(hero.flipX, hero.flipY)
@@ -112,7 +113,7 @@ export class HeroArtLayers {
   ): void {
     const { hero, scene, outline } = this;
     if (inkStage < 3 || !hero.visible) {
-      for (let i = 0; i < outline.length; i++) outline[i].setVisible(false);
+      for (const img of outline) if (img.visible) img.setVisible(false);
       return;
     }
     if (!outline.length) {
@@ -131,16 +132,14 @@ export class HeroArtLayers {
       const img = outline[i];
       const [ox, oy] = OUTLINE_OFFSETS[i];
       if (img.texture.key !== texKey) img.setTexture(texKey, frameName);
-      else img.setFrame(frameName);
+      else if (img.frame.name !== frameName) img.setFrame(frameName);
       img
         .setPosition(hero.x + ox, hero.y + oy)
         .setOrigin(hero.originX, hero.originY)
         .setScale(hero.scaleX, hero.scaleY)
-        .setFlip(hero.flipX, hero.flipY)
-        .setDepth(depth)
-        .setTintFill(tint)
-        .setAlpha(alpha)
-        .setVisible(true);
+        .setFlip(hero.flipX, hero.flipY);
+      if (img.depth !== depth) img.setDepth(depth);
+      img.setTintFill(tint).setAlpha(alpha).setVisible(true);
     }
   }
 }

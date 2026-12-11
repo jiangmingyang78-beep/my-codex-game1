@@ -50,7 +50,7 @@ export function describeInteractionFeedback(
         toast: {
           kind: "warn",
           label: groundItem
-            ? `Make room for ${groundItem.name}. Loot stays on the ground.`
+            ? `${groundItem.name} ×${p.count} on the ground. Make room for ${p.shortfall} more.`
             : text(p.message) || reasonMessage(reason),
           key: groundItem
             ? `warn:ground:${groundItem.id}`
@@ -74,6 +74,8 @@ export function describeInteractionFeedback(
     case EVT.craftDone: {
       const recipeId = text(p.recipeId);
       const output = p.output as RecipeDef["output"] | undefined;
+      // The upgrade event already has the useful receipt for this action.
+      if (output?.type === "camp_level") return { sfx: "craft" };
       const item = output?.type === "item" ? output : null;
       const label = item
         ? `Crafted ${itemName(sys.data, item.id)} ×${item.count}`
@@ -87,14 +89,16 @@ export function describeInteractionFeedback(
         sfx: "craft",
       };
     }
-    case EVT.campUpgraded:
+    case EVT.campUpgraded: {
+      const level = Number(p.level);
       return {
         toast: {
           kind: "gain",
-          label: `Campfire upgraded to Level ${Number(p.level)}. The light reaches farther.`,
-          key: "camp:upgrade",
+          label: `Campfire upgraded to Level ${level}. The light reaches farther.`,
+          key: `camp:upgrade:${level}`,
         },
       };
+    }
     case EVT.campLit:
       if (p.kind === "barrel_blast") return { sfx: "hit" };
       return {

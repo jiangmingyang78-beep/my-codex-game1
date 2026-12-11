@@ -7,12 +7,16 @@ import {
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
-import { SIZE } from "./config.js";
+import { SIZE, wildForageYield } from "./config.js";
 import { farmPlotGrowth } from "./farmPlotClock.js";
 import { growNearSacredTrees } from "./mythTreeRuntime.js";
-import { survivalBuildingDetails } from "./survivalBuildingDetails.js";
+import { plantWarmthDetail } from "./plantWarmthDetail.js";
+import { survivalBuildInspection } from "./survivalBuildInspection.js";
 import { survivalCampSiteDetails } from "./survivalCampSiteDetails.js";
 import { survivalEnemyDetails } from "./survivalEnemyDetails.js";
+import { survivalPileDetails } from "./survivalPileDetails.js";
+import { plantSpaceClear } from "./survivalPlantSpace.js";
+import { tilledSoilDetails } from "./survivalTilledSoilDetails.js";
 import { terrainHarvestWork } from "./terrainHarvestWork.js";
 import { wheatClimateMultiplier } from "./wheatClimate.js";
 
@@ -53,7 +57,7 @@ export function survivalWorldDetails(run, index) {
       def.stageSec.slice(plant.stage).reduce((sum, n) => sum + n, 0) -
       plant.growthSec;
     const blocked =
-      plant.stage === 1 && def.solid && !run.canMatureSurvivalPlant(plant);
+      plant.stage === 1 && def.solid && !plantSpaceClear(run, plant);
     const growing = plant.stage < 2;
     const water = growing
       ? weather.autoWater
@@ -86,10 +90,7 @@ export function survivalWorldDetails(run, index) {
           : []),
         ["Weather", `${weather.name} ${factor(bonuses.climate)}`],
         ["Water", `${factor(bonuses.moisture)}${water}`],
-        [
-          "Warmth",
-          `${factor(bonuses.warmth)}${bonuses.protectedFromFrost ? " · Frost protected" : ""}`,
-        ],
+        ["Warmth", plantWarmthDetail(bonuses.warmth, warm, plant)],
         ["Preferred weather", factor(bonuses.favorite)],
         ["Fertilizer", `${factor(bonuses.fertilizer)}${fertilizer}`],
         ["Habitat", factor(habitat)],
@@ -173,20 +174,13 @@ export function survivalWorldDetails(run, index) {
         ],
       };
     }
-    if (survival.builds[id])
-      return survivalBuildingDetails(run, id, survival.builds[id]);
+    if (survival.builds[id]) return survivalBuildInspection(run, id);
     const campSite = survivalCampSiteDetails(run, target.cell);
     if (campSite) return campSite;
     const tile = run.terrainTile(x, y);
     const pile = survival.groundItems[id];
-    if (pile)
-      return {
-        title: "Ground items",
-        rows: Object.entries(pile.items).map(([item, count]) => [
-          run.stockLabels[item],
-          String(count),
-        ]),
-      };
+    if (pile) return survivalPileDetails(pile, survival.age, run.stockLabels);
+    if (plot) return tilledSoilDetails(survival.stock.seed);
     const regrowth = survival.wildPlantTimers[id] - survival.age;
     const wild = run.wildPlantAt(x, y, tile, undefined, regrowth > 0);
     if (wild)
@@ -195,7 +189,7 @@ export function survivalWorldDetails(run, index) {
         rows: [
           regrowth > 0
             ? ["Regrowth", `Ready in ${seconds(regrowth)}`]
-            : ["Harvest", run.stockLabels[wild]],
+            : ["Harvest", `${run.stockLabels[wild]} ×${wildForageYield}`],
         ],
       };
     const resource = run.harvestResource(tile);

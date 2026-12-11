@@ -3,6 +3,8 @@ import { SIZE, distance, point } from "./config.js";
 const hasLivingEnemy = (enemies, id) =>
   enemies.some((e) => e.id === id && e.hp > 0);
 
+import { collectSurvivalCrystal } from "./elementChemistry.js";
+
 export function createCombatInteract(deps) {
   const {
     camp,
@@ -63,6 +65,7 @@ export function createCombatInteract(deps) {
         deps.feedNightGuest(visitor);
         return;
       }
+      if (collectSurvivalCrystal(getState(), deps)) return;
       const cell = deps.interactCell();
       const tool = deps.heldTool();
       if (deps.examineSite(cell, true)) return;

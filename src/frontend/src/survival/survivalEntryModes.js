@@ -16,7 +16,6 @@ const {
   inOriginalMap,
   createSurvivalWorld,
   generateCoreSurvivalTerrain,
-  MAX_HP,
   point,
 } = entryImports;
 
@@ -122,7 +121,7 @@ export function createSurvivalEntryModes(run) {
   }
   function respawnSurvival() {
     Object.assign(run.player, point(5, 16));
-    run.player.hp = MAX_HP;
+    run.player.hp = run.maxHealth();
     run.player.hurt = 0;
     Object.assign(run.survival, readWinterNeeds({}));
     run.survival.hunger = 72;

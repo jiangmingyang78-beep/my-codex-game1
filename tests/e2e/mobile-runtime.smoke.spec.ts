@@ -16,17 +16,47 @@ async function memory(cdp: CDPSession) {
 }
 
 async function sample(page: Page, cdp: CDPSession, selector: string) {
-  await page.evaluate((selector) => {
+  const before = await memory(cdp);
+  const started = await page.evaluate((selector) => {
     window.runtimeProbe.canvas = document.querySelector(selector);
     window.runtimeProbe.reset();
+    return performance.now();
   }, selector);
-  const before = await memory(cdp);
-  const started = await page.evaluate(() => performance.now());
   await page.waitForTimeout(1200);
-  const frames = await page.evaluate(() => ({ frames: window.runtimeProbe.frames, end: performance.now() }));
-  const averageFps = frames.frames * 1000 / (frames.end - started);
+  const { frames, end, intervals } = await page.evaluate(() => ({
+    frames: window.runtimeProbe.frames,
+    intervals: window.runtimeProbe.intervals,
+    end: performance.now(),
+  }));
+  const averageFps = frames * 1000 / (end - started);
   expect(averageFps).toBeGreaterThan(0);
-  return { averageFps, renderedFrames: frames.frames, sampleMs: frames.end - started, before, after: await memory(cdp) };
+  const ordered = intervals.sort((a, b) => a - b);
+  const frameP95Ms = ordered[Math.ceil(ordered.length * 0.95) - 1] ?? null;
+  return {
+    averageFps, renderedFrames: frames, sampleMs: end - started,
+    frameIntervals: ordered.length, frameP95Ms, maxFrameMs: ordered.at(-1) ?? null,
+    before, after: await memory(cdp),
+  };
+}
+
+async function drawWithTouch(page: Page, cdp: CDPSession, canvasSelector: string) {
+  const brush = page.getByRole("button", { name: "Draw ink spell" });
+  await expect(brush).toBeVisible();
+  const button = await brush.boundingBox();
+  const canvas = await page.locator(canvasSelector).boundingBox();
+  if (!button || !canvas) throw new Error("Missing mobile ink input surface");
+  const hint = page.locator(".ink-gesture-hint");
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: button.x + button.width / 2, y: button.y + button.height / 2 }],
+  });
+  await expect(hint).toBeVisible({ timeout: 1800 });
+  const y = Math.min(815, canvas.y + canvas.height * 0.55);
+  for (const x of [canvas.x + canvas.width * 0.28, canvas.x + canvas.width * 0.55]) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect(hint).toBeHidden();
 }
 
 test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ page }, info) => {
@@ -35,6 +65,11 @@ test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ 
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await cdp.send("Performance.enable");
   await page.addInitScript(installRuntimeProbe);
+  await page.addInitScript(() => {
+    let seed = 1011;
+    Math.random = () =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  });
   await page.goto("/");
   await page.locator('[data-ocid="title.adventure_button"]').tap();
   await page.locator('[data-ocid="title.new_game_button"]').tap();
@@ -48,6 +83,7 @@ test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ 
   })).toEqual({ bounded: true, pixelated: "pixelated", touch: "none", select: "none" });
   expect(await page.locator("main").evaluate((el) => Math.abs(el.clientHeight - innerHeight))).toBeLessThanOrEqual(1);
   const adventure = await sample(page, cdp, "canvas[data-test-webgl=ready]");
+  await drawWithTouch(page, cdp, "canvas[data-test-webgl=ready]");
 
   await page.goto("/survival.html");
   await page.locator("#openWorld").tap();
@@ -55,6 +91,7 @@ test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ 
   await page.locator("#createWorld").tap();
   await expect(page.locator("#worldSeed")).toContainText("42");
   const survival = await sample(page, cdp, "#game");
+  await drawWithTouch(page, cdp, "#game");
 
   const report = { cpuThrottle: 4, deviceDpr: 3, viewport: "390x844", renderer: "Chromium SwiftShader + Canvas2D", adventure, survival, testElapsedMs: performance.now() - started };
   mkdirSync(".cache/mobile-smoke", { recursive: true });

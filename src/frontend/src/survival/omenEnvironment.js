@@ -98,16 +98,36 @@ export function createOmenTraditionView(body) {
       "h3",
       `Climate notebook · ${time.season} · year ${time.year}`,
     );
+    const byName = new Map();
+    const thisYear = new Set();
+    for (const entry of journal.history) {
+      let logs = byName.get(entry.name);
+      if (!logs) {
+        logs = [];
+        byName.set(entry.name, logs);
+      }
+      logs.push(entry);
+      if (entry.year === time.year) thisYear.add(entry.name);
+    }
     for (const [season, seasonEntries] of Object.entries(seasons)) {
-      appendNode(body, "h4", season);
+      const seen = seasonEntries.filter(([name]) => thisYear.has(name)).length;
+      const seasonLabel = season[0].toUpperCase() + season.slice(1);
+      appendNode(
+        body,
+        "h4",
+        `${seasonLabel} · ${seen}/${seasonEntries.length} signs this year`,
+      );
       for (const [name, , clue] of seasonEntries) {
-        const logs = journal.history
-          .filter((h) => h.name === name)
-          .map(
-            (h) =>
-              `Y${h.year} D${h.day} ${h.hour} · ${h.terrain} (${h.x},${h.y}) ${h.weather} / ${h.method}`,
-          );
-        appendNode(body, "p", `${name} — ${clue} ${logs.join(" | ")}`);
+        const logs = (byName.get(name) ?? []).map(
+          (h) =>
+            `Y${h.year} D${h.day} ${h.hour} · ${h.terrain} (${h.x},${h.y}) ${h.weather} / ${h.method}`,
+        );
+        const status = thisYear.has(name) ? "Recorded" : "Not recorded";
+        appendNode(
+          body,
+          "p",
+          `${name} · ${status} this year. ${clue}${logs.length ? ` ${logs.join(" | ")}` : ""}`,
+        );
       }
     }
     appendNode(body, "p", `Scars traced: ${journal.discoveries.join(" · ")}`);

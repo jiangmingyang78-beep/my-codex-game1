@@ -11,8 +11,9 @@ import {
   unbindRadianceUnits,
 } from "./inkRadianceGl";
 
+import { RadianceGridUpload } from "./radianceGridUpload";
+
 const GRID_SIZE = 128;
-const GL_USE_PROGRAM = "useProgram" as const;
 
 /** Frame-amortized Jump Flood SDF + 4/3-level Radiance Cascades with 3-tier degradation. */
 export class InkRadiancePass {
@@ -25,6 +26,7 @@ export class InkRadiancePass {
   private readonly reducedMotion: boolean;
   private gridData: Uint8Array | null = null;
   private gridDirty = false;
+  private readonly upload = new RadianceGridUpload(GRID_SIZE);
   private polarityDirty = false;
   private polarityInvert = false;
   private syncFlush = false;
@@ -111,55 +113,25 @@ export class InkRadiancePass {
     } else this.healthyFrames = 0;
   }
 
-  step(
-    gl: WebGLRenderingContext,
-    restoreW = GRID_SIZE,
-    restoreH = GRID_SIZE,
-  ): void {
+  step(gl: WebGLRenderingContext): void {
     if (this.disabled || !this.gridData) return;
     if (!this.gridDirty && !this.polarityDirty && this.bakePhase === 0) return;
-    const prevFbo = gl.getParameter(
-      gl.FRAMEBUFFER_BINDING,
-    ) as WebGLFramebuffer | null;
-    const prevProg = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
-    const prevBuf = gl.getParameter(
-      gl.ARRAY_BUFFER_BINDING,
-    ) as WebGLBuffer | null;
-    const prevActive = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
-    const hadBlend = gl.isEnabled(gl.BLEND);
-    const hadScissor = gl.isEnabled(gl.SCISSOR_TEST);
-    const hadStencil = gl.isEnabled(gl.STENCIL_TEST);
 
     if (!this.res) {
+      gl.activeTexture(gl.TEXTURE0);
       this.res = createRadianceResources(gl, GRID_SIZE);
       if (!this.res) {
         this.initFailed = this.disabled = true;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
         return;
       }
     }
     const r = this.res;
     const inv = +this.polarityInvert;
-    gl.disable(gl.BLEND);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.disable(gl.STENCIL_TEST);
     gl.viewport(0, 0, GRID_SIZE, GRID_SIZE);
     unbindRadianceUnits(gl, gl.TEXTURE3, gl.TEXTURE4);
 
     if (this.gridDirty) {
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, r.gridTex);
-      gl.texSubImage2D(
-        gl.TEXTURE_2D,
-        0,
-        0,
-        0,
-        GRID_SIZE,
-        GRID_SIZE,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        this.gridData,
-      );
+      this.upload.write(gl, r.gridTex, this.gridData);
       this.gridDirty = false;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, r.quadVbo);
@@ -198,14 +170,6 @@ export class InkRadiancePass {
 
     this.lastPassCount = passes;
     unbindRadianceUnits(gl, gl.TEXTURE1, gl.TEXTURE2, gl.TEXTURE0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
-    gl.viewport(0, 0, restoreW, restoreH);
-    gl[GL_USE_PROGRAM](prevProg);
-    gl.bindBuffer(gl.ARRAY_BUFFER, prevBuf);
-    gl.activeTexture(prevActive);
-    if (hadBlend) gl.enable(gl.BLEND);
-    if (hadScissor) gl.enable(gl.SCISSOR_TEST);
-    if (hadStencil) gl.enable(gl.STENCIL_TEST);
   }
 
   getRadianceTexture(): WebGLTexture | null {
@@ -226,10 +190,20 @@ export class InkRadiancePass {
     );
   }
 
+  discardLostContext(): void {
+    this.destroy();
+    if (this.initFailed) {
+      this.initFailed = false;
+      this.disabled = this.reducedMotion;
+    }
+  }
+
   destroy(gl?: WebGLRenderingContext): void {
     if (gl && this.res) releaseRadianceResources(gl, this.res);
     this.res = null;
+    this.upload.reset();
     this.gridData = null;
+    this.bakePhase = 0;
     this.bakeCount = 0;
   }
 }

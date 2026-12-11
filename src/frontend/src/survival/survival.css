@@ -576,6 +576,15 @@ aside {
   justify-content: space-between;
   gap: 3px;
 }
+.resource-grid .stock-trade-short {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.resource-grid .stock-trade-short small {
+  grid-column: 1 / -1;
+  text-align: start;
+  color: #f2bf7c;
+}
 .resource-grid .stock-label,
 .gear-item {
   display: flex;

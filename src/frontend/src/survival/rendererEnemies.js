@@ -1,8 +1,10 @@
+import { makeSnowWeaselOutline } from "../entities/snowWeaselOutline";
 import { survivalAnimalFrame } from "../game/textures/survivalAnimalArt.ts";
 import { mythTreeFrame } from "../render/textures/mythSpriteBakery";
 import { despawnAlpha } from "../systems/combat/spawnRules.ts";
 import { animalArt, animalFeedTime, enemyArt } from "./characterSprites.js";
 import { SIZE, clamp } from "./config.js";
+import { survivalEnemyInkPolarity } from "./inkCombat.js";
 import { itemArt } from "./itemSprites.js";
 import { mythFrameIndex } from "./mythPixels.js";
 
@@ -64,14 +66,22 @@ export function createRendererEnemies(deps, links) {
     ctx.globalAlpha = 1;
     for (const shot of enemyProjectiles) {
       if (!links.inView(shot.x, shot.y, 8)) continue;
-      links.rect("#bba4ec", shot.x - 2, shot.y - 6, 5, 4);
-      links.rect("#fff4d3", shot.x - 1, shot.y - 5, 3, 2);
+      const ink = shot.inkPolarity === "black";
+      const color = ink
+        ? "#352639"
+        : shot.inkPolarity === "white"
+          ? "#fffdf4"
+          : "#bba4ec";
+      links.rect(color, shot.x - 2, shot.y - 6, 5, 4);
+      links.rect(ink ? "#e94435" : "#fff4d3", shot.x - 1, shot.y - 5, 3, 2);
     }
     ctx.restore();
   }
 
+  const edges = new WeakMap();
   function drawEnemy(e) {
-    const { player, lit, tick } = getState();
+    const run = getState();
+    const { player, lit, tick } = run;
     if (
       e.hp <= 0 ||
       !links.inView(e.x, e.y) ||
@@ -107,12 +117,37 @@ export function createRendererEnemies(deps, links) {
       enemyArt[e.enemyId] ??
       enemyArt[bat ? (bob ? "batUp" : "batDown") : shield ? "stone" : e.id];
     const hurt = (e.hurtTimer ?? e.stun) > 0;
-    links.sprite(
-      hurt ? art.hit : art.normal,
-      x,
-      y - (bat ? 3 : 0) - bob,
-      e._def ? e.dirX < 0 : !boss && !bat && player.x < x,
-    );
+    const sprite = hurt ? art.hit : art.normal;
+    const py = y - (bat ? 3 : 0) - bob;
+    const mirror = e._def ? e.dirX < 0 : !boss && !bat && player.x < x;
+    const polarity = survivalEnemyInkPolarity(run, e);
+    if (polarity) {
+      let variants = edges.get(sprite);
+      if (!variants) {
+        variants = {};
+        edges.set(sprite, variants);
+      }
+      const paper = polarity === "white";
+      variants[polarity] ??= {
+        image: makeSnowWeaselOutline(
+          sprite.image,
+          paper ? [249, 244, 226, 255] : [39, 30, 45, 255],
+          !paper,
+        ),
+        anchorX: sprite.anchorX + 1,
+        anchorY: sprite.anchorY + 1,
+      };
+      links.sprite(variants[polarity], x, py, mirror);
+    }
+    links.sprite(sprite, x, py, mirror);
+    if (polarity === "black")
+      links.rect(
+        "#f44737",
+        x + (mirror ? -3 : 2),
+        py - sprite.anchorY / 2,
+        2,
+        1,
+      );
     if (shield) {
       const angle = e.shieldAngle ?? Math.PI;
       const raised = shieldRaised(e);

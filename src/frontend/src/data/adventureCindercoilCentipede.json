@@ -1,0 +1,40 @@
+{
+  "name": "Cindercoil Centipede",
+  "lampId": "blackened_outpost_lamp_2",
+  "tile": [162, 59],
+  "palette": {
+    "d": "#342528",
+    "D": "#261d23",
+    "s": "#846052",
+    "S": "#9b7454",
+    "r": "#613d37",
+    "R": "#af5a36",
+    "A": "#d2834e",
+    "a": "#dd9e61",
+    "w": "#fff0bd"
+  },
+  "frames": [
+    [
+      "...................",
+      "..............dd...",
+      "....s.s.s.s.sdA....",
+      "..ssdsdsdsdsdADa...",
+      ".dRRRRRRRRRRRRdwD..",
+      "daRRrRrRrRrRrRdDDd.",
+      "..dddsdsdsdsddd....",
+      "...S.S.S.S.S.S.s...",
+      "..................."
+    ],
+    [
+      "...................",
+      "..............dd...",
+      ".....s.s.s.ssdA....",
+      "...ssdsdsdsddADa...",
+      ".dRRRRRRRRRRRRdwD..",
+      "daRRrRrRrRrRrRdDDd.",
+      "..ddsdsdsdsdsdd....",
+      "..S.S.S.S.S.S.s....",
+      "..................."
+    ]
+  ]
+}

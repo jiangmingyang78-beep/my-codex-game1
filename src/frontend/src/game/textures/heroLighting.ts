@@ -1,32 +1,38 @@
 import Phaser from "phaser";
 import { light2DEnabled } from "./registerTextures";
 
-const PIPELINE = "HeroLight2D";
+const PIPELINE = "Light2D";
+const configured = new WeakSet<Phaser.Renderer.WebGL.Pipelines.LightPipeline>();
+const litHeroes = new WeakSet<Phaser.GameObjects.Sprite>();
 const mirroredNormals = new WeakMap<
   Phaser.Textures.Texture,
   Phaser.Textures.TextureSource
 >();
 
-/** Phaser flips the sprite UVs; the corresponding normal also needs its X sign flipped. */
-class HeroLightPipeline extends Phaser.Renderer.WebGL.Pipelines.LightPipeline {
-  override getNormalMap(gameObject?: Phaser.GameObjects.GameObject) {
-    if (gameObject instanceof Phaser.GameObjects.Sprite && gameObject.flipX) {
-      const mirror = mirroredNormals.get(gameObject.texture);
-      if (mirror?.glTexture) return mirror.glTexture;
-    }
-    return super.getNormalMap(gameObject);
-  }
-}
-
+/** Use the same lights and shader for terrain and heroes, including mirrored normals. */
 export function registerHeroLighting(scene: Phaser.Scene): void {
   if (!light2DEnabled(scene)) return;
   const renderer = scene.game.renderer;
-  if ("pipelines" in renderer && !renderer.pipelines.has(PIPELINE)) {
-    renderer.pipelines.add(
-      PIPELINE,
-      new HeroLightPipeline({ game: scene.game }),
-    );
-  }
+  if (!("pipelines" in renderer)) return;
+  const pipeline = renderer.pipelines.get(PIPELINE);
+  if (
+    !(pipeline instanceof Phaser.Renderer.WebGL.Pipelines.LightPipeline) ||
+    configured.has(pipeline)
+  )
+    return;
+  const normalMap = pipeline.getNormalMap.bind(pipeline);
+  pipeline.getNormalMap = (object) => {
+    if (
+      object instanceof Phaser.GameObjects.Sprite &&
+      object.flipX &&
+      litHeroes.has(object)
+    ) {
+      const mirror = mirroredNormals.get(object.texture);
+      if (mirror?.glTexture) return mirror.glTexture;
+    }
+    return normalMap(object);
+  };
+  configured.add(pipeline);
 }
 
 export function setHeroLighting(hero: Phaser.GameObjects.Sprite): void {
@@ -38,6 +44,7 @@ export function setHeroLighting(hero: Phaser.GameObjects.Sprite): void {
     normal.naturalWidth !== diffuse.width ||
     normal.naturalHeight !== diffuse.height
   ) {
+    litHeroes.delete(hero);
     hero.resetPipeline();
     return;
   }
@@ -60,5 +67,6 @@ export function setHeroLighting(hero: Phaser.GameObjects.Sprite): void {
     texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
     mirroredNormals.set(texture, texture.dataSource[index]);
   }
+  litHeroes.add(hero);
   hero.setPipeline(PIPELINE);
 }

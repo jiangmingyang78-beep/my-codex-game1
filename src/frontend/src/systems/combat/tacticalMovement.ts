@@ -86,13 +86,17 @@ export function smoothSteering(
   return out;
 }
 type Step = (enemy: EnemyState, dx: number, dy: number) => void;
-const next = { x: 0, y: 0 };
-const desiredVelocity = { x: 0, y: 0 };
-const blendedStep = { x: 0, y: 0 };
-const wingStep = { x: 0, y: 0 };
-const radial = { x: 0, y: 0 };
-const edgeStep = { x: 0, y: 0 };
-const probePoint = { x: 0, y: 0 };
+export class SteeringScratch {
+  readonly next = { x: 0, y: 0 };
+  readonly desired = { x: 0, y: 0 };
+  readonly blended = { x: 0, y: 0 };
+  readonly wing = { x: 0, y: 0 };
+  readonly radial = { x: 0, y: 0 };
+  readonly edge = { x: 0, y: 0 };
+  readonly probe = { x: 0, y: 0 };
+  readonly memory = new WeakMap<EnemyState, SteeringMemory>();
+}
+
 export type SteeringMemory = {
   id: string;
   time: number;
@@ -105,8 +109,9 @@ function smooth(
   dt: number,
   state: RunState,
   mode: "melee" | "edge",
+  scratch: SteeringScratch,
 ) {
-  const desired = desiredVelocity;
+  const desired = scratch.desired;
   desired.x = raw.x / dt;
   desired.y = raw.y / dt;
   const time = state.elapsedSec;
@@ -128,20 +133,35 @@ function smooth(
     prior.time = time;
     prior.mode = mode;
   } else {
-    velocity = { x: desired.x, y: desired.y };
-    enemy.steering = { id: enemy.id, time, mode, velocity };
+    let memory = scratch.memory.get(enemy);
+    if (!memory) {
+      memory = { id: enemy.id, time, mode, velocity: { x: 0, y: 0 } };
+      scratch.memory.set(enemy, memory);
+    }
+    memory.id = enemy.id;
+    memory.time = time;
+    memory.mode = mode;
+    velocity = memory.velocity;
+    velocity.x = desired.x;
+    velocity.y = desired.y;
+    enemy.steering = memory;
   }
   const cap = Math.min(
     dt,
     distance2D(raw.x, raw.y) / (distance2D(velocity.x, velocity.y) || 1),
   );
   if (velocity.x * raw.x + velocity.y * raw.y < 0) return raw;
-  blendedStep.x = velocity.x * cap;
-  blendedStep.y = velocity.y * cap;
-  return blendedStep;
+  scratch.blended.x = velocity.x * cap;
+  scratch.blended.y = velocity.y * cap;
+  return scratch.blended;
 }
 
-function probe(enemy: Point, step: Point, distance: number): Point {
+function probe(
+  enemy: Point,
+  step: Point,
+  distance: number,
+  probePoint: Point,
+): Point {
   const scale = distance / (distance2D(step.x, step.y) || 1);
   probePoint.x = enemy.x + step.x * scale;
   probePoint.y = enemy.y + step.y * scale;
@@ -168,15 +188,22 @@ export function tacticalPursuit(
   shadowFlank: boolean,
   pack: number,
   peak: boolean,
+  scratch: SteeringScratch,
 ): Point {
-  const route = context.steer(enemy, desired.x, desired.y, next, shadowFlank);
+  const route = context.steer(
+    enemy,
+    desired.x,
+    desired.y,
+    scratch.next,
+    shadowFlank,
+  );
   if (dt <= 0 || pack < 2) return route;
   const tile = context.tileSize;
-  const wing = flankDisplacement(route, enemy.id, pack, peak, wingStep);
+  const wing = flankDisplacement(route, enemy.id, pack, peak, scratch.wing);
   const maxLight = shadowFlank
-    ? lightAt(context, probe(enemy, route, tile * 0.7), tile) + 1
+    ? lightAt(context, probe(enemy, route, tile * 0.7, scratch.probe), tile) + 1
     : 15;
-  const wingAhead = probe(enemy, wing, tile * 0.7);
+  const wingAhead = probe(enemy, wing, tile * 0.7, scratch.probe);
   if (
     !passable(state, sys, wingAhead) ||
     (shadowFlank && lightAt(context, wingAhead, tile) > maxLight)
@@ -184,8 +211,8 @@ export function tacticalPursuit(
     enemy.steering = undefined;
     return route;
   }
-  const blended = smooth(enemy, wing, dt, state, "melee");
-  const blendedAhead = probe(enemy, blended, tile * 0.7);
+  const blended = smooth(enemy, wing, dt, state, "melee", scratch);
+  const blendedAhead = probe(enemy, blended, tile * 0.7, scratch.probe);
   return passable(state, sys, blendedAhead) &&
     (!shadowFlank || lightAt(context, blendedAhead, tile) <= maxLight)
     ? blended
@@ -207,8 +234,9 @@ export function positionAtTorchEdge(
   band: TorchBand,
   clearShot: boolean,
   move: Step,
+  scratch: SteeringScratch,
 ) {
-  const toHero = radial;
+  const toHero = scratch.radial;
   toHero.x = state.hero.x - enemy.x;
   toHero.y = state.hero.y - enemy.y;
   const distance = distance2D(toHero.x, toHero.y);
@@ -224,27 +252,35 @@ export function positionAtTorchEdge(
     maxStep,
     enemy.id,
     distance,
-    edgeStep,
+    scratch.edge,
   );
   const reach = context.tileSize * 0.55;
-  const blocked = !passable(state, sys, probe(enemy, desired, reach));
+  const blocked = !passable(
+    state,
+    sys,
+    probe(enemy, desired, reach, scratch.probe),
+  );
   if (distance > band.far && (!clearShot || blocked)) {
-    desired = context.steer(enemy, desired.x, desired.y, next);
+    desired = context.steer(enemy, desired.x, desired.y, scratch.next);
   } else if (blocked || (!desired.x && !desired.y)) {
     let facing = desired;
     if (!desired.x && !desired.y) {
-      wingStep.x = (toHero.x * maxStep) / distance;
-      wingStep.y = (toHero.y * maxStep) / distance;
-      facing = wingStep;
+      scratch.wing.x = (toHero.x * maxStep) / distance;
+      scratch.wing.y = (toHero.y * maxStep) / distance;
+      facing = scratch.wing;
     }
     const turn = flankSide(enemy.id) * (blocked ? Math.PI / 3 : Math.PI / 2);
-    const side = rotateSteering(facing, turn, radial);
-    desired = passable(state, sys, probe(enemy, side, reach))
+    const side = rotateSteering(facing, turn, scratch.radial);
+    desired = passable(state, sys, probe(enemy, side, reach, scratch.probe))
       ? side
-      : rotateSteering(facing, -turn, radial);
+      : rotateSteering(facing, -turn, scratch.radial);
   }
-  const blended = smooth(enemy, desired, dt, state, "edge");
-  const delta = passable(state, sys, probe(enemy, blended, reach))
+  const blended = smooth(enemy, desired, dt, state, "edge", scratch);
+  const delta = passable(
+    state,
+    sys,
+    probe(enemy, blended, reach, scratch.probe),
+  )
     ? blended
     : desired;
   move(enemy, delta.x, delta.y);

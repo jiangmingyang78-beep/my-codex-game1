@@ -95,6 +95,7 @@ function allocTargets(
     }
     gl.clearColor(0.5, 0.5, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clearColor(0, 0, 0, 0);
     tex.push(t);
     fbo.push(f);
   }

@@ -108,7 +108,7 @@ export function createBundlePanel(deps, refresh) {
     if (!receipt.ok) {
       status.textContent =
         receipt.reason === "capacity"
-          ? "Make room for the reward before donating."
+          ? "Make room for the reward, then try again. Nothing was donated."
           : "This donation is no longer available.";
       return;
     }

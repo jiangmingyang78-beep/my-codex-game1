@@ -4,34 +4,7 @@ import {
   type getWeatherModifiers,
 } from "@/systems/survival/weatherSystem";
 
-const BLIZZARD_ENTRY_SEC = 2;
-function createBlizzardFog(target: number) {
-  let displayed: number | undefined;
-  let from = 0;
-  let elapsed = BLIZZARD_ENTRY_SEC;
-  let blizzard = false;
-  return {
-    sample(baseline: number, nextBlizzard: boolean, dt: number): number {
-      if (nextBlizzard && !blizzard && displayed !== undefined) {
-        from = displayed;
-        elapsed = 0;
-      }
-      blizzard = nextBlizzard;
-      if (!blizzard) displayed = baseline;
-      else {
-        elapsed = Math.min(BLIZZARD_ENTRY_SEC, elapsed + Math.max(0, dt));
-        const mix = elapsed / BLIZZARD_ENTRY_SEC;
-        displayed = from + (target - from) * (mix * mix * (3 - 2 * mix));
-      }
-      return displayed;
-    },
-    reset(): void {
-      displayed = undefined;
-      elapsed = BLIZZARD_ENTRY_SEC;
-      blizzard = false;
-    },
-  };
-}
+import { createBlizzardFog } from "./blizzardEdgeFog";
 
 const MAX_PARTICLES = 120;
 const REDUCED_PARTICLES = 30;
@@ -126,6 +99,25 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         for (const p of pool) reset(p, true);
       }
 
+      const fogAlpha = edgeBlend.sample(
+        mods.fogAlpha,
+        mods.weatherId === "blizzard",
+        dt,
+      );
+      const drawsShelter =
+        shelter &&
+        shelter.x + shelter.radius >= 0 &&
+        shelter.y + shelter.radius >= 0 &&
+        shelter.x - shelter.radius <= width &&
+        shelter.y - shelter.radius <= height;
+      if (
+        kind === "none" &&
+        !(mods.tintAlpha > 0) &&
+        !(fogAlpha > 0) &&
+        !drawsShelter
+      )
+        return;
+
       ctx.save();
       if (mods.tintAlpha > 0) {
         const [r, g, b] = mods.tintColor;
@@ -133,11 +125,6 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
         ctx.fillRect(0, 0, width, height);
       }
-      const fogAlpha = edgeBlend.sample(
-        mods.fogAlpha,
-        mods.weatherId === "blizzard",
-        dt,
-      );
       if (fogAlpha > 0) {
         if (!edgeFog) {
           edgeFog = ctx.createRadialGradient(
@@ -155,38 +142,31 @@ export function createWeatherRenderer(ambientScale = () => 1) {
         ctx.fillStyle = edgeFog;
         ctx.fillRect(0, 0, width, height);
       }
-      if (shelter) {
+      if (shelter && drawsShelter) {
         const { x, y, radius, strength } = shelter;
         if (
-          x + radius >= 0 &&
-          y + radius >= 0 &&
-          x - radius <= width &&
-          y - radius <= height
+          !warmGradient ||
+          x !== warmX ||
+          y !== warmY ||
+          radius !== warmRadius
         ) {
-          if (
-            !warmGradient ||
-            x !== warmX ||
-            y !== warmY ||
-            radius !== warmRadius
-          ) {
-            warmGradient = ctx.createRadialGradient(
-              x,
-              y,
-              radius * 0.24,
-              x,
-              y,
-              radius,
-            );
-            warmGradient.addColorStop(0, "rgba(255, 161, 90, 1)");
-            warmGradient.addColorStop(1, "rgba(255, 161, 90, 0)");
-            warmX = x;
-            warmY = y;
-            warmRadius = radius;
-          }
-          ctx.globalAlpha = strength * 0.085;
-          ctx.fillStyle = warmGradient;
-          ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+          warmGradient = ctx.createRadialGradient(
+            x,
+            y,
+            radius * 0.24,
+            x,
+            y,
+            radius,
+          );
+          warmGradient.addColorStop(0, "rgba(255, 161, 90, 1)");
+          warmGradient.addColorStop(1, "rgba(255, 161, 90, 0)");
+          warmX = x;
+          warmY = y;
+          warmRadius = radius;
         }
+        ctx.globalAlpha = strength * 0.085;
+        ctx.fillStyle = warmGradient;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
       if (kind !== "none") {
         const capacity = reducedMotion ? REDUCED_PARTICLES : MAX_PARTICLES;

@@ -5,9 +5,10 @@ export function installRuntimeProbe() {
   const probe = {
     canvas: null as HTMLCanvasElement | null,
     frames: 0,
+    intervals: [] as number[],
     audio: [] as AudioContext[],
     gl: null as WebGLRenderingContext | null,
-    reset() { probe.frames = 0; lastDraw = -1; },
+    reset() { probe.frames = 0; probe.intervals.length = 0; lastDraw = -1; },
   };
   Object.assign(window, { runtimeProbe: probe });
   const raf = window.requestAnimationFrame.bind(window);
@@ -17,6 +18,7 @@ export function installRuntimeProbe() {
   });
   const draw = (canvas: HTMLCanvasElement) => {
     if (canvas === probe.canvas && stamp !== lastDraw) {
+      if (lastDraw >= 0) probe.intervals.push(stamp - lastDraw);
       lastDraw = stamp;
       probe.frames++;
     }
@@ -48,6 +50,7 @@ declare global {
     runtimeProbe: {
       canvas: HTMLCanvasElement | null;
       frames: number;
+      intervals: number[];
       audio: AudioContext[];
       gl: WebGLRenderingContext | null;
       reset: () => void;

@@ -1,3 +1,4 @@
+import { chemistryRules } from "../core/elementAttributes";
 import { fillTaipingVat } from "../systems/myth/ritualFacilities.ts";
 import {
   ripeCrop,
@@ -27,6 +28,18 @@ export function createFarmWatering(deps, links) {
       actionAt("reach", at, "can");
       s.water = WATER_CAPACITY;
       links.say("The canteen is full.", "heal");
+      return true;
+    }
+    if (
+      s.water < WATER_CAPACITY &&
+      getState().elementGrid?.chemistry.collectMeltwater(x, y)
+    ) {
+      s.water = Math.min(
+        WATER_CAPACITY,
+        s.water + chemistryRules.survival.meltwaterRefill,
+      );
+      actionAt("reach", at, "can");
+      links.say("Collected meltwater.", "heal");
       return true;
     }
     if (plant) {
@@ -80,7 +93,7 @@ export function createFarmWatering(deps, links) {
       links.say(
         ripeCrop(plot)
           ? "Wheat is mature and harvestable."
-          : "The soil is already wet.",
+          : `Soil is already moist · ${Math.ceil(plot.water)} s stored. No water used.`,
       );
       return;
     }
@@ -88,7 +101,7 @@ export function createFarmWatering(deps, links) {
     s.water--;
     sparks(at.x, at.y - 2, "#87cbd3", 10, "water");
     links.say(
-      "Watered wheat. It grows in daylight while the soil is moist.",
+      `Watered wheat · ${plot.water} s of soil moisture. Wheat grows in daylight.`,
       "frost",
     );
     return true;

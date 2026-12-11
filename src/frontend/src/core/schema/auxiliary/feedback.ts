@@ -4,6 +4,7 @@ import {
   invalid,
   list,
   nonnegative,
+  number,
   oneOf,
   optional,
   positive,
@@ -24,14 +25,31 @@ const cue = shape({
   gain: ratio,
 });
 
+const procedural = shape({
+  wave: oneOf("sine", "triangle", "sawtooth", "square", "noise"),
+  frequency: number(20, 12000),
+  ...fields("attack decay sustain release", number(0.001, 0.8)),
+  gain: ratio,
+  ...fields("slide pitchJump", optional(number(-12000, 12000))),
+  filterHz: optional(number(20, 12000)),
+  delay: optional(number(0, 0.3)),
+});
+
 export function validateSounds(value: unknown, path: string) {
-  shape(
-    fields(
+  shape({
+    ...fields(
       "dusk raidWind raidGrowl raidClose sanityWhisper coldWarning stormWarning mythFoxBells mythWarmMist mythIndra mythSnowChime mythParadeDrum",
       list(cue, 1),
     ),
-  )(value, path);
-  for (const [key, tones] of Object.entries(record(value, path))) {
+    procedural: shape(
+      fields(
+        "materialWood materialIce materialCrystal materialFlesh inkBrush inkAbsorb inkBreak inkChain darkFootstep twigSnap pressureHeart pressurePine",
+        procedural,
+      ),
+    ),
+  })(value, path);
+  const { procedural: _presets, ...tonesByKey } = record(value, path);
+  for (const [key, tones] of Object.entries(tonesByKey)) {
     for (const [i, tone] of (
       tones as { attackSec?: number; dur: number }[]
     ).entries())
@@ -53,6 +71,10 @@ export const validateCombatFeel = shape({
       }),
     ),
   ),
+  inkPolarity: shape({
+    breakHitstopMs: nonnegative,
+    breakShake: shape({ intensity: ratio, durationMs: nonnegative }),
+  }),
   inputBuffer: shape(fields("attackMs dashMs interactMs", nonnegative)),
   telegraph: shape({
     windupTimerMode: oneOf("remaining", "elapsed"),
@@ -116,6 +138,13 @@ const atmosphere = shape({
     alpha: ratio,
   }),
   vignette: shape({ lowLightColor: rgb, maxAlpha: ratio }),
+  director: shape({
+    ...fields("arcSec breathHz pulseIntervalSec", positive),
+    ...fields("paperColor frostColor", rgb),
+    ...fields("vignetteBoost vignetteInset", ratio),
+    arcPoolSize: number(1, 12, true),
+    breathZoom: number(0, 0.02),
+  }),
 });
 
 export function validateAtmosphere(value: unknown, path: string) {

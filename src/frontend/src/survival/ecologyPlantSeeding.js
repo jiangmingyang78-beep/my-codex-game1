@@ -19,7 +19,8 @@ import {
 } from "../systems/survival/survivalBiomes.ts";
 import { seededValue } from "../systems/survival/survivalNoise.ts";
 import { FEATURE } from "../systems/survival/survivalPasses.ts";
-import { SIZE, point } from "./config.js";
+import { SIZE } from "./config.js";
+import { plantSpaceClear } from "./survivalPlantSpace.js";
 
 const neighbors = [
   [0, 0],
@@ -56,12 +57,7 @@ export function createEcologyPlantSeeding(
   const seededPlantChunks = new Set();
 
   function canMatureSurvivalPlant(plant) {
-    const { player, survival, enemies } = getState();
-    const at = point(plant.tx, plant.ty);
-    const allowed =
-      !cellOverlaps(player, at) &&
-      !survival.animals.some((animal) => cellOverlaps(animal, at)) &&
-      !enemies.some((enemy) => enemy.hp > 0 && cellOverlaps(enemy, at));
+    const allowed = plantSpaceClear(getState(), plant, cellOverlaps);
     if (allowed) incrementObstacleVersion();
     return allowed;
   }

@@ -1,6 +1,20 @@
 import { saveRetryHelp } from "./saveWarning.js";
 import { tradeSlotShortfall } from "./tradeCapacity.js";
 
+export function planFishingExchange(survival, id, reward) {
+  const { stock } = survival;
+  const after = { ...stock, [id]: stock[id] - 1 };
+  for (const [item, count] of Object.entries(reward)) after[item] += count;
+  const missing = tradeSlotShortfall(survival, after);
+  return {
+    after,
+    spaceNeeded:
+      missing > 0
+        ? `Trade needs ${missing} more pack ${missing === 1 ? "slot" : "slots"}.`
+        : "",
+  };
+}
+
 export function createFishingExchange(deps) {
   const { $, getState, writeSave } = deps;
   return function exchangeFishingFind(id) {
@@ -13,16 +27,12 @@ export function createFishingExchange(deps) {
         "Move closer to the campfire to exchange this find.";
       return;
     }
-    const { stock } = survival;
-    const after = { ...stock, [id]: stock[id] - 1 };
-    for (const [item, count] of Object.entries(reward)) after[item] += count;
-    const missing = tradeSlotShortfall(survival, after);
-    if (missing > 0) {
-      $("packStatus").textContent =
-        `Trade needs ${missing} more pack ${missing === 1 ? "slot" : "slots"}.`;
+    const { after, spaceNeeded } = planFishingExchange(survival, id, reward);
+    if (spaceNeeded) {
+      $("packStatus").textContent = spaceNeeded;
       return;
     }
-    Object.assign(stock, after);
+    Object.assign(survival.stock, after);
     $("packStatus").textContent =
       `Exchanged ${deps.stockLabels[id]} for ${deps.costLabel(reward)}.`;
     deps.sound("seal");

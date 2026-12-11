@@ -1,5 +1,27 @@
 import { deep, ink, ivory, shade, silver, slate } from "./characterSprites.js";
 
+const workTools = ["axe", "pick", "hoe", "hammer", "copperPick"];
+const bowLimb = [
+  [1, 0],
+  [2, 1],
+  [3, 2],
+  [4, 3],
+  [4, 4],
+  [4, 5],
+  [3, 6],
+  [2, 7],
+  [1, 8],
+];
+const axeHead = [
+  [1, -2],
+  [2, -3],
+  [3, -3],
+  [4, -2],
+  [4, -1],
+  [3, 0],
+  [2, 0],
+];
+
 export function createRendererHeroTools(deps, links) {
   const { contentId, getState } = deps;
   function startAction(kind, duration, dx, dy, tool) {
@@ -60,25 +82,13 @@ export function createRendererHeroTools(deps, links) {
     }
     if (weapon === "bow") {
       for (let i = 0; i < 9; i++) at("#dac29a", 0, i);
-      for (const [dx, dy] of [
-        [1, 0],
-        [2, 1],
-        [3, 2],
-        [4, 3],
-        [4, 4],
-        [4, 5],
-        [3, 6],
-        [2, 7],
-        [1, 8],
-      ]) {
+      for (const [dx, dy] of bowLimb) {
         at(dy < 5 ? "#c29862" : "#895e46", dx, dy);
       }
       at(ivory, 3, 4);
       return;
     }
-    const work = ["axe", "pick", "hoe", "hammer", "copperPick"].includes(
-      weapon,
-    );
+    const work = workTools.includes(weapon);
     const ember = weapon === "emberBlade";
     const height = weapon === "dagger" ? 6 : weapon === "spear" ? 11 : 8;
     for (let i = 0; i < height; i++) {
@@ -100,15 +110,7 @@ export function createRendererHeroTools(deps, links) {
       }
     }
     if (weapon === "axe") {
-      for (const [dx, dy] of [
-        [1, -2],
-        [2, -3],
-        [3, -3],
-        [4, -2],
-        [4, -1],
-        [3, 0],
-        [2, 0],
-      ]) {
+      for (const [dx, dy] of axeHead) {
         at(dx === 4 ? ivory : slate, dx, dy);
       }
     } else if (work) {

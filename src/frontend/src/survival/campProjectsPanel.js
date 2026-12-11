@@ -13,6 +13,7 @@ import {
 } from "../systems/survival/campProjects.ts";
 import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, point } from "./config.js";
+import { materialShortfall } from "./materialShortfall.js";
 
 export const hearthFixtures = ["windHearth", "kiln", "dryingRack", "stoker"];
 const projectOffsets = {
@@ -117,13 +118,27 @@ export function createCampProjectsPanel(deps) {
               : canDonate
                 ? "Contribute available materials"
                 : "Required materials missing";
-        const materials = Object.entries(project.cost)
+        const costs = Object.entries(project.cost);
+        const shortage =
+          !done && nearby && missing.length === 0
+            ? materialShortfall(
+                project.cost,
+                Object.fromEntries(
+                  costs.map(([item]) => [
+                    item,
+                    (progress[id]?.[item] ?? 0) + (survival.stock[item] ?? 0),
+                  ]),
+                ),
+                stockLabels,
+              )
+            : "";
+        const materials = costs
           .map(([item, needed]) => {
             const count = progress[id]?.[item] ?? 0;
             return `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]} contribution to ${project.name}" aria-valuetext="${count} of ${needed} contributed"></progress></li>`;
           })
           .join("");
-        return `<article class="tech-node" data-learned="${done}" data-project="${id}" tabindex="-1"><h4>${project.tier ? `T${project.tier} · ` : ""}${project.name}</h4><p>${project.detail}</p><ul class="camp-materials">${materials}</ul><button type="button" data-donate="${id}"${canDonate ? "" : " disabled"}>${label}</button></article>`;
+        return `<article class="tech-node" data-learned="${done}" data-project="${id}" tabindex="-1"><h4>${project.tier ? `T${project.tier} · ` : ""}${project.name}</h4><p>${project.detail}</p><ul class="camp-materials">${materials}</ul>${shortage ? `<p class="camp-shortage">${shortage} to finish.</p>` : ""}<button type="button" data-donate="${id}"${canDonate ? "" : " disabled"}>${label}</button></article>`;
       })
       .join("");
   }

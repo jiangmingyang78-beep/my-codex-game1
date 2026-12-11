@@ -74,3 +74,26 @@ test("When they find a dry crop, the helpers still water it and save the result"
     .toBeGreaterThan(0);
   await expect(camp.status).toHaveText(pending);
 });
+
+test("A visible helper status avoids redundant hidden writes while the countdown updates", async ({ page }) => {
+  const camp = await startWithFeeder(page, false);
+  await expect(camp.status).toHaveText(pending);
+  await camp.status.evaluate((element) => {
+    const property = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "hidden")!;
+    Reflect.set(element, "hiddenWrites", 0);
+    Object.defineProperty(element, "hidden", {
+      configurable: true,
+      get: () => property.get!.call(element),
+      set: (value) => {
+        Reflect.set(element, "hiddenWrites", Reflect.get(element, "hiddenWrites") + 1);
+        property.set!.call(element, value);
+      },
+    });
+  });
+  const before = await camp.status.textContent();
+  await page.clock.runFor(1200);
+  await expect(camp.status).toBeVisible();
+  await expect(camp.status).toHaveText(pending);
+  expect(await camp.status.textContent()).not.toBe(before);
+  expect(await camp.status.evaluate((element) => Reflect.get(element, "hiddenWrites"))).toBe(0);
+});

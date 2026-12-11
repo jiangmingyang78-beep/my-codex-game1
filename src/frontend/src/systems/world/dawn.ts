@@ -11,6 +11,24 @@ type Node = WorldObject & {
 const key = (id: string) => `renewal-clock:${id}`;
 const cooldown = (o: Node) =>
   o.respawnCooldownSec ?? rules.resources?.cooldownSec;
+function canRenew(sys: Systems, o: Node, renewals?: number) {
+  return (
+    (o.renewable ||
+      sys.data.worldObjects.renewableWoodNodeIds.includes(o.id)) &&
+    !(
+      (renewals ?? 0) >=
+      (o.renewalLimit ??
+        rules.resources?.renewalLimit ??
+        Number.POSITIVE_INFINITY)
+    )
+  );
+}
+
+export function resourceRegrowth(sys: Systems, o: Node, renewals?: number) {
+  if (!canRenew(sys, o, renewals)) return "none";
+  return cooldown(o) === undefined ? "dawn" : "timed";
+}
+
 export function recordHarvest(state: RunState, o: Node) {
   if (cooldown(o) !== undefined)
     state.changesByObjectId[key(o.id)] = {
@@ -30,18 +48,7 @@ function renew(state: RunState, sys: Systems, o: Node, dawn: boolean) {
   )
     return false;
   const c = state.changesByObjectId[o.id];
-  if (
-    !c?.gathered ||
-    !(o.renewable || sys.data.worldObjects.renewableWoodNodeIds.includes(o.id))
-  )
-    return false;
-  if (
-    (c.renewals ?? 0) >=
-    (o.renewalLimit ??
-      rules.resources?.renewalLimit ??
-      Number.POSITIVE_INFINITY)
-  )
-    return false;
+  if (!c?.gathered || !canRenew(sys, o, c.renewals)) return false;
   const sec = cooldown(o);
   if (sec === undefined) {
     if (!dawn) return false;

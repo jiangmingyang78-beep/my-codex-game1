@@ -37,6 +37,7 @@ export interface RiposteSource {
   x: number;
   y: number;
   enemyId?: string;
+  inkPolarity?: import("@/features/ink/sim/inkAbilityConfig").EnemyInkPolarity;
   bossStrike?: BossStrike;
   perfect?: boolean;
 }

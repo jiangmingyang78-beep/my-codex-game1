@@ -52,8 +52,11 @@ export function computeRadianceGridSignature(
       0;
   }
   const sealKey = ink.seal?.active ? `${ink.seal.tx},${ink.seal.ty}` : "n";
+  const stampKey = ink.spellSeal
+    ? `${ink.spellSeal.tx},${ink.spellSeal.ty}`
+    : "n";
   const lightBucket = Math.round(state.hero.light / 6);
-  return `${centerTx},${centerTy}:${ink.stage}:${ink.inverted ? 1 : 0}:${ink.scarMask.size}:${sealKey}:${lightBucket}:${lights.length}:${lightSum}`;
+  return `${centerTx},${centerTy}:${ink.stage}:${ink.inverted ? 1 : 0}:${ink.scarMask.size}:${sealKey}:${stampKey}:${ink.sealBoostSec ? 1 : 0}:${lightBucket}:${lights.length}:${lightSum}`;
 }
 
 function stampTexel2x2(

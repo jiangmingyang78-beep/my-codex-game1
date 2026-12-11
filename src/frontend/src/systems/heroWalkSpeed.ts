@@ -1,3 +1,4 @@
+import { chemistrySpeed } from "@/core/chemistryStatus";
 import { ATTR } from "@/core/features/attributes";
 import { simFeatures } from "@/core/features/featureRegistry";
 import { getHero } from "@/core/gameData";
@@ -26,6 +27,7 @@ export function heroWalkSpeed(
     simFeatures.modify(state, ATTR.move, 1, sys, tx, ty) *
     temperatureComfort(state.survivalCondition) *
     regionSpeed *
+    chemistrySpeed(hero, true) *
     chillSpeed(hero, state.elapsedSec) *
     state.elements.speed(
       tx,

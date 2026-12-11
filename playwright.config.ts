@@ -27,7 +27,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: hmr ? ["stateful-hmr.dev.spec.ts", "blueprint-hmr.dev.spec.ts", "trait-ui-and-ai.dev.spec.ts"] : ink ? ["ink-render.visual.spec.ts", "ink-miracles.visual.spec.ts", "ink-finale.visual.spec.ts", "ink-timing.spec.ts", "ink-feature-input.spec.ts"] : snowNight
+  testMatch: hmr ? ["stateful-hmr.dev.spec.ts", "blueprint-hmr.dev.spec.ts", "trait-ui-and-ai.dev.spec.ts"] : ink ? ["ink-render.visual.spec.ts", "ink-miracles.visual.spec.ts", "ink-finale.visual.spec.ts", "ink-timing.spec.ts", "ink-feature-input.spec.ts", "phase3-batching.visual.spec.ts"] : snowNight
     ? [
         "snow-night.visual.spec.ts",
         "winter-feedback.visual.spec.ts",

@@ -132,7 +132,7 @@ export function createSurvivalSave(deps) {
           {
             version: SAVE_VERSION,
             survival: savedSurvival,
-            hero: { x, y, hp, dx, dy },
+            hero: { x, y, hp, dx, dy, chemistryStatus: player.chemistryStatus },
           },
           {
             ...elementGrid.saveLayers(),

@@ -11,8 +11,10 @@ import {
   survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 import { getWeatherModifiers } from "../systems/survival/weatherSystem.ts";
-import { MAX_HP } from "./config.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
+
 import { tickFarmPlot } from "./farmPlotClock.js";
+import { sleepBlocker } from "./sleepAvailability.js";
 import { tickSurvivalAutomation } from "./survivalAutomation.js";
 
 export function restUntilDawn(deps, links, cell, at) {
@@ -34,22 +36,9 @@ export function restUntilDawn(deps, links, cell, at) {
     campProjectDone,
   } = deps;
   const { survival, player, dailyClock, dayTime, weatherState } = getState();
-  if (dayTime < dailyClock.nightStart) {
-    const seconds = Math.ceil(dailyClock.nightStart - dayTime);
-    links.say(`You can sleep when night begins in ${seconds} s.`, "denied");
-    return false;
-  }
-  if (
-    !survival.peacefulNight &&
-    survival.raid.day === dailyClock.day &&
-    ["waiting", "active"].includes(survival.raid.stage)
-  ) {
-    links.say(
-      survival.raid.stage === "active"
-        ? "Raid in progress. Defeat the raiders before sleeping."
-        : "A raid is due tonight. Wait until it ends before sleeping.",
-      "denied",
-    );
+  const problem = sleepBlocker(survival, dailyClock, dayTime);
+  if (problem) {
+    links.say(problem, "denied");
     return false;
   }
   const rest = DAY_SECONDS - dayTime;
@@ -102,7 +91,7 @@ export function restUntilDawn(deps, links, cell, at) {
   setEmberBrazierTime(0);
   const hpBefore = player.hp;
   const fullnessBefore = Math.ceil(survival.hunger);
-  player.hp = Math.min(MAX_HP, player.hp + 2);
+  player.hp = Math.min(survivalInkMaxHp(survival), player.hp + 2);
   survival.hunger = Math.max(1, survival.hunger - (10 - savedHunger));
   for (const animal of survival.animals) links.progressAnimal(animal, rest);
   updateTime();

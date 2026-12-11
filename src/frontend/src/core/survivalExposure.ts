@@ -9,8 +9,21 @@ type HeatSource = Position & { radius: number; strength?: number };
 
 export function thermalFalloff(position: Position, source: HeatSource): number {
   if (!(source.radius > 0)) return 0;
-  const distance = Math.hypot(source.x - position.x, source.y - position.y);
-  return Math.max(0, 1 - distance / source.radius) * (source.strength ?? 1);
+  return (
+    warmthAt(position, source.x, source.y, source.radius) *
+    (source.strength ?? 1)
+  );
+}
+
+export function warmthAt(
+  position: Position,
+  x: number,
+  y: number,
+  radius: number,
+): number {
+  if (!(radius > 0)) return 0;
+  const distance = Math.hypot(x - position.x, y - position.y);
+  return Math.max(0, 1 - distance / radius);
 }
 
 export function heatAt(
@@ -50,9 +63,22 @@ export function hasNearbyElite<T extends Position & { hp: number }>(
   enemies: Iterable<T> | Readonly<Record<string, T>>,
   tile: number,
   elite: (enemy: T) => boolean,
+  ids?: readonly string[],
 ): boolean {
   const range = (sanity.eliteRangeTiles * tile) ** 2;
   if (!(Symbol.iterator in enemies)) {
+    if (ids) {
+      for (let i = 0; i < ids.length; i++) {
+        const enemy = enemies[ids[i]];
+        if (
+          enemy.hp > 0 &&
+          elite(enemy) &&
+          (enemy.x - position.x) ** 2 + (enemy.y - position.y) ** 2 <= range
+        )
+          return true;
+      }
+      return false;
+    }
     for (const id in enemies) {
       const enemy = enemies[id];
       if (

@@ -14,6 +14,7 @@ import {
   spendDimBackstab,
   torchStance,
 } from "../world/torchStance";
+import { breakNearbyCrystal } from "./chemistryCrystal";
 import { ENEMY_RADIUS, inCone } from "./combatMath";
 import { PLAYER } from "./ecology";
 import { emberBoonModifiers } from "./emberBoons";
@@ -134,7 +135,8 @@ export function heroAttack(
     const focus = combatFocus(state.survivalCondition, () =>
       drawStream(state, "combat"),
     );
-    if (!hitEnemy(state, sys, e, dealt * focus, events)) continue;
+    if (!hitEnemy(state, sys, e, dealt * focus, events, PLAYER, hero, true))
+      continue;
     if (riposte) {
       landed.push(e);
       finishPerfectCounter(e, riposte, events);
@@ -155,8 +157,13 @@ export function heroAttack(
         TORCH_FLARE.burnSec + flareBurnSec,
         sys.data.enemies.get(e.enemyId)?.elementResistance,
       )
-    )
+    ) {
+      state.elements.chemistry.requestHeat(
+        Math.floor(e.x / sys.world.tileSize),
+        Math.floor(e.y / sys.world.tileSize),
+      );
       events.push(makeEvent(EVT.campEmber, e.x, e.y, { count: 4 }));
+    }
   }
   for (const o of sys.world.objectList) {
     if (
@@ -178,6 +185,7 @@ export function heroAttack(
       else detonateResinBarrel(state, sys, o.id, events);
     }
   }
+  breakNearbyCrystal(state, sys, range, events, arc);
   if (riposte) finishRiposteStrike(state, sys, landed, damage, range, events);
   return true;
 }

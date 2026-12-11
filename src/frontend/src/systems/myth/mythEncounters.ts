@@ -150,6 +150,7 @@ export const mythEncounterRoll = (
 ) => seededValue(seed, x, y, 2170 + day);
 
 export const yukiHearthRange = 7;
+export const yukiHearthFuel = 12;
 
 export function yukiKnockAt(
   seed: number,

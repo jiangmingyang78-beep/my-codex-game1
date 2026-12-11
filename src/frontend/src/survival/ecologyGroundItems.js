@@ -7,6 +7,7 @@ import {
   distance,
   point,
 } from "./config.js";
+import { invalidateGroundPileItemKinds } from "./groundPileKinds.js";
 import { itemIcon } from "./itemSprites.js";
 import { tilePoint } from "./worldMap.js";
 
@@ -41,6 +42,8 @@ export function createEcologyGroundItems(deps, terrainResources) {
     }
     const pile = survival.groundItems[id];
     for (const [item, count] of Object.entries(items)) {
+      if (!Object.hasOwn(pile.items, item))
+        invalidateGroundPileItemKinds(pile.items);
       pile.items[item] = (pile.items[item] ?? 0) + count;
     }
     pile.landsAt = survival.age + DROP_TIME;

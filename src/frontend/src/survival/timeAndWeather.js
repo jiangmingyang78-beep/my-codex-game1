@@ -2,7 +2,6 @@ import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { drawWinterDial } from "../game/world/SnowClockArt.ts";
 import { repairCampFacilities } from "../systems/survival/facilities.ts";
 import {
-  RAID_DIRECTIONS,
   dawnAsh,
   finishRaid,
   raidForecast,
@@ -13,13 +12,9 @@ import {
   winterDay,
   winterPhase,
 } from "../systems/survival/rhythm.js";
-import {
-  CLOCK_STEP_MINUTES,
-  point,
-  raidAdvice,
-  raidWeakness,
-} from "./config.js";
+import { CLOCK_STEP_MINUTES, raidAdvice, raidWeakness } from "./config.js";
 import { createLightAt } from "./litTilePainter.js";
+import { createRaidMarker } from "./raidMarkerView.js";
 
 const phaseLabels = { day: "Day", dusk: "Dusk", night: "Long night" };
 const twoDigits = (value) => String(value).padStart(2, "0");
@@ -117,7 +112,7 @@ export function createTimeAndWeather({
           : "";
     const label =
       raid.stage === "repelled"
-        ? "Raid repelled · Collect hearth ash at dawn"
+        ? `Raid repelled · +${dawnAsh({ ...raid })} Ember Dust at dawn (automatic)`
         : raid.stage === "active"
           ? `${forecast.direction} raid · ${remaining} remaining`
           : forecast.tonight
@@ -130,37 +125,12 @@ export function createTimeAndWeather({
     );
   }
 
-  function drawRaidMarker() {
-    const { survival, dailyClock, dayTime } = getState();
-    if (survival.peacefulNight) return;
-    const forecast = raidForecast(
-      survival.seed,
-      dailyClock,
-      dayTime,
-      survival.raid,
-    );
-    if (!forecast.tonight) return;
-    const marker = approaches().marker;
-    if (!marker) return;
-    const { x, y } = point(marker.x, marker.y);
-    if (!inView(x, y)) return;
-    const { x: dx, y: dy } = RAID_DIRECTIONS[forecast.direction];
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.atan2(-dy, -dx));
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = forecast.weakness === "ice" ? "#9de7fb" : "#ffc07d";
-    ctx.beginPath();
-    ctx.moveTo(-6, 0);
-    ctx.lineTo(5, 0);
-    ctx.moveTo(1, -4);
-    ctx.lineTo(5, 0);
-    ctx.lineTo(1, 4);
-    ctx.stroke();
-    ctx.restore();
-  }
+  const drawRaidMarker = createRaidMarker({
+    getState,
+    ctx,
+    approaches,
+    inView,
+  });
 
   function announceWinter(message, cue) {
     setMessage(message);

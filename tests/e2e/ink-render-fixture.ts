@@ -16,7 +16,10 @@ export async function openRun(page: Page) {
 				"view",
 			),
 	);
-	await page.waitForFunction(() => performance.getEntriesByName("adventure-shaders-ready").length > 0);
+	await page.waitForFunction(() => {
+		const renderer = window.__EMBERWOOD_TEST__?.getAdventureScene?.()?.game.renderer;
+		return renderer && (!("gl" in renderer) || performance.getEntriesByName("adventure-shaders-ready").length > 0);
+	});
 	await page.evaluate(async () => {
 		const path = "/src/features/ink/sim/inkPolarity.ts";
 		const { getInkState } = await import(/* @vite-ignore */ path);

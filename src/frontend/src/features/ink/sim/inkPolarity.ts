@@ -1,6 +1,8 @@
 import { checkpointMemory } from "@/core/checkpointMemory";
+import { chemistryRules } from "@/core/elementAttributes";
 import { withinRadius } from "@/core/spatialHash";
 import type { RunState, Systems } from "@/core/types";
+import { TILE } from "@/systems/world/worldTypes";
 import { forEachFireSource } from "../../../systems/campCircle";
 import {
   activeTimedLights,
@@ -9,6 +11,8 @@ import {
 } from "../../../systems/world/runLight";
 import { torchStance } from "../../../systems/world/torchStance";
 import {
+  type CombatInkPolarity,
+  INK_GESTURE,
   INK_LIMITS,
   type InkPolarity,
   type InkStage,
@@ -44,6 +48,8 @@ export interface InkWorldState {
   stage: InkStage;
   prevStage: InkStage;
   seal: InkSealAnchor | null;
+  spellSeal?: InkSealAnchor & { remaining: number };
+  sealBoostSec?: number;
   scarMask: Set<string>;
   inverted: boolean;
   maxHpPenalty: number;
@@ -93,9 +99,32 @@ export function isInsideInkSeal(
   tx: number,
   ty: number,
 ): boolean {
-  const seal = getInkState(state).seal;
-  if (!seal?.active) return false;
-  return withinRadius(tx - seal.tx, ty - seal.ty, seal.radiusTiles);
+  const { seal, spellSeal, sealBoostSec } = getInkState(state);
+  return (
+    (!!seal?.active &&
+      withinRadius(
+        tx - seal.tx,
+        ty - seal.ty,
+        seal.radiusTiles + (sealBoostSec ? INK_GESTURE.sealBonusTiles : 0),
+      )) ||
+    (!!spellSeal &&
+      withinRadius(tx - spellSeal.tx, ty - spellSeal.ty, spellSeal.radiusTiles))
+  );
+}
+
+/** Samples the hero's tile at the instant the combat action resolves. */
+export function heroCombatPolarity(
+  state: RunState,
+  sys: Systems,
+): CombatInkPolarity | null {
+  if (getInkState(state).stage !== 4) return null;
+  const size = sys.world.tileSize;
+  const tx = Math.floor(state.hero.x / size);
+  const ty = Math.floor(state.hero.y / size);
+  if (isInsideInkSeal(state, tx, ty)) return "neutral";
+  return sampleInkPolarity(state, sys, tx, ty).polarity === "PAPER_WHITE"
+    ? "white"
+    : "black";
 }
 
 export function isTileScarred(
@@ -135,6 +164,11 @@ export function collectInkLights(
   return out;
 }
 
+function cellPolarity(state: RunState, tx: number, ty: number) {
+  if (state.elements.at(tx, ty)?.burning) return "white";
+  return state.elements.chemistry.polarity(tx, ty);
+}
+
 /** CPU-side Stage 4 polarity sampling matching Light2D quadratic falloff (zero gl.readPixels). */
 export function sampleInkPolarity(
   state: RunState,
@@ -149,6 +183,25 @@ export function sampleInkPolarity(
   const inBounds =
     tx >= 0 && ty >= 0 && tx < world.widthTiles && ty < world.heightTiles;
   const code = inBounds ? world.tiles[ty * world.widthTiles + tx] : 3;
+  const inverted = invertOverride ?? getInkState(state).inverted;
+  const chemistry = state.elements.chemistry;
+  if (
+    chemistry.enabled &&
+    getInkState(state).stage === chemistryRules.polarityStage &&
+    !isInsideInkSeal(state, tx, ty)
+  ) {
+    const forced =
+      cellPolarity(state, tx, ty) ??
+      (code === TILE.ice && state.elements.surfaceAt(tx, ty, false) !== "water"
+        ? "black"
+        : undefined);
+    if (forced)
+      return {
+        polarity: forced === "white" ? "PAPER_WHITE" : "INK_BLACK",
+        luma: forced === "white" ? 1 : 0,
+        inverted,
+      };
+  }
   let baseLuma = TILE_BASE_LUMA[code] ?? 0.45;
   const cell = state.elements.at(tx, ty);
   if (cell?.burning) baseLuma = Math.max(baseLuma, 0.92);
@@ -173,7 +226,6 @@ export function sampleInkPolarity(
 
   const terrainLuma = baseLuma * 0.42 + lightAccum * 0.78;
   const luma = Math.min(1, terrainLuma + paperLight * 0.78);
-  const inverted = invertOverride ?? getInkState(state).inverted;
   const isPaper = inverted
     ? terrainLuma < INK_LIMITS.polarityThreshold ||
       paperLight * 0.78 >= INK_LIMITS.polarityThreshold

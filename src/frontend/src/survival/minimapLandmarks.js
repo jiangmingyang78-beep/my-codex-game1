@@ -19,6 +19,35 @@ function targetName(mark) {
 export function createMinimapLandmarks(deps, campMapMark, drawMini) {
   const { $, mini, getState, writeSave } = deps;
   let paintedSpentCount = 0;
+  let cachedWorld;
+  let cachedDiscovered;
+  let cachedCount = -1;
+  let encounterPins = [];
+
+  // The world plan is fixed; live discoveries only append, and loading replaces the list.
+  function drawPins(seededWorld, discovered) {
+    if (
+      seededWorld === cachedWorld &&
+      discovered === cachedDiscovered &&
+      discovered.length === cachedCount
+    )
+      return encounterPins;
+    cachedWorld = seededWorld;
+    cachedDiscovered = discovered;
+    cachedCount = discovered.length;
+    encounterPins = [];
+    for (const site of seededWorld?.encounters ?? []) {
+      if (discovered.includes(site.id))
+        encounterPins.push({
+          id: site.id,
+          kind: "encounter",
+          templateId: site.templateId,
+          x: site.x,
+          y: site.y,
+        });
+    }
+    return encounterPins;
+  }
 
   function encounterMarks() {
     const { survival, seededWorld } = getState();
@@ -68,7 +97,7 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
   }
 
   function drawLandmarks(left, top, position) {
-    const { survival, player } = getState();
+    const { survival, player, seededWorld } = getState();
     if (survival.encounterProgress.spent.length !== paintedSpentCount)
       paintLandmarkControls();
     const origin = { x: left, y: top };
@@ -77,14 +106,11 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
       y: (player.y / SIZE - top) * 3,
     };
     let target = campMapMark;
-    for (const site of encounterMarks()) {
-      const mark = {
-        kind: "encounter",
-        templateId: site.templateId,
-        x: site.x,
-        y: site.y,
-      };
-      if (site.id === survival.landmarkTarget) target = mark;
+    for (const mark of drawPins(
+      seededWorld,
+      survival.encounterProgress.discovered,
+    )) {
+      if (mark.id === survival.landmarkTarget) target = mark;
       else drawSurvivalMapMark(mini, mark, origin, playerDot, false);
     }
     for (const mark of survival.landmarks) {

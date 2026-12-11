@@ -38,11 +38,25 @@ const defaults: EnemyState = {
   knockbackVy: undefined,
   blindUntil: undefined,
   thermal: undefined,
+  chemistryStatus: undefined,
 };
 
 const owned = new WeakSet<EnemyState>();
 function create(): EnemyState {
-  const enemy = { ...defaults };
+  // Initialize fractional fields before assigning live spawn values.
+  const enemy = {
+    ...defaults,
+    x: 0.5,
+    y: 0.5,
+    homeX: 0.5,
+    homeY: 0.5,
+    hp: 0.5,
+    phaseSec: 0.5,
+    cooldownSec: 0.5,
+    dirX: 0.5,
+    dirY: 0.5,
+  };
+  Object.assign(enemy, defaults);
   owned.add(enemy);
   return enemy;
 }

@@ -62,15 +62,12 @@ const profiles = new WeakMap<
     homeX: number;
     homeY: number;
     def: EnemyDef;
+    tier: number;
   }
 >();
 
 /** Use home coordinates so pulling an enemy across regions does not change its profile. */
-export function adventureEnemyDefinition(
-  sys: Systems,
-  enemy: EnemyState,
-  source: EnemyDef,
-): EnemyDef {
+function enemyProfile(sys: Systems, enemy: EnemyState, source: EnemyDef) {
   const { homeX, homeY } = enemy;
   const cached = profiles.get(enemy);
   if (
@@ -79,8 +76,32 @@ export function adventureEnemyDefinition(
     cached.homeX === homeX &&
     cached.homeY === homeY
   )
-    return cached.def;
-  const def = scaleEnemyDefinition(source, adventureTier(sys, homeX, homeY));
-  profiles.set(enemy, { world: sys.world, source, homeX, homeY, def });
-  return def;
+    return cached;
+  const tier = adventureTier(sys, homeX, homeY);
+  const def = scaleEnemyDefinition(source, tier);
+  const profile = { world: sys.world, source, homeX, homeY, def, tier };
+  profiles.set(enemy, profile);
+  return profile;
+}
+
+export function adventureEnemyDefinition(
+  sys: Systems,
+  enemy: EnemyState,
+  source: EnemyDef,
+): EnemyDef {
+  return enemyProfile(sys, enemy, source).def;
+}
+
+export function enemyHomeTier(sys: Systems, enemy: EnemyState): number {
+  const cached = profiles.get(enemy);
+  if (
+    cached?.world === sys.world &&
+    cached.homeX === enemy.homeX &&
+    cached.homeY === enemy.homeY
+  )
+    return cached.tier;
+  const source = sys.data.enemies.get(enemy.enemyId);
+  return source
+    ? enemyProfile(sys, enemy, source).tier
+    : adventureTier(sys, enemy.homeX, enemy.homeY);
 }

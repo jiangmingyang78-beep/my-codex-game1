@@ -18,6 +18,7 @@ import type { RunSession } from "../session/RunSession";
 import { AdventureCoverage } from "./adventureCoverage";
 import { enemyHealthRow } from "./adventureEnemyHealthRow";
 import { groundLootDetails, pickGroundLoot } from "./adventureGroundLookup";
+import { resourceDetails } from "./adventureResourceDetails";
 import type { PlayScreen } from "./bindSceneCommands";
 import { terrainResistanceRows } from "./enemyTerrainResistance";
 
@@ -182,14 +183,7 @@ export function createAdventureTransparency(
     const object = target.object;
     if (!object) return null;
     const change = state.changesByObjectId[object.id];
-    if (object.itemId)
-      return {
-        title: name(object.itemId),
-        rows: [
-          ["Yield", String(object.yield ?? 1)],
-          ["State", change?.gathered ? "Gathered" : "Ready to gather"],
-        ],
-      };
+    if (object.itemId) return resourceDetails(sys, object, change, name);
     if (object.kind === "campfire")
       return {
         title: "Campfire",

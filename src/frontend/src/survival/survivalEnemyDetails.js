@@ -12,7 +12,7 @@ export function survivalEnemyDetails(run, index, enemy) {
       ["Health", `${health} / ${enemy.max}`],
       ...loot.map((drop) => [
         survivalLookupName(run, drop.id),
-        `×${drop.count} · ${drop.chance * 100}%`,
+        `×${drop.count} · ${drop.chance === 1 ? "Guaranteed drop" : `${drop.chance * 100}% drop chance`}`,
       ]),
       ...(!loot.length ? [["Drops", "None"]] : []),
     ],

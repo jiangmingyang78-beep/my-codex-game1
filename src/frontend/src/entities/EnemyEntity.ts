@@ -1,11 +1,13 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import type { EnemyState } from "@/core/types";
+import type { EnemyInkPolarity } from "@/features/ink/sim/inkAbilityConfig";
 import { RENDER_DEPTH, entityDepthAt } from "@/vfx/renderDepth";
 import type Phaser from "phaser";
 import {
   OUTLINE_ENEMY,
   OUTLINE_TEXTURE,
   alignSnowWeaselOutline,
+  makeSnowWeaselOutline,
 } from "./snowWeaselOutline";
 
 export type SpecialOverlayRenderer = (
@@ -20,6 +22,8 @@ export class EnemyEntity {
   readonly shadow: Phaser.GameObjects.Image;
   private telegraph?: Phaser.GameObjects.Graphics;
   private outline?: Phaser.GameObjects.Image;
+  private polarityOutline?: Phaser.GameObjects.Image;
+  private polarityDetail?: Phaser.GameObjects.Graphics;
   private lastHp = Number.NaN;
   private impactTime = Number.NEGATIVE_INFINITY;
   private impactX = 0;
@@ -49,6 +53,7 @@ export class EnemyEntity {
     renderOverlay?: SpecialOverlayRenderer,
     sourceX = enemy.x,
     sourceY = enemy.y,
+    polarity?: EnemyInkPolarity,
   ) {
     const { x, y } = enemy;
     const now = this.scene.time.now;
@@ -105,6 +110,7 @@ export class EnemyEntity {
       this.outline ??= this.scene.add.image(x, y, OUTLINE_TEXTURE);
       alignSnowWeaselOutline(this.outline, this.sprite);
     } else this.outline?.setVisible(false);
+    this.syncInkEdge(polarity);
     if (renderOverlay) {
       this.telegraph ??= this.scene.add
         .graphics()
@@ -119,7 +125,69 @@ export class EnemyEntity {
     }
   }
 
+  private syncInkEdge(polarity?: EnemyInkPolarity): void {
+    if (!polarity) {
+      this.polarityOutline?.setVisible(false);
+      this.polarityDetail?.setVisible(false);
+      return;
+    }
+    const sprite = this.sprite;
+    const key = `${sprite.texture.key}:ink-edge:${polarity}`;
+    if (!this.scene.textures.exists(key)) {
+      const source = sprite.texture.getSourceImage();
+      if (
+        !(
+          source instanceof HTMLCanvasElement ||
+          source instanceof HTMLImageElement
+        )
+      )
+        return;
+      const paper = polarity === "white";
+      const edge = makeSnowWeaselOutline(
+        source,
+        paper ? [249, 244, 226, 255] : [39, 30, 45, 255],
+        !paper,
+      );
+      this.scene.textures.addCanvas(key, edge);
+    }
+    this.polarityOutline ??= this.scene.add.image(sprite.x, sprite.y, key);
+    if (this.polarityOutline.texture.key !== key)
+      this.polarityOutline.setTexture(key);
+    alignSnowWeaselOutline(this.polarityOutline, sprite, 0.02);
+    this.polarityOutline.setScale(sprite.scaleX, sprite.scaleY);
+    this.polarityDetail ??= this.scene.add.graphics();
+    const x = Math.round(sprite.x);
+    const y = Math.round(sprite.y - sprite.displayHeight * 0.42);
+    const ink = polarity === "black";
+    this.polarityDetail
+      .clear()
+      .setVisible(true)
+      .setDepth(sprite.depth + 0.03)
+      .setAlpha(sprite.alpha)
+      .fillStyle(ink ? 0xf44737 : 0xfff8df);
+    if (ink) this.polarityDetail.fillRect(x + (sprite.flipX ? -3 : 2), y, 2, 1);
+    else
+      this.polarityDetail
+        .fillRect(x - 5, y - 3, 1, 1)
+        .fillRect(x + 5, y - 5, 1, 1);
+  }
+
+  private culled = false;
+
+  setCulled(value: boolean): void {
+    if (this.culled === value) return;
+    this.culled = value;
+    this.sprite.setVisible(!value);
+    this.shadow.setVisible(!value);
+    if (value) {
+      this.telegraph?.setVisible(false);
+      this.outline?.setVisible(false);
+      this.syncInkEdge(undefined);
+    }
+  }
+
   setActive(value: boolean) {
+    this.culled = false;
     this.tint = "normal";
     this.sprite.clearTint().setScale(1);
     this.lastHp = Number.NaN;
@@ -129,11 +197,14 @@ export class EnemyEntity {
     this.shadow.setVisible(value);
     this.telegraph?.clear().setVisible(false);
     this.outline?.setVisible(false);
+    this.syncInkEdge(undefined);
   }
   destroy() {
     this.sprite.destroy();
     this.shadow.destroy();
     this.telegraph?.destroy();
     this.outline?.destroy();
+    this.polarityOutline?.destroy();
+    this.polarityDetail?.destroy();
   }
 }

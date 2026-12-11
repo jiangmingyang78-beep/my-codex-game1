@@ -15,6 +15,7 @@ const {
   dashGhost,
   footprints,
   vignette,
+  director,
 } = atmospherePresetsData;
 
 export const ATMOSPHERE_PRESETS = {
@@ -24,5 +25,6 @@ export const ATMOSPHERE_PRESETS = {
   slash: { ...slash, depth: RENDER_DEPTH.slash },
   dashGhost,
   footprints: { ...footprints, depth: RENDER_DEPTH.footprints },
+  director,
   vignette: { ...vignette, depth: RENDER_DEPTH.vignette },
 };

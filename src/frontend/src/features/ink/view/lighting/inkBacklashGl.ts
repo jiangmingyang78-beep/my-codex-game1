@@ -69,11 +69,10 @@ export function createBacklashResources(
   ]);
   if (!program) return null;
   const mesh = gl.createBuffer();
-  const clear = gl.getParameter(gl.COLOR_CLEAR_VALUE) as Float32Array;
   gl.clearColor(1, 0, 0, 0);
   const a = target(gl);
   const b = target(gl);
-  gl.clearColor(clear[0], clear[1], clear[2], clear[3]);
+  gl.clearColor(0, 0, 0, 0);
   if (mesh && a && b) {
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
     gl.bufferData(gl.ARRAY_BUFFER, TRIANGLE, gl.STATIC_DRAW);

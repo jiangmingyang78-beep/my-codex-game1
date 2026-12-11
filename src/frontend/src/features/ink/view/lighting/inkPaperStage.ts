@@ -11,7 +11,7 @@ vec3 applyInkStage(
   float fiber,
   float grain,
   float blue,
-  vec2 worldPx,
+  float n,
   vec4 velocity,
   float dryness,
   vec4 inkTune
@@ -21,7 +21,6 @@ vec3 applyInkStage(
   float kasureThresh = inkTune.z;
   float vermBoost = inkTune.w;
   float g = grad * edgeScale;
-  float n = ign(worldPx);
   float tooth = (fiber - 0.5) * 0.028 + (grain - 0.5) * 0.012 + (n - 0.5) * 0.016;
   vec2 exempt = chromaticExempt(col, stage, tooth);
   float red = clamp(exempt.x * vermBoost, 0.0, 1.0);

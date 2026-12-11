@@ -1,0 +1,37 @@
+{
+  "name": "Amberbank Wagtail",
+  "region": "frozen_brook",
+  "bank": [80, 54],
+  "palette": {
+    "D": "#353640",
+    "O": "#53616a",
+    "W": "#c5c9bf",
+    "A": "#d89b56",
+    "P": "#edcf8e",
+    "L": "#f0e4c8"
+  },
+  "frames": [
+    [
+      "...........DD..",
+      "..........DOOD.",
+      ".........DOALDD",
+      ".......DDOAPL..",
+      "..DDDDOOOOPPA..",
+      "DDOOOOOWWAAPD..",
+      "......DAAAD....",
+      "........D.D....",
+      "........OOO...."
+    ],
+    [
+      "...........DD..",
+      "..........DOOD.",
+      ".........DOALDD",
+      "DD.....DDOAPL..",
+      "..DDDDOOOOPPA..",
+      "...DOOOWWAAPD..",
+      "......DAAAD....",
+      "........D.D....",
+      "........OOO...."
+    ]
+  ]
+}

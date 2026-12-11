@@ -8,6 +8,7 @@ import {
   DUAL_MASK_COUNT,
   getAffectedDualCells,
   getDualMask,
+  getLayeredDualMasks,
 } from "@/systems/world/dualGrid";
 
 it("packs all sixteen states in NW, NE, SW, SE order", () => {
@@ -84,6 +85,28 @@ it("bakes full and empty extremes and keeps matching mask sides pixel-aligned", 
             isTerrainMaskPixel(mask, offset, last),
             isTerrainMaskPixel(neighbor, offset, 0),
           );
+        }
+      }
+    }
+  }
+});
+
+it("samples all three overlay masks from one shared corner read in every terrain pattern", () => {
+  const bounds = { widthTiles: 2, heightTiles: 2 };
+  for (let pattern = 0; pattern < 4 ** 4; pattern++) {
+    const level = (x: number, y: number) =>
+      ((pattern >> (2 * (y * 2 + x))) & 3) as 0 | 1 | 2 | 3;
+    for (let vy = 0; vy <= 2; vy++) {
+      for (let vx = 0; vx <= 2; vx++) {
+        let reads = 0;
+        const shared = getLayeredDualMasks(vx, vy, bounds, (x, y) => {
+          reads++;
+          return level(x, y);
+        });
+        assert.equal(reads, (vx === 1 ? 2 : 1) * (vy === 1 ? 2 : 1));
+        for (let i = 0; i < 3; i++) {
+          const old = getDualMask(vx, vy, bounds, (x, y) => level(x, y) > i);
+          assert.equal((shared >> (4 * i)) & 15, old);
         }
       }
     }

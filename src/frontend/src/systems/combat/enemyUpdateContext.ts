@@ -1,9 +1,16 @@
 import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyDef } from "@/core/dataTypes";
+import { enemyIds } from "@/core/enemyRoster";
 import { makeEvent } from "@/core/events";
 import { simFeatures } from "@/core/features/featureRegistry";
 import { withinRadius } from "@/core/spatialHash";
-import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
+import type {
+  EnemyState,
+  GameEvent,
+  Projectile,
+  RunState,
+  Systems,
+} from "@/core/types";
 import type { AdventureSpecialBehavior } from "@/entities/adventureSpecialEnemies";
 import { isEternalRun } from "../eternal/eternalRuntime";
 import { HERO_RADIUS, chaseDisplacement } from "../movement";
@@ -16,138 +23,201 @@ import { snapshotEnemyCrowd } from "./enemyCrowd";
 import { moveEnemyBy } from "./enemyMovement";
 import { clearPath, spawnThreat, strike } from "./enemyThreats";
 import {
+  SteeringScratch,
   positionAtTorchEdge,
   tacticalPursuit,
   torchBand,
 } from "./tacticalMovement";
 
-function reusableEnemyContext(state: RunState, sys: Systems) {
-  let tileSize: number;
-  let dt: number;
-  let events: GameEvent[];
-  let context: ReturnType<typeof runContext>;
-  let light: ReturnType<typeof syncRunLight>;
-  let adventure: boolean;
-  let peak: boolean;
-  let pack: number;
-  let hasBand: boolean;
-  const ids: string[] = [];
-  const band = torchBand(0);
-  const desired = { x: 0, y: 0 };
-  const move = (enemy: EnemyState, dx: number, dy: number) =>
-    moveEnemyBy(state, sys, enemy, dx, dy);
-  const pursue = (enemy: EnemyState, dx: number, dy: number) => {
-    const step = chaseDisplacement(state, sys, enemy, dx, dy);
-    move(enemy, step.x, step.y);
-  };
-  let currentTarget: Point = state.hero;
-  let currentEnemy: EnemyState;
-  let shadowFlank = false;
-  const approach = (enemy: EnemyState, dx: number, dy: number) => {
-    desired.x = dx;
-    desired.y = dy;
-    const step = tacticalPursuit(
-      enemy,
-      desired,
-      dt,
-      state,
-      sys,
-      context,
-      shadowFlank,
-      pack,
-      peak,
-    );
-    move(enemy, step.x, step.y);
-  };
-  const clearShot = () =>
-    clearPath(
-      state,
-      sys,
-      currentEnemy.x,
-      currentEnemy.y,
-      currentTarget.x,
-      currentTarget.y,
-    );
-  const edge = (enemy: EnemyState, speed: number) =>
-    positionAtTorchEdge(
-      enemy,
-      speed,
-      dt,
-      state,
-      sys,
-      context,
-      band,
-      clearShot(),
-      move,
-    );
-  const hit = (damage: number) =>
-    strike(
-      state,
-      sys,
-      currentTarget,
-      damage,
-      events,
-      currentEnemy.id,
-      currentEnemy,
-      currentEnemy.enemyId,
-    );
-  let hooks: Parameters<typeof updateBossCombat>[3];
-  const makeHooks = (config: EnemyDef): typeof hooks => ({
-    config,
-    windupMultiplier: difficultyModifiers(state).enemyWindupMultiplier,
-    distance: 0,
-    tileSize,
-    hasTag: (tag) => simFeatures.hasTag(state, tag, sys),
-    moveBy: move,
-    pursue,
-    clearPath: clearShot,
-    emitEvent: (type, x, y, payload) =>
-      events.push(makeEvent(type, x, y, payload)),
-    checkPlayerHit: (
-      source,
-      reach = ENEMY_RADIUS + HERO_RADIUS + 3,
-      damage = hooks.config.attackDamage,
-      coneDeg?: number,
-    ) =>
+type Route = "direct" | "pursue" | "flank";
+type BossContext = Parameters<typeof updateBossCombat>[3];
+
+class EnemyHooks implements BossContext {
+  readonly direction = { x: 0, y: 0 };
+  config!: EnemyDef;
+  distance = 0;
+  tileSize = 0;
+  windupMultiplier = 1;
+  route: Route = "direct";
+  pursuit: Route = "pursue";
+  positionRanged?: BossContext["positionRanged"];
+
+  constructor(private readonly frame: EnemyUpdateFrame) {}
+
+  hasTag(tag: Parameters<NonNullable<BossContext["hasTag"]>>[0]) {
+    return simFeatures.hasTag(this.frame.state, tag, this.frame.sys);
+  }
+  moveBy(enemy: EnemyState, dx: number, dy: number) {
+    this.frame.move(enemy, dx, dy, this.route);
+  }
+  pursue(enemy: EnemyState, dx: number, dy: number) {
+    this.frame.move(enemy, dx, dy, this.pursuit);
+  }
+  clearPath() {
+    return this.frame.clearShot();
+  }
+  emitEvent(
+    type: string,
+    x: number,
+    y: number,
+    payload: Record<string, unknown>,
+  ) {
+    this.frame.events.push(makeEvent(type, x, y, payload));
+  }
+  checkPlayerHit(
+    source: EnemyState,
+    reach = ENEMY_RADIUS + HERO_RADIUS + 3,
+    damage = this.config.attackDamage,
+    coneDeg?: number,
+  ) {
+    const { state, sys, target } = this.frame;
+    return (
       (coneDeg
         ? inCone(
             source.x,
             source.y,
             source.dirX,
             source.dirY,
-            currentTarget.x,
-            currentTarget.y,
+            target.x,
+            target.y,
             reach,
             coneDeg,
             HERO_RADIUS,
           )
-        : withinRadius(
-            currentTarget.x - source.x,
-            currentTarget.y - source.y,
-            reach,
-          )) &&
-      clearPath(
-        state,
-        sys,
-        source.x,
-        source.y,
-        currentTarget.x,
-        currentTarget.y,
-      ) &&
-      hit(damage),
-    spawnEnemyThreat: (
-      source,
-      aim,
-      attack,
-      damage = hooks.config.attackDamage,
-    ) => spawnThreat(state, sys, events, source, aim, attack, damage),
-  });
-  const updateSpecial = (
+        : withinRadius(target.x - source.x, target.y - source.y, reach)) &&
+      clearPath(state, sys, source.x, source.y, target.x, target.y) &&
+      this.frame.hit(damage)
+    );
+  }
+  spawnEnemyThreat(
+    source: EnemyState,
+    aim: Point,
+    attack: Parameters<BossContext["spawnEnemyThreat"]>[2],
+    damage = this.config.attackDamage,
+  ) {
+    const { state, sys, events } = this.frame;
+    spawnThreat(state, sys, events, source, aim, attack, damage);
+  }
+}
+
+class EnemyUpdateFrame {
+  active = false;
+  ids: readonly string[] = [];
+  tileSize = 0;
+  dt = 0;
+  events: GameEvent[] = [];
+  context!: ReturnType<typeof runContext>;
+  light!: ReturnType<typeof syncRunLight>;
+  adventure = false;
+  pack = 0;
+  target: Point;
+  private enemy!: EnemyState;
+  private peak = false;
+  private hasBand = false;
+  private shadowFlank = false;
+  private readonly band = torchBand(0);
+  private readonly steering = new SteeringScratch();
+  private readonly desired = { x: 0, y: 0 };
+  private readonly ai = new EnemyHooks(this);
+
+  constructor(
+    readonly state: RunState,
+    readonly sys: Systems,
+  ) {
+    this.target = state.hero;
+  }
+
+  private readonly direct = (enemy: EnemyState, dx: number, dy: number) =>
+    moveEnemyBy(this.state, this.sys, enemy, dx, dy);
+
+  move(enemy: EnemyState, dx: number, dy: number, route: Route = "direct") {
+    if (route === "flank") {
+      const desired = this.desired;
+      desired.x = dx;
+      desired.y = dy;
+      const step = tacticalPursuit(
+        enemy,
+        desired,
+        this.dt,
+        this.state,
+        this.sys,
+        this.context,
+        this.shadowFlank,
+        this.pack,
+        this.peak,
+        this.steering,
+      );
+      moveEnemyBy(this.state, this.sys, enemy, step.x, step.y);
+    } else if (route === "pursue") {
+      const step = chaseDisplacement(this.state, this.sys, enemy, dx, dy);
+      moveEnemyBy(this.state, this.sys, enemy, step.x, step.y);
+    } else moveEnemyBy(this.state, this.sys, enemy, dx, dy);
+  }
+
+  clearShot() {
+    const { state, sys, enemy, target } = this;
+    return clearPath(state, sys, enemy.x, enemy.y, target.x, target.y);
+  }
+
+  private readonly edge = (enemy: EnemyState, speed: number) =>
+    positionAtTorchEdge(
+      enemy,
+      speed,
+      this.dt,
+      this.state,
+      this.sys,
+      this.context,
+      this.band,
+      this.clearShot(),
+      this.direct,
+      this.steering,
+    );
+
+  readonly hit = (damage: number) => {
+    const { state, sys, enemy, target, events } = this;
+    return strike(
+      state,
+      sys,
+      target,
+      damage,
+      events,
+      enemy.id,
+      enemy,
+      enemy.enemyId,
+    );
+  };
+
+  readonly hitProjectile = (p: Projectile, target: Point) => {
+    const { state, sys, events } = this;
+    strike(
+      state,
+      sys,
+      target,
+      p.damage,
+      events,
+      p.sourceId ?? "projectile",
+      (p.bossStrike && state.enemiesById[p.sourceId ?? ""]) || {
+        x: p.x - p.vx,
+        y: p.y - p.vy,
+      },
+      "projectile",
+      p,
+    );
+  };
+
+  readonly legacy = {
+    pursue: (enemy: EnemyState, dx: number, dy: number) =>
+      this.move(enemy, dx, dy, this.ai.pursuit),
+    positionRanged: undefined as BossContext["positionRanged"],
+  };
+
+  updateSpecial(
     special: AdventureSpecialBehavior | undefined,
     enemy: EnemyState,
     config: EnemyDef,
-  ) =>
-    special?.onUpdate?.(enemy, {
+  ) {
+    const { state, sys, dt, events } = this;
+    return special?.onUpdate?.(enemy, {
       state,
       sys,
       config,
@@ -155,80 +225,73 @@ function reusableEnemyContext(state: RunState, sys: Systems) {
       events,
       distance: Math.hypot(state.hero.x - enemy.x, state.hero.y - enemy.y),
     });
-  return {
-    sys,
-    ids,
-    get tileSize() {
-      return tileSize;
-    },
-    get light() {
-      return light;
-    },
-    get adventure() {
-      return adventure;
-    },
-    get pack() {
-      return pack;
-    },
-    move,
-    pursue,
-    approach,
-    get edge() {
-      return hasBand ? edge : undefined;
-    },
-    hit,
-    updateSpecial,
-    select(enemy: EnemyState, target: Point, flank: boolean) {
-      currentEnemy = enemy;
-      currentTarget = target;
-      shadowFlank = flank;
-    },
-    hooksFor(config: EnemyDef) {
-      hooks ??= makeHooks(config);
-      return hooks;
-    },
-    prepare(sec: number, output: GameEvent[]) {
-      dt = sec;
-      events = output;
-      tileSize = sys.data.tileSize;
-      context = runContext(state, sys);
-      light = syncRunLight(state, sys);
-      adventure = !isEternalRun(state);
-      peak = adventure && state.tension?.phase === "peak";
-      const radius = adventure ? heldTorchRadius(state, sys) : 0;
-      hasBand = radius > 0;
-      if (hasBand) torchBand(radius, band);
-      currentTarget = state.hero;
-      pack = snapshotEnemyCrowd(state, sys, context, adventure, tileSize, ids);
-      if (hooks) {
-        hooks.pursue = pursue;
-        hooks.moveBy = move;
-        hooks.positionRanged = undefined;
-        hooks.windupMultiplier =
-          difficultyModifiers(state).enemyWindupMultiplier;
-        hooks.tileSize = tileSize;
-      }
-    },
-  };
+  }
+
+  select(enemy: EnemyState, target: Point, flank: boolean) {
+    this.enemy = enemy;
+    this.target = target;
+    this.shadowFlank = flank;
+  }
+
+  hooksFor(
+    config: EnemyDef,
+    distance: number,
+    route: Route,
+    pursuit: Route,
+    ranged: boolean,
+  ) {
+    const hooks = this.ai;
+    hooks.config = config;
+    hooks.distance = distance;
+    hooks.route = route;
+    hooks.pursuit = pursuit;
+    hooks.positionRanged = ranged && this.hasBand ? this.edge : undefined;
+    this.legacy.positionRanged = hooks.positionRanged;
+    return hooks;
+  }
+
+  prepare(dt: number, events: GameEvent[]) {
+    const { state, sys } = this;
+    this.dt = dt;
+    this.events = events;
+    this.tileSize = sys.data.tileSize;
+    this.context = runContext(state, sys);
+    this.light = syncRunLight(state, sys);
+    this.adventure = !isEternalRun(state);
+    this.peak = this.adventure && state.tension?.phase === "peak";
+    const radius = this.adventure ? heldTorchRadius(state, sys) : 0;
+    this.hasBand = radius > 0;
+    if (this.hasBand) torchBand(radius, this.band);
+    this.target = state.hero;
+    this.ids = enemyIds(state);
+    this.pack = snapshotEnemyCrowd(
+      state,
+      sys,
+      this.context,
+      this.adventure,
+      this.tileSize,
+      this.ids,
+    );
+    this.ai.windupMultiplier = difficultyModifiers(state).enemyWindupMultiplier;
+    this.ai.tileSize = this.tileSize;
+  }
+
+  get moveDirect() {
+    return this.direct;
+  }
+  get hasTorchBand() {
+    return this.hasBand;
+  }
 }
 
-const contexts = new WeakMap<
-  RunState,
-  ReturnType<typeof reusableEnemyContext>
->();
+const contexts = new WeakMap<RunState, EnemyUpdateFrame>();
 
-/** Scratch and hooks are owned by one run and refreshed before dispatching AI. */
-export function createEnemyUpdateContext(
-  state: RunState,
-  sys: Systems,
-  dt: number,
-  events: GameEvent[],
-) {
-  let frame = contexts.get(state);
-  if (frame?.sys !== sys) {
-    frame = reusableEnemyContext(state, sys);
-    contexts.set(state, frame);
-  }
-  frame.prepare(dt, events);
+/** A nested update receives its own frame, including target and hook state. */
+export function acquireEnemyFrame(state: RunState, sys: Systems) {
+  const cached = contexts.get(state);
+  if (cached?.active) return new EnemyUpdateFrame(state, sys);
+  if (cached?.sys === sys) return cached;
+  const frame = new EnemyUpdateFrame(state, sys);
+  contexts.set(state, frame);
   return frame;
 }

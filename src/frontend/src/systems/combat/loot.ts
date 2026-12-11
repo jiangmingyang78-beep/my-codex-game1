@@ -1,12 +1,17 @@
 import type { DropDef } from "@/core/dataTypes";
+import { removeEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import { drawStream } from "@/core/rngStreams";
 import { adventureTier } from "@/core/spatialEncounters";
 import { lootProbability } from "@/core/spatialGradient";
+import { directorSupplyBias } from "@/core/tensionDirector";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
+import { INK_RESONANCE } from "@/features/ink/sim/inkAbilityConfig";
+import { getInkState } from "@/features/ink/sim/inkPolarity";
+import { inkResonance } from "@/features/ink/sim/inkResonance";
 import { discoverRecipes } from "@/systems/recipeBook";
-import { addItem } from "../inventory";
+import { addItem, freeSpace } from "../inventory";
 import { countBeaconSeals } from "../world/dawn";
 import { runTerrain } from "../world/runTerrain";
 import { rewardAdventureBoon } from "./adventureBoonRewards";
@@ -55,13 +60,17 @@ function rollDrops(
   drops: readonly DropDef[],
   x: number,
   y: number,
+  bonus = 0,
+  respite = false,
 ): void {
   const tier = adventureTier(sys, x, y);
   for (const drop of drops) {
     if (drop.pickupId && fixedDropIssued(state, drop.pickupId)) continue;
-    const probability = drop.pickupId
-      ? drop.probability
-      : lootProbability(drop.probability, drop.itemId, tier);
+    const probability =
+      drop.pickupId || drop.probability === 0
+        ? drop.probability
+        : lootProbability(drop.probability, drop.itemId, tier) *
+          (1 + bonus + (respite ? directorSupplyBias(state, drop.itemId) : 0));
     if (
       probability < 1 &&
       !(probability > 0 && drawStream(state, "loot") < probability)
@@ -114,7 +123,7 @@ export function defeatEnemy(
   playerKill = true,
 ): void {
   if (state.enemiesById[enemy.id] !== enemy) return;
-  delete state.enemiesById[enemy.id];
+  removeEnemy(state, enemy.id);
   const def = sys.data.enemies.get(enemy.enemyId);
   if (enemy.nightRound === null) {
     state.changesByObjectId[enemy.spawnId] = { defeated: true };
@@ -135,7 +144,13 @@ export function defeatEnemy(
       true,
     );
   }
-  if (def) rollDrops(state, sys, def.drops, enemy.x, enemy.y);
+  if (def) {
+    const bonus =
+      playerKill && getInkState(state).stage === 4
+        ? inkResonance(state).chainLevel * INK_RESONANCE.chainLootBonusPerLevel
+        : 0;
+    rollDrops(state, sys, def.drops, enemy.x, enemy.y, bonus, playerKill);
+  }
   const peakCleared =
     enemy.spawnId === TENSION_PEAK_SPAWN &&
     state.tension !== undefined &&
@@ -202,6 +217,9 @@ export function collectGroundLoot(
             itemId: loot.itemId,
             reason: "inventory_full",
             groundLoot: true,
+            count: loot.count,
+            shortfall:
+              loot.count - freeSpace(sys.data, state.inventory, loot.itemId),
           }),
         );
       }

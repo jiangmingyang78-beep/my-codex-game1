@@ -1,7 +1,41 @@
 import { type ForestState, type Point, height, width } from "../sim/state";
-import { geography, roomWalkable } from "../sim/waterState";
+import { type Layer, geography, roomWalkable } from "../sim/waterState";
+import { drawChalkbandIsopod } from "./chalkbandIsopod";
+import { drawGhostclawCrayfish } from "./ghostclawCrayfish";
 import { makeProps } from "./mapProps";
 import { center, type makeRect, rand, tileSize } from "./pixelArt";
+
+const borderColors = ["#26322a", "#28382e", "#304036"] as const;
+const mudColors = ["#443b2b", "#453e2e", "#534732"] as const;
+const waterColors = ["#183e3c", "#204342", "#224946"] as const;
+
+function cavernTiles(layer: Layer) {
+  const tiles = [];
+  for (let y = 3; y < 18; y++) {
+    for (let x = 6; x < 30; x++) {
+      const border = x < 9 || x > 26 || y < 6;
+      const mud = layer === "low" && y >= 12;
+      const colors = border ? borderColors : mud ? mudColors : waterColors;
+      tiles.push({
+        px: x * tileSize,
+        py: y * tileSize,
+        color: colors[Math.floor(rand(x, y, 2) * colors.length)],
+        floor: roomWalkable(layer, { x, y }),
+        wave: !border && !mud,
+        phase: x * 7 + y * 4,
+      });
+    }
+  }
+  return tiles;
+}
+
+const tilesByLayer: Partial<Record<Layer, ReturnType<typeof cavernTiles>>> = {};
+
+// The arch geometry is shared by both water levels.
+const arch = Array.from({ length: 17 }, (_, i) => ({
+  x: (9 + i) * tileSize,
+  y: (9 - Math.round(Math.sin((i / 16) * Math.PI) * 3)) * tileSize,
+}));
 
 export function makeCavern(rect: ReturnType<typeof makeRect>) {
   const { sprite } = makeProps(rect);
@@ -15,38 +49,27 @@ export function makeCavern(rect: ReturnType<typeof makeRect>) {
     const low = layer === "low";
     const T = tileSize;
     rect("#182622", 0, 0, width * T, height * T);
-    for (let y = 3; y < 18; y++) {
-      for (let x = 6; x < 30; x++) {
-        const border = x < 9 || x > 26 || y < 6;
-        const mud = low && y >= 12;
-        const color = border
-          ? ["#26322a", "#28382e", "#304036"]
-          : mud
-            ? ["#443b2b", "#453e2e", "#534732"]
-            : ["#183e3c", "#204342", "#224946"];
-        rect(
-          color[Math.floor(rand(x, y, 2) * color.length)],
-          x * T,
-          y * T,
-          T,
-          T,
-        );
-        if (roomWalkable(layer, { x, y })) {
-          rect(low ? "#74654b" : "#97947a", x * T, y * T, T, T);
-          rect(low ? "#60513c" : "#6b7560", x * T, y * T + 13, T, 3);
-          rect(low ? "#8b7758" : "#b1a68b", x * T + 2, y * T + 2, 10, 2);
-        } else if (!border && !mud) {
-          const wave = (x * 7 + y * 4 + Math.floor(tick * 6)) % 9;
-          rect("#356363", x * T + wave, y * T + 7, 6);
-        }
+    const waveTick = Math.floor(tick * 6);
+    let tiles = tilesByLayer[layer];
+    if (!tiles) {
+      tiles = cavernTiles(layer);
+      tilesByLayer[layer] = tiles;
+    }
+    for (const tile of tiles) {
+      const { px, py } = tile;
+      rect(tile.color, px, py, T, T);
+      if (tile.floor) {
+        rect(low ? "#74654b" : "#97947a", px, py, T, T);
+        rect(low ? "#60513c" : "#6b7560", px, py + 13, T, 3);
+        rect(low ? "#8b7758" : "#b1a68b", px + 2, py + 2, 10, 2);
+      } else if (tile.wave) {
+        const wave = (tile.phase + waveTick) % 9;
+        rect("#356363", px + wave, py + 7, 6);
       }
     }
-    // The arch and the chipped crown stay in place on both water levels.
-    for (let x = 9; x <= 25; x++) {
-      const rise = Math.round(Math.sin(((x - 9) / 16) * Math.PI) * 3);
-      const y = 9 - rise;
-      rect("#46594d", x * T, y * T - 12, T, 5);
-      rect("#86917a", x * T, y * T - 8, T - 1, 3);
+    for (const { x, y } of arch) {
+      rect("#46594d", x, y - 12, T, 5);
+      rect("#86917a", x, y - 8, T - 1, 3);
     }
     rect("#16211e", 17 * T + 2, 6 * T - 14, 3, 8);
     rect("#16211e", 17 * T + 5, 6 * T - 9, 4, 3);
@@ -71,6 +94,8 @@ export function makeCavern(rect: ReturnType<typeof makeRect>) {
         rect("#d8cd90", x - 6, y - 5, 10, 2);
       }
     }
+    if (!low) drawGhostclawCrayfish(rect, tick);
+    if (low) drawChalkbandIsopod(rect, tick);
     if (target) rect("#f2d99d", target.x * T + 1, target.y * T + 13, T - 2, 2);
     sprite("hero", at, tick);
   };

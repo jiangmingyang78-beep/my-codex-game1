@@ -13,9 +13,18 @@ export type PackedChunk = readonly [
   runs: readonly number[],
 ];
 export type WorldLayers = Partial<
-  Record<"terrain" | "elements" | "water" | "explored", readonly PackedChunk[]>
+  Record<
+    "terrain" | "elements" | "water" | "explored" | "chemistry",
+    readonly PackedChunk[]
+  >
 >;
-const layerNames = ["terrain", "elements", "water", "explored"] as const;
+const layerNames = [
+  "terrain",
+  "elements",
+  "water",
+  "explored",
+  "chemistry",
+] as const;
 const maxChunks = 8192;
 const maxGridCells = 1024 * 1024;
 
@@ -152,8 +161,8 @@ function validateLayers(value: unknown): asserts value is WorldLayers {
       seen.add(id);
       validateRuns(
         chunk[2],
-        key === "elements" ? CHUNK_CELLS * 3 : CHUNK_CELLS,
-        key === "elements" ? 120 : 255,
+        CHUNK_CELLS * (key === "elements" ? 3 : key === "chemistry" ? 6 : 1),
+        key === "elements" || key === "chemistry" ? 120 : 255,
       );
     }
   }

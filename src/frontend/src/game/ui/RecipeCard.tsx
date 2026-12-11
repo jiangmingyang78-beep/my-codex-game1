@@ -1,3 +1,4 @@
+import { itemName, loadGameData } from "@/core/gameData";
 import { useId, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
@@ -40,6 +41,7 @@ export function RecipeCard({
     <button
       type="button"
       className="touch-transparency text-xs text-frost underline"
+      aria-label={`Item details: ${itemName(loadGameData(), row.outputItemId)}`}
       data-lookup-trigger
       data-lookup-item={row.outputItemId}
     >

@@ -27,9 +27,13 @@ test("worn processor promises the unlocked camp repair only where it applies", (
 		/Worn out · Repairs at dawn \(\+8 durability\)$/,
 	);
 	assert.match(getStatus("804", []), /Worn out$/);
-	assert.match(getStatus("80,80", perk), /Worn out$/);
+	assert.match(
+		getStatus("80,80", perk),
+		/Worn out · Dawn repairs only work inside camp$/,
+	);
+	assert.match(getStatus("80,80", []), /Worn out$/);
 	state.job = "ready";
-	assert.match(getStatus("804", perk), /Output blocked$/);
+	assert.match(getStatus("804", perk), /Output blocked · Use Collect to take the finished batch[.]$/);
 	state.job = undefined;
 	state.hp = 8;
 	assert.match(getStatus("804", perk), /Processing$/);
@@ -60,5 +64,5 @@ test("idle kiln names only missing wood without changing its buffered items", ()
 	assert.match(getStatus({ stock: { wood: 1 } }), /Waiting · Need Wood ×1$/);
 	assert.match(getStatus({ stock: { wood: 2 } }), /Processing$/);
 	assert.match(getStatus({ stock: { wood: 2, charBlock: 99 } }), /Waiting$/);
-	assert.match(getStatus({ stock: {}, job: "ready" }), /Output blocked$/);
+	assert.match(getStatus({ stock: {}, job: "ready" }), /Output blocked · Use Collect to take the finished batch[.]$/);
 });

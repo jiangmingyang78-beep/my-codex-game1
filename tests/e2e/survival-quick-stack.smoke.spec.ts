@@ -6,7 +6,12 @@ const wood = "cailiao-0001";
 const stone = "cailiao-0002";
 const cell = "804";
 
-async function openChest(page: Page, chestWood = 97, packWood = 5) {
+async function openChest(
+  page: Page,
+  chestWood = 97,
+  packWood = 5,
+  chestStone = 0,
+) {
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -14,19 +19,22 @@ async function openChest(page: Page, chestWood = 97, packWood = 5) {
   await page.locator("#saveFarm").click();
   await page.goto("/env.json");
   await page.evaluate(
-    ({ slot, cell, wood, stone, chestWood, packWood }) => {
+    ({ slot, cell, wood, stone, chestWood, packWood, chestStone }) => {
       const raw = localStorage.getItem(slot);
       if (!raw) throw new Error("Missing disposable seed 52");
       const save = JSON.parse(raw);
       save.survival.builds[cell] = "jianzhu-0012";
       save.survival.facilityStates[cell] = {
         hp: 40,
-        stock: chestWood ? { [wood]: chestWood } : {},
+        stock: {
+          ...(chestWood ? { [wood]: chestWood } : {}),
+          ...(chestStone ? { [stone]: chestStone } : {}),
+        },
       };
       Object.assign(save.survival.stock, { [wood]: packWood, [stone]: 2 });
       localStorage.setItem(slot, JSON.stringify(save));
     },
-    { slot, cell, wood, stone, chestWood, packWood },
+    { slot, cell, wood, stone, chestWood, packWood, chestStone },
   );
   await page.goto("/survival.html");
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
@@ -62,7 +70,7 @@ test("Quick stack reports exactly the items moved and explains a no-op", async (
   expect(survival.stock[wood]).toBe(3);
   expect(survival.stock[stone]).toBe(2);
   expect(survival.facilityStates[cell].stock).toEqual({ [wood]: 99 });
-  await expect(status).toHaveText("Moved 2 items into existing chest stacks.");
+  await expect(status).toHaveText("Moved into chest: Wood ×2.");
   await expect(status).toHaveAttribute("role", "status");
   await quick.click();
   await expect(status).toHaveText(
@@ -96,7 +104,7 @@ test("A refused save keeps the Quick Stack receipt and retry warning", async ({
 
   await quick.click();
   await expect(inChest).toContainText("99");
-  await expect(status).toContainText("Moved 2 items");
+  await expect(status).toContainText("Moved into chest: Wood ×2.");
   await expect(status).toContainText("only in the current tab");
   expect(await read()).toBe(before);
 
@@ -136,3 +144,27 @@ for (const [chestWood, packWood, message] of [
     );
   });
 }
+
+test("Quick stack names both moved items and does not include a full or untouched stack", async ({
+  page,
+}) => {
+  const { status, quick, read, reopen } = await openChest(page, 98, 5, 72);
+  await quick.click();
+  await expect(status).toHaveText(
+    /^Moved into chest: (Wood ×1 · Stone ×2|Stone ×2 · Wood ×1)\.$/,
+  );
+  await expect(status).toHaveAttribute("role", "status");
+  const saved = JSON.parse((await read()) ?? "null").survival;
+  expect(saved.stock[wood]).toBe(4);
+  expect(saved.stock[stone]).toBe(0);
+  expect(saved.facilityStates[cell].stock).toEqual({ [wood]: 99, [stone]: 74 });
+  await quick.click();
+  await expect(status).toHaveText(
+    "Nothing moved. Matching chest stacks are full.",
+  );
+  await page.reload();
+  await reopen();
+  expect(
+    JSON.parse((await read()) ?? "null").survival.facilityStates[cell].stock,
+  ).toEqual({ [wood]: 99, [stone]: 74 });
+});

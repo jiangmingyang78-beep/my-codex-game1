@@ -4,6 +4,7 @@ import { heroMaxHp } from "@/systems/itemEffects";
 import { debugActions } from "./debugActions";
 import { registerDefaultFeatures } from "./features/defaultFeatures";
 import { loadGameData } from "./gameData";
+import { isInkGestureCommand } from "./inkGestureCommand";
 import { saveChecksum } from "./rleSaveCodec";
 import { serializeRngStreams } from "./rngStreams";
 import { isRecord } from "./saveMigration";
@@ -25,6 +26,8 @@ export type Entry =
 
 export interface CommandTape {
   version: 1;
+  chemistry?: 1;
+  director?: 1;
   seed: number;
   mode: TapeMode;
   heroId: string;
@@ -110,12 +113,13 @@ function validPayload(type: unknown, p: unknown) {
     case "command":
     case "panel":
       return (
-        isRecord(p) &&
-        typeof p.id === "string" &&
-        commands.some((k) => k === p.type) &&
-        (p.type !== "debug" || debugActions.some((id) => id === p.id)) &&
-        (p.type !== "loadout" || p.id === "standard" || p.id === "free") &&
-        (p.type !== "allGear" || p.id === "all" || p.id === "none")
+        isInkGestureCommand(p) ||
+        (isRecord(p) &&
+          typeof p.id === "string" &&
+          commands.some((k) => k === p.type) &&
+          (p.type !== "debug" || debugActions.some((id) => id === p.id)) &&
+          (p.type !== "loadout" || p.id === "standard" || p.id === "free") &&
+          (p.type !== "allGear" || p.id === "all" || p.id === "none"))
       );
     case "view":
       return (
@@ -133,6 +137,8 @@ export function parseTape(raw: unknown, data = loadGameData()): CommandTape {
   if (
     !isRecord(raw) ||
     raw.version !== 1 ||
+    (raw.chemistry !== undefined && raw.chemistry !== 1) ||
+    (raw.director !== undefined && raw.director !== 1) ||
     typeof raw.seed !== "number" ||
     raw.seed !== raw.seed >>> 0 ||
     (raw.mode !== "adventure" && raw.mode !== "eternal") ||

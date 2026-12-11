@@ -1,3 +1,4 @@
+import { timeOfDay } from "../timeOfDay";
 import { recordNote } from "./fieldNotes";
 import { type ForestState, balance } from "./state";
 import { near } from "./terrain";
@@ -10,6 +11,17 @@ import {
 } from "./waterState";
 
 const timing = geography.nest;
+const landing = timeOfDay(timing.landing);
+
+function nextVoyageDay(day: number, side: Shore) {
+  const start = side === "north" ? geography.returnDay : 1;
+  const cycle = geography.cycle.length;
+  // Once today's dawn has passed, loosening the rope cannot start its voyage.
+  return day + ((start - waterDay(day) + cycle - 1) % cycle) + 1;
+}
+
+const departureNotice = (day: number, side: Shore) =>
+  `The island will drift ${side === "north" ? "south" : "north"} at dawn on Day ${nextVoyageDay(day, side)}.`;
 
 export function nestDawn(state: ForestState) {
   const { nest } = state.water;
@@ -82,8 +94,12 @@ export function nestActions(
               ? "The mooring is empty. An old waterline circles the post."
               : nest.bound
                 ? "The willow island is tied to this post."
-                : "The rope is loose. The island will move with the next current.";
-        state.last = label;
+                : departureNotice(state.day, side);
+        state.last = nest.voyage
+          ? nest.voyage.side === side
+            ? `${label} It docks here at ${landing}.`
+            : `The island is drifting toward ${geography.shore[nest.voyage.side].name}. It docks at ${landing}.`
+          : label;
         recordNote(state, noteId, bank, label);
       },
     },
@@ -91,7 +107,7 @@ export function nestActions(
   if (nest.voyage?.side === side)
     actions.push({
       id: "water-wait-island",
-      label: "Wait on dry land for the island",
+      label: `Wait on dry land until ${landing}`,
       priority: 3,
       run: () => waitTo(timing.landing),
     });
@@ -100,15 +116,15 @@ export function nestActions(
     actions.push({
       id: "water-toggle-mooring",
       label: nest.bound
-        ? "Loosen the mooring rope"
+        ? side === "south" && waterDay(state.day + 1) === 1
+          ? "Loosen the mooring rope · Skips tomorrow’s nest birds"
+          : "Loosen the mooring rope"
         : "Tie the island to this mooring",
       run: () => {
         nest.bound = !nest.bound;
         state.last = nest.bound
           ? "The island will stay at this mooring."
-          : side === "north"
-            ? "The island will drift south on water day 7."
-            : "The island will drift north on the next water day 1.";
+          : departureNotice(state.day, side);
         recordNote(state, noteId, bank, state.last);
       },
     });

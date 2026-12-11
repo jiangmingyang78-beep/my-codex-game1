@@ -11,16 +11,16 @@ test("Watch Sentry inspection tracks charge and wear without changing firing", (
 	const cell = "754";
 	const def = facilities.sentry;
 	assert.equal(def.kind, "defense");
-	const state = readFacility(def, { hp: def.wear, progress: 0 });
+	const state = readFacility(def, { hp: def.wear / 2, progress: 0 });
 	const states = { [cell]: state };
 	const builds = { [cell]: "sentry" };
 	const run = {
 		survival: { facilityStates: states },
 		plans: { sentry: { name: "Watch Sentry" } },
 	};
-	const status = () =>
+	const read = (name: string) =>
 		survivalBuildingDetails(run, cell, "sentry").rows.find(
-			([label]) => label === "Status",
+			([label]) => label === name,
 		)?.[1];
 	const hits: number[] = [];
 	const enemy = { x: 72 + def.radius, y: 248, hp: 5 };
@@ -36,15 +36,17 @@ test("Watch Sentry inspection tracks charge and wear without changing firing", (
 			16,
 		);
 
-	assert.equal(status(), "Recharging · 2 s");
+	assert.equal(read("Status"), "Recharging · 2 s");
+	assert.equal(read("Shots before repair"), "1");
 	tick(1.25, []);
-	assert.equal(status(), "Recharging · 1 s");
+	assert.equal(read("Status"), "Recharging · 1 s");
 	tick(0.75, []);
-	assert.equal(status(), "Ready · Waiting for a target");
+	assert.equal(read("Status"), "Ready · Waiting for a target");
 	tick(0.1, [enemy]);
 	assert.deepEqual(hits, [def.damage]);
 	assert.equal(state.progress, 0);
-	assert.equal(status(), "Worn out · Cannot fire");
+	assert.equal(read("Status"), "Worn out · Cannot fire");
+	assert.equal(read("Shots before repair"), "0");
 	tick(10, [enemy]);
 	assert.deepEqual(hits, [def.damage]);
 });

@@ -1,0 +1,36 @@
+{
+  "name": "Silverseam Longhorn",
+  "region": "old_mill",
+  "edge": [63, 36],
+  "palette": {
+    "D": "#282733",
+    "L": "#655747",
+    "B": "#805947",
+    "H": "#af7965",
+    "S": "#a3a7a4"
+  },
+  "frames": [
+    [
+      "........D...D..",
+      ".........D.D...",
+      "....L....DDD...",
+      "..LDDBBDDHSD...",
+      ".DDBBSBBDDH....",
+      ".DDBBBSDDLL....",
+      "..LDDDDD.L.L...",
+      "....L.L.L...L..",
+      "..............."
+    ],
+    [
+      "......D......D.",
+      ".......DD..DD..",
+      "....L....DDD...",
+      "..LDDBBDDHSD...",
+      ".DDBBSBBDDH....",
+      ".DDBBBSDDLL....",
+      "..LDDDDD.L.L...",
+      "....L.L.L...L..",
+      "..............."
+    ]
+  ]
+}

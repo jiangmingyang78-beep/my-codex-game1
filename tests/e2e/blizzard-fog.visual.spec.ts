@@ -21,7 +21,7 @@ test("Survival mixes edge fog over two seconds using the original storm modifier
   await page.locator("#createWorld").click();
   await expect(page.locator("#worldSeed")).toContainText("42");
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2_000));
-  const { samples, images } = await page.evaluate(async () => {
+  const { idle, samples, images } = await page.evaluate(async () => {
     const path = "/src/systems/survival/weatherSystem.ts";
     const { deserializeWeather, tickWeather, getWeatherModifiers } =
       await import(/* @vite-ignore */ path);
@@ -46,6 +46,29 @@ test("Survival mixes edge fog over two seconds using the original storm modifier
       if (this.fillStyle === fog) alpha = this.globalAlpha;
       originalFill.apply(this, args);
     };
+    const probe = document.createElement("canvas");
+    probe.width = 100;
+    probe.height = 80;
+    const probeCtx = probe.getContext("2d")!;
+    const clear = getWeatherModifiers(
+      deserializeWeather({ weatherId: "clear", remainingSec: 120 }, 42),
+    );
+    const counters = { save: 0, restore: 0 };
+    for (const key of ["save", "restore"] as const) {
+      const original = probeCtx[key].bind(probeCtx);
+      probeCtx[key] = () => {
+        counters[key]++;
+        original();
+      };
+    }
+    const before = probe.toDataURL();
+    for (let frame = 0; frame < 24; frame++) {
+      run.weatherRenderer.updateAndDraw(
+        probeCtx, 100, 80, 1 / 60, clear, false, undefined,
+        { x: 130, y: 40, radius: 20, strength: 1 },
+      );
+    }
+    const idle = { ...counters, identicalPixels: before === probe.toDataURL() };
     run.weatherRenderer.resetFog();
     const snow = deserializeWeather(
       { weatherId: "light_snow", remainingSec: 120 },
@@ -84,8 +107,9 @@ test("Survival mixes edge fog over two seconds using the original storm modifier
       });
       images.push(canvas.toDataURL());
     }
-    return { samples, images };
+    return { idle, samples, images };
   });
+  expect(idle).toEqual({ save: 0, restore: 0, identicalPixels: true });
   expect(samples).toHaveLength(3);
   for (const [i, value] of [0.04, 0.15, 0.26].entries())
     expect(samples[i].fog).toBeCloseTo(value, 3);

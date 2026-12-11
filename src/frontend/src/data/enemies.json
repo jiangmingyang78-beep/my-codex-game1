@@ -218,6 +218,7 @@
     },
     {
       "id": "frost_crow",
+      "inkPolarity": "white",
       "faction": "beast",
       "name": "Frost Crow Thrower",
       "regionIds": ["old_mill", "deep_woods"],
@@ -598,6 +599,7 @@
     },
     {
       "id": "coal_shade",
+      "inkPolarity": "black",
       "shadowFlank": true,
       "faction": "shadow",
       "name": "Coal Shade",

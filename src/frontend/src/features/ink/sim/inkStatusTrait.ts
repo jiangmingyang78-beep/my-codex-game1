@@ -1,11 +1,20 @@
 import { type TraitWorld, defineTrait } from "@/core/ecs/traitWorld";
 import type { RunState, Systems } from "@/core/types";
 import {
+  type CombatInkPolarity,
+  type EnemyInkPolarity,
   INK_STAGES,
   type InkPolarity,
   type InkStage,
 } from "./inkAbilityConfig";
-import { canHarvestInkRift, getInkState, isInsideInkSeal } from "./inkPolarity";
+import {
+  getInkState,
+  heroCombatPolarity,
+  isInsideInkSeal,
+} from "./inkPolarity";
+import { canHarvestInkRift } from "./inkPolarity";
+import { inkResonance } from "./inkResonance";
+import { chargedInkRift } from "./inkRift";
 
 export interface InkHudState {
   stage: InkStage;
@@ -20,6 +29,13 @@ export interface InkHudState {
   maxHpPenalty: number;
   scarCount: number;
   riftAvailable: boolean;
+  wet: boolean;
+  brittle: boolean;
+  riftCharged: boolean;
+  combatPolarity: CombatInkPolarity | null;
+  chainPolarity: EnemyInkPolarity | null;
+  chainCount: number;
+  chainLevel: number;
 }
 
 export const InkStatusTrait = defineTrait<InkHudState>(() => ({
@@ -35,6 +51,13 @@ export const InkStatusTrait = defineTrait<InkHudState>(() => ({
   maxHpPenalty: 0,
   scarCount: 0,
   riftAvailable: false,
+  wet: false,
+  brittle: false,
+  riftCharged: false,
+  combatPolarity: null,
+  chainPolarity: null,
+  chainCount: 0,
+  chainLevel: 0,
 }));
 
 export function publishInkStatus(
@@ -64,6 +87,14 @@ export function publishInkStatus(
       : 0;
   draft.maxHpPenalty = ink.maxHpPenalty;
   draft.scarCount = ink.scarMask.size;
-  draft.riftAvailable = canHarvestInkRift(state, sys);
+  const chain = ink.stage === 4 ? inkResonance(state) : undefined;
+  draft.combatPolarity = heroCombatPolarity(state, sys);
+  draft.chainPolarity = chain?.chainPolarity ?? null;
+  draft.chainCount = chain?.chainCount ?? 0;
+  draft.chainLevel = chain?.chainLevel ?? 0;
+  draft.wet = (state.hero.chemistryStatus?.wet ?? 0) > 0;
+  draft.brittle = (state.hero.chemistryStatus?.brittle ?? 0) > 0;
+  draft.riftCharged = chargedInkRift(state, sys);
+  draft.riftAvailable = draft.riftCharged || canHarvestInkRift(state, sys);
   world.commit(entity, InkStatusTrait);
 }

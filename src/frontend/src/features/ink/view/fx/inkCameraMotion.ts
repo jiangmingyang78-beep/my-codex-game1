@@ -1,3 +1,5 @@
+import type { CombatFeelController } from "@/game/feedback/CombatFeelController";
+import { COMBAT_FEEL_PRESETS } from "@/game/feedback/combatFeelPresets";
 import type { InkPostFxInputs } from "../lighting/inkPostFxInputs";
 
 /** Shared motion inputs for the ink field, line boil, paper streaks and frame mattes. */
@@ -7,6 +9,11 @@ export class InkCameraMotion {
   private lastY = 0;
   private dx = 0;
   private dy = 0;
+
+  polarityBreak(combat: CombatFeelController): void {
+    const { breakHitstopMs, breakShake } = COMBAT_FEEL_PRESETS.inkPolarity;
+    combat.triggerImpact(breakHitstopMs, breakShake, 0);
+  }
 
   advanceMatte(open: boolean, sec: number): void {
     if (sec <= 0) return;

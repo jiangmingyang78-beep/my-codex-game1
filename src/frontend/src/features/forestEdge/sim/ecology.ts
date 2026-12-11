@@ -4,7 +4,6 @@ import { cavernDawn } from "./cavern";
 import { nestClock, nestDawn } from "./nest";
 import { fruitClock, shoreDawn } from "./shore";
 import {
-  type Animal,
   type ForestState,
   type Point,
   balance,
@@ -15,6 +14,9 @@ import {
 } from "./state";
 import { distance, journey, route } from "./terrain";
 import { geography, waterLayer } from "./waterState";
+import { wildlife } from "./wildlife";
+
+export { wildlife };
 
 const {
   wolfDen,
@@ -132,26 +134,6 @@ function beginNight(state: ForestState) {
     : state.fence
       ? "Deer linger outside the garden fence."
       : "The garden is exposed. Watch for deer coming down from the woods.";
-}
-
-export function wildlife(state: ForestState) {
-  const night = state.night;
-  if (!night) return [];
-  const progress = (state.minute - balance.dusk) / balance.patrolMinutes;
-  const animals: Animal[] = ["wolf", "deer"];
-  return animals.flatMap((kind) => {
-    const path = night[kind];
-    const position =
-      path[
-        Math.min(
-          path.length - 1,
-          Math.max(0, Math.floor(progress * path.length)),
-        )
-      ];
-    if (!position) return [];
-    const point = kind === "wolf" ? (night.pursuit ?? position) : position;
-    return [{ ...point, kind }];
-  });
 }
 
 function finishNight(

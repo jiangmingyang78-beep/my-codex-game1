@@ -12,7 +12,7 @@ const attenuation = 38;
 const evaporation = 9;
 const source = 255;
 const meltwater = 196;
-export const wadingDepth = 92;
+const wadingDepth = 92;
 
 export interface FluidTerrain {
   /** A negative height blocks fluid. Equal heights receive weaker runoff. */
@@ -58,6 +58,10 @@ export class LocalCellularAutomata {
         chunkCell(x, y)
       ] ?? 0
     );
+  }
+
+  isWading(x: number, y: number): boolean {
+    return this.depthAt(x, y) >= wadingDepth;
   }
 
   observe(x: number, y: number, terrain: FluidTerrain): void {

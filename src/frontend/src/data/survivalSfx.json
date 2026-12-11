@@ -193,5 +193,142 @@
       "attackSec": 0.045,
       "gain": 0.06
     }
-  ]
+  ],
+  "procedural": {
+    "materialWood": {
+      "wave": "triangle",
+      "frequency": 188,
+      "attack": 0.004,
+      "decay": 0.035,
+      "sustain": 0.022,
+      "release": 0.14,
+      "gain": 0.2,
+      "slide": -125,
+      "filterHz": 950,
+      "delay": 0.028
+    },
+    "materialIce": {
+      "wave": "noise",
+      "frequency": 3150,
+      "attack": 0.002,
+      "decay": 0.031,
+      "sustain": 0.014,
+      "release": 0.09,
+      "gain": 0.13,
+      "slide": -1450,
+      "pitchJump": 900,
+      "filterHz": 3600
+    },
+    "materialCrystal": {
+      "wave": "sine",
+      "frequency": 1130,
+      "attack": 0.004,
+      "decay": 0.045,
+      "sustain": 0.045,
+      "release": 0.24,
+      "gain": 0.13,
+      "slide": -170,
+      "pitchJump": 370,
+      "delay": 0.072
+    },
+    "materialFlesh": {
+      "wave": "sawtooth",
+      "frequency": 99,
+      "attack": 0.006,
+      "decay": 0.04,
+      "sustain": 0.021,
+      "release": 0.14,
+      "gain": 0.19,
+      "slide": -50,
+      "filterHz": 470
+    },
+    "inkBrush": {
+      "wave": "noise",
+      "frequency": 820,
+      "attack": 0.008,
+      "decay": 0.018,
+      "sustain": 0.025,
+      "release": 0.052,
+      "gain": 0.068,
+      "slide": -180,
+      "filterHz": 820
+    },
+    "inkAbsorb": {
+      "wave": "sine",
+      "frequency": 261.63,
+      "attack": 0.012,
+      "decay": 0.038,
+      "sustain": 0.05,
+      "release": 0.22,
+      "gain": 0.12,
+      "slide": 14,
+      "delay": 0.05
+    },
+    "inkBreak": {
+      "wave": "square",
+      "frequency": 261.63,
+      "attack": 0.004,
+      "decay": 0.045,
+      "sustain": 0.015,
+      "release": 0.135,
+      "gain": 0.075,
+      "slide": -15,
+      "filterHz": 1600
+    },
+    "inkChain": {
+      "wave": "triangle",
+      "frequency": 261.63,
+      "attack": 0.009,
+      "decay": 0.06,
+      "sustain": 0.09,
+      "release": 0.21,
+      "gain": 0.135,
+      "delay": 0.077
+    },
+    "darkFootstep": {
+      "wave": "noise",
+      "frequency": 570,
+      "attack": 0.014,
+      "decay": 0.04,
+      "sustain": 0.035,
+      "release": 0.17,
+      "gain": 0.14,
+      "slide": -230,
+      "filterHz": 570
+    },
+    "twigSnap": {
+      "wave": "noise",
+      "frequency": 2100,
+      "attack": 0.001,
+      "decay": 0.019,
+      "sustain": 0.014,
+      "release": 0.075,
+      "gain": 0.13,
+      "slide": -750,
+      "pitchJump": 430,
+      "filterHz": 2350
+    },
+    "pressureHeart": {
+      "wave": "sine",
+      "frequency": 66,
+      "attack": 0.014,
+      "decay": 0.035,
+      "sustain": 0.024,
+      "release": 0.11,
+      "gain": 0.105,
+      "slide": -23,
+      "delay": 0.145
+    },
+    "pressurePine": {
+      "wave": "noise",
+      "frequency": 560,
+      "attack": 0.13,
+      "decay": 0.16,
+      "sustain": 0.18,
+      "release": 0.22,
+      "gain": 0.068,
+      "slide": -230,
+      "filterHz": 570
+    }
+  }
 }

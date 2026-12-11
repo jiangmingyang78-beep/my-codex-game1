@@ -144,14 +144,18 @@ export function createParticleRenderer({ ctx, rect }) {
   };
 
   function drawParticleGlows(particles) {
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.globalCompositeOperation = "lighter";
+    let drawing = false;
     for (const p of particles) {
       if (!p.glow || !p.gs) continue;
       const t = 1 - p.life / p.dur;
       const a = particleAlpha(p);
       if (a <= 0.02) continue;
+      if (!drawing) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.globalCompositeOperation = "lighter";
+        drawing = true;
+      }
       let r;
       let k = p.glow;
       if (p.type === PT.fly || p.type === PT.spore) {
@@ -174,7 +178,7 @@ export function createParticleRenderer({ ctx, rect }) {
         Math.round(r * 2),
       );
     }
-    ctx.restore();
+    if (drawing) ctx.restore();
   }
 
   function drawParticles(particles, highlights = false) {

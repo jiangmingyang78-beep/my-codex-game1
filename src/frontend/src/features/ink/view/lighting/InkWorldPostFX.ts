@@ -4,12 +4,16 @@ import { devFrame } from "../../../../game/runtime/frameDelta";
 import type { InkBacklashField } from "./InkBacklashField";
 import type { InkFluidField } from "./InkFluidField";
 import type { InkRadiancePass } from "./InkRadiancePass";
-import { INK_WORLD_FRAG_SHADER } from "./inkImpactStage";
+import {
+  INK_WORLD_FRAG_SHADER,
+  INK_WORLD_STEADY_SHADER,
+} from "./inkImpactStage";
 import {
   INK_MINERAL_LUT_KEY,
   INK_PAPER_LUT_KEY,
   INK_PAPER_VERTEX,
 } from "./inkPaperLut";
+import { INK_COPY_FRAG_SHADER, InkPixelTarget } from "./inkPixelTarget";
 import {
   InkPostFxInputs,
   type InkPostFxUniforms,
@@ -20,7 +24,11 @@ import { inkTuning } from "./inkTuning";
 export type { InkPostFxUniforms } from "./inkPostFxInputs";
 
 export const inkShaderSources = import.meta.env.DEV
-  ? { vertex: INK_PAPER_VERTEX, fragment: INK_WORLD_FRAG_SHADER }
+  ? {
+      vertex: INK_PAPER_VERTEX,
+      fragment: INK_WORLD_FRAG_SHADER,
+      steady: INK_WORLD_STEADY_SHADER,
+    }
   : undefined;
 
 export const INK_POSTFX_KEY = "InkWorldPostFX";
@@ -37,6 +45,9 @@ function bindTexUnit(
 export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
   .PostFXPipeline {
   readonly inputs = new InkPostFxInputs();
+  rawPassesReady = false;
+  private readonly pixelTarget = new InkPixelTarget();
+  private usePixelTarget = false;
   private fluid: InkFluidField | null = null;
   private backlash: InkBacklashField | null = null;
   private radiance: InkRadiancePass | null = null;
@@ -67,17 +78,36 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
       game,
       name: INK_POSTFX_KEY,
       vertShader: INK_PAPER_VERTEX,
-      fragShader: INK_WORLD_FRAG_SHADER,
+      shaders: [
+        { name: "InkSteady", fragShader: INK_WORLD_STEADY_SHADER },
+        { name: "InkCinematic", fragShader: INK_WORLD_FRAG_SHADER },
+        { name: "InkNearestCopy", fragShader: INK_COPY_FRAG_SHADER },
+      ],
     });
   }
 
   onBoot(): void {
-    this.set1i("uPaperTex", 1);
-    this.set1i("uFluidTex", 2);
-    this.set1i("uRadianceTex", 3);
-    this.set1i("uSdfTex", 4);
-    this.set1i("uMineralTex", 5);
-    this.set1i("uBacklashTex", 6);
+    for (const shader of this.shaders) {
+      this.set1i("uMainSampler", 0, shader);
+      this.set1i("uPaperTex", 1, shader);
+      this.set1i("uFluidTex", 2, shader);
+      this.set1i("uRadianceTex", 3, shader);
+      this.set1i("uSdfTex", 4, shader);
+      this.set1i("uMineralTex", 5, shader);
+      this.set1i("uBacklashTex", 6, shader);
+      this.set4f("uInkRaster", 1, 1, 0, 0, shader);
+      this.set2f(
+        "uResolution",
+        this.renderer.width,
+        this.renderer.height,
+        shader,
+      );
+    }
+  }
+
+  contextLost(): void {
+    this.rawPassesReady = false;
+    this.pixelTarget.contextLost();
   }
 
   onPreBatch(): void {
@@ -92,6 +122,12 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     const y = cam.renderRoundPixels ? Math.round(ty) : ty;
     const { width, height } = this.currentRenderTarget;
     const u = this.inputs;
+    const cinematic = u.needsCinematicShader;
+    this.currentShader = this.shaders[cinematic ? 1 : 0];
+    this.usePixelTarget = !cinematic && u.stage > 0;
+    if (this.usePixelTarget)
+      this.pixelTarget.project(this, width, height, x, y, zx, zy);
+    else this.set4f("uInkRaster", 1, 1, 0, 0);
     if (this.backlash?.active)
       this.backlash.project(x, y, zx, zy, width, height);
     writeInkMiracleUniforms(this, u, x, y, zx, zy, width, height);
@@ -157,24 +193,35 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     const t0 = this.profileScene ? performance.now() : 0;
     const { gl, renderer } = this;
     const advance =
-      !import.meta.env.DEV || !devFrame.paused || devFrame.stepping;
-    if (advance && this.fluid && this.inputs.fluidStrength > 0.001) {
-      this.fluid.step(gl, target.width, target.height);
+      this.rawPassesReady &&
+      (!import.meta.env.DEV || !devFrame.paused || devFrame.stepping);
+    const fluid = this.inputs.fluidStrength > 0.001 ? this.fluid : null;
+    const radiance =
+      this.inputs.radianceStrength > 0.001 ? this.radiance : null;
+    const backlashStep = this.backlash?.needsStep;
+    const stepFields = advance && (fluid || radiance || backlashStep);
+    const offscreen = !!stepFields || this.usePixelTarget;
+    if (offscreen) {
+      gl.disable(gl.BLEND);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.disable(gl.STENCIL_TEST);
+    }
+    if (stepFields) {
+      fluid?.step(gl);
+      radiance?.step(gl);
+      if (backlashStep) this.backlash?.step(gl);
+      const state: { currentProgram: typeof renderer.currentProgram | null } =
+        renderer;
+      state.currentProgram = null;
       this.glReset = true;
     }
-    if (advance && this.radiance && this.inputs.radianceStrength > 0.001) {
-      this.radiance.step(gl, target.width, target.height);
-      this.glReset = true;
-    }
-    if (advance && this.backlash?.step(gl, target.width, target.height))
-      this.glReset = true;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer.webGLBuffer);
+    if (this.glReset) {
+      this.currentShader.rebind();
+      this.glReset = false;
+    } else this.currentShader.bind(true);
     const paper = this.game.textures.get(INK_PAPER_LUT_KEY).source[0].glTexture;
     if (paper) this.bindTexture(paper, 1);
-    if (this.glReset) this.rebind();
-    else {
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer.webGLBuffer);
-      this.currentShader.bind(true);
-    }
     const f = this.inputs;
     const fluidTex =
       f.fluidStrength > 0.001 && !f.fluidCurlFallback
@@ -202,10 +249,9 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     const minerals =
       this.game.textures.get(INK_MINERAL_LUT_KEY).source[0].glTexture;
 
-    renderer.popFramebuffer(false, false);
-    if (!renderer.currentFramebuffer)
-      gl.viewport(0, 0, renderer.width, renderer.height);
-    renderer.restoreStencilMask();
+    if (this.usePixelTarget)
+      this.pixelTarget.bind(gl, target.width, target.height);
+    else this.restoreDestination(offscreen);
     bindTexUnit(gl, gl.TEXTURE2, fluidTex ?? fbTex);
     bindTexUnit(gl, gl.TEXTURE3, radTex ?? fbTex);
     bindTexUnit(gl, gl.TEXTURE4, sdfTex ?? fbTex);
@@ -220,7 +266,27 @@ export class InkWorldPostFX extends Phaser.Renderer.WebGL.Pipelines
     bindTexUnit(gl, gl.TEXTURE5, null);
     bindTexUnit(gl, gl.TEXTURE6, null);
     gl.activeTexture(gl.TEXTURE0);
+    if (this.usePixelTarget) {
+      this.restoreDestination(true);
+      const inkShader = this.currentShader;
+      this.pixelTarget.present(this, this.shaders[2]);
+      this.currentShader = inkShader;
+    }
     if (this.profileScene)
       recordInkPostFxDraw(this.profileScene, performance.now() - t0);
+  }
+
+  private restoreDestination(restoreState: boolean): void {
+    this.renderer.popFramebuffer(false, true);
+    if (restoreState) {
+      this.gl.enable(this.gl.BLEND);
+      this.gl.enable(this.gl.SCISSOR_TEST);
+    }
+    this.renderer.restoreStencilMask();
+  }
+
+  destroy(): this {
+    this.pixelTarget.destroy(this.gl);
+    return super.destroy();
   }
 }

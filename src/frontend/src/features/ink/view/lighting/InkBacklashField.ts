@@ -81,25 +81,18 @@ export class InkBacklashField {
     this.riftBounds[3] = top + 8 / BACKLASH_HEIGHT;
   }
 
-  step(gl: WebGLRenderingContext, width: number, height: number): boolean {
-    if (
-      !this.active ||
-      this.mode === "low" ||
-      this.pending + 1e-8 < TICK ||
-      this.failed
-    )
-      return false;
+  get needsStep(): boolean {
+    return (
+      this.active &&
+      this.mode !== "low" &&
+      this.pending + 1e-8 >= TICK &&
+      !this.failed
+    );
+  }
+
+  step(gl: WebGLRenderingContext): void {
+    if (!this.needsStep) return;
     this.pending = Math.max(0, (this.pending - TICK) % TICK);
-    const framebuffer = gl.getParameter(
-      gl.FRAMEBUFFER_BINDING,
-    ) as WebGLFramebuffer | null;
-    const activeTexture = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
-    const blend = gl.isEnabled(gl.BLEND);
-    const scissor = gl.isEnabled(gl.SCISSOR_TEST);
-    const stencil = gl.isEnabled(gl.STENCIL_TEST);
-    gl.disable(gl.BLEND);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.disable(gl.STENCIL_TEST);
     gl.activeTexture(gl.TEXTURE0);
 
     this.resources ??= createBacklashResources(gl);
@@ -107,14 +100,6 @@ export class InkBacklashField {
     else this.failed = true;
 
     gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.activeTexture(activeTexture);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-    gl.viewport(0, 0, width, height);
-    if (blend) gl.enable(gl.BLEND);
-    if (scissor) gl.enable(gl.SCISSOR_TEST);
-    if (stencil) gl.enable(gl.STENCIL_TEST);
-    // The parent pipeline rebinds its program and vertex state.
-    return true;
   }
 
   private draw({ gl, program, mesh, targets }: BacklashResources): void {
@@ -149,9 +134,18 @@ export class InkBacklashField {
     return this.resources?.targets[this.read].tex ?? null;
   }
 
-  destroy(): void {
-    if (this.resources) releaseBacklashResources(this.resources);
+  discardLostContext(): void {
+    this.discardResources();
+    this.failed = false;
+  }
+
+  private discardResources(): void {
     this.resources = null;
     this.pending = this.read = 0;
+  }
+
+  destroy(): void {
+    if (this.resources) releaseBacklashResources(this.resources);
+    this.discardResources();
   }
 }

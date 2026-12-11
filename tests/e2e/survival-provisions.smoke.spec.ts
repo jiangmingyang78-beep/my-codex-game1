@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-type Scenario = "heal" | "food" | "warm" | "warmExtended" | "drinks" | "unneeded" | "empty";
+type Scenario = "heal" | "food" | "warm" | "warmExtended" | "drinks" | "sanity" | "unneeded" | "empty";
 
 async function restoreSupplies(page: Page, scenario: Scenario) {
   const title = () => page.locator('[data-ocid="title.survival_button"]');
@@ -37,6 +37,10 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
     survival.stock["shiwu-0004"] = 1;
     survival.stock["shiwu-0015"] = 1;
     survival.stock["zhiliao-0005"] = 1;
+    if (scenario === "sanity") {
+      survival.survivalCondition.sanity = 87;
+      survival.stock["shiwu-0019"] = 2;
+    }
     if (scenario === "drinks") {
       survival.stock["shiwu-0011"] = 1;
       survival.stock["shiwu-0019"] = 1;
@@ -181,4 +185,29 @@ test("Teas use drink wording and keep their authored Fullness and cold resistanc
   expect(survival.stock["shiwu-0011"]).toBe(0);
   expect(survival.stock["shiwu-0019"]).toBe(0);
   expect(survival.warmUntil).toBeGreaterThan(survival.age);
+});
+
+test("A Winterleaf Infusion previews only the Sanity its drink will restore", async ({
+  page,
+}) => {
+  const { read } = await restoreSupplies(page, "sanity");
+  await page.locator("#openPack").click();
+  const drink = page.locator('#packStock [data-use="winterleafInfusion"]');
+  await expect(drink).toHaveAccessibleName(/Restore [1-9]\d? Sanity/);
+  const preview = Number(
+    /Restore (\d+) Sanity/.exec((await drink.getAttribute("title")) ?? "")?.[1],
+  );
+  expect(preview).toBeGreaterThan(0);
+  expect(preview).toBeLessThan(20);
+  expect((await read()).survival.stock["shiwu-0019"]).toBe(2);
+  await drink.click();
+  await expect(page.locator("#packStatus")).toContainText(`Sanity +${preview}`);
+  await expect(drink).not.toHaveAccessibleName(/Sanity/);
+  const saved = (await read()).survival;
+  expect(saved.survivalCondition.sanity).toBe(100);
+  expect(saved.stock["shiwu-0019"]).toBe(1);
+  await page.locator("#closePack").click();
+  await page.reload();
+  await expect(page.locator("#openPack")).toBeVisible();
+  expect((await read()).survival.survivalCondition.sanity).toBe(100);
 });

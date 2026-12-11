@@ -1,3 +1,4 @@
+import { publishEnemy, removeEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import { enemyMaxHealth } from "@/core/spatialEncounters";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
@@ -25,14 +26,18 @@ export function spawnResidents(state: RunState, sys: Systems): void {
         state.enemiesById[s.spawnId]
       )
         continue;
-      state.enemiesById[s.spawnId] = acquireEnemy(
+      publishEnemy(
+        state,
         s.spawnId,
-        s.enemyId,
-        s.spawnId,
-        point.x,
-        point.y,
-        enemyMaxHealth(def.maxHp, sys, point.x, point.y),
-        null,
+        acquireEnemy(
+          s.spawnId,
+          s.enemyId,
+          s.spawnId,
+          point.x,
+          point.y,
+          enemyMaxHealth(def.maxHp, sys, point.x, point.y),
+          null,
+        ),
       );
     }
   }
@@ -74,7 +79,7 @@ export function spawnNightRaid(
     if (!point || !def || state.enemiesById[id]) continue;
     const at = spawnPoint(state, sys, def.id, point, Boolean(def.phases));
     if (!at) continue;
-    state.enemiesById[id] = acquireEnemy(
+    const enemy = acquireEnemy(
       id,
       s.enemyId,
       s.spawnId,
@@ -83,8 +88,9 @@ export function spawnNightRaid(
       enemyMaxHealth(def.maxHp, sys, at.x, at.y),
       round,
     );
-    state.enemiesById[id].persistent = wave === 0 && i < slots.length;
-    state.enemiesById[id].phase = "chase";
+    publishEnemy(state, id, enemy);
+    enemy.persistent = wave === 0 && i < slots.length;
+    enemy.phase = "chase";
     room--;
     raid.spawnedIds.push(id);
     events.push(
@@ -109,7 +115,7 @@ export function trimNightRaid(state: RunState, sys: Systems): void {
     .filter((e) => !protectedMob(e) && e.nightRound === state.day)
     .sort((a, b) => distance(b) - distance(a));
   for (const e of raiders.slice(0, excess)) {
-    delete state.enemiesById[e.id];
+    removeEnemy(state, e.id);
     enemyPool.release(e);
   }
 }
@@ -119,7 +125,7 @@ export function despawnNightRaid(state: RunState): void {
   for (const id in state.enemiesById) {
     const enemy = state.enemiesById[id];
     if (enemy.nightRound !== null) {
-      delete state.enemiesById[id];
+      removeEnemy(state, id);
       enemyPool.release(enemy);
     }
   }

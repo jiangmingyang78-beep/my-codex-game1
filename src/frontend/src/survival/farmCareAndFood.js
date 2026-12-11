@@ -2,7 +2,8 @@ import { useHotProvision as applyHotProvision } from "../systems/survival.ts";
 import { campProjectEffects } from "../systems/survival/campProjects.ts";
 import { insideSurvivalCamp as insideCamp } from "../systems/survival/survivalBiomes.ts";
 import { animalFeedTime } from "./characterSprites.js";
-import { MAX_HP } from "./config.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
+
 import { provisionAction, provisionProblem } from "./provisionEffects.js";
 import { withSaveWarning } from "./saveWarning.js";
 import { applyFoodCondition } from "./survivalPressure.js";
@@ -116,7 +117,7 @@ export function createFarmCareAndFood(deps, links) {
       shivering: survival.shivering,
       warmUntil: survival.warmUntil ?? 0,
     };
-    const healed = provision.health && player.hp < MAX_HP;
+    const healed = provision.health && player.hp < survivalInkMaxHp(survival);
     const fed = provision.hunger && survival.hunger < 100;
     if (provision.warmth) {
       const until = survival.age + provision.warmth;
@@ -126,7 +127,10 @@ export function createFarmCareAndFood(deps, links) {
     const sanity = applyFoodCondition(survival, id, player, provision.warmth);
     s[id]--;
     if (healed) {
-      player.hp = Math.min(MAX_HP, player.hp + provision.health);
+      player.hp = Math.min(
+        survivalInkMaxHp(survival),
+        player.hp + provision.health,
+      );
       renderHud();
     }
     if (fed)
@@ -136,8 +140,6 @@ export function createFarmCareAndFood(deps, links) {
     const fullness = Math.ceil(survival.hunger) - Math.ceil(before.hunger);
     const warmth =
       Math.ceil(survival.temperature) - Math.ceil(before.temperature);
-    const coldResistance =
-      provision.warmth && Math.ceil(survival.warmUntil - survival.age);
     const effects = [
       health > 0 &&
         (visibleHealth ? `Health +${visibleHealth}` : "Health gain <0.01"),
@@ -147,8 +149,8 @@ export function createFarmCareAndFood(deps, links) {
       before.shivering && !survival.shivering && "Shivering cleared",
       provision.warmth &&
         (survival.warmUntil > before.warmUntil
-          ? `Cold resistance ${coldResistance} s`
-          : `Cold resistance unchanged (${coldResistance} s left)`),
+          ? `Cold resistance ${Math.ceil(provision.warmth)} s`
+          : `Cold resistance unchanged (${Math.ceil(survival.warmUntil - survival.age)} s left)`),
     ]
       .filter(Boolean)
       .join(" · ");

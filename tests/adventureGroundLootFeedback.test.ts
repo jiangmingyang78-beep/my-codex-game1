@@ -29,7 +29,7 @@ test("A full berry stack preserves both berries and reports the item only once",
   assert.equal(events[0].type, EVT.pickupRefused);
   assert.deepEqual(describeInteractionFeedback(events[0], sys)?.toast, {
     kind: "warn",
-    label: "Make room for Red Berries. Loot stays on the ground.",
+    label: "Red Berries ×2 on the ground. Make room for 1 more.",
     key: "warn:ground:berry",
   });
 

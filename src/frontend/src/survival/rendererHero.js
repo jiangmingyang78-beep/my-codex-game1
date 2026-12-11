@@ -11,6 +11,16 @@ import {
 import { itemArt } from "./itemSprites.js";
 
 const { walkFrames, actionFrames } = animationFrames;
+function equippedBase(gear, slot) {
+  if (!gear) return undefined;
+  const id = gear.equipped[slot];
+  const { inventory } = gear;
+  for (let i = 0; i < inventory.length; i++) {
+    const item = inventory[i];
+    if (item.id === id) return item.base;
+  }
+}
+
 export function createRendererHero(deps, links) {
   const { ctx, getState, heldQuickItem, heldTool, loadout, combatWeapon } =
     deps;
@@ -30,31 +40,31 @@ export function createRendererHero(deps, links) {
     const side = dx < 0 ? -1 : 1;
     const face =
       Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? "back" : "front") : "side";
-    const [left, right, bob, arm] =
+    const frame =
       walkFrames[
         player.moving ? Math.floor((player.walk / 40) * walkFrames.length) : 0
       ];
+    const [, , bob, arm] = frame;
     const poses = action && actionFrames[action.kind];
     const progress = action ? action.elapsed / action.duration : 0;
     const pose =
       poses?.[Math.min(poses.length - 1, Math.floor(progress * poses.length))];
     const gear = loadout();
-    const equipped = (slot) =>
-      gear?.inventory.find((item) => item.id === gear.equipped[slot])?.base;
     const idleTool =
       mode === "survival" && heldTool() === "water" ? "can" : null;
     const heldItem =
       mode === "survival" && !idleTool && !action ? heldQuickItem() : null;
     const blade =
-      equipped("weapon") ??
+      equippedBase(gear, "weapon") ??
       (survival?.stock.emberBlade > 0
         ? "emberBlade"
         : survival?.stock.ironEdge > 0
           ? "sword"
           : "worn");
     const weaponId = (action ? action.tool : idleTool) ?? blade;
-    const armor = flash > 0.13 ? "hurt" : (equipped("armor") ?? "cloak");
-    const boot = equipped("boots");
+    const armor =
+      flash > 0.13 ? "hurt" : (equippedBase(gear, "armor") ?? "cloak");
+    const boot = equippedBase(gear, "boots");
     const bootColor =
       boot === "runner"
         ? "#a47754"
@@ -105,7 +115,8 @@ export function createRendererHero(deps, links) {
       links.rect("#dba27d", handX - 1, handY - 1, 2, 2);
     };
     if (face === "back") drawHand();
-    for (const [offsetX, offsetY] of [left, right]) {
+    for (let foot = 0; foot < 2; foot++) {
+      const [offsetX, offsetY] = frame[foot];
       const footY = y + 1 + (pose ? 0 : offsetY);
       const footX = x + offsetX - 1 + (face === "side" ? side : 0);
       links.rect(ink, footX - 1, footY - 2, 4, 5);
@@ -120,8 +131,8 @@ export function createRendererHero(deps, links) {
       face === "side" && side < 0,
     );
     if (face !== "back") drawHand();
-    const weapon = combatWeapon();
     if (action?.kind === "attack" && progress < 0.7) {
+      const weapon = combatWeapon();
       const heading = Math.atan2(dy, dx);
       const span = weapon.arc > 0.4 ? 1.25 : weapon.arc < 0 ? 2.55 : 1.92;
       ctx.save();

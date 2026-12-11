@@ -81,6 +81,7 @@ export interface EnemyState extends ThermalActor {
 }
 
 export interface Projectile {
+  inkPolarity?: import("../features/ink/sim/inkAbilityConfig").EnemyInkPolarity;
   targetId?: string;
   sourceId?: string;
   bossStrike?: import("../systems/combat/bossFsm").BossStrike;
@@ -146,6 +147,7 @@ export interface RunState {
   groundLoot: Record<string, GroundLoot>;
   buffs: Record<string, BuffState>;
   nightRaid: NightRaid | null;
+  legacyDirector?: true;
   tension?: import("../systems/combat/tensionDirector").TensionState;
   emberBoons?: import("../systems/combat/emberBoons").EmberBoonState;
   autosaveSec: number;
@@ -181,7 +183,11 @@ interface StepFrame {
   contacts?: readonly string[];
 }
 
-export interface Command {
+export type Command =
+  | import("./inkGestureCommand").InkGestureCommand
+  | ItemCommand;
+
+interface ItemCommand {
   type:
     | "craft"
     | "debug"

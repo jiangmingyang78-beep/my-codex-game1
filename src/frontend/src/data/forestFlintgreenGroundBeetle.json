@@ -1,0 +1,19 @@
+{
+  "name": "Flintgreen Ground Beetle",
+  "rock": [12, 4],
+  "palette": {
+    "l": "#3d4243",
+    "c": "#27363a",
+    "b": "#405955",
+    "g": "#86a184"
+  },
+  "rows": [
+    "...l.....l.",
+    "....cccll..",
+    ".lccbbbbc..",
+    "ccbbggbbcc.",
+    ".lccbbbbc.l",
+    "....cccl.l.",
+    "...l..l...."
+  ]
+}

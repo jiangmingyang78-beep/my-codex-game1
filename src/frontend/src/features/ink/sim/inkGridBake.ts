@@ -1,15 +1,26 @@
 import { chunkCoordinate, chunkKey } from "@/core/dirtyChunkManager";
 import { EVT, makeEvent } from "@/core/events";
+import type { InkTile } from "@/core/inkGestureCommand";
 import { drawStream } from "@/core/rngStreams";
 import { tileDisk } from "@/core/spatialHash";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { heroMaxHp } from "../../../systems/itemEffects";
+import { hasInkCounterThreat } from "@/systems/combat/riposteTell";
 import { forceCycleWeather } from "../../../systems/survival/weatherSystem";
 import { shiftTimedLights } from "../../../systems/world/runLight";
 import { runTerrain } from "../../../systems/world/runTerrain";
-import { INK_LIMITS, type InkActionKey } from "./inkAbilityConfig";
+import {
+  INK_GESTURE,
+  INK_LIMITS,
+  INK_RESONANCE,
+  type InkActionKey,
+} from "./inkAbilityConfig";
 import { INK_CUE, inkCue } from "./inkCues";
-import { inkAdjustedMaxHp } from "./inkEffects";
+import {
+  applyInkHpPenalty,
+  coarseInkCost,
+  inkHpPenaltyRoom,
+  inkPenaltyForCells,
+} from "./inkEffects";
 import {
   collectInkLights,
   getInkState,
@@ -18,6 +29,7 @@ import {
   sampleInkPolarity,
   scarKey,
 } from "./inkPolarity";
+import { inkResonance } from "./inkResonance";
 import { requestInkStageStep } from "./inkStageRequest";
 import { revertInkColor, toggleInkSeal } from "./inkWorldSim";
 
@@ -47,11 +59,12 @@ function advanceClockToOppositePhase(state: RunState, sys: Systems): void {
 }
 
 /** Executes 「改天换地」: coarse scramble in stages 0-3, or precision ink-sketch baking in stage 4. */
-function castReshapeHeavenEarth(
+export function castReshapeHeavenEarth(
   state: RunState,
   sys: Systems,
   events: GameEvent[],
   invert = false,
+  center?: InkTile,
 ): void {
   const ink = getInkState(state);
   if (ink.reshapeCooldownSec > 0) {
@@ -66,8 +79,10 @@ function castReshapeHeavenEarth(
 
   const { world } = sys;
   const size = world.tileSize;
-  const cx = Math.floor(state.hero.x / size);
-  const cy = Math.floor(state.hero.y / size);
+  const cx = center?.x ?? Math.floor(state.hero.x / size);
+  const cy = center?.y ?? Math.floor(state.hero.y / size);
+  const cueX = center ? (cx + 0.5) * size : state.hero.x;
+  const cueY = center ? (cy + 0.5) * size : state.hero.y;
   const terrain = runTerrain(state, sys);
   const dirtySet = new Set<number | string>();
   const scarTiles: { tx: number; ty: number }[] = [];
@@ -97,13 +112,7 @@ function castReshapeHeavenEarth(
       dirtySet.add(chunkKey(chunkCoordinate(tx), chunkCoordinate(ty)));
       modifiedCells++;
     }
-    const { hp } = state.hero;
-    const cost = INK_LIMITS.coarseReshapeHpCost;
-    state.hero.hp = Math.min(hp, Math.max(1, hp - cost));
-    state.hero.hunger = Math.max(
-      0,
-      state.hero.hunger - INK_LIMITS.coarseReshapeHungerCost,
-    );
+    coarseInkCost(state.hero);
     ink.reshapeCooldownSec = INK_LIMITS.reshapeCooldownSec;
     ink.erosionSec = Math.max(
       ink.erosionSec,
@@ -112,7 +121,7 @@ function castReshapeHeavenEarth(
     const weatherChanged = state.weather.weatherId !== "blizzard";
     forceCycleWeather(state.weather, "blizzard", 35);
     const dirtyChunkIds = Array.from(dirtySet, String);
-    inkCue(events, INK_CUE.rewrite, state.hero.x, state.hero.y, {
+    inkCue(events, INK_CUE.rewrite, cueX, cueY, {
       stage: ink.stage,
       inverted: false,
       modifiedCells,
@@ -127,6 +136,11 @@ function castReshapeHeavenEarth(
   }
 
   // Stage 4 「归墨」: 提笔改画 -> 阴阳倒转 -> 落墨成实 -> 飞白界痕 -> 留白重题.
+  const windowSec = INK_RESONANCE.perfectWindowSec;
+  const canCounter =
+    invert &&
+    !isInsideInkSeal(state, cx, cy) &&
+    hasInkCounterThreat(state, sys, windowSec);
   if (invert) ink.inverted = !ink.inverted;
   const lights = collectInkLights(state, sys);
   let candidates = candidateSlots.get(state);
@@ -175,19 +189,18 @@ function castReshapeHeavenEarth(
   }
 
   // Blood-as-ink: tiered max HP cap reduction with safe floor.
-  const baseMaxHp = heroMaxHp(sys.data, state.inventory, state.heroId);
-  const rawPenalty = Math.min(
-    INK_LIMITS.maxHpPenaltyPerCast,
-    Math.ceil(modifiedCells / INK_LIMITS.cellsPerHpPenalty),
-  );
-  const maxAllowedPenalty = Math.max(0, baseMaxHp - INK_LIMITS.minMaxHpFloor);
-  const nextPenalty = Math.min(
-    maxAllowedPenalty,
-    ink.maxHpPenalty + rawPenalty,
-  );
-  const appliedPenalty = nextPenalty - ink.maxHpPenalty;
-  ink.maxHpPenalty = nextPenalty;
-  state.hero.hp = Math.min(state.hero.hp, inkAdjustedMaxHp(state, baseMaxHp));
+  const rawPenalty = inkPenaltyForCells(modifiedCells);
+  const appliedPenalty = canCounter
+    ? 0
+    : applyInkHpPenalty(state, sys, rawPenalty);
+  if (canCounter) {
+    const resonance = inkResonance(state);
+    resonance.heldHpPenalty = Math.min(
+      rawPenalty,
+      inkHpPenaltyRoom(state, sys),
+    );
+    resonance.invertSec = windowSec;
+  }
 
   ink.recentModifiedCells += modifiedCells;
   ink.erosionSec = Math.max(ink.erosionSec, INK_LIMITS.erosionDurationSec);
@@ -196,27 +209,21 @@ function castReshapeHeavenEarth(
   ink.pendingScroll = true;
   // Blank-space retitle: clear extreme weather and flip day/night phase.
   advanceClockToOppositePhase(state, sys);
-  const clearDuration = 90;
+  const clearDuration = center ? INK_GESTURE.clearSec : 90;
   forceCycleWeather(state.weather, "clear", clearDuration);
   state.weather.clearUntilSec = state.elapsedSec + clearDuration;
   const dirtyChunkIds = Array.from(dirtySet, String);
 
-  inkCue(
-    events,
-    invert ? INK_CUE.flip : INK_CUE.rewrite,
-    state.hero.x,
-    state.hero.y,
-    {
-      stage: 4,
-      inverted: invert,
-      modifiedCells,
-      dirtyChunkIds,
-      scarTiles,
-      weatherCleared: true,
-      phaseFlipped: true,
-      hpCapPenalty: appliedPenalty,
-    },
-  );
+  inkCue(events, invert ? INK_CUE.flip : INK_CUE.rewrite, cueX, cueY, {
+    stage: 4,
+    inverted: invert,
+    modifiedCells,
+    dirtyChunkIds,
+    scarTiles,
+    weatherCleared: true,
+    phaseFlipped: true,
+    hpCapPenalty: appliedPenalty,
+  });
 }
 
 export function dispatchInkAction(
@@ -227,8 +234,12 @@ export function dispatchInkAction(
   damage?: (amount: number, cause: string) => boolean,
 ): void {
   if (action === "step_stage") requestInkStageStep(state, events);
-  else if (action === "revert_color") revertInkColor(state, events, damage);
-  else if (action === "toggle_seal") toggleInkSeal(state, sys, events);
+  else if (action === "revert_color") {
+    const current = inkResonance(state);
+    if (current.heldHpPenalty)
+      applyInkHpPenalty(state, sys, current.heldHpPenalty);
+    revertInkColor(state, events, damage);
+  } else if (action === "toggle_seal") toggleInkSeal(state, sys, events);
   else if (action === "reshape")
     castReshapeHeavenEarth(state, sys, events, false);
   else if (action === "reshape_invert")

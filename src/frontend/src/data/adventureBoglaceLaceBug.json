@@ -1,0 +1,33 @@
+{
+  "name": "Boglace Lace Bug",
+  "region": "herbalist_hollow",
+  "edge": [124, 65],
+  "palette": {
+    "D": "#3a3540",
+    "B": "#766958",
+    "S": "#9c917e",
+    "L": "#c4bb9f",
+    "P": "#ece0bd",
+    "G": "#7a8271"
+  },
+  "frames": [
+    [
+      "..D...D..",
+      "...DBD...",
+      ".DPDLDLD.",
+      "DPDLDLDPD",
+      "DLDPLDLDD",
+      ".DDGDGDD.",
+      "...D.D..."
+    ],
+    [
+      "..D...D..",
+      "...DBD...",
+      ".DPDLDLD.",
+      "DPDLDLDPD",
+      "DLDPLDLDD",
+      "D.DGDGD.D",
+      "..D...D.."
+    ]
+  ]
+}

@@ -23,6 +23,12 @@ test("Adventure recipe search finds the name on the crafted item", async ({
     panel.getByRole("heading", { name: "Bake Berry Cakes" }),
   ).toBeVisible();
   await expect(panel.getByRole("status")).toHaveText("1 recipe");
+  await search.fill("  CAKE   WOOD   baked  ");
+  await expect(panel.getByRole("heading", { name: "Bake Berry Cakes" })).toBeVisible();
+  await expect(panel.getByRole("status")).toHaveText("1 recipe");
+  await search.fill("cake stone baked");
+  await expect(panel.getByRole("heading", { name: "Bake Berry Cakes" })).toHaveCount(0);
+  await search.fill("cake wood baked");
   await panel.getByRole("button", { name: "Craft", exact: true }).click();
   await expect(
     panel.getByRole("heading", { name: "Bake Berry Cakes" }),

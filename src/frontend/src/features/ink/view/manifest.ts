@@ -1,6 +1,11 @@
 import { EVT } from "@/core/events";
 import type { GameplayCues } from "@/core/gas/gameplayCues";
 import type { GameEvent } from "@/core/types";
+import {
+  INK_COMBAT_VFX,
+  inkCombatVfx,
+  inkGestureVisual,
+} from "@/core/vfxBridge";
 import type {
   ViewContext,
   ViewFeatureManifest,
@@ -9,6 +14,7 @@ import { VISUAL } from "@/game/features/visualAttributes";
 import { emitToast } from "@/game/session/eventFeedback";
 import { INK_CUE } from "../sim/inkCues";
 import { getInkState } from "../sim/inkPolarity";
+import { inkResonance } from "../sim/inkResonance";
 import { InkHorizonParallax } from "./fx/InkHorizonParallax";
 import { InkDissolveSmoke } from "./fx/inkDissolveSmoke";
 import { describeInkFeedback } from "./fx/inkEventFeedback";
@@ -54,6 +60,15 @@ function bindInkCues(context: ViewContext, cues: GameplayCues) {
     if (!event.cues?.includes(INK_CUE.flip)) rewrite(event, false);
   });
   cues.on(INK_CUE.flip, (event) => rewrite(event, true));
+  for (const cue of INK_COMBAT_VFX)
+    cues.on(cue, (event) => {
+      const visual = inkCombatVfx(event);
+      if (visual) vfx.resonance(visual, inkResonance(session.state).chainCount);
+    });
+  cues.on(INK_CUE.gesture, (event) => {
+    const visual = inkGestureVisual(event);
+    if (visual) vfx.gesture(visual);
+  });
   cues.on(INK_CUE.rift, (event) => vfx.rift(event, session.state));
   cues.on(INK_CUE.backlash, (event) => vfx.backlash(event, session.state));
   cues.onEvent(EVT.enemyDefeated, () => {
@@ -70,7 +85,6 @@ const manifest: ViewFeatureManifest = {
     C: "step_stage",
     V: "revert_color",
     Z: "toggle_seal",
-    X: "reshape",
     R: "reshape_invert",
   },
   visual(state, attribute, base) {

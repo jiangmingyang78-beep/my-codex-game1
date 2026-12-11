@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { settleFolkloreEncounter } from "@/systems/myth/mythEncounters";
 import { readMythState } from "@/systems/myth/mythState";
+import { createSnowVisitorHint } from "@/survival/snowVisitorHint.js";
 
 test("a snow visit identifies how it was warded without changing cost or loot", () => {
   for (const [light, ofuda, cost, message] of [
@@ -34,4 +35,42 @@ test("a snow visit identifies how it was warded without changing cost or loot", 
     );
     assert.equal(stock.ofuda, ofuda - cost);
   }
+});
+
+test("a posted snow visit adjusts its plan as current protection crosses 12 fuel", () => {
+  const writes: string[] = [];
+  const hint = {
+    hidden: true,
+    set textContent(value: string) {
+      writes.push(value);
+    },
+  };
+  const survival = {
+    generationVersion: 6,
+    seed: 73,
+    fuel: 11.9,
+    stock: { ofuda: 0 },
+    myth: readMythState(),
+  };
+  const paint = createSnowVisitorHint({
+    survival,
+    weatherMods: { blizzard: true },
+    obstacleVersion: 0,
+    survivalCamp: { x: 6, y: 16 },
+    navigation: { solid: () => false },
+    featureAt: () => false,
+    $: () => hint,
+  });
+  const render = () => paint(4, { id: "winter" }, "night");
+  render();
+  assert.equal(hint.hidden, false);
+  assert.match(writes[0], /No Ofuda Talisman/);
+  survival.stock.ofuda = 1;
+  render();
+  assert.match(writes[1], /Visiting now spends 1 Ofuda Talisman/);
+  survival.fuel = 12;
+  render();
+  assert.match(writes[2], /hearth protects you/);
+  render();
+  assert.equal(writes.length, 3);
 });

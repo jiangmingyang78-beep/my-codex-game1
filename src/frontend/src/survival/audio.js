@@ -1,5 +1,10 @@
 import wetSnowLeft from "../assets/survival/wet-snow-left.ogg";
 import wetSnowRight from "../assets/survival/wet-snow-right.ogg";
+import {
+  isProceduralSound,
+  playProceduralCue,
+} from "../audio/proceduralSounds";
+import { reserveVoice } from "../audio/voiceBudget";
 import survivalSounds from "../data/survivalSfx.json";
 import { playContextSfx } from "../game/audio/sfx.ts";
 import { playZzfx } from "../game/audio/zzfx.ts";
@@ -126,11 +131,21 @@ export function createSurvivalAudio({ clamp, isMuted }) {
   }
 
   function sound(name, pan = 0) {
-    if (Object.hasOwn(survivalSounds, name)) {
+    const procedural =
+      name === "wood"
+        ? "materialWood"
+        : name === "hit"
+          ? "materialFlesh"
+          : name;
+    if (isProceduralSound(procedural)) {
+      if (!isMuted()) playProceduralCue(audio, audioMix, procedural, { pan });
+      return;
+    }
+    if (name !== "procedural" && Object.hasOwn(survivalSounds, name)) {
       playFeedback(name);
       return;
     }
-    if (isMuted() || !audioMix || audio.state === "closed") return;
+    if (isMuted() || !audioMix || audio.state !== "running") return;
     if (name === "bowRelease") {
       playZzfx(audio, audioMix, name);
       return;
@@ -142,7 +157,9 @@ export function createSurvivalAudio({ clamp, isMuted }) {
       : Object.hasOwn(wetSnowClips, name) && !clips.has(name)
         ? "grass"
         : name;
-    for (const [clip, delay, rate, volume] of cues[cue]) {
+    for (const [clip, delay, rate, volume] of cues[cue] ?? []) {
+      const voice = reserveVoice(audio, `${cue}/${clip}`);
+      if (!voice) continue;
       let buffer = clips.get(clip);
       if (buffer === undefined) {
         const bytes = atob(soundBank[clip]);
@@ -156,7 +173,9 @@ export function createSurvivalAudio({ clamp, isMuted }) {
       const src = audio.createBufferSource();
       const gain = audio.createGain();
       src.buffer = buffer;
-      src.playbackRate.value = rate * (0.965 + Math.random() * 0.07);
+      src.playbackRate.value =
+        rate *
+        (0.974 + (Math.imul(voice.index + 1, 1597334677) >>> 27) * 0.00165);
       gain.gain.value = volume;
       src.connect(gain);
       let output = gain;
@@ -166,6 +185,12 @@ export function createSurvivalAudio({ clamp, isMuted }) {
         output = gain.connect(panner);
       }
       output.connect(audioMix);
+      src.onended = () => {
+        src.disconnect();
+        gain.disconnect();
+        if (output !== gain) output.disconnect();
+        voice.release();
+      };
       src.start(now + delay);
     }
     if (copperBreak) playZzfx(audio, audioMix, name);

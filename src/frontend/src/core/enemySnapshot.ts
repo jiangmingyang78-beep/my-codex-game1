@@ -1,4 +1,5 @@
 import type { BossFsm, BossStrike } from "@/systems/combat/bossFsm";
+import { readChemistryStatus } from "./chemistryStatus";
 import { BOSS_PHASES } from "./combatConstants";
 import { SnapshotError, isRecord } from "./saveMigration";
 import { enemyMaxHealth } from "./spatialEncounters";
@@ -67,6 +68,7 @@ export function readEnemies(
       retreating: e.retreating === true,
       persistent:
         e.persistent === true || sys.world.spawns.has(String(e.spawnId)),
+      chemistryStatus: readChemistryStatus(e.chemistryStatus),
       taskLocked: e.taskLocked === true,
       playerInteracted: e.playerInteracted === true,
       boss: e.boss === true || Boolean(def.phases),

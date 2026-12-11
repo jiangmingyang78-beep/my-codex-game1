@@ -14,8 +14,8 @@ import { isBossCombatEnemy } from "./combat/bossMoves";
 import { PLAYER, factionOf, selectTarget } from "./combat/ecology";
 import { updateLegacyEnemy, updateProjectiles } from "./combat/enemyAi";
 import { meleeEnemy, rangedEnemy } from "./combat/enemyCrowd";
-import { clearPath, strike } from "./combat/enemyThreats";
-import { createEnemyUpdateContext } from "./combat/enemyUpdateContext";
+import { clearPath } from "./combat/enemyThreats";
+import { acquireEnemyFrame } from "./combat/enemyUpdateContext";
 import { skirtLight } from "./combat/skirtLight";
 import { TENSION_SCOUT_SPAWN } from "./combat/tensionDirector";
 export { hitEnemy } from "./combat/enemyDamage";
@@ -36,22 +36,26 @@ export function updateEnemies(
   dt: number,
   events: GameEvent[],
 ) {
+  const frame = acquireEnemyFrame(state, sys);
+  frame.active = true;
+  try {
+    frame.prepare(dt, events);
+    updateEnemyFrame(state, sys, dt, events, frame);
+  } finally {
+    frame.active = false;
+  }
+}
+
+function updateEnemyFrame(
+  state: RunState,
+  sys: Systems,
+  dt: number,
+  events: GameEvent[],
+  frame: ReturnType<typeof acquireEnemyFrame>,
+) {
   const programs = enemyAiPrograms(sys.data);
   const definitions = sys.data.enemies;
-  const frame = createEnemyUpdateContext(state, sys, dt, events);
-  const {
-    ids,
-    tileSize,
-    light,
-    adventure,
-    pack,
-    move,
-    pursue,
-    approach,
-    edge,
-    hit,
-    updateSpecial,
-  } = frame;
+  const { ids, tileSize, light, adventure, pack, moveDirect, hit } = frame;
   for (let i = 0; i < ids.length; i++) {
     const enemy = state.enemiesById[ids[i]];
     if (!enemy || enemy.hp <= 0) continue;
@@ -62,7 +66,8 @@ export function updateEnemies(
       : definition;
     const special = getAdventureSpecial(enemy.enemyId, config.specialKey);
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
-    tickEnemyImpact(enemy, dt, move);
+    tickEnemyImpact(enemy, dt, moveDirect);
+    if ((enemy.chemistryStatus?.brittle ?? 0) > 0) continue;
     const boss =
       adventure &&
       config.aiDriver !== "atomic" &&
@@ -75,7 +80,7 @@ export function updateEnemies(
       enemy.hitDone = false;
     }
     if (boss && enemy.bossFsm?.phase === "staggered") {
-      updateSpecial(special, enemy, config);
+      frame.updateSpecial(special, enemy, config);
       tickBossStagger(enemy, config, dt, events);
       continue;
     }
@@ -108,37 +113,38 @@ export function updateEnemies(
         1,
         (config.moveSpeedPxPerSec * dt) / (distance2D(dx, dy) || 1),
       );
-      if (dx || dy) (marching ? pursue : move)(enemy, dx * scale, dy * scale);
+      if (dx || dy)
+        frame.move(
+          enemy,
+          dx * scale,
+          dy * scale,
+          marching ? "pursue" : "direct",
+        );
       continue;
     }
     const skirting = enemy.phase === "SKIRT_LIGHT";
     if (config.fearLightThreshold !== undefined) {
-      if (skirtLight(enemy, config, target, light, dt, tileSize, move))
+      if (skirtLight(enemy, config, target, light, dt, tileSize, moveDirect))
         continue;
     }
     const distance = distance2D(target.x - enemy.x, target.y - enemy.y);
-    if (updateSpecial(special, enemy, config) === true) {
+    if (frame.updateSpecial(special, enemy, config) === true) {
       continue;
     }
     const shadowFlank = config.shadowFlank === true;
     frame.select(enemy, target, shadowFlank);
     const chasingHero = target === state.hero;
-    const rangeTactic =
-      chasingHero && (boss || rangedEnemy(config)) ? edge : undefined;
+    const ranged =
+      chasingHero && (boss || rangedEnemy(config)) && frame.hasTorchBand;
     const flank =
       adventure &&
       chasingHero &&
       !enemy.retreating &&
       meleeEnemy(config) &&
       (shadowFlank || pack >= 2);
-    const chase = chasingHero ? (flank ? approach : pursue) : move;
+    const chase = chasingHero ? (flank ? "flank" : "pursue") : "direct";
     if (boss) {
-      const hooks = frame.hooksFor(config);
-      hooks.config = config;
-      hooks.distance = distance;
-      hooks.moveBy = move;
-      hooks.pursue = chase;
-      hooks.positionRanged = rangeTactic;
+      const hooks = frame.hooksFor(config, distance, "direct", chase, ranged);
       updateBossCombat(
         enemy,
         target,
@@ -156,15 +162,22 @@ export function updateEnemies(
     if (
       enemy.phase === "chase" &&
       chasingHero &&
-      !rangeTactic &&
+      !ranged &&
       distance < 6 * tileSize &&
       !clearPath(state, sys, enemy.x, enemy.y, target.x, target.y)
     ) {
       const scale = (config.moveSpeedPxPerSec * dt) / (distance || 1);
-      chase(enemy, (target.x - enemy.x) * scale, (target.y - enemy.y) * scale);
+      frame.move(
+        enemy,
+        (target.x - enemy.x) * scale,
+        (target.y - enemy.y) * scale,
+        chase,
+      );
       continue;
     }
     if (!config.seedType) {
+      if (flank || ranged)
+        frame.hooksFor(config, distance, "direct", chase, ranged);
       updateLegacyEnemy(
         enemy,
         config,
@@ -174,9 +187,7 @@ export function updateEnemies(
         events,
         target,
         hit,
-        flank || rangeTactic
-          ? { pursue: chase, positionRanged: rangeTactic }
-          : undefined,
+        flank || ranged ? frame.legacy : undefined,
       );
       continue;
     }
@@ -185,27 +196,10 @@ export function updateEnemies(
       enemy.phase = "chase";
       if (enemy.retreating) continue;
     }
-    const hooks = frame.hooksFor(config);
-    hooks.config = config;
-    hooks.distance = distance;
-    hooks.positionRanged = rangeTactic;
-    hooks.moveBy = enemy.phase === "chase" && !enemy.retreating ? chase : move;
+    const route =
+      enemy.phase === "chase" && !enemy.retreating ? chase : "direct";
+    const hooks = frame.hooksFor(config, distance, route, chase, ranged);
     runEnemyAi(programs.get(config.id)!, enemy, dt, target, hooks);
   }
-  updateProjectiles(state, sys, dt, (p, target) =>
-    strike(
-      state,
-      sys,
-      target,
-      p.damage,
-      events,
-      p.sourceId ?? "projectile",
-      (p.bossStrike && state.enemiesById[p.sourceId ?? ""]) || {
-        x: p.x - p.vx,
-        y: p.y - p.vy,
-      },
-      "projectile",
-      p,
-    ),
-  );
+  updateProjectiles(state, sys, dt, frame.hitProjectile);
 }

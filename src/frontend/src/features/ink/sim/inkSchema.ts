@@ -43,6 +43,30 @@ export const validateInkAbility = shape({
       ratio,
     ),
   }),
+  gesture: shape({
+    ...fields("adventureRate survivalRate minScore", ratio),
+    ...fields(
+      "holdSec maxRealSec minStrokePx slashWidthTiles slashDamage slashKnockback circleKnockback clearSec sealSec sealDamage sealKnockback",
+      positive,
+    ),
+    ...fields(
+      "maxReachTiles slashLengthTiles sealRadiusTiles sealNearTiles sealBonusTiles",
+      count,
+    ),
+  }),
+  resonance: shape({
+    ...fields(
+      "absorbReduction absorbRiftCharge chainLootBonusPerLevel burstRiftCharge perfectReduction perfectRiftCharge",
+      ratio,
+    ),
+    ...fields(
+      "paperGraceSec breakDamageMultiplier breakKnockbackMultiplier chainDecaySec burstDamage burstRangeTiles burstPierceWidthTiles perfectWindowSec eliteSwapSec",
+      positive,
+    ),
+    ...fields("chainLength chainMaxLevel burstMaxTargets", count),
+    absorbFuel: nonnegative,
+    survival: shape({ enabled: boolean, eliteSwapSec: nonnegative }),
+  }),
   tileBaseLuma: shape(
     fields("snow ice path floor fireBase door tree bog wall", ratio),
   ),

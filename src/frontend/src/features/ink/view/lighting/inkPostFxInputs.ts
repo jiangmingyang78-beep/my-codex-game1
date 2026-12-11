@@ -98,6 +98,20 @@ export class InkPostFxInputs {
   rayY = 0;
   rayFromSky = true;
 
+  get needsCinematicShader(): boolean {
+    return (
+      this.waveRadius < 2 ||
+      (this.eclipseProgress > 0.001 && this.eclipseProgress < 1) ||
+      this.shatterStrength > 0.001 ||
+      (this.rayStrength > 0.001 && this.raySteps > 0) ||
+      (this.beatId > 0.5 && this.beatId < 2.5 && this.beatStrength > 0.001) ||
+      this.impactFlash > 0.001 ||
+      this.invertFlash > 0.001 ||
+      this.invertFlash < 0 ||
+      this.chromaSplit > 0.001
+    );
+  }
+
   private readonly legacy: InkPostFxUniforms = {
     stage: 0,
     prevStage: 0,

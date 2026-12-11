@@ -2,8 +2,9 @@ import { bayTrail } from "../sim/backbay";
 import { type Action, choosePlan, interact, step } from "../sim/commands";
 import { advance } from "../sim/ecology";
 import { startWithLegacy } from "../sim/legacy";
-import { parseForestSave } from "../sim/save";
+import { floodedShoalNotice } from "../sim/shoalGuide";
 import {
+  type ForestState,
   type Plan,
   type Point,
   type Trail,
@@ -12,33 +13,13 @@ import {
   landmarks,
 } from "../sim/state";
 import { homeTrail, near, position, route, walkingRoute } from "../sim/terrain";
+import { floodedCrossingNotice } from "./walkNotice";
 
-const saveKey = "emberwood:forest-edge:v1";
+import { openForestCheckpoint, saveConflict, saved } from "./forestCheckpoint";
+import { loggingRoute } from "./loggingArrival";
+
 const noRoute =
   "No route reaches that tile. Try going around along the field path.";
-const saved = "Progress saved on this device.";
-const unavailable =
-  "Local storage is unavailable. Progress is limited to this tab.";
-const damaged =
-  "The saved expedition could not be read. A fresh expedition is ready.";
-
-function load() {
-  let raw: string | null;
-  try {
-    raw = localStorage.getItem(saveKey);
-  } catch {
-    return { state: freshForest(), status: unavailable };
-  }
-  if (raw === null)
-    return { state: freshForest(), status: "Progress saves automatically." };
-  try {
-    const state = parseForestSave(JSON.parse(raw));
-    if (state) return { state, status: saved };
-  } catch {
-    return { state: freshForest(), status: damaged };
-  }
-  return { state: freshForest(), status: damaged };
-}
 
 export class ForestSession {
   private state;
@@ -50,17 +31,19 @@ export class ForestSession {
   private dirty = false;
   private listeners = new Set<() => void>();
   private snapshot;
+  private readonly writeCheckpoint;
 
   constructor() {
-    const checkpoint = load();
+    const checkpoint = openForestCheckpoint();
+    this.writeCheckpoint = checkpoint.write;
     this.state = checkpoint.state;
     this.status = checkpoint.status;
     this.snapshot = this.makeSnapshot();
   }
 
-  private makeSnapshot() {
+  private makeSnapshot(state = structuredClone(this.state)) {
     return {
-      state: structuredClone(this.state),
+      state,
       target: this.target,
       status: this.status,
     };
@@ -75,26 +58,21 @@ export class ForestSession {
     };
   };
 
-  private publish() {
-    this.snapshot = this.makeSnapshot();
+  private publish(detachedState?: ForestState) {
+    this.snapshot = this.makeSnapshot(detachedState);
     for (const listener of this.listeners) listener();
   }
 
   flush = () => {
     const previous = this.status;
     this.writeSave();
-    if (previous !== this.status) this.publish();
+    if (previous !== this.status) this.publish(this.snapshot.state);
   };
 
   private writeSave() {
     if (!this.dirty) return;
-    try {
-      localStorage.setItem(saveKey, JSON.stringify(this.state));
-      this.status = saved;
-      this.dirty = false;
-    } catch {
-      this.status = unavailable;
-    }
+    this.status = this.writeCheckpoint(this.state);
+    if (this.status === saved) this.dirty = false;
   }
 
   private commit(saveNow = false) {
@@ -110,10 +88,14 @@ export class ForestSession {
     this.pendingPlan = null;
   }
 
-  private start(path: Point[] | null, plan: Plan | null = null) {
+  private start(
+    path: Point[] | null,
+    plan: Plan | null = null,
+    notice?: string,
+  ) {
     this.stop();
     if (path === null) {
-      this.state.last = noRoute;
+      this.state.last = notice ?? noRoute;
       this.publish();
       return;
     }
@@ -123,19 +105,23 @@ export class ForestSession {
     if (path.length === 0 && plan) {
       this.stop();
       this.finishPlan(plan);
-    } else this.publish();
+    } else if (notice !== undefined && notice !== this.state.last) {
+      this.state.last = notice;
+      this.publish();
+    } else {
+      // Scheduling only changes the destination, not the live expedition.
+      this.publish(this.snapshot.state);
+    }
   }
 
   go(point: Point) {
-    this.start(walkingRoute(this.state, point));
+    const notice = floodedShoalNotice(this.state, point);
+    this.start(walkingRoute(this.state, point), null, notice);
   }
 
   plan(plan: Plan) {
     if (this.state.water.chamber.visit) return;
-    this.start(
-      route(this.state, this.state.player, landmarks.board, false, true),
-      plan,
-    );
+    this.start(loggingRoute(this.state), plan);
   }
 
   private finishPlan(plan: Plan) {
@@ -162,13 +148,23 @@ export class ForestSession {
   walk(manual?: Point) {
     const next = this.path[this.pathIndex];
     if (!manual && !next) return;
+    const hadTarget = this.target !== null;
     if (manual) this.stop();
     const { x, y } = position(this.state);
     const delta = manual ?? { x: next.x - x, y: next.y - y };
     const result = step(this.state, delta);
     if (result !== "moved") {
-      if (!manual && result === "blocked")
-        this.state.last = "The route is blocked. Choose a new path.";
+      if (result === "blocked") {
+        const notice = manual
+          ? floodedCrossingNotice(this.state, {
+              x: x + delta.x,
+              y: y + delta.y,
+            })
+          : "The route is blocked. Choose a new path.";
+        if (manual && !hadTarget && (!notice || notice === this.state.last))
+          return;
+        if (notice) this.state.last = notice;
+      }
       this.stop();
       if (result === "retreated") this.commit(true);
       else this.publish();
@@ -200,15 +196,11 @@ export class ForestSession {
     this.commit();
   }
 
-  inherit(kind: string, noteId: string) {
-    const next = startWithLegacy(this.state, kind, noteId);
-    if (!next) return false;
-    try {
-      localStorage.setItem(saveKey, JSON.stringify(next));
-    } catch {
-      this.status =
-        "The inherited expedition could not be saved. Your current expedition is still open.";
-      this.publish();
+  private replaceExpedition(next: ForestState, saveFailure: string) {
+    const result = this.writeCheckpoint(next);
+    if (result !== saved) {
+      this.status = result === saveConflict ? result : saveFailure;
+      this.publish(this.snapshot.state);
       return false;
     }
     this.stop();
@@ -219,9 +211,20 @@ export class ForestSession {
     return true;
   }
 
+  inherit(kind: string, noteId: string) {
+    const next = startWithLegacy(this.state, kind, noteId);
+    return next
+      ? this.replaceExpedition(
+          next,
+          "The inherited expedition could not be saved. Your current expedition is still open.",
+        )
+      : false;
+  }
+
   reset() {
-    this.stop();
-    this.state = freshForest();
-    this.commit(true);
+    this.replaceExpedition(
+      freshForest(),
+      "Could not save a new expedition. Your current expedition is still open.",
+    );
   }
 }

@@ -1,22 +1,11 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { backbayLocal } from "../sim/backbay";
-import {
-  availableActions,
-  canChoosePlan,
-  primaryAction,
-} from "../sim/commands";
-import { canopy, habitat, wind } from "../sim/ecology";
-import {
-  type Growth,
-  balance,
-  belt,
-  landmarkIds,
-  landmarks,
-  planIds,
-  plans,
-} from "../sim/state";
+import { availableActions, primaryAction } from "../sim/commands";
+import { habitat, wind } from "../sim/ecology";
+import { type Growth, balance, landmarkIds, landmarks } from "../sim/state";
 import { near } from "../sim/terrain";
 import { geography, waterDay } from "../sim/waterState";
+import { ForestLoggingPlan, ForestSupplies } from "./ForestCampPanel";
 import { ForestMap } from "./ForestMap";
 import { LegacyDialog } from "./LegacyDialog";
 import { WaterGuide } from "./WaterGuide";
@@ -129,61 +118,8 @@ export function ForestEdge() {
           className="forest-panel"
           aria-label="Expedition supplies and actions"
         >
-          <dl className="forest-stats">
-            <div>
-              <dt>Health</dt>
-              <dd>
-                {state.health}/{balance.maxHealth}
-              </dd>
-            </div>
-            <div>
-              <dt>Wood</dt>
-              <dd>{state.wood}</dd>
-            </div>
-            <div>
-              <dt>Food</dt>
-              <dd>{state.food}</dd>
-            </div>
-            <div>
-              <dt>Ferns</dt>
-              <dd>{state.herbs}</dd>
-            </div>
-            <div>
-              <dt>Shelterbelt</dt>
-              <dd>
-                {canopy(state)}/{belt.length}
-              </dd>
-            </div>
-            <div>
-              <dt>Crops</dt>
-              <dd>
-                {state.crops}/{balance.maxCrops}
-              </dd>
-            </div>
-          </dl>
-          {!visit && (
-            <>
-              <h2>Logging plan</h2>
-              <div className="forest-plans">
-                {planIds.map((plan) => (
-                  <button
-                    key={plan}
-                    type="button"
-                    disabled={!canChoosePlan(state, plan)}
-                    aria-pressed={state.worked && state.plan === plan}
-                    onClick={() => session.plan(plan)}
-                  >
-                    <strong>{plans[plan].label}</strong>
-                    <small>{plans[plan].detail}</small>
-                  </button>
-                ))}
-              </div>
-              <p className="forest-help">
-                A plan takes you to the logging stump. Felling changes the wolf
-                patrol and which plants grow after dawn.
-              </p>
-            </>
-          )}
+          <ForestSupplies state={state} />
+          {!visit && <ForestLoggingPlan state={state} session={session} />}
           {(atLookout || atBay || actions.length > 0) && (
             <section aria-label="Nearby actions" className="forest-actions">
               <h2>Actions</h2>

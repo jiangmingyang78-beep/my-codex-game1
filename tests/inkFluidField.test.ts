@@ -36,8 +36,8 @@ function makeMockGl(opts: {
     createBuffer: () => (++counts.buf, { id: id++ }),
     deleteBuffer: (b: unknown) => { if (b) counts.freedBuf++; },
     checkFramebufferStatus: () => (opts.fboComplete === false ? 0 : 0x8cd5),
-    getParameter: (k: number) => (k === 0x84c0 ? 0x84c0 : null),
-    isEnabled: (cap: number) => cap === 0x0be2,
+    getParameter: () => assert.fail("Fluid step queried GL state"),
+    isEnabled: () => assert.fail("Fluid step queried GL state"),
     drawArrays: () => counts.draws++,
   };
   let nextConst = 1000;
@@ -66,7 +66,7 @@ test("InkFluidField sizes grids, allocates Half-Float ping-pong FBOs, steps, and
   for (let i = 0; i < 18; i++) high.queueSplat(0.5, 0.5, 0.08, 0.2, -0.1, 0.4, 0.5, 0.2, 0.1);
   assert.equal(high.queuedCount, high.maxSplats);
   high.setFrameParams(1 / 60, 0.01, -0.02);
-  high.step(gl, 960, 540);
+  high.step(gl);
   assert.equal(high.format, "halfFloat");
   assert.equal(high.vramBytes, 2 * 240 * 135 * 8);
   assert.equal(high.stepCount, 1);
@@ -121,4 +121,23 @@ test("InkFluidField adaptive quality degrades full -> halfRate -> curlFallback a
   for (let i = 0; i < 90; i++) f.updateQuality(2.1, 60);
   assert.equal(f.mode, "full");
   f.destroy(gl);
+});
+
+test("InkFluidField rebuilds its GPU state after a context is lost in curl fallback", () => {
+  const f = new InkFluidField(false, false);
+  const oldContext = makeMockGl();
+  f.step(oldContext.gl);
+  for (let i = 0; i < 36; i++) f.updateQuality(null, 42);
+  assert.equal(f.mode, "curlFallback");
+
+  f.discardLostContext();
+  assert.equal(oldContext.counts.freedBuf, 0);
+  assert.equal(f.getTexture(), null);
+
+  const restored = makeMockGl();
+  f.step(restored.gl);
+  assert.equal(f.mode, "full");
+  assert.equal(restored.counts.buf, 1);
+  assert.equal(restored.counts.draws, 1);
+  f.destroy(restored.gl);
 });

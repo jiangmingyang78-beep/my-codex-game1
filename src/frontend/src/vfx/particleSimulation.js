@@ -1,18 +1,16 @@
 import { createBrowserCanvas, easeOut, mixColor, parseColor, radialCanvas, setBounded } from "./vfxPrimitives.js";
-import { createParticlePresets, PT } from "./particlePresets.js";
+import { createParticlePresets, particleGlowStops, particleSoftStops, PT } from "./particlePresets.js";
 
-const glowStops=[[0,1],[.14,.72],[.38,.3],[.68,.08],[1,0]];
-const softStops=[[0,.9],[.45,.5],[.8,.14],[1,0]];
 /** @public Shared VFX preset API. */
 export const impactPresets=Object.freeze({
   strike: {power:.47,color:"#ffe1a3"}, finisher: {power:.67,color:"#ffd18e"},
   boss: {power:.93,color:"#ffd1e0"}, hurt: {power:.72,color:"#ff8581"}
 });
 
-export function createParticleSimulation({maxParticles=120,random=Math.random,createCanvas=createBrowserCanvas,snowParallax=false}={}) {
+export function createParticleSimulation({maxParticles=120,random=Math.random,createCanvas=createBrowserCanvas,snowParallax=false,rasterSprites=true}={}) {
   if(!Number.isInteger(maxParticles)||maxParticles<1)throw new RangeError("maxParticles must be a positive integer.");
   const particles=[],rings=[],particleFree=Array.from({length:maxParticles},()=>({}));
-  const freeRings=Array.from({length:maxParticles},()=>({x:0,y:0,color:"",age:0,power:0}));
+  const freeRings=Array.from({length:maxParticles},()=>({x:0,y:0,color:"",tint:0,age:0,power:0}));
   const ramps=new Map(),glowCache=new Map(),softCache=new Map();
   let evictCursor=0,ambientCount=0,ambientAcc=0,tick=0;
   const windAt=(x,y)=>Math.sin(tick*1.1+x*.012+y*.009)*.55+Math.sin(tick*.37+x*.004)*.45;
@@ -22,11 +20,17 @@ export function createParticleSimulation({maxParticles=120,random=Math.random,cr
     const cached=ramps.get(key);
     if(cached)return cached;
     const a=parseColor(start),b=parseColor(end);
-    const ramp=Array.from({length:8},(_,index)=>'rgb('+mixColor(a,b,index/7).map(Math.round).join(',')+')');
+    const packed = new Uint32Array(8);
+    const ramp = Array.from({ length: 8 }, (_, index) => {
+      const [r, g, b8] = mixColor(a, b, index / 7).map(Math.round);
+      packed[index] = (r << 16) | (g << 8) | b8;
+      return 'rgb(' + r + ',' + g + ',' + b8 + ')';
+    });
+    ramp.packed = packed;
     return setBounded(ramps,key,ramp);
   }
-  const glowSprite=color=>glowCache.get(color)??setBounded(glowCache,color,radialCanvas(createCanvas,color,32,glowStops));
-  const softSprite=color=>softCache.get(color)??setBounded(softCache,color,radialCanvas(createCanvas,color,24,softStops));
+  const glowSprite=color=>glowCache.get(color)??setBounded(glowCache,color,radialCanvas(createCanvas,color,32,particleGlowStops));
+  const softSprite=color=>softCache.get(color)??setBounded(softCache,color,radialCanvas(createCanvas,color,24,particleSoftStops));
 
   function spawn(type,x,y,z,dx,dy,dz,life,c0,c1,s0,s1,grav=0,drag=2,bounce=0,glow=0){
     let p;
@@ -39,7 +43,7 @@ export function createParticleSimulation({maxParticles=120,random=Math.random,cr
     }else{p=particleFree.pop()||{};particles.push(p);}
     p.type=type;p.x=x;p.y=y;p.z=z;p.dx=dx;p.dy=dy;p.dz=dz;p.life=life;p.dur=life;
     p.s0=s0;p.s1=s1;p.grav=grav;p.drag=drag;p.bounce=bounce;p.glow=glow;p.amb=0;p.snowDepth=0;
-    p.ramp=colorRamp(c0,c1);p.gs=glow>0||type===PT.smoke||type===PT.puff||type===PT.spore?
+    p.ramp=colorRamp(c0,c1);p.gs=rasterSprites&&(glow>0||type===PT.smoke||type===PT.puff||type===PT.spore)?
       (type===PT.smoke||type===PT.puff?softSprite(c0):glowSprite(c0)):null;
     p.seed=random()*6.283;p.rot=random()*4;
     return p;
@@ -111,7 +115,8 @@ export function createParticleSimulation({maxParticles=120,random=Math.random,cr
     const {power,color}=impactPresets[kind]??impactPresets.strike;
     if(showRing){
       const ring=freeRings.pop() ?? rings.shift();
-      ring.x=x;ring.y=y-6;ring.color=color;ring.age=0;ring.power=power;
+      ring.x=x;ring.y=y-6;ring.color=color;
+      ring.tint=Number.parseInt(color.slice(1),16);ring.age=0;ring.power=power;
       rings.push(ring);
     }
     pushParticles(x,y-4,power*.85,30+power*34);

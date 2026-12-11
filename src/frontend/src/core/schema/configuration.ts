@@ -5,6 +5,7 @@ import {
   BOON_WEIGHTS,
 } from "../combatConstants";
 import {
+  boolean,
   count,
   dict,
   fields,
@@ -164,6 +165,13 @@ const attributes = shape({
   temperature: number(),
   meltAt: optional(number()),
 });
+const chemistryMode = {
+  activityRadiusTiles: number(1, 32, true),
+  heatRadiusTiles: number(0, 4, true),
+  maxCellsPerTick: number(8, 512, true),
+  maxCrystals: number(1, 128, true),
+  playerSpikeDamage: boolean,
+};
 const profileRefs = dict(string);
 const span = shape({ start: nonnegative, end: positive });
 const growth = shape({ start: number(1), end: number(1) });
@@ -185,6 +193,29 @@ export const attributeProgressionSchemas = {
       ),
       wetExtinguish: number(Number.MIN_VALUE, 1),
       ...fields("fireTemperature workPowerExponent", positive),
+    }),
+    chemistry: shape({
+      ...fields(
+        "stepSec steamSec wetSec waterSec frostSec emberSec crystalSec crystalRestSec brittleSec pulseChillSec",
+        number(Number.MIN_VALUE, 120),
+      ),
+      ...fields(
+        "wetSlow eliteBrittleRatio crystalRiftCharge pulseSlow playerFrostSlow",
+        ratio,
+      ),
+      ...fields("shatterMultiplier highHeat pulseDamage", positive),
+      pulseRadiusTiles: number(1, 8),
+      frostStage: number(2, 2, true),
+      crystalStage: number(3, 3, true),
+      crystalPolarity: oneOf("black", "white"),
+      polarityStage: number(4, 4, true),
+      adventure: shape(chemistryMode),
+      survival: shape({
+        ...chemistryMode,
+        emberReward: count,
+        quartzReward: count,
+        meltwaterRefill: count,
+      }),
     }),
     tools: shape(fields("hand axe pick copperPick", count)),
     ...fields(

@@ -45,6 +45,7 @@ export const validateElements = shape({
 export function validateTension(value: unknown, path: string, data: GameData) {
   const enemy = idIn(data.enemies);
   shape({
+    director: (v, p) => validateDirector(v, p, data),
     calmThreshold: (v, p) => {
       ratio(v, p);
       if (v === 1) invalid(p, "must be less than 1");
@@ -133,4 +134,41 @@ export function validateAdventureGear(
     ),
     1,
   )(gear.blessings, `${path}.blessings`);
+}
+
+function validateDirector(value: unknown, path: string, data: GameData) {
+  const phase = (value: unknown, path: string) => {
+    shape({
+      ...fields("minSec maxSec spawn", positive),
+      threshold: number(0, 100),
+      ...fields("respite atmosphere", ratio),
+    })(value, path);
+    const { minSec, maxSec } = record(value, path);
+    if (Number(maxSec) < Number(minSec))
+      invalid(`${path}.maxSec`, "must be at least minSec");
+  };
+  const mode = shape({
+    stressScale: ratio,
+    phases: shape(fields("build_up peak peak_fade relax", phase)),
+  });
+  shape({
+    ...fields(
+      "sampleSec smoothingSec impactMemorySec threatRadiusTiles threatBudget coldReference",
+      positive,
+    ),
+    lowFuelRatio: number(0.01, 1),
+    respiteItems: list(idIn(data.items), 1),
+    weights: shape(fields("health fuel cold threat ink impact", nonnegative)),
+    micro: shape({
+      ...fields(
+        "intervalSec minDistanceTiles edgeReachTiles minApproachTiles",
+        positive,
+      ),
+      ...fields("coreRatio twigChance", ratio),
+      maxLight: number(0, 15, true),
+      angleSectors: number(4, 32, true),
+    }),
+    adventure: mode,
+    survival: mode,
+  })(value, path);
 }

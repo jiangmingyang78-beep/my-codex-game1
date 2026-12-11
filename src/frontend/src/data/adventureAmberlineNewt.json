@@ -1,0 +1,35 @@
+{
+  "name": "Amberline Newt",
+  "region": "herbalist_hollow",
+  "bank": [113, 53],
+  "palette": {
+    "o": "#292a29",
+    "t": "#495549",
+    "d": "#61715c",
+    "a": "#b58153",
+    "g": "#808e66",
+    "x": "#f3dfa0"
+  },
+  "frames": [
+    [
+      ".................",
+      "...........oo....",
+      "..oo......otgo...",
+      ".ottoo.oootdagoo.",
+      "...ottotdaggggxo.",
+      ".....ooggggggoo..",
+      "......ootooto....",
+      "................."
+    ],
+    [
+      ".................",
+      ".........oo......",
+      ".ooo....otgo.....",
+      "..otoo.otdaggoo..",
+      "....ottaggggggxo.",
+      ".....ooggagggoo..",
+      ".....oo.otto.....",
+      "................."
+    ]
+  ]
+}

@@ -1,3 +1,4 @@
+import { playProceduralCue } from "@/audio/proceduralSounds";
 import { getPlayerFeedback } from "@/core/playerFeedback";
 import { INK_STAGES, type InkStage } from "@/features/ink/sim/inkAbilityConfig";
 import { triggerGlobalWindVacuum } from "../../../../game/audio/survivalWind";
@@ -5,7 +6,6 @@ import { runningAudioContext } from "../../../../game/audio/zzfx";
 import { uiStore } from "../../../../game/ui/store";
 import {
   INK_CHIME_PRELUDE_SEC,
-  inkNoise,
   playInkChime,
   playInkString,
 } from "./inkPhysicalSynth";
@@ -68,6 +68,30 @@ export class InkAudioEngine {
     this.playString("rift");
   }
 
+  playResonance(kind: "absorb" | "break" | "chain" | "invert", step = 1): void {
+    const ctx = runningAudioContext();
+    if (!ctx) return;
+    const output = this.syncOutput(ctx);
+    if (this.volume <= 0) return;
+    if (kind === "invert") {
+      playInkChime(ctx, output, 112, ctx.currentTime);
+      return;
+    }
+    const degrees = [1, 9 / 8, 5 / 4, 3 / 2];
+    const count = Math.max(1, Math.min(3, step));
+    const degree = kind === "chain" && count === 3 ? 3 : count - 1;
+    playProceduralCue(
+      ctx,
+      output,
+      kind === "absorb"
+        ? "inkAbsorb"
+        : kind === "break"
+          ? "inkBreak"
+          : "inkChain",
+      { pitch: degrees[degree] },
+    );
+  }
+
   playDefeat(): void {
     this.playString("defeat");
   }
@@ -84,28 +108,10 @@ export class InkAudioEngine {
     if (!ctx) return;
     const output = this.syncOutput(ctx);
     if (this.volume <= 0) return;
-    const t = ctx.currentTime;
-    const dt = kind === "slash" ? 0.11 : kind === "dash" ? 0.16 : 0.14;
-    const noise = ctx.createBufferSource();
-    noise.buffer = inkNoise(ctx);
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(kind === "dash" ? 850 : 1750, t);
-    bp.frequency.exponentialRampToValueAtTime(270, t + dt);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(
-      kind === "reshape" ? 0.18 : 0.12,
-      t + 0.012,
-    );
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + dt);
-    noise.connect(bp).connect(gain).connect(output);
-    noise.onended = () => {
-      noise.disconnect();
-      bp.disconnect();
-      gain.disconnect();
-    };
-    noise.start(t, 0, dt + 0.005);
+    playProceduralCue(ctx, output, "inkBrush", {
+      cutoff: kind === "dash" ? 850 : 1750,
+      gain: kind === "reshape" ? 1 : 0.8,
+    });
   }
 
   playDecreeVacuumAndChime(stage: InkStage, reshape = false): void {

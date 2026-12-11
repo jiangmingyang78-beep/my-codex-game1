@@ -101,7 +101,7 @@ export const auxiliaryReferences: ForeignKeys = {
   survivalSprites: { survivalItemArt: ["itemTints.#", "ecologyItemArt.*.0"] },
   tensionDirector: {
     enemies: ["build.fallback.[]", "peak.elites.[]"],
-    items: ["reward.[].itemId"],
+    items: ["reward.[].itemId", "director.respiteItems.[]"],
   },
   worldOverrides: {
     "layoutNodes|layoutRenewable": [

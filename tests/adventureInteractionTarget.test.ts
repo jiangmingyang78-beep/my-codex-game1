@@ -41,3 +41,20 @@ test("an open gate or lit beacon stops taking the automatic target; explicit gat
   beacon.changesByObjectId.final_beacon = { lit: true };
   assert.equal(nearestInteractable(beacon, sys), null);
 });
+
+test("seal refusals report progress at the Ridge gate and the final Beacon without consuming seals", () => {
+  for (const id of ["beacon_gate", "final_beacon"]) {
+    const target = sys.world.objects.get(id)!;
+    const state = createTestRun({ hero: { x: target.x, y: target.y } });
+    state.campLevel = 3;
+    state.seals = ["old_mill_ember_seal"];
+    const result = interact(state, sys, id);
+    assert.equal(result.reason, "missing_seal", id);
+    assert.deepEqual(result.detail, { sealsOwned: 1, sealsRequired: 2 });
+    assert.equal(result.events[0].payload.message, "Ember Seals: 1/2. Find 1 more.");
+    assert.equal(state.changesByObjectId[id], undefined);
+    assert.deepEqual(state.seals, ["old_mill_ember_seal"]);
+    state.seals.push("summit_ember_seal");
+    assert.equal(interact(state, sys, id).ok, true, id);
+  }
+});

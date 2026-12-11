@@ -68,15 +68,18 @@ function begin(
       pipelines.addPostPipeline(INK_POSTFX_KEY, InkWorldPostFX);
       const pipe = new InkWorldPostFX(game);
       pipe.bootFX();
-      pipe.set4f("uStages", 4, 3, 0.3, 0);
-      pipe.set4f("uEclipseParams", 0.5, 0.5, 0.4, 0.3);
-      pipe.set4f("uShatter", 1, 0.2, 3, 1);
-      pipe.set4f("uMiracleRays", 0.6, 16, 0.5, 0);
+      const [steady, cinematic] = pipe.shaders;
+      pipe.set4f("uStages", 4, 4, 2, 0, steady);
+      pipe.set4f("uStages", 4, 3, 0.3, 0, cinematic);
+      pipe.set4f("uEclipseParams", 0.5, 0.5, 0.4, 0.3, cinematic);
+      pipe.set4f("uShatter", 1, 0.2, 3, 1, cinematic);
+      pipe.set4f("uMiracleRays", 0.6, 16, 0.5, 0, cinematic);
       state.pipeline = pipe;
     }
     if (!drewPipelines) {
       drewPipelines = true;
-      draw(state.pipeline.currentShader.program.webGLProgram);
+      for (const shader of state.pipeline.shaders)
+        draw(shader.program.webGLProgram);
       const lights = pipelines.get("Light2D");
       for (const shader of lights?.shaders ?? [])
         draw(shader.program.webGLProgram);
@@ -107,6 +110,7 @@ function begin(
     }
     if (next < rawShaders.length || pending.size) schedule();
     else {
+      state.pipeline.rawPassesReady = true;
       state.ready = true;
       performance.mark("adventure-shaders-ready");
     }
@@ -136,15 +140,25 @@ export function prewarmAdventureShaders(game: Phaser.Game) {
   )
     return;
   let dispose = begin(renderer, game);
-  const restore = () => {
-    const retained = warmups.get(renderer)?.pipeline;
+  let retained: InkWorldPostFX | undefined;
+  const lose = () => {
+    retained = warmups.get(renderer)?.pipeline;
+    retained?.contextLost();
     dispose(true);
-    dispose = begin(renderer, game, retained);
   };
+  const restore = () => {
+    // The shared prewarmed instance was constructed outside Phaser's pipeline manager.
+    retained?.restoreContext();
+    dispose = begin(renderer, game, retained);
+    retained = undefined;
+  };
+  renderer.on(Phaser.Renderer.Events.LOSE_WEBGL, lose);
   renderer.on(Phaser.Renderer.Events.RESTORE_WEBGL, restore);
   game.events.once(Phaser.Core.Events.DESTROY, () => {
+    renderer.off(Phaser.Renderer.Events.LOSE_WEBGL, lose);
     renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, restore);
-    dispose();
+    dispose(!!retained);
+    retained?.destroy();
   });
 }
 

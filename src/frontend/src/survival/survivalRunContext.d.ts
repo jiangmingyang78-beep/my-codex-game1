@@ -14,6 +14,7 @@ export interface SurvivalRunContext extends SurvivalWiredApis {
   mini: CanvasRenderingContext2D | null;
   muted: boolean;
   runtimeSuspended?: boolean;
+  inkGestureFrame?(): number;
   shakeEnabled: boolean;
   reducedMotion: boolean;
   setReducedMotion(next: boolean): void;

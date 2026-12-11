@@ -94,9 +94,15 @@ export class GameScene extends Phaser.Scene {
       setSnapshotReader(() => summarizeRunSnapshot(state, eternal)),
     );
     if (!eternal) this.cleanups.push(fitAdventureViewport(this.scale));
-    const view = new GameSceneView(this, this.session, (cleanup) => {
-      this.cleanups.push(cleanup);
-    });
+    const view = new GameSceneView(
+      this,
+      this.session,
+      (cleanup) => this.cleanups.push(cleanup),
+      () =>
+        this.screen === "playing" &&
+        this.session.playing &&
+        (!import.meta.env.DEV || !devFrame.paused),
+    );
     if (import.meta.env.DEV)
       void import("../dev/statefulHmr").then(({ attachDevRun }) => {
         if (this.view === view)
@@ -180,6 +186,7 @@ export class GameScene extends Phaser.Scene {
   private setScreen(screen: PlayScreen): void {
     this.session.setPaused(screen !== "playing");
     if (screen !== "playing") {
+      this.view?.inkGesture.cancel();
       this.runInput.clear();
       touchInput.clear();
       this.queued = { interact: false, attack: false };

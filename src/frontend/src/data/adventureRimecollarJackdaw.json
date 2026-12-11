@@ -1,0 +1,37 @@
+{
+  "name": "Rimecollar Jackdaw",
+  "region": "old_mill",
+  "beam": [63, 12],
+  "palette": {
+    "D": "#222334",
+    "B": "#414452",
+    "C": "#646f84",
+    "S": "#9ca8b2",
+    "E": "#e6e0d0",
+    "F": "#7c726e"
+  },
+  "frames": [
+    [
+      "........DDD..",
+      ".......DCDDD.",
+      "......DCSDEDD",
+      ".....DDSSDD..",
+      "...DBBBDCD...",
+      "..DBCCBBD....",
+      ".DBCCBBD.....",
+      "DDDBBD.......",
+      ".....FF.FF..."
+    ],
+    [
+      ".......DDD...",
+      "......DCDDD..",
+      ".....DDCSDEDD",
+      ".....DBSSDD..",
+      "...DBBBCD....",
+      "..DBCCBBD....",
+      ".DBCCBBD.....",
+      "DDDBBD.......",
+      ".....FF.FF..."
+    ]
+  ]
+}

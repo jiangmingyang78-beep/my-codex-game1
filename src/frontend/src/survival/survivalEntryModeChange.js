@@ -1,3 +1,4 @@
+import { readChemistryStatus } from "../core/chemistryStatus";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { entryImports } from "./survivalEntryImports.js";
 
@@ -110,6 +111,11 @@ export function createSurvivalEntryModeChange(run) {
     run.resetTerrain(saved?.hero);
     run.start();
     Object.assign(run.player, saved?.hero ?? point(5, 16));
+    run.player.hp = Math.min(run.player.hp, run.maxHealth());
+    run.inkGestureMark = undefined;
+    run.player.chemistryStatus = readChemistryStatus(
+      saved?.hero?.chemistryStatus,
+    );
     const fallen = run.player.hp <= 0;
     if (!fallen && !run.clearAt(run.player.x, run.player.y)) {
       Object.assign(run.player, point(5, 16));

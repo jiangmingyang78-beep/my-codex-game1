@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bayBirds, bayTrail, driftAmount } from "@/features/forestEdge/sim/backbay";
+import { bayActions, bayBirds, bayTrail, driftAmount } from "@/features/forestEdge/sim/backbay";
 import { interact, primaryAction, step } from "@/features/forestEdge/sim/commands";
 import { advance } from "@/features/forestEdge/sim/ecology";
 import { entranceForecast } from "@/features/forestEdge/sim/guidance";
@@ -46,10 +46,16 @@ test("keeping the island allows a rope route through both levels of the same cav
   const wood = state.wood;
   assert.ok(interact(state, "water-take-wood"));
   assert.equal(state.wood, wood + 2);
+  assert.equal(state.last, "You recovered 2 wood from the exposed mud.");
   assert.equal(interact(state, "water-take-wood"), false);
   go(state, chamber.shaft);
+  assert.ok(interact(state, "water-read-shaft"));
+  assert.match(state.last, /You can fasten the old rope/);
   assert.ok(interact(state, "water-tie-shaft"));
   state = roundTrip(state);
+  assert.ok(interact(state, "water-read-shaft"));
+  assert.match(state.last, /already tied.*High-bank Well/);
+  assert.equal(interact(state, "water-tie-shaft"), false);
   nextDay(state, 7);
   assert.equal(state.water.chamber.visit, null);
   assert.equal(distance(state.player, chamber.low.bank), 0);
@@ -104,7 +110,10 @@ test("weir changes affect the next flow, gathered drift is single use, and actua
   const gathered = freshForest();
   const split = freshForest();
   go(split, geography.bay.fork);
+  const label = () => bayActions(split).find(({ id }) => id === "water-set-weir")?.label;
+  assert.match(label() ?? "", /Next flow to the side channels/);
   assert.ok(interact(split, "water-set-weir"));
+  assert.match(label() ?? "", /Next flow to the Backbay/);
   for (const state of [gathered, split]) nextDay(state, 8);
   advance(gathered, 60);
   advance(split, 60);
@@ -179,4 +188,36 @@ test("entrance guidance follows movement across night and old Forest Edge saves 
   const { water, ...old } = state;
   assert.deepEqual(parseForestSave(old), { ...old, water: freshForest().water });
   assert.equal(parseForestSave({ ...state, water: { ...water, nest: { ...water.nest, berth: "west" } } }), null);
+});
+
+
+test("reed weir forecasts absolute dawns and leaves the current deposit unchanged", () => {
+  let state = freshForest();
+  for (const [day, expected] of [[1, 7], [6, 7], [7, 14], [8, 14], [13, 14], [14, 21]]) {
+    nextDay(state, day);
+    go(state, geography.bay.fork);
+    const before = { ...state.water.bay };
+    const minute = state.minute;
+    assert.ok(interact(state, "water-read-weir"));
+    assert.match(state.last, new RegExp(`^Day ${expected} at dawn:`));
+    assert.deepEqual(state.water.bay, before);
+    assert.equal(state.minute, minute);
+  }
+  assert.equal(state.water.bay.laid, 14);
+  assert.ok(interact(state, "water-set-weir"));
+  assert.match(state.last, /feed both side channels.*dawn on Day 21/);
+  assert.equal(state.water.bay.valve, "split");
+  assert.equal(state.water.bay.shape, "gather");
+  state = roundTrip(state);
+  nextDay(state, 21);
+  go(state, geography.bay.fork);
+  assert.equal(state.water.bay.laid, 21);
+  assert.equal(state.water.bay.shape, "split");
+  assert.ok(interact(state, "water-set-weir"));
+  assert.match(state.last, /concentrate drift in the Backbay.*dawn on Day 28/);
+  assert.equal(state.water.bay.shape, "split");
+  state = roundTrip(state);
+  nextDay(state, 28);
+  assert.equal(state.water.bay.laid, 28);
+  assert.equal(state.water.bay.shape, "gather");
 });

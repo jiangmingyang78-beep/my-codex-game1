@@ -1,8 +1,15 @@
 import {
+  yukiHearthFuel,
   yukiHearthRange,
   yukiKnockAt,
 } from "../systems/myth/mythEncounters.ts";
 import { mythClaimedToday } from "../systems/myth/mythState.ts";
+
+const protectionAdvice = {
+  hearth: `The hearth protects you while it has at least ${yukiHearthFuel} fuel.`,
+  talisman: `The hearth is below ${yukiHearthFuel} fuel. Visiting now spends 1 Ofuda Talisman.`,
+  exposed: `No Ofuda Talisman. Raise hearth fuel to at least ${yukiHearthFuel} before visiting.`,
+};
 
 function findVisitorCell(run, day) {
   const { survival, survivalCamp: camp } = run;
@@ -32,6 +39,8 @@ export function createSnowVisitorHint(run) {
   let currentDay;
   let revision;
   let site;
+  let shownSite;
+  let shownProtection;
   return (day, season, phase) => {
     const { survival, weatherMods, obstacleVersion } = run;
     const hint = run.$("snowVisitorHint");
@@ -54,8 +63,19 @@ export function createSnowVisitorHint(run) {
       currentDay = day;
       revision = obstacleVersion;
       site = findVisitorCell(run, day);
-      if (site)
-        hint.textContent = `Snow visitor at ${site.x}, ${site.y}. Keep the hearth lit or spend 1 Ofuda Talisman for protection.`;
+    }
+    if (site) {
+      const protection =
+        survival.fuel >= yukiHearthFuel
+          ? "hearth"
+          : survival.stock.ofuda > 0
+            ? "talisman"
+            : "exposed";
+      if (shownSite !== site || shownProtection !== protection) {
+        hint.textContent = `Snow visitor at ${site.x}, ${site.y}. ${protectionAdvice[protection]}`;
+        shownSite = site;
+        shownProtection = protection;
+      }
     }
     const hidden = !site;
     if (hint.hidden !== hidden) hint.hidden = hidden;

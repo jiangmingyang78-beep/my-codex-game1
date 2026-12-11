@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import environment from "vite-plugin-environment";
+import { phaserSource, phaserSourceBuild, productionChunks } from "./phaser-source-build.mjs";
 import { statefulHmr } from "./vite-stateful-hmr.js";
 
 const ii_url =
@@ -24,10 +25,7 @@ export default defineConfig({
     minify: true,
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return;
-          return /[/\\]phaser[/\\]/.test(id) ? "vendor-phaser" : "vendor";
-        },
+        codeSplitting: productionChunks,
       },
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
@@ -37,7 +35,9 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
+    include: ["phaser"],
     rolldownOptions: {
+      plugins: [phaserSourceBuild()],
       transform: { define: { global: "globalThis" } },
     },
   },
@@ -52,6 +52,7 @@ export default defineConfig({
   },
   plugins: [
     statefulHmr(),
+    { ...phaserSourceBuild(), apply: "build" },
     environment("all", { prefix: "CANISTER_" }),
     environment("all", { prefix: "DFX_" }),
     environment({
@@ -62,6 +63,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
+      { find: /^phaser$/, replacement: phaserSource },
       {
         find: "declarations",
         replacement: fileURLToPath(new URL("../declarations", import.meta.url)),

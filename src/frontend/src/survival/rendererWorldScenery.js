@@ -32,6 +32,14 @@ export function createRendererWorldScenery(deps, links) {
     getFishingState,
     drawFishingSplash,
   } = deps;
+  let campX = 0;
+  let campY = 0;
+  const fixturePainters = new Map(
+    hearthFixtures.map((id) => {
+      const built = (key) => key === id;
+      return [id, () => drawHearthFixtures(links.rect, campX, campY, built)];
+    }),
+  );
   function drawWorldScenery(
     survival,
     mode,
@@ -77,12 +85,10 @@ export function createRendererWorldScenery(deps, links) {
         drawCampProject("restCorner", () => drawRestMat(links.rect, c.x, c.y));
       }
       if (survival) {
+        campX = c.x;
+        campY = c.y;
         for (const id of hearthFixtures) {
-          if (campProjectDone(id)) {
-            drawCampProject(id, () =>
-              drawHearthFixtures(links.rect, c.x, c.y, (key) => key === id),
-            );
-          }
+          if (campProjectDone(id)) drawCampProject(id, fixturePainters.get(id));
         }
       }
       if (!survival || survival.fuel > 0) flame(c.x, c.y, "#f49a59");

@@ -1,11 +1,12 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { COMBAT_FEEL_PRESETS } from "./combatFeelPresets";
+import { bakeCombatTextAtlas, combatTextFont } from "./combatTextAtlas";
 
 export type FloatingKind = "normal" | "crit" | "heal" | "heroHurt" | "block";
 
 interface FloatingSlot {
-  text: Phaser.GameObjects.Text;
+  text: Phaser.GameObjects.BitmapText;
   ageMs: number;
   lifeMs: number;
   x: number;
@@ -30,21 +31,14 @@ export class FloatingCombatText {
 
   constructor(scene: Phaser.Scene) {
     const { qol } = COMBAT_FEEL_PRESETS;
+    bakeCombatTextAtlas(scene, FLOAT_STYLE);
     for (let i = 0; i < qol.damagePoolSize; i += 1) {
       const text = scene.add
-        .text(0, 0, "", {
-          fontFamily: qol.fontFamily,
-          fontSize: qol.fontSize,
-          color: "#ffffff",
-          stroke: "#000000",
-          strokeThickness: 3,
-          resolution: 1,
-        })
+        .bitmapText(0, 0, combatTextFont("normal"), "")
         .setOrigin(0.5, 1)
         .setDepth(RENDER_DEPTH.floatingText)
         .setVisible(false)
         .setActive(false);
-      text.texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.pool.push({
         text,
         ageMs: 0,
@@ -72,10 +66,11 @@ export class FloatingCombatText {
     slot.y = Math.round(y);
     slot.risePx = spec.risePx;
 
-    const colorChanged = slot.text.style.color !== spec.color;
-    slot.text.style.color = spec.color;
-    if (slot.text.text !== text) slot.text.setText(text);
-    else if (colorChanged) slot.text.updateText();
+    const font = combatTextFont(kind);
+    if (slot.text.font !== font) slot.text.setFont(font);
+    slot.text.setText(text.replace(/[^ -~\n]/gu, "?"));
+    // Phaser recomputes BitmapText bounds on content changes, including pool reuse.
+    slot.text.updateDisplayOrigin();
     slot.text.setAlpha(1).setVisible(true).setActive(true);
     // Place simultaneous nearby hits on separate lines so their digits do not merge.
     for (const other of this.pool) {

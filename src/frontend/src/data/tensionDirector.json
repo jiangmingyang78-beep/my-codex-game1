@@ -2,7 +2,11 @@
   "calmThreshold": 0.28,
   "gainPerSec": 0.022,
   "daylightMultiplier": 0.25,
-  "stanceMultiplier": { "normal": 1, "flare": 1.75, "dim": 0.55 },
+  "stanceMultiplier": {
+    "normal": 1,
+    "flare": 1.75,
+    "dim": 0.55
+  },
   "build": {
     "firstSpawnSec": 7,
     "slowIntervalSec": 12,
@@ -18,7 +22,115 @@
   },
   "reliefSec": 16,
   "reward": [
-    { "itemId": "resin_torch", "count": 1 },
-    { "itemId": "ember_dust", "count": 2 }
-  ]
+    {
+      "itemId": "resin_torch",
+      "count": 1
+    },
+    {
+      "itemId": "ember_dust",
+      "count": 2
+    }
+  ],
+  "director": {
+    "sampleSec": 0.25,
+    "smoothingSec": 2.5,
+    "impactMemorySec": 4,
+    "threatRadiusTiles": 12,
+    "threatBudget": 2.8,
+    "coldReference": 55,
+    "lowFuelRatio": 0.24,
+    "respiteItems": ["ration", "wood", "resin_torch", "ember_dust", "berry"],
+    "weights": {
+      "health": 26,
+      "fuel": 22,
+      "cold": 16,
+      "threat": 24,
+      "ink": 7,
+      "impact": 13
+    },
+    "micro": {
+      "intervalSec": 2.1,
+      "minDistanceTiles": 2,
+      "edgeReachTiles": 5,
+      "coreRatio": 0.65,
+      "maxLight": 3,
+      "minApproachTiles": 0.08,
+      "angleSectors": 16,
+      "twigChance": 0.28
+    },
+    "adventure": {
+      "stressScale": 1,
+      "phases": {
+        "build_up": {
+          "minSec": 10,
+          "maxSec": 40,
+          "threshold": 51,
+          "spawn": 0.85,
+          "respite": 0,
+          "atmosphere": 0.34
+        },
+        "peak": {
+          "minSec": 8,
+          "maxSec": 20,
+          "threshold": 36,
+          "spawn": 1.15,
+          "respite": 0,
+          "atmosphere": 0.86
+        },
+        "peak_fade": {
+          "minSec": 6,
+          "maxSec": 14,
+          "threshold": 39,
+          "spawn": 0.58,
+          "respite": 0.035,
+          "atmosphere": 0.48
+        },
+        "relax": {
+          "minSec": 11,
+          "maxSec": 25,
+          "threshold": 31,
+          "spawn": 0.22,
+          "respite": 0.14,
+          "atmosphere": 0.09
+        }
+      }
+    },
+    "survival": {
+      "stressScale": 0.58,
+      "phases": {
+        "build_up": {
+          "minSec": 22,
+          "maxSec": 62,
+          "threshold": 31,
+          "spawn": 0.92,
+          "respite": 0,
+          "atmosphere": 0.18
+        },
+        "peak": {
+          "minSec": 5,
+          "maxSec": 13,
+          "threshold": 20,
+          "spawn": 0.95,
+          "respite": 0,
+          "atmosphere": 0.33
+        },
+        "peak_fade": {
+          "minSec": 10,
+          "maxSec": 23,
+          "threshold": 20,
+          "spawn": 0.83,
+          "respite": 0,
+          "atmosphere": 0.2
+        },
+        "relax": {
+          "minSec": 20,
+          "maxSec": 40,
+          "threshold": 16,
+          "spawn": 0.76,
+          "respite": 0,
+          "atmosphere": 0.12
+        }
+      }
+    }
+  }
 }

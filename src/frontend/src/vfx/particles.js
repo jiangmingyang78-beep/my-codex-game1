@@ -1,119 +1,18 @@
-import { renderMetrics } from "./renderMetrics";
 import { RENDER_DEPTH } from "./renderDepth";
 import { createTextureGenerator, registerCanvasTexture } from "./proceduralTextures.js";
-import { drawImpactRings, drawParticleGlows, drawParticles } from "./particleCanvas.js";
-import { PT } from "./particlePresets.js";
+import { canvasParticlePainter, drawImpactRings, drawParticleGlows, drawParticles } from "./particleCanvas.js";
+import { createParticleQuadLayers } from "./particleQuadLayer.js";
+import { collectVisibleEffects, createLayer, paintLayer, viewBounds, visible } from "./particleRasterLayer.js";
 import { createParticleSimulation } from "./particleSimulation.js";
 import { clamp, context2d, createBrowserCanvas, parseColor, toHex } from "./vfxPrimitives.js";
 
 const CAMERA_PRE_RENDER = "prerender";
-const ADD_BLEND = 1; // Phaser.BlendModes.ADD
 const EMBER_INTERVAL = 0.13;
 let instanceId = 0;
 
-function viewBounds(camera) {
-  const { x, y, width, height } = camera.worldView;
-  const cos = Math.abs(Math.cos(camera.rotation));
-  const sin = Math.abs(Math.sin(camera.rotation));
-  const halfW = (width * cos + height * sin) / 2;
-  const halfH = (height * cos + width * sin) / 2;
-  return {
-    x: Math.floor(x + width / 2 - halfW) - 8,
-    y: Math.floor(y + height / 2 - halfH) - 8,
-    width: Math.max(1, Math.ceil(2 * halfW)) + 17,
-    height: Math.max(1, Math.ceil(2 * halfH)) + 17
-  };
-}
-
-function createLayer(scene, key, depth, additive) {
-  const canvas = createBrowserCanvas(1, 1);
-  context2d(canvas, { willReadFrequently: true });
-  const { texture } = registerCanvasTexture(scene, key, { canvas });
-  const image = scene.add.image(0, 0, key).setOrigin(0).setDepth(depth);
-  image.setVisible(false);
-  if (additive) image.setBlendMode(ADD_BLEND);
-  return { key, texture, image, populated: false };
-}
-
-function paintLayer(layer, view, populated, webgl, paint, effects, strength = 0) {
-  if (!populated && !layer.populated) return;
-  const { texture, image } = layer;
-  image.setVisible(Boolean(populated));
-  layer.populated = Boolean(populated);
-  if (!populated) return;
-  if (texture.width !== view.width || texture.height !== view.height) {
-    texture.setSize(view.width, view.height);
-    image.setSizeToFrame().setOrigin(0);
-  }
-  image.setPosition(view.x, view.y);
-  const context = texture.getContext();
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.clearRect(0, 0, texture.width, texture.height);
-  context.save();
-  context.translate(-view.x, -view.y);
-  try { paint(context, effects, strength); } finally { context.restore(); }
-  if (webgl) {
-    texture.refresh();
-    if (import.meta.env.DEV) renderMetrics.uploads++;
-  }
-}
-
-function drawCombat(context, combat) {
-  drawParticles(context, combat.particles);
-  drawImpactRings(context, combat.rings);
-}
-
-// Cull before painting and keep the combat backing texture in stable size buckets.
-function collectVisibleEffects(view, particles, rings, combat, ambient, farSnow, nearSnow) {
-  combat.particles.length = combat.rings.length = ambient.length = 0;
-  farSnow.length = nearSnow.length = 0;
-  const viewCenterX = view.x + view.width / 2;
-  const viewCenterY = view.y + view.height / 2;
-  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-  const viewRight = view.x + view.width, viewBottom = view.y + view.height;
-  for (const p of particles) {
-    const y = p.y - p.z;
-    if (p.snowDepth) {
-      const far = p.snowDepth === 1;
-      // Cancel part of the camera travel for distant snow without moving the simulated particle.
-      const offset = far ? .38 : .10;
-      p.snowDrawX = p.x + (viewCenterX - p.snowOriginX) * offset;
-      p.snowDrawY = y + (viewCenterY - p.snowOriginY) * offset;
-      if (visible(view, p.snowDrawX, p.snowDrawY, 2))
-        (far ? farSnow : nearSnow).push(p);
-      continue;
-    }
-    const ground = p.type === PT.debris || p.type === PT.ripple ? Math.abs(p.z) : 0;
-    const tail = .1 * Math.max(Math.abs(p.dx), Math.abs(p.dy - p.dz), Math.abs(p.dz));
-    const margin = Math.max(6, 3 * Math.max(p.s0, p.s1), tail) + ground + 3;
-    if (!visible(view, p.x, y, margin)) continue;
-    if (p.amb || p.type === PT.ember || p.type === PT.smoke) ambient.push(p);
-    else {
-      combat.particles.push(p);
-      left = Math.min(left, p.x - margin); right = Math.max(right, p.x + margin);
-      top = Math.min(top, y - margin); bottom = Math.max(bottom, y + margin);
-    }
-  }
-  for (const ring of rings) {
-    if (!visible(view, ring.x, ring.y, 40)) continue;
-    combat.rings.push(ring);
-    left = Math.min(left, ring.x - 40); right = Math.max(right, ring.x + 40);
-    top = Math.min(top, ring.y - 40); bottom = Math.max(bottom, ring.y + 40);
-  }
-  const x = Math.max(view.x, Math.floor(left)), y = Math.max(view.y, Math.floor(top));
-  const w = Math.min(viewRight, Math.ceil(right)) - x, h = Math.min(viewBottom, Math.ceil(bottom)) - y;
-  if (!(w > 0 && h > 0)) return false;
-  const out = combat.view;
-  out.width = Math.min(view.width, Math.ceil(w / 128) * 128);
-  out.height = Math.min(view.height, Math.ceil(h / 128) * 128);
-  out.x = Math.min(x, viewRight - out.width);
-  out.y = Math.min(y, viewBottom - out.height);
-  return true;
-}
-
-function visible(view, x, y, margin) {
-  return x >= view.x - margin && x <= view.x + view.width + margin &&
-    y >= view.y - margin && y <= view.y + view.height + margin;
+function drawCombat(painter, combat) {
+  drawParticles(painter, combat.particles);
+  drawImpactRings(painter, combat.rings);
 }
 
 const gatherDefaults = {
@@ -143,29 +42,36 @@ export function createEffects(scene, {
   if (!Number.isInteger(maxParticles) || maxParticles < 1) throw new RangeError("Invalid particle limit.");
   if (!Number.isFinite(tileSize) || tileSize <= 0) throw new RangeError("Tile size must be positive.");
   const parallaxSnow = snowParallax && !reducedMotion;
-  const simulation = createParticleSimulation({ maxParticles: reducedMotion ? Math.min(30, maxParticles) : maxParticles, random, snowParallax: parallaxSnow });
   const namespace = `emberwood-vfx-${++instanceId}`;
-  const body = createLayer(scene, `${namespace}:body`, bodyDepth, false);
-  const glow = createLayer(scene, `${namespace}:glow`, glowDepth, true);
-  const fireLight = createLayer(scene, `${namespace}:fire-light`, RENDER_DEPTH.campHalo, true);
-  const ambience = createLayer(scene, `${namespace}:ambience`, RENDER_DEPTH.ambientParticles, false);
-  const ambienceGlow = createLayer(scene, `${namespace}:ambience-glow`, RENDER_DEPTH.ambientGlow, true);
-  const layers = [body, glow, fireLight, ambience, ambienceGlow];
-  const snow = parallaxSnow
-    ? createLayer(scene, `${namespace}:snow`, RENDER_DEPTH.fallingSnow, false)
+  const quads = scene.sys.game.renderer.gl
+    ? createParticleQuadLayers(scene, camera, namespace, bodyDepth, glowDepth, RENDER_DEPTH)
     : null;
-  if (snow) layers.push(snow);
+  const simulation = createParticleSimulation({
+    maxParticles: reducedMotion ? Math.min(30, maxParticles) : maxParticles,
+    random, snowParallax: parallaxSnow, rasterSprites: !quads,
+  });
+  const layers = quads ? [] : [
+    createLayer(scene, `${namespace}:body`, bodyDepth, false),
+    createLayer(scene, `${namespace}:glow`, glowDepth, true),
+    createLayer(scene, `${namespace}:fire-light`, RENDER_DEPTH.campHalo, true),
+    createLayer(scene, `${namespace}:ambience`, RENDER_DEPTH.ambientParticles, false),
+    createLayer(scene, `${namespace}:ambience-glow`, RENDER_DEPTH.ambientGlow, true),
+  ];
+  if (!quads && parallaxSnow)
+    layers.push(createLayer(scene, `${namespace}:snow`, RENDER_DEPTH.fallingSnow, false));
   const layerImages = layers.map(layer => layer.image);
   const combat = { view: { x: 0, y: 0, width: 1, height: 1 }, particles: [], rings: [] };
   const ambientParticles = [];
-  const farSnow = [], nearSnow = [];
-  const drawSnow = context => {
-    drawParticles(context, farSnow);
-    drawParticles(context, nearSnow);
+  const farSnow = [], nearSnow = [], litCamps = [];
+  const drawSnow = painter => {
+    drawParticles(painter, farSnow);
+    drawParticles(painter, nearSnow);
   };
-  const webgl = Boolean(scene.sys.game.renderer.gl);
   const camps = new Set(), flameSets = new Map(), flameKeys = [];
-  let view = viewBounds(camera), tick = 0, destroyed = false, dirty = true;
+  let view = viewBounds(camera, { x: 0, y: 0, width: 1, height: 1 });
+  let nextView = { x: 0, y: 0, width: 1, height: 1 };
+  const particleInput = { view, ambientAt: reducedMotion ? undefined : ambientAt, dark: false, tileSize };
+  let tick = 0, destroyed = false, dirty = true;
   let snowWasEnabled = false;
   const markDirty = () => { dirty = true; };
   for (const other of scene.cameras.cameras) {
@@ -216,7 +122,7 @@ export function createEffects(scene, {
   }
 
   function emit({ type, x, y, payload = {} }) {
-    if (type === "element.steam") sparking(x,y,"#c5d4d2",payload.count ?? 1,"steam");
+    if (type === "element.steam") sparking(x,y,payload.color ?? "#c5d4d2",payload.count ?? 1,"steam");
     else if (type === "combat.hit") emitHit(x, y, payload);
     else if (type === "resource.collected") emitGather(x, y, payload);
     else if (type === "camp.lit") emitCampfire(x, y, { count: 6, ...payload });
@@ -253,7 +159,8 @@ export function createEffects(scene, {
     const frames = flameFrames(toHex(parseColor(color)), scale);
     const start = frames[0];
     const image = scene.add.image(x, y, start.key).setOrigin(start.originX, start.originY).setDepth(depth).setVisible(active);
-    const camp = { x, y, radius, halo, frames, image, active, carry: 0, frame: 0 };
+    const haloFrame = quads?.prepareCamp(halo);
+    const camp = { x, y, radius, halo, haloFrame, frames, image, active, carry: 0, frame: 0 };
     camps.add(camp);
     markDirty();
     return {
@@ -275,7 +182,9 @@ export function createEffects(scene, {
     if (destroyed || !Number.isFinite(seconds) || seconds <= 0) return;
     const dt = Math.min(0.05, seconds);
     tick += dt;
-    simulation.update(dt, { view, ambientAt: reducedMotion ? undefined : ambientAt, dark: isDark(), tileSize });
+    particleInput.view = view;
+    particleInput.dark = isDark();
+    simulation.update(dt, particleInput);
     for (const camp of camps) {
       if (!camp.active) continue;
       const cycle = Math.trunc(tick * 11 + camp.x * 0.31);
@@ -325,22 +234,39 @@ export function createEffects(scene, {
   }
 
   function render() {
-    const next = viewBounds(camera);
-    const snowEnabled = snow !== null && drawParallaxSnow();
+    const next = viewBounds(camera, nextView);
+    const snowEnabled = parallaxSnow && drawParallaxSnow();
     if (!dirty && snowEnabled === snowWasEnabled && next.x === view.x && next.y === view.y && next.width === view.width && next.height === view.height) return;
     snowWasEnabled = snowEnabled;
+    nextView = view;
     view = next;
     dirty = false;
     const { particles, rings } = simulation;
     const strength=clamp(lightStrength(),0,1);
-    const litCamps = strength>0 && [...camps].filter(camp => camp.active && visible(view, camp.x, camp.y, camp.radius));
+    litCamps.length = 0;
+    if (strength > 0)
+      for (const camp of camps) if (camp.active && visible(view, camp.x, camp.y, camp.radius)) litCamps.push(camp);
     const hasCombat = collectVisibleEffects(view, particles, rings, combat, ambientParticles, farSnow, nearSnow);
-    paintLayer(body, combat.view, hasCombat, webgl, drawCombat, combat);
-    paintLayer(glow, combat.view, hasCombat && combat.particles.some(particle => particle.glow > 0), webgl, drawParticleGlows, combat.particles);
-    paintLayer(fireLight, view, litCamps && litCamps.length > 0, webgl, drawCampHalos, litCamps, strength);
-    if (snow) paintLayer(snow, view, snowEnabled && farSnow.length + nearSnow.length > 0, webgl, drawSnow);
-    paintLayer(ambience, view, ambientParticles.length > 0, webgl, drawParticles, ambientParticles);
-    paintLayer(ambienceGlow, view, ambientParticles.some(particle => particle.glow > 0), webgl, drawParticleGlows, ambientParticles);
+    if (quads) {
+      drawCombat(quads.body, combat);
+      drawParticleGlows(quads.glow, combat.particles);
+      drawParticles(quads.ambient, ambientParticles);
+      drawParticleGlows(quads.ambientGlow, ambientParticles);
+      if (snowEnabled) drawSnow(quads.snow);
+      for (const camp of litCamps) {
+        const r = camp.radius * 0.79 * campPulse(camp);
+        quads.camp(camp.x - r, camp.y - 7 - r, 2 * r, strength * 0.22, camp.haloFrame);
+      }
+      quads.finish();
+    } else {
+      const [body, glow, fireLight, ambience, ambienceGlow, snow] = layers;
+      paintLayer(body, combat.view, hasCombat, context => drawCombat(canvasParticlePainter(context), combat));
+      paintLayer(glow, combat.view, combat.particles.some(p => p.glow > 0), context => drawParticleGlows(canvasParticlePainter(context), combat.particles));
+      paintLayer(fireLight, view, litCamps.length > 0, drawCampHalos, litCamps, strength);
+      if (snow) paintLayer(snow, view, snowEnabled && farSnow.length + nearSnow.length > 0, context => drawSnow(canvasParticlePainter(context)));
+      paintLayer(ambience, view, ambientParticles.length > 0, context => drawParticles(canvasParticlePainter(context), ambientParticles));
+      paintLayer(ambienceGlow, view, ambientParticles.some(p => p.glow > 0), context => drawParticleGlows(canvasParticlePainter(context), ambientParticles));
+    }
   }
 
   function destroy() {
@@ -351,6 +277,7 @@ export function createEffects(scene, {
     scene.events.off("destroy", destroy);
     for (const camp of camps) camp.image.destroy();
     camps.clear();
+    quads?.destroy();
     for (const layer of layers) {
       layer.image.destroy();
       scene.textures.remove(layer.key);

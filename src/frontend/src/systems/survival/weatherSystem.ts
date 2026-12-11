@@ -158,6 +158,33 @@ export function forceCycleWeather(
   state.remainingSec = dayRemaining;
 }
 
+interface WeatherClimate {
+  fireDecay: number;
+  spreadMult: number;
+  snowfall: number;
+  moisture: number;
+  particleKind: WeatherDef["particleKind"];
+}
+
+/** Simulation needs only climate values. Presentation still owns its full snapshot. */
+export function readWeatherClimate(state: WeatherState, out: WeatherClimate) {
+  const current = getWeatherDef(state.weatherId);
+  const previous = getWeatherDef(state.previousWeatherId);
+  const alpha = state.transitionAlpha;
+  const fromDecay = previous.fireDecay ?? 1;
+  const fromSpread = previous.spreadMult ?? 1;
+  const fromSnow = previous.snowfall ?? 0;
+  const fromMoisture = precipitationMoisture(previous.id);
+  out.fireDecay = fromDecay + ((current.fireDecay ?? 1) - fromDecay) * alpha;
+  out.spreadMult =
+    fromSpread + ((current.spreadMult ?? 1) - fromSpread) * alpha;
+  out.snowfall = fromSnow + ((current.snowfall ?? 0) - fromSnow) * alpha;
+  out.moisture =
+    fromMoisture + (precipitationMoisture(current.id) - fromMoisture) * alpha;
+  out.particleKind = (alpha < 0.5 ? previous : current).particleKind;
+  return out;
+}
+
 export function getWeatherModifiers(state: WeatherState, seasonalGrowth = 1) {
   const current = getWeatherDef(state.weatherId);
   const previous = getWeatherDef(state.previousWeatherId);

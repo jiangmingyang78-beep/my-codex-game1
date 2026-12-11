@@ -59,8 +59,9 @@ export function createCoverageDataLayer(run) {
   });
 
   function draw() {
-    button.hidden = run.mode !== "survival" || run.phase !== "play";
-    if (mode === "automation" && button.hidden) dirty = true;
+    const hidden = run.mode !== "survival" || run.phase !== "play";
+    if (button.hidden !== hidden) button.hidden = hidden;
+    if (mode === "automation" && hidden) dirty = true;
     if (
       mode === "off" ||
       run.mode !== "survival" ||

@@ -279,3 +279,15 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 - Faction perception uses a per-run position snapshot with insertion-order radius results. Numeric hash buckets, result bits and the typed buffers survive a refresh. Actor health and visibility remain live at the point of use.
 - The combat frame owns its roster and steering scratch. A bounded observer mask cache invalidates on obstacle revision. The enemy pool returns the original optional-field defaults when reusing an object.
 - Canvas generation yields in short batches from the Phaser update loop. A scene attaches the completed texture and cancels pending work on shutdown. The frame budget applies to CPU baking. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Phase 4 source integration
+
+- The simulation caches enemy roster keys and AI scratch per run. Spawn and removal invalidate the roster while an active traversal keeps its original order. Collision reuses matching tile bounds across axes, with X evaluated first and long moves split into the existing substeps.
+- Element chemistry, the Adventure encounter director and ink-gesture commands keep their rule state in simulation modules. The Phaser and Canvas hosts adapt input, render cues and persist the added chemistry fields through the existing local save readers.
+- The build uses the pinned Phaser 3.90.0 source to patch dynamic WebGL batches. Canvas remains a tested fallback. VFX callers still use the existing `createEffects` entry point and returned methods. [Integration results](AI_HANDOFF.md)
+
+## Post-baseline batches 89–131
+
+- Forest Edge uses one checkpoint writer per session. It remembers the last loaded or written value and rejects a stale autosave, restart or inheritance if another tab has saved first. The existing save key and shape remain readable. The comparison and write are separate `localStorage` operations.
+- Cavern route forecasts use the existing tide and night timers. Shore action and river landmark text reuse the same tide, habitat and patrol state. The Canvas layer caches static cave and water geometry and draws the current wildlife frames independently.
+- Survival inspection, inventory and machine messages derive from the current recipes, stock and facilities. The Adventure and Eternal panels use their existing command and session state, and ambient wildlife remains in the view layer. [Integration evidence](AI_HANDOFF.md)

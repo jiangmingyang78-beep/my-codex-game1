@@ -30,6 +30,8 @@ test("The field inventory groups known owned items and omits empty entries", () 
     ["Supplies", "Materials"],
   );
   assert.equal(inventory[0].items[0].count, 2);
+  assert.equal(inventory[0].items[0].maxStack, 30);
+  assert.equal(inventory[1].items[0].maxStack, 99);
   assert.equal(inventory[1].items[0].id, "wood");
 });
 

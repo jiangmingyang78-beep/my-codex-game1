@@ -25,17 +25,15 @@ export function snapshotEnemyCrowd(
   context: ReturnType<typeof runContext>,
   adventure: boolean,
   tileSize: number,
-  ids: string[],
+  ids: readonly string[],
 ): number {
   let pack = 0;
   const { enemiesById, hero } = state;
   const definitions = sys.data.enemies;
   const reach = 8 * tileSize;
   context.clearCrowd();
-  let count = 0;
-  for (const id in enemiesById) {
-    ids[count++] = id;
-    const enemy = enemiesById[id];
+  for (let i = 0; i < ids.length; i++) {
+    const enemy = enemiesById[ids[i]];
     context.addActor(enemy);
     if (
       !adventure ||
@@ -51,6 +49,5 @@ export function snapshotEnemyCrowd(
     const def = definitions.get(enemy.enemyId);
     if (def && meleeEnemy(def) && distance2D(dx, dy) <= reach) pack++;
   }
-  ids.length = count;
   return pack;
 }

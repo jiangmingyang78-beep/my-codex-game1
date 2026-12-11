@@ -1,5 +1,6 @@
 import { ObjectPool } from "../systems/combat/projectilePool.ts";
 import { SIZE, distance } from "./config.js";
+import { survivalEnemyInkPolarity, survivalInkAbsorb } from "./inkCombat.js";
 
 export function createCombatThreats(deps) {
   const {
@@ -27,20 +28,24 @@ export function createCombatThreats(deps) {
       shot.damage = 0;
       shot.raid = false;
       shot.sourceId = null;
+      shot.inkPolarity = undefined;
     },
     12,
   );
 
-  function hurtFromEnemy(source, damage) {
-    const { phase, player } = getState();
+  function hurtFromEnemy(source, damage, polarity) {
+    const run = getState();
+    const { phase, player } = run;
     if (player.hurt > 0 || phase !== "play") return false;
     const dx = player.x - source.x;
     const dy = player.y - source.y;
     const d = Math.hypot(dx, dy) || 1;
-    player.hp = Math.max(
-      0,
-      player.hp - damage * (1 - (deps.loadout()?.stats?.guard ?? 0)),
-    );
+    const guarded = damage * (1 - (deps.loadout()?.stats?.guard ?? 0));
+    const ink =
+      polarity ??
+      (source.id ? survivalEnemyInkPolarity(run, source) : undefined);
+    const final = ink ? survivalInkAbsorb(run, ink, guarded) : guarded;
+    player.hp = Math.max(0, player.hp - final);
     player.hurt = 1.05;
     deps.setFlash(0.27);
     deps.renderHud();
@@ -75,7 +80,11 @@ export function createCombatThreats(deps) {
       return (
         d <= reach &&
         clearCombatPath(enemy, player, d) &&
-        hurtFromEnemy(enemy, enemy._def.attackDamage)
+        hurtFromEnemy(
+          enemy,
+          enemy._def.attackDamage,
+          survivalEnemyInkPolarity(getState(), enemy),
+        )
       );
     },
     spawnEnemyThreat(enemy, aim, attackDef) {
@@ -95,7 +104,11 @@ export function createCombatThreats(deps) {
           clearCombatPath(enemy, aim) &&
           clearCombatPath(aim, player)
         ) {
-          hurtFromEnemy(aim, damage);
+          hurtFromEnemy(
+            aim,
+            damage,
+            survivalEnemyInkPolarity(getState(), enemy),
+          );
         }
         return;
       }
@@ -113,6 +126,8 @@ export function createCombatThreats(deps) {
       shot.damage = damage;
       shot.raid = !!enemy.raid;
       shot.sourceId = enemy._def.id;
+      const polarity = survivalEnemyInkPolarity(getState(), enemy);
+      if (polarity) shot.inkPolarity = polarity;
       enemyProjectiles.push(shot);
     },
   };
@@ -140,7 +155,7 @@ export function createCombatThreats(deps) {
         if (!clearAt(shot.x, shot.y, 1)) {
           sparks(shot.x, shot.y, "#d4b3e5", 4, "magic");
         } else if (distance(shot, player) <= 7) {
-          hurtFromEnemy(shot, shot.damage);
+          hurtFromEnemy(shot, shot.damage, shot.inkPolarity);
         } else {
           continue;
         }

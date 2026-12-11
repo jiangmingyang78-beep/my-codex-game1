@@ -1,0 +1,15 @@
+{
+  "name": "Alderlight Glow-worm",
+  "tree": [18, 9],
+  "palette": {
+    "x": "#20251f",
+    "b": "#554d37",
+    "r": "#877853",
+    "g": "#b1bc67",
+    "G": "#e0e58a"
+  },
+  "frames": [
+    ["..xx....", ".xbbxx..", "xrbrbbgx", ".xxxxxxx"],
+    ["..xx....", ".xbbxx..", "xrbrbbGx", ".xxxxxxx"]
+  ]
+}

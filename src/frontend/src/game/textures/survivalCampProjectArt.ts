@@ -10,6 +10,17 @@ export function drawRepairedWell(rect: Rect, x: number, y: number) {
   rect("#afbab0", x - 2, y - 6, 5, 1);
 }
 
+const windHearthStones = [
+  [-7, -2],
+  [-5, -4],
+  [0, -5],
+  [5, -3],
+  [6, 0],
+  [1, 2],
+  [-4, 2],
+] as const;
+const dryingRackHooks = [16, 20, 24] as const;
+
 export function drawHearthFixtures(
   rect: Rect,
   x: number,
@@ -17,15 +28,7 @@ export function drawHearthFixtures(
   built: (id: "windHearth" | "kiln" | "dryingRack" | "stoker") => boolean,
 ) {
   if (built("windHearth")) {
-    for (const [dx, dy] of [
-      [-7, -2],
-      [-5, -4],
-      [0, -5],
-      [5, -3],
-      [6, 0],
-      [1, 2],
-      [-4, 2],
-    ]) {
+    for (const [dx, dy] of windHearthStones) {
       rect("#51494b", x + dx, y + dy, 5, 3);
       rect("#bcad99", x + dx, y + dy, 4, 1);
     }
@@ -40,7 +43,7 @@ export function drawHearthFixtures(
     rect("#745640", x + 13, y - 10, 2, 13);
     rect("#745640", x + 26, y - 10, 2, 13);
     rect("#c1a079", x + 12, y - 10, 17, 2);
-    for (const dx of [16, 20, 24]) {
+    for (const dx of dryingRackHooks) {
       rect("#879c68", x + dx, y - 8, 2, 6);
       rect("#b5bd83", x + dx - 1, y - 5, 3, 2);
     }

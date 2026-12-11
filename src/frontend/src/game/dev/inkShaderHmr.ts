@@ -11,7 +11,10 @@ let latest: Sources | undefined;
 let file = "InkWorldPostFX.ts";
 let current: { scene: Phaser.Scene; pipeline: InkWorldPostFX } | undefined;
 
-function validate(gl: WebGLRenderingContext, sources: Sources): void {
+function validate(
+  gl: WebGLRenderingContext,
+  sources: Pick<Sources, "vertex" | "fragment">,
+): void {
   const vertex = gl.createShader(gl.VERTEX_SHADER);
   const fragment = gl.createShader(gl.FRAGMENT_SHADER);
   const program = gl.createProgram();
@@ -48,39 +51,57 @@ function activePipeline() {
 }
 
 function replace(pipeline: InkWorldPostFX, sources: Sources) {
-  const previous = pipeline.currentShader;
+  const previous = pipeline.shaders.slice(0, 2);
+  const fragments = [sources.steady, sources.fragment];
   if (
-    previous.vertSrc === sources.vertex &&
-    previous.fragSrc === sources.fragment
+    previous.every(
+      (shader, i) =>
+        shader.vertSrc === sources.vertex && shader.fragSrc === fragments[i],
+    )
   )
     return;
+
   const renderer = pipeline.renderer;
   const oldProgram = renderer.currentProgram;
-  const candidate = new Phaser.Renderer.WebGL.WebGLShader(
-    pipeline,
-    previous.name,
-    sources.vertex,
-    sources.fragment,
-    previous.attributes.map(({ name, size }) => ({
-      name,
-      size,
-      type: Phaser.Renderer.WebGL.FLOAT,
-    })),
-  );
-  pipeline.shaders[0] = pipeline.currentShader = candidate;
+  const oldShader = pipeline.currentShader;
+  const candidates: Phaser.Renderer.WebGL.WebGLShader[] = [];
   try {
+    for (const [index, shader] of previous.entries()) {
+      candidates.push(
+        new Phaser.Renderer.WebGL.WebGLShader(
+          pipeline,
+          shader.name,
+          sources.vertex,
+          fragments[index],
+          shader.attributes.map(({ name, size }) => ({
+            name,
+            size,
+            type: Phaser.Renderer.WebGL.FLOAT,
+          })),
+        ),
+      );
+    }
+    pipeline.shaders.splice(0, 2, ...candidates);
+    const nextShader = candidates[previous.indexOf(oldShader)] ?? oldShader;
     pipeline.onBoot();
+    pipeline.rebind(nextShader);
   } catch (error) {
-    pipeline.shaders[0] = pipeline.currentShader = previous;
-    renderer.setProgram(previous.program);
-    candidate.destroy();
+    pipeline.shaders.splice(0, 2, ...previous);
+    pipeline.currentShader = oldShader;
+    renderer.setProgram(oldProgram ?? oldShader.program);
+    for (const shader of candidates) shader.destroy();
     throw error;
   }
-  if (oldProgram && oldProgram !== previous.program)
-    renderer.setProgram(oldProgram);
-  else renderer.setProgram(candidate.program);
+  const activeIndex = previous.findIndex(
+    (shader) => oldProgram === shader.program,
+  );
+  renderer.setProgram(
+    activeIndex >= 0
+      ? candidates[activeIndex].program
+      : (oldProgram ?? pipeline.currentShader.program),
+  );
   pipeline.glReset = true;
-  previous.destroy();
+  for (const shader of previous) shader.destroy();
 }
 
 export function applyInkShader(
@@ -96,6 +117,7 @@ export function applyInkShader(
     renderer?.gl ?? document.createElement("canvas").getContext("webgl");
   if (!gl) throw new Error("WebGL unavailable for shader validation");
   validate(gl, sources);
+  validate(gl, { vertex: sources.vertex, fragment: sources.steady });
   if (pipeline) replace(pipeline, sources);
   latest = sources;
   file = changed;

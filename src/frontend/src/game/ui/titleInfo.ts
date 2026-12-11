@@ -18,7 +18,7 @@ import { BEACON_SEAL_IDS, countBeaconSeals } from "@/systems/world/dawn";
 import { recoverRunSave } from "../session/runSaveLock";
 import { uiStore } from "./store";
 
-/** Keeps the title's Continue action current across tabs. */
+/** Keeps saved run details and records current across tabs. */
 export function watchTitleSave(ready: () => void): () => void {
   refreshTitleInfo();
   const storage = getBrowserStorage();
@@ -30,11 +30,14 @@ export function watchTitleSave(ready: () => void): () => void {
       refreshTitleInfo();
       ready();
     });
-  const { runKey, runBackupKey } = loadGameData().balance.storage;
+  const { runKey, runBackupKey, metaKey } = loadGameData().balance.storage;
   const onStorage = (event: StorageEvent) => {
     if (
       event.storageArea === storage &&
-      (event.key === null || event.key === runKey || event.key === runBackupKey)
+      (event.key === null ||
+        event.key === runKey ||
+        event.key === runBackupKey ||
+        event.key === metaKey)
     )
       refreshTitleInfo();
   };

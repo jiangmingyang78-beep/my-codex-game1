@@ -9,6 +9,7 @@ type Emit = (
 ) => void;
 interface HitContext<T> {
   config: EnemyDef;
+  knockbackMultiplier?: number;
   emitEvent: Emit;
   onEnemyKilled(enemy: T): void;
 }
@@ -25,7 +26,8 @@ export function applyEnemyHit<T extends SeedActor>(
   const dx = enemy.x - source.x;
   const dy = enemy.y - source.y;
   const length = Math.hypot(dx, dy) || 1;
-  const speed = context.config.knockbackSpeed ?? 120;
+  const speed =
+    (context.config.knockbackSpeed ?? 120) * (context.knockbackMultiplier ?? 1);
   enemy.knockbackVx = (dx / length) * speed;
   enemy.knockbackVy = (dy / length) * speed;
   enemy.knockbackTimer = 0.14;

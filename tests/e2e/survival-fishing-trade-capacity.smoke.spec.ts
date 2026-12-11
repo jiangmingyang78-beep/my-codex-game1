@@ -47,6 +47,8 @@ test("A fishing trade needs room for both rewards and can be retried without los
 	const slots = page.locator("#packStackSlots [data-pack-cell]");
 	await page.locator("#openPack").click();
 	await expect(slots).toHaveCount(48);
+	await expect(trade).toContainText("Trade needs 1 more pack slot.");
+	await expect(trade).toHaveAccessibleName(/Trade needs 1 more pack slot/);
 	await trade.click();
 	await expect(page.locator("#packStatus")).toHaveText(
 		"Trade needs 1 more pack slot.",
@@ -73,6 +75,8 @@ test("A fishing trade needs room for both rewards and can be retried without los
 	await page.locator("#closePack").click();
 
 	await page.locator("#openPack").click();
+	await expect(trade).not.toContainText("more pack slot");
+	await expect(trade).not.toHaveAccessibleName(/more pack slot/);
 	await trade.click();
 	await expect(page.locator("#packStatus")).toContainText(
 		"Exchanged Old Pocket Watch",

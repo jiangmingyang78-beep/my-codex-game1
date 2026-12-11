@@ -40,9 +40,16 @@ export function createCombatStrikes(deps) {
     sparks(enemy.x, enemy.y, "#fd9c72", 13, "ember");
   }
 
-  function strikeEnemy(enemy, damage, dx, dy, fromFacility = false) {
+  function strikeEnemy(
+    enemy,
+    damage,
+    dx,
+    dy,
+    fromFacility = false,
+    melee = true,
+  ) {
     if (enemy._def)
-      return strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility);
+      return strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility, melee);
     const { drops } = getState();
     const angle = enemy.shieldAngle ?? Math.PI;
     if (
@@ -84,21 +91,48 @@ export function createCombatStrikes(deps) {
     return { power, x: enemy.x, y: enemy.y };
   }
 
-  function strikeSurvivalEnemy(enemy, damage, dx, dy, fromFacility) {
-    const { player, survival, drops, navigation } = getState();
+  function strikeSurvivalEnemy(
+    enemy,
+    damage,
+    dx,
+    dy,
+    fromFacility,
+    melee = true,
+  ) {
+    const run = getState();
+    const { player, survival, drops, navigation } = run;
     const charm =
       !fromFacility &&
       carriesMythItem(survival.stock, "peachwood_charm") &&
       (enemy.raid || enemy._def?.faction === "shadow")
         ? gearEffect("peachwood_charm")
         : undefined;
+    const polarity = !fromFacility && survivalInkBreak(run, enemy);
+    const brittle = !fromFacility && melee && consumeBrittle(enemy);
+    if (brittle) {
+      const events = [];
+      chemistryCue(
+        events,
+        polarity ? "polarity_shatter" : "shatter",
+        enemy.x,
+        enemy.y,
+        survivalInkField(run).stage,
+      );
+      deps.presentElements(events);
+    }
     enemy.playerInteracted = true;
     applyEnemyHit(
       enemy,
-      damage * (charm?.shadowDamageMultiplier ?? 1),
+      damage *
+        (charm?.shadowDamageMultiplier ?? 1) *
+        (polarity ? INK_RESONANCE.breakDamageMultiplier : 1) *
+        (brittle ? chemistryRules.shatterMultiplier : 1),
       fromFacility === "ward" ? enemy : player,
       {
         config: enemy._def,
+        knockbackMultiplier: polarity
+          ? INK_RESONANCE.breakKnockbackMultiplier
+          : 1,
         emitEvent(type, x, y, payload) {
           if (type === "combat.hit") {
             sparkCombatHit(x, y - 4, payload.kind !== "strike", dx, dy);
@@ -114,6 +148,7 @@ export function createCombatStrikes(deps) {
       },
     );
     enemy.hp = Math.max(0, enemy.hp);
+    if (polarity) sparks(enemy.x, enemy.y - 4, "#f5ebd6", 7, "magic", dx, dy);
     if (charm) {
       enemy.knockbackVx *= charm.knockbackMultiplier;
       enemy.knockbackVy *= charm.knockbackMultiplier;
@@ -125,6 +160,7 @@ export function createCombatStrikes(deps) {
     if (!fromFacility && survival.stock.emberBlade > 0) {
       const cell = deps.worldCell(enemy);
       const events = [];
+      run.elementGrid?.chemistry.requestHeat(cell.x, cell.y);
       navigation.ignite(cell.x, cell.y, events);
       deps.presentElements(events);
       enemy.knockbackVx *= 1.45;
@@ -191,7 +227,7 @@ export function createCombatStrikes(deps) {
           const enemy = arrowTarget(enemies, arrow);
           if (!enemy) continue;
           strikeFeedback(
-            strikeEnemy(enemy, arrow.damage, arrow.dx, arrow.dy),
+            strikeEnemy(enemy, arrow.damage, arrow.dx, arrow.dy, false, false),
             arrow.dx,
             arrow.dy,
           );
@@ -231,4 +267,9 @@ export function createCombatStrikes(deps) {
     drawArrows,
   };
 }
+import { chemistryCue } from "../core/chemistryCue";
+import { consumeBrittle } from "../core/chemistryStatus";
+import { chemistryRules } from "../core/elementAttributes";
+import { INK_RESONANCE } from "../features/ink/sim/inkAbilityConfig";
 import { carriesMythItem, gearEffect } from "../systems/myth/mythEquipment.ts";
+import { survivalInkBreak, survivalInkField } from "./inkCombat.js";

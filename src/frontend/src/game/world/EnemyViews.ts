@@ -5,7 +5,8 @@ import {
   type SpecialOverlayRenderer,
 } from "@/entities/EnemyEntity";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { despawnAlpha, spawnRadii } from "@/systems/combat/spawnRules";
+import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
+import { despawnAlpha } from "@/systems/combat/spawnRules";
 import { eternalEnemyMaxHp } from "@/systems/eternal/eternalSpawn";
 import type Phaser from "phaser";
 import { InkDissolveEffect } from "../../features/ink/view/fx/inkDissolveEffect";
@@ -53,6 +54,8 @@ function getSpecialEnemyOverlay(
   if (draw && (!rule.isUnlocked || rule.isUnlocked(enemy, state, sys)))
     return draw;
 }
+
+import { worldPointVisible } from "./viewCull";
 
 const BAR_VIEW_MARGIN = 16;
 
@@ -120,12 +123,13 @@ export class EnemyViews {
     const geometry = this.barGeometry;
     let barSize = 0;
     let barsChanged = false;
-    const view = this.scene.cameras.main.worldView;
+    const camera = this.scene.cameras.main;
+    const view = camera.worldView;
     const hasView = view.width > 0 && view.height > 0;
-    const { data, spawnView } = this.sys;
+    const { data } = this.sys;
     const { tileSize } = data;
     const worldHeightPx = this.sys.world.heightTiles * tileSize;
-    const { despawn } = spawnRadii(data.balance.survival, tileSize, spawnView);
+    const despawn = data.balance.survival.despawnRadius * tileSize;
     for (const [id, body] of this.enemies) {
       if (state.enemiesById[id]) continue;
       if (this.dying.delete(id)) continue;
@@ -142,6 +146,11 @@ export class EnemyViews {
     for (const id in state.enemiesById) {
       const e = state.enemiesById[id];
       let body = this.enemies.get(e.id);
+      if (e.id !== heldTarget && !worldPointVisible(camera, e.x, e.y)) {
+        body?.setCulled(true);
+        continue;
+      }
+      body?.setCulled(false);
       if (!body) {
         const key = TEX.enemy(e.enemyId);
         ensureEnemyTexture(this.scene, key);
@@ -168,6 +177,7 @@ export class EnemyViews {
         getSpecialEnemyOverlay(e, body.definition?.specialKey, state, this.sys),
         state.hero.x,
         state.hero.y,
+        enemyInkPolarity(state, this.sys, e),
       );
       if (body.hitThisFrame)
         this.impacts.spray(e.x, e.y, e.x - state.hero.x, e.y - state.hero.y);

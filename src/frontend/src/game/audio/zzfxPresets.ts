@@ -27,6 +27,18 @@ export interface ZzfxVoice {
 }
 
 const PRESETS = {
+  chemistrySteam: [
+    { frequency: 3100, duration: 0.15, sweep: -1400, noise: 0.75, gain: 0.13 },
+  ],
+  chemistryIce: [
+    { frequency: 2100, duration: 0.1, sweep: 750, wave: "metal", gain: 0.16 },
+  ],
+  chemistryBreak: [
+    { frequency: 210, duration: 0.18, sweep: -135, noise: 0.48, gain: 0.24 },
+  ],
+  chemistryCrystal: [
+    { frequency: 1109, duration: 0.19, wave: "metal", gain: 0.13 },
+  ],
   postureBreak: [
     {
       frequency: 166,

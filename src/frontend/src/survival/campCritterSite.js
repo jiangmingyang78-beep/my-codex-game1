@@ -12,6 +12,7 @@ import {
 } from "../systems/survival/plantSystem.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, distance, point } from "./config.js";
+import { invalidateGroundPileItemKinds } from "./groundPileKinds.js";
 
 const CRITTER_WORK_TILES = 7;
 
@@ -116,7 +117,10 @@ export function createCampCritterSite({
       }
       const remaining = pile.items[item] - 1;
       pile.items[item] = remaining;
-      if (remaining === 0) Reflect.deleteProperty(pile.items, item);
+      if (remaining === 0) {
+        Reflect.deleteProperty(pile.items, item);
+        invalidateGroundPileItemKinds(pile.items);
+      }
       if (!Object.keys(pile.items).length) {
         Reflect.deleteProperty(survival.groundItems, target.id);
       }

@@ -23,14 +23,9 @@ import {
   distance,
   point,
 } from "./config.js";
+import { updateFishingButton } from "./fishingActionButton.js";
 import { createFishingExchange } from "./fishingExchange.js";
 import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
-
-const fishingPhaseLabels = {
-  idle: "Cast line",
-  waiting: "Waiting for a bite…",
-  bite: "Reel in!",
-};
 
 export function createIceFishingActivity(deps) {
   const { $, world, getState, sameTile, writeSave, setMessage } = deps;
@@ -39,6 +34,7 @@ export function createIceFishingActivity(deps) {
   let fishing = createIceFishing(0);
   let fishingSpot = null;
   let fishingSpots = [];
+  let spotCenters = new WeakMap();
   let shortcutShown;
 
   const iceFishingSpotAt = (cell) =>
@@ -96,13 +92,18 @@ export function createIceFishingActivity(deps) {
       }
     }
     fishingSpots = spots;
-    for (const { x, y } of fishingSpots) world[y][x] = 4;
+    spotCenters = new WeakMap();
+    for (const spot of fishingSpots) {
+      const { x, y } = spot;
+      spotCenters.set(spot, point(x, y));
+      world[y][x] = 4;
+    }
   }
 
   function fishingSpotInReach(spot) {
     if (!spot) return false;
     const { player } = getState();
-    const at = point(spot.x, spot.y);
+    const at = spotCenters.get(spot) ?? point(spot.x, spot.y);
     const reach = distance(player, at);
     return reach <= FISHING_REACH && deps.clearCombatPath(player, at, reach);
   }
@@ -118,13 +119,13 @@ export function createIceFishingActivity(deps) {
     if (button.hidden === Boolean(spot)) button.hidden = !spot;
     if (!spot) return;
     const state = spot === fishingSpot ? fishing.phase : "idle";
-    const showShortcut = state !== "waiting" && !touchPointer?.matches;
-    if (button.dataset.phase === state && shortcutShown === showShortcut)
-      return;
-    if (button.dataset.phase !== state) button.dataset.phase = state;
-    shortcutShown = showShortcut;
-    const label = fishingPhaseLabels[state];
-    button.textContent = showShortcut ? `E · ${label}` : label;
+    shortcutShown = updateFishingButton(
+      button,
+      state,
+      Boolean(getState().craftJob),
+      !touchPointer?.matches,
+      shortcutShown,
+    );
   }
 
   function changeFishingSpot(spot) {

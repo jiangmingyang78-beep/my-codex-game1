@@ -4,20 +4,43 @@ import { addItem, freeSpace } from "../../../systems/inventory";
 import { discoverRecipes } from "../../../systems/recipeBook";
 import { INK_LIMITS } from "./inkAbilityConfig";
 import { INK_CUE, inkCue } from "./inkCues";
-import { canHarvestInkRift, getInkState, scarKey } from "./inkPolarity";
+import {
+  canHarvestInkRift,
+  getInkState,
+  heroCombatPolarity,
+  scarKey,
+} from "./inkPolarity";
+import { addRiftCharge, inkResonance } from "./inkResonance";
+
+export function chargeInkRift(state: RunState, amount: number): void {
+  addRiftCharge(inkResonance(state), amount);
+}
+
+export function chargedInkRift(state: RunState, sys: Systems): boolean {
+  if (getInkState(state).stage !== 4 || inkResonance(state).riftCharge < 1)
+    return false;
+  return heroCombatPolarity(state, sys) !== "neutral";
+}
+
+export function inkRiftAvailable(state: RunState, sys: Systems): boolean {
+  return chargedInkRift(state, sys) || canHarvestInkRift(state, sys);
+}
 
 /** One harvest per dark tile. The resulting scar also protects it from reshapes. */
 export function harvestInkRift(
   state: RunState,
   sys: Systems,
 ): ActionResult | null {
-  if (!canHarvestInkRift(state, sys)) return null;
+  const charged = chargedInkRift(state, sys);
+  const natural = canHarvestInkRift(state, sys);
+  if (!charged && !natural) return null;
+  if (charged) inkResonance(state).riftCharge = 0;
   const { data, world } = sys;
   const { hero, inventory } = state;
   const tx = Math.floor(hero.x / world.tileSize);
   const ty = Math.floor(hero.y / world.tileSize);
   const ink = getInkState(state);
-  ink.scarMask.add(scarKey(tx, ty));
+  if (natural) ink.scarMask.add(scarKey(tx, ty));
 
   const maxLight = data.balance.stats.light.max;
   const lightBefore = hero.light;

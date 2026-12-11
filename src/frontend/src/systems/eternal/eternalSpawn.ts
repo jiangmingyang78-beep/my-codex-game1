@@ -1,4 +1,5 @@
 import { checkpointMemory } from "@/core/checkpointMemory";
+import { publishEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import { drawStream } from "@/core/rngStreams";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
@@ -86,7 +87,7 @@ function spawnEnemy(
   enemy.phase = "chase";
   enemy.cooldownSec = 0.6;
   scaledMaxHp.delete(enemy);
-  state.enemiesById[id] = enemy;
+  publishEnemy(state, id, enemy);
   if (scaled !== def.maxHp) scaledMaxHp.set(enemy, scaled);
   events.push(
     makeEvent(EVT.enemySpawned, point.x, point.y, { id, enemyId, night: 1 }),

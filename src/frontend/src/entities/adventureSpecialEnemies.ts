@@ -1,5 +1,6 @@
 import { ADVENTURE_SPECIAL_IDS } from "@/core/combatConstants";
 import type { EnemyDef } from "@/core/dataTypes";
+import { publishEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { fixtureRadius } from "@/systems/campCircle";
@@ -106,7 +107,7 @@ registerAdventureSpecial({
     if (!ratDef) return;
     for (const offset of [-18, 18]) {
       const id = `pack_rat_${state.idCounter++}`;
-      state.enemiesById[id] = {
+      publishEnemy(state, id, {
         id,
         enemyId: "frost_rat",
         spawnId: enemy.spawnId,
@@ -123,7 +124,7 @@ registerAdventureSpecial({
         moveIndex: 0,
         hitDone: false,
         nightRound: 0,
-      };
+      });
     }
     events.push(
       makeEvent(EVT.notice, enemy.x, enemy.y, {

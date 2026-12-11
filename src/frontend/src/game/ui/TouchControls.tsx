@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Paintbrush,
   Swords,
   Wind,
 } from "lucide-react";
@@ -68,6 +69,15 @@ export function TouchControls({
         ))}
       </div>
       <div className="adventure-touch-actions">
+        <PixelButton
+          variant="ghost"
+          className="adventure-touch-button"
+          aria-label="Draw ink spell"
+          data-ink-brush
+        >
+          <Paintbrush size={18} aria-hidden="true" />
+          <span>Ink</span>
+        </PixelButton>
         <PixelButton
           variant="ghost"
           className="adventure-touch-button"

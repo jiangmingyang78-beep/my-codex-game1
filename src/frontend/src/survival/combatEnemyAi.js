@@ -8,6 +8,8 @@ import { SIZE, clamp, distance, point } from "./config.js";
 
 const shadowSpeed = sacredTree("dushuo_peach").effect.shadowSpeedMultiplier;
 
+import { chemistrySpeed } from "../core/chemistryStatus";
+
 export function createCombatEnemyAi(deps) {
   const {
     camp,
@@ -25,7 +27,8 @@ export function createCombatEnemyAi(deps) {
   function stepSeededEnemy(e, dt, state) {
     if (e.hp <= 0) return;
     const { player, survival, navigation } = state;
-    let stepDt = dt;
+    let stepDt = dt * chemistrySpeed(e, false);
+    if (!stepDt) return;
     const shadow = Boolean(e.raid || e._def.faction === "shadow");
     if (shadow && deps.sacredWardAt(e)) stepDt *= shadowSpeed;
     const ward = deps.toriiAtEnemy(e, shadow);

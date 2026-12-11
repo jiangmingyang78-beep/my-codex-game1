@@ -69,6 +69,10 @@ export class AtmosphereRig {
     this.onCleanup(() => footprints.destroy());
   }
 
+  torchRadius(): number {
+    return this.torchlight.visibleRadius;
+  }
+
   syncTorchlight(
     state: RunState,
     sys: Systems,

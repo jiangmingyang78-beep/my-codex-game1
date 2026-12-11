@@ -28,7 +28,7 @@ export function runContext(state: RunState, sys: Systems) {
   return ctx;
 }
 
-const chaseStep = { x: 0, y: 0 };
+const chaseSteps = new WeakMap<RunState, { x: number; y: number }>();
 export function chaseDisplacement(
   state: RunState,
   sys: Systems,
@@ -36,5 +36,10 @@ export function chaseDisplacement(
   dx: number,
   dy: number,
 ) {
-  return runContext(state, sys).steer(enemy, dx, dy, chaseStep);
+  let out = chaseSteps.get(state);
+  if (!out) {
+    out = { x: 0, y: 0 };
+    chaseSteps.set(state, out);
+  }
+  return runContext(state, sys).steer(enemy, dx, dy, out);
 }

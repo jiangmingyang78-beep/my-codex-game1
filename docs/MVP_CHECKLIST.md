@@ -387,3 +387,19 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [x] Pass five formal P95 gate runs and three golden tapes on each of EPYC 9V74 and 9V45 at `242dfab`. [Windows jobs](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48391811729)
 - [ ] Recheck `242dfab` on EPYC 7763 when the hosted runner schedules that CPU.
 - [ ] Measure terrain slices and the single ground-texture upload on a physical low-end device.
+
+## Phase 4 integration checks
+
+- [x] Match the source archive for 3,600 ticks in each of the legacy and chemistry scenarios. Compare unrounded hero and enemy state, RNG cursors, projectiles and ordered events. Check 12,000 collision inputs and all three golden tapes.
+- [x] Run production Chrome coverage for Adventure cold start, startup recovery, ice and Cinder Stride, Forest Edge save and reload, Survival polarity and mobile touch. Verify ink gestures and WebGL and Canvas batching in development Chrome.
+- [x] Pass the repository's type, lint, dependency, data, hygiene, unit, production entry and bundle checks.
+- [ ] Repeat the integration's P95 gate on hosted Windows. Measure mobile performance on physical hardware. The allocation target of 5,000 B/tick remains open. [AI_HANDOFF.md](AI_HANDOFF.md)
+
+## Post-baseline batches 89–131
+
+- [x] Reconstruct all 43 batch patches and both Forest Edge compatibility patches against their recorded source blobs. Compare the resulting changes against the current Phase 4 worktree.
+- [x] Pass type, lint, dependency, data, hygiene and build checks, 982 unit tests, three golden tapes and the local Windows simulation P95 gate.
+- [x] Match Phase 4 for 7,200 ticks across the legacy and chemistry scenarios and for 12,000 collision cases.
+- [x] Pass 43 targeted production Chromium cases, the mobile touch smoke, eight desktop development smokes and the blizzard fog visual regression. Targeted cases include both tide arrivals and all three stale Forest Edge save paths.
+- [x] Complete all 304 production Chromium batch cases across the resumed runs. Recheck the submerged-shoal notice, kiln receipt and Adventure startup on the final build. [AI_HANDOFF.md](AI_HANDOFF.md)
+- [ ] Repeat performance checks on hosted Windows and a physical mobile device.

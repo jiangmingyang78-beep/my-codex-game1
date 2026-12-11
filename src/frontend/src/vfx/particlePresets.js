@@ -1,5 +1,8 @@
 import { shiftColor, toHex } from "./vfxPrimitives.js";
 
+export const particleGlowStops = [[0, 1], [.14, .72], [.38, .3], [.68, .08], [1, 0]];
+export const particleSoftStops = [[0, .9], [.45, .5], [.8, .14], [1, 0]];
+
 export const PT=Object.freeze({chip:0,streak:1,smoke:3,leaf:4,puff:5,ember:6,ripple:7,debris:8,flake:9,fly:10,spore:11,star:12,petal:13});
 
 // Emberwood's original bursts and biome-specific ambient accents.

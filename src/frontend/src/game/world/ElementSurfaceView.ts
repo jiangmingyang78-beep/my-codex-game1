@@ -3,7 +3,7 @@ import {
   DUAL_MASK_COUNT,
   DUAL_OVERLAYS,
   getAffectedDualCells,
-  getDualMask,
+  getLayeredDualMasks,
 } from "@/systems/world/dualGrid";
 import { TILE, type World } from "@/systems/world/worldTypes";
 import type Phaser from "phaser";
@@ -79,7 +79,8 @@ export class ElementSurfaceView {
         .setDepth(RENDER_DEPTH.snowBase);
       if (lit) snow.setPipeline("Light2D");
     }
-    world.tiles.forEach((tile, i) => {
+    for (let i = 0; i < world.tiles.length; i++) {
+      const tile = world.tiles[i];
       const x = i % widthTiles;
       const y = Math.floor(i / widthTiles);
       if (snow && isSnowBaseTile(tile))
@@ -90,7 +91,7 @@ export class ElementSurfaceView {
           false,
         );
       if (tile === TILE.ice) this.invalidate(x, y);
-    });
+    }
     this.flush();
   }
 
@@ -107,7 +108,7 @@ export class ElementSurfaceView {
       this.dirty.add(y * this.dualWidth + x);
   }
 
-  private levelAt(x: number, y: number): number {
+  private levelAt(x: number, y: number): 0 | 1 | 2 | 3 {
     const mark = this.marks.at(x, y);
     if (mark === "burning" || mark === "scorched") return 1;
     if (mark === "melted") return 2;
@@ -117,18 +118,17 @@ export class ElementSurfaceView {
       : 0;
   }
 
+  private readonly sampleLevel = (x: number, y: number) => this.levelAt(x, y);
+
   flush(): void {
     for (const cell of this.dirty) {
       const x = cell % this.dualWidth;
       const y = Math.floor(cell / this.dualWidth);
-      this.layers.forEach((layer, i) => {
-        // Higher materials also contribute to the substrate so mixed patches stay connected.
-        const mask = getDualMask(
-          x,
-          y,
-          this.world,
-          (gx, gy) => this.levelAt(gx, gy) > i,
-        );
+      // Higher materials also contribute to the substrate at a mixed edge.
+      const masks = getLayeredDualMasks(x, y, this.world, this.sampleLevel);
+      for (let i = 0; i < this.layers.length; i++) {
+        const layer = this.layers[i];
+        const mask = (masks >> (4 * i)) & (DUAL_MASK_COUNT - 1);
         const current = layer.getTileAt(x, y);
         if (mask) {
           const index = i * DUAL_MASK_COUNT + mask;
@@ -136,7 +136,7 @@ export class ElementSurfaceView {
         } else if (current) {
           layer.removeTileAt(x, y, true, false);
         }
-      });
+      }
     }
     this.dirty.clear();
     for (const cell of this.dirtyEmbers) this.syncEmbers(cell);

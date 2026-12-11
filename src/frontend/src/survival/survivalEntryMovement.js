@@ -1,4 +1,5 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { chemistrySpeed } from "../core/chemistryStatus";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
 import { carriesMythItem } from "../systems/myth/mythEquipment.ts";
 import { hasXirang } from "../systems/myth/ritualFacilities.ts";
@@ -143,6 +144,7 @@ export function survivalTravelSpeed(run, previousX, previousY) {
     (flooded && !stabilized ? 0.8 : 1);
   const speed =
     baseSpeed *
+    chemistrySpeed(run.player, true) *
     run.weatherMods.moveSpeedMult *
     (run.elementGrid?.size
       ? run.elementGrid.speed(

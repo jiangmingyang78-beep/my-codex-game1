@@ -37,6 +37,9 @@ test("Snow shelter inspection separates embers and shelter after reload", async 
 	Object.assign(fixture.survival.stock, {
 		"cailiao-0001": 8,
 		"cailiao-0003": 2,
+		"shiwu-0002": 0,
+		"shiwu-0012": 0,
+		"zhiliao-0005": 0,
 	});
 	const grid = deserializeWorld(fixture.worldGrid);
 	grid.terrain = packSparse([[6, 17, 6]]);
@@ -66,6 +69,10 @@ test("Snow shelter inspection separates embers and shelter after reload", async 
 	}
 
 	await inspect("Lit · Gives warmth");
+	await expect(details).toContainText(
+		"Bring 1 of: Bread / Roasted Sweet Potato / Warming Herb Pouch",
+	);
+	await expect(details).toContainText("Earliest Day 7 · Blizzards delay thaw");
 	const warmth = details
 		.locator("dt", { hasText: /^Warmth left$/ })
 		.locator("xpath=following-sibling::dd[1]");
@@ -82,15 +89,32 @@ test("Snow shelter inspection separates embers and shelter after reload", async 
 	const shelter = expired.survival.myth.facilitiesByTile["6,17"];
 	expect(shelter.embersUntilAgeSec).toBeGreaterThan(expired.survival.age);
 	shelter.embersUntilAgeSec = expired.survival.age;
+	expired.survival.stock["shiwu-0002"] = 1;
+	expired.survival.stock["shiwu-0012"] = 1;
 	await page.goto("/env.json");
 	await stage(expired);
 	await page.goto("/survival.html");
 	await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
 	await inspect("Out · No warmth");
 	await expect(warmth).toHaveCount(0);
+	await expect(details).toContainText("Offer 1 Bread for warmth and resolve");
 	await page.keyboard.press("Escape");
 	await page.locator("#saveFarm").click();
 	expect((await saved()).survival.myth.facilitiesByTile["6,17"]).toEqual(
 		shelter,
 	);
+	const offeredAt = await shelterPoint();
+	await page.mouse.click(offeredAt.x, offeredAt.y);
+	await expect(page.locator("#message")).toHaveText(
+		"The snow shelter's offering restored warmth and resolve.",
+	);
+	await page.locator("#saveFarm").click();
+	const after = (await saved()).survival;
+	expect(after.stock["shiwu-0002"] ?? 0).toBe(0);
+	expect(after.stock["shiwu-0012"]).toBe(1);
+	await inspect("Out · No warmth");
+	await expect(details).toContainText("Already offered today");
+	await page.reload();
+	await inspect("Out · No warmth");
+	await expect(details).toContainText("Already offered today");
 });

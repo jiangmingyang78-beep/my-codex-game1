@@ -42,6 +42,16 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
       : [];
   }
 
+  const optionsByMaterial = new Map();
+  function paintOptions(material) {
+    let options = optionsByMaterial.get(material);
+    if (!options) {
+      options = placementOptions(material);
+      optionsByMaterial.set(material, options);
+    }
+    return options;
+  }
+
   function heldMaterial() {
     const material = heldQuickItem()?.key;
     if (!material) return null;
@@ -140,12 +150,12 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
       }
     }
     const material = heldMaterial();
-    const options = placementOptions(material);
     $("buildControls").hidden = !material;
     if (!material) {
       closeBlueprintMenu();
       return;
     }
+    const options = paintOptions(material);
     if (!options.some(([key]) => key === ui.chosenPlan)) {
       ui.chosenPlan = options[0][0];
     }

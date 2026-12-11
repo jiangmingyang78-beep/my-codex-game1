@@ -109,8 +109,13 @@ export function createFarmPlacement(deps, actionState, links) {
       survival.builds[id] ||
       cultivatedAt(x, y) ||
       featureAt(cell) ||
-      getWildlife().some((animal) => animal.id === id) ||
-      cellOverlaps(player, at) ||
+      getWildlife().some((animal) => animal.id === id)
+    ) {
+      return { problem: "Select an unoccupied empty space." };
+    }
+    if (cellOverlaps(player, at))
+      return { problem: "Step away from that tile, then build." };
+    if (
       survival.animals.some((animal) => cellOverlaps(animal, at)) ||
       enemies.some((enemy) => enemy.hp > 0 && cellOverlaps(enemy, at))
     ) {

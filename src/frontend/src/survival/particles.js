@@ -1,4 +1,5 @@
 import particleData from "../data/survivalParticles.json";
+import { createActorFoliageUpdate } from "./actorFoliageUpdate.js";
 import { shiftColor, toHex } from "./colorAndPixelArt.js";
 import { easeOut } from "./config.js";
 import { createParticleEmitters } from "./particleEmitters.js";
@@ -89,29 +90,11 @@ export function createSurvivalParticles(deps) {
     },
   });
 
-  function pushFoliageByActors(dt) {
-    const { player, enemies, wildlife } = getState();
-    if (!player) return;
-    const groups = [
-      [[player], undefined],
-      [enemies, 13],
-      [mode === "survival" ? wildlife : null, 11],
-    ];
-    for (const [list, r] of groups) {
-      for (const a of list ?? []) {
-        if (
-          a !== player &&
-          (Math.abs(a.x - player.x) > 230 || Math.abs(a.y - player.y) > 150)
-        )
-          continue;
-        const v =
-          a._px === undefined ? 0 : Math.hypot(a.x - a._px, a.y - a._py) / dt;
-        a._px = a.x;
-        a._py = a.y;
-        if (v > 4) foliageAround(a.x, a.y, v, dt, r);
-      }
-    }
-  }
+  const pushFoliageByActors = createActorFoliageUpdate({
+    getState,
+    mode,
+    foliageAround,
+  });
 
   const windAt = (x, y) =>
     Math.sin(getTick() * 1.1 + x * 0.012 + y * 0.009) * 0.55 +

@@ -1,0 +1,34 @@
+{
+  "name": "Rimfin Sculpin",
+  "pool": [82, 53],
+  "palette": {
+    "o": "#263843",
+    "s": "#59666a",
+    "m": "#66756b",
+    "a": "#8c9a89",
+    "p": "#acb5a1",
+    "e": "#131f29"
+  },
+  "frames": [
+    [
+      "....ooo.........",
+      "..oommo.........",
+      ".oammmsooo....o.",
+      "oemppmamssooooso",
+      "ommmsmomsaassmso",
+      ".ooasooomsooo.o.",
+      "...oso..oo......",
+      "....o..........."
+    ],
+    [
+      "....ooo.........",
+      "..oommo.........",
+      ".oammmsooo....o.",
+      "oemppmamssooooso",
+      "ommmsmomsaassmso",
+      ".ooasmoomsooo.o.",
+      "...osasooo......",
+      "....oooo........"
+    ]
+  ]
+}

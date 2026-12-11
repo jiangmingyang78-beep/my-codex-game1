@@ -12,6 +12,8 @@ export class CameraZoomPulse {
   private applied = Number.NaN;
   private inkScale = 1;
   private inkTarget = 1;
+  private breath = 0;
+  private appliedBreath = 0;
   private amount = 0;
   private age = PULSE_MS;
   private immediate = false;
@@ -26,6 +28,10 @@ export class CameraZoomPulse {
     this.inkTarget = active ? 1.04 : 1;
   }
 
+  setBreath(amount: number): void {
+    this.breath = amount;
+  }
+
   trigger(amount: number, immediate: boolean): void {
     this.amount = amount;
     this.immediate = immediate;
@@ -35,9 +41,10 @@ export class CameraZoomPulse {
 
   private apply(strength: number): void {
     this.fitted = this.baseZoom;
+    this.appliedBreath = this.breath;
     this.applied = Math.max(
       minimumZoom.get(this.camera) ?? 0,
-      this.fitted * this.inkScale * (1 + strength * this.amount),
+      this.fitted * this.inkScale * (1 + this.breath + strength * this.amount),
     );
     this.camera.setZoom(this.applied);
   }
@@ -46,6 +53,7 @@ export class CameraZoomPulse {
     if (
       this.age === PULSE_MS &&
       this.inkScale === this.inkTarget &&
+      this.breath === this.appliedBreath &&
       (this.inkScale === 1 || this.applied === this.camera.zoom)
     )
       return;
@@ -69,6 +77,7 @@ export class CameraZoomPulse {
     this.applied = Number.NaN;
     this.age = PULSE_MS;
     this.inkScale = this.inkTarget = 1;
+    this.breath = this.appliedBreath = 0;
   }
 }
 

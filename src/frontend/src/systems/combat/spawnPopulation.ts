@@ -1,3 +1,4 @@
+import { invalidateEnemyRoster, removeEnemy } from "@/core/enemyRoster";
 import { drawStream } from "@/core/rngStreams";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { blockedAt } from "../world/collision";
@@ -69,7 +70,10 @@ export function spawnGroup(
       sys.world.spawns.get(e.spawnId)?.regionId === state.regionId,
   );
   const grid = syncRunLight(state, sys);
-  sys.onSpawnView?.(sys.spawnView);
+  if (sys.onSpawnView) {
+    sys.onSpawnView(sys.spawnView);
+    invalidateEnemyRoster(state);
+  }
   const director = spawnDirector(
     grid,
     state.hero,
@@ -126,7 +130,7 @@ export function recycleDistant(state: RunState, sys: Systems) {
       sys.data.enemies.get(mob.enemyId)?.phases
     )
       continue;
-    delete state.enemiesById[mob.id];
+    removeEnemy(state, mob.id);
     enemyPool.release(mob);
   }
 }
@@ -135,7 +139,7 @@ export function recycleDistant(state: RunState, sys: Systems) {
 export function releasePopulation(state: RunState) {
   for (const id in state.enemiesById) {
     const enemy = state.enemiesById[id];
-    delete state.enemiesById[id];
+    removeEnemy(state, id);
     enemyPool.release(enemy);
   }
   while (state.projectiles.length)

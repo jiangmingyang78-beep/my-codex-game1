@@ -93,6 +93,18 @@ export function createRendererCursor(deps, actionState, links) {
     }
   }
 
+  function cursorName(cell, type, id) {
+    if (iceFishingSpotAt(cell)) return "Ice Fishing";
+    const { x, y } = cell;
+    const cultivated = cultivatedAt(x, y);
+    if (cultivated)
+      return `${getPlantDef(cultivated.plantId).name}${cultivated.stump ? "Tree stump" : cultivated.stage < 2 ? "Young" : ""}`;
+    const animal = getWildlife().find((entry) => entry.id === id);
+    if (animal) return wildSpeciesById.get(animal.kind).name;
+    const plant = wildPlantAt(x, y, type);
+    return plant ? wildPlants[plant].name : oreTypes[veinAt(x, y, type)]?.name;
+  }
+
   function drawTileCursor() {
     const { phase, camera } = getState();
     if (phase !== "play") return;
@@ -113,19 +125,7 @@ export function createRendererCursor(deps, actionState, links) {
     ctx.strokeStyle = color;
     ctx.strokeRect(x + 0.5, y + 0.5, SIZE - 1, SIZE - 1);
     const id = cellKey(cell.x, cell.y);
-    const animal = getWildlife().find((a) => a.id === id);
-    const plant = wildPlantAt(cell.x, cell.y, type);
-    const ore = veinAt(cell.x, cell.y, type);
-    const cultivated = cultivatedAt(cell.x, cell.y);
-    const name = iceFishingSpotAt(cell)
-      ? "Ice Fishing"
-      : cultivated
-        ? `${getPlantDef(cultivated.plantId).name}${cultivated.stump ? "Tree stump" : cultivated.stage < 2 ? "Young" : ""}`
-        : animal
-          ? wildSpeciesById.get(animal.kind).name
-          : plant
-            ? wildPlants[plant].name
-            : oreTypes[ore]?.name;
+    const name = cursorName(cell, type, id);
     if (name) {
       const left = clamp(
         x + 8 - name.length * 4 - 3,

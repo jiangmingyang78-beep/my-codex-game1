@@ -9,6 +9,7 @@ import type {
   RunState,
   Systems,
 } from "@/core/types";
+import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
 import { damageHero } from "../survival";
 import { blockedAt } from "../world/collision";
 import { bossStrikeToken } from "./bossFsm";
@@ -109,15 +110,20 @@ export function strike(
   cause: string,
   projectile?: Projectile,
 ) {
-  if (target === state.hero)
+  if (target === state.hero) {
+    const enemy = state.enemiesById[attackerId];
+    const inkPolarity =
+      projectile?.inkPolarity ?? (enemy && enemyInkPolarity(state, sys, enemy));
     return damageHero(state, sys, damage, events, cause, {
       x: origin.x,
       y: origin.y,
       enemyId: attackerId,
+      inkPolarity,
       bossStrike: projectile
         ? projectile.bossStrike
         : bossStrikeToken(state.enemiesById[attackerId]?.bossFsm),
     });
+  }
   return hitEnemy(
     state,
     sys,

@@ -8,13 +8,12 @@ import { prepareRunExport } from "@/core/portableRunExport";
 import { type ChangeEvent, useLayoutEffect, useRef, useState } from "react";
 import { withRunSaveLock } from "../session/runSaveLock";
 import { PixelButton } from "./PixelButton";
+import {
+  type PendingImport,
+  PortableSaveReview,
+  previewAdventureImport,
+} from "./portableSaveReview";
 import { refreshTitleInfo } from "./titleInfo";
-
-interface PendingImport {
-  name: string;
-  json: string;
-  savedAt: number | null;
-}
 
 function failureMessage(reason: string): string {
   switch (reason) {
@@ -122,10 +121,12 @@ export function PortableSaveControls({
     }
     setBusy(true);
     try {
+      const json = await file.text();
       setPending({
         name: file.name,
-        json: await file.text(),
+        json,
         savedAt: selectedAgainst,
+        checkpoint: previewAdventureImport(json),
       });
     } catch {
       fail("Could not read the save file.");
@@ -219,27 +220,12 @@ export function PortableSaveControls({
         </p>
       )}
       {pending && (
-        <div className="pixel-panel-flat space-y-2 px-3 py-2 text-xs">
-          <p className="break-all font-bold text-frost">{pending.name}</p>
-          <p>
-            {pending.savedAt === null
-              ? "Import this file into the Adventure save slot?"
-              : "Replace the current Adventure save with this file?"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <PixelButton onClick={confirmImport} disabled={busy}>
-              {pending.savedAt === null ? "Confirm Import" : "Replace Save"}
-            </PixelButton>
-            <PixelButton
-              variant="ghost"
-              data-import-cancel=""
-              onClick={cancelImport}
-              disabled={busy}
-            >
-              Cancel
-            </PixelButton>
-          </div>
-        </div>
+        <PortableSaveReview
+          pending={pending}
+          busy={busy}
+          onConfirm={confirmImport}
+          onCancel={cancelImport}
+        />
       )}
       {message && (
         <output

@@ -78,7 +78,18 @@ export function burstRiposteElements(
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
 
     if (surfaces.has("ice")) {
-      if (hitEnemy(state, sys, enemy, ice.damage, events))
+      if (
+        hitEnemy(
+          state,
+          sys,
+          enemy,
+          ice.damage,
+          events,
+          undefined,
+          state.hero,
+          true,
+        )
+      )
         events.push(makeEvent(EVT.iceImpact, enemy.x, enemy.y));
       if (!state.enemiesById[enemy.id]) continue;
       applyChill(

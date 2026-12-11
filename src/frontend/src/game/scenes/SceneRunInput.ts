@@ -1,5 +1,6 @@
 import { simFeatures } from "@/core/features/featureRegistry";
 import type { StepInputState } from "@/core/types";
+import { INK_GESTURE } from "@/features/ink/sim/inkAbilityConfig";
 import { campRadiusPx } from "@/systems/campCircle";
 import { isPostureBroken } from "@/systems/combat/riposte";
 import { getDashCooldownState } from "@/systems/movement";
@@ -54,9 +55,14 @@ export class SceneRunInput {
       import.meta.env.DEV && devFrame.stepping
         ? deltaMs
         : view.combatFeel.consumeStepDt(deltaMs);
-    this.buffer.record(raw, this.wasFrozen ? 0 : stepMs);
+    const scaledMs =
+      stepMs * (view.inkGesture.active ? INK_GESTURE.adventureRate : 1);
+    this.buffer.record(raw, this.wasFrozen ? 0 : scaledMs);
     this.wasFrozen = stepMs <= 0;
     if (stepMs <= 0) return;
+    const gesture = view.inkGesture.take(!raw.featureAction);
+    if (gesture === "reshape")
+      raw.featureAction = { id: "ink", action: "reshape" };
     this.torchStance = undefined;
     this.featureAction = undefined;
     const resolved = this.buffer.resolve(raw, {
@@ -74,12 +80,17 @@ export class SceneRunInput {
     const width = camera.width / zoom;
     const height = camera.height / zoom;
     const before = { x: state.hero.x, y: state.hero.y };
-    const output = session.advance(stepMs / 1000, resolved, undefined, {
-      x: camera.scrollX + (camera.width - width) / 2,
-      y: camera.scrollY + (camera.height - height) / 2,
-      width,
-      height,
-    });
+    const output = session.advance(
+      scaledMs / 1000,
+      resolved,
+      typeof gesture === "object" ? [gesture] : undefined,
+      {
+        x: camera.scrollX + (camera.width - width) / 2,
+        y: camera.scrollY + (camera.height - height) / 2,
+        width,
+        height,
+      },
+    );
     present(output, before);
     if (eternal) return;
     const camp = sys.world.campfire;

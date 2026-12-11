@@ -57,10 +57,15 @@ export function PauseMenu() {
         <PixelButton
           variant="ghost"
           onClick={toggleMuted}
+          preserveFocus
           className="flex w-full items-center justify-center gap-2 py-2.5"
         >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}{" "}
-          {muted ? "Sound off" : "Sound on"}
+          {muted ? (
+            <VolumeX size={16} aria-hidden="true" />
+          ) : (
+            <Volume2 size={16} aria-hidden="true" />
+          )}
+          {muted ? "Unmute sound" : "Mute sound"}
         </PixelButton>
         {titleAction}
         <PixelButton

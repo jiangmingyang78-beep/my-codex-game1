@@ -49,11 +49,12 @@ export function safeUnit(
   dy: number,
   fallbackX = 1,
   fallbackY = 0,
+  out = { x: 0, y: 0 },
 ): { x: number; y: number } {
   const len = Math.hypot(dx, dy);
-  return len > 1e-6
-    ? { x: dx / len, y: dy / len }
-    : { x: fallbackX, y: fallbackY };
+  out.x = len > 1e-6 ? dx / len : fallbackX;
+  out.y = len > 1e-6 ? dy / len : fallbackY;
+  return out;
 }
 
 /** Clamped [0, 1] ratio that safely returns 0 when max <= 0. */

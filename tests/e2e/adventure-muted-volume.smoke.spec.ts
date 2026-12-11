@@ -16,8 +16,10 @@ test("Sound settings separate the saved volume from mute", async ({ page }) => {
   await slider.fill("35");
   await expect(slider).toHaveValue("35");
 
-  await panel.getByRole("button", { name: "Sound on", exact: true }).click();
-  await expect(panel.getByRole("button", { name: "Sound off", exact: true })).toBeVisible();
+  const mute = panel.getByRole("button", { name: "Mute sound", exact: true });
+  await mute.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel.getByRole("button", { name: "Unmute sound", exact: true })).toBeFocused();
   await expect(panel.getByText("Sound effects volume: 35% (muted)", { exact: true })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "35% (muted)");
   await slider.fill("60");
@@ -36,7 +38,8 @@ test("Sound settings separate the saved volume from mute", async ({ page }) => {
   await settings(page);
   await expect(slider).toHaveValue("60");
   await expect(slider).toHaveAttribute("aria-valuetext", "60% (muted)");
-  await panel.getByRole("button", { name: "Sound off", exact: true }).click();
+  await panel.getByRole("button", { name: "Unmute sound", exact: true }).click();
+  await expect(mute).toBeFocused();
   await expect(panel.getByText("Sound effects volume: 60%", { exact: true })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "60%");
   expect(await saved()).toEqual({ mute: "0", volume: 0.6 });

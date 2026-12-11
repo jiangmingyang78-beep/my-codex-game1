@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-async function seedCamp(page: Page, scenario: "altar" | "wards") {
+async function seedCamp(page: Page, scenario: "altar" | "wards" | "altar-inspection") {
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -12,7 +12,7 @@ async function seedCamp(page: Page, scenario: "altar" | "wards") {
   await page.evaluate(({ key, scenario }) => {
     const saved = JSON.parse(localStorage.getItem(key)!);
     const world = saved.survival;
-    if (scenario === "altar") {
+    if (scenario !== "wards") {
       Object.assign(world.builds, {
         "854": "jianzhu-0012",
         "804": "jianzhu-0001",
@@ -22,7 +22,7 @@ async function seedCamp(page: Page, scenario: "altar" | "wards") {
       world.myth.facilitiesByTile = { "4,15": { id: "agni_altar" } };
       Object.assign(world.facilityStates, {
         "854": { hp: 40, direction: "input", stock: { "cailiao-0006": 2 } },
-        "754": { hp: 100, progress: 11.5, job: "working", offeringIndex: 0, stock: {} },
+        "754": { hp: 100, progress: scenario === "altar" ? 11.5 : 3, job: "working", offeringIndex: 0, stock: {} },
         "753": { hp: 40, direction: "output", stock: { "cailiao-0053": 99 } },
       });
     } else {
@@ -58,6 +58,45 @@ async function clickCell(page: Page, dx: number, dy: number, button: "left" | "r
     { button },
   );
 }
+
+async function inspectCell(page: Page, dx: number, dy: number) {
+  const box = (await page.locator("#game").boundingBox())!;
+  await page.mouse.move(
+    box.x + (192 + dx) * box.width / 384,
+    box.y + (112 + dy) * box.height / 224,
+  );
+  await page.keyboard.press("F1");
+  return page.getByRole("complementary", { name: "World details" });
+}
+
+test("Torii inspection previews the offering and shows the last protected day", async ({ page }) => {
+  const read = await seedCamp(page, "wards");
+  const details = await inspectCell(page, -16, 0);
+  await expect(details).toContainText("Torii Ward");
+  await expect(details).toContainText("Inactive · Offer Ofuda Talisman ×1");
+  expect((await read()).stock["cailiao-0055"]).toBe(1);
+  await page.keyboard.press("Escape");
+  await clickCell(page, -16, 0);
+  await expect(page.locator("#message")).toHaveText("The Ofuda has consecrated the Torii Ward.");
+  await inspectCell(page, -16, 0);
+  await expect(details).toContainText("Active through Day 11 · 3-tile radius");
+  expect((await read()).stock["cailiao-0055"]).toBe(0);
+  await page.reload();
+  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  await inspectCell(page, -16, 0);
+  await expect(details).toContainText("Active through Day 11 · 3-tile radius");
+});
+
+test("Agni altar inspection ends its aura when production finishes", async ({ page }) => {
+  const read = await seedCamp(page, "altar-inspection");
+  const details = await inspectCell(page, -16, -16);
+  await expect(details).toContainText("Agni Altar");
+  await expect(details).toContainText("Active within 6 tiles");
+  await expect.poll(async () => (await read()).facilityStates["754"].job, {
+    timeout: 25_000,
+  }).toBe("ready");
+  await expect(details).toContainText("Inactive · Only while processing");
+});
 
 test("the altar holds Sacred Ash through reload and allows manual collection", async ({ page }) => {
   const read = await seedCamp(page, "altar");

@@ -109,6 +109,10 @@ test("walk from the hearth to the generated inscription and exhibit the recovere
 	const back = () => page.locator("#omenClose").click();
 	await walkTo(page, { x: 8, y: 16 });
 	await book();
+	const progress = page.getByText(/^Listening Disc · [0-3]\/3 parts/);
+	await expect(progress).toContainText(
+		"0/3 parts. Next: Find the copper dragon head",
+	);
 	await page.getByRole("button", { name: /Build here/ }).click();
 	await page.getByRole("button", { name: "Read field clue" }).click();
 	await page.getByRole("button", { name: "Take field reading" }).click();
@@ -125,17 +129,50 @@ test("walk from the hearth to the generated inscription and exhibit the recovere
 	await expect(page.locator("#omenStatus")).toContainText(
 		"Copper dragon head uncovered",
 	);
+	await expect(progress).toContainText(
+		"1/3 parts. Next: Rub the slab for the eight-way scale",
+	);
 	await page.getByRole("button", { name: "Rub slab" }).click();
+	await expect(progress).toContainText(
+		"2/3 parts. Next: Cast the collecting pan at the hearth",
+	);
 	await back();
 	await walkTo(page, { x: 7, y: 16 });
 	await book();
 	await page.getByRole("button", { name: "Exhibit at camp" }).click();
 	await expect(page.locator("#omenStatus")).toContainText("Copper head placed");
+	await expect(progress).toContainText("2/3 parts · Copper head displayed");
 	await page.getByRole("button", { name: "Inspect exhibit" }).click();
 	await expect(page.locator("#omenStatus")).toContainText("1 lit heads");
 	await back();
 	await page.reload();
 	await book();
+	await expect(progress).toContainText("2/3 parts · Copper head displayed");
 	await page.getByRole("button", { name: "Inspect exhibit" }).click();
 	await expect(page.locator("#omenStatus")).toContainText("1 lit heads");
+	await back();
+
+	// Stage only the two remaining raw materials; cast and exhibit normally.
+	await page.goto("/env.json");
+	await page.evaluate(() => {
+		const key = "emberwood-survival-1:g6-52";
+		const save = JSON.parse(localStorage.getItem(key)!);
+		Object.assign(save.survival.stock, {
+			"cailiao-0002": 2,
+			"cailiao-0003": 1,
+		});
+		localStorage.setItem(key, JSON.stringify(save));
+	});
+	await page.goto("/survival.html?omenDebug=1");
+	await book();
+	await page.getByRole("button", { name: /^Cast pan/ }).click();
+	await expect(progress).toContainText(
+		"3/3 parts · Copper head displayed. Next: Exhibit the assembled disc at camp",
+	);
+	await page.getByRole("button", { name: "Exhibit at camp" }).click();
+	await expect(progress).toContainText("3/3 parts · Restored and displayed");
+	await back();
+	await page.reload();
+	await book();
+	await expect(progress).toContainText("3/3 parts · Restored and displayed");
 });

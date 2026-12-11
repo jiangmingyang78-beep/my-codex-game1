@@ -49,7 +49,7 @@ for (const { fuel, ofuda, expected, remaining, marrow } of [
     marrow: 1,
   },
   {
-    fuel: 0,
+    fuel: 11,
     ofuda: 2,
     expected: "Spent 1 Ofuda Talisman. The snow visitor left Yuki Marrow.",
     remaining: 1,
@@ -95,7 +95,13 @@ for (const { fuel, ofuda, expected, remaining, marrow } of [
       box.y + ((112 + (Number(y) - 16) * 16) * box.height) / 224,
     );
     await expect(page.locator("#message")).toHaveText(expected);
-    expect(forecast).toContain("spend 1 Ofuda Talisman for protection");
+    expect(forecast).toContain(
+      fuel >= 12
+        ? "The hearth protects you while it has at least 12 fuel."
+        : ofuda
+          ? "Visiting now spends 1 Ofuda Talisman."
+          : "No Ofuda Talisman. Raise hearth fuel to at least 12 before visiting.",
+    );
     await expect(hint).toBeHidden();
     const read = () =>
       page.evaluate((key) => {

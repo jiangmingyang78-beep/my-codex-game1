@@ -26,8 +26,10 @@ function makeGlMock() {
     createFramebuffer: () => (++c.fbo, { id: id++ }), deleteFramebuffer: (f: unknown) => { if (f) c.fFbo++; },
     deleteProgram: (p: unknown) => { if (p) c.fProg++; },
     createBuffer: () => (++c.buf, { id: id++ }), deleteBuffer: (b: unknown) => { if (b) c.fBuf++; },
-    checkFramebufferStatus: () => 0x8cd5, getParameter: (k: number) => (k === 0x84c0 ? 0x84c0 : null),
-    isEnabled: () => false, texSubImage2D: () => c.uploads++,
+    checkFramebufferStatus: () => 0x8cd5,
+    getParameter: () => assert.fail("Radiance step queried GL state"),
+    isEnabled: () => assert.fail("Radiance step queried GL state"),
+    texSubImage2D: () => c.uploads++,
     viewport: (_x: number, _y: number, width: number) => { currentSize = width; },
     uniform1f: (location: { name: string }, value: number) => {
       if (location.name === "uHasUpper") hasUpper = value === 1;
@@ -99,7 +101,7 @@ test("InkRadiancePass amortizes dirty JFA/RC over 2 frames, flushes polarity in 
   const data = new Uint8Array(INK_RADIANCE_GRID_SIZE * INK_RADIANCE_GRID_SIZE * 4);
 
   pass.uploadGrid(data, false);
-  pass.step(gl, 800, 600);
+  pass.step(gl);
   assert.equal(pass.bakeCount, 0);
   assert.equal(pass.lastPassCount, 5); // Frame 1: 1 seed + 4 JFA steps (64..8)
   assert.equal(c.uploads, 1);
@@ -107,7 +109,7 @@ test("InkRadiancePass amortizes dirty JFA/RC over 2 frames, flushes polarity in 
   assert.equal(pass.getRadianceTexture(), null);
   assert.equal(pass.occlusionReady, false);
 
-  pass.step(gl, 800, 600);
+  pass.step(gl);
   assert.equal(pass.bakeCount, 1);
   assert.equal(pass.lastPassCount, 8); // Frame 2: 3 JFA (4..1) + 1 SDF + 4 cascades
   assert.ok(pass.getSdfTexture());
@@ -120,11 +122,11 @@ test("InkRadiancePass amortizes dirty JFA/RC over 2 frames, flushes polarity in 
     { size: 128, upper: true },
   ]);
 
-  pass.step(gl, 800, 600);
+  pass.step(gl);
   assert.equal(pass.bakeCount, 1); // steady frame -> 0 passes
 
   pass.setPolarityInvert(true);
-  pass.step(gl, 800, 600);
+  pass.step(gl);
   assert.equal(pass.bakeCount, 2);
   assert.equal(pass.lastPassCount, 13); // 1-frame immediate flush on polarity flip
   assert.equal(c.uploads, 1); // no grid re-upload needed
@@ -133,7 +135,7 @@ test("InkRadiancePass amortizes dirty JFA/RC over 2 frames, flushes polarity in 
   for (let i = 0; i < 12; i++) pass.updateQuality(7.2, 58);
   assert.equal(pass.cascadeCount, 3);
   assert.equal(pass.tier, "medium");
-  pass.step(gl, 800, 600);
+  pass.step(gl);
   assert.equal(pass.lastPassCount, 12);
   assert.deepEqual(cascadeDraws.splice(0), [
     { size: 64, upper: false },

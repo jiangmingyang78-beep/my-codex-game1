@@ -10,6 +10,22 @@ import { activeSite } from "../systems/omens/investigation.js";
 import { resolveGain } from "../systems/omens/traditions.js";
 import { createOmenTraditionView } from "./omenEnvironment.js";
 
+function discProgress({ pieces, display, restored }) {
+  const { head, scale, pan } = pieces;
+  const found = Number(!!head) + Number(!!scale) + Number(!!pan);
+  if (display && restored)
+    return "Listening Disc · 3/3 parts · Restored and displayed";
+  const next = !head
+    ? "Find the copper dragon head"
+    : !scale
+      ? "Rub the slab for the eight-way scale"
+      : !pan
+        ? "Cast the collecting pan at the hearth"
+        : "Exhibit the assembled disc at camp";
+  const exhibit = display ? " · Copper head displayed" : "";
+  return `Listening Disc · ${found}/3 parts${exhibit}. Next: ${next}.`;
+}
+
 export function createOmenPanel(run, ui, ctx, command) {
   const dialog = run.$("omenBook");
   const body = run.$("omenBody");
@@ -151,7 +167,7 @@ export function createOmenPanel(run, ui, ctx, command) {
     button("Rub slab", "rub");
     if (j.looseStoneDay === j.day && !j.ledger.stoneTaken)
       button("Gather loose stone", "gather");
-    node("p", `Found: ${Object.keys(j.pieces).join(", ") || "no fragments"}`);
+    node("p", discProgress(j));
     button("Cast pan · 2 stone + 1 coal", "cast");
     button("Exhibit at camp", "display");
     button("Inspect exhibit", "inspect");

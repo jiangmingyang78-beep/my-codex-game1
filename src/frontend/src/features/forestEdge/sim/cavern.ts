@@ -72,8 +72,9 @@ export function cavernActions(state: ForestState): WaterAction[] {
       );
     if (visit.layer === "low" && close(layout.shaft)) {
       add("water-read-shaft", "Examine the stone shaft", () => {
-        state.last =
-          "Two waterlines mark this shaft. You can fasten the old rope to a stone ring.";
+        state.last = chamber.rope
+          ? "The rope is already tied. At high water, use the High-bank Well to reach the stone shelf."
+          : "Two waterlines mark this shaft. You can fasten the old rope to a stone ring.";
       });
       if (!chamber.rope)
         add(
@@ -101,7 +102,7 @@ export function cavernActions(state: ForestState): WaterAction[] {
         () => {
           chamber.wood = true;
           state.wood += layout.timber;
-          state.last = "You pulled usable timber out of the exposed mud.";
+          state.last = `You recovered ${layout.timber} wood from the exposed mud.`;
         },
         7,
       );
@@ -165,10 +166,14 @@ export function cavernActions(state: ForestState): WaterAction[] {
       4,
     );
   }
-  if (chamber.seeds && !chamber.planted && near(state, habitat.south))
+  if (chamber.seeds && !chamber.planted && near(state, habitat.south)) {
+    const patch = state.water.habitat.patches.south;
+    const occupied = patch && patch.stage !== "spent" && patch.stage !== "lost";
     add(
       "water-plant-seeds",
-      "Plant the cavern seeds in South Hollow",
+      occupied
+        ? "Plant the cavern seeds · South Hollow already has a living bush"
+        : "Plant the cavern seeds in South Hollow",
       () => {
         chamber.planted = depositSeed(state, "south");
         state.last = chamber.planted
@@ -184,5 +189,6 @@ export function cavernActions(state: ForestState): WaterAction[] {
       },
       8,
     );
+  }
   return offered;
 }

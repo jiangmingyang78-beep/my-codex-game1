@@ -7,29 +7,33 @@ function paintSurvivalPressure($, survival, day) {
   const node = $("survivalCondition");
   const data = survivalReadout(survival.survivalCondition, survival.stock);
   const previous = lastPressure.get(node);
-  if (previous?.tier !== data.tier)
-    $("survivalMindLayer").dataset.sanityTier = data.tier;
-  if (
+  const { raid, peacefulNight } = survival;
+  const tierChanged = previous?.tier !== data.tier;
+  const forecastChanged =
     previous?.day !== day ||
-    previous.raid !== survival.raid.day ||
-    previous.peaceful !== survival.peacefulNight
-  ) {
+    previous.raid !== raid.day ||
+    previous.peaceful !== peacefulNight;
+  const vitalsChanged =
+    previous?.wetness !== data.wetness ||
+    previous?.temperature !== data.temperature ||
+    previous?.sanity !== data.sanity;
+  const chargesChanged =
+    previous?.warmCharge !== data.warmCharge ||
+    previous?.coldCharge !== data.coldCharge;
+  if (!(tierChanged || forecastChanged || vitalsChanged || chargesChanged))
+    return;
+
+  if (tierChanged) $("survivalMindLayer").dataset.sanityTier = data.tier;
+  if (forecastChanged) {
     const pressure = survivalPressureHud(survival, day);
     $("survivalSeason").textContent = pressure.season;
     $("survivalForecast").textContent = pressure.text;
   }
-  if (
-    previous?.wetness !== data.wetness ||
-    previous?.temperature !== data.temperature ||
-    previous?.sanity !== data.sanity
-  ) {
+  if (vitalsChanged) {
     $("survivalVitals").textContent =
       `Wetness ${data.wetness}% · Temperature ${data.temperature}% · Sanity ${data.sanity}%`;
   }
-  if (
-    previous?.warmCharge !== data.warmCharge ||
-    previous?.coldCharge !== data.coldCharge
-  ) {
+  if (chargesChanged) {
     $("thermalItems").textContent = [
       data.warmCharge !== null && `Warm Stone ${data.warmCharge}%`,
       data.coldCharge !== null && `Frost Crystal ${data.coldCharge}%`,
@@ -40,8 +44,8 @@ function paintSurvivalPressure($, survival, day) {
   lastPressure.set(node, {
     ...data,
     day,
-    raid: survival.raid.day,
-    peaceful: survival.peacefulNight,
+    raid: raid.day,
+    peaceful: peacefulNight,
   });
 }
 

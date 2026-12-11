@@ -1,3 +1,4 @@
+import { removeEnemy } from "@/core/enemyRoster";
 import { blockedAt, regionIdAt } from "@/systems/world/collision";
 import type { RegionBounds, World } from "@/systems/world/worldTypes";
 import type { RunState } from "./types";
@@ -84,7 +85,7 @@ export function migrateAdventureCoordinates(state: RunState, world: World) {
   for (const enemy of Object.values(state.enemiesById)) {
     const spawn = world.spawns.get(enemy.spawnId);
     if (!spawn) {
-      delete state.enemiesById[enemy.id];
+      removeEnemy(state, enemy.id);
       continue;
     }
     const region = world.regions.find(

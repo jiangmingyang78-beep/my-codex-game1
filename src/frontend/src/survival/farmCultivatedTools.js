@@ -207,8 +207,18 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
           "hit",
         );
       } else {
+        const receipt = dropped
+          ? deps.costLabel(
+              Object.fromEntries(
+                Object.entries(result.drops).map(([id, count]) => [
+                  deps.survivalStockKey(id),
+                  count,
+                ]),
+              ),
+            )
+          : "";
         links.say(
-          `${def.name}Cleaned up.${dropped ? "Dropped things on the foot." : ""}`,
+          `Cleared ${def.name}.${receipt ? ` On the ground: ${receipt}.` : ""}`,
           "hit",
         );
       }

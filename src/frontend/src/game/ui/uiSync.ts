@@ -13,13 +13,15 @@ export function currentPrompt(
   camera: Phaser.Cameras.Scene2D.Camera,
   target = nearestInteractable(state, sys),
 ): { prompt: Prompt | null; nearCamp: boolean } {
-  const guidance = target
-    ? interactionGuidance(target.kind, target.itemId, target.id, state, sys)
-    : hudWorld.read(HUD_ENTITY, InkStatusTrait)?.riftAvailable
-      ? { key: "E", text: "Harvest Ink Rift" }
+  const ink = hudWorld.read(HUD_ENTITY, InkStatusTrait);
+  const rift = ink?.riftCharged || (!target && ink?.riftAvailable);
+  const guidance = rift
+    ? { key: "E", text: "Harvest Ink Rift" }
+    : target
+      ? interactionGuidance(target.kind, target.itemId, target.id, state, sys)
       : null;
   if (!guidance) return { prompt: null, nearCamp: false };
-  const point = target ?? state.hero;
+  const point = rift ? state.hero : (target ?? state.hero);
   const scale = camera.scene.scale;
   const root = scale.parent?.getBoundingClientRect();
   const view = camera.worldView;

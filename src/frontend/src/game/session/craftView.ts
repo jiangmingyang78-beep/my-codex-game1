@@ -64,10 +64,13 @@ function rowFor(
     have: countOf(state.inventory, itemId),
   }));
   const gaps = "shortfall" in availability ? availability.shortfall : undefined;
+  const item = out.type === "item" ? sys.data.items.get(out.id) : undefined;
   const description =
-    out.type === "item"
-      ? (sys.data.items.get(out.id)?.description ?? "")
-      : "Expand the fire ring of the camp fire and unlock the higher-level formula.";
+    out.type !== "item"
+      ? "Expand the fire ring of the camp fire and unlock the higher-level formula."
+      : out.count > 1
+        ? `One craft makes ${itemName(sys.data, out.id)} ×${out.count}. ${item?.description ?? ""}`.trimEnd()
+        : (item?.description ?? "");
   return {
     id: recipe.id,
     name: recipe.name,

@@ -1,3 +1,4 @@
+import { directorDirective } from "@/core/tensionDirector";
 import type { RunState, Systems } from "@/core/types";
 import { featureVisual } from "@/game/features/viewFeatureRegistry";
 import { VISUAL } from "@/game/features/visualAttributes";
@@ -8,6 +9,7 @@ import { torchProfile } from "@/systems/world/torchStance";
 import Phaser from "phaser";
 import { drawSpawnDebug, spawnDebug } from "../dev/spawnDebug";
 import { RENDER_DEPTH } from "../renderDepth";
+import { peakUrgency } from "./DirectorAtmosphere";
 import { TorchEmbers } from "./TorchEmbers";
 import { ATMOSPHERE_PRESETS, type FlamePalette } from "./atmospherePresets";
 
@@ -17,7 +19,7 @@ interface TorchlightOptions {
   emberDepth?: number;
 }
 
-const { flicker, vignette } = ATMOSPHERE_PRESETS;
+const { director, flicker, vignette } = ATMOSPHERE_PRESETS;
 const TORCH_BLEND_RATE = 12;
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
@@ -44,6 +46,8 @@ export class TorchlightAtmosphereLayer {
   private edgeHeight = 0;
   private runId: string | null = null;
   private edgeAlpha = 0;
+  private edgePressure = 0;
+  private bandSize = 0;
   private destroyed = false;
 
   constructor(
@@ -73,6 +77,10 @@ export class TorchlightAtmosphereLayer {
     );
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.destroy, this);
+  }
+
+  get visibleRadius(): number {
+    return this.radius;
   }
 
   setFlamePalette(palette: FlamePalette): void {
@@ -107,8 +115,16 @@ export class TorchlightAtmosphereLayer {
     const cold = hero.inFire
       ? 0
       : clamp01(1 - light / flicker.lowLightThreshold);
-    this.edgeAlpha += (cold * vignette.maxAlpha - this.edgeAlpha) * smoothing;
-    this.edge.setVisible(this.edgeAlpha > 0.001).setAlpha(this.edgeAlpha);
+    const pressure = peakUrgency(directorDirective(state));
+    this.edgePressure += (pressure - this.edgePressure) * smoothing;
+    const edgeTarget = Math.min(
+      1,
+      cold * vignette.maxAlpha + this.edgePressure * director.vignetteBoost,
+    );
+    this.edgeAlpha += (edgeTarget - this.edgeAlpha) * smoothing;
+    const edgeVisible = this.edgeAlpha > 0.001;
+    if (this.edge.visible !== edgeVisible) this.edge.setVisible(edgeVisible);
+    if (this.edge.alpha !== this.edgeAlpha) this.edge.setAlpha(this.edgeAlpha);
 
     const pulse = this.reducedMotion ? 1 : 0.96 + 0.04 * Math.sin(timeSec * 7);
     const dark = clamp01(
@@ -184,16 +200,28 @@ export class TorchlightAtmosphereLayer {
     const width = Math.ceil(camera.width / camera.zoomX);
     const height = Math.ceil(camera.height / camera.zoomY);
     camera.getWorldPoint(camera.x, camera.y, this.viewOrigin);
-    this.edge.setPosition(
-      this.viewOrigin.x - camera.scrollX,
-      this.viewOrigin.y - camera.scrollY,
-    );
+    const x = this.viewOrigin.x - camera.scrollX;
+    const y = this.viewOrigin.y - camera.scrollY;
+    if (x !== this.edge.x || y !== this.edge.y) this.edge.setPosition(x, y);
 
-    if (width === this.edgeWidth && height === this.edgeHeight) return;
+    const band = Math.max(
+      1,
+      Math.floor(
+        (Math.min(width, height) *
+          (1 + director.vignetteInset * this.edgePressure)) /
+          28,
+      ),
+    );
+    if (
+      width === this.edgeWidth &&
+      height === this.edgeHeight &&
+      band === this.bandSize
+    )
+      return;
+    this.bandSize = band;
     this.edgeWidth = width;
     this.edgeHeight = height;
     this.edge.clear();
-    const band = Math.max(1, Math.floor(Math.min(width, height) / 28));
     for (let i = 0; i < 5; i++) {
       const inset = i * band;
       const w = width - 2 * inset;

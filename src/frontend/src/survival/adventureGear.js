@@ -5,6 +5,7 @@ import {
   createAdventureQuests,
 } from "./adventureQuests.js";
 import { MAX_HP, clamp, point } from "./config.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
 
 const { qualities, gearSlots, chestStyles } = gearData;
 
@@ -89,7 +90,8 @@ export function createAdventureGear(deps) {
     };
   }
 
-  const maxHealth = () => loadout()?.stats?.health ?? MAX_HP;
+  const maxHealth = () =>
+    loadout()?.stats?.health ?? survivalInkMaxHp(getState().survival);
 
   function combatWeapon() {
     const { mode, survival } = getState();

@@ -45,6 +45,7 @@ import {
   survivalCellCoordinates,
 } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, point } from "./config.js";
+import { advanceEcologyDirector } from "./ecologyDirector.js";
 
 const furnaceSources = new Map();
 function buildingHeat(run, player) {
@@ -224,6 +225,7 @@ export function advanceSurvivalPressure(
     position,
     events,
   );
+  if (!sleeping) advanceEcologyDirector(run, dt, heat);
   if (!events.length) return;
   run.presentElements(events);
   if (sleeping) return;

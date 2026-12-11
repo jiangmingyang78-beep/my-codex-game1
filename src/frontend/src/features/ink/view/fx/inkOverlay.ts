@@ -1,4 +1,5 @@
 import type { RunState, Systems } from "@/core/types";
+import { INK_GESTURE } from "@/features/ink/sim/inkAbilityConfig";
 import type { InkWorldState } from "@/features/ink/sim/inkPolarity";
 import Phaser from "phaser";
 import { RENDER_DEPTH } from "../../../../game/renderDepth";
@@ -15,11 +16,40 @@ export class InkOverlay {
   private readonly overlayCam: Phaser.Cameras.Scene2D.Camera;
   private readonly brushOverlay: Phaser.GameObjects.Graphics;
   private readonly sealGraphic: Phaser.GameObjects.Graphics;
+  private readonly spellGraphic: Phaser.GameObjects.Graphics;
+  private spellRadius = 0;
   private readonly scarGraphic: Phaser.GameObjects.Graphics;
   private readonly drawnScars = new Set<string>();
-  private readonly ignoreWorldObject = (
+  private readonly screenText = new Set<
+    Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText
+  >();
+  private readonly routeWorldObject = (
     object: Phaser.GameObjects.GameObject,
-  ) => this.overlayCam.ignore(object);
+  ) => {
+    if (
+      "gl" in this.scene.game.renderer &&
+      (object instanceof Phaser.GameObjects.Text ||
+        object instanceof Phaser.GameObjects.BitmapText)
+    ) {
+      this.screenText.add(object);
+      this.mainCamera.ignore(object);
+    } else this.overlayCam.ignore(object);
+  };
+  private readonly removeWorldObject = (
+    object: Phaser.GameObjects.GameObject,
+  ) => {
+    if (
+      (object instanceof Phaser.GameObjects.Text ||
+        object instanceof Phaser.GameObjects.BitmapText) &&
+      this.screenText.delete(object)
+    )
+      object.cameraFilter &= ~this.mainCamera.id;
+  };
+
+  private hasScreenText(): boolean {
+    for (const text of this.screenText) if (text.visible) return true;
+    return false;
+  }
   private readonly alignOverlay = (
     cam: Phaser.Cameras.Scene2D.Camera,
   ): void => {
@@ -64,6 +94,9 @@ export class InkOverlay {
     this.sealGraphic = scene.add
       .graphics()
       .setDepth(RENDER_DEPTH.torchStancePulse + 0.1);
+    this.spellGraphic = scene.add
+      .graphics()
+      .setDepth(RENDER_DEPTH.torchStancePulse + 0.1);
     this.brushOverlay = scene.add
       .graphics()
       .setScrollFactor(0)
@@ -73,19 +106,26 @@ export class InkOverlay {
       .graphics()
       .setDepth(RENDER_DEPTH.torchStancePulse + 0.1);
     this.rifts = new InkRiftHints(riftGraphic);
-    this.overlayCam.ignore(
-      scene.children.list.filter(
-        (obj) =>
-          obj !== this.sealGraphic &&
-          obj !== this.brushOverlay &&
-          obj !== riftGraphic,
-      ),
-    );
-    this.mainCamera.ignore([this.sealGraphic, this.brushOverlay, riftGraphic]);
+    for (const object of scene.children.list) {
+      if (
+        object !== this.sealGraphic &&
+        object !== this.spellGraphic &&
+        object !== this.brushOverlay &&
+        object !== riftGraphic
+      )
+        this.routeWorldObject(object);
+    }
+    this.mainCamera.ignore([
+      this.sealGraphic,
+      this.spellGraphic,
+      this.brushOverlay,
+      riftGraphic,
+    ]);
 
+    scene.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, this.routeWorldObject);
     scene.events.on(
-      Phaser.Scenes.Events.ADDED_TO_SCENE,
-      this.ignoreWorldObject,
+      Phaser.Scenes.Events.REMOVED_FROM_SCENE,
+      this.removeWorldObject,
     );
   }
 
@@ -97,7 +137,26 @@ export class InkOverlay {
     brushActive: boolean,
   ): number {
     const seal = ink.seal;
-    const radius = seal?.active ? seal.radiusTiles * sys.world.tileSize : 0;
+    const radius = seal?.active
+      ? (seal.radiusTiles +
+          (ink.sealBoostSec ? INK_GESTURE.sealBonusTiles : 0)) *
+        sys.world.tileSize
+      : 0;
+    const spell = ink.spellSeal;
+    const stampRadius = (spell?.radiusTiles ?? 0) * sys.world.tileSize;
+    if (stampRadius !== this.spellRadius) {
+      this.spellRadius = stampRadius;
+      this.spellGraphic.clear();
+      if (stampRadius)
+        this.spellGraphic
+          .lineStyle(1, 0xd82820, 0.56)
+          .strokeCircle(0, 0, stampRadius)
+          .strokeRect(-4, -4, 8, 8);
+    }
+    if (spell)
+      this.spellGraphic
+        .setPosition(spell.x, spell.y)
+        .setAlpha(Math.min(1, spell.remaining));
     if (radius !== this.sealRadius) {
       this.sealRadius = radius;
       this.sealGraphic.clear();
@@ -124,7 +183,10 @@ export class InkOverlay {
         : 0.43,
     );
     this.overlayCam.visible =
-      !!radius || hints || (brushActive && !this.reducedMotion);
+      !!(radius || stampRadius) ||
+      hints ||
+      this.hasScreenText() ||
+      (brushActive && !this.reducedMotion);
     if (ink.scarMask.size > this.drawnScars.size) {
       for (const key of ink.scarMask) {
         if (this.drawnScars.has(key)) continue;
@@ -177,11 +239,19 @@ export class InkOverlay {
     this.scarGraphic.destroy();
     this.rifts.destroy();
     this.sealGraphic.destroy();
+    this.spellGraphic.destroy();
     this.brushOverlay.destroy();
     this.scene.events.off(
       Phaser.Scenes.Events.ADDED_TO_SCENE,
-      this.ignoreWorldObject,
+      this.routeWorldObject,
     );
+    this.scene.events.off(
+      Phaser.Scenes.Events.REMOVED_FROM_SCENE,
+      this.removeWorldObject,
+    );
+    for (const text of this.screenText)
+      text.cameraFilter &= ~this.mainCamera.id;
+    this.screenText.clear();
     this.mainCamera.off(
       Phaser.Cameras.Scene2D.Events.PRE_RENDER,
       this.alignOverlay,

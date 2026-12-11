@@ -9,6 +9,7 @@ import type { SnowPineForm } from "../textures/snowPine";
 import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
 import { tileHash } from "../textures/worldTexture";
 import { ElementSurfaceView } from "./ElementSurfaceView";
+import { worldImage } from "./viewCull";
 
 function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
   const { campfire, tileSize, tiles, widthTiles, heightTiles } = world;
@@ -95,8 +96,7 @@ export class WorldView {
             ? TEX.tree(variant)
             : TEX.snowPine(snowPineFormAt(world, tx, ty), variant);
         const y = (ty + 1) * tileSize - 1;
-        this.scene.add
-          .image(tx * tileSize + tileSize / 2, y, key)
+        worldImage(this.scene, tx * tileSize + tileSize / 2, y, key)
           .setOrigin(13 / 26, 23 / 30)
           .setDepth(entityDepthAt(y, this.worldHeightPx));
       }
@@ -188,12 +188,19 @@ export class WorldView {
     this.lastState = state;
     this.lastRevision = revision;
     for (const [id, image] of this.nodes)
-      image.setVisible(!state.changesByObjectId[id]?.gathered);
+      setVisibleIfChanged(image, !state.changesByObjectId[id]?.gathered);
     for (const [id, image] of this.barrels)
-      image.setVisible(!state.changesByObjectId[id]?.opened);
+      setVisibleIfChanged(image, !state.changesByObjectId[id]?.opened);
     for (const [id, images] of this.doors) {
       const open = state.changesByObjectId[id]?.opened === true;
-      for (const image of images) image.setVisible(!open);
+      for (const image of images) setVisibleIfChanged(image, !open);
     }
   }
+}
+
+function setVisibleIfChanged(
+  image: Phaser.GameObjects.Image,
+  visible: boolean,
+) {
+  if (image.visible !== visible) image.setVisible(visible);
 }

@@ -126,3 +126,37 @@ for (const [weather, elapsed] of [
 			]);
 	});
 }
+
+test("stable nutcracker visibility does not rewrite Phaser render flags", async ({
+	page,
+}) => {
+	await enter(page, "clear");
+	await expect.poll(() => view(page)).toMatchObject([{ visible: true }]);
+
+	const readout = await page.evaluate(() => {
+		const [bird] = Reflect.get(window, "pinecacheBirds");
+		const events = bird.scene.sys.events;
+		const setVisible = bird.setVisible;
+		const before = bird.renderFlags;
+		let writes = 0;
+		let frames = 0;
+		bird.setVisible = function (visible: boolean) {
+			writes++;
+			return setVisible.call(this, visible);
+		};
+		return new Promise((resolve) => {
+			const afterUpdate = () => {
+				if (++frames !== 24) return;
+				events.off("postupdate", afterUpdate);
+				bird.setVisible = setVisible;
+				resolve({
+					writes,
+					visible: bird.visible,
+					sameFlags: before === bird.renderFlags,
+				});
+			};
+			events.on("postupdate", afterUpdate);
+		});
+	});
+	expect(readout).toEqual({ writes: 0, visible: true, sameFlags: true });
+});

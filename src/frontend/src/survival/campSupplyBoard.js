@@ -4,7 +4,27 @@ import {
 } from "../systems/survival/supplyRoutes.ts";
 import { itemIcon } from "./itemSprites.js";
 import { materialShortfall } from "./materialShortfall.js";
-import { canAcceptTrade } from "./tradeCapacity.js";
+import { tradeSlotShortfall } from "./tradeCapacity.js";
+
+const freePackSlots = (count) =>
+  `Free ${count} pack ${count === 1 ? "slot" : "slots"}`;
+
+function projectDelivery(survival, day, route) {
+  const { stock, supplyLedger } = survival;
+  const nextStock = { ...stock };
+  const nextLedger = {
+    ...supplyLedger,
+    deliveries: { ...supplyLedger.deliveries },
+  };
+  const offer = settleSupplyOrder(
+    survival.seed ?? 0,
+    day,
+    nextLedger,
+    nextStock,
+    route,
+  );
+  return offer ? { offer, nextStock, nextLedger } : null;
+}
 
 export function createSupplyBoard(deps, saveAndRefreshTech) {
   const { $, getState, costLabel, stockLabels, canReachCell, getSurvivalCamp } =
@@ -31,12 +51,19 @@ export function createSupplyBoard(deps, saveAndRefreshTech) {
           survival.stock,
           stockLabels,
         );
-        const locked = filled || !near || !!missing;
+        const preview =
+          !filled && near && !missing
+            ? projectDelivery(survival, day, offer.id)
+            : null;
+        const slots = preview
+          ? tradeSlotShortfall(survival, preview.nextStock)
+          : 0;
+        const locked = filled || !near || !!missing || slots > 0;
         const label = filled
           ? "Tomorrow"
           : !near
             ? "Return to camp"
-            : missing || "Deliver";
+            : missing || (slots > 0 ? freePackSlots(slots) : "Deliver");
         const standing = offer.nextRankAt
           ? `${offer.deliveries} / ${offer.nextRankAt} deliveries to next rank`
           : `${offer.deliveries} deliveries · highest rank`;
@@ -63,27 +90,17 @@ export function createSupplyBoard(deps, saveAndRefreshTech) {
       !canReachCell(getSurvivalCamp())
     )
       return;
-    const { stock, supplyLedger } = survival;
-    const nextStock = { ...stock };
-    const nextLedger = {
-      ...supplyLedger,
-      deliveries: { ...supplyLedger.deliveries },
-    };
-    const offer = settleSupplyOrder(
-      survival.seed ?? 0,
-      postedDay,
-      nextLedger,
-      nextStock,
-      route,
-    );
-    if (!offer) return;
-    if (!canAcceptTrade(survival, nextStock)) {
+    const preview = projectDelivery(survival, postedDay, route);
+    if (!preview) return;
+    const { offer, nextStock, nextLedger } = preview;
+    const shortfall = tradeSlotShortfall(survival, nextStock);
+    if (shortfall > 0) {
       $("techStatus").textContent =
-        "Make room in your pack for the delivery rewards.";
+        `${freePackSlots(shortfall)} for the delivery rewards.`;
       return;
     }
-    Object.assign(stock, nextStock);
-    Object.assign(supplyLedger, nextLedger);
+    Object.assign(survival.stock, nextStock);
+    Object.assign(survival.supplyLedger, nextLedger);
     const promotion =
       nextLedger.deliveries[route] === offer.nextRankAt
         ? ` Reached Rank ${offer.rank + 1} with ${offer.route}. New orders tomorrow.`

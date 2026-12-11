@@ -4,6 +4,10 @@ import { simFeatures } from "./features/featureRegistry";
 import type { TickObserver } from "./simulation";
 import type { Command, Systems } from "./types";
 
+function copyCommand(cmd: Command): Command {
+  return cmd.type === "INK_GESTURE_CAST" ? structuredClone(cmd) : { ...cmd };
+}
+
 export class TapeRecorder implements TickObserver {
   movement = packMove(0, 0);
   view: Systems["spawnView"];
@@ -35,7 +39,8 @@ export class TapeRecorder implements TickObserver {
     if (input.torchStancePressed)
       entries.push([tick, "stance", input.torchStancePressed]);
     if (input.itemId) entries.push([tick, "item", input.itemId]);
-    for (const cmd of commands) entries.push([tick, "command", { ...cmd }]);
+    for (const cmd of commands)
+      entries.push([tick, "command", copyCommand(cmd)]);
   }
   spawnView(tick: number, v: Systems["spawnView"]) {
     const prev = this.view;
@@ -50,6 +55,6 @@ export class TapeRecorder implements TickObserver {
     this.tape.entries.push([tick, "view", this.view ?? null]);
   }
   panel(tick: number, cmd: Command) {
-    this.tape.entries.push([tick, "panel", { ...cmd }]);
+    this.tape.entries.push([tick, "panel", copyCommand(cmd)]);
   }
 }

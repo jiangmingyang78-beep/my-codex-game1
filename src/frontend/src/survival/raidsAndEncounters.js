@@ -1,3 +1,4 @@
+import { directorDirective } from "../core/tensionDirector";
 import {
   createSurvivalSeedEnemy,
   getSharedSurvivalEnemies,
@@ -91,7 +92,9 @@ export function createRaidsAndEncounters(deps) {
       enemies.push(mob);
       raid.remaining--;
     }
-    raid.retryAt = survival.age + raidRules.retrySec;
+    raid.retryAt =
+      survival.age +
+      raidRules.retrySec / directorDirective(survival).spawnRateMultiplier;
   }
 
   function cancelCampRaid() {

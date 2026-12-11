@@ -11,6 +11,18 @@ export interface ElementAttributes {
 
 const profiles: Readonly<Record<string, ElementAttributes>> = config.profiles;
 const { rules } = config;
+export const chemistryRules = config.chemistry;
+
+export function acceptsHeat(target: ElementAttributes, heat: number): boolean {
+  return (
+    target.meltAt !== undefined &&
+    target.temperature +
+      Math.max(0, heat - target.temperature) *
+        target.conductivity *
+        rules.heatTransfer >=
+      target.meltAt
+  );
+}
 const fallback = profiles[config.fallbackProfile];
 
 function fromTable(

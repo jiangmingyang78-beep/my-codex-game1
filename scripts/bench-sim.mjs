@@ -9,7 +9,9 @@ const input = "scripts/lib/bench-scenario.ts";
 const baselineUrl = new URL("./perf-baseline.json", import.meta.url);
 const args = process.argv.slice(2);
 const check = args.includes("--check");
-const scenarioId = "adventure-dense-ink-blizzard-v1";
+// The ratcheted CI gate retains its original workload and digest.
+const chemistry = !check && !args.includes("--legacy");
+const scenarioId = chemistry ? "adventure-dense-ink-blizzard-director-v3" : "adventure-dense-ink-blizzard-v1";
 
 function summarize(samples) {
   samples.sort();
@@ -53,11 +55,11 @@ async function sampleAllocations(workload, ticks) {
 }
 
 const { scenario, seed, tickCount } = await loadNodeBundle(input);
-const warmup = scenario();
+const warmup = scenario(chemistry);
 exercise(warmup, tickCount);
 const expected = warmup.evidence();
 const samples = new Float64Array(tickCount);
-const workload = scenario();
+const workload = scenario(chemistry);
 const gc = globalThis.gc;
 if (gc) gc();
 const startHeap = gc ? process.memoryUsage().heapUsed : null;
@@ -89,11 +91,11 @@ if (!args.includes("--no-profile")) {
   profiler.install();
   try {
     const instrumented = await loadNodeBundle(input, [profiler.plugin]);
-    const { evidence: profiled, phases } = profiler.measure(instrumented.scenario, tickCount);
+    const { evidence: profiled, phases } = profiler.measure(() => instrumented.scenario(chemistry), tickCount);
     assert.deepEqual(profiled, evidence);
     report.hotspots = phases;
     if (heap) {
-      const allocationRun = scenario();
+      const allocationRun = scenario(chemistry);
       heap.sampledAllocations = await sampleAllocations(allocationRun, tickCount);
       assert.deepEqual(allocationRun.evidence(), evidence);
     }

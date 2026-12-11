@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { computeStateDigest } from "@/core/commandTape";
 import type { Input } from "@/core/commandTapeInput";
+import { directorDirective } from "@/core/tensionDirector";
 import { EVT } from "@/core/events";
 import { createRun } from "@/core/run";
 import { Simulation } from "@/core/simulation";
@@ -22,8 +23,10 @@ const actions = new Map<number, Input["inkAction"]>([
   [1801, "reshape_invert"],
 ]);
 
-export function scenario() {
+export function scenario(chemistry = true) {
   const run = createRun({ seed, runId: "x1-adventure" });
+  run.elements.chemistry.enabled = chemistry;
+  if (!chemistry) run.legacyDirector = true;
   const systems = systemsForArena(getSystems(), run.arenaSeed);
   const { hero } = run;
   const { tileSize } = systems.world;
@@ -53,6 +56,9 @@ export function scenario() {
   const stages = new Set([0]);
   const reshapes: { tick: number; modifiedCells: number; inverted: boolean }[] = [];
   let blizzardTicks = 0;
+  const chemistryCues: Record<string, number> = {};
+  const directorPhases = new Set<string>();
+  let darkCues = 0;
   let minEnemies = Infinity;
   let maxEnemies = 0;
 
@@ -69,7 +75,10 @@ export function scenario() {
   function observe(index: number) {
     if (run.weather.weatherId === "blizzard") blizzardTicks++;
     stages.add(getInkState(run).stage);
+    if (chemistry) directorPhases.add(directorDirective(run).phase);
     for (const event of sim.state.drainEvents()) {
+      if (event.type.startsWith("director.cue.")) darkCues++;
+      if (event.type.startsWith("element.cue.")) chemistryCues[event.type] = (chemistryCues[event.type] ?? 0) + 1;
       if (event.type === EVT.inkWorldReshaped) reshapes.push({
         tick: index, modifiedCells: Number(event.payload.modifiedCells), inverted: event.payload.inverted === true,
       });
@@ -90,6 +99,7 @@ export function scenario() {
     assert.deepEqual(reshapes.map(({ inverted }) => inverted), [false, true]);
     assert.ok(reshapes.every(({ modifiedCells }) => modifiedCells > 0));
     return { executed, stages: [...stages], blizzardTicks, minEnemies, maxEnemies, reshapes,
+      ...(chemistry ? { chemistryCues, directorPhases: [...directorPhases], darkCues } : {}),
       digest: computeStateDigest(run, systems.data) };
   }
 

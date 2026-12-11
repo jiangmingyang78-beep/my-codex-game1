@@ -179,3 +179,5 @@ export function createSurvivalCatalogConfig({
     wheatCropId,
   };
 }
+
+export const wildForageYield = 2;

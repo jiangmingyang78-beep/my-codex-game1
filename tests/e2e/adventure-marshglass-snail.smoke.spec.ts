@@ -153,3 +153,54 @@ test("The snail is visible and still in light fog with reduced motion, and absen
   await expect(button(page, "Pause")).toBeVisible();
   expect(await view(page)).toEqual([]);
 });
+
+test("stable Marshglass Snail frames do not rewrite visibility or orientation", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await enter(page, "clear");
+  await expect.poll(() => view(page)).toMatchObject([{ visible: true }]);
+
+  const counts = await page.evaluate(() => {
+    const [snail] = Reflect.get(window, "marshglassSnails");
+    const events = snail.scene.sys.events;
+    const setVisible = snail.setVisible;
+    const setFlipX = snail.setFlipX;
+    let visibleWrites = 0;
+    let flipWrites = 0;
+    let flips = 0;
+    let previousFlip = snail.flipX;
+    let frames = 0;
+    let alwaysVisible = snail.visible;
+    snail.setVisible = function (value: boolean) {
+      visibleWrites++;
+      return setVisible.call(this, value);
+    };
+    snail.setFlipX = function (value: boolean) {
+      flipWrites++;
+      return setFlipX.call(this, value);
+    };
+    return new Promise((resolve) => {
+      const sample = () => {
+        if (snail.flipX !== previousFlip) flips++;
+        previousFlip = snail.flipX;
+        alwaysVisible = alwaysVisible && snail.visible;
+        if (++frames < 24) return;
+        events.off("postupdate", sample);
+        snail.setVisible = setVisible;
+        snail.setFlipX = setFlipX;
+        resolve({
+          visibleWrites,
+          extraFlipWrites: flipWrites - flips,
+          alwaysVisible,
+        });
+      };
+      events.on("postupdate", sample);
+    });
+  });
+  expect(counts).toEqual({
+    visibleWrites: 0,
+    extraFlipWrites: 0,
+    alwaysVisible: true,
+  });
+});

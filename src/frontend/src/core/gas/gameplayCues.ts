@@ -1,6 +1,10 @@
 import type { GameEvent } from "../types";
 
-export type GameplayCueTag = `Cue.${string}`;
+export type GameplayCueTag =
+  | `Cue.${string}`
+  | `ink.cue.${string}`
+  | `director.cue.${string}`
+  | `element.cue.${string}`;
 type CueHandler = (event: GameEvent) => void;
 
 /** Keep the original gameplay event envelope for tapes and existing event consumers. */
@@ -8,8 +12,8 @@ export function emitGameplayCue(
   events: GameEvent[],
   cues: readonly GameplayCueTag[],
   type: string,
-  x: number,
-  y: number,
+  x: number | null,
+  y: number | null,
   payload: Record<string, unknown>,
 ): void {
   events.push({ type, x, y, payload, cues });

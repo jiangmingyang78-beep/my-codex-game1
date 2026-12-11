@@ -75,7 +75,11 @@ for (const cores of [4, 8])
 					scene.sys.render(game.renderer);
 					game.renderer.postRender();
 					const matrix = Reflect.get(cam, "matrix");
+					const pass = controller.postFx;
+					const raster = pass?.pixelTarget;
 					return {
+						inkShader: pass?.currentShader.name,
+						inkPixels: raster ? raster.columns * raster.rows : 0,
 						x: Math.round(matrix.e - cam.scrollX * z) + 160 * z,
 						y: Math.round(matrix.f - cam.scrollY * z) + 160 * z,
 					};
@@ -129,6 +133,22 @@ for (const cores of [4, 8])
 		});
 		const patch = extract(reference, 1);
 		expect(new Set(patch).size).toBeGreaterThan(20);
+		expect(reference.origin.inkShader).toBe("InkSteady");
+		expect(reference.origin.inkPixels / (400 * 225)).toBeLessThan(0.26);
+		expect(reference.origin.inkPixels / (400 * 225)).toBeGreaterThan(0.24);
+		const nativeText = await page.evaluate(() => {
+			const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
+			const testText = scene.add.text(0, 0, "+4");
+			const main = scene.cameras.main;
+			const overlay = scene.cameras.getCamera("inkOverlay")!;
+			const route = {
+				excludedFromInk: (testText.cameraFilter & main.id) !== 0,
+				includedInOverlay: (testText.cameraFilter & overlay.id) === 0,
+			};
+			testText.destroy();
+			return route;
+		});
+		expect(nativeText).toEqual({ excludedFromInk: true, includedInOverlay: true });
 		for (const [w, h, z, pan] of [
 			[400, 225, 1, 7],
 			[397, 227, 2, -5],

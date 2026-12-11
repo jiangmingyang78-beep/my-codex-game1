@@ -1,5 +1,6 @@
 import { phaseAt } from "@/core/clock";
 import type { GameEvent, RunState, Systems } from "@/core/types";
+import type { inkCombatVfx, inkGestureVisual } from "@/core/vfxBridge";
 import type { InkStage } from "@/features/ink/sim/inkAbilityConfig";
 import { getInkState } from "@/features/ink/sim/inkPolarity";
 import { isHeroDashActive } from "@/systems/movement";
@@ -11,6 +12,7 @@ import { inkTuning } from "../lighting/inkTuning";
 import { InkAudioEngine } from "./inkAudio";
 import { InkBrushSweep } from "./inkBrushSweep";
 import { InkCameraMotion } from "./inkCameraMotion";
+import { InkCombatVfx } from "./inkCombatVfx";
 import { InkDecreeVfx } from "./inkDecreeVfx";
 import { InkFluidBridge } from "./inkFluidBridge";
 import { writeInkFrameInputs } from "./inkFrameInputs";
@@ -34,6 +36,8 @@ export class InkVfxAudioController {
   private wasDashing = false;
   private defeated = false;
   private invertFlashSec = 0;
+  private perfectInvertFrame = false;
+  private readonly resonanceVfx: InkCombatVfx;
   private chromaSplitSec = 0;
   private readonly brushSweep = new InkBrushSweep();
   private riftPulseSec = 0;
@@ -45,7 +49,8 @@ export class InkVfxAudioController {
     private readonly onPeakFlush: () => void,
     private readonly reducedMotion: boolean,
   ) {
-    this.beats = new InkDecreeVfx(scene.time, combatFeel);
+    this.resonanceVfx = new InkCombatVfx(scene, reducedMotion);
+    this.beats = new InkDecreeVfx(scene, combatFeel);
     this.preferCross =
       reducedMotion ||
       !scene.game.device.os.desktop ||
@@ -110,6 +115,15 @@ export class InkVfxAudioController {
     if (scars?.length) this.overlay.drawScarTiles(scars, sys.world.tileSize);
   }
 
+  gesture(visual: NonNullable<ReturnType<typeof inkGestureVisual>>): void {
+    this.beats.gesture(visual);
+    if (visual.gesture === "slash") this.audio.playBrushSweep("slash");
+    else if (visual.gesture === "seal") {
+      this.fluid.markRadianceDirty();
+      this.audio.playSealStamp(true);
+    }
+  }
+
   rift(ev: GameEvent, state: RunState): void {
     const x = ev.x ?? state.hero.x;
     const y = ev.y ?? state.hero.y;
@@ -135,6 +149,34 @@ export class InkVfxAudioController {
   stance(ev: GameEvent, state: RunState): void {
     if (getInkState(state).stage > 0)
       this.audio.playSealStamp(ev.payload.stance === "flare");
+  }
+
+  resonance(
+    event: NonNullable<ReturnType<typeof inkCombatVfx>>,
+    count: number,
+  ): void {
+    this.resonanceVfx.add(event);
+    switch (event.cue) {
+      case "ink.cue.absorb":
+        if (!event.payload.perfect) this.audio.playResonance("absorb", count);
+        break;
+      case "ink.cue.polarity_break":
+        this.motion.polarityBreak(this.combatFeel);
+        this.audio.playResonance("break", count);
+        break;
+      case "ink.cue.tri_chain":
+        this.audio.playResonance(
+          "chain",
+          event.payload.burst ? 3 : Number(event.payload.count),
+        );
+        if (event.payload.burst && !this.brushSweep.active)
+          this.beats.triggerRevert(event.x, event.y);
+        break;
+      case "ink.cue.perfect_invert":
+        this.audio.playResonance("invert");
+        this.perfectInvertFrame = !this.reducedMotion;
+        break;
+    }
   }
 
   queueDefeat(): void {
@@ -163,7 +205,9 @@ export class InkVfxAudioController {
     if (ink.stage > 0 && dash && !this.wasDashing)
       this.audio.playBrushSweep("dash");
     this.wasDashing = dash;
+    this.resonanceVfx.update(sec);
     this.beats.advance(sec, this.reducedMotion);
+    this.beats.drawGesture(sec, this.reducedMotion);
     this.beats.miracle.advance(sec);
     this.invertFlashSec = decay(this.invertFlashSec, sec);
     this.chromaSplitSec = decay(this.chromaSplitSec, sec);
@@ -201,7 +245,12 @@ export class InkVfxAudioController {
       return;
     }
     this.postFx ??= setInkPostFxActive(this.scene, true);
-    if (!this.postFx) return;
+    if (!this.postFx) {
+      if (this.perfectInvertFrame)
+        this.scene.cameras.main.flash(16, 236, 232, 219, true);
+      this.perfectInvertFrame = false;
+      return;
+    }
 
     const u = this.postFx.inputs;
     const { x, y } = state.hero;
@@ -222,7 +271,8 @@ export class InkVfxAudioController {
       lantern,
       state.hero.light > 0,
     );
-    u.invertFlash = this.invertFlashSec / 0.12;
+    u.invertFlash = this.perfectInvertFrame ? -1 : this.invertFlashSec / 0.12;
+    this.perfectInvertFrame = false;
     u.chromaSplit = this.chromaSplitSec / 0.25;
     u.riftIntensity = this.riftPulseSec / 0.45;
     writeInkFrameInputs(
@@ -237,6 +287,7 @@ export class InkVfxAudioController {
   }
 
   destroy(): void {
+    this.resonanceVfx.destroy();
     this.beats.destroy();
     this.fluid.destroy(this.postFx);
     if (this.postFx) setInkPostFxActive(this.scene, false);

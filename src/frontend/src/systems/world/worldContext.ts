@@ -41,8 +41,10 @@ export class WorldContext implements IWorldContext {
   private shadow?: FlowField;
   private shadowCosts?: Float64Array;
   private readonly costs = new Float64Array(this.flow.size ** 2);
+  private readonly solidTiles = new Uint8Array(this.costs.length);
   private readonly burning = new Uint8Array(this.costs.length);
   private sight = new VisibilityMask(24);
+  private sightDirty = true;
   private readonly observerMasks = new Array<VisibilityMask | null>(64).fill(
     null,
   );
@@ -105,11 +107,15 @@ export class WorldContext implements IWorldContext {
       this.cx = x;
       this.cy = y;
       this.geometry = geometry;
-      this.sight.compute(x, y, this.map.opaque);
+      this.sightDirty = true;
       this.dirty = true;
     }
   }
   visible(x: number, y: number) {
+    if (this.sightDirty && Number.isFinite(this.cx)) {
+      this.sight.compute(this.cx, this.cy, this.map.opaque);
+      this.sightDirty = false;
+    }
     return this.sight.has(x, y);
   }
   senses(observer: Point, target: Point, awareness = 1) {
@@ -162,7 +168,8 @@ export class WorldContext implements IWorldContext {
     }
     for (let y = top, i = 0; y < top + size; y++) {
       for (let x = left; x < left + size; x++, i++) {
-        const solid = this.map.solid(x, y);
+        if (this.dirty) this.solidTiles[i] = Number(this.map.solid(x, y));
+        const solid = this.solidTiles[i];
         const block = solid ? 0 : grid.blockAt(x, y);
         const base = solid
           ? 0

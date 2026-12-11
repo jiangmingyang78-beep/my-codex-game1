@@ -35,8 +35,12 @@ export function igniteBeacon(
   const range = sys.data.balance.hero.interactRangeTiles * sys.data.tileSize;
   if (Math.hypot(o.x - state.hero.x, o.y - state.hero.y) > range)
     return refused(o, EVT.interactRefused, "nothing_nearby");
-  if (countBeaconSeals(state) < BEACON_SEAL_IDS.length)
-    return refused(o, EVT.interactRefused, "missing_seal");
+  const sealsOwned = countBeaconSeals(state);
+  if (sealsOwned < BEACON_SEAL_IDS.length)
+    return refused(o, EVT.interactRefused, "missing_seal", {
+      sealsOwned,
+      sealsRequired: BEACON_SEAL_IDS.length,
+    });
 
   state.changesByObjectId[o.id] = {
     ...state.changesByObjectId[o.id],

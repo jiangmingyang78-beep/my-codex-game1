@@ -1,0 +1,15 @@
+{
+  "tile": [29, 18],
+  "baskMinutes": [540, 960],
+  "palette": {
+    "d": "#33392b",
+    "g": "#66734a",
+    "c": "#ba9960",
+    "e": "#211d16",
+    "l": "#a9a46d"
+  },
+  "frames": [
+    [".......lgg.", "....ddgcele", ".dgdcgccggd", "d...ggddg..", ".....d...d."],
+    [".......lgg.", "....ddgcele", "...dcgccggd", "..g.ggddg..", "dd...d...d."]
+  ]
+}

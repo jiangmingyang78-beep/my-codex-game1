@@ -67,7 +67,8 @@ export class SlashPresentation {
     speed: number,
     turn: number,
   ): void {
-    const g = this.graphics.clear();
+    const g = this.graphics;
+    if (g.commandBuffer.length > 0) g.clear();
     if (ink) {
       this.sprite?.draw(x, y, angle, radius, 1);
       if (progress < 1)

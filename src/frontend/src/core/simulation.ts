@@ -2,7 +2,14 @@ import { SimulationState } from "@/state/simulationState";
 import { settleContractEvents } from "@/systems/combat/difficultyContracts";
 import { createRun, step } from "./run";
 import { getSystems, systemsForArena } from "./systems";
-import type { Command, GameEvent, RunConfig, RunState, Systems } from "./types";
+import type {
+  Command,
+  GameEvent,
+  RunConfig,
+  RunState,
+  StepRequest,
+  Systems,
+} from "./types";
 
 import { type Input, quantizeAxis } from "./commandTapeInput";
 import { applyCommand } from "./commands";
@@ -31,6 +38,18 @@ export class Simulation {
   private readonly input: Input = {};
   private readonly deferred: Input[] = [];
   private readonly commands: Command[] = [];
+  private readonly request: StepRequest = {
+    sec: 0,
+    input: this.input,
+    commands: this.commands,
+  };
+  private readonly simulate = (state: RunState, systems: Systems) => {
+    const sec = this.request.sec;
+    const events = step(state, this.request, systems);
+    this.afterTick?.(state, systems, sec, events);
+    settleContractEvents(state, events, systems.data);
+    return events;
+  };
   observer?: TickObserver;
 
   constructor(
@@ -128,16 +147,8 @@ export class Simulation {
       !this.state.view.emberBoons?.offers.length
     ) {
       this.observer?.input(tick, this.input, this.commands);
-      this.state.apply((state, systems) => {
-        const events = step(
-          state,
-          { sec, input: this.input, commands: this.commands },
-          systems,
-        );
-        this.afterTick?.(state, systems, sec, events);
-        settleContractEvents(state, events, systems.data);
-        return events;
-      });
+      this.request.sec = sec;
+      this.state.apply(this.simulate);
       this.clearEdges();
       if (this.deferred.length)
         Object.assign(this.input, this.deferred.shift());

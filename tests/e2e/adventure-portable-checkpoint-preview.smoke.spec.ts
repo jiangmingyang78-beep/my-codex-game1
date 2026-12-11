@@ -1,0 +1,58 @@
+import { readFile } from "node:fs/promises";
+import { adventure, button } from "./adventure-save-fixture";
+import { expect, test } from "./browser-fixture";
+
+test("A portable Adventure file shows its checkpoint before replacement but a tampered file does not", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await adventure(page).click();
+  await button(page, "New Game").click();
+  await button(page, "Pause").click();
+  await button(page, "Save progress").click();
+  await expect(
+    page.getByText("Progress saved.", { exact: true }),
+  ).toBeVisible();
+  const key = "emberwood-torch:run:v1";
+  const read = () => page.evaluate((slot) => localStorage.getItem(slot), key);
+  await button(page, "Return to title").click();
+  await adventure(page).click();
+  const existing = await read();
+  if (!existing) throw new Error("Missing disposable Adventure save");
+  const download = page.waitForEvent("download");
+  await button(page, "Export Save").click();
+  const original = await readFile(await (await download).path(), "utf8");
+  expect(JSON.parse(original).checksum).toBeTruthy();
+  const select = async (contents: string) => {
+    const chooser = page.waitForEvent("filechooser");
+    await button(page, "Import Save").click();
+    await (await chooser).setFiles({
+      name: "checkpoint-copy.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(contents),
+    });
+    await expect(button(page, "Replace Save")).toBeVisible();
+  };
+
+  const checkpoint = page.getByText(/^Checkpoint in this file:/);
+  await select(original);
+  await expect(checkpoint).toHaveText(
+    /Checkpoint in this file: Fireside Woods · Day 1.+\d:\d{2}/,
+  );
+  await expect(button(page, "Cancel")).toBeFocused();
+  expect(await read()).toBe(existing);
+  await page.keyboard.press("Escape");
+  await expect(checkpoint).toHaveCount(0);
+  await expect(button(page, "Import Save")).toBeFocused();
+  expect(await read()).toBe(existing);
+
+  const changed = JSON.parse(original);
+  changed.state.elapsedSec += 99;
+  await select(JSON.stringify(changed));
+  await expect(checkpoint).toHaveCount(0);
+  await button(page, "Replace Save").click();
+  await expect(
+    page.getByText(/does not contain a valid Adventure save/),
+  ).toBeVisible();
+  expect(await read()).toBe(existing);
+});

@@ -1,6 +1,6 @@
 import { canRestoreSanity } from "../core/survivalCouplingSystem.ts";
 import { useHotProvision as applyHotProvision } from "../systems/survival.ts";
-import { MAX_HP } from "./config.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
 
 const eat = { label: "Eat", receipt: "Ate" };
 const drink = { label: "Drink", receipt: "Drank" };
@@ -14,7 +14,7 @@ export function provisionAction(id, health) {
 export function provisionProblem(provision, survival, player, id) {
   if (
     canRestoreSanity(survival.survivalCondition, id) ||
-    (provision.health && player.hp < MAX_HP) ||
+    (provision.health && player.hp < survivalInkMaxHp(survival)) ||
     (provision.hunger && survival.hunger < 100)
   )
     return "";

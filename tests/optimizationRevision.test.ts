@@ -47,6 +47,34 @@ it("two light view slots evict the least recently requested rectangle", () => {
   assert.equal(reads, 3);
 });
 
+it("moved lights match a fresh bake across overlap, chunk seams, and occlusion changes", () => {
+  let gateClosed = true;
+  const opaque = (x: number, y: number) => gateClosed && x === -1 && y === 0;
+  const reuse = new LightGrid(16, opaque, "view");
+  const lamp = { id: "lamp", x: -24, y: 8, radius: 42 };
+  const view = { id: "view", x: 8, y: 8, radius: 48 };
+  for (const [x, radius, closed] of [
+    [-8, 27, true], [-4, 29, true], [8, 17, true], [8, 17, false], [56, 0, false],
+  ] as const) {
+    gateClosed = closed;
+    const revision = Number(closed);
+    const sources = [lamp, { ...view, x, radius }];
+    reuse.invalidate(revision);
+    reuse.sync(3, sources);
+    const fresh = new LightGrid(16, opaque, "view");
+    fresh.sync(3, sources);
+    for (let ty = -4; ty <= 4; ty++) {
+      for (let tx = -7; tx <= 7; tx++) {
+        assert.equal(reuse.blockAt(tx, ty), fresh.blockAt(tx, ty));
+        const px = tx * 16 + 8;
+        const py = ty * 16 + 8;
+        assert.deepEqual(reuse.getLightLevel(px, py, true), fresh.getLightLevel(px, py, true));
+        assert.equal(reuse.sourceVisible("view", tx, ty), fresh.sourceVisible("view", tx, ty));
+      }
+    }
+  }
+});
+
 it("a different light grid with the same revision updates the existing shadow route", () => {
   const oldLight = new LightGrid(16);
   const newLight = new LightGrid(16);

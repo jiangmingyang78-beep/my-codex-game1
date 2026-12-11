@@ -2,6 +2,7 @@ import {
   type GameEvent,
   type RunState,
   type Systems,
+  chemistryVisual,
   particleBudget,
   toVfxEvent,
 } from "@/core";
@@ -13,16 +14,18 @@ import type { LightGrid } from "@/systems/world/lightGrid";
 import { syncRunLight } from "@/systems/world/runLight";
 import { createEffects } from "@/vfx/particles";
 import type Phaser from "phaser";
+import { playSfx } from "../audio/sfx";
 import { renderMetrics } from "../dev/renderMetrics";
 import { installSnowGpuTimer } from "../dev/snowGpuTimer";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
-import { createAdventureWildlife } from "./AdventureWildlife";
+import type { createAdventureWildlife } from "./AdventureWildlife";
 import { CampFires, type Effects } from "./CampFires";
 import { NightOverlay } from "./NightOverlay";
 import { SnowClockArt } from "./SnowClockArt";
 import { TrailSnowView } from "./TrailSnowView";
 import { WorldView } from "./WorldView";
+import { drawChemistry } from "./chemistryArt";
 
 /** vfx biome index for snow: drives the falling-flake ambience. -1 means no ambience. */
 const SNOW_BIOME = 4;
@@ -37,12 +40,14 @@ export function prefersReducedMotion(): boolean {
 export class Scenery {
   private deferTerrainFlush = false;
   readonly fx: Effects;
+  private readonly chemistryArt: Phaser.GameObjects.Graphics;
   readonly overlay: NightOverlay;
   private readonly view: WorldView;
   private readonly fires: CampFires;
   private readonly snowClock: SnowClockArt | null;
   private readonly trailSnow: TrailSnowView | null;
-  private readonly wildlife: ReturnType<typeof createAdventureWildlife> | null;
+  private wildlife?: ReturnType<typeof createAdventureWildlife>;
+  private disposed = false;
   private snowing = true;
 
   constructor(
@@ -52,6 +57,7 @@ export class Scenery {
     state: RunState,
     showSnowClock = false,
   ) {
+    this.chemistryArt = scene.add.graphics().setDepth(RENDER_DEPTH.terrain.ice);
     if (import.meta.env.DEV) {
       let start = 0;
       const renderer = scene.game.renderer;
@@ -94,9 +100,21 @@ export class Scenery {
     const { world, data } = sys;
     const reduced = prefersReducedMotion();
     this.view = new WorldView(scene, sys);
-    this.wildlife = showSnowClock
-      ? createAdventureWildlife(scene, world, data.balance, gen, reduced)
-      : null;
+    if (showSnowClock)
+      void import("./AdventureWildlife")
+        .then(({ createAdventureWildlife }) => {
+          if (!this.disposed)
+            this.wildlife = createAdventureWildlife(
+              scene,
+              world,
+              data.balance,
+              gen,
+              reduced,
+            );
+        })
+        .catch((error) =>
+          console.error("Unable to load adventure wildlife", error),
+        );
     // ambientAt is optional in the plain-JS adapter but missing from its inferred option type.
     const options = {
       maxParticles: particleBudget(data, reduced),
@@ -146,6 +164,15 @@ export class Scenery {
     this.overlay.darkness = darkness;
     this.overlay.grid = light ?? syncRunLight(state, this.sys);
     this.view.sync(state);
+    const marks = this.chemistryArt;
+    marks.clear();
+    const view = marks.scene.cameras.main.worldView;
+    drawChemistry(state.elements, view, (color, x, y, w, h) =>
+      marks
+        .fillStyle(Number.parseInt(color.slice(1), 16), 0.88)
+        .fillRect(x, y, w, h),
+    );
+
     this.wildlife?.sync(state);
     this.snowClock?.sync(state.elapsedSec);
     if (this.trailSnow) {
@@ -159,11 +186,17 @@ export class Scenery {
   /** Forwards gather, hit and camp events to the vfx adapter. */
   emit(events: readonly GameEvent[]): void {
     let steam = 0;
+    const played = new Set<string>();
     for (const event of events) {
       this.view.terrain.apply(event);
       const vfx = toVfxEvent(event);
       if (vfx?.type === "element.steam" && ++steam > 4) continue;
       if (vfx) this.fx.emit(vfx);
+      const voice = chemistryVisual(event)?.sound;
+      if (voice && !played.has(voice)) {
+        played.add(voice);
+        playSfx(voice);
+      }
     }
     if (!this.deferTerrainFlush) this.view.terrain.flush();
   }
@@ -178,6 +211,8 @@ export class Scenery {
   }
 
   destroy(): void {
+    this.disposed = true;
+    this.chemistryArt.destroy();
     this.wildlife?.destroy();
     this.trailSnow?.destroy();
     this.snowClock?.destroy();

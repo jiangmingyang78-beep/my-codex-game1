@@ -23,6 +23,10 @@
       "durationMs": 170
     }
   },
+  "inkPolarity": {
+    "breakHitstopMs": 42,
+    "breakShake": { "intensity": 0.003, "durationMs": 75 }
+  },
   "inputBuffer": {
     "attackMs": 140,
     "dashMs": 140,

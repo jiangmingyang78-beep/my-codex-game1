@@ -1,3 +1,4 @@
+import { publishEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
 import { enemyMaxHealth } from "@/core/spatialEncounters";
 import type { GameEvent, RunState, Systems } from "@/core/types";
@@ -78,7 +79,7 @@ export function spawnTensionWave(
       enemy.phase = "chase";
       enemy.targetId = PLAYER;
       enemy.taskLocked = kind === "peak";
-      state.enemiesById[id] = enemy;
+      publishEnemy(state, id, enemy);
       events.push(
         makeEvent(EVT.enemySpawned, x, y, {
           id,
@@ -118,6 +119,7 @@ export function stepAdventureTension(
   sys: Systems,
   dt: number,
   events: GameEvent[],
+  spawnMultiplier = 1,
 ): void {
   if (isEternalRun(state) || state.status !== "playing" || dt <= 0) return;
   state.tension ??= createTensionState();
@@ -147,7 +149,7 @@ export function stepAdventureTension(
   } else {
     const request = advanceTension(
       director,
-      dt,
+      dt * (director.phase === "relief" ? 1 : spawnMultiplier),
       torchStance(state).stance,
       state.phase === "night",
       !state.hero.inFire,

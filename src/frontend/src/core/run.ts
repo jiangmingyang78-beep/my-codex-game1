@@ -28,10 +28,12 @@ import {
   stepRunEnvironment,
 } from "@/systems/world/runElements";
 import { toggleTorchStance } from "@/systems/world/torchStance";
+import { stepAdventureDirector } from "./adventureDirector";
 import { updateAdventurePressure } from "./adventureSurvivalPressure";
 import { clampStep, dayAt, phaseAt } from "./clock";
 import { runCommands } from "./commands";
 import { nextRaidDay } from "./cyclePressureSystem";
+import { beginEnemyRoster, endEnemyRoster } from "./enemyRoster";
 import { EVT, makeEvent } from "./events";
 import { registerDefaultFeatures } from "./features/defaultFeatures";
 import { simFeatures } from "./features/featureRegistry";
@@ -39,7 +41,9 @@ import { dispatchFeatureInput } from "./features/runFeatureInput";
 import { freshState } from "./freshState";
 import { sanitizeRunState } from "./snapshot";
 import { getSystems, systemsForArena } from "./systems";
+import { directorDirective } from "./tensionDirector";
 import type {
+  Command,
   GameEvent,
   RunConfig,
   RunState,
@@ -128,6 +132,9 @@ function checkEnd(state: RunState, sys: Systems, events: GameEvent[]): void {
   );
 }
 
+const noStepInput: NonNullable<StepRequest["input"]> = {};
+const noStepCommands: readonly Command[] = [];
+
 /**
  * Advances the run by `request.sec` (clamped to clock.maxStepSec). Order: movement and
  * region, commands/interaction, combat, clock + survival, end conditions. Returns the
@@ -141,9 +148,23 @@ export function step(
   const events: GameEvent[] = [];
   if (state.status !== "playing" || state.emberBoons?.offers.length)
     return events;
+  beginEnemyRoster(state);
+  try {
+    return stepPlayingRun(state, request, systems, events);
+  } finally {
+    endEnemyRoster(state);
+  }
+}
+
+function stepPlayingRun(
+  state: RunState,
+  request: StepRequest,
+  systems: Systems | undefined,
+  events: GameEvent[],
+): GameEvent[] {
   const sys = systemsForArena(systems ?? getSystems(), state.arenaSeed);
   const sec = clampStep(request.sec, sys.data.balance);
-  const input = request.input ?? {};
+  const input = request.input ?? noStepInput;
   const { hero } = state;
 
   if (input.torchStancePressed)
@@ -151,17 +172,7 @@ export function step(
   dispatchFeatureInput(state, sys, input, events);
   tickHeroTimers(state, sec);
   const { x, y } = hero;
-  moveHero(
-    state,
-    sys,
-    {
-      moveX: input.moveX ?? 0,
-      moveY: input.moveY ?? 0,
-      dashPressed: input.dashPressed === true,
-    },
-    sec,
-    request.frame?.hero,
-  );
+  moveHero(state, sys, input, sec, request.frame?.hero);
   leaveFlareTrail(state, sys, x, y, events);
   tickRegionEffects(state, sys, sec, events);
   stepRunEnvironment(state, sys, sec, events);
@@ -178,20 +189,14 @@ export function step(
     );
   }
 
-  runCommands(state, sys, request.commands ?? [], events);
+  runCommands(state, sys, request.commands ?? noStepCommands, events);
   if (state.status !== "playing") return events;
   if (input.interactPressed) events.push(...interact(state, sys).events);
   if (state.status !== "playing") return events;
   if (input.itemId)
     events.push(...consumeItem(state, sys, input.itemId).events);
 
-  stepCombat(
-    state,
-    sys,
-    { attackPressed: input.attackPressed === true },
-    sec,
-    events,
-  );
+  stepCombat(state, sys, input, sec, events);
 
   const before = state.elapsedSec;
   const previousDay = state.day;
@@ -229,7 +234,14 @@ export function step(
     events.push(makeEvent(EVT.saveDue, null, null, { reason: "interval" }));
   }
   checkEnd(state, sys, events);
+  stepAdventureDirector(state, sys, sec, events);
   if (scheduled && state.phase === "night")
-    stepAdventureTension(state, sys, sec, events);
+    stepAdventureTension(
+      state,
+      sys,
+      sec,
+      events,
+      directorDirective(state).spawnRateMultiplier,
+    );
   return events;
 }

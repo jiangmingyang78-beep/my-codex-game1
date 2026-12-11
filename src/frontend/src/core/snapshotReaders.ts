@@ -1,6 +1,7 @@
 import type { EmberBoonState } from "@/systems/combat/emberBoons";
 import type { TensionState } from "@/systems/combat/tensionDirector";
 import { heroMaxHp } from "@/systems/itemEffects";
+import { readChemistryStatus } from "./chemistryStatus";
 import {
   BOON_OFFER_SIZE,
   BOON_SOURCES,
@@ -42,6 +43,7 @@ export function readHero(
     hungerDamageSec: num(h.hungerDamageSec ?? 0, "timer", 0, 600),
     darknessDamageSec: num(h.darknessDamageSec ?? 0, "timer", 0, 600),
     inFire: h.inFire === true,
+    chemistryStatus: readChemistryStatus(h.chemistryStatus),
   };
 }
 
@@ -96,6 +98,9 @@ export function readExtras(
       return {
         targetId: typeof p.targetId === "string" ? p.targetId : undefined,
         sourceId: typeof p.sourceId === "string" ? p.sourceId : undefined,
+        ...(p.inkPolarity === "white" || p.inkPolarity === "black"
+          ? { inkPolarity: p.inkPolarity }
+          : {}),
         bossStrike:
           p.bossStrike === undefined ? undefined : readBossStrike(p.bossStrike),
         id: str(p.id, "projectile"),

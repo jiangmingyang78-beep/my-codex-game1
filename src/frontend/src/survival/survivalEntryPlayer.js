@@ -1,3 +1,4 @@
+import { tickSurvivalInk } from "./inkCombat.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { survivalTravelSpeed } from "./survivalEntryMovement.js";
 
@@ -124,6 +125,7 @@ export function createSurvivalEntryPlayer(run) {
         }
       }
     }
+    if (run.mode === "survival") tickSurvivalInk(run, dt);
     if (run.interactionBuffered) {
       run.interactionBuffered = false;
       const pendingTool = run.consumePointerTool();

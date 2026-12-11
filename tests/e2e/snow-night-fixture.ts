@@ -42,10 +42,10 @@ export async function setup(
     })}`,
   );
   await adventure(page).click();
-  await expect(button(page, "New Game")).toBeVisible();
   await page.waitForFunction(() =>
     Boolean(window.__EMBERWOOD_TEST__?.getAdventureScene?.()),
   );
+  await button(page, "New Game").waitFor();
 
   // Leave room for browser scheduling between reading the clock and pausing it.
   const time = await page.evaluate(() => Date.now() + 2_000);
@@ -73,9 +73,9 @@ export async function setup(
       let session: RunSession;
       let view: GameSceneView;
       let ramId: string;
-      scene.events.once("create", () => {
+      const beginCapture = (readyView: GameSceneView) => {
         session = Reflect.get(scene, "session");
-        view = Reflect.get(scene, "view");
+        view = readyView;
         const { state, sys } = session;
         const camera = scene.cameras.main;
         Reflect.set(scene, "screen", "paused");
@@ -132,11 +132,14 @@ export async function setup(
           );
         fixture.cottageDepth = cottage && Reflect.get(cottage, "depth");
         fixture.ready = true;
-      });
+      };
 
       window.setInterval(() => {
         if (!fixture.ready) {
-          game.step(100_000, frameMs);
+          // Phaser CREATE can precede the asynchronous world texture bake.
+          const readyView = Reflect.get(scene, "view") as GameSceneView | null;
+          if (readyView) beginCapture(readyView);
+          else game.step(100_000, frameMs);
           return;
         }
         const { state } = session;

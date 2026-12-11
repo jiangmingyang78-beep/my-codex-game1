@@ -85,7 +85,12 @@ function launch(
     type,
     parent,
     backgroundColor: "#0b0f1e",
-    render: { pixelArt: true, roundPixels: true, antialias: false },
+    render: {
+      pixelArt: true,
+      roundPixels: true,
+      antialias: false,
+      batchSize: 1024,
+    },
     canvasStyle: "image-rendering: pixelated;",
     disableContextMenu: true,
     banner: false,

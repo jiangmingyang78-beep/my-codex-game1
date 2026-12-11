@@ -110,10 +110,13 @@ export class AdventureCoverage {
 
   update(enabled: boolean): void {
     this.enabled = enabled;
-    this.touchButton.hidden = !enabled;
-    this.status.hidden = this.mode === "auto" || !enabled;
+    const touchHidden = !enabled;
+    const statusHidden = this.mode === "auto" || !enabled;
+    if (this.touchButton.hidden !== touchHidden)
+      this.touchButton.hidden = touchHidden;
+    if (this.status.hidden !== statusHidden) this.status.hidden = statusHidden;
     if (!enabled || this.mode === "off") {
-      this.graphic.setVisible(false);
+      if (this.graphic.visible) this.graphic.setVisible(false);
       return;
     }
     const previousUsed = this.used;
@@ -121,7 +124,8 @@ export class AdventureCoverage {
     if (this.mode === "light")
       forEachFireSource(this.session.state, this.session.sys, this.accept);
     this.preview();
-    this.graphic.setVisible(this.used > 0);
+    const visible = this.used > 0;
+    if (this.graphic.visible !== visible) this.graphic.setVisible(visible);
     if (!this.dirty && previousUsed === this.used) return;
     this.dirty = false;
     this.grid.clear(0, 0);

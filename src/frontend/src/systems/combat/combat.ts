@@ -7,6 +7,7 @@ import type {
 import { updateEnemies } from "../EnemyManager";
 import { consumeDashStart, dashStartPosition } from "../movement";
 import { heroAttack } from "./heroAttack";
+import { releaseInkBursts } from "./inkBurst";
 import { collectGroundLoot } from "./loot";
 import { tickRiposte, tryArmRiposteOnDash } from "./riposte";
 
@@ -17,14 +18,15 @@ import { tickRiposte, tryArmRiposteOnDash } from "./riposte";
 export function stepCombat(
   state: RunState,
   sys: Systems,
-  input: Pick<StepInputState, "attackPressed">,
+  input: Partial<Pick<StepInputState, "attackPressed">>,
   sec: number,
   events: GameEvent[],
 ): void {
   tickRiposte(state, sec, sys, events);
   if (consumeDashStart(state))
     tryArmRiposteOnDash(state, sys, events, dashStartPosition(state));
-  if (input.attackPressed) heroAttack(state, sys, events);
+  if (input.attackPressed === true) heroAttack(state, sys, events);
   updateEnemies(state, sys, sec, events);
+  releaseInkBursts(state, sys, events);
   collectGroundLoot(state, sys, events);
 }

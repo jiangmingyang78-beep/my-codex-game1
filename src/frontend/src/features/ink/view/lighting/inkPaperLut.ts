@@ -132,11 +132,12 @@ attribute vec2 inTexCoord;
 uniform vec2 uCameraScroll;
 uniform vec2 uCameraZoom;
 uniform vec2 uResolution;
+uniform vec4 uInkRaster;
 varying vec2 outTexCoord;
 varying vec2 outPaperCoord;
 void main() {
-  outTexCoord = inTexCoord;
-  vec2 screen = vec2(inPosition.x + 1.0, 1.0 - inPosition.y) * (0.5 * uResolution);
+  outTexCoord = inTexCoord * uInkRaster.xy + uInkRaster.zw;
+  vec2 screen = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uResolution;
   outPaperCoord = (uCameraScroll + screen / uCameraZoom) / 64.0;
   gl_Position = vec4(inPosition, 0.0, 1.0);
 }

@@ -40,18 +40,23 @@ export class PlayerTorchLight {
     const r = ambientChannel(COLD_AMBIENT >> 16, night, compensation);
     const g = ambientChannel((COLD_AMBIENT >> 8) & 255, night, compensation);
     const b = ambientChannel(COLD_AMBIENT & 255, night, compensation);
-    this.scene.lights.setAmbientColor((r << 16) | (g << 8) | b);
+    const lights = this.scene.lights;
+    const ambient = lights.ambientColor;
+    if (ambient.r !== r / 255 || ambient.g !== g / 255 || ambient.b !== b / 255)
+      lights.setAmbientColor((r << 16) | (g << 8) | b);
 
     const pulse = this.reducedMotion ? 0 : Math.sin(timeSec * flicker.speedA);
-    this.light
-      .setPosition(origin.x, origin.y)
-      .setRadius(TORCH_RADIUS * profile.radius + 4 * pulse)
-      .setIntensity(
-        Math.sqrt(fuel) *
-          profile.warmth *
-          (0.13 + 1.02 * night) *
-          (1 + 0.06 * pulse),
-      );
+    const light = this.light;
+    const radius = TORCH_RADIUS * profile.radius + 4 * pulse;
+    const intensity =
+      Math.sqrt(fuel) *
+      profile.warmth *
+      (0.13 + 1.02 * night) *
+      (1 + 0.06 * pulse);
+    if (light.x !== origin.x || light.y !== origin.y)
+      light.setPosition(origin.x, origin.y);
+    if (light.radius !== radius) light.setRadius(radius);
+    if (light.intensity !== intensity) light.setIntensity(intensity);
   }
 
   destroy(): void {

@@ -1,0 +1,35 @@
+{
+  "name": "Sootgold Salamander",
+  "region": "deep_woods",
+  "mud": [104, 23],
+  "palette": {
+    "D": "#292733",
+    "Y": "#b58a4d",
+    "S": "#51484c",
+    "E": "#f1c978",
+    "G": "#6d605e",
+    "L": "#85766e"
+  },
+  "frames": [
+    [
+      ".............DD..",
+      "..........DDDYYD.",
+      "..DD.....DSYSYED.",
+      ".DDYDD.DDSGSSGYYD",
+      "DYGSYGDSGYSYYGSD.",
+      ".DDDDDSGGDSGDDD..",
+      ".....DLDD.DLD....",
+      ".....DD....DD...."
+    ],
+    [
+      ".............DD..",
+      "..........DDDYYD.",
+      ".........DSYSYED.",
+      "..DDDD.DDSGSSGYYD",
+      ".DYGYGDSGYSYYGSD.",
+      "DDDDDDSGGDSGDDD..",
+      ".....DLDD.DLD....",
+      ".....DD....DD...."
+    ]
+  ]
+}

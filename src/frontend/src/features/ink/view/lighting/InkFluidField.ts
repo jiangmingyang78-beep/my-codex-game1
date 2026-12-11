@@ -135,35 +135,19 @@ export class InkFluidField {
     } else this.healthyFrames = 0;
   }
 
-  step(
-    gl: WebGLRenderingContext,
-    restoreW = this.width,
-    restoreH = this.height,
-  ): void {
+  step(gl: WebGLRenderingContext): void {
     if (this.mode === "curlFallback") {
       this.splatCount = 0;
       this.pendingDt = this.pendingScrollX = this.pendingScrollY = 0;
       return;
     }
     if (this.mode === "halfRate" && (this.parity++ & 1) === 1) return;
-    const prevFbo = gl.getParameter(
-      gl.FRAMEBUFFER_BINDING,
-    ) as WebGLFramebuffer | null;
-    const prevProg = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
-    const prevBuf = gl.getParameter(
-      gl.ARRAY_BUFFER_BINDING,
-    ) as WebGLBuffer | null;
-    const prevActive = gl.getParameter(gl.ACTIVE_TEXTURE) as number;
-    const hadBlend = gl.isEnabled(gl.BLEND);
-    const hadScissor = gl.isEnabled(gl.SCISSOR_TEST);
-    const hadStencil = gl.isEnabled(gl.STENCIL_TEST);
-
     if (!this.res) {
+      gl.activeTexture(gl.TEXTURE0);
       this.res = createFluidResources(gl, this.width, this.height);
       if (!this.res) {
         this.initFailed = true;
         this.mode = "curlFallback";
-        gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
         return;
       }
       this.format = this.res.format;
@@ -193,9 +177,6 @@ export class InkFluidField {
     this.splatHead = (this.splatHead + count) % MAX_SPLATS;
     this.splatCount -= count;
 
-    gl.disable(gl.BLEND);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.disable(gl.STENCIL_TEST);
     gl.viewport(0, 0, this.width, this.height);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -224,14 +205,6 @@ export class InkFluidField {
     this.stepCount++;
 
     gl.bindTexture(gl.TEXTURE_2D, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, prevFbo);
-    gl.viewport(0, 0, restoreW, restoreH);
-    gl[GL_USE_PROGRAM](prevProg);
-    gl.bindBuffer(gl.ARRAY_BUFFER, prevBuf);
-    gl.activeTexture(prevActive);
-    if (hadBlend) gl.enable(gl.BLEND);
-    if (hadScissor) gl.enable(gl.SCISSOR_TEST);
-    if (hadStencil) gl.enable(gl.STENCIL_TEST);
   }
 
   getTexture(): WebGLTexture | null {
@@ -240,9 +213,17 @@ export class InkFluidField {
       : null;
   }
 
+  discardLostContext(): void {
+    this.destroy();
+    this.initFailed = false;
+    this.mode = this.reducedMotion ? "curlFallback" : "full";
+    this.overBudgetFrames = this.healthyFrames = this.parity = 0;
+  }
+
   destroy(gl?: WebGLRenderingContext): void {
     if (gl && this.res) releaseFluidResources(gl, this.res);
     this.res = null;
+    this.readIdx = 0;
     this.vramBytes = 0;
     this.format = "none";
   }

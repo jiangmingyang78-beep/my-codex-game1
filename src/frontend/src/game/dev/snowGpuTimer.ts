@@ -40,6 +40,7 @@ const profiles = new WeakMap<Phaser.Scene, SnowGpuProfile>();
 const WARMUP_FRAMES = 96;
 const MAX_PENDING = 8;
 const MAX_SAMPLES = 240;
+const SAMPLE_STRIDE = 4;
 
 export function snowGpuProfile(scene: Phaser.Scene) {
   return profiles.get(scene);
@@ -77,24 +78,41 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
   profile.renderer = gl.getParameter(
     debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER,
   );
-  const timer = gl.getExtension(
-    "EXT_disjoint_timer_query",
-  ) as TimerQuery | null;
-  if (!timer) {
-    profile.status = "unsupported";
-    return;
-  }
-  profile.status = "measuring";
+  const getTimer = () =>
+    gl.getExtension("EXT_disjoint_timer_query") as TimerQuery | null;
+  let timer = getTimer();
+  profile.status = timer ? "measuring" : "unsupported";
   const pending: Query[] = [];
+  const free: Query[] = [];
   let active: Query | null = null;
 
   const discardPending = () => {
     profile.discarded += pending.length;
-    for (const query of pending) timer.deleteQueryEXT(query);
-    pending.length = 0;
+    if (timer) {
+      for (const query of pending) timer.deleteQueryEXT(query);
+      for (const query of free) timer.deleteQueryEXT(query);
+    }
+    pending.length = free.length = 0;
+  };
+  const lose = () => {
+    timer = null;
+    if (active) profile.discarded++;
+    active = null;
+    profile.recentGpuMs = null;
+    discardPending();
+  };
+  const restore = () => {
+    timer = getTimer();
+    profile.status = timer ? "measuring" : "unsupported";
+    profile.frames = 0;
   };
   const pollAndBegin = () => {
-    if (++profile.frames <= WARMUP_FRAMES) return;
+    if (
+      !timer ||
+      ++profile.frames <= WARMUP_FRAMES ||
+      profile.frames % SAMPLE_STRIDE !== 0
+    )
+      return;
     if (gl.isContextLost() || gl.getParameter(timer.GPU_DISJOINT_EXT)) {
       discardPending();
       return;
@@ -107,7 +125,7 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
       const nanoseconds = Number(
         timer.getQueryObjectEXT(query, timer.QUERY_RESULT_EXT),
       );
-      timer.deleteQueryEXT(query);
+      free.push(query);
       if (!Number.isFinite(nanoseconds) || nanoseconds <= 0)
         profile.discarded++;
       else {
@@ -116,18 +134,13 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
         if (profile.samplesMs.length < MAX_SAMPLES) profile.samplesMs.push(ms);
       }
     }
-    if (
-      pending.length >= MAX_PENDING ||
-      (profile.samplesMs.length + pending.length >= MAX_SAMPLES &&
-        (profile.frames & 3) !== 0)
-    )
-      return;
-    active = timer.createQueryEXT();
+    if (pending.length >= MAX_PENDING) return;
+    active = free.pop() ?? timer.createQueryEXT();
     if (active) timer.beginQueryEXT(timer.TIME_ELAPSED_EXT, active);
   };
   const end = () => {
     if (!active) return;
-    if (!gl.isContextLost()) {
+    if (timer && !gl.isContextLost()) {
       timer.endQueryEXT(timer.TIME_ELAPSED_EXT);
       pending.push(active);
     } else profile.discarded++;
@@ -135,8 +148,10 @@ export function installSnowGpuTimer(scene: Phaser.Scene): void {
   };
   const events = scene.game.events;
   events.on("prerender", pollAndBegin).on("postrender", end);
+  renderer.on("losewebgl", lose).on("restorewebgl", restore);
   scene.events.once("shutdown", () => {
     events.off("prerender", pollAndBegin).off("postrender", end);
+    renderer.off("losewebgl", lose).off("restorewebgl", restore);
     end();
     discardPending();
   });

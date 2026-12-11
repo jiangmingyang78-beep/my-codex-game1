@@ -196,7 +196,13 @@ export function syncRunLight(
     "held-torch",
   );
   grid.syncElements(state.elements);
-  for (const source of activeTimedLights(state)) sources.push(source);
+  const fires = burning.get(state);
+  if (fires) {
+    for (const fire of fires.values()) {
+      if (fire.until <= state.elapsedSec) fires.delete(fire.id);
+      else sources.push(fire);
+    }
+  }
   grid.sync(
     Math.floor(15 * (1 - darknessAt(state.elapsedSec, sys.data.balance.clock))),
     sources,

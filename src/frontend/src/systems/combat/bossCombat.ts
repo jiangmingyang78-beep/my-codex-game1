@@ -65,8 +65,9 @@ function lockAim(
   target: Point,
   move: BossMove,
   centered: boolean,
+  direction: Point,
 ): void {
-  const dir = safeUnit(target.x - enemy.x, target.y - enemy.y);
+  const dir = safeUnit(target.x - enemy.x, target.y - enemy.y, 1, 0, direction);
   enemy.dirX = dir.x;
   enemy.dirY = dir.y;
   if (move.kind === "aoe" || move.kind === "projectile") {
@@ -102,6 +103,7 @@ export function tickBossStagger(
 interface BossContext extends SeedContext<EnemyState> {
   pursue(enemy: EnemyState, dx: number, dy: number): void;
   clearPath(): boolean;
+  direction?: Point;
 }
 
 export function updateBossCombat(
@@ -114,7 +116,7 @@ export function updateBossCombat(
 ): void {
   enemy.bossFsm ??= createBossFsm();
   const fsm = enemy.bossFsm;
-  const { config: def, distance, tileSize } = ctx;
+  const { config: def, distance, tileSize, direction = { x: 0, y: 0 } } = ctx;
   announceTier(enemy, def, events);
   if (fsm.phase === "probe") {
     if (baited) fsm.remainingSec = 0;
@@ -158,7 +160,13 @@ export function updateBossCombat(
   const cue = advanceBossFsm(fsm, dt, ready, pattern.moves);
   syncPhase(enemy);
   if (fsm.phase === "probe" && !anchored && !ranged) {
-    const dir = safeUnit(target.x - enemy.x, target.y - enemy.y);
+    const dir = safeUnit(
+      target.x - enemy.x,
+      target.y - enemy.y,
+      1,
+      0,
+      direction,
+    );
     enemy.dirX = dir.x;
     enemy.dirY = dir.y;
     const step = pattern.speed * dt;
@@ -173,7 +181,7 @@ export function updateBossCombat(
     }
   } else if (cue === "tell") {
     const move = pattern.moves[fsm.segment];
-    lockAim(enemy, target, move, fsm.segment === 2);
+    lockAim(enemy, target, move, fsm.segment === 2, direction);
     events.push(
       makeEvent(EVT.windup, enemy.x, enemy.y, {
         id: enemy.id,

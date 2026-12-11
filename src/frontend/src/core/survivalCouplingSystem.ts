@@ -71,8 +71,9 @@ export function readSurvivalCondition(raw?: unknown): SurvivalCondition {
 
 function stressTier(value: number, previous: number): number {
   let tier = 0;
-  for (const [i, threshold] of sanity.thresholds.entries()) {
-    if (value < threshold + (previous > i ? sanity.hysteresis : 0)) tier++;
+  for (let i = 0; i < sanity.thresholds.length; i++) {
+    if (value < sanity.thresholds[i] + (previous > i ? sanity.hysteresis : 0))
+      tier++;
   }
   return tier;
 }

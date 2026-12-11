@@ -1,27 +1,27 @@
 # Tool & Changed Files
 
-Codex 从 `ebab63a` 修复 Windows P95 门禁，整合已验收的 X3 模拟优化。[完整交接](AI_HANDOFF.md)
+Codex · 一并交付 Phase 4 和第 89–131 批的 169 项归档变更，含两份 Forest Edge 兼容补丁和浏览器回归修复。[完整交接及文件行数](AI_HANDOFF.md)
 
-- `core/ai/atomicAiNodes.ts` 220 行，`shared/monsterCatalog.js` 123 行，`systems/EnemyManager.ts` 211 行。
-- `systems/combat/` 的 `bossMoves.ts` 153 行，`ecology.ts` 260 行（≥240），`enemyCrowd.ts` 56 行，`enemyThreats.ts` 130 行，`spawnRules.ts` 161 行。
-- `systems/world/` 的 `collision.ts` 124 行，`flowField.ts` 217 行，`worldContext.ts` 251 行（≥240）。
+- 431 个源码、工具和测试文件，其中新增 280 个，7 个达到 240 行警戒线。
+- 林缘 `session.ts` 230 行。同步修复淡出 55 行、浅滩点选 62 行、Ghostclaw 82 行、候鸟抵达 58 行、键盘浅滩 50 行、野采恢复 98 行和窑炉 169 行的冒烟用例。
 
 # Verified Items
 
-- 本地 Windows 五次 P95 均过线，范围 0.2741–0.3064 ms，场景摘要 `f363ff99`。
-- 对照 `ebab63a` 的 3,600 个未取整模拟状态逐 tick 一致。三条黄金磁带、845 项单测、模拟冒烟、类型、Biome、依赖、数据、卫生、Knip、构建、入口及包体检查通过。
+- 类型、格式、依赖、数据、卫生、Knip、982 项单测、8 项模拟冒烟、3 条黄金回放和生产构建通过。
+- 最终本地 Windows P95 0.2611 ms，历史摘要 `f363ff99`。Phase 4 两个场景逐 tick 对比 7,200 次，另有 12,000 组碰撞输入。
+- 304 项批次生产 Chromium 用例均有通过记录。最终 21 项覆盖剩余 11 项与 10 项关联复验。
 
 # Unverified & Known Risks
 
-- 托管 Windows 的机器与宿主负载可变。以当前 SHA 的 GitHub 门禁与 Pages 部署状态核对发布。
-- 低端实体设备的地形上传仍待独立验证。
+- 托管 Windows、其他浏览器及实体移动 GPU 待复验。
+- Forest Edge 拦截另一标签页先写入的旧进度。检查与实际写入为两次 `localStorage` 操作。
 
 # Locked Interfaces & Constraints
 
-- 保留 P95 上限 0.47288 ms、种子 42、3,600 tick、模拟入口与黄金磁带。
-- 流场共享基础代价扫描，保留同代价的堆出队顺序。碰撞保持按轴滑动和长位移分步。敌人感知和群体快照保持原扫描顺序。
+- `emberwood:forest-edge:v1` 继续读取旧存档。自动保存、重开与传承共享单个会话的 checkpoint writer。
+- 潮汐、路线及生态提示复用现有模拟状态。Phaser 维持 3.90.0，VFX 公共入口与 Windows P95 阈值沿用。
 
 # Next Turn Tasks
 
-1. 跟进当前 SHA 的托管 Windows 门禁和 Pages 发布记录。
-2. 在低端硬件核查 Adventure 分帧烘焙结束后的上传耗时。
+1. 复验托管 Windows 性能门禁。
+2. 在实体移动设备复查地形和生存画布。

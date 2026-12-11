@@ -1,13 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { height, width } from "../sim/state";
 import { makePainter } from "./mapPainter";
 import { tileSize } from "./pixelArt";
 import type { ForestSession } from "./session";
+import { stopForestWalk } from "./stopForestWalk";
 
 const mapWidth = width * tileSize;
 const mapHeight = height * tileSize;
 
 export function ForestMap({ session }: { session: ForestSession }) {
+  const walking = useSyncExternalStore(
+    session.subscribe,
+    () => session.getSnapshot().target !== null,
+  );
   const canvas = useRef<HTMLCanvasElement>(null);
   const down = useRef<{ id: number; x: number; y: number } | null>(null);
   useEffect(() => {
@@ -15,30 +20,52 @@ export function ForestMap({ session }: { session: ForestSession }) {
     if (!surface) return;
     const paint = makePainter(surface);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
+    let frame: number | undefined;
     let last = -1;
     function draw() {
       const { state, target } = session.getSnapshot();
       paint(state, target, Math.max(0, last) / 8);
     }
     function animate(now: number) {
-      const step = motion.matches ? 0 : Math.floor(now / 125);
+      frame = undefined;
+      if (motion.matches) {
+        rest();
+        return;
+      }
+      const step = Math.floor(now / 125);
       if (last !== step) {
         last = step;
         draw();
       }
       frame = requestAnimationFrame(animate);
     }
-    draw();
+    function stopAnimating() {
+      if (frame === undefined) return;
+      cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    function rest() {
+      stopAnimating();
+      if (last === 0) return;
+      last = 0;
+      draw();
+    }
+    function updateMotion() {
+      if (motion.matches) rest();
+      else frame ??= requestAnimationFrame(animate);
+    }
+    if (!motion.matches) draw();
+    updateMotion();
     const stop = session.subscribe(draw);
-    frame = requestAnimationFrame(animate);
+    motion.addEventListener("change", updateMotion);
     return () => {
       stop();
-      cancelAnimationFrame(frame);
+      stopAnimating();
+      motion.removeEventListener("change", updateMotion);
     };
   }, [session]);
 
-  return (
+  const surface = (
     <div className="forest-map" aria-hidden="true">
       <canvas
         ref={canvas}
@@ -79,5 +106,20 @@ export function ForestMap({ session }: { session: ForestSession }) {
         }}
       />
     </div>
+  );
+  return (
+    <>
+      {surface}
+      <div className="forest-landmarks">
+        <button
+          type="button"
+          aria-disabled={!walking}
+          aria-keyshortcuts="Escape"
+          onClick={() => stopForestWalk(session)}
+        >
+          Stop auto-walk
+        </button>
+      </div>
+    </>
   );
 }

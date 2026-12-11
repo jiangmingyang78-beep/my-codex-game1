@@ -37,6 +37,7 @@ export class CheckpointGrid extends ElementGridState {
       remainder: this.remainder,
       generation: this.generation,
       lightRevision: this.lightRevision,
+      chemistry: this.chemistry.checkpoint(),
       water: this.water.checkpoint(),
       explored: this.exploration.save(),
       exploredRevision: this.exploration.revision,
@@ -65,6 +66,7 @@ export class CheckpointGrid extends ElementGridState {
     this.remainder = saved.remainder;
     this.generation = saved.generation;
     this.lightRevision = saved.lightRevision;
+    if (saved.chemistry) this.chemistry.resume(saved.chemistry);
     this.water.resume(saved.water);
     this.exploration.restore(saved.explored);
     this.exploration.revision = saved.exploredRevision;

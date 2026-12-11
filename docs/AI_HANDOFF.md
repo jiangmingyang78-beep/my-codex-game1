@@ -1,3 +1,737 @@
+# Emberwood Phase 4 与第 89–131 批合并交接
+
+**任务**　合并 Phase 4 源码快照和 `Emberwood-Post-Baseline-89-131-169-Changes.zip`，完成浏览器复验后将两次合并一并提交到 `main`。后者覆盖第 89 批的 1 项、第 90–131 批的 168 项，以及潮汐和远征存档两份兼容补丁。该 ZIP 的 SHA-256 为 `c757d436d8f5265c1ad0f57390d1ebe2d9f5fc0bfe7fd6864663710ef8689693`。
+
+**基线提交**　当前 `main` 为 `d839c454026493747c51321acb2a98f5bda72010`。补丁独立源码以 `ebab63aeee3ae36bf730353283cba89d8716e1df` 为主，兼容补丁部分文件基于相应批次的新 blob。
+
+**未提交改动**　批次合并开始时工作区含 Phase 4 合并和 Adventure 启动测试，Windows 热路径修复位于基线提交。记录所有受影响文件的初始字节，以此为目标逐批三方合并。最终提交包含两次合并和相应的浏览器回归修复。
+
+**复现步骤**　校验包内 91 个 SHA-256。依次在独立索引重建 43 份批次补丁与两份兼容补丁，核验源码旧/新 Git blob，并与合并前的工作区做三方合并。运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test` 和 `pnpm build`。使用生产预览和 Chromium 查看林缘潮汐、跨标签存档、各模式交互及新生态。
+
+**验收条件**　串接各批的可见功能，保持 Phase 4 的确定性、保存读取和 VFX 接口，覆盖合并冲突处的新旧行程。 Windows `--check` 保留原种子、3,600 tick 和 0.47288 ms 上限。
+
+## 合并记录
+
+- Forest Edge 的近岸条件、潮汐到达时间、狼迹历史和移植种子提示可并存。两个洞窟水位各自绘制新增生态，同时继续复用地形底色和拱门。
+- 林缘另附的两份兼容性修复一同合入。到达预测识别临近黎明的不确定潮汐，远征会话统一检查预期存档，拒绝覆盖其它标签页先保存的进度。
+- Survival 的箱子容量反馈、窑炉焦点与收据、营地工程缺料、查阅与配方提示沿用现有库存、效果和存档。Adventure 增补背景生物和界面反馈，Eternal 结果页展示本局配装。
+- Phase 4 的单 JS 压缩上限保留 190,000 B。为新增功能把总 gzip 上限从 1,520,000 调整到 1,540,000 B，低于已提交 `HEAD` 的上限，并通过 `check:bundle HEAD`。实测总计 1,529,564 B，最大单 JS 175,122 B。
+
+## 合并文件与当前行数
+
+| 文件 | 状态 | 行数 |
+| --- | --- | ---: |
+| `docs/AI_HANDOFF.md` | 修改 | 4475（≥240） |
+| `docs/ARCHITECTURE_REVIEW.md` | 修改 | 293（≥240） |
+| `docs/HANDOFF.md` | 修改 | 27 |
+| `docs/MVP_CHECKLIST.md` | 修改 | 405（≥240） |
+| `scripts/bundle-budget.json` | 修改 | 4 |
+| `src/frontend/src/core/messages.ts` | 修改 | 47 |
+| `src/frontend/src/data/adventureAmberbankWagtail.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureAmberfanHoopoe.json` | 新增 | 42 |
+| `src/frontend/src/data/adventureAmberlineNewt.json` | 新增 | 35 |
+| `src/frontend/src/data/adventureAshneedleTwigMimic.json` | 新增 | 47 |
+| `src/frontend/src/data/adventureBoglaceLaceBug.json` | 新增 | 33 |
+| `src/frontend/src/data/adventureCairncollarThrush.json` | 新增 | 42 |
+| `src/frontend/src/data/adventureChalkveilLichenMoth.json` | 新增 | 35 |
+| `src/frontend/src/data/adventureCindercoilCentipede.json` | 新增 | 40 |
+| `src/frontend/src/data/adventureCinderseamEarwig.json` | 新增 | 35 |
+| `src/frontend/src/data/adventureFrostveinLeafhopper.json` | 新增 | 33 |
+| `src/frontend/src/data/adventureIronpurlWeta.json` | 新增 | 37 |
+| `src/frontend/src/data/adventurePineglassWaterStrider.json` | 新增 | 36 |
+| `src/frontend/src/data/adventureRimecollarJackdaw.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureRimfinSculpin.json` | 新增 | 34 |
+| `src/frontend/src/data/adventureSiltcurlScud.json` | 新增 | 37 |
+| `src/frontend/src/data/adventureSilverseamLonghorn.json` | 新增 | 36 |
+| `src/frontend/src/data/adventureSlatecrestSandpiper.json` | 新增 | 45 |
+| `src/frontend/src/data/adventureSnowbellCranefly.json` | 新增 | 40 |
+| `src/frontend/src/data/adventureSootgoldSalamander.json` | 新增 | 35 |
+| `src/frontend/src/data/adventureTincrestSturgeon.json` | 新增 | 37 |
+| `src/frontend/src/data/forestAlderlightGlowWorm.json` | 新增 | 15 |
+| `src/frontend/src/data/forestChalkbandIsopod.json` | 新增 | 29 |
+| `src/frontend/src/data/forestCinderstripeCheckeredBeetle.json` | 新增 | 10 |
+| `src/frontend/src/data/forestFlintgreenGroundBeetle.json` | 新增 | 19 |
+| `src/frontend/src/data/forestFrostgiltJumpingSpider.json` | 新增 | 13 |
+| `src/frontend/src/data/forestGhostclawCrayfish.json` | 新增 | 33 |
+| `src/frontend/src/data/forestReedglassDamselfly.json` | 新增 | 29 |
+| `src/frontend/src/data/forestRidgethreadLizard.json` | 新增 | 15 |
+| `src/frontend/src/data/forestSiltcrownCrane.json` | 新增 | 55 |
+| `src/frontend/src/features/forestEdge/controlTiming.ts` | 新增 | 3 |
+| `src/frontend/src/features/forestEdge/sim/backbay.ts` | 修改 | 242（≥240） |
+| `src/frontend/src/features/forestEdge/sim/bayBirdHabitat.ts` | 新增 | 19 |
+| `src/frontend/src/features/forestEdge/sim/cavern.ts` | 修改 | 194 |
+| `src/frontend/src/features/forestEdge/sim/ecology.ts` | 修改 | 238 |
+| `src/frontend/src/features/forestEdge/sim/guidance.ts` | 修改 | 73 |
+| `src/frontend/src/features/forestEdge/sim/nest.ts` | 修改 | 172 |
+| `src/frontend/src/features/forestEdge/sim/shoalActions.ts` | 新增 | 104 |
+| `src/frontend/src/features/forestEdge/sim/shoalGuide.ts` | 新增 | 12 |
+| `src/frontend/src/features/forestEdge/sim/shore.ts` | 修改 | 96 |
+| `src/frontend/src/features/forestEdge/sim/shoreHabitat.ts` | 新增 | 138 |
+| `src/frontend/src/features/forestEdge/sim/wildlife.ts` | 新增 | 24 |
+| `src/frontend/src/features/forestEdge/timeOfDay.ts` | 新增 | 5 |
+| `src/frontend/src/features/forestEdge/view/alderlightGlowWorm.ts` | 新增 | 28 |
+| `src/frontend/src/features/forestEdge/view/berryHoverfly.ts` | 新增 | 50 |
+| `src/frontend/src/features/forestEdge/view/cavernArt.ts` | 修改 | 102 |
+| `src/frontend/src/features/forestEdge/view/chalkbandIsopod.ts` | 新增 | 24 |
+| `src/frontend/src/features/forestEdge/view/cinderstripeCheckeredBeetle.ts` | 新增 | 35 |
+| `src/frontend/src/features/forestEdge/view/flintgreenGroundBeetle.ts` | 新增 | 27 |
+| `src/frontend/src/features/forestEdge/view/ForestCampPanel.tsx` | 新增 | 85 |
+| `src/frontend/src/features/forestEdge/view/forestCheckpoint.ts` | 新增 | 53 |
+| `src/frontend/src/features/forestEdge/view/forestEdge.css` | 修改 | 209 |
+| `src/frontend/src/features/forestEdge/view/ForestEdge.tsx` | 修改 | 196 |
+| `src/frontend/src/features/forestEdge/view/ForestMap.tsx` | 修改 | 125 |
+| `src/frontend/src/features/forestEdge/view/frostgiltJumpingSpider.ts` | 新增 | 30 |
+| `src/frontend/src/features/forestEdge/view/ghostclawCrayfish.ts` | 新增 | 23 |
+| `src/frontend/src/features/forestEdge/view/LegacyDialog.tsx` | 修改 | 123 |
+| `src/frontend/src/features/forestEdge/view/loggingArrival.ts` | 新增 | 24 |
+| `src/frontend/src/features/forestEdge/view/mapDetails.ts` | 修改 | 122 |
+| `src/frontend/src/features/forestEdge/view/mapPainter.ts` | 修改 | 156 |
+| `src/frontend/src/features/forestEdge/view/reedglassArt.ts` | 新增 | 41 |
+| `src/frontend/src/features/forestEdge/view/ridgethreadLizard.ts` | 新增 | 27 |
+| `src/frontend/src/features/forestEdge/view/session.ts` | 修改 | 230 |
+| `src/frontend/src/features/forestEdge/view/siltcrownCrane.ts` | 新增 | 27 |
+| `src/frontend/src/features/forestEdge/view/stopForestWalk.ts` | 新增 | 10 |
+| `src/frontend/src/features/forestEdge/view/timeOfDay.ts` | 修改 | 1 |
+| `src/frontend/src/features/forestEdge/view/useForestControls.ts` | 修改 | 103 |
+| `src/frontend/src/features/forestEdge/view/walkNotice.ts` | 新增 | 17 |
+| `src/frontend/src/features/forestEdge/view/waterArt.ts` | 修改 | 163 |
+| `src/frontend/src/features/forestEdge/view/WaterGuide.tsx` | 修改 | 240（≥240） |
+| `src/frontend/src/game/atmosphere/blizzardEdgeFog.ts` | 新增 | 28 |
+| `src/frontend/src/game/atmosphere/IceImpactLayer.ts` | 修改 | 88 |
+| `src/frontend/src/game/atmosphere/PlayerTorchLight.ts` | 修改 | 65 |
+| `src/frontend/src/game/atmosphere/ShortSlashSprite.ts` | 修改 | 168 |
+| `src/frontend/src/game/atmosphere/StormLightning.ts` | 修改 | 125 |
+| `src/frontend/src/game/atmosphere/TorchlightAtmosphereLayer.ts` | 修改 | 253（≥240） |
+| `src/frontend/src/game/atmosphere/weatherRenderer.ts` | 修改 | 227 |
+| `src/frontend/src/game/scenes/adventureCoverage.ts` | 修改 | 162 |
+| `src/frontend/src/game/scenes/adventureResourceDetails.ts` | 新增 | 27 |
+| `src/frontend/src/game/scenes/adventureTransparency.ts` | 修改 | 233 |
+| `src/frontend/src/game/session/craftView.ts` | 修改 | 138 |
+| `src/frontend/src/game/session/fieldJournal.ts` | 修改 | 116 |
+| `src/frontend/src/game/session/interactionEventFeedback.ts` | 修改 | 128 |
+| `src/frontend/src/game/session/resultView.ts` | 修改 | 147 |
+| `src/frontend/src/game/textures/iceFishingArt.ts` | 修改 | 62 |
+| `src/frontend/src/game/textures/survivalCampProjectArt.ts` | 修改 | 102 |
+| `src/frontend/src/game/textures/survivalRainArt.ts` | 修改 | 88 |
+| `src/frontend/src/game/ui/AdventureJournal.tsx` | 修改 | 86 |
+| `src/frontend/src/game/ui/CraftPanel.tsx` | 修改 | 230 |
+| `src/frontend/src/game/ui/craftSearch.ts` | 新增 | 19 |
+| `src/frontend/src/game/ui/HeroPicker.tsx` | 修改 | 98 |
+| `src/frontend/src/game/ui/interactionGuidance.ts` | 修改 | 79 |
+| `src/frontend/src/game/ui/PauseMenu.tsx` | 修改 | 94 |
+| `src/frontend/src/game/ui/PortableSaveControls.tsx` | 修改 | 239 |
+| `src/frontend/src/game/ui/portableSaveReview.tsx` | 新增 | 63 |
+| `src/frontend/src/game/ui/QuickSlots.tsx` | 修改 | 198 |
+| `src/frontend/src/game/ui/RecipeCard.tsx` | 修改 | 163 |
+| `src/frontend/src/game/ui/titleInfo.ts` | 修改 | 128 |
+| `src/frontend/src/game/world/AdventureWildlife.ts` | 修改 | 183 |
+| `src/frontend/src/game/world/AmberbankWagtail.ts` | 新增 | 63 |
+| `src/frontend/src/game/world/AmberfanHoopoe.ts` | 新增 | 59 |
+| `src/frontend/src/game/world/AmberlineNewt.ts` | 新增 | 70 |
+| `src/frontend/src/game/world/AshneedleTwigMimic.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/BoglaceLaceBug.ts` | 新增 | 64 |
+| `src/frontend/src/game/world/CairncollarThrush.ts` | 新增 | 61 |
+| `src/frontend/src/game/world/ChalkveilLichenMoth.ts` | 新增 | 60 |
+| `src/frontend/src/game/world/CindercoilCentipede.ts` | 新增 | 75 |
+| `src/frontend/src/game/world/CinderseamEarwig.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/ElementSurfaceView.ts` | 修改 | 180 |
+| `src/frontend/src/game/world/EnemyViews.ts` | 修改 | 234 |
+| `src/frontend/src/game/world/EntityViews.ts` | 修改 | 249（≥240） |
+| `src/frontend/src/game/world/FrostveinLeafhopper.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/HeroArtLayers.ts` | 修改 | 145 |
+| `src/frontend/src/game/world/IronpurlWeta.ts` | 新增 | 71 |
+| `src/frontend/src/game/world/MarshglassSnailView.ts` | 修改 | 68 |
+| `src/frontend/src/game/world/NightOverlay.ts` | 修改 | 115 |
+| `src/frontend/src/game/world/PinecacheNutcrackerView.ts` | 修改 | 63 |
+| `src/frontend/src/game/world/PineglassWaterStrider.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/RimecollarJackdaw.ts` | 新增 | 61 |
+| `src/frontend/src/game/world/RimfinSculpin.ts` | 新增 | 62 |
+| `src/frontend/src/game/world/SiltcurlScud.ts` | 新增 | 72 |
+| `src/frontend/src/game/world/SilverseamLonghorn.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/SlatecrestSandpiper.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/SnowbellCranefly.ts` | 新增 | 68 |
+| `src/frontend/src/game/world/SnowClockArt.ts` | 修改 | 187 |
+| `src/frontend/src/game/world/snowClockGroundAccents.ts` | 新增 | 72 |
+| `src/frontend/src/game/world/SootgoldSalamander.ts` | 新增 | 64 |
+| `src/frontend/src/game/world/TincrestSturgeon.ts` | 新增 | 67 |
+| `src/frontend/src/game/world/TrailSnowView.ts` | 修改 | 96 |
+| `src/frontend/src/game/world/WinterDialArt.ts` | 新增 | 71 |
+| `src/frontend/src/game/world/WorldView.ts` | 修改 | 206 |
+| `src/frontend/src/survival/actorFoliageUpdate.js` | 新增 | 25 |
+| `src/frontend/src/survival/bundlePanel.js` | 修改 | 132 |
+| `src/frontend/src/survival/burnStatusArt.js` | 新增 | 24 |
+| `src/frontend/src/survival/campCrittersActivity.js` | 修改 | 206 |
+| `src/frontend/src/survival/campCritterSite.js` | 修改 | 149 |
+| `src/frontend/src/survival/campPackUi.js` | 修改 | 235 |
+| `src/frontend/src/survival/campProjectsPanel.js` | 修改 | 193 |
+| `src/frontend/src/survival/campSupplyBoard.js` | 修改 | 114 |
+| `src/frontend/src/survival/chestQuickStack.js` | 修改 | 47 |
+| `src/frontend/src/survival/config.js` | 修改 | 183 |
+| `src/frontend/src/survival/CoverageDataLayer.js` | 修改 | 227 |
+| `src/frontend/src/survival/ecologyGroundItems.js` | 修改 | 136 |
+| `src/frontend/src/survival/ecologyPlantSeeding.js` | 修改 | 219 |
+| `src/frontend/src/survival/farmCareAndFood.js` | 修改 | 213 |
+| `src/frontend/src/survival/farmCoordinates.js` | 修改 | 198 |
+| `src/frontend/src/survival/farmCultivatedTools.js` | 修改 | 230 |
+| `src/frontend/src/survival/farmPlacement.js` | 修改 | 148 |
+| `src/frontend/src/survival/farmWatering.js` | 修改 | 110 |
+| `src/frontend/src/survival/fishingActionButton.js` | 新增 | 28 |
+| `src/frontend/src/survival/fishingExchange.js` | 修改 | 49 |
+| `src/frontend/src/survival/folkloreRuntime.js` | 修改 | 231 |
+| `src/frontend/src/survival/groundPileKinds.js` | 新增 | 15 |
+| `src/frontend/src/survival/hudQuickbar.js` | 修改 | 232 |
+| `src/frontend/src/survival/iceFishingActivity.js` | 修改 | 231 |
+| `src/frontend/src/survival/minimapLandmarks.js` | 修改 | 146 |
+| `src/frontend/src/survival/omenEnvironment.js` | 修改 | 201 |
+| `src/frontend/src/survival/omenPanel.js` | 修改 | 235 |
+| `src/frontend/src/survival/particleRender.js` | 修改 | 218 |
+| `src/frontend/src/survival/particles.js` | 修改 | 231 |
+| `src/frontend/src/survival/plantWarmthDetail.js` | 新增 | 10 |
+| `src/frontend/src/survival/processorStatus.js` | 修改 | 41 |
+| `src/frontend/src/survival/provisionSanityPreview.js` | 新增 | 12 |
+| `src/frontend/src/survival/raidMarkerView.js` | 新增 | 50 |
+| `src/frontend/src/survival/rendererCursor.js` | 修改 | 153 |
+| `src/frontend/src/survival/rendererFrameActors.js` | 修改 | 79 |
+| `src/frontend/src/survival/rendererGroundItems.js` | 修改 | 142 |
+| `src/frontend/src/survival/rendererHero.js` | 修改 | 158 |
+| `src/frontend/src/survival/rendererHeroTools.js` | 修改 | 139 |
+| `src/frontend/src/survival/rendererWorldScenery.js` | 修改 | 136 |
+| `src/frontend/src/survival/sleepAvailability.js` | 新增 | 16 |
+| `src/frontend/src/survival/snowVisitorHint.js` | 修改 | 83 |
+| `src/frontend/src/survival/storageAutomationUi.js` | 修改 | 117 |
+| `src/frontend/src/survival/survival.css` | 修改 | 1498（≥240） |
+| `src/frontend/src/survival/survivalBuildingDetails.js` | 修改 | 212 |
+| `src/frontend/src/survival/survivalBuildInspection.js` | 新增 | 27 |
+| `src/frontend/src/survival/survivalEnemyDetails.js` | 修改 | 20 |
+| `src/frontend/src/survival/survivalEntryTick.js` | 修改 | 234 |
+| `src/frontend/src/survival/survivalPileDetails.js` | 新增 | 19 |
+| `src/frontend/src/survival/survivalPlantSpace.js` | 新增 | 12 |
+| `src/frontend/src/survival/survivalRest.js` | 修改 | 111 |
+| `src/frontend/src/survival/survivalStatusHud.js` | 修改 | 185 |
+| `src/frontend/src/survival/survivalStepwellStatus.js` | 新增 | 21 |
+| `src/frontend/src/survival/survivalTilledSoilDetails.js` | 新增 | 14 |
+| `src/frontend/src/survival/survivalWorldDetails.js` | 修改 | 231 |
+| `src/frontend/src/survival/timeAndWeather.js` | 修改 | 188 |
+| `src/frontend/src/systems/combat/loot.ts` | 修改 | 253（≥240） |
+| `src/frontend/src/systems/myth/mythEncounters.ts` | 修改 | 180 |
+| `src/frontend/src/systems/world/dawn.ts` | 修改 | 136 |
+| `src/frontend/src/systems/world/dualGrid.ts` | 修改 | 67 |
+| `src/frontend/src/systems/world/interact.ts` | 修改 | 247（≥240） |
+| `src/frontend/src/systems/world/interactionReceipts.ts` | 修改 | 85 |
+| `tests/adventureAshneedleTwigMimic.test.ts` | 新增 | 29 |
+| `tests/adventureChalkveilLichenMoth.test.ts` | 新增 | 35 |
+| `tests/adventureCinderseamEarwig.test.ts` | 新增 | 32 |
+| `tests/adventureCraftReceipt.test.ts` | 修改 | 56 |
+| `tests/adventureFogJournal.test.ts` | 修改 | 37 |
+| `tests/adventureFrostveinLeafhopper.test.ts` | 新增 | 32 |
+| `tests/adventureGaleCountdown.test.ts` | 新增 | 28 |
+| `tests/adventureGroundLootFeedback.test.ts` | 修改 | 55 |
+| `tests/adventureGuidance.test.ts` | 修改 | 57 |
+| `tests/adventureInteractionTarget.test.ts` | 修改 | 60 |
+| `tests/adventureIronpurlWeta.test.ts` | 新增 | 32 |
+| `tests/adventurePineglassWaterStrider.test.ts` | 新增 | 33 |
+| `tests/adventureResourceRegrowth.test.ts` | 新增 | 20 |
+| `tests/adventureRimecollarJackdaw.test.ts` | 新增 | 30 |
+| `tests/adventureRimfinSculpin.test.ts` | 新增 | 33 |
+| `tests/adventureSiltcurlScud.test.ts` | 新增 | 35 |
+| `tests/adventureSlatecrestSandpiper.test.ts` | 新增 | 33 |
+| `tests/adventureSootgoldSalamander.test.ts` | 新增 | 25 |
+| `tests/adventureTincrestSturgeon.test.ts` | 新增 | 27 |
+| `tests/amberfanHoopoe.test.ts` | 新增 | 28 |
+| `tests/cairncollarThrush.test.ts` | 新增 | 25 |
+| `tests/cindercoilCentipede.test.ts` | 新增 | 24 |
+| `tests/dualGrid.test.ts` | 修改 | 114 |
+| `tests/e2e/adventure-amberbank-wagtail.smoke.spec.ts` | 新增 | 87 |
+| `tests/e2e/adventure-amberfan-hoopoe.smoke.spec.ts` | 新增 | 98 |
+| `tests/e2e/adventure-amberline-newt.smoke.spec.ts` | 新增 | 151 |
+| `tests/e2e/adventure-ashneedle-twig-mimic.smoke.spec.ts` | 新增 | 136 |
+| `tests/e2e/adventure-boglace-lace-bug.smoke.spec.ts` | 新增 | 90 |
+| `tests/e2e/adventure-cairncollar-thrush.smoke.spec.ts` | 新增 | 127 |
+| `tests/e2e/adventure-camp-upgrade-announcement.smoke.spec.ts` | 新增 | 76 |
+| `tests/e2e/adventure-chalkveil-lichen-moth.smoke.spec.ts` | 新增 | 99 |
+| `tests/e2e/adventure-cindercoil-centipede.smoke.spec.ts` | 新增 | 144 |
+| `tests/e2e/adventure-cinderseam-earwig.smoke.spec.ts` | 新增 | 126 |
+| `tests/e2e/adventure-coverage-writes.smoke.spec.ts` | 新增 | 68 |
+| `tests/e2e/adventure-crafting-item-labels.smoke.spec.ts` | 新增 | 38 |
+| `tests/e2e/adventure-crafting-output-search.smoke.spec.ts` | 修改 | 73 |
+| `tests/e2e/adventure-crafting-single-yield.smoke.spec.ts` | 新增 | 53 |
+| `tests/e2e/adventure-enemy-fade-render-cost.smoke.spec.ts` | 新增 | 55 |
+| `tests/e2e/adventure-fog-journal.smoke.spec.ts` | 修改 | 59 |
+| `tests/e2e/adventure-frostvein-leafhopper.smoke.spec.ts` | 新增 | 134 |
+| `tests/e2e/adventure-gale-countdown.smoke.spec.ts` | 新增 | 41 |
+| `tests/e2e/adventure-ground-loot.smoke.spec.ts` | 修改 | 61 |
+| `tests/e2e/adventure-hero-appearance-writes.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/adventure-hero-emissive.smoke.spec.ts` | 新增 | 77 |
+| `tests/e2e/adventure-hero-transform-reuse.smoke.spec.ts` | 新增 | 95 |
+| `tests/e2e/adventure-hero-unlock-accessible.smoke.spec.ts` | 新增 | 34 |
+| `tests/e2e/adventure-hotbar-depleted-focus.smoke.spec.ts` | 新增 | 44 |
+| `tests/e2e/adventure-ice-impact-frames.smoke.spec.ts` | 新增 | 98 |
+| `tests/e2e/adventure-ink-outline-active.smoke.spec.ts` | 新增 | 127 |
+| `tests/e2e/adventure-ink-outline-idle.smoke.spec.ts` | 新增 | 116 |
+| `tests/e2e/adventure-ironpurl-weta.smoke.spec.ts` | 新增 | 127 |
+| `tests/e2e/adventure-journal-stack-limits.smoke.spec.ts` | 新增 | 35 |
+| `tests/e2e/adventure-layered-ground.smoke.spec.ts` | 新增 | 64 |
+| `tests/e2e/adventure-light2d-torch-writes.smoke.spec.ts` | 新增 | 114 |
+| `tests/e2e/adventure-lightning-geometry.smoke.spec.ts` | 新增 | 122 |
+| `tests/e2e/adventure-low-light-vignette.smoke.spec.ts` | 新增 | 95 |
+| `tests/e2e/adventure-marshglass-snail.smoke.spec.ts` | 修改 | 206 |
+| `tests/e2e/adventure-missing-seal.smoke.spec.ts` | 新增 | 39 |
+| `tests/e2e/adventure-muted-volume.smoke.spec.ts` | 修改 | 46 |
+| `tests/e2e/adventure-night-overlay-writes.smoke.spec.ts` | 新增 | 75 |
+| `tests/e2e/adventure-object-visibility.smoke.spec.ts` | 新增 | 55 |
+| `tests/e2e/adventure-pinecache-nutcracker.smoke.spec.ts` | 修改 | 162 |
+| `tests/e2e/adventure-pineglass-water-strider.smoke.spec.ts` | 新增 | 132 |
+| `tests/e2e/adventure-portable-checkpoint-preview.smoke.spec.ts` | 新增 | 58 |
+| `tests/e2e/adventure-relay-campfire-hint.smoke.spec.ts` | 新增 | 29 |
+| `tests/e2e/adventure-resource-regrowth.smoke.spec.ts` | 新增 | 61 |
+| `tests/e2e/adventure-rimecollar-jackdaw.smoke.spec.ts` | 新增 | 110 |
+| `tests/e2e/adventure-rimfin-sculpin.smoke.spec.ts` | 新增 | 132 |
+| `tests/e2e/adventure-short-slash-buffer.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/adventure-siltcurl-scud.smoke.spec.ts` | 新增 | 132 |
+| `tests/e2e/adventure-silverseam-longhorn.smoke.spec.ts` | 新增 | 114 |
+| `tests/e2e/adventure-slatecrest-sandpiper.smoke.spec.ts` | 新增 | 137 |
+| `tests/e2e/adventure-snowbell-cranefly.smoke.spec.ts` | 新增 | 150 |
+| `tests/e2e/adventure-sootgold-salamander.smoke.spec.ts` | 新增 | 62 |
+| `tests/e2e/adventure-tincrest-sturgeon.smoke.spec.ts` | 新增 | 105 |
+| `tests/e2e/adventure-trail-snow-layer.smoke.spec.ts` | 新增 | 57 |
+| `tests/e2e/blizzard-fog.visual.spec.ts` | 修改 | 143 |
+| `tests/e2e/bundle-automation.smoke.spec.ts` | 修改 | 197 |
+| `tests/e2e/eternal-result-loadout.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/eternal-title-record-sync.smoke.spec.ts` | 新增 | 60 |
+| `tests/e2e/forest-alderlight-glow-worm.smoke.spec.ts` | 新增 | 51 |
+| `tests/e2e/forest-amberback-hoverfly.smoke.spec.ts` | 新增 | 71 |
+| `tests/e2e/forest-backbay-bird-paint.smoke.spec.ts` | 新增 | 85 |
+| `tests/e2e/forest-backbay-collection-window.smoke.spec.ts` | 新增 | 73 |
+| `tests/e2e/forest-backbay-track-nights.smoke.spec.ts` | 新增 | 51 |
+| `tests/e2e/forest-cavern-cache.smoke.spec.ts` | 新增 | 50 |
+| `tests/e2e/forest-cavern-closing-day.smoke.spec.ts` | 新增 | 51 |
+| `tests/e2e/forest-cavern-opening.smoke.spec.ts` | 新增 | 146 |
+| `tests/e2e/forest-cavern-paint.smoke.spec.ts` | 新增 | 124 |
+| `tests/e2e/forest-cavern-seed-space.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/forest-cavern-seed-waypoint.smoke.spec.ts` | 新增 | 76 |
+| `tests/e2e/forest-cavern-timber.smoke.spec.ts` | 新增 | 46 |
+| `tests/e2e/forest-chalkband-isopod.smoke.spec.ts` | 新增 | 49 |
+| `tests/e2e/forest-checkered-beetle.smoke.spec.ts` | 新增 | 65 |
+| `tests/e2e/forest-edge-backbay-inspection.smoke.spec.ts` | 新增 | 92 |
+| `tests/e2e/forest-edge-backbay-patrol.smoke.spec.ts` | 新增 | 41 |
+| `tests/e2e/forest-edge-berry-harvest-date.smoke.spec.ts` | 新增 | 55 |
+| `tests/e2e/forest-edge-field-note-age.smoke.spec.ts` | 新增 | 40 |
+| `tests/e2e/forest-edge-flooded-shoal-click.smoke.spec.ts` | 新增 | 62 |
+| `tests/e2e/forest-edge-ghostclaw.smoke.spec.ts` | 新增 | 82 |
+| `tests/e2e/forest-edge-island-landing.smoke.spec.ts` | 新增 | 66 |
+| `tests/e2e/forest-edge-legacy-availability.smoke.spec.ts` | 新增 | 37 |
+| `tests/e2e/forest-edge-nest-window.smoke.spec.ts` | 新增 | 43 |
+| `tests/e2e/forest-edge-reduced-painter.smoke.spec.ts` | 新增 | 69 |
+| `tests/e2e/forest-edge-route-snapshot.smoke.spec.ts` | 新增 | 66 |
+| `tests/e2e/forest-edge-shoal-calendar.smoke.spec.ts` | 新增 | 38 |
+| `tests/e2e/forest-edge-stop-walking.smoke.spec.ts` | 新增 | 73 |
+| `tests/e2e/forest-edge-weir-dates.smoke.spec.ts` | 新增 | 80 |
+| `tests/e2e/forest-edge.smoke.spec.ts` | 修改 | 183 |
+| `tests/e2e/forest-flintgreen-ground-beetle.smoke.spec.ts` | 新增 | 53 |
+| `tests/e2e/forest-frostgilt-spider.smoke.spec.ts` | 新增 | 54 |
+| `tests/e2e/forest-fruit-bird-arrival.smoke.spec.ts` | 新增 | 58 |
+| `tests/e2e/forest-garden-track-raster.smoke.spec.ts` | 新增 | 101 |
+| `tests/e2e/forest-island-departure.smoke.spec.ts` | 新增 | 34 |
+| `tests/e2e/forest-keyboard-shoal.smoke.spec.ts` | 新增 | 50 |
+| `tests/e2e/forest-logging-arrival.smoke.spec.ts` | 新增 | 32 |
+| `tests/e2e/forest-nest-bird-choice.smoke.spec.ts` | 新增 | 93 |
+| `tests/e2e/forest-north-slope-seed-care.smoke.spec.ts` | 新增 | 49 |
+| `tests/e2e/forest-nursery-wood.smoke.spec.ts` | 新增 | 63 |
+| `tests/e2e/forest-rake-nursery.smoke.spec.ts` | 新增 | 70 |
+| `tests/e2e/forest-reedglass-damselfly.smoke.spec.ts` | 新增 | 62 |
+| `tests/e2e/forest-restart-save-failure.smoke.spec.ts` | 新增 | 46 |
+| `tests/e2e/forest-ridgethread-lizard.smoke.spec.ts` | 新增 | 53 |
+| `tests/e2e/forest-shoal-gathering.smoke.spec.ts` | 新增 | 89 |
+| `tests/e2e/forest-shoal-rest-hint.smoke.spec.ts` | 新增 | 72 |
+| `tests/e2e/forest-siltcrown-crane.smoke.spec.ts` | 新增 | 66 |
+| `tests/e2e/forest-stale-checkpoint.smoke.spec.ts` | 新增 | 109 |
+| `tests/e2e/forest-weir-next-flow.smoke.spec.ts` | 新增 | 58 |
+| `tests/e2e/forest-wild-fruit-ripening.smoke.spec.ts` | 新增 | 42 |
+| `tests/e2e/forest-wildlife-sampling.smoke.spec.ts` | 新增 | 144 |
+| `tests/e2e/myth-automation.smoke.spec.ts` | 修改 | 137 |
+| `tests/e2e/myth-weather.smoke.spec.ts` | 修改 | 134 |
+| `tests/e2e/omen-expedition.smoke.spec.ts` | 修改 | 178 |
+| `tests/e2e/omen-season-notebook.smoke.spec.ts` | 新增 | 73 |
+| `tests/e2e/quick-slots-checkpoint.smoke.spec.ts` | 修改 | 71 |
+| `tests/e2e/survival-blueprint-option-cache.smoke.spec.ts` | 新增 | 52 |
+| `tests/e2e/survival-brazier-heal.smoke.spec.ts` | 新增 | 45 |
+| `tests/e2e/survival-build-step-away.smoke.spec.ts` | 新增 | 59 |
+| `tests/e2e/survival-bundle-retry.smoke.spec.ts` | 新增 | 73 |
+| `tests/e2e/survival-caravan-capacity.smoke.spec.ts` | 修改 | 116 |
+| `tests/e2e/survival-chest-inspection.smoke.spec.ts` | 修改 | 175 |
+| `tests/e2e/survival-coverage-visibility.smoke.spec.ts` | 新增 | 54 |
+| `tests/e2e/survival-crop-pickup-flight.smoke.spec.ts` | 新增 | 63 |
+| `tests/e2e/survival-cursor-lookup-priority.smoke.spec.ts` | 新增 | 33 |
+| `tests/e2e/survival-farming-first-steps.smoke.spec.ts` | 修改 | 162 |
+| `tests/e2e/survival-field-kiln.smoke.spec.ts` | 新增 | 67 |
+| `tests/e2e/survival-fishing-craft-block.smoke.spec.ts` | 新增 | 57 |
+| `tests/e2e/survival-fishing-trade-capacity.smoke.spec.ts` | 修改 | 95 |
+| `tests/e2e/survival-forage-regrowth.smoke.spec.ts` | 修改 | 98 |
+| `tests/e2e/survival-ground-pile-inspection.smoke.spec.ts` | 新增 | 60 |
+| `tests/e2e/survival-hearth-painter-reuse.smoke.spec.ts` | 新增 | 80 |
+| `tests/e2e/survival-helper-checks.smoke.spec.ts` | 修改 | 99 |
+| `tests/e2e/survival-hero-swing-arc.smoke.spec.ts` | 新增 | 36 |
+| `tests/e2e/survival-kiln-deposit.smoke.spec.ts` | 修改 | 169 |
+| `tests/e2e/survival-kiln-keyboard.smoke.spec.ts` | 修改 | 169 |
+| `tests/e2e/survival-live-rain-art.smoke.spec.ts` | 新增 | 48 |
+| `tests/e2e/survival-particle-glows.smoke.spec.ts` | 新增 | 56 |
+| `tests/e2e/survival-plant-buff-details.smoke.spec.ts` | 修改 | 130 |
+| `tests/e2e/survival-plant-occupancy-inspection.smoke.spec.ts` | 新增 | 43 |
+| `tests/e2e/survival-processor-inspection.smoke.spec.ts` | 新增 | 63 |
+| `tests/e2e/survival-project-finish-shortage.smoke.spec.ts` | 新增 | 71 |
+| `tests/e2e/survival-provisions.smoke.spec.ts` | 修改 | 213 |
+| `tests/e2e/survival-quick-stack.smoke.spec.ts` | 修改 | 170 |
+| `tests/e2e/survival-raid-marker-paint.smoke.spec.ts` | 新增 | 81 |
+| `tests/e2e/survival-raider-burn-icon.smoke.spec.ts` | 新增 | 45 |
+| `tests/e2e/survival-raider-health-precision.smoke.spec.ts` | 修改 | 82 |
+| `tests/e2e/survival-sentry-inspection.smoke.spec.ts` | 修改 | 57 |
+| `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` | 修改 | 211 |
+| `tests/e2e/survival-snow-shelter-inspection.smoke.spec.ts` | 修改 | 120 |
+| `tests/e2e/survival-snow-shelter-thaw.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/survival-stepwell-inspection.smoke.spec.ts` | 修改 | 70 |
+| `tests/e2e/survival-tilled-soil-inspection.smoke.spec.ts` | 新增 | 79 |
+| `tests/e2e/survival-tree-feedback.smoke.spec.ts` | 修改 | 226 |
+| `tests/emberwoodFinePolish113.test.ts` | 新增 | 84 |
+| `tests/fieldJournal.test.ts` | 修改 | 116 |
+| `tests/fishingActionButton.test.js` | 新增 | 26 |
+| `tests/forestAlderlightGlowWorm.test.ts` | 新增 | 29 |
+| `tests/forestBackbayInspection.test.ts` | 新增 | 54 |
+| `tests/forestBayBirdPaint.test.ts` | 新增 | 80 |
+| `tests/forestBerryHoverfly.test.ts` | 新增 | 30 |
+| `tests/forestCavernArch.test.ts` | 新增 | 44 |
+| `tests/forestCavernPaint.test.ts` | 新增 | 47 |
+| `tests/forestChalkbandIsopod.test.ts` | 新增 | 26 |
+| `tests/forestCheckeredBeetle.test.ts` | 新增 | 44 |
+| `tests/forestDriftWindow.test.ts` | 新增 | 69 |
+| `tests/forestEntranceCache.test.ts` | 新增 | 80 |
+| `tests/forestExpeditionSave.test.ts` | 新增 | 121 |
+| `tests/forestFlintgreenBeetle.test.ts` | 新增 | 42 |
+| `tests/forestFrostgiltSpider.test.ts` | 新增 | 33 |
+| `tests/forestGardenTrackRaster.test.ts` | 新增 | 73 |
+| `tests/forestGhostclawCrayfish.test.ts` | 新增 | 27 |
+| `tests/forestIslandDeparture.test.ts` | 新增 | 41 |
+| `tests/forestLoggingArrival.test.ts` | 新增 | 28 |
+| `tests/forestNestBirdChoice.test.ts` | 新增 | 54 |
+| `tests/forestNurseryHint.test.ts` | 新增 | 33 |
+| `tests/forestRakeNursery.test.ts` | 新增 | 36 |
+| `tests/forestReedglassDamselfly.test.ts` | 新增 | 28 |
+| `tests/forestRidgethreadLizard.test.ts` | 新增 | 28 |
+| `tests/forestRiverDriftPaint.test.ts` | 新增 | 55 |
+| `tests/forestSessionRouteSnapshot.test.ts` | 新增 | 50 |
+| `tests/forestSiltcrownCrane.test.ts` | 新增 | 30 |
+| `tests/forestWater.test.ts` | 修改 | 223 |
+| `tests/forestWildlifeSampling.test.ts` | 新增 | 73 |
+| `tests/iceFishingArtParity.test.ts` | 新增 | 46 |
+| `tests/snowVisitorFeedback.test.ts` | 修改 | 76 |
+| `tests/survivalActorFoliageUpdate.test.js` | 新增 | 61 |
+| `tests/survivalBuildingDetails.test.ts` | 修改 | 48 |
+| `tests/survivalBurnStatusArt.test.ts` | 新增 | 26 |
+| `tests/survivalCursorLookup.test.ts` | 新增 | 56 |
+| `tests/survivalFishingReach.test.ts` | 新增 | 78 |
+| `tests/survivalFishingTradeShortfall.test.ts` | 修改 | 47 |
+| `tests/survivalFramePickupCallback.test.js` | 新增 | 85 |
+| `tests/survivalGroundPileKinds.test.js` | 新增 | 84 |
+| `tests/survivalHearthPainterReuse.test.ts` | 新增 | 101 |
+| `tests/survivalHeldToolRender.test.js` | 新增 | 96 |
+| `tests/survivalHeroDrawOrder.test.js` | 新增 | 109 |
+| `tests/survivalHeroSwingArt.test.js` | 新增 | 91 |
+| `tests/survivalMinimapPins.test.ts` | 新增 | 124 |
+| `tests/survivalMythInspection.test.js` | 新增 | 56 |
+| `tests/survivalParticleGlowPass.test.js` | 新增 | 90 |
+| `tests/survivalPileDetails.test.ts` | 新增 | 17 |
+| `tests/survivalPlantBuffDetails.test.ts` | 修改 | 93 |
+| `tests/survivalPlantSpace.test.js` | 新增 | 53 |
+| `tests/survivalPressureSnapshot.test.ts` | 新增 | 116 |
+| `tests/survivalProcessorInspection.test.ts` | 新增 | 63 |
+| `tests/survivalProcessorLookup.test.ts` | 修改 | 31 |
+| `tests/survivalProcessorStatus.test.ts` | 修改 | 68 |
+| `tests/survivalProvisions.test.js` | 修改 | 234 |
+| `tests/survivalProvisionSanityPreview.test.ts` | 新增 | 25 |
+| `tests/survivalRaidMarkerPaint.test.ts` | 新增 | 130 |
+| `tests/survivalRainActiveSlots.test.ts` | 新增 | 44 |
+| `tests/survivalSentryDetails.test.ts` | 修改 | 52 |
+| `tests/survivalSleepAvailability.test.js` | 新增 | 26 |
+| `tests/survivalSnowShelterDetails.test.ts` | 修改 | 84 |
+| `tests/survivalStepwellDetails.test.ts` | 修改 | 79 |
+| `tests/survivalWateringReceipt.test.ts` | 新增 | 37 |
+| `tests/survivalWinterDialRaster.test.js` | 新增 | 55 |
+| `tests/weatherOverlayIdle.test.ts` | 新增 | 69 |
+
+## 既往交接（含 Phase 4）
+
+# Emberwood Phase 4 源码合并交接
+
+**任务**　把用户提供的 `Emberwood-Phase4-Simulation-Source.zip` 合入现有 Emberwood 项目，保持已有 Windows 模拟优化和工作区启动测试改动。附件是源码快照，SHA-256 为 `dd84d7846c2ee261ee8307b1ed48e80eb4b49a573fb5e77abef7726fc376d3e3`。
+
+**基线提交**　`d839c454026493747c51321acb2a98f5bda72010`（本地 `main`）。冲突三方对照使用其父提交 `ebab63aeee3ae36bf730353283cba89d8716e1df`。
+
+**未提交改动**　合并前已有 `adventure-cinder-stride-ice.smoke.spec.ts`、`adventure-cold-start.smoke.spec.ts`、`adventure-startup-timeout.smoke.spec.ts` 三处改动。它们的 Phaser 懒加载等待和启动超时覆盖继续保留。冰面测试加入化学反应后的断言。合并结果留在工作区。
+
+**复现步骤**　先跑 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`。用 `node --expose-gc scripts/bench-sim.mjs --check --no-profile` 重跑固定 Windows 门禁。取掉两个选项即可采样默认化学场景。只加 `--legacy` 采样历史场景。
+
+**验收条件**　三条黄金回放、历史模拟预算、客户端本地存档和 VFX 调用继续通过。合并前后的重叠热路径，在两个固定场景中分别对照附件 3,600 tick。覆盖 Adventure 与 Survival 的水墨输入，以及 WebGL 与 Canvas 的浏览器入口。
+
+## 合并取舍
+
+- 导入当前包的模拟热路径、元素化学、双层遭遇导演、水墨手势和 Phaser 批处理，并保留当前仓库已有的性能证据、美术备份、Forest Edge 和前端 LF 格式。附件中的 CRLF 配置没有迁入。
+- 敌人名册沿用原记录键序，使用 Phase 4 的每帧快照与回收缓冲，同时沿用现有的阵营分组和感知半径计算。流场沿用已验证的堆槽优先值、同代价遍历顺序及燃烧坐标扫描，并合入延迟视野和几何缓存。
+- 碰撞同时保留 Windows 的单步快速路径和 Phase 4 的跨轴瓦片范围复用。门状态仍从当前世界变更读取。
+- 普通火炬可暂时把冰变为水，Cinder Stride 才写入持久融雪与焦痕层。冰面冒烟独立断言这两条路径。存档读取兼容旧记录中缺省的化学层和单位状态。
+- Phaser 固定为 3.90.0，通过 Vite 构建插件启用 WebGL 批处理。Canvas 回退继续可用。粒子批处理使用数值色调，保留已对外使用的 `createEffects` 方法、预设及冲击环的 `color` 字段。
+
+架构复审和逐条验证见 [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) 与 [MVP_CHECKLIST.md](MVP_CHECKLIST.md)。
+
+## 合并文件与当前行数
+
+| 文件 | 状态 | 行数 |
+| --- | --- | ---: |
+|`docs/AI_HANDOFF.md`|修改|4475（≥240）|
+|`docs/ARCHITECTURE_REVIEW.md`|修改|287（≥240）|
+|`docs/HANDOFF.md`|修改|27|
+|`docs/MVP_CHECKLIST.md`|修改|405（≥240）|
+|`playwright.config.ts`|修改|88|
+|`scripts/bench-sim.mjs`|修改|122|
+|`scripts/bundle-budget.json`|修改|4|
+|`scripts/check-runtime-perf.mjs`|修改|127|
+|`scripts/lib/bench-scenario.ts`|修改|107|
+|`scripts/lib/runtime-perf-browser.mjs`|修改|169|
+|`src/frontend/phaser-source-build.mjs`|新增|116|
+|`src/frontend/src/audio/proceduralSounds.ts`|新增|22|
+|`src/frontend/src/audio/voiceBudget.ts`|新增|35|
+|`src/frontend/src/audio/zzfxSynth.ts`|新增|131|
+|`src/frontend/src/core/advanceCycleWeather.ts`|修改|42|
+|`src/frontend/src/core/adventureDirector.ts`|新增|98|
+|`src/frontend/src/core/adventureSurvivalPressure.ts`|修改|158|
+|`src/frontend/src/core/checkpointGrid.ts`|修改|74|
+|`src/frontend/src/core/chemistryCue.ts`|新增|39|
+|`src/frontend/src/core/chemistryReactions.ts`|新增|149|
+|`src/frontend/src/core/chemistryStatus.ts`|新增|104|
+|`src/frontend/src/core/chunkLightLevels.ts`|修改|65|
+|`src/frontend/src/core/commandTape.ts`|修改|173|
+|`src/frontend/src/core/commands.ts`|修改|75|
+|`src/frontend/src/core/debugActions.ts`|修改|189|
+|`src/frontend/src/core/directorMicro.ts`|新增|81|
+|`src/frontend/src/core/elementAttributes.ts`|修改|121|
+|`src/frontend/src/core/elementChemistry.ts`|新增|299（≥240）|
+|`src/frontend/src/core/elementGrid.ts`|修改|296（≥240）|
+|`src/frontend/src/core/elementGridState.ts`|修改|298（≥240）|
+|`src/frontend/src/core/enemyRoster.ts`|新增|51|
+|`src/frontend/src/core/enemySnapshot.ts`|修改|152|
+|`src/frontend/src/core/gas/gameplayCues.ts`|修改|59|
+|`src/frontend/src/core/inkGestureCommand.ts`|新增|32|
+|`src/frontend/src/core/localCellularAutomata.ts`|修改|297（≥240）|
+|`src/frontend/src/core/replayRunner.ts`|修改|234|
+|`src/frontend/src/core/rleSaveCodec.ts`|修改|204|
+|`src/frontend/src/core/rngStreams.ts`|修改|44|
+|`src/frontend/src/core/run.ts`|修改|247（≥240）|
+|`src/frontend/src/core/schema/auxiliary/feedback.ts`|修改|158|
+|`src/frontend/src/core/schema/auxiliary/gameplay.ts`|修改|174|
+|`src/frontend/src/core/schema/auxiliaryReferences.ts`|修改|117|
+|`src/frontend/src/core/schema/configuration.ts`|修改|265（≥240）|
+|`src/frontend/src/core/schema/enemies.ts`|修改|111|
+|`src/frontend/src/core/simulation.ts`|修改|173|
+|`src/frontend/src/core/snapshotCoordinates.ts`|修改|123|
+|`src/frontend/src/core/snapshotReaders.ts`|修改|241（≥240）|
+|`src/frontend/src/core/spatialEncounters.ts`|修改|107|
+|`src/frontend/src/core/spatialHash.ts`|修改|183|
+|`src/frontend/src/core/startTape.ts`|修改|60|
+|`src/frontend/src/core/survivalCouplingSystem.ts`|修改|229|
+|`src/frontend/src/core/survivalExposure.ts`|修改|188|
+|`src/frontend/src/core/tapeRecorder.ts`|修改|60|
+|`src/frontend/src/core/tensionDirector.ts`|新增|182|
+|`src/frontend/src/core/types.ts`|修改|236|
+|`src/frontend/src/core/vfxBridge.ts`|修改|197|
+|`src/frontend/src/data/atmospherePresets.json`|修改|56|
+|`src/frontend/src/data/combatFeelPresets.json`|修改|65|
+|`src/frontend/src/data/elementAttributes.json`|修改|173|
+|`src/frontend/src/data/enemies.json`|修改|702（≥240）|
+|`src/frontend/src/data/inkAbility.json`|修改|164|
+|`src/frontend/src/data/survivalSfx.json`|修改|334（≥240）|
+|`src/frontend/src/data/tensionDirector.json`|修改|136|
+|`src/frontend/src/entities/EnemyEntity.ts`|修改|210|
+|`src/frontend/src/entities/adventureSpecialEnemies.ts`|修改|187|
+|`src/frontend/src/entities/enemySeeds.ts`|修改|48|
+|`src/frontend/src/entities/snowWeaselOutline.ts`|修改|65|
+|`src/frontend/src/features/ink/manifest.ts`|修改|98|
+|`src/frontend/src/features/ink/sim/inkAbilityConfig.ts`|修改|32|
+|`src/frontend/src/features/ink/sim/inkArchive.ts`|修改|105|
+|`src/frontend/src/features/ink/sim/inkCounter.ts`|修改|132|
+|`src/frontend/src/features/ink/sim/inkCues.ts`|修改|46|
+|`src/frontend/src/features/ink/sim/inkEffects.ts`|修改|242（≥240）|
+|`src/frontend/src/features/ink/sim/inkGestureCast.ts`|新增|239|
+|`src/frontend/src/features/ink/sim/inkGestureGeometry.ts`|新增|75|
+|`src/frontend/src/features/ink/sim/inkGridBake.ts`|修改|247（≥240）|
+|`src/frontend/src/features/ink/sim/inkPolarity.ts`|修改|256（≥240）|
+|`src/frontend/src/features/ink/sim/inkRadianceGrid.ts`|修改|165|
+|`src/frontend/src/features/ink/sim/inkResonance.ts`|新增|113|
+|`src/frontend/src/features/ink/sim/inkRift.ts`|修改|72|
+|`src/frontend/src/features/ink/sim/inkSchema.ts`|修改|73|
+|`src/frontend/src/features/ink/sim/inkStatusTrait.ts`|修改|100|
+|`src/frontend/src/features/ink/sim/inkWorldSim.ts`|修改|190|
+|`src/frontend/src/features/ink/view/fx/inkAudio.ts`|修改|177|
+|`src/frontend/src/features/ink/view/fx/inkBrushStroke.ts`|修改|213|
+|`src/frontend/src/features/ink/view/fx/inkBrushSweep.ts`|修改|160|
+|`src/frontend/src/features/ink/view/fx/inkCameraMotion.ts`|修改|46|
+|`src/frontend/src/features/ink/view/fx/inkCombatVfx.ts`|新增|85|
+|`src/frontend/src/features/ink/view/fx/inkDecreeVfx.ts`|修改|107|
+|`src/frontend/src/features/ink/view/fx/inkFluidBridge.ts`|修改|259（≥240）|
+|`src/frontend/src/features/ink/view/fx/inkOverlay.ts`|修改|261（≥240）|
+|`src/frontend/src/features/ink/view/fx/inkPhysicalSynth.ts`|修改|213|
+|`src/frontend/src/features/ink/view/fx/inkVfxAudio.ts`|修改|298（≥240）|
+|`src/frontend/src/features/ink/view/input/inkGestureInput.css`|新增|29|
+|`src/frontend/src/features/ink/view/input/inkGestureInput.ts`|新增|277（≥240）|
+|`src/frontend/src/features/ink/view/input/inkGestureRecognizer.ts`|新增|170|
+|`src/frontend/src/features/ink/view/input/inkGestureTemplates.ts`|新增|62|
+|`src/frontend/src/features/ink/view/lighting/InkBacklashField.ts`|修改|151|
+|`src/frontend/src/features/ink/view/lighting/InkFluidField.ts`|修改|230|
+|`src/frontend/src/features/ink/view/lighting/InkRadiancePass.ts`|修改|209|
+|`src/frontend/src/features/ink/view/lighting/InkWorldPostFX.ts`|修改|292（≥240）|
+|`src/frontend/src/features/ink/view/lighting/inkBacklashGl.ts`|修改|102|
+|`src/frontend/src/features/ink/view/lighting/inkFluidGl.ts`|修改|169|
+|`src/frontend/src/features/ink/view/lighting/inkImpactStage.ts`|修改|245（≥240）|
+|`src/frontend/src/features/ink/view/lighting/inkPaperLut.ts`|修改|144|
+|`src/frontend/src/features/ink/view/lighting/inkPaperStage.ts`|修改|80|
+|`src/frontend/src/features/ink/view/lighting/inkPixelTarget.ts`|新增|151|
+|`src/frontend/src/features/ink/view/lighting/inkPostFxInputs.ts`|修改|247（≥240）|
+|`src/frontend/src/features/ink/view/lighting/inkShaderWarmup.ts`|修改|168|
+|`src/frontend/src/features/ink/view/lighting/radianceGridUpload.ts`|新增|81|
+|`src/frontend/src/features/ink/view/manifest.ts`|修改|157|
+|`src/frontend/src/features/ink/view/ui/InkAbilityHud.tsx`|修改|188|
+|`src/frontend/src/game/atmosphere/DirectorAtmosphere.ts`|新增|104|
+|`src/frontend/src/game/atmosphere/TorchlightAtmosphereLayer.ts`|修改|252（≥240）|
+|`src/frontend/src/game/atmosphere/atmospherePresets.ts`|修改|30|
+|`src/frontend/src/game/audio/legacySfx.ts`|新增|224|
+|`src/frontend/src/game/audio/sfx.ts`|修改|130|
+|`src/frontend/src/game/audio/zzfx.ts`|修改|106|
+|`src/frontend/src/game/audio/zzfxPresets.ts`|修改|213|
+|`src/frontend/src/game/createGame.ts`|修改|205|
+|`src/frontend/src/game/dev/inkShaderHmr.ts`|修改|138|
+|`src/frontend/src/game/dev/snowGpuTimer.ts`|修改|211|
+|`src/frontend/src/game/features/viewFeatureRegistry.ts`|修改|112|
+|`src/frontend/src/game/feedback/CombatFeelController.ts`|修改|244（≥240）|
+|`src/frontend/src/game/feedback/FloatingCombatText.ts`|修改|111|
+|`src/frontend/src/game/feedback/combatFeelPresets.ts`|修改|92|
+|`src/frontend/src/game/feedback/combatTextAtlas.ts`|新增|110|
+|`src/frontend/src/game/feedback/juiceBus.ts`|修改|153|
+|`src/frontend/src/game/scenes/AtmosphereRig.ts`|修改|207|
+|`src/frontend/src/game/scenes/GameScene.ts`|修改|264（≥240）|
+|`src/frontend/src/game/scenes/GameSceneView.ts`|修改|244（≥240）|
+|`src/frontend/src/game/scenes/SceneRunInput.ts`|修改|104|
+|`src/frontend/src/game/textures/heroLighting.ts`|修改|72|
+|`src/frontend/src/game/ui/TouchControls.tsx`|修改|122|
+|`src/frontend/src/game/ui/uiSync.ts`|修改|63|
+|`src/frontend/src/game/world/EnemyViews.ts`|修改|234|
+|`src/frontend/src/game/world/EntityViews.ts`|修改|241（≥240）|
+|`src/frontend/src/game/world/Scenery.ts`|修改|223|
+|`src/frontend/src/game/world/WorldView.ts`|修改|199|
+|`src/frontend/src/game/world/cameraRig.ts`|修改|138|
+|`src/frontend/src/game/world/chemistryArt.ts`|新增|35|
+|`src/frontend/src/game/world/viewCull.ts`|新增|66|
+|`src/frontend/src/survival/adventureGear.js`|修改|218|
+|`src/frontend/src/survival/audio.js`|修改|213|
+|`src/frontend/src/survival/campPackUi.js`|修改|225|
+|`src/frontend/src/survival/combat.js`|修改|163|
+|`src/frontend/src/survival/combatEnemyAi.js`|修改|207|
+|`src/frontend/src/survival/combatInteract.js`|修改|173|
+|`src/frontend/src/survival/combatStrikes.js`|修改|275（≥240）|
+|`src/frontend/src/survival/combatThreats.js`|修改|204|
+|`src/frontend/src/survival/ecologyDirector.js`|新增|58|
+|`src/frontend/src/survival/elementChemistry.js`|新增|94|
+|`src/frontend/src/survival/farmCareAndFood.js`|修改|215|
+|`src/frontend/src/survival/farmHandActions.js`|修改|184|
+|`src/frontend/src/survival/farmWatering.js`|修改|110|
+|`src/frontend/src/survival/inkCombat.js`|新增|193|
+|`src/frontend/src/survival/inkGestureCast.js`|新增|269（≥240）|
+|`src/frontend/src/survival/inputKeyboard.js`|修改|148|
+|`src/frontend/src/survival/provisionEffects.js`|修改|45|
+|`src/frontend/src/survival/raidsAndEncounters.js`|修改|178|
+|`src/frontend/src/survival/rendererEnemies.js`|修改|269（≥240）|
+|`src/frontend/src/survival/rendererFrame.js`|修改|259（≥240）|
+|`src/frontend/src/survival/save.js`|修改|244（≥240）|
+|`src/frontend/src/survival/survivalEntryFeedback.js`|修改|292（≥240）|
+|`src/frontend/src/survival/survivalEntryFrame.js`|修改|100|
+|`src/frontend/src/survival/survivalEntryLaunch.js`|修改|126|
+|`src/frontend/src/survival/survivalEntryModeChange.js`|修改|193|
+|`src/frontend/src/survival/survivalEntryModes.js`|修改|158|
+|`src/frontend/src/survival/survivalEntryMovement.js`|修改|183|
+|`src/frontend/src/survival/survivalEntryPlayer.js`|修改|185|
+|`src/frontend/src/survival/survivalInkHealth.js`|新增|9|
+|`src/frontend/src/survival/survivalPressure.js`|修改|250（≥240）|
+|`src/frontend/src/survival/survivalRest.js`|修改|123|
+|`src/frontend/src/survival/survivalRunContext.d.ts`|修改|146|
+|`src/frontend/src/systems/EnemyManager.ts`|修改|205|
+|`src/frontend/src/systems/buffs.ts`|修改|168|
+|`src/frontend/src/systems/combat/adventureTension.ts`|修改|168|
+|`src/frontend/src/systems/combat/bossCombat.ts`|修改|218|
+|`src/frontend/src/systems/combat/chemistryCrystal.ts`|新增|97|
+|`src/frontend/src/systems/combat/combat.ts`|修改|32|
+|`src/frontend/src/systems/combat/combatMath.ts`|修改|63|
+|`src/frontend/src/systems/combat/ecology.ts`|修改|296（≥240）|
+|`src/frontend/src/systems/combat/enemyAi.ts`|修改|254（≥240）|
+|`src/frontend/src/systems/combat/enemyCrowd.ts`|修改|53|
+|`src/frontend/src/systems/combat/enemyDamage.ts`|修改|102|
+|`src/frontend/src/systems/combat/enemyMovement.ts`|修改|46|
+|`src/frontend/src/systems/combat/enemyPool.ts`|修改|76|
+|`src/frontend/src/systems/combat/enemySpawn.ts`|修改|133|
+|`src/frontend/src/systems/combat/enemyThreats.ts`|修改|136|
+|`src/frontend/src/systems/combat/enemyUpdateContext.ts`|修改|297（≥240）|
+|`src/frontend/src/systems/combat/heroAttack.ts`|修改|191|
+|`src/frontend/src/systems/combat/inkBurst.ts`|新增|74|
+|`src/frontend/src/systems/combat/loot.ts`|修改|250（≥240）|
+|`src/frontend/src/systems/combat/projectilePool.ts`|修改|59|
+|`src/frontend/src/systems/combat/riposteElements.ts`|修改|135|
+|`src/frontend/src/systems/combat/riposteState.ts`|修改|167|
+|`src/frontend/src/systems/combat/riposteTell.ts`|修改|256（≥240）|
+|`src/frontend/src/systems/combat/spawnPopulation.ts`|修改|168|
+|`src/frontend/src/systems/combat/tacticalMovement.ts`|修改|288（≥240）|
+|`src/frontend/src/systems/eternal/eternalSpawn.ts`|修改|144|
+|`src/frontend/src/systems/heroWalkSpeed.ts`|修改|39|
+|`src/frontend/src/systems/movement.ts`|修改|247（≥240）|
+|`src/frontend/src/systems/survival.ts`|修改|235|
+|`src/frontend/src/systems/survival/weatherSystem.ts`|修改|296（≥240）|
+|`src/frontend/src/systems/world/collision.ts`|修改|177|
+|`src/frontend/src/systems/world/crowdSeparation.ts`|修改|102|
+|`src/frontend/src/systems/world/fovShadowcast.ts`|修改|89|
+|`src/frontend/src/systems/world/interact.ts`|修改|244（≥240）|
+|`src/frontend/src/systems/world/lightCells.ts`|新增|122|
+|`src/frontend/src/systems/world/lightGrid.ts`|修改|226|
+|`src/frontend/src/systems/world/runChemistry.ts`|新增|91|
+|`src/frontend/src/systems/world/runContext.ts`|修改|45|
+|`src/frontend/src/systems/world/runElements.ts`|修改|214|
+|`src/frontend/src/systems/world/runLight.ts`|修改|211|
+|`src/frontend/src/systems/world/worldContext.ts`|修改|258（≥240）|
+|`src/frontend/src/vfx/particleCanvas.js`|修改|160|
+|`src/frontend/src/vfx/particlePresets.js`|修改|125|
+|`src/frontend/src/vfx/particleQuadLayer.js`|新增|114|
+|`src/frontend/src/vfx/particleRasterLayer.js`|新增|106|
+|`src/frontend/src/vfx/particleSimulation.js`|修改|163|
+|`src/frontend/src/vfx/particles.js`|修改|297（≥240）|
+|`src/frontend/survival.html`|修改|188|
+|`src/frontend/vite.config.js`|修改|77|
+|`tests/dualBrainDirector.test.ts`|新增|110|
+|`tests/e2e/adventure-cinder-stride-ice.smoke.spec.ts`|修改|125|
+|`tests/e2e/ink-feature-input.spec.ts`|修改|144|
+|`tests/e2e/ink-render-fixture.ts`|修改|38|
+|`tests/e2e/ink-render.visual.spec.ts`|修改|267（≥240）|
+|`tests/e2e/mobile-runtime.smoke.spec.ts`|修改|101|
+|`tests/e2e/phase3-batching.visual.spec.ts`|新增|168|
+|`tests/e2e/runtime-probe.ts`|修改|59|
+|`tests/e2e/snow-night-fixture.ts`|修改|246（≥240）|
+|`tests/e2e/survival-ink-polarity.smoke.spec.ts`|新增|18|
+|`tests/elementChemistry.test.ts`|新增|249（≥240）|
+|`tests/inkFluidField.test.ts`|修改|143|
+|`tests/inkGestureCast.test.ts`|新增|160|
+|`tests/inkGestureRecognizer.test.ts`|新增|54|
+|`tests/inkPolarityResonance.test.ts`|新增|376（≥240）|
+|`tests/inkRadianceGrid.test.ts`|修改|163|
+|`tests/optimizationRevision.test.ts`|修改|147|
+|`tests/phaserStreaming.test.js`|新增|74|
+|`tests/radianceGridUpload.test.ts`|新增|35|
+|`tests/survivalInkGesture.test.ts`|新增|64|
+|`tests/zzfxSynth.test.ts`|新增|71|
+
+## 既往交接记录
+
 # Emberwood Windows P95 修复交接
 
 **任务**　修复 `ebab63a` 在 GitHub Actions 的 Windows 模拟 P95 超限，保留 0.47288 ms 门槛，通过验证后推送 `main` 并核对 Pages。
@@ -3440,13 +4174,13 @@ require("./scripts/check-swc.cjs")();
 | `tests/e2e/survival-chest-inspection.smoke.spec.ts` | 新增 | 99 |
 | `tests/e2e/survival-diya-expiry.smoke.spec.ts` | 新增 | 82 |
 | `tests/e2e/survival-fishing-trade-capacity.smoke.spec.ts` | 修改 | 91 |
-| `tests/e2e/survival-forage-regrowth.smoke.spec.ts` | 新增 | 95 |
+| `tests/e2e/survival-forage-regrowth.smoke.spec.ts` | 新增 | 98 |
 | `tests/e2e/survival-fox-wedding-reward.smoke.spec.ts` | 新增 | 71 |
 | `tests/e2e/survival-frost-vein.smoke.spec.ts` | 修改 | 112 |
 | `tests/e2e/survival-fusang-wheat-estimate.smoke.spec.ts` | 新增 | 81 |
 | `tests/e2e/survival-gate-details.smoke.spec.ts` | 新增 | 115 |
 | `tests/e2e/survival-helper-wood-destination.smoke.spec.ts` | 新增 | 85 |
-| `tests/e2e/survival-kiln-deposit.smoke.spec.ts` | 修改 | 144 |
+| `tests/e2e/survival-kiln-deposit.smoke.spec.ts` | 修改 | 169 |
 | `tests/e2e/survival-kiln-keyboard.smoke.spec.ts` | 修改 | 137 |
 | `tests/e2e/survival-miniature-beacon-raid.smoke.spec.ts` | 新增 | 79 |
 | `tests/e2e/survival-ocean-milk-pool.smoke.spec.ts` | 修改 | 166 |
@@ -3678,3 +4412,64 @@ if (this.shadow && this.shadowCosts)
 - 与 `ebab63a` 对照，3,600 tick 的未取整英雄、敌人、弹道、掉落、库存、天气、随机数和水墨状态一致。逐 tick 哈希序列 SHA-256 为 `a602a7526de0bca0b9594bef3e5957c6dce36b93254e891e7ef0d7f9edfa821a`，原场景摘要仍为 `f363ff99`。
 - 本地通过类型、Biome、数据、卫生、依赖边界与预算、Knip、845 项单测、三条黄金磁带、模拟冒烟、生产构建、入口及包体检查。
 - 托管 Windows 与 Pages 以本提交的 GitHub 作业和部署记录核验。
+
+
+## 本轮关键源码与验证结果
+
+```ts
+// Enemy roster snapshots are shared only for the active tick.
+roster.ids ??= Object.keys(state.enemiesById);
+
+// Reuse the preceding X-axis probe when the Y-axis tile bounds match.
+if ((top === y0 && bottom === y1) ||
+    !blockedTiles(world, changes, left, top, right, bottom))
+  ny = nextY;
+```
+
+| 检查 | 本轮结果 |
+| --- | --- |
+| `typecheck`、`check`、`depcruise`、`depcruise:budget HEAD`、`validate:data`、`check:hygiene`、`fix`、`knip` | 通过。SWC 在 Windows 主账号的私有缓存运行。依赖门禁 0 错误、0 警告。 |
+| `test`、`test:simulation`、`check:tapes` | 879 项单测和 8 项模拟冒烟通过。黄金终点 `4275646c`、`ab938e21`、`e3cd62b6`。 |
+| `build`、`check:production`、`check:bundle HEAD` | 三个生产入口通过，构建未暴露测试钩子。总 gzip 1,513,416 B，最大单 JS gzip 172,029 B。 |
+| 与原始 ZIP 差分 | 历史 `f363ff99`、化学 `702e7491`，各 3,600 tick。逐 tick 比较摘要、RNG、未取整的角色与敌人数据、投射物和有序事件。另有 12,000 组阻挡及移动输入通过。 |
+| 本地 Windows 模拟 | Node 22.23.5，五次 P95 分别为 0.2245、0.2253、0.2221、0.2200、0.2261 ms。既有上限 0.47288 ms。V8 分配样本约 23,934 B/tick（历史）和 27,699 B/tick（化学）。 |
+| 生产 Chrome | 10 个专项用例通过，覆盖冷启动与恢复、Cinder Stride、Forest Edge 和 Survival 水墨极性。冰面两个用例在更新断言后通过。4× CPU 移动触控冒烟通过。Adventure 和 Survival 的绘制间隔 P95 分别为 27.8 ms 和 41.7 ms，仅代表本机软件渲染。 |
+| 开发 Chrome | CI 冒烟 8 项通过。水墨输入与 Canvas／WebGL 批处理 8 项通过。 |
+
+5,000 B/tick 分配目标仍未达到。托管 Windows、实体低端设备和发布部署仍待本合并结果的独立验证。
+
+
+## 本轮关键源码与验证
+
+```ts
+if (localStorage.getItem(saveKey) !== (observed ?? null)) {
+  stale = true;
+  return saveConflict;
+}
+```
+
+| 验证 | 本轮结果 |
+| --- | --- |
+| 静态门禁 | TypeScript、Biome、依赖、数据、卫生、Knip 均通过。 |
+| 规则与生产 | 982 项单测、8 项模拟冒烟、3 条黄金回放、3 个生产入口、包体门禁均通过。 |
+| Phase 4 对照 | 历史 `f363ff99`、化学 `702e7491` 各 3,600 tick。12,000 组碰撞对照。 |
+| Windows P95 | 0.2989 ms，既有门槛 0.47288 ms。 |
+| Playwright | 生产 Chromium 定向套件 43 项通过，另有 1 项生产移动触控、8 项桌面开发冒烟和 1 项暴风雪视觉回归通过。全量试跑并发超时后改用单 worker 专项。林缘测试在键盘操作前等待地图挂载。 |
+
+## 最终提交前复验
+
+Forest Edge 点击淹没浅滩时，若返回路线为空，也会立刻发布实际变化过的提示。普通路线重选继续复用已有的独立快照。
+
+```ts
+} else if (notice !== undefined && notice !== this.state.last) {
+  this.state.last = notice;
+  this.publish();
+}
+```
+
+- 304 项批次生产 Chromium 用例均有通过记录。暂停前累积通过 293 项，恢复后的 21 项全部通过，覆盖其余 11 项和 10 项关联复验。
+- 敌人淡出测量使用现有锁定目标路径。林缘测试在读档并挂载地图后发送键盘输入。窑炉测试检查收据和重开面板后的缺料提示。生存采集测试为模拟时钟预留了启动间隔。
+- 最终通过类型、格式、依赖及其门禁、数据、卫生、Knip、982 项单测、8 项模拟冒烟、3 条黄金回放、构建、生产入口和包体门禁。
+- 最终 Windows P95 为 0.2611 ms，历史摘要 `f363ff99`。总 gzip 为 1,529,573 B，最大单个 JS 为 175,122 B。
+
+托管 Windows、其他浏览器与实体移动设备仍待复验。

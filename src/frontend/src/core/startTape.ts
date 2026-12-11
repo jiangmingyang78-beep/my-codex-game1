@@ -47,6 +47,8 @@ export function startTape(tape: CommandTape, context: ReplayContext) {
       difficultyContractIds,
       systems: systemsForArena(base, arena),
     });
+  if (!eternal && tape.director !== 1) run.legacyDirector = true;
+  run.elements.chemistry.enabled = tape.chemistry === 1;
   const systems = systemsForArena(base, run.arenaSeed);
   if (saved) prepareRunPopulation(run, systems);
   if (eternal) initEternalRun(run, systems);

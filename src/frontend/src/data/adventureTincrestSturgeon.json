@@ -1,0 +1,37 @@
+{
+  "name": "Tincrest Sturgeon",
+  "region": "frozen_brook",
+  "shoal": [78, 72],
+  "palette": {
+    "D": "#233b4f",
+    "B": "#39576a",
+    "S": "#65858d",
+    "T": "#b5bbaa",
+    "L": "#8fa6a5",
+    "E": "#242c30"
+  },
+  "frames": [
+    [
+      "D..................",
+      "DD.................",
+      "DBD....D.D.D.......",
+      ".DBD..BTBTBTBD.....",
+      "..DBDBSSSSSSEBDDDD.",
+      "DBBDBLLLLLLSSBBBBBD",
+      "DD.....DSLLDD.L.L..",
+      "........DDB....D...",
+      "..........D........"
+    ],
+    [
+      ".D.................",
+      ".DD................",
+      "..BD...D.D.D.......",
+      "...DB.BTBTBTBD.....",
+      "...DDBSSSSSSEBDDDD.",
+      "..DBBLLLLLLSSBBBBBD",
+      ".DDB...DSLLDD.L.L..",
+      ".D......DBD....D...",
+      ".........D........."
+    ]
+  ]
+}

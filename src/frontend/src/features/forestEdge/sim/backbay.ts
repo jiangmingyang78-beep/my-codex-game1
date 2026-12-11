@@ -1,3 +1,4 @@
+import { bayBirdCanFeed, bayBirdWindow } from "./bayBirdHabitat";
 import { recordNote } from "./fieldNotes";
 import { type ForestState, landmarks, points } from "./state";
 import { distance, journey, near } from "./terrain";
@@ -13,6 +14,12 @@ import {
 const { bay: map } = geography;
 const age = (state: ForestState) =>
   state.water.bay.laid ? state.day - state.water.bay.laid : -1;
+
+function nextReturnDay(day: number) {
+  const period = geography.cycle.length;
+  const ahead = (geography.returnDay - waterDay(day) + period) % period;
+  return day + (ahead || period);
+}
 
 export function bayDawn(state: ForestState) {
   const { bay, habitat, pools } = state.water;
@@ -52,15 +59,9 @@ export function driftAmount(state: ForestState, id: BaySite) {
 }
 
 export function bayBirds(state: ForestState) {
-  if (
-    age(state) < 1 ||
-    age(state) > 4 ||
-    state.minute < map.birdsFrom ||
-    state.minute > map.birdsUntil
-  )
-    return [];
-  return baySites.filter(
-    (id) => driftAmount(state, id) >= 2 && !state.water.bay.gathered[id],
+  if (!bayBirdWindow(state)) return [];
+  return baySites.filter((id) =>
+    bayBirdCanFeed(driftAmount(state, id), state.water.bay.gathered[id]),
   );
 }
 
@@ -83,6 +84,12 @@ export function bayWolfStop(state: ForestState) {
     lastDeer >= state.day - 1
     ? map.sites.main
     : null;
+}
+
+function bayNarrowsRisk(state: ForestState): boolean {
+  return state.night
+    ? state.night.wolf.some((cell) => distance(cell, map.narrows) === 0)
+    : state.day >= state.wolfRetreat && Boolean(bayWolfStop(state));
 }
 
 export function bayNightPassed(
@@ -114,6 +121,21 @@ export function bayTrail(state: ForestState, trail: "shortcut" | "detour") {
     : null;
 }
 
+function driftCollectionHint(state: ForestState) {
+  const { day, night } = state;
+  const { laid } = state.water.bay;
+  const first = laid + map.harvestFrom;
+  const last = laid + map.expiresAfter;
+  if (day >= last)
+    return night
+      ? " The drift will be gone by dawn."
+      : " Last chance: collect before dusk.";
+  if (day < first) return ` Collect in daylight on Days ${first}–${last}.`;
+  return night
+    ? ` Come back at dawn on Day ${day + 1}.`
+    : ` Collect in daylight through Day ${last}.`;
+}
+
 export function bayActions(state: ForestState): WaterAction[] {
   const site = backbayLocal(state);
   if (!site) return [];
@@ -126,8 +148,8 @@ export function bayActions(state: ForestState): WaterAction[] {
         run: () => {
           state.last =
             bay.valve === "gather"
-              ? "On water day 7, the intact weir will funnel drift into the Backbay."
-              : "On water day 7, two gaps will split drift between the West Reed Channel and South Sand Channel.";
+              ? `Day ${nextReturnDay(state.day)} at dawn: The intact weir will funnel drift into the Backbay.`
+              : `Day ${nextReturnDay(state.day)} at dawn: Two gaps will split drift between the West Reed Channel and South Sand Channel.`;
           recordNote(state, "weir", map.fork, "Reed Weir");
         },
       },
@@ -137,14 +159,15 @@ export function bayActions(state: ForestState): WaterAction[] {
         id: "water-set-weir",
         label:
           bay.valve === "gather"
-            ? "Open two gaps in the weir"
-            : "Close both gaps in the weir",
+            ? "Open two gaps in the weir · Next flow to the side channels"
+            : "Close both gaps in the weir · Next flow to the Backbay",
         run: () => {
           bay.valve = bay.valve === "gather" ? "split" : "gather";
-          state.last =
+          const changed =
             bay.valve === "split"
               ? "You opened two gaps. The next return flow will feed both side channels."
               : "You closed the gaps. The next return flow will concentrate drift in the Backbay.";
+          state.last = `${changed} This happens at dawn on Day ${nextReturnDay(state.day)}.`;
           recordNote(
             state,
             "weir",
@@ -172,17 +195,22 @@ export function bayActions(state: ForestState): WaterAction[] {
               : "Fruit and snail shells lie along the waterline.";
         const tracks =
           bay.shape === "gather" && site === "main" && bay.lastWolf
-            ? " Broad wolf prints cross the narrows."
+            ? ` Wolf tracks from Night ${bay.lastWolf} cross the narrows.`
             : bay.lastDeer && (site === "main" || site === "west") && amount > 0
-              ? " Split deer prints run into the mud."
+              ? ` Deer tracks from Night ${bay.lastDeer} run into the mud.`
               : bayBirds(state).includes(site)
                 ? " Birds feed along the shore."
                 : "";
+        const window =
+          amount > 0 && !bay.gathered[site] ? driftCollectionHint(state) : "";
         state.last =
           surface +
+          window +
           tracks +
-          (site === "main" && bayWolfStop(state)
-            ? " After dusk, the high bank avoids the wolf's route."
+          (site === "main" && bayNarrowsRisk(state)
+            ? state.night
+              ? " The wolf patrol crosses the narrows. Take the high bank."
+              : " After dusk, the high bank avoids the wolf's route."
             : "");
         recordNote(state, `bay-${site}`, point, `${point.name}: ${surface}`);
       },

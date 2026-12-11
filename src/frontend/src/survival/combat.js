@@ -6,6 +6,7 @@ import { createCombatInteract } from "./combatInteract.js";
 import { createCombatStrikes } from "./combatStrikes.js";
 import { createCombatThreats } from "./combatThreats.js";
 import { distance } from "./config.js";
+import { collectSurvivalCrystal } from "./elementChemistry.js";
 
 export const ATTACK_PATH_STEP = 3;
 
@@ -138,6 +139,12 @@ export function createSurvivalCombat(deps) {
       const result = strikeOps.strikeEnemy(enemy, damage, dirX, dirY);
       if (!strongest || result.power > strongest.power) strongest = result;
     }
+    collectSurvivalCrystal(
+      getState(),
+      { ...deps, clearCombatPath },
+      dirX,
+      dirY,
+    );
     if (strongest) strikeOps.strikeFeedback(strongest, dirX, dirY);
   }
 

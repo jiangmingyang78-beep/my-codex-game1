@@ -18,6 +18,10 @@ export const INK_STAGES: Readonly<Record<InkStage, InkStageSpec>> =
   inkAbility.stages;
 /** Seal radius is in tiles and controls both soul-drain shelter and the protected bake footprint. */
 export const INK_LIMITS = inkAbility.limits;
+export const INK_GESTURE = inkAbility.gesture;
+export const INK_RESONANCE = inkAbility.resonance;
+export type EnemyInkPolarity = "white" | "black";
+export type CombatInkPolarity = EnemyInkPolarity | "neutral";
 
 export const TILE_BASE_LUMA: Readonly<Partial<Record<number, number>>> =
   Object.fromEntries(

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { planFishingExchange } from "@/survival/fishingExchange.js";
 import {
   canAcceptTrade,
   tradeSlotShortfall,
@@ -16,11 +17,15 @@ test("Fishing trades measure extra packed slots after spending the find and merg
     [1, 1],
     [2, 2],
   ]) {
-    const state = { packSlots, stock: { wood, oldPocketWatch: watchCount } };
+    const state = { packSlots, stock: { wood, oldPocketWatch: watchCount, copper: 0, quartz: 0 } };
     const after = { wood, oldPocketWatch: watchCount - 1, ...reward };
+    const before = structuredClone(state);
+    const plan = planFishingExchange(state, "oldPocketWatch", reward);
+    assert.deepEqual(plan.after, after);
+    assert.equal(plan.spaceNeeded, `Trade needs ${expected} more pack ${expected === 1 ? "slot" : "slots"}.`);
     assert.equal(tradeSlotShortfall(state, after), expected);
     assert.equal(canAcceptTrade(state, after), false);
-    assert.equal(state.stock.oldPocketWatch, watchCount);
+    assert.deepEqual(state, before);
   }
   const stock = {
     wood: wood - stackSize,

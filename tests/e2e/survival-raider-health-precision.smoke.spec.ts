@@ -63,6 +63,9 @@ test("Survival F1 shows readable health without changing the saved raider", asyn
 	await expect(
 		details.locator("dt", { hasText: /^Health$/ }).locator("+ dd"),
 	).toHaveText("1.3 / 4");
+	await expect(
+		details.locator("dt", { hasText: /^Wood$/ }).locator("+ dd"),
+	).toHaveText("×1 · Guaranteed drop");
 	await page.keyboard.press("Escape");
 	const saveButton = (await page.locator("#saveFarm").boundingBox())!;
 	await page.mouse.click(

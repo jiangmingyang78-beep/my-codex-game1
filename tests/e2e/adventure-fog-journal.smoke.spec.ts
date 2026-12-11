@@ -38,3 +38,22 @@ for (const scenario of [
 		).toBeVisible();
 	});
 }
+
+for (const lantern of ["lantern", "ember_lantern"] as const) {
+  test(`The fog journal confirms carried ${lantern} protects torchlight without changing bog footing`, async ({ page }) => {
+    await restore(page, {
+      camp: 3,
+      elapsed: 320,
+      weather: "clear",
+      hero: { x: 1656, y: 392, light: 100, invulnerableSec: 30 },
+      inventory: { [lantern]: 1 },
+    });
+    await expect(page.locator("[data-hud-clock]")).toContainText("Shadowed Frost Bog");
+    await button(page, "Pause").click();
+    const panel = page.getByRole("region", { name: "Pause menu" });
+    await panel.getByText("Current region", { exact: true }).click();
+    await expect(panel.getByText(/Your lantern cancels the extra night torch drain from fog/)).toBeVisible();
+    await expect(panel.getByText(/Stay on paths to avoid bog slowdown/)).toBeVisible();
+    await expect(panel.getByText(/fog drains torchlight 40% faster/)).toHaveCount(0);
+  });
+}

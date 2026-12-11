@@ -41,7 +41,7 @@ async function readyCaravan(page: Page) {
 	return { raw, read: async () => JSON.parse(await raw()).survival };
 }
 
-test("An over-capacity Ridge order keeps today's caravan choice until the player frees a slot", async ({
+test("A Ridge order previews the one slot needed and preserves the choice until it fits", async ({
 	page,
 }) => {
 	const { raw, read } = await readyCaravan(page);
@@ -55,11 +55,11 @@ test("An over-capacity Ridge order keeps today's caravan choice until the player
 	const before = await raw();
 	const hearthLabel = await hearth.textContent();
 	const hearthWasEnabled = await hearth.isEnabled();
-	await ridge.click();
-	await expect(status).toHaveText(
-		"Make room in your pack for the delivery rewards.",
-	);
-	await expect(ridge).toBeEnabled();
+	await expect(ridge).toBeDisabled();
+	await expect(ridge).toHaveText("Free 1 pack slot");
+	// Check the normal disabled control and the underlying settlement guard.
+	await ridge.dispatchEvent("click");
+	await expect(status).toHaveText("Free 1 pack slot for the delivery rewards.");
 	await expect(ridge.locator("..")).toContainText("Lamp crew");
 	expect(await hearth.textContent()).toBe(hearthLabel);
 	expect(await hearth.isEnabled()).toBe(hearthWasEnabled);
@@ -90,6 +90,8 @@ test("An over-capacity Ridge order keeps today's caravan choice until the player
 	await page.locator("#closePack").click();
 
 	await tech.click();
+	await expect(ridge).toBeEnabled();
+	await expect(ridge).toHaveText("Deliver");
 	await ridge.click();
 	await expect(status).toContainText("Ridge Caravan received Lamp crew.");
 	await expect(ridge).toBeDisabled();

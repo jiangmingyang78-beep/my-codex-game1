@@ -5,10 +5,12 @@ const cellKey = (x: number, y: number) => ((x & 0xffff) << 16) | (y & 0xffff);
 export function distance2D(dx: number, dy: number): number {
   const x = Math.abs(dx);
   const y = Math.abs(dy);
-  const scale = Math.max(x, y);
-  if (!Number.isFinite(scale)) return Math.hypot(dx, dy);
+  if (!(x < Number.POSITIVE_INFINITY && y < Number.POSITIVE_INFINITY))
+    return Math.hypot(dx, dy);
+  const wider = x >= y;
+  const scale = wider ? x : y;
   if (scale === 0) return 0;
-  const ratio = Math.min(x, y) / scale;
+  const ratio = (wider ? y : x) / scale;
   return Math.sqrt(1 + ratio * ratio) * scale;
 }
 
@@ -154,21 +156,23 @@ export class SpatialHash {
       for (let i = 0; i < this.size; i++) this.insert(i);
       this.indexed = true;
     }
+    const { found, heads, links, xs, ys, stamps, generation } = this;
     const words = Math.ceil(this.size / 32);
-    this.found.fill(0, 0, words);
+    found.fill(0, 0, words);
     for (let cy = y0; cy <= y1; cy++) {
+      const rowKey = cy & 0xffff;
       for (let cx = x0; cx <= x1; cx++) {
-        const slot = this.bucket(cellKey(cx, cy));
-        if (this.stamps[slot] !== this.generation) continue;
-        for (let i = this.heads[slot]; i >= 0; i = this.links[i]) {
-          const dx = this.xs[i] - x;
-          const dy = this.ys[i] - y;
-          if (dx * dx + dy * dy <= limit) this.found[i >>> 5] |= 1 << (i & 31);
+        const slot = this.bucket(((cx & 0xffff) << 16) | rowKey);
+        if (stamps[slot] !== generation) continue;
+        for (let i = heads[slot]; i >= 0; i = links[i]) {
+          const dx = xs[i] - x;
+          const dy = ys[i] - y;
+          if (dx * dx + dy * dy <= limit) found[i >>> 5] |= 1 << (i & 31);
         }
       }
     }
     for (let word = 0; word < words; word++) {
-      let mask = this.found[word];
+      let mask = found[word];
       while (mask) {
         out[end++] = word * 32 + 31 - Math.clz32(mask & -mask);
         mask &= mask - 1;

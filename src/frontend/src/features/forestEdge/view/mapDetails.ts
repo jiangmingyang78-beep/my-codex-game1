@@ -5,32 +5,57 @@ import {
   landmarks,
   plantKinds,
 } from "../sim/state";
-import { distance } from "../sim/terrain";
+import { tileKey } from "../sim/terrain";
 import { tileSize as S, center, type makeRect, rand } from "./pixelArt";
 
+const beds = [
+  { x: 19, y: 14 },
+  { x: 20, y: 14 },
+  { x: 21, y: 14 },
+  { x: 19, y: 15 },
+  { x: 20, y: 15 },
+  { x: 21, y: 15 },
+];
+const allBeds = (1 << beds.length) - 1;
+// An integer tile within two Manhattan steps can cover several beds.
+const bedsNearTile = new Map<number, number>();
+for (const [i, { x, y }] of beds.entries()) {
+  for (let dy = -2; dy <= 2; dy++) {
+    const span = 2 - Math.abs(dy);
+    for (let dx = -span; dx <= span; dx++) {
+      const key = tileKey({ x: x + dx, y: y + dy });
+      bedsNearTile.set(key, (bedsNearTile.get(key) ?? 0) | (1 << i));
+    }
+  }
+}
+
 export function makeDetails(rect: ReturnType<typeof makeRect>) {
-  const beds = [
-    { x: 19, y: 14 },
-    { x: 20, y: 14 },
-    { x: 21, y: 14 },
-    { x: 19, y: 15 },
-    { x: 20, y: 15 },
-    { x: 21, y: 15 },
-  ];
+  // ForestSession hands this painter a detached, immutable snapshot.
+  let markedTracks: ForestState["tracks"] | undefined;
+  let marks = 0;
+
+  function updateMarks(tracks: ForestState["tracks"]) {
+    if (tracks === markedTracks) return;
+    markedTracks = tracks;
+    marks = 0;
+    for (const track of tracks) {
+      if (track.kind !== "deer") continue;
+      marks |= bedsNearTile.get(tileKey(track)) ?? 0;
+      if (marks === allBeds) break;
+    }
+  }
+
   function farm(state: ForestState) {
-    for (const [i, cell] of beds.entries()) {
+    if (state.crops < beds.length) updateMarks(state.tracks);
+    for (let i = 0; i < beds.length; i++) {
+      const cell = beds[i];
       const X = cell.x * S;
       const Y = cell.y * S;
       rect("#3f3e32", X + 1, Y + 1, 14, 14);
       rect("#604b39", X + 2, Y + 1, 12, 13);
       for (let y = 3; y < 15; y += 4) rect("#866445", X + 3, Y + y, 10);
       if (i >= state.crops) {
-        if (
-          state.tracks.some(
-            (track) => track.kind === "deer" && distance(track, cell) <= 2,
-          )
-        )
-          rect("#c1ad7e", X + 7, Y + 7, 3, 2);
+        if ((marks & (1 << i)) !== 0) rect("#c1ad7e", X + 7, Y + 7, 3, 2);
         continue;
       }
       for (let j = 0; j < 3; j++) {

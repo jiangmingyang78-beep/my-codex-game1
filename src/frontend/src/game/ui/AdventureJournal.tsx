@@ -14,6 +14,11 @@ export function AdventureJournal() {
         {journal.inventory.length === 0 && (
           <p className="pb-2">Nothing carried yet.</p>
         )}
+        {journal.inventory.length > 0 && (
+          <p className="pb-2 text-muted-foreground">
+            Stack limits are per item.
+          </p>
+        )}
         {journal.inventory.map((group) => (
           <section key={group.name} className="pb-2">
             <h3 className="font-semibold text-ember">{group.name}</h3>
@@ -21,7 +26,12 @@ export function AdventureJournal() {
               {group.items.map((item) => (
                 <div key={item.id} className="contents">
                   <dt>{item.name}</dt>
-                  <dd className="tabular-nums">{item.count}</dd>
+                  <dd className="tabular-nums">
+                    <span>{item.count}</span> / {item.maxStack}
+                    {item.count >= item.maxStack && (
+                      <span className="text-warning"> · Full</span>
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

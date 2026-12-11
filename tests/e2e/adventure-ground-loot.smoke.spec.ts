@@ -29,8 +29,8 @@ test("A full berry stack names the loot left on the ground without losing either
     );
   await expect
     .poll(drawLines, { timeout: 8_000 })
-    .toContain("Make room for Red Berries.");
-  await expect.poll(drawLines).toContain("Loot stays on the ground.");
+    .toContain("Red Berries ×2 on the ground.");
+  await expect.poll(drawLines).toContain("Make room for 1 more.");
 
   const save = async () => {
     await button(page, "Pause").click();

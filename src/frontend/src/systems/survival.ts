@@ -6,6 +6,9 @@ import { simFeatures } from "@/core/features/featureRegistry";
 import { getHero } from "@/core/gameData";
 import { hungerPressure } from "@/core/survivalCouplingSystem";
 import type { GameEvent, RunState, Systems } from "@/core/types";
+import { absorbInkHit } from "@/features/ink/sim/inkCounter";
+import { getInkState } from "@/features/ink/sim/inkPolarity";
+import { inkResonance } from "@/features/ink/sim/inkResonance";
 import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
 import { difficultyModifiers } from "./combat/difficultyContracts";
@@ -57,6 +60,15 @@ export function damageHero(
     return false;
   const { hero } = state;
   if (state.status !== "playing" || amount <= 0) return false;
+  const polarity = source?.inkPolarity;
+  const perfectPending =
+    polarity &&
+    getInkState(state).stage === 4 &&
+    inkResonance(state).invertSec > 0;
+  let inkMultiplier = perfectPending
+    ? absorbInkHit(state, sys, polarity, 1, events, true)
+    : 1;
+  if (inkMultiplier === 0) return false;
   if (isHeroDashInvulnerable(state)) {
     if (source)
       tryArmRiposteOnMitigate(state, "dash_iframe", events, source, sys);
@@ -69,7 +81,10 @@ export function damageHero(
     cause === "darkness" ||
     cause === "burn" ||
     simFeatures.isEnvironmentalDamage(cause);
-  if (!isEnvDamage) {
+  if (polarity && !isEnvDamage && !perfectPending)
+    inkMultiplier = absorbInkHit(state, sys, polarity, 1, events);
+  if (inkMultiplier === 0) return false;
+  if (!isEnvDamage && inkMultiplier === 1) {
     const blockCooldown = bucklerBlockCooldown(sys.data, state.inventory);
     if (blockCooldown !== null && (bucklerTimers.get(state) ?? 0) <= 0) {
       bucklerTimers.set(state, blockCooldown);
@@ -91,7 +106,8 @@ export function damageHero(
     : ownedStatBonus(sys.data, state.inventory, "damageReduction");
   const finalAmount =
     (isEnvDamage ? amount : Math.max(1, amount - reduction)) *
-    postureDamageMultiplier(state);
+    postureDamageMultiplier(state) *
+    inkMultiplier;
   hero.hp = Math.max(0, hero.hp - finalAmount);
   const fuelLoss = difficultyModifiers(state).fuelLossOnHit;
   if (!isEnvDamage && fuelLoss > 0)

@@ -7,11 +7,18 @@ import {
   rocks,
   trees,
 } from "../sim/state";
+import { drawAlderlightGlowWorm } from "./alderlightGlowWorm";
+import { drawBerryHoverfly } from "./berryHoverfly";
 import { makeCavern } from "./cavernArt";
+import { drawCinderstripeCheckeredBeetle } from "./cinderstripeCheckeredBeetle";
 import { drawGround } from "./drawGround";
+import { drawFlintgreenGroundBeetle } from "./flintgreenGroundBeetle";
+import { drawFrostgiltJumpingSpider } from "./frostgiltJumpingSpider";
 import { makeDetails } from "./mapDetails";
 import { makeProps } from "./mapProps";
 import { tileSize as S, center, makeRect, rand } from "./pixelArt";
+import { drawReedglassNurseries } from "./reedglassArt";
+import { drawRidgethreadLizard } from "./ridgethreadLizard";
 import { makeWaterDetails } from "./waterArt";
 
 function propAtlas(context: CanvasRenderingContext2D) {
@@ -78,6 +85,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     }
     ctx.drawImage(terrain, 0, 0);
     water(state, tick);
+    drawReedglassNurseries(rect, state, tick);
     for (const track of state.tracks) {
       const [x, y] = center(track);
       const color = track.kind === "wolf" ? "#9faf9f" : "#cfac70";
@@ -86,6 +94,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
     }
     farm(state);
     plants(state);
+    drawCinderstripeCheckeredBeetle(rect, state, tick);
     windStreaks(state, tick);
     if (selected) {
       const x = selected.x * S;
@@ -126,7 +135,11 @@ export function makePainter(canvas: HTMLCanvasElement) {
       })),
     ];
     for (const prop of props.sort((a, b) => a.y - b.y)) prop.run();
+    drawRidgethreadLizard(rect, state, tick);
+    drawFrostgiltJumpingSpider(rect, state, tick);
+    drawFlintgreenGroundBeetle(rect, state, tick);
     if (night) {
+      drawAlderlightGlowWorm(rect, state, tick);
       rect("rgba(19,32,48,.43)", 0, 0, canvas.width, canvas.height);
       const [x, y] = center(landmarks.home);
       rect("rgba(235,164,74,.14)", x - 15, y - 13, 34, 26);
@@ -138,5 +151,6 @@ export function makePainter(canvas: HTMLCanvasElement) {
           rect("#b6ac79", X, Y, 1, 1);
       }
     }
+    drawBerryHoverfly(rect, state, tick);
   };
 }

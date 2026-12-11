@@ -41,5 +41,16 @@
   "vignette": {
     "lowLightColor": 727603,
     "maxAlpha": 0.42
+  },
+  "director": {
+    "arcSec": 0.45,
+    "arcPoolSize": 6,
+    "paperColor": 15789800,
+    "frostColor": 11723760,
+    "vignetteBoost": 0.18,
+    "vignetteInset": 0.22,
+    "breathZoom": 0.004,
+    "breathHz": 0.49,
+    "pulseIntervalSec": 1.8
   }
 }

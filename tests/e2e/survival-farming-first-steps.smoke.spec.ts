@@ -87,13 +87,15 @@ test("Watering shows when wheat grows and doesn't spend water while the soil is 
   await water.click();
   await page.mouse.click(at.x, at.y);
   await expect(message).toHaveText(
-    "Watered wheat. It grows in daylight while the soil is moist.",
+    "Watered wheat · 21 s of soil moisture. Wheat grows in daylight.",
   );
   await expect(water).toHaveAccessibleName(/Watering Can · Water 5\/6$/);
   await expect(water.locator(".slot-count")).toHaveText("5/6");
   const stock = (await read()).survival.stock;
   await page.mouse.click(at.x, at.y);
-  await expect(message).toHaveText("The soil is already wet.");
+  await expect(message).toHaveText(
+    /^Soil is already moist · (?:[3-9]|1[0-9]|2[01]) s stored\. No water used\.$/,
+  );
   await expect(water).toHaveAccessibleName(/Watering Can · Water 5\/6$/);
   await expect(water.locator(".slot-count")).toHaveText("5/6");
   expect((await read()).survival.stock).toEqual(stock);

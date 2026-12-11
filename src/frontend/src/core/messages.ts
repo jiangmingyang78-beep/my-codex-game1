@@ -34,6 +34,13 @@ export function reasonMessage(
   if (reason === "camp_level_too_low" && typeof detail?.need === "number") {
     return `Requires a Level ${detail.need} campfire`;
   }
+  if (
+    reason === "missing_seal" &&
+    typeof detail?.sealsOwned === "number" &&
+    typeof detail.sealsRequired === "number"
+  ) {
+    return `Ember Seals: ${detail.sealsOwned}/${detail.sealsRequired}. Find ${detail.sealsRequired - detail.sealsOwned} more.`;
+  }
   return REASONS[reason] ?? "Could not complete the action";
 }
 

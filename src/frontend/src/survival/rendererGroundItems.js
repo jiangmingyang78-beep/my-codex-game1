@@ -1,6 +1,7 @@
 import { ripeCrop } from "../systems/survival/plantSystem.ts";
 import { lerp } from "../systems/survival/survivalNoise.ts";
 import { DROP_TIME, clamp, easeOut } from "./config.js";
+import { groundPileItemKinds } from "./groundPileKinds.js";
 import { itemArt } from "./itemSprites.js";
 import { makeCanvas } from "./terrainSprites.js";
 import { tilePoint } from "./worldMap.js";
@@ -69,7 +70,7 @@ export function createRendererGroundItems(deps, links) {
       if (!links.inView(x, y)) continue;
       const motion = dropMotion.get(pile);
       const age = motion ? survival.age - motion.age : 0;
-      const items = Object.keys(pile.items);
+      const items = groundPileItemKinds(pile.items);
       const itemCount = items.length;
       const settled = !motion || age >= DROP_TIME + 0.6;
       const slide = settled

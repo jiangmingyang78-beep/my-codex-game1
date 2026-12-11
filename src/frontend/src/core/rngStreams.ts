@@ -6,12 +6,21 @@ const names = ["world", "combat", "loot", "weather", "ink"] as const;
 type Domain = (typeof names)[number];
 export type RngStreams = Record<Domain, number>;
 
+export const makeRngStream = (seed: number, domain: string) =>
+  hashString(`${seed >>> 0}/${domain}`);
+
+export function drawIsolatedStream(cursor: { rng: number }): number {
+  const draw = nextRandom(cursor.rng);
+  cursor.rng = draw.state;
+  return draw.value;
+}
+
 export function restoreRngStreams(seed: number, raw?: unknown): RngStreams {
   const streams = {} as RngStreams;
   for (const name of names) {
     const value =
       raw === undefined
-        ? hashString(`${seed >>> 0}/${name}`)
+        ? makeRngStream(seed, name)
         : isRecord(raw) && raw[name];
     if (typeof value !== "number" || value !== value >>> 0)
       throw new SnapshotError("invalid_rng_stream");

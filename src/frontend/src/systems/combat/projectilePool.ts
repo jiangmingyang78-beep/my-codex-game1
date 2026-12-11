@@ -1,4 +1,6 @@
 import type { EnemyState, Projectile, RunState, Systems } from "@/core/types";
+import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
+
 export class ObjectPool<T> {
   private readonly free: T[] = [];
   constructor(
@@ -23,6 +25,7 @@ export const projectilePool = new ObjectPool<Projectile>(
     p.x = p.y = p.vx = p.vy = p.damage = p.lifeSec = 0;
     p.targetId = p.sourceId = undefined;
     p.bossStrike = undefined;
+    p.inkPolarity = undefined;
   },
   64,
 );
@@ -50,5 +53,7 @@ export function spawnEnemyProjectile(
   shot.targetId = enemy.targetId;
   shot.damage = damage;
   shot.bossStrike = bossStrike;
+  const ink = enemyInkPolarity(state, sys, enemy);
+  if (ink) shot.inkPolarity = ink;
   state.projectiles.push(shot);
 }

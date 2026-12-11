@@ -26,17 +26,10 @@ float sampleBoilGradient(sampler2D tex, vec2 uv, vec2 px, float timeSec, float b
   float r = luma(texture2D(tex, sampleUV + vec2( px.x, 0.0)).rgb);
   float t = luma(texture2D(tex, sampleUV + vec2(0.0, -px.y)).rgb);
   float b = luma(texture2D(tex, sampleUV + vec2(0.0,  px.y)).rgb);
-  vec2 slope = vec2(r - l, b - t) * 2.0;
-  if (lowQ < 0.5) {
-    float tl = luma(texture2D(tex, sampleUV + vec2(-px.x, -px.y)).rgb);
-    float tr = luma(texture2D(tex, sampleUV + vec2( px.x, -px.y)).rgb);
-    float bl = luma(texture2D(tex, sampleUV + vec2(-px.x,  px.y)).rgb);
-    float br = luma(texture2D(tex, sampleUV + vec2( px.x,  px.y)).rgb);
-    slope += vec2(tr + br - tl - bl, bl + br - tl - tr);
-  }
-  return length(slope);
+  return length(vec2(r - l, b - t)) * mix(4.0, 2.0, lowQ);
 }
 
+#ifdef INK_CINEMATIC
 // Radial barrel pinch + Einstein ring around player singularity.
 vec4 computeEclipseLens(vec2 uv, vec2 originUV, float aspect, float progress, float fiber) {
   if (progress <= 0.001 || progress >= 1.0) return vec4(uv, 0.0, 0.0);
@@ -54,6 +47,8 @@ vec4 computeEclipseLens(vec2 uv, vec2 originUV, float aspect, float progress, fl
   return vec4(warpedUV, exp(-(ringDelta * ringDelta)) * pulse, influence * pulse);
 }
 
+#endif
+
 vec3 applyInkLetterbox(vec3 col, vec2 uv, float amount, float fiber, float grain, float ignVal) {
   if (amount <= 0.001) return col;
   float edge = min(uv.y, 1.0 - uv.y);
@@ -65,6 +60,7 @@ vec3 applyInkLetterbox(vec3 col, vec2 uv, float amount, float fiber, float grain
   return mix(vec3(0.055, 0.058, 0.065), margin, inside);
 }
 
+#ifdef INK_CINEMATIC
 vec3 applyThreeBeatImpact(
   vec3 col,
   float grad,
@@ -94,9 +90,10 @@ vec3 applyThreeBeatImpact(
   vec3 bw = vec3(step(0.46 + (ignVal - 0.5) * 0.08, luma(inv)));
   return mix(col, mix(inv, bw, 0.78), k);
 }
+#endif
 `;
 
-export const INK_WORLD_FRAG_SHADER = `
+export const INK_WORLD_STEADY_SHADER = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -109,19 +106,21 @@ uniform sampler2D uRadianceTex;
 uniform sampler2D uSdfTex;
 uniform sampler2D uMineralTex;
 uniform vec4 uInkParams0;
+#ifdef INK_CINEMATIC
 uniform vec2 uShatterOrigin;
 uniform vec4 uShatter;
 uniform vec2 uRayOrigin;
 uniform vec4 uMiracleRays;
-uniform vec2 uResolution;
-uniform vec2 uCameraZoom;
-uniform vec2 uCameraWorldPx;
-uniform vec4 uStages;
-uniform vec4 uEffects;
 uniform vec2 uOriginUV;
-uniform vec3 uSeal;
 uniform vec4 uEclipseParams;
 uniform vec4 uBeatState;
+uniform vec2 uCameraWorldPx;
+#endif
+uniform vec2 uResolution;
+uniform vec2 uCameraZoom;
+uniform vec4 uStages;
+uniform vec4 uEffects;
+uniform vec3 uSeal;
 uniform vec4 uVelocity;
 uniform vec4 uInkMeta;
 uniform vec4 uFluidMeta;
@@ -133,8 +132,10 @@ varying vec2 outTexCoord;
 ${INK_SHADER_COMMON}
 ${INK_PAPER_STAGE}
 ${INK_MINERAL_STAGE}
+#ifdef INK_CINEMATIC
 ${INK_SHATTER_STAGE}
 ${INK_GOD_RAYS_STAGE}
+#endif
 ${INK_BACKLASH_COMPOSITE}
 ${INK_IMPACT_STAGE}
 ${INK_FLUID_COMPOSITE_CHUNK}
@@ -149,9 +150,10 @@ void main() {
   float grain = lut.g;
   float blue = lut.b;
   vec2 worldPx = worldPaperPx(outPaperCoord, uInkTune.y);
-  vec2 anchoredPx = floor(uCameraWorldPx + outTexCoord * (uResolution / logicScale));
   float ignVal = ign(worldPx);
 
+#ifdef INK_CINEMATIC
+  vec2 anchoredPx = floor(uCameraWorldPx + outTexCoord * (uResolution / logicScale));
   vec4 eclipse = computeEclipseLens(outTexCoord, uEclipseParams.xy, aspect, uEclipseParams.z, fiber);
   vec4 shatter = shatterInk(outTexCoord, eclipse.xy, logicPx, px, uShatterOrigin, uShatter, uInkParams0.w, aspect);
   vec2 uv = shatter.xy;
@@ -162,8 +164,15 @@ void main() {
     base.b = texture2D(uMainSampler, uv - shift).b;
   }
 
+#else
+  // Both the main sample and the cross use native source texel centers.
+  vec2 uv = clamp((floor(outTexCoord * uResolution) + 0.5) * px, 0.5 * px, 1.0 - 0.5 * px);
+  vec4 base = texture2D(uMainSampler, uv);
+#endif
+
   float grad = sampleBoilGradient(uMainSampler, uv, px, uInkMeta.x, uInkMeta.z, uEffects.w);
   float effStage = uStages.x;
+#ifdef INK_CINEMATIC
   float waveEdge = 0.0;
   float w = uStages.z;
   if (w < 2.0) {
@@ -174,6 +183,7 @@ void main() {
     float frontW = max(3.0 * length(logicPx), 0.012);
     waveEdge = step(w - frontW, d) * (1.0 - step(w + frontW * 0.45, d)) * step(0.01, w) * step(w, 1.38);
   }
+#endif
   float sealRing = 0.0;
   if (uSeal.z > 0.001) {
     float sDist = length((uv - uSeal.xy) * vec2(aspect, 1.0)) + (fiber - 0.5) * 0.012;
@@ -181,9 +191,13 @@ void main() {
     sealRing = smoothstep(uSeal.z - 0.008, uSeal.z, sDist) * (1.0 - smoothstep(uSeal.z, uSeal.z + 0.009, sDist));
   }
 
-  vec3 col = applyInkStage(base.rgb, effStage, grad, fiber, grain, blue, worldPx, uVelocity, uEffects.z, uInkTune);
+  vec3 col = applyInkStage(base.rgb, effStage, grad, fiber, grain, blue, ignVal, uVelocity, uEffects.z, uInkTune);
   float exempt = 0.0;
-  if (effStage > 0.001 || uMiracleRays.x > 0.001) {
+  if (effStage > 0.001
+#ifdef INK_CINEMATIC
+      || uMiracleRays.x > 0.001
+#endif
+  ) {
     exempt = clamp(chromaticExempt(base.rgb, max(3.0, effStage), 0.0).x * uInkTune.w, 0.0, 1.0);
   }
   if (uInkParams0.x >= 0.0 || uInkParams0.y >= 0.0)
@@ -194,10 +208,13 @@ void main() {
     float outline = smoothstep(0.45, 0.95, grad * uInkTune.x) * uInkMeta.z * clamp(effStage - 2.0, 0.0, 1.0);
     col = mix(col, vec3(0.06, 0.065, 0.075), outline * 0.34 * (1.0 - exempt));
   }
+#ifdef INK_CINEMATIC
   vec3 burnFront = mix(vec3(0.98, 0.24, 0.12), vec3(0.99, 0.96, 0.90), step(0.56, fiber + (ignVal - 0.5) * 0.2));
   vec3 edgeTint = mix(burnFront, vec3(0.95, 0.78, 0.36), uStages.w);
   col = mix(col, edgeTint, waveEdge * 0.92);
+#endif
   col = mix(col, vec3(0.88, 0.16, 0.13), sealRing * 0.90);
+#ifdef INK_CINEMATIC
   if (eclipse.z > 0.001) {
     vec3 einsteinCol = mix(vec3(0.96, 0.24, 0.14), vec3(1.0, 0.95, 0.84), smoothstep(0.35, 0.9, eclipse.z));
     col = mix(col, einsteinCol, clamp(eclipse.z * 0.92, 0.0, 1.0));
@@ -206,12 +223,23 @@ void main() {
     ? ign(mod(floor(outTexCoord / logicPx), 64.0)) : 0.0;
   col = applyInkGodRays(uMainSampler, uSdfTex, col, outTexCoord, logicPx, uRayOrigin,
     uMiracleRays, uRadTransform, uInkParams1.w, aspect, rayJitter, exempt);
+#endif
   col = applyInkLetterbox(col, outTexCoord, uInkMeta.y, fiber, grain, ignVal);
+#ifdef INK_CINEMATIC
   col = applyThreeBeatImpact(col, grad, fiber, ignVal, eclipse.z, uBeatState, max(uEffects.x, uEclipseParams.w));
   float matte = step(0.065 * uInkMeta.y, min(outTexCoord.y, 1.0 - outTexCoord.y));
   if (shatter.z > 0.001 || shatter.w > 0.001)
     col = inkCrackLight(col, shatter.zw * matte, uMiracleRays.z, fiber, rayJitter);
+#endif
   col = applyInkBacklash(col, outTexCoord, logicPx, aspect);
+#ifdef INK_CINEMATIC
+  if (uEffects.x < 0.0) {
+    float paperNegative = step(0.48, 1.0 - luma(col));
+    col = mix(vec3(0.04, 0.04, 0.055), vec3(0.96, 0.94, 0.88), paperNegative);
+  }
+#endif
   gl_FragColor = vec4(col, base.a);
 }
 `;
+
+export const INK_WORLD_FRAG_SHADER = `#define INK_CINEMATIC 1\n${INK_WORLD_STEADY_SHADER}`;

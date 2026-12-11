@@ -1,4 +1,6 @@
 import { CheckpointGrid } from "./checkpointGrid";
+import { chemistryWaterTerrain } from "./chemistryReactions";
+import { chunkKey } from "./dirtyChunkManager";
 import {
   adventureTileAttributes,
   fireTemperature,
@@ -15,11 +17,10 @@ import {
   MAX_SCORCH_SEC,
   appearance,
   elementalRules as config,
-  elementKey,
   neighbors,
 } from "./elementGridState";
 import { makeEvent } from "./events";
-import { type WorldLayers, packSparse } from "./rleSaveCodec";
+import { type WorldLayers, packSparse, unpackSparse } from "./rleSaveCodec";
 import { nextRandom } from "./rng";
 import type { GameEvent } from "./types";
 
@@ -86,7 +87,6 @@ export class ElementGrid extends CheckpointGrid {
     }
     while (this.remainder >= config.stepSec) {
       this.remainder -= config.stepSec;
-      // New ignitions first propagate on the next fixed step.
       this.generation++;
       for (const chunk of this.dirtyChunks.begin()) {
         const occupied = chunk.value.size;
@@ -97,8 +97,9 @@ export class ElementGrid extends CheckpointGrid {
         this.dirtyChunks.settled(chunk, chunk.value.size > 0);
         if (!occupied && chunk.quietTicks >= 3) this.dirtyChunks.remove(chunk);
       }
-      this.water.step(terrain, (x, y, wet) =>
-        this.emitWater(x, y, wet, events),
+      this.water.step(
+        chemistryWaterTerrain(terrain, this.chemistry),
+        (x, y, wet) => this.emitWater(x, y, wet, events),
       );
       afterTick?.();
     }
@@ -108,7 +109,6 @@ export class ElementGrid extends CheckpointGrid {
     super.replay(events);
     this.water.replay((x, y, wet) => this.emitWater(x, y, wet, events));
   }
-
   private emitWater(
     x: number,
     y: number,
@@ -185,8 +185,9 @@ export class ElementGrid extends CheckpointGrid {
         : Math.max(0, t.burning - dt * w.fireDecay);
       if (!t.burning) {
         this.lightRevision++;
-        this.fires.delete(elementKey(t.x, t.y));
+        this.fires.delete(`${t.x},${t.y}`);
         t.scorched = config.emberSec;
+        this.chemistry.extinguished(t.x, t.y);
         t.intensity = 0;
       } else {
         if (reaction.melts) this.meltTile(t, events, true);
@@ -237,11 +238,13 @@ export class ElementGrid extends CheckpointGrid {
     )
       this.deactivate(t);
     if (surface === "clear") {
-      this.cells.delete(elementKey(t.x, t.y));
+      this.cells.delete(chunkKey(t.x, t.y));
     }
   }
   saveLayers(): WorldLayers {
+    const chemistry = packSparse(this.chemistry.rows(), 6);
     return {
+      ...(chemistry.length ? { chemistry } : {}),
       elements: packSparse(this.toJSON(), 3),
       water: this.water.save(),
       explored: this.exploration.save(),
@@ -260,6 +263,8 @@ export class ElementGrid extends CheckpointGrid {
       seed,
     );
     grid.water.restore(layers.water ?? []);
+    if (layers.chemistry)
+      grid.chemistry.load(unpackSparse(layers.chemistry, 6));
     grid.exploration.restore(layers.explored ?? []);
     return grid;
   }

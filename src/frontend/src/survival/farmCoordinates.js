@@ -1,6 +1,12 @@
 import { harvestCropChain } from "../systems/survival/plantSystem.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
-import { INTERACT_REACH, SIZE, distance, point } from "./config.js";
+import {
+  INTERACT_REACH,
+  SIZE,
+  distance,
+  point,
+  wildForageYield,
+} from "./config.js";
 
 export function createFarmCoordinates(deps, actionState) {
   const {
@@ -181,7 +187,7 @@ export function createFarmHarvest(deps, links, rawDeps) {
     const plant = wildPlantAt(x, y);
     if (!plant) return false;
     survival.wildPlantTimers[id] = survival.age + rates.wildRegrowthSec;
-    dropGroundItems(at, { [plant]: 2 });
+    dropGroundItems(at, { [plant]: wildForageYield });
     actionAt("reach", at, "hand");
     sparks(at.x, at.y - 3, wildPlants[plant].color, 6, "wood");
     links.say(`Pick it up${stockLabels[plant]}, Close to pick up.`, "grass");

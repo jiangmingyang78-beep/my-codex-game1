@@ -1,5 +1,5 @@
 import { HUD_ENTITY } from "@/core/ecs/hudTraits";
-import { INK_LIMITS } from "@/features/ink/sim/inkAbilityConfig";
+import { INK_LIMITS, INK_RESONANCE } from "@/features/ink/sim/inkAbilityConfig";
 import {
   type InkHudState,
   InkStatusTrait,
@@ -25,9 +25,14 @@ export const InkAbilityHud = memo(function InkAbilityHud() {
   return ink && <InkReadout ink={ink} />;
 });
 
+const chainDots = Array.from(
+  { length: INK_RESONANCE.chainLength },
+  (_, index) => index + 1,
+);
+
 function InkReadout({ ink }: InkAbilityHudProps) {
   const cd = Math.ceil(ink.reshapeCooldownSec);
-  const paper = ink.polarity === "PAPER_WHITE";
+  const paper = ink.combatPolarity === "white";
   const prevStageRef = useRef(ink.stage);
   const prevPolRef = useRef(ink.polarity);
   const [stamp, setStamp] = useState<{ key: number; label: string } | null>(
@@ -85,12 +90,62 @@ function InkReadout({ ink }: InkAbilityHudProps) {
           </div>
         </div>
 
-        {ink.stage === 4 && ink.polarity && (
-          <p className="text-foreground">
-            {paper ? "Paper" : "Ink"}
-            {ink.sealActive ? " · Outside seal: " : " · "}
-            {paper ? "Faster movement · Extra Soul Drain" : "Slower movement"}
-            {ink.riftAvailable && " · Rift Ready"}
+        {ink.stage === 4 && ink.combatPolarity && (
+          <div className="flex flex-wrap items-center gap-x-2 text-foreground">
+            <span data-ink-combat-polarity={ink.combatPolarity}>
+              {ink.combatPolarity === "neutral"
+                ? "Cinnabar"
+                : paper
+                  ? "White · Paper"
+                  : "Black · Ink"}
+            </span>
+            <span
+              aria-label={`Ink chain ${ink.chainCount} of ${INK_RESONANCE.chainLength}, level ${ink.chainLevel}`}
+              className="inline-flex items-center gap-1"
+              data-ink-chain={ink.chainCount}
+            >
+              {chainDots.map((dot) => (
+                <span
+                  key={dot}
+                  aria-hidden="true"
+                  className={`size-2 rounded-full border ${
+                    dot > ink.chainCount
+                      ? "border-muted-foreground/50"
+                      : ink.chainPolarity === "black"
+                        ? "border-stone-400 bg-black"
+                        : "border-amber-100 bg-amber-100/20"
+                  }`}
+                />
+              ))}
+              {ink.chainLevel > 0 && (
+                <span aria-hidden="true">{ink.chainLevel}</span>
+              )}
+            </span>
+            {ink.riftAvailable && (
+              <span
+                className={
+                  ink.riftCharged ? "font-semibold text-amber-200" : ""
+                }
+              >
+                [E] Rift Ready
+              </span>
+            )}
+          </div>
+        )}
+
+        {ink.polarity && (
+          <p data-hud-ink-caption className="text-muted-foreground">
+            {ink.polarity === "PAPER_WHITE" ? "Paper" : "Ink"} ·{" "}
+            {ink.sealActive && "Outside seal: "}
+            {ink.polarity === "PAPER_WHITE"
+              ? "Faster movement · Extra Soul Drain"
+              : "Slower movement"}
+          </p>
+        )}
+
+        {(ink.wet || ink.brittle) && (
+          <p className="text-sky-200" data-hud-ink-caption>
+            {ink.brittle ? "Brittle · Frost slowed" : "Wet"}
           </p>
         )}
 

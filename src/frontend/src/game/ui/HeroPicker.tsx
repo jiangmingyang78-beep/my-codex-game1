@@ -1,29 +1,35 @@
 import { LockKeyhole } from "lucide-react";
+import { useId } from "react";
 import { HeroPortrait } from "./Overlays";
 import { commands } from "./commands";
 import type { UiState } from "./store";
 
 export function HeroPicker({ title }: { title: UiState["title"] }) {
+  const rosterId = useId();
   const selected = title.heroes.find(
     ({ definition }) => definition.id === title.selectedHeroId,
   );
   const hero = selected?.definition;
   return (
     <>
-      <div
+      <fieldset
         aria-label="Choose a hero"
         className="grid grid-cols-2 gap-1 min-[400px]:grid-cols-3 sm:grid-cols-5 sm:gap-2"
       >
-        {title.heroes.map(({ definition, unlocked }) => {
+        {title.heroes.map(({ definition, unlocked, unlockText }) => {
           const active = definition.id === title.selectedHeroId;
           const color = active
             ? "border-ember bg-ember/10 text-ember"
             : "border-border bg-muted text-foreground";
+          const unlockId = unlocked
+            ? undefined
+            : `${rosterId}-unlock-${definition.id}`;
           return (
             <button
               key={definition.id}
               type="button"
               aria-pressed={active}
+              aria-describedby={unlockId}
               onClick={() => commands.selectHero(definition.id)}
               className={`flex min-w-0 flex-col items-center gap-1.5 border-2 px-1 py-2 hover:border-frost focus-visible:outline-2 focus-visible:outline-frost ${color}`}
             >
@@ -54,10 +60,15 @@ export function HeroPicker({ title }: { title: UiState["title"] }) {
                 )}
                 {unlocked ? "Unlocked" : "Locked"}
               </span>
+              {unlockId && (
+                <span hidden id={unlockId}>
+                  Unlock requirement: {unlockText}
+                </span>
+              )}
             </button>
           );
         })}
-      </div>
+      </fieldset>
       {hero && (
         <div
           className="pixel-panel-flat flex items-start gap-3 px-3 py-2.5 text-sm"

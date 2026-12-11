@@ -1,6 +1,12 @@
 // @ts-check
+import { brushCutoff, playProceduralCue } from "../audio/proceduralSounds";
+import { INK_GESTURE } from "../features/ink/sim/inkAbilityConfig";
+import { InkGestureInput } from "../features/ink/view/input/inkGestureInput";
 import { setSnapshotReader } from "../game/diagnostics/report";
 import { bindPageLifecycle } from "../game/runtime/pageLifecycle";
+import { SIZE } from "./config.js";
+import { survivalInkState } from "./inkCombat.js";
+import { castSurvivalInkGesture } from "./inkGestureCast.js";
 import { bindSurvivalInputs } from "./inputBindings.js";
 import { wireDeps } from "./survivalWireHelper.js";
 
@@ -61,11 +67,42 @@ export function launchSurvivalEntry(run) {
 
   run.changeMode("survival");
 
+  const brush = new InkGestureInput({
+    canvas: run.canvas,
+    brushSound(speed) {
+      if (!run.muted)
+        playProceduralCue(run.getContext(), run.getMix(), "inkBrush", {
+          cutoff: brushCutoff(speed),
+        });
+    },
+    canUse: () =>
+      run.mode === "survival" && run.phase === "play" && !run.runtimeSuspended,
+    ready: () => !(survivalInkState(run)?.cooldown > 0),
+    tileSize: SIZE,
+    toWorld: (x, y) => {
+      const bounds = run.canvas.getBoundingClientRect();
+      return {
+        x: run.camera.x + ((x - bounds.left) * run.canvas.width) / bounds.width,
+        y:
+          run.camera.y + ((y - bounds.top) * run.canvas.height) / bounds.height,
+      };
+    },
+  });
+  run.inkGestureFrame = () => {
+    if (run.mode !== "survival" || run.phase !== "play") {
+      brush.cancel();
+      return 1;
+    }
+    const cast = brush.take();
+    if (cast) castSurvivalInkGesture(run, cast);
+    return brush.active ? INK_GESTURE.survivalRate : 1;
+  };
   run.runtimeSuspended = false;
   const lifecycle = bindPageLifecycle({
     canvas: run.canvas,
     suspend() {
       run.runtimeSuspended = true;
+      brush.cancel();
       run.clearGameplayInput();
       run.writeSave();
     },
@@ -79,7 +116,11 @@ export function launchSurvivalEntry(run) {
     },
     unlockAudio: run.unlockAudio,
   });
-  if (import.meta.hot) import.meta.hot.dispose(lifecycle.dispose);
+  if (import.meta.hot)
+    import.meta.hot.dispose(() => {
+      brush.destroy();
+      lifecycle.dispose();
+    });
 
   requestAnimationFrame(run.frame);
 }

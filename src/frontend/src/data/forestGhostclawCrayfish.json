@@ -1,0 +1,33 @@
+{
+  "name": "Ghostclaw Cave Crayfish",
+  "palette": {
+    "D": "#363532",
+    "P": "#d8c1a3",
+    "S": "#aa7f70",
+    "H": "#f0dfbe"
+  },
+  "frames": [
+    [
+      ".........D.D.",
+      "........DPD.D",
+      "....D.D.DHSD.",
+      "DD.DDPDDSDD..",
+      "DPDPHPPDD....",
+      "SDDDPSSDDDD..",
+      "....D.D.DHPD.",
+      "........DPD.D",
+      ".........D.D."
+    ],
+    [
+      "..........D..",
+      "........DDPDD",
+      "....D..DPHSD.",
+      "DD.DDPDDSDD..",
+      "DPDPHPPDD....",
+      "SDDDPSSDDDD..",
+      "...D.D.DDHPD.",
+      ".........DPDD",
+      "..........D.."
+    ]
+  ]
+}

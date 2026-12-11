@@ -2,9 +2,10 @@ import { offerTorii } from "../systems/myth/mythAutomation.ts";
 import { shelterOffering } from "../systems/myth/ritualFacilities.ts";
 import { facilities } from "../systems/survival/facilities.ts";
 import { getPlantDef } from "../systems/survival/plantSystem.ts";
-import { MAX_HP, SIZE, distance } from "./config.js";
+import { SIZE, distance } from "./config.js";
 import { farmPlotProgress } from "./farmPlotClock.js";
 import { materialShortfall } from "./materialShortfall.js";
+import { survivalInkMaxHp } from "./survivalInkHealth.js";
 import { restUntilDawn } from "./survivalRest.js";
 
 export function createFarmHandActions(deps, links) {
@@ -48,9 +49,13 @@ export function createFarmHandActions(deps, links) {
         return false;
       }
       const canBake = stockCanPay(recipes.bread.cost);
-      const canRecover = survival.hunger >= 42 && player.hp < MAX_HP;
-      if (canRecover && (player.hp <= MAX_HP / 2 || !canBake)) {
-        player.hp = MAX_HP;
+      const canRecover =
+        survival.hunger >= 42 && player.hp < survivalInkMaxHp(survival);
+      if (
+        canRecover &&
+        (player.hp <= survivalInkMaxHp(survival) / 2 || !canBake)
+      ) {
+        player.hp = survivalInkMaxHp(survival);
         survival.hunger -= 12;
         renderHud();
         links.say("Life has been restored by the bonfire.", "heal");

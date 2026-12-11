@@ -56,8 +56,9 @@ export class InkFluidBridge {
     reducedMotion: boolean,
   ) {
     this.cam = scene.cameras.main as CamMatrix;
-    if (!("gl" in scene.game.renderer))
-      this.backlashCorners = new InkBacklashCorners(scene);
+    const renderer = scene.game.renderer;
+    if ("gl" in renderer) renderer.on("losewebgl", this.discardGlResources);
+    else this.backlashCorners = new InkBacklashCorners(scene);
     installSnowGpuTimer(scene);
     this.fluid = new InkFluidField(highQuality, reducedMotion);
     this.radiance = new InkRadiancePass(highQuality, reducedMotion);
@@ -146,6 +147,13 @@ export class InkFluidBridge {
     );
     return this.miracleQuality.tier;
   }
+
+  private readonly discardGlResources = (): void => {
+    this.fluid.discardLostContext();
+    this.radiance.discardLostContext();
+    this.backlash.discardLostContext();
+    this.markRadianceDirty();
+  };
 
   reset(postFx?: InkWorldPostFX | null): void {
     postFx?.setFluidField(null);
@@ -241,6 +249,7 @@ export class InkFluidBridge {
   destroy(postFx: InkWorldPostFX | null): void {
     this.reset(postFx);
     const r = this.scene.game.renderer;
+    if ("gl" in r) r.off("losewebgl", this.discardGlResources);
     const gl = "gl" in r ? r.gl : undefined;
     this.fluid.destroy(gl);
     this.backlash.destroy();

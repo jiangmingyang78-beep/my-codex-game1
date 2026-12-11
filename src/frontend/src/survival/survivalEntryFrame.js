@@ -1,3 +1,4 @@
+import { directorDirective } from "../core/tensionDirector";
 import { createAmbientBudget } from "../systems/survival/frontierEcology.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 import { SIZE } from "./config.js";
@@ -24,6 +25,8 @@ export function createSurvivalEntryFrame(run) {
     run.last = now;
     run.clock += dt;
     run.frameDt = dt;
+    const inkRate = run.inkGestureFrame?.() ?? 1;
+    const simDt = dt * inkRate;
     if (
       run.phase !== "paused" &&
       run.phase !== "gear" &&
@@ -31,7 +34,7 @@ export function createSurvivalEntryFrame(run) {
       run.phase !== "worlds" &&
       run.phase !== "tech"
     ) {
-      run.tick += dt;
+      run.tick += simDt;
     }
     if (run.phase === "play") {
       run.effects(dt);
@@ -41,7 +44,7 @@ export function createSurvivalEntryFrame(run) {
       }
       const frozen = run.hitStop;
       run.hitStop = Math.max(0, frozen - dt);
-      if (dt > frozen) run.update(dt - frozen);
+      if (dt > frozen) run.update((dt - frozen) * inkRate);
     } else if (run.phase === "pack") {
       if (run.getCraftJob() && run.$("packDialog").open) run.advanceCraft(dt);
     } else if (
@@ -60,7 +63,8 @@ export function createSurvivalEntryFrame(run) {
         ? shelterWindLevel(
             run.weatherMods.windX,
             run.survivalViews.shelterStrength,
-          )
+          ) *
+          (0.85 + 0.35 * directorDirective(run.survival).atmosphereIntensity)
         : 0;
     const inPines =
       import.meta.env.DEV &&

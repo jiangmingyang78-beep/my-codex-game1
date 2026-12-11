@@ -7,7 +7,7 @@ import type { Projectile } from "@/core/types";
 import { chaseDisplacement } from "../movement";
 import { HERO_RADIUS } from "./combatMath";
 import { PLAYER, actor } from "./ecology";
-import { attackSeeds, moveEnemyBy } from "./enemyMovement";
+import { advanceLunge, moveEnemyBy } from "./enemyMovement";
 import { projectilePool, spawnEnemyProjectile } from "./projectilePool";
 
 import { solidAt } from "../world/collision";
@@ -122,17 +122,13 @@ function updateAttack(
     }
     e.hitDone = true;
   }
-  attackSeeds[move.type]?.update(e, sec, hero, {
-    move,
-    tileSize: tile,
-    contactRadiusPx: CONTACT_PX,
-    moveBy: (dx, dy) => moveEnemyBy(state, sys, e, dx, dy),
-    strikeHero: () => {
-      if (hit(def.attackDamage) && hero === state.hero && move.lightDamage)
-        state.hero.light = Math.max(0, state.hero.light - move.lightDamage);
-      e.hitDone = true;
-    },
-  });
+  if (move.type !== "lunge" && move.type !== "charge") return;
+  advanceLunge(state, sys, e, move, sec);
+  if (!e.hitDone && Math.hypot(hero.x - e.x, hero.y - e.y) <= CONTACT_PX) {
+    if (hit(def.attackDamage) && hero === state.hero && move.lightDamage)
+      state.hero.light = Math.max(0, state.hero.light - move.lightDamage);
+    e.hitDone = true;
+  }
 }
 
 type LegacyChase = {
@@ -152,7 +148,6 @@ export function updateLegacyEnemy(
   chase?: LegacyChase,
 ): void {
   const tile = sys.data.tileSize;
-  const dist = Math.hypot(hero.x - e.x, hero.y - e.y);
   const move = currentMove(def, e);
   e.cooldownSec = Math.max(0, e.cooldownSec - sec);
   switch (e.phase) {
@@ -171,6 +166,9 @@ export function updateLegacyEnemy(
           );
         return;
       }
+      const dx = hero.x - e.x;
+      const dy = hero.y - e.y;
+      const dist = Math.hypot(dx, dy);
       if (e.cooldownSec <= 0 && dist <= move.triggerRangeTiles * tile) {
         startWindup(
           e,
@@ -183,13 +181,13 @@ export function updateLegacyEnemy(
       }
       if (dist > CONTACT_PX) {
         const v = (def.moveSpeedPxPerSec * sec) / dist;
-        const dx = (hero.x - e.x) * v;
-        const dy = (hero.y - e.y) * v;
-        if (chase) chase.pursue(e, dx, dy);
+        const stepX = dx * v;
+        const stepY = dy * v;
+        if (chase) chase.pursue(e, stepX, stepY);
         else if (hero === state.hero) {
-          const path = chaseDisplacement(state, sys, e, dx, dy);
+          const path = chaseDisplacement(state, sys, e, stepX, stepY);
           moveEnemyBy(state, sys, e, path.x, path.y);
-        } else moveEnemyBy(state, sys, e, dx, dy);
+        } else moveEnemyBy(state, sys, e, stepX, stepY);
       }
       return;
     }

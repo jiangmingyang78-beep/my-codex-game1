@@ -1,0 +1,33 @@
+{
+  "name": "Frostvein Leafhopper",
+  "region": "deep_woods",
+  "bank": [116, 35],
+  "palette": {
+    "d": "#26362e",
+    "m": "#56664b",
+    "s": "#738356",
+    "l": "#a8af76",
+    "h": "#d4d6a3",
+    "e": "#222839"
+  },
+  "frames": [
+    [
+      "...........",
+      "......dd...",
+      "...dddmsd..",
+      "..dmsshle.d",
+      "ddmllshsd..",
+      "..dddsdd.d.",
+      "....d..d..."
+    ],
+    [
+      "......dd...",
+      "...dddmsd..",
+      "..dmsshle.d",
+      "ddmllshsd..",
+      "..dddsdd.d.",
+      "...d..d....",
+      "..........."
+    ]
+  ]
+}

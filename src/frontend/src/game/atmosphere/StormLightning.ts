@@ -7,11 +7,8 @@ import { RENDER_DEPTH } from "../renderDepth";
 const FLASH_SEC = 0.16;
 type Point = readonly [x: number, y: number];
 
-function drawPixelPath(
-  graphics: Phaser.GameObjects.Graphics,
-  points: readonly Point[],
-  thickness: number,
-): void {
+function pixelOffsets(points: readonly Point[], side: number): Point[] {
+  const offsets: Point[] = [];
   for (let i = 1; i < points.length; i++) {
     const [x, y] = points[i - 1];
     const [endX, endY] = points[i];
@@ -19,14 +16,41 @@ function drawPixelPath(
     const dy = endY - y;
     const steps = Math.max(Math.abs(dx), Math.abs(dy));
     for (let step = 0; step <= steps; step++) {
-      graphics.fillRect(
-        Math.round(x + (step * dx) / steps),
+      offsets.push([
+        Math.round(side * (x + (step * dx) / steps)),
         Math.round(y + (step * dy) / steps),
-        thickness,
-        thickness,
-      );
+      ]);
     }
   }
+  return offsets;
+}
+
+const MAIN: readonly Point[] = [
+  [0, 0],
+  [-9, 9],
+  [1, 16],
+  [-12, 27],
+];
+const FORK: readonly Point[] = [
+  [1, 16],
+  [8, 22],
+  [4, 30],
+];
+const bolt = (side: number) => ({
+  main: pixelOffsets(MAIN, side),
+  fork: pixelOffsets(FORK, side),
+});
+const LEFT_BOLT = bolt(-1);
+const RIGHT_BOLT = bolt(1);
+
+function drawPixelPath(
+  graphics: Phaser.GameObjects.Graphics,
+  offsets: readonly Point[],
+  startX: number,
+  thickness: number,
+): void {
+  for (const [x, y] of offsets)
+    graphics.fillRect(startX + x, y, thickness, thickness);
 }
 
 export class StormLightning {
@@ -70,25 +94,14 @@ export class StormLightning {
 
     const age = elapsed - this.struckAt;
     const visible = playing && age >= 0 && age < FLASH_SEC;
-    this.graphics.setVisible(visible);
+    if (this.graphics.visible !== visible) this.graphics.setVisible(visible);
     if (!visible) return;
 
     const { camera, graphics } = this;
     const width = camera.width / camera.zoomX;
     const height = camera.height / camera.zoomY;
     const startX = Math.round(width * (this.side < 0 ? 0.18 : 0.77));
-    const x = (offset: number) => startX + this.side * offset;
-    const main = [
-      [x(0), 0],
-      [x(-9), 9],
-      [x(1), 16],
-      [x(-12), 27],
-    ] as const;
-    const fork = [
-      [x(1), 16],
-      [x(8), 22],
-      [x(4), 30],
-    ] as const;
+    const { main, fork } = this.side < 0 ? LEFT_BOLT : RIGHT_BOLT;
     const muted = this.reducedMotion || !getPlayerFeedback().heroFlashes;
     const opacity = muted ? 0.29 : 1 - age / FLASH_SEC;
     graphics.setPosition(
@@ -98,12 +111,12 @@ export class StormLightning {
     graphics.clear();
     if (!muted) {
       graphics.fillStyle(0x6c9ecd, opacity * 0.28);
-      drawPixelPath(graphics, main, 4);
-      drawPixelPath(graphics, fork, 3);
+      drawPixelPath(graphics, main, startX, 4);
+      drawPixelPath(graphics, fork, startX, 3);
     }
     graphics.fillStyle(muted ? 0x80a4c6 : 0xdcefff, opacity * 0.82);
-    drawPixelPath(graphics, main, 1);
-    drawPixelPath(graphics, fork, 1);
+    drawPixelPath(graphics, main, startX, 1);
+    drawPixelPath(graphics, fork, startX, 1);
   }
 
   destroy(): void {

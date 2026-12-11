@@ -50,7 +50,7 @@ export function createPinecacheNutcracker(
       const visible =
         state.phase === "day" &&
         (weather === "clear" || weather === "light_snow");
-      bird.setVisible(visible);
+      if (bird.visible !== visible) bird.setVisible(visible);
       if (!visible) return;
       const beat = state.elapsedSec % 6;
       const key = !motion?.matches && beat >= 2 && beat < 3.4 ? cache : alert;

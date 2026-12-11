@@ -101,10 +101,11 @@ body {
   border-color: var(--forest-gold);
   color: var(--forest-gold);
 }
-.forest button:hover:enabled {
+.forest button:hover:enabled:not([aria-disabled="true"]) {
   background: #46523a;
 }
-.forest button:disabled {
+.forest button:disabled,
+.forest button[aria-disabled="true"] {
   cursor: default;
   opacity: 0.65;
 }

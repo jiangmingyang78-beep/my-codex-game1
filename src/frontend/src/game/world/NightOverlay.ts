@@ -52,7 +52,7 @@ export class NightOverlay {
   private readonly render = (): void => {
     const view = this.camera.worldView;
     if (this.darkness <= 0.01) {
-      this.image.setVisible(false);
+      if (this.image.visible) this.image.setVisible(false);
       return;
     }
     const tile = this.grid?.tileSize ?? 16;
@@ -62,8 +62,10 @@ export class NightOverlay {
     const h = Math.ceil(view.height) + tile + 1;
     const cols = Math.ceil(w / tile);
     const rows = Math.ceil(h / tile);
-    const tint = Math.round(63 * Math.min(1, this.darkness / 0.8));
-    this.image.setVisible(true).setAlpha(Math.min(1, this.darkness / 0.8));
+    const alpha = Math.min(1, this.darkness / 0.8);
+    const tint = Math.round(63 * alpha);
+    if (!this.image.visible) this.image.setVisible(true);
+    if (this.image.alpha !== alpha) this.image.setAlpha(alpha);
     const revision = this.grid?.viewRevision(x, y, w, h) ?? 0;
     if (
       this.texture.width === cols &&
@@ -85,7 +87,7 @@ export class NightOverlay {
       this.texture.setFilter(1); // Phaser.Textures.FilterMode.NEAREST
       this.image.setSizeToFrame().setOrigin(0).setScale(tile);
     }
-    this.image.setPosition(x, y).setVisible(true);
+    this.image.setPosition(x, y);
     const g = this.texture.getContext();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "copy";

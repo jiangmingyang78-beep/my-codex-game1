@@ -1,5 +1,5 @@
 import type { EnemyDef } from "@/core/dataTypes";
-import type { EnemyState } from "@/core/types";
+import type { EnemyState, RunState, Systems } from "@/core/types";
 import { HERO_RADIUS } from "../movement";
 import { BOSS_CONTACT_PX } from "./bossCombat";
 import type { BossStrike } from "./bossFsm";
@@ -198,4 +198,59 @@ export function evaluateDashTell(
     if (priority === 3) break;
   }
   return { threatened, bestSource: best?.source };
+}
+
+/** The cast only holds its HP cost when a telegraph or a live shot can reach the hero. */
+export function hasInkCounterThreat(
+  state: RunState,
+  sys: Systems,
+  windowSec: number,
+): boolean {
+  const { hero } = state;
+  for (const shot of state.projectiles) {
+    if (shot.targetId && shot.targetId !== PLAYER) continue;
+    if (
+      Math.hypot(hero.x - shot.x, hero.y - shot.y) <= HERO_RADIUS + 3 ||
+      inSegment(
+        shot.x,
+        shot.y,
+        shot.vx,
+        shot.vy,
+        Math.hypot(shot.vx, shot.vy) * Math.min(windowSec, shot.lifeSec),
+        HERO_RADIUS + 3,
+        hero.x,
+        hero.y,
+      )
+    )
+      return true;
+  }
+  for (const id in state.enemiesById) {
+    const enemy = state.enemiesById[id];
+    if (enemy.hp <= 0 || (enemy.targetId && enemy.targetId !== PLAYER))
+      continue;
+    const def = sys.data.enemies.get(enemy.enemyId);
+    if (!def) continue;
+    const tile = sys.world.tileSize;
+    if (
+      enemy.phase === "attack" &&
+      !enemy.hitDone &&
+      Math.hypot(hero.x - enemy.x, hero.y - enemy.y) <= BOSS_CONTACT_PX
+    )
+      return true;
+    if (enemy.bossFsm) {
+      const boss = bossEnemyWindup(enemy, def);
+      if (
+        boss &&
+        enemy.bossFsm.remainingSec <= windowSec &&
+        inBossTell(enemy, boss.move, hero, tile)
+      )
+        return true;
+    } else if (
+      enemy.phase === "windup" &&
+      enemy.phaseSec <= windowSec &&
+      inOrdinaryTell(enemy, def, hero, tile)
+    )
+      return true;
+  }
+  return false;
 }
