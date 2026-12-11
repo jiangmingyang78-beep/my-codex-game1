@@ -1,0 +1,88 @@
+name: Approve visual snapshots
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  authorize:
+    if: >-
+      github.event.issue.pull_request && contains(github.event.comment.body, '/approve-snapshots') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      same_repo: ${{ steps.pr.outputs.same_repo }}
+      head_ref: ${{ steps.pr.outputs.head_ref }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+    steps:
+      - name: Verify open PR and repository identity
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          echo 'same_repo=false' >> "$GITHUB_OUTPUT"
+          if ! printf '%s\n' "$COMMENT" | grep -Eq '^[[:blank:]]*/approve-snapshots[[:space:]]*$'; then exit 0; fi
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if [[ "$(jq -r '.state' <<< "$pr")" != 'open' ||
+                "$(jq -r '.head.repo.full_name' <<< "$pr")" != "$GITHUB_REPOSITORY" ]]; then
+            echo '::notice::Snapshot updates require an open pull request from this repository.'
+            exit 0
+          fi
+          head_ref=$(jq -er '.head.ref' <<< "$pr")
+          head_sha=$(jq -er '.head.sha' <<< "$pr")
+          git check-ref-format "refs/heads/$head_ref"
+          [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$head_ref" == 'main' || "$head_ref" == 'gh-pages' ]]; then exit 0; fi
+          printf 'head_ref=%s\nhead_sha=%s\nsame_repo=true\n' "$head_ref" "$head_sha" >> "$GITHUB_OUTPUT"
+
+  update-snapshots:
+    needs: authorize
+    if: needs.authorize.outputs.same_repo == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.authorize.outputs.head_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Refresh snapshots
+        env:
+          E2E_TARGET: visual-snapshots
+        run: pnpm exec playwright test --update-snapshots
+      - name: Push the approved snapshot changes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPROVED_REF: ${{ needs.authorize.outputs.head_ref }}
+          APPROVED_SHA: ${{ needs.authorize.outputs.head_sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$APPROVED_SHA"
+          git add -- ':(glob)tests/e2e/opt-stack-snapshots.spec.ts-snapshots/*.png'
+          if git diff --cached --quiet; then exit 0; fi
+          git -c core.hooksPath=/dev/null \
+            -c 'user.name=github-actions[bot]' \
+            -c 'user.email=41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Update approved visual snapshots'
+          target="refs/heads/$APPROVED_REF"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c core.hooksPath=/dev/null -c "http.$GITHUB_SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" \
+            push --force-with-lease="$target:$APPROVED_SHA" origin "HEAD:$target"
