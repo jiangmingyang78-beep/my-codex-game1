@@ -114,6 +114,47 @@ function checkEncounter(
     );
 }
 
+type ResidentRegion = Systems["data"]["regionList"][number];
+const residentRegionIds = new WeakMap<
+  Systems["data"]["regionList"],
+  {
+    entries: readonly (readonly [
+      ResidentRegion,
+      ResidentRegion["residentSpawns"],
+    ])[];
+    ids: Map<string, string>;
+  }
+>();
+function residentRegionId(sys: Systems, spawnId: string) {
+  const regions = sys.data.regionList;
+  let cached = residentRegionIds.get(regions);
+  // Rebuild the first-match index when the editor replaces a region or its roster.
+  let stale = cached?.entries.length !== regions.length;
+  if (cached && !stale) {
+    for (let i = 0; i < regions.length; i++) {
+      const region = regions[i];
+      const [before, spawns] = cached.entries[i];
+      if (before !== region || spawns !== region.residentSpawns) {
+        stale = true;
+        break;
+      }
+    }
+  }
+  if (!cached || stale) {
+    const entries = regions.map(
+      (region) => [region, region.residentSpawns] as const,
+    );
+    const ids = new Map<string, string>();
+    for (const [region, spawns] of entries) {
+      for (const spawn of spawns) {
+        if (spawn && !ids.has(spawn.spawnId)) ids.set(spawn.spawnId, region.id);
+      }
+    }
+    cached = { entries, ids };
+    residentRegionIds.set(regions, cached);
+  }
+  return cached.ids.get(spawnId);
+}
 /** Removes a defeated enemy, records resident defeats by spawn id, drops loot and checks rewards. */
 export function defeatEnemy(
   state: RunState,
@@ -166,10 +207,9 @@ export function defeatEnemy(
     );
   }
   if (enemy.nightRound === null) {
-    const region = sys.data.regionList.find((r) =>
-      r.residentSpawns.some((s) => s.spawnId === enemy.spawnId),
-    );
-    if (region) checkEncounter(state, sys, region.id, enemy.x, enemy.y, events);
+    const regionId = residentRegionId(sys, enemy.spawnId);
+    if (regionId !== undefined)
+      checkEncounter(state, sys, regionId, enemy.x, enemy.y, events);
   }
   const elite =
     playerKill &&
@@ -205,7 +245,13 @@ export function collectGroundLoot(
   const { hero } = state;
   for (const id in state.groundLoot) {
     const loot = state.groundLoot[id];
-    if (Math.hypot(loot.x - hero.x, loot.y - hero.y) > PICKUP_RADIUS_PX) {
+    const dx = loot.x - hero.x;
+    const dy = loot.y - hero.y;
+    if (
+      (Math.abs(dx) > PICKUP_RADIUS_PX && !Number.isNaN(dy)) ||
+      (Math.abs(dy) > PICKUP_RADIUS_PX && !Number.isNaN(dx)) ||
+      Math.hypot(dx, dy) > PICKUP_RADIUS_PX
+    ) {
       loot.refusedNotified = false;
       continue;
     }

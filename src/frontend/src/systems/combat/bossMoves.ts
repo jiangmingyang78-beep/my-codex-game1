@@ -42,10 +42,10 @@ export function bossProfileAtHealth(def: EnemyDef, hp: number): number {
 
 function normalizedMove(
   def: EnemyDef,
+  attack: EnemyDef["attack"],
   stage?: EnemyPhaseStage,
   slot = 0,
 ): BossMove {
-  const attack = { ...def.attack, ...stage?.overrides?.attack };
   const move = attack.moves?.[slot] ?? attack;
   const seed = stage?.seedType ?? def.seedType;
   const kind =
@@ -97,9 +97,10 @@ function makePattern(
   windupMultiplier: number,
   stage?: EnemyPhaseStage,
 ): BossPattern {
-  const first = normalizedMove(def, stage);
+  const attack = { ...def.attack, ...stage?.overrides?.attack };
+  const first = normalizedMove(def, attack, stage);
   const next = def.attack.moves?.[1]
-    ? normalizedMove(def, stage, 1)
+    ? normalizedMove(def, attack, stage, 1)
     : { ...first };
   if (
     !def.attack.moves?.[1] &&

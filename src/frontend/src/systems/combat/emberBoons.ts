@@ -52,16 +52,19 @@ export function drawEmberBoons(
   const pool = [...catalog];
   const result: EmberBoon[] = [];
   while (result.length < BOON_OFFER_SIZE && pool.length) {
-    const total = pool.reduce(
-      (sum, boon) => sum + BOON_WEIGHTS[boon.rarity],
-      0,
-    );
+    let total = 0;
+    for (const boon of pool) total += BOON_WEIGHTS[boon.rarity];
     let roll = rng() * total;
-    const index = pool.findIndex((boon) => {
-      roll -= BOON_WEIGHTS[boon.rarity];
-      return roll < 0;
-    });
-    result.push(pool.splice(index, 1)[0]);
+    let index = 0;
+    for (; index < pool.length; index++) {
+      roll -= BOON_WEIGHTS[pool[index].rarity];
+      if (roll < 0) break;
+    }
+    // A caller's RNG that never crosses zero used to select splice(-1, 1).
+    if (index === pool.length) index--;
+    result.push(pool[index]);
+    for (let i = index + 1; i < pool.length; i++) pool[i - 1] = pool[i];
+    pool.pop();
   }
   return result;
 }

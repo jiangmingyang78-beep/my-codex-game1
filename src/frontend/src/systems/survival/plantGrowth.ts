@@ -52,8 +52,9 @@ export function advanceStages(
   def: PlantDef,
   canMature?: (plant: Plant) => boolean,
 ) {
-  while (plant.stage < 2 && plant.growthSec >= def.stageSec[plant.stage]) {
+  while (plant.stage < 2) {
     const duration = def.stageSec[plant.stage];
+    if (!(plant.growthSec >= duration)) break;
     if (plant.stage === 1 && def.solid && canMature?.(plant) === false) {
       plant.growthSec = duration;
       return;

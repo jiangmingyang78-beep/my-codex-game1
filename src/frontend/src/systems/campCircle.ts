@@ -5,10 +5,15 @@ export type FireCircle = Point & { radius: number };
 
 const CAMP_ENTRY_COOLDOWN_SEC = 10;
 
+function withinRadius(dx: number, dy: number, radius: number) {
+  if (Math.abs(dx) > radius || Math.abs(dy) > radius) return false;
+  return Math.hypot(dx, dy) <= radius;
+}
+
 export function insideFireCircle(at: Point, circle: FireCircle): boolean {
   return (
     circle.radius > 0 &&
-    Math.hypot(at.x - circle.x, at.y - circle.y) <= circle.radius
+    withinRadius(at.x - circle.x, at.y - circle.y, circle.radius)
   );
 }
 
@@ -48,16 +53,12 @@ export function inFireCircle(
   const { world, data } = sys;
   const camp = world.campfire;
   const r = campRadiusPx(state, sys);
-  if (Math.hypot(x - camp.x, y - camp.y) <= r) return true;
+  if (withinRadius(x - camp.x, y - camp.y, r)) return true;
   const relayR = data.balance.camp.relayRadiusTiles * data.tileSize;
   for (const id of data.relaySocketIds) {
+    if (!state.changesByObjectId[id]?.lit) continue;
     const socket = world.objects.get(id);
-    if (
-      socket &&
-      state.changesByObjectId[id]?.lit &&
-      Math.hypot(x - socket.x, y - socket.y) <= relayR
-    )
-      return true;
+    if (socket && withinRadius(x - socket.x, y - socket.y, relayR)) return true;
   }
   return false;
 }
@@ -77,8 +78,9 @@ export function forEachFireSource(
   );
   let fixtures = fixturesByWorld.get(world);
   if (!fixtures) {
-    fixtures = world.objectList.filter((o) =>
-      ["relay_socket", "mirror_lamp", "beacon"].includes(o.kind),
+    fixtures = world.objectList.filter(
+      ({ kind }) =>
+        kind === "relay_socket" || kind === "mirror_lamp" || kind === "beacon",
     );
     fixturesByWorld.set(world, fixtures);
   }

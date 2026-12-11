@@ -91,9 +91,9 @@ export function skirtLight(
     }
     const probe = light.blockAtPixel(e.x + x * tile, e.y + y * tile);
     if (
+      probe < best &&
       (inside ||
-        light.blockAtPixel(e.x + x * speed, e.y + y * speed) < threshold) &&
-      probe < best
+        light.blockAtPixel(e.x + x * speed, e.y + y * speed) < threshold)
     ) {
       best = probe;
       chosenX = x;
