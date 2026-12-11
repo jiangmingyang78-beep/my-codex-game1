@@ -96,18 +96,36 @@ const gradients = [
 const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const unit = (t: number) => Math.min(1, Math.max(0, t));
 
+function gradientDot(
+  seed: number,
+  x: number,
+  y: number,
+  salt: number,
+  u: number,
+  v: number,
+) {
+  const [gx, gy] = gradients[chunkHash(seed, x, y, salt) & 7];
+  return gx * u + gy * v;
+}
+
 function gradient2D(seed: number, x: number, y: number, salt: number): number {
   const ix = Math.floor(x);
   const iy = Math.floor(y);
   const u = x - ix;
   const v = y - iy;
-  function dot(dx: number, dy: number) {
-    const [gx, gy] = gradients[chunkHash(seed, ix + dx, iy + dy, salt) & 7];
-    return gx * (u - dx) + gy * (v - dy);
-  }
+  // Keep the +0 lattice-coordinate conversion for negative zero as well.
+  const left = ix + 0;
+  const top = iy + 0;
+  const a = gradientDot(seed, left, top, salt, u - 0, v - 0);
+  const b = gradientDot(seed, ix + 1, top, salt, u - 1, v - 0);
+  const xWeight = fade(u);
   return lerp(
-    lerp(dot(0, 0), dot(1, 0), fade(u)),
-    lerp(dot(0, 1), dot(1, 1), fade(u)),
+    lerp(a, b, xWeight),
+    lerp(
+      gradientDot(seed, left, iy + 1, salt, u - 0, v - 1),
+      gradientDot(seed, ix + 1, iy + 1, salt, u - 1, v - 1),
+      xWeight,
+    ),
     fade(v),
   );
 }
@@ -135,6 +153,23 @@ export function campWildness(
   return t * t * (3 - 2 * t);
 }
 
+function climateChannel(
+  seed: number,
+  wx: number,
+  wy: number,
+  wild: number,
+  scale: number,
+  salt: number,
+  campValue: number,
+) {
+  const u = wx / scale + 0.37;
+  const v = wy / scale + 0.63;
+  const noise =
+    0.78 * gradient2D(seed, u, v, salt) +
+    0.22 * gradient2D(seed, u * 2 + 0.7, v * 2 + 0.2, salt + 1);
+  return lerp(campValue, unit(0.5 + noise), wild);
+}
+
 export function sampleClimate(
   seed: number,
   x: number,
@@ -145,17 +180,33 @@ export function sampleClimate(
   const wx = x + 21 * gradient2D(seed, x / 57 + 0.31, y / 57 + 0.64, 101);
   const wy = y + 21 * gradient2D(seed, x / 57 + 0.73, y / 57 + 0.17, 102);
   const wild = Math.max(minimumWildness, campWildness(x, y, camp));
-  function channel(scale: number, salt: number, campValue: number) {
-    const u = wx / scale + 0.37;
-    const v = wy / scale + 0.63;
-    const noise =
-      0.78 * gradient2D(seed, u, v, salt) +
-      0.22 * gradient2D(seed, u * 2 + 0.7, v * 2 + 0.2, salt + 1);
-    return lerp(campValue, unit(0.5 + noise), wild);
-  }
   return {
-    elevation: channel(38, 111, STARTER_CLIMATE.elevation),
-    temperature: channel(72, 121, STARTER_CLIMATE.temperature),
-    moisture: channel(53, 131, STARTER_CLIMATE.moisture),
+    elevation: climateChannel(
+      seed,
+      wx,
+      wy,
+      wild,
+      38,
+      111,
+      STARTER_CLIMATE.elevation,
+    ),
+    temperature: climateChannel(
+      seed,
+      wx,
+      wy,
+      wild,
+      72,
+      121,
+      STARTER_CLIMATE.temperature,
+    ),
+    moisture: climateChannel(
+      seed,
+      wx,
+      wy,
+      wild,
+      53,
+      131,
+      STARTER_CLIMATE.moisture,
+    ),
   };
 }

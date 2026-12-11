@@ -76,7 +76,6 @@ export function createWeatherState(seed = 0, namedStream = false) {
 }
 
 type WeatherCycle = { rain: number; scheduled: ReadonlySet<string> };
-
 function nextWeather(
   def: WeatherDef,
   day: number,
@@ -84,19 +83,20 @@ function nextWeather(
   rng?: () => number,
   cycle?: WeatherCycle,
 ) {
-  const weight = (entry: WeatherDef) =>
-    (def.transitions[entry.id] ?? 0) *
-    (entry.particleKind === "rain" ? (cycle?.rain ?? 1) : 1);
-  const candidates = weathers.filter(
-    (entry) =>
-      entry.minDay <= day &&
-      !cycle?.scheduled.has(entry.id) &&
-      weight(entry) > 0,
-  );
-  const total = candidates.reduce((sum, entry) => sum + weight(entry), 0);
+  const candidates = new Map<WeatherDef, number>();
+  let total = 0;
+  for (const entry of weathers) {
+    if (!(entry.minDay <= day) || cycle?.scheduled.has(entry.id)) continue;
+    const weight =
+      (def.transitions[entry.id] ?? 0) *
+      (entry.particleKind === "rain" ? (cycle?.rain ?? 1) : 1);
+    if (!(weight > 0)) continue;
+    candidates.set(entry, weight);
+    total += weight;
+  }
   let roll = nextRoll(state, rng) * total;
-  for (const entry of candidates) {
-    roll -= weight(entry);
+  for (const [entry, weight] of candidates) {
+    roll -= weight;
     if (roll < 0) return entry;
   }
   return getWeatherDef();
@@ -187,7 +187,10 @@ export function readWeatherClimate(state: WeatherState, out: WeatherClimate) {
 
 export function getWeatherModifiers(state: WeatherState, seasonalGrowth = 1) {
   const current = getWeatherDef(state.weatherId);
-  const previous = getWeatherDef(state.previousWeatherId);
+  const previous =
+    state.previousWeatherId === state.weatherId
+      ? current
+      : getWeatherDef(state.previousWeatherId);
   const alpha = state.transitionAlpha;
   const mix = (a: number, b: number) => a + (b - a) * alpha;
   const particle = alpha < 0.5 ? previous : current;

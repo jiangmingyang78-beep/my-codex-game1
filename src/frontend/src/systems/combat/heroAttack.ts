@@ -27,6 +27,8 @@ import {
   lungeForRiposte,
 } from "./riposte";
 
+const NO_TARGETS: readonly EnemyState[] = [];
+
 export interface Weapon {
   damage: number;
   rangeTiles: number;
@@ -89,7 +91,7 @@ export function heroAttack(
   const damage = riposte
     ? Math.ceil(w.damage * RIPOSTE_CONFIG.damageMult)
     : w.damage;
-  const targets: EnemyState[] = [];
+  let targets: EnemyState[] | undefined;
   for (const id in state.enemiesById) {
     const e = state.enemiesById[id];
     if (
@@ -105,14 +107,16 @@ export function heroAttack(
         arc,
         ENEMY_RADIUS,
       )
-    )
+    ) {
+      targets ??= [];
       targets.push(e);
+    }
   }
-  const landed: EnemyState[] = [];
+  let landed: EnemyState[] | undefined;
   const flare = torchStance(state).stance === "flare";
   const { dimBackstabDamage, dimBackstabFuel, flareBurnSec } =
     emberBoonModifiers(state, sys.data.emberBoons);
-  for (const e of targets) {
+  for (const e of targets ?? NO_TARGETS) {
     const critical =
       dimBackstabDamage > 0 &&
       dimBackstabReady(state) &&
@@ -138,6 +142,7 @@ export function heroAttack(
     if (!hitEnemy(state, sys, e, dealt * focus, events, PLAYER, hero, true))
       continue;
     if (riposte) {
+      landed ??= [];
       landed.push(e);
       finishPerfectCounter(e, riposte, events);
     }
@@ -186,6 +191,7 @@ export function heroAttack(
     }
   }
   breakNearbyCrystal(state, sys, range, events, arc);
-  if (riposte) finishRiposteStrike(state, sys, landed, damage, range, events);
+  if (riposte)
+    finishRiposteStrike(state, sys, landed ?? [], damage, range, events);
   return true;
 }

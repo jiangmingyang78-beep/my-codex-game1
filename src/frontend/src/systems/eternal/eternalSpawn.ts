@@ -50,9 +50,13 @@ export function eternalEnemyCount(state: RunState): number {
 }
 
 function unlockedPool(sys: Systems, combatSec: number): PoolEntry[] {
-  return POOL.filter(
-    (e) => e.fromSec <= combatSec && sys.data.enemies.has(e.id),
-  );
+  const unlocked: PoolEntry[] = [];
+  for (const entry of POOL) {
+    // The unlock times in POOL are nondecreasing.
+    if (!(entry.fromSec <= combatSec)) break;
+    if (sys.data.enemies.has(entry.id)) unlocked.push(entry);
+  }
+  return unlocked;
 }
 
 /** Spawns one chasing enemy (nightRound 1 keeps the shared AI from idling it). */
@@ -99,14 +103,23 @@ function pickWeighted(
   state: RunState,
   options: PoolEntry[],
   minutes: number,
-): PoolEntry {
-  const weights = options.map((o) => 1 + o.cost * minutes * 0.4);
-  let roll = drawStream(state, "combat") * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < options.length; i++) {
-    roll -= weights[i];
-    if (roll < 0) return options[i];
+  credits: number,
+): PoolEntry | undefined {
+  let total = 0;
+  let last: PoolEntry | undefined;
+  for (const option of options) {
+    if (!(option.cost <= credits)) continue;
+    total += 1 + option.cost * minutes * 0.4;
+    last = option;
   }
-  return options[options.length - 1];
+  if (!last) return;
+  let roll = drawStream(state, "combat") * total;
+  for (const option of options) {
+    if (!(option.cost <= credits)) continue;
+    roll -= 1 + option.cost * minutes * 0.4;
+    if (roll < 0) return option;
+  }
+  return last;
 }
 
 /** Spends credits on 1-3 enemies from the unlocked pool, respecting the on-screen cap. */
@@ -122,9 +135,8 @@ export function spawnEternalWave(
   for (let n = 0; n < wanted; n++) {
     if (eternalEnemyCount(state) >= sys.data.balance.limits.activeEnemies)
       return;
-    const affordable = pool.filter((e) => e.cost <= rt.credits);
-    if (affordable.length === 0) return;
-    const pick = pickWeighted(state, affordable, minutes);
+    const pick = pickWeighted(state, pool, minutes, rt.credits);
+    if (!pick) return;
     if (spawnEnemy(state, sys, pick.id, rt.combatElapsedSec, events))
       rt.credits -= pick.cost;
   }

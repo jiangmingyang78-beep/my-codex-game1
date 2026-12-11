@@ -166,9 +166,11 @@ export function moveHero(
   const { hero } = state;
   const v = normalizeMove(input.moveX ?? 0, input.moveY ?? 0, dirScratch);
   const len = v.x === 0 && v.y === 0 ? 0 : Math.hypot(v.x, v.y);
+  const facingX = len > 0 ? v.x / len : 0;
+  const facingY = len > 0 ? v.y / len : 0;
   if (len > 0) {
-    hero.facingX = v.x / len;
-    hero.facingY = v.y / len;
+    hero.facingX = facingX;
+    hero.facingY = facingY;
   }
   if (
     externalPosition &&
@@ -184,8 +186,8 @@ export function moveHero(
     dash.activeSec = 0;
     dash.invulnSec = 0;
   } else if (input.dashPressed === true) {
-    const fx = len > 0 ? v.x / len : hero.facingX;
-    const fy = len > 0 ? v.y / len : hero.facingY;
+    const fx = len > 0 ? facingX : hero.facingX;
+    const fy = len > 0 ? facingY : hero.facingY;
     startDash(state, sys, dash, fx, fy);
   }
   const dashing = dash.activeSec > 0;

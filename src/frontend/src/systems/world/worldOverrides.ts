@@ -179,11 +179,16 @@ export function syncResidentSpawns(
     defs.push({ spawnId: s.id, enemyId: s.enemyId });
   for (const r of data.regionList) {
     if (!originals.has(r)) originals.set(r, r.residentSpawns);
-    r.residentSpawns = defs
-      .filter((s) => world.spawns.get(s.spawnId)?.regionId === r.id)
-      .map((s) => ({
-        ...s,
-        enemyId: o.editedSpawns[s.spawnId]?.enemyId ?? s.enemyId,
-      }));
+    const roster = defs.filter(
+      (spawn) => world.spawns.get(spawn.spawnId)?.regionId === r.id,
+    );
+    for (let i = 0; i < roster.length; i++) {
+      const spawn = roster[i];
+      roster[i] = {
+        ...spawn,
+        enemyId: o.editedSpawns[spawn.spawnId]?.enemyId ?? spawn.enemyId,
+      };
+    }
+    r.residentSpawns = roster;
   }
 }

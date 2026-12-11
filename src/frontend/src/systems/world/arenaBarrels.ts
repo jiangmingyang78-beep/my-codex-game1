@@ -25,6 +25,13 @@ function oilBarrels(world: World) {
   return barrels;
 }
 
+function inBlast(x: number, y: number, size: number, tx: number, ty: number) {
+  return (
+    Math.abs(Math.floor(x / size) - tx) <= 1 &&
+    Math.abs(Math.floor(y / size) - ty) <= 1
+  );
+}
+
 export function detonateOilBarrel(
   state: RunState,
   sys: Systems,
@@ -34,16 +41,14 @@ export function detonateOilBarrel(
   if (first.kind !== "oil_barrel" || state.changesByObjectId[first.id]?.opened)
     return false;
   const size = sys.world.tileSize;
-  const tile = (v: number) => Math.floor(v / size);
   const terrain = runTerrain(state, sys);
   const queue = [first];
+  const queued = new Set([first.id]);
   for (const barrel of queue) {
     if (state.changesByObjectId[barrel.id]?.opened) continue;
     state.changesByObjectId[barrel.id] = { opened: true };
-    const tx = tile(barrel.x);
-    const ty = tile(barrel.y);
-    const inBlast = (x: number, y: number) =>
-      Math.abs(tile(x) - tx) <= 1 && Math.abs(tile(y) - ty) <= 1;
+    const tx = Math.floor(barrel.x / size);
+    const ty = Math.floor(barrel.y / size);
     events.push(
       makeEvent(EVT.arenaBlast, barrel.x, barrel.y, { objectId: barrel.id }),
     );
@@ -54,7 +59,7 @@ export function detonateOilBarrel(
         state.elements.blastGround(x, y, baseIceAt(sys, x, y), events);
     }
     for (const enemy of Object.values(state.enemiesById)) {
-      if (!inBlast(enemy.x, enemy.y)) continue;
+      if (!inBlast(enemy.x, enemy.y, size, tx, ty)) continue;
       if (
         !hitEnemy(
           state,
@@ -78,12 +83,16 @@ export function detonateOilBarrel(
       enemy.knockbackVy = dir.y * OIL_BLAST.knockbackSpeed;
       enemy.knockbackTimer = OIL_BLAST.knockbackSec;
     }
-    for (const other of oilBarrels(sys.world))
+    for (const other of oilBarrels(sys.world)) {
       if (
-        !state.changesByObjectId[other.id]?.opened &&
-        inBlast(other.x, other.y)
+        queued.has(other.id) ||
+        state.changesByObjectId[other.id]?.opened ||
+        !inBlast(other.x, other.y, size, tx, ty)
       )
-        queue.push(other);
+        continue;
+      queued.add(other.id);
+      queue.push(other);
+    }
   }
   appearanceChanged(state);
   events.push(makeEvent(EVT.saveDue, null, null, { reason: "arena_blast" }));

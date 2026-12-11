@@ -27,13 +27,14 @@ export function burstRiposteElements(
   const size = sys.world.tileSize;
   const tx = Math.floor(hero.x / size);
   const ty = Math.floor(hero.y / size);
-  const surfaces = new Set<RiposteElement>();
+  const surfaces: RiposteElement[] = [];
   for (const [dx, dy] of tileNeighborhood) {
     const x = tx + dx;
     const y = ty + dy;
     const surface = elements.surfaceAt(x, y, baseIceAt(sys, x, y));
     if (surface === "ice") elements.meltGround(x, y, events, false);
-    if (surface && surface !== "burning") surfaces.add(surface);
+    if (surface && surface !== "burning" && !surfaces.includes(surface))
+      surfaces.push(surface);
   }
   const { ice, scorched, water, radiusTiles } = RIPOSTE_BURST;
   const mods = emberBoonModifiers(state, sys.data.emberBoons);
@@ -41,43 +42,40 @@ export function burstRiposteElements(
   if (mods.iceRiposteRadius) {
     const { widthTiles, heightTiles } = sys.world;
     const shatterRadius = 1 + mods.iceRiposteRadius;
-    for (
-      let y = Math.max(0, ty - shatterRadius);
-      y <= Math.min(heightTiles - 1, ty + shatterRadius);
-      y++
-    ) {
-      for (
-        let x = Math.max(0, tx - shatterRadius);
-        x <= Math.min(widthTiles - 1, tx + shatterRadius);
-        x++
-      ) {
-        if ((x - tx) ** 2 + (y - ty) ** 2 > shatterRadius ** 2) continue;
+    const left = Math.max(0, tx - shatterRadius);
+    const right = Math.min(widthTiles - 1, tx + shatterRadius);
+    const bottom = Math.min(heightTiles - 1, ty + shatterRadius);
+    const shatterRadiusSq = shatterRadius ** 2;
+    for (let y = Math.max(0, ty - shatterRadius); y <= bottom; y++) {
+      const rowDistanceSq = (y - ty) ** 2;
+      for (let x = left; x <= right; x++) {
+        if ((x - tx) ** 2 + rowDistanceSq > shatterRadiusSq) continue;
         if (elements.surfaceAt(x, y, baseIceAt(sys, x, y)) !== "ice") continue;
         elements.meltGround(x, y, events, false);
-        surfaces.add("ice");
+        if (!surfaces.includes("ice")) surfaces.push("ice");
       }
     }
   }
-  if (!surfaces.size) return [];
+  if (!surfaces.length) return surfaces;
   const iceRadiusSq = (iceRadius * size) ** 2;
   const knockbackSpeed =
     scorched.knockbackSpeed * (1 + mods.scorchedRiposteForce);
   const radiusSq = (radiusTiles * size) ** 2;
+  const hasIce = surfaces.includes("ice");
+  const hasScorched = surfaces.includes("scorched");
+  const hasWater = surfaces.includes("water");
+  const maxRadiusSq = hasIce ? iceRadiusSq : radiusSq;
   for (const enemy of Object.values(state.enemiesById)) {
     const dx = enemy.x - hero.x;
     const dy = enemy.y - hero.y;
     const distanceSq = dx * dx + dy * dy;
-    if (
-      enemy.hp <= 0 ||
-      distanceSq > (surfaces.has("ice") ? iceRadiusSq : radiusSq)
-    )
-      continue;
+    if (enemy.hp <= 0 || distanceSq > maxRadiusSq) continue;
     const def = sys.data.enemies.get(enemy.enemyId);
     if (!def) continue;
     const special = getAdventureSpecial(def.id, def.specialKey);
     if (special?.isUnlocked && !special.isUnlocked(enemy, state, sys)) continue;
 
-    if (surfaces.has("ice")) {
+    if (hasIce) {
       if (
         hitEnemy(
           state,
@@ -100,7 +98,7 @@ export function burstRiposteElements(
         def.elementResistance,
       );
     }
-    if (distanceSq <= radiusSq && surfaces.has("scorched")) {
+    if (distanceSq <= radiusSq && hasScorched) {
       const distance = Math.sqrt(distanceSq);
       enemy.knockbackVx =
         (distance ? dx / distance : hero.facingX) * knockbackSpeed;
@@ -117,7 +115,7 @@ export function burstRiposteElements(
       )
         enemy.playerInteracted = true;
     }
-    if (distanceSq <= radiusSq && surfaces.has("water")) {
+    if (distanceSq <= radiusSq && hasWater) {
       enemy.blindUntil =
         elapsedSec + water.blindSec + mods.waterRiposteBlindSec;
       if (enemy.bossFsm) interruptBossCombo(enemy.bossFsm);
@@ -129,7 +127,6 @@ export function burstRiposteElements(
       enemy.nextSense = 0;
     }
   }
-  if (surfaces.has("scorched"))
-    igniteOilFromRiposte(state, sys, radiusTiles * size, events);
-  return [...surfaces];
+  if (hasScorched) igniteOilFromRiposte(state, sys, radiusTiles * size, events);
+  return surfaces;
 }

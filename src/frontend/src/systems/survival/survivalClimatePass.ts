@@ -54,22 +54,27 @@ export function terrainPass(
   const elevation = new Float32Array(AREA);
   const temperature = new Float32Array(AREA);
   const moisture = new Float32Array(AREA);
-  for (let i = 0; i < AREA; i++) {
-    const wx = x * SIZE + (i % SIZE);
-    const wy = y * SIZE + Math.floor(i / SIZE);
-    const climate =
-      generation >= 5 && insideStarterCamp(wx, wy)
-        ? STARTER_CLIMATE
-        : sampleClimate(seed, wx, wy, camp, generation >= 5 ? 0.12 : 0);
-    elevation[i] = climate.elevation;
-    temperature[i] = climate.temperature;
-    moisture[i] = climate.moisture;
-    terrain[i] =
-      elevation[i] < 0.25 + (moisture[i] - 0.5) * 0.14
-        ? 5
-        : elevation[i] > 0.84
-          ? 9
-          : 1;
+  const left = x * SIZE;
+  const top = y * SIZE;
+  const blendedStarter = generation >= 5;
+  for (let row = 0, i = 0; row < SIZE; row++) {
+    const wy = top + row;
+    for (let col = 0; col < SIZE; col++, i++) {
+      const wx = left + col;
+      const climate =
+        blendedStarter && insideStarterCamp(wx, wy)
+          ? STARTER_CLIMATE
+          : sampleClimate(seed, wx, wy, camp, blendedStarter ? 0.12 : 0);
+      elevation[i] = climate.elevation;
+      temperature[i] = climate.temperature;
+      moisture[i] = climate.moisture;
+      terrain[i] =
+        elevation[i] < 0.25 + (moisture[i] - 0.5) * 0.14
+          ? 5
+          : elevation[i] > 0.84
+            ? 9
+            : 1;
+    }
   }
   return { seed, x, y, terrain, elevation, temperature, moisture };
 }

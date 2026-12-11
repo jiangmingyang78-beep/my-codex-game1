@@ -115,9 +115,15 @@ export function placeIceFishing(
   const seen = new Set([origin.y * grid.width + origin.x]);
   const shores: { spot: FishingSpot; score: number }[] = [];
   for (const { x, y, steps } of queue) {
-    const shore = SIDES.find(
-      ([dx, dy]) => within(x + dx, y + dy) && grid.tileAt(x + dx, y + dy) === 5,
-    );
+    let shore: (typeof SIDES)[number] | undefined;
+    for (const side of SIDES) {
+      const nx = x + side[0];
+      const ny = y + side[1];
+      if (within(nx, ny) && grid.tileAt(nx, ny) === 5) {
+        shore = side;
+        break;
+      }
+    }
     if (shore && grid.walkable(x, y) && grid.available(x, y)) {
       const [dx, dy] = shore;
       shores.push({
@@ -136,17 +142,28 @@ export function placeIceFishing(
     }
   }
   const spots: FishingSpot[] = [];
-  for (const { spot } of shores.sort((a, b) => a.score - b.score)) {
-    if (
-      spots.some(
-        (other) => Math.abs(spot.x - other.x) + Math.abs(spot.y - other.y) < 4,
-      )
-    )
-      continue;
-    spots.push(spot);
-    if (spots.length === desired) break;
+  // At most two shores are needed. Keep the first encounter on a score tie.
+  let best: (typeof shores)[number] | undefined;
+  for (const shore of shores) {
+    if (!best || shore.score < best.score) best = shore;
   }
-  if (spots.length) return { spots };
+  if (best) {
+    const first = best.spot;
+    spots.push(first);
+    if (desired === 2) {
+      let second: (typeof shores)[number] | undefined;
+      for (const shore of shores) {
+        const { x, y } = shore.spot;
+        if (
+          Math.abs(x - first.x) + Math.abs(y - first.y) >= 4 &&
+          (!second || shore.score < second.score)
+        )
+          second = shore;
+      }
+      if (second) spots.push(second.spot);
+    }
+    return { spots };
+  }
 
   for (const { x, y, steps } of queue) {
     if (steps < 7 || !within(x - 1, y - 1) || !within(x + 2, y + 2)) continue;
@@ -174,8 +191,18 @@ export function placeIceFishing(
       ],
     ];
     for (const pair of banks) {
-      const bank = pair.filter((p) => grid.available(p.x, p.y));
-      if (bank.length) return { pond: { x, y }, spots: bank.slice(0, desired) };
+      // Evaluate both shores in the same order even when only one is needed.
+      const first = grid.available(pair[0].x, pair[0].y);
+      const second = grid.available(pair[1].x, pair[1].y);
+      if (first || second)
+        return {
+          pond: { x, y },
+          spots: first
+            ? second && desired === 2
+              ? pair
+              : [pair[0]]
+            : [pair[1]],
+        };
     }
   }
   return { spots };
