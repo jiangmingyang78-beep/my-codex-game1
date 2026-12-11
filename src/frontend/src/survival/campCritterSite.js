@@ -64,6 +64,16 @@ export function createCampCritterSite({
     const crops = [];
     const piles = [];
     const center = point(camp.x, camp.y);
+    let rangeByPoint;
+    const rangeFromCenter = (at) => {
+      rangeByPoint ??= new Map();
+      let range = rangeByPoint.get(at);
+      if (range === undefined) {
+        range = distance(at, center);
+        rangeByPoint.set(at, range);
+      }
+      return range;
+    };
     const r = CRITTER_WORK_TILES;
     const circle = { ...center, radius: r * SIZE };
     for (let y = camp.y - r; y <= camp.y + r; y++) {
@@ -89,12 +99,12 @@ export function createCampCritterSite({
             id: String(id),
             at,
             items: pile.items,
-            byFire: distance(at, center) < fireDropRadius,
+            byFire: rangeFromCenter(at) < fireDropRadius,
           });
         }
       }
     }
-    const nearer = (a, b) => distance(a.at, center) - distance(b.at, center);
+    const nearer = (a, b) => rangeFromCenter(a.at) - rangeFromCenter(b.at);
     return { crops: crops.sort(nearer), piles: piles.sort(nearer) };
   }
 

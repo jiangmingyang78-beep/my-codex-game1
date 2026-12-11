@@ -65,6 +65,10 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     ? "brightness(.7) contrast(2.4) blur(.6px)"
     : "none";
   const bloomBaseAlpha = hasFilter ? 0.5 : 0.07;
+  // This private, fixed-size surface only receives the bloom downsample.
+  bloomCtx.globalCompositeOperation = "copy";
+  bloomCtx.imageSmoothingEnabled = true;
+  bloomCtx.filter = bloomFilter;
 
   const vignetteCanvas = createSizedCanvas(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
   fillRadial(
@@ -79,10 +83,31 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
 
   let shadowShade;
   let shadowColor;
+  const shadowShifts = new Map();
   function castShadow(x, y, width, height, scale = 1) {
     const lighting = getLighting();
-    const x2 = x + Math.round(lighting.sx * scale);
-    const y2 = y + Math.round(lighting.sy * scale);
+    const { sx, sy } = lighting;
+    let shift;
+    if (
+      typeof scale === "number" &&
+      typeof sx === "number" &&
+      typeof sy === "number" &&
+      !Object.is(scale, -0)
+    ) {
+      shift = shadowShifts.get(scale);
+      if (!shift && shadowShifts.size < 16) {
+        shift = { sx: undefined, sy: undefined, x: 0, y: 0 };
+        shadowShifts.set(scale, shift);
+      }
+      if (shift && (!Object.is(sx, shift.sx) || !Object.is(sy, shift.sy))) {
+        shift.sx = sx;
+        shift.sy = sy;
+        shift.x = Math.round(sx * scale);
+        shift.y = Math.round(sy * scale);
+      }
+    }
+    const x2 = x + (shift ? shift.x : Math.round(sx * scale));
+    const y2 = y + (shift ? shift.y : Math.round(sy * scale));
     const hw = width / 2;
     if (shadowColor === undefined || shadowShade !== lighting.shade) {
       shadowShade = lighting.shade;
@@ -98,24 +123,39 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     ctx.fill();
   }
 
+  let haloR;
+  let haloG;
+  let haloB;
+  let lastHalo;
   function haloSprite(color) {
-    const b = (v) => Math.round(v / 6);
-    const key = `${b(color[0])},${b(color[1])},${b(color[2])}`;
-    const cached = haloCache.get(key);
-    if (cached) return cached;
-    if (haloCache.size > 90) haloCache.clear();
-    const halo = createSizedCanvas(HALO_SIZE, HALO_SIZE);
-    const prefix = color.map(Math.round).join(",");
-    fillRadial(
-      halo.getContext("2d"),
-      HALO_SIZE,
-      HALO_SIZE,
-      0,
-      HALO_SIZE / 2,
-      haloStops,
-      (a) => `rgba(${prefix},${a})`,
-    );
-    haloCache.set(key, halo);
+    const r = Math.round(color[0] / 6);
+    const g = Math.round(color[1] / 6);
+    const b = Math.round(color[2] / 6);
+    if (lastHalo && r === haloR && g === haloG && b === haloB) return lastHalo;
+    const key = `${r},${g},${b}`;
+    let halo = haloCache.get(key);
+    if (!halo) {
+      if (haloCache.size > 90) {
+        haloCache.clear();
+        lastHalo = undefined;
+      }
+      halo = createSizedCanvas(HALO_SIZE, HALO_SIZE);
+      const prefix = color.map(Math.round).join(",");
+      fillRadial(
+        halo.getContext("2d"),
+        HALO_SIZE,
+        HALO_SIZE,
+        0,
+        HALO_SIZE / 2,
+        haloStops,
+        (a) => `rgba(${prefix},${a})`,
+      );
+      haloCache.set(key, halo);
+    }
+    haloR = r;
+    haloG = g;
+    haloB = b;
+    lastHalo = halo;
     return halo;
   }
 
@@ -128,12 +168,27 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     context.globalAlpha = prev;
   }
 
+  let skyR;
+  let skyG;
+  let skyB;
+  let skyPaint;
+  function skyFill(sky) {
+    if (sky.length !== 3) return rgb(sky);
+    const r = Math.round(sky[0]);
+    const g = Math.round(sky[1]);
+    const b = Math.round(sky[2]);
+    if (r !== skyR || g !== skyG || b !== skyB) {
+      skyR = r;
+      skyG = g;
+      skyB = b;
+      skyPaint = `rgba(${r},${g},${b},1)`;
+    }
+    return skyPaint;
+  }
+
   function postProcess() {
     const lighting = getLighting();
     const dark = clamp((190 - lighting.ambient[0]) / 110, 0, 1);
-    bloomCtx.globalCompositeOperation = "copy";
-    bloomCtx.imageSmoothingEnabled = true;
-    bloomCtx.filter = bloomFilter;
     bloomCtx.drawImage(canvas, 0, 0, BLOOM_WIDTH, BLOOM_HEIGHT);
     ctx.save();
     ctx.imageSmoothingEnabled = true;
@@ -142,7 +197,7 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     ctx.drawImage(bloomCanvas, 0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
     ctx.globalCompositeOperation = "soft-light";
     ctx.globalAlpha = 0.2 + dark * 0.2;
-    ctx.fillStyle = rgb(lighting.sky);
+    ctx.fillStyle = skyFill(lighting.sky);
     ctx.fillRect(0, 0, VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 0.6 + dark * 0.3;

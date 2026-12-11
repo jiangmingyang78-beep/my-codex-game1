@@ -149,7 +149,7 @@ export function bindInputQuickSlots(deps) {
     const slot = findQuickSlot(event);
     if (!editableQuickSlot(quickSlotIndex(slot))) return;
     event.preventDefault();
-    slot.dataset.drop = "true";
+    if (slot.dataset.drop !== "true") slot.dataset.drop = "true";
   });
   $("packQuickSlots").addEventListener("dragleave", (event) => {
     const slot = findQuickSlot(event);

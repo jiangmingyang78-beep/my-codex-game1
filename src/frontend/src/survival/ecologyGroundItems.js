@@ -52,11 +52,11 @@ export function createEcologyGroundItems(deps, terrainResources) {
 
   function paintPickupBar() {
     $("pickupBar").hidden = pickupNotices.size === 0;
-    $("pickupList").innerHTML = Array.from(
-      pickupNotices,
-      ([id, { count }]) =>
-        `<li data-lookup-item="${id}">${itemIcon(id)}${stockLabels[id]} <b>×${count}</b></li>`,
-    ).join("");
+    let markup = "";
+    for (const [id, { count }] of pickupNotices) {
+      markup += `<li data-lookup-item="${id}">${itemIcon(id)}${stockLabels[id]} <b>×${count}</b></li>`;
+    }
+    $("pickupList").innerHTML = markup;
   }
 
   function updatePickupBar(receipts) {

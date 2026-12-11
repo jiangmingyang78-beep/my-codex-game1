@@ -164,8 +164,10 @@ export function createEcologyPlantSeeding(
       Math.abs(x - cx) > CHUNK_RADIUS || Math.abs(y - cy) > CHUNK_RADIUS;
     if (moved) {
       for (const chunk of seededPlantChunks) {
-        if (far(...chunk.split(",").map(Number)))
-          seededPlantChunks.delete(chunk);
+        const comma = chunk.indexOf(",");
+        const chunkX = Number(chunk.slice(0, comma));
+        const chunkY = Number(chunk.slice(comma + 1));
+        if (far(chunkX, chunkY)) seededPlantChunks.delete(chunk);
       }
       for (const plant of plantRegistry.values()) {
         if (

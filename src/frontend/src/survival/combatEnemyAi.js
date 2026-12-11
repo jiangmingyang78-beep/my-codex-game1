@@ -43,10 +43,12 @@ export function createCombatEnemyAi(deps) {
       }
     }
     const hasStakes = deps.campProjectDone("stakes");
-    const range =
-      hasStakes || e.raid
-        ? distance(e, point(camp.x, camp.y)) / SIZE
-        : Number.POSITIVE_INFINITY;
+    let range = Number.POSITIVE_INFINITY;
+    if (hasStakes || e.raid) {
+      const campX = camp.x * SIZE + 8;
+      const campY = camp.y * SIZE + 8;
+      range = Math.hypot(e.x - campX, e.y - campY) / SIZE;
+    }
     if (
       hasStakes &&
       range >= hearth.stakeInnerTiles &&
@@ -110,8 +112,13 @@ export function createCombatEnemyAi(deps) {
       }
       return;
     }
-    const chaseDist =
-      e.phase === "chase" ? distance(e, player) : Number.POSITIVE_INFINITY;
+    let chaseDist = Number.POSITIVE_INFINITY;
+    if (e.phase === "chase") {
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      if (Math.abs(dx) < 6 * SIZE && Math.abs(dy) < 6 * SIZE)
+        chaseDist = Math.hypot(dx, dy);
+    }
     if (chaseDist < 6 * SIZE && !clearCombatPath(e, player, chaseDist)) {
       const scale = (e._def.moveSpeedPxPerSec * stepDt) / (chaseDist || 1);
       survivalEnemyHooks.moveBy(

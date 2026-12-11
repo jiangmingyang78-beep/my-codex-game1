@@ -31,18 +31,20 @@ export function createCombatInteract(deps) {
     ...actionTiles,
   ];
 
+  const targetCenter = point(0, 0);
   function target() {
     const { player } = getState();
     let best = null;
     let bestDistance = 26;
     for (const candidate of targetCandidates) {
-      const at = point(candidate.x, candidate.y);
+      targetCenter.x = candidate.x * SIZE + 8;
+      targetCenter.y = candidate.y * SIZE + 8;
       if (
-        Math.abs(player.x - at.x) > bestDistance ||
-        Math.abs(player.y - at.y) > bestDistance
+        Math.abs(player.x - targetCenter.x) > bestDistance ||
+        Math.abs(player.y - targetCenter.y) > bestDistance
       )
         continue;
-      const d = distance(player, at);
+      const d = distance(player, targetCenter);
       if (d < bestDistance) {
         best = candidate;
         bestDistance = d;

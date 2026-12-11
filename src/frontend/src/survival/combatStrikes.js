@@ -2,6 +2,8 @@ import { applyEnemyHit } from "../shared/monsterCatalog.js";
 import { survivalEnemyLoot } from "../systems/survival/frontierEcology.ts";
 import { distance } from "./config.js";
 
+const strikeKinds = ["", "strike", "finisher", "boss"];
+
 export function createCombatStrikes(deps) {
   const {
     ATTACK_PATH_STEP,
@@ -180,7 +182,7 @@ export function createCombatStrikes(deps) {
       );
       return;
     }
-    const kind = ["", "strike", "finisher", "boss"][result.power];
+    const kind = strikeKinds[result.power];
     impact(kind, result.x, result.y, dx, dy);
     sound(kind === "strike" ? "hit" : kind, (result.x - player.x) / 48);
   }
@@ -188,12 +190,16 @@ export function createCombatStrikes(deps) {
   function arrowTarget(enemies, arrow) {
     for (let i = 0, count = enemies.length; i < count; i++) {
       const enemy = enemies[i];
+      if (!attackable(enemy)) continue;
+      const radius = enemy.id === "keeper" ? 12 : 8;
+      const dx = enemy.x - arrow.x;
+      const dy = enemy.y - arrow.y;
       if (
-        attackable(enemy) &&
-        distance(enemy, arrow) < (enemy.id === "keeper" ? 12 : 8)
-      ) {
+        Math.abs(dx) < radius &&
+        Math.abs(dy) < radius &&
+        distance(enemy, arrow) < radius
+      )
         return enemy;
-      }
     }
   }
 
