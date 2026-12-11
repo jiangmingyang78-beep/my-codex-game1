@@ -103,27 +103,46 @@ const palette: Record<string, string> = {
   d: "#303f57",
 };
 
+const crownStamps = Object.fromEntries(
+  SNOW_PINE_FORMS.map((form) => {
+    const rows = crowns[form];
+    const offsetY = Math.max(0, 22 - rows.length);
+    const lines = rows.map((row, y) => {
+      const pixels: { x: number; color: string }[] = [];
+      for (let x = 0; x < row.length; x++) {
+        const color = palette[row[x]];
+        if (color) pixels.push({ x, color });
+      }
+      return {
+        y: offsetY + y,
+        shifts: y < 7,
+        halfWidth: Math.floor(row.length / 2),
+        lastX: row.length - 1,
+        pixels,
+      };
+    });
+    return [form, lines];
+  }),
+);
+
 export function paintSnowPine(
   g: CanvasRenderingContext2D,
   center: number,
   form: SnowPineForm,
   variant: number,
 ): void {
-  const branches = crowns[form];
-  const offsetY = Math.max(0, 22 - branches.length);
+  const lines = crownStamps[form];
   const shift = variant >> 1;
   g.fillStyle = "#2a2c3d";
   g.fillRect(center - 2, 18, 4, 6);
   g.fillStyle = "#776474";
   g.fillRect(center - 1, 20, 1, 3);
-  branches.forEach((row, y) => {
-    const left = center - Math.floor(row.length / 2) + (y < 7 ? shift : 0);
-    for (let x = 0; x < row.length; x++) {
-      const color = palette[row[x]];
-      if (!color) continue;
+  const mirrored = variant % 2;
+  for (const { y, shifts, halfWidth, lastX, pixels } of lines) {
+    const left = center - halfWidth + (shifts ? shift : 0);
+    for (const { color, x } of pixels) {
       g.fillStyle = color;
-      const branchX = variant % 2 ? row.length - 1 - x : x;
-      g.fillRect(left + branchX, offsetY + y, 1, 1);
+      g.fillRect(left + (mirrored ? lastX - x : x), y, 1, 1);
     }
-  });
+  }
 }

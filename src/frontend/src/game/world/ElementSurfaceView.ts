@@ -81,9 +81,11 @@ export class ElementSurfaceView {
     }
     for (let i = 0; i < world.tiles.length; i++) {
       const tile = world.tiles[i];
+      const paintSnow = snow && isSnowBaseTile(tile);
+      if (!paintSnow && tile !== TILE.ice) continue;
       const x = i % widthTiles;
       const y = Math.floor(i / widthTiles);
-      if (snow && isSnowBaseTile(tile))
+      if (snow && paintSnow)
         snow.putTileAt(
           snowIndex + snowVariantAt(x, y, world.arena?.seed),
           x,
