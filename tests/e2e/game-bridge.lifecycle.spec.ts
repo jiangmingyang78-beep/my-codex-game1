@@ -15,14 +15,17 @@ declare global {
 }
 
 test("GameBridge supports early title input, host replacement, external destroy and remount", async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-  await page.waitForFunction(() => window.__EMBERWOOD_TEST__?.getState().gameRunning);
+  await test.step("Boot the Adventure title and Phaser loop", async () => {
+    await page.goto("/");
+    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await page.waitForFunction(() => window.__EMBERWOOD_TEST__?.getState().gameRunning);
+  }, { timeout: 75_000 });
 
   const earlyInput = await page.evaluate(async () => {
     const createPath = "/src/game/createGame.ts";

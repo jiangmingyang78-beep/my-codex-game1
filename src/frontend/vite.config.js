@@ -54,6 +54,17 @@ export default defineConfig({
     },
   },
   server: {
+    // Start transforming the lazy Adventure modules before Chromium opens them.
+    warmup: process.env.E2E_TARGET === "smoke"
+      ? {
+          clientFiles: [
+            "./src/adventureBootstrap.ts",
+            "./src/game/dev/statefulHmr.ts",
+            "./src/App.tsx",
+            "./src/game/createGame.ts",
+          ],
+        }
+      : undefined,
     forwardConsole: { unhandledErrors: true, logLevels: ["error"] },
     proxy: {
       "/api": {
