@@ -5,10 +5,17 @@
   ],
   "workspaces": {
     ".": {
-      "ignoreBinaries": ["caffeine-bindgen", "xdg-open"],
-      "ignoreDependencies": ["vite"],
+      "ignoreBinaries": [
+        "caffeine-bindgen",
+        "xdg-open"
+      ],
+      "ignoreDependencies": [
+        "vite"
+      ],
       "paths": {
-        "/src/*": ["./src/frontend/src/*"]
+        "/src/*": [
+          "./src/frontend/src/*"
+        ]
       },
       "entry": [
         "scripts/**/{check-*,run-*,validate-*}.mjs",
@@ -27,9 +34,22 @@
       ]
     },
     "src/frontend": {
-      "entry": ["src/survival/survival.css"],
+      "entry": [
+        "index.html",
+        "survival.html",
+        "forest-edge.html",
+        "src/survival/survival.css"
+      ],
       "project": [
         "src/**/*.{ts,tsx,js,jsx,mjs,css}!"
+      ],
+      "ignore": [
+        "phaser-source-build.mjs",
+        "vite-stateful-hmr.js",
+        "public/assets/portraits/*.webp",
+        "public/assets/sprites/heroes/*.png",
+        "public/fonts/pixel-zh*.woff2",
+        "public/survival-balance.json"
       ]
     }
   }

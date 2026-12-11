@@ -12,6 +12,18 @@ const ii_url =
 
 process.env.II_URL = process.env.II_URL || ii_url;
 
+// Opt-in bundle stats: `ANALYZE=true pnpm build` writes dist/bundle-stats.json.
+// The default build never loads the analyzer and its output is unchanged.
+const bundleAnalyzer =
+  process.env.ANALYZE === "true"
+    ? [
+        (await import("vite-bundle-analyzer")).analyzer({
+          analyzerMode: "json",
+          fileName: "bundle-stats",
+        }),
+      ]
+    : [];
+
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || "/",
   logLevel: "error",
@@ -60,6 +72,7 @@ export default defineConfig({
       II_CANISTER_ID: process.env.II_CANISTER_ID || (new URL(process.env.II_URL || "https://id.ai").hostname === "beta.id.ai" ? "fgte5-ciaaa-aaaad-aaatq-cai" : "rdmx6-jaaaa-aaaaa-aaadq-cai"),
     }),
     react(),
+    ...bundleAnalyzer,
   ],
   resolve: {
     alias: [

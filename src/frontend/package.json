@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
     "build": "vite build && pnpm copy:env",
     "copy:env": "node -e \"require('node:fs').copyFileSync('env.json', 'dist/env.json')\"",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.simulation.json",
@@ -25,6 +26,7 @@
     "tailwindcss-animate": "^1.0.7",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
+    "vite-bundle-analyzer": "^1.3.9",
     "vite-plugin-environment": "^1.1.3"
   },
   "dependencies": {
