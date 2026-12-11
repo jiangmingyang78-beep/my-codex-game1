@@ -33,10 +33,10 @@ export function buildFieldJournal(
     count: number;
     maxStack: number;
   };
-  const supplies: JournalItem[] = [];
-  const materials: JournalItem[] = [];
-  const equipment: JournalItem[] = [];
-  const questItems: JournalItem[] = [];
+  let supplies: JournalItem[] | undefined;
+  let materials: JournalItem[] | undefined;
+  let equipment: JournalItem[] | undefined;
+  let questItems: JournalItem[] | undefined;
   for (const { id, name, type, maxStack } of data.itemList) {
     const count = state.inventory[id];
     if (!(count > 0)) continue;
@@ -44,26 +44,29 @@ export function buildFieldJournal(
       case "food":
       case "medicine":
       case "consumable":
+        supplies ??= [];
         supplies.push({ id, name, count, maxStack });
         break;
       case "material":
       case "camp_kit":
+        materials ??= [];
         materials.push({ id, name, count, maxStack });
         break;
       case "equipment":
+        equipment ??= [];
         equipment.push({ id, name, count, maxStack });
         break;
       case "quest":
+        questItems ??= [];
         questItems.push({ id, name, count, maxStack });
         break;
     }
   }
-  const inventory = [
-    { name: "Supplies", items: supplies },
-    { name: "Materials", items: materials },
-    { name: "Equipment", items: equipment },
-    { name: "Quest items", items: questItems },
-  ].filter((group) => group.items.length > 0);
+  const inventory: { name: string; items: JournalItem[] }[] = [];
+  if (supplies) inventory.push({ name: "Supplies", items: supplies });
+  if (materials) inventory.push({ name: "Materials", items: materials });
+  if (equipment) inventory.push({ name: "Equipment", items: equipment });
+  if (questItems) inventory.push({ name: "Quest items", items: questItems });
   const region = data.regions.get(state.regionId);
   const rule = region?.environmentRule;
   const progress = adventureProgress(state, sys);

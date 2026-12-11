@@ -1,7 +1,7 @@
 import { loadGameData } from "@/core/gameData";
 import { aggregateDifficultyContracts } from "@/systems/combat/difficultyContracts";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { HeroPicker } from "./HeroPicker";
 import { PixelButton } from "./PixelButton";
 import { PortableSaveControls } from "./PortableSaveControls";
@@ -31,6 +31,44 @@ export function TitleScreen({
   const { heat, rewardMultiplier } = aggregateDifficultyContracts(
     contractIds,
     contracts,
+  );
+  const contractOptions = useMemo(
+    () =>
+      adventureOpen
+        ? [...contracts.values()].map(
+            ({ id, name, desc, heat, rewardBonus }) => (
+              <label
+                key={id}
+                className="flex cursor-pointer items-start gap-2 border border-border px-2 py-1.5"
+              >
+                <input
+                  className="mt-1 shrink-0 accent-ember"
+                  type="checkbox"
+                  checked={contractIds.includes(id)}
+                  onChange={({ currentTarget: { checked } }) =>
+                    setContractIds((ids) =>
+                      checked
+                        ? [...ids, id]
+                        : ids.filter((selectedId) => selectedId !== id),
+                    )
+                  }
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap justify-between gap-x-2">
+                    <span className="font-bold">{name}</span>
+                    <span className="text-frost">
+                      +{heat} Heat · +{Math.round(rewardBonus * 100)}%
+                    </span>
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {desc}
+                  </span>
+                </span>
+              </label>
+            ),
+          )
+        : null,
+    [adventureOpen, contractIds, contracts],
   );
   const title = useUi((s) => s.title);
   const selected = title.heroes.find(
@@ -74,38 +112,7 @@ export function TitleScreen({
                 aria-label="Ember Contracts"
                 className="mt-2 grid gap-1"
               >
-                {[...contracts.values()].map(
-                  ({ id, name, desc, heat, rewardBonus }) => (
-                    <label
-                      key={id}
-                      className="flex cursor-pointer items-start gap-2 border border-border px-2 py-1.5"
-                    >
-                      <input
-                        className="mt-1 shrink-0 accent-ember"
-                        type="checkbox"
-                        checked={contractIds.includes(id)}
-                        onChange={({ currentTarget: { checked } }) =>
-                          setContractIds((ids) =>
-                            checked
-                              ? [...ids, id]
-                              : ids.filter((selectedId) => selectedId !== id),
-                          )
-                        }
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap justify-between gap-x-2">
-                          <span className="font-bold">{name}</span>
-                          <span className="text-frost">
-                            +{heat} Heat · +{Math.round(rewardBonus * 100)}%
-                          </span>
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {desc}
-                        </span>
-                      </span>
-                    </label>
-                  ),
-                )}
+                {contractOptions}
               </fieldset>
             </details>
             <PixelButton

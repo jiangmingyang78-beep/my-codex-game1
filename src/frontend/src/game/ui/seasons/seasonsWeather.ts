@@ -34,11 +34,13 @@ function drawSunbeams(
   const w = st.colors.sunbeamWeight * (0.65 + 0.35 * st.daylightPulse);
   if (w < 0.05) return;
   g.save();
+  const shaft = rgbCss([255, 240, 186], w * 0.22);
+  const fade = rgbCss([255, 240, 186], 0);
   for (let i = 0; i < 3; i++) {
     const sx = 64 + i * 74 + Math.sin(timeSec * 0.4 + i) * 8;
     const grad = g.createLinearGradient(sx, 0, sx + 38, DIORAMA_H);
-    grad.addColorStop(0, rgbCss([255, 240, 186], w * 0.22));
-    grad.addColorStop(1, rgbCss([255, 240, 186], 0));
+    grad.addColorStop(0, shaft);
+    grad.addColorStop(1, fade);
     g.fillStyle = grad;
     g.beginPath();
     g.moveTo(sx, 0);
@@ -61,25 +63,23 @@ function drawWeatherParticles(
   // Spring blossom petals
   if (c.petalWeight > 0.05) {
     const count = Math.floor(26 * c.petalWeight);
+    const windScroll = timeSec * (18 + c.windSpeed * 0.4);
+    const fall = timeSec * 14;
+    const sway = timeSec * 3;
+    const tints = [
+      rgbCss([255, 206, 224], c.petalWeight),
+      rgbCss([255, 174, 202], c.petalWeight),
+      rgbCss([255, 236, 242], c.petalWeight),
+    ];
     for (let i = 0; i < count; i++) {
       const p = SEEDS[i];
       const x =
-        (((p.x * DIORAMA_W + timeSec * (18 + c.windSpeed * 0.4) * p.speed) %
-          DIORAMA_W) +
-          DIORAMA_W) %
+        (((p.x * DIORAMA_W + windScroll * p.speed) % DIORAMA_W) + DIORAMA_W) %
         DIORAMA_W;
       const y =
-        (p.y * DIORAMA_H +
-          timeSec * 14 * p.speed +
-          Math.sin(timeSec * 3 + p.phase) * 3) %
+        (p.y * DIORAMA_H + fall * p.speed + Math.sin(sway + p.phase) * 3) %
         DIORAMA_H;
-      const col =
-        p.tint === 0
-          ? [255, 206, 224]
-          : p.tint === 1
-            ? [255, 174, 202]
-            : [255, 236, 242];
-      g.fillStyle = rgbCss(col as [number, number, number], c.petalWeight);
+      g.fillStyle = tints[p.tint];
       g.fillRect(Math.round(x), Math.round(y), 2, 1);
     }
   }
@@ -124,34 +124,34 @@ function drawWeatherParticles(
         0.25 + 0.75 * Math.max(0, Math.sin(timeSec * 3.6 + p.phase));
       const a = pulse * c.fireflyWeight;
       g.fillStyle = rgbCss([214, 255, 134], a * 0.35);
-      g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      const pixelX = Math.round(x);
+      const pixelY = Math.round(y);
+      g.fillRect(pixelX - 1, pixelY - 1, 3, 3);
       g.fillStyle = rgbCss([252, 255, 198], a);
-      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+      g.fillRect(pixelX, pixelY, 1, 1);
     }
   }
 
   // Autumn tumbling leaves + drifting valley fog
   if (c.leafWeight > 0.05) {
     const count = Math.floor(28 * c.leafWeight);
+    const windScroll = timeSec * (26 + c.windSpeed * 0.5);
+    const fall = timeSec * 18;
+    const sway = timeSec * 4;
+    const tints = [
+      rgbCss([242, 152, 54], c.leafWeight),
+      rgbCss([214, 78, 44], c.leafWeight),
+      rgbCss([248, 206, 82], c.leafWeight),
+    ];
     for (let i = 0; i < count; i++) {
       const p = SEEDS[(i + 11) % SEEDS.length];
       const x =
-        (((p.x * DIORAMA_W + timeSec * (26 + c.windSpeed * 0.5) * p.speed) %
-          DIORAMA_W) +
-          DIORAMA_W) %
+        (((p.x * DIORAMA_W + windScroll * p.speed) % DIORAMA_W) + DIORAMA_W) %
         DIORAMA_W;
       const y =
-        (p.y * DIORAMA_H +
-          timeSec * 18 * p.speed +
-          Math.sin(timeSec * 4 + p.phase) * 4) %
+        (p.y * DIORAMA_H + fall * p.speed + Math.sin(sway + p.phase) * 4) %
         DIORAMA_H;
-      const col =
-        p.tint === 0
-          ? [242, 152, 54]
-          : p.tint === 1
-            ? [214, 78, 44]
-            : [248, 206, 82];
-      g.fillStyle = rgbCss(col as [number, number, number], c.leafWeight);
+      g.fillStyle = tints[p.tint];
       g.fillRect(Math.round(x), Math.round(y), 2, 2);
     }
   }
@@ -159,27 +159,27 @@ function drawWeatherParticles(
   // Winter layered snowflakes & diagonal wind streaks
   if (c.snowWeight > 0.05) {
     const count = Math.floor(54 * c.snowWeight);
+    const windScroll = timeSec * (22 + c.windSpeed * 0.85);
+    const fall = timeSec * 36;
+    const small = rgbCss([234, 244, 255], c.snowWeight * 0.62);
+    const large = rgbCss([234, 244, 255], c.snowWeight * 0.92);
     for (let i = 0; i < count; i++) {
       const p = SEEDS[i];
       const x =
-        (((p.x * DIORAMA_W - timeSec * (22 + c.windSpeed * 0.85) * p.speed) %
-          DIORAMA_W) +
-          DIORAMA_W) %
+        (((p.x * DIORAMA_W - windScroll * p.speed) % DIORAMA_W) + DIORAMA_W) %
         DIORAMA_W;
-      const y = (p.y * DIORAMA_H + timeSec * 36 * p.speed) % DIORAMA_H;
-      g.fillStyle = rgbCss(
-        [234, 244, 255],
-        c.snowWeight * (p.size > 1 ? 0.92 : 0.62),
-      );
+      const y = (p.y * DIORAMA_H + fall * p.speed) % DIORAMA_H;
+      g.fillStyle = p.size > 1 ? large : small;
       g.fillRect(Math.round(x), Math.round(y), p.size, p.size);
     }
   }
 
   // Soft drifting mist bands (autumn fog / winter frost haze)
   if (c.fogAlpha > 0.04) {
+    const color = rgbCss([208, 222, 240], c.fogAlpha * 0.45);
     for (let b = 0; b < 3; b++) {
       const fx = ((b * 120 + timeSec * (8 + b * 4)) % (DIORAMA_W + 110)) - 110;
-      g.fillStyle = rgbCss([208, 222, 240], c.fogAlpha * 0.45);
+      g.fillStyle = color;
       g.fillRect(Math.round(fx), 62 + b * 14, 110, 7);
     }
   }

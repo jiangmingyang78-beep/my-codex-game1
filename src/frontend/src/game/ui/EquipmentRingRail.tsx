@@ -32,6 +32,10 @@ const FALLBACK_ICONS = new Map<string, LucideIcon>([
 const RING_RADIUS = 17.5;
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+function focusBadge(event: { currentTarget: HTMLButtonElement }) {
+  event.currentTarget.focus();
+}
+
 function sameEquipment(a: HudEquipmentItem, b: HudEquipmentItem): boolean {
   return (
     a.id === b.id &&
@@ -119,7 +123,7 @@ const EquipmentBadge = memo(
           data-lookup-item={item.id}
           aria-label={item.name}
           aria-describedby={tooltipId}
-          onClick={(event) => event.currentTarget.focus()}
+          onClick={focusBadge}
           className="hud-island relative isolate flex h-9 w-9 items-center justify-center rounded-full before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-card before:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:h-10 sm:w-10"
         >
           <svg

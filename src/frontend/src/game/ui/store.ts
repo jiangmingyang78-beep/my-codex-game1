@@ -178,7 +178,16 @@ export const uiStore = {
       return;
     }
     const id = ++toastId;
-    const next = [...state.toasts, { id, text, tone }].slice(-MAX_TOASTS);
+    const previous = state.toasts;
+    const next: Toast[] = [];
+    for (
+      let i = Math.max(0, previous.length - MAX_TOASTS + 1);
+      i < previous.length;
+      i++
+    ) {
+      next.push(previous[i]);
+    }
+    next.push({ id, text, tone });
     state = { ...state, toasts: next };
     timers.set(
       id,
@@ -190,8 +199,24 @@ export const uiStore = {
     const timer = timers.get(id);
     if (timer) clearTimeout(timer);
     timers.delete(id);
-    if (!state.toasts.some((t) => t.id === id)) return;
-    state = { ...state, toasts: state.toasts.filter((t) => t.id !== id) };
+    const previous = state.toasts;
+    let toasts: Toast[] | undefined;
+    for (let i = 0; i < previous.length; i++) {
+      if (!(i in previous)) continue;
+      const item = previous[i];
+      if (item.id === id) {
+        if (!toasts) {
+          toasts = [];
+          for (let j = 0; j < i; j++) {
+            if (j in previous) toasts.push(previous[j]);
+          }
+        }
+      } else {
+        toasts?.push(item);
+      }
+    }
+    if (!toasts) return;
+    state = { ...state, toasts };
     emit();
   },
   /** Back to a clean title state (used when the Phaser game is destroyed). */
