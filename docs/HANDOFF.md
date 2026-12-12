@@ -7,7 +7,9 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - `tests/e2e/adventure-siltcurl-scud.smoke.spec.ts` 137 行。
 - `tests/e2e/survival-pressure.smoke.spec.ts` 53 行。
 - `tests/e2e/survival-kiln-deposit.smoke.spec.ts` 170 行。
-- `docs/HANDOFF.md` 30 行。
+- `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
+- `knip.json` 登记性能采集脚本的 CI 入口。
+- `docs/HANDOFF.md` 35 行。
 
 # Verified Items
 
@@ -15,6 +17,7 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - 已构建生产版，三入口和测试钩子检查通过。
 - 火堆测试等真实帧推进后核验温度、湿度、理智和暖石充能。
 - 小动物测试从渲染更新事件记录展开、卷曲和位移，再复验减弱动态。
+- 门禁修复通过静态检查、982 项单测、3 项黄金回放和生产构建。相同运行时代码的本地配对比值为 1.034，模拟 10% 回退的夹具产出 1.10。
 
 # Unverified & Known Risks
 
@@ -24,7 +27,9 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 
 - 触屏设备的短屏横向布局给装备栏预留位置，保留鞋子、方向键和冲刺的原行为。
 - 窑炉测试等背包关闭事件把焦点交回游戏。玩法、出料和存档保持原接口。
+- 性能门禁对同一 runner 的九组成对取样执行 5% 上限，`gh-pages` 仅记录通过检查的主干指标。
 
 # Next Turn Tasks
 
 1. 核对全量 E2E 和发布作业，确认在线部署提交。
+2. Pages 发布成功后，在最新 `main` 上依次复验 #25 至 #28。

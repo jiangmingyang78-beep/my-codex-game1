@@ -1,0 +1,186 @@
+name: Optimization stack gates
+
+on:
+  pull_request:
+    branches: [main, chore/opt-stack-gates, 'opt/**']
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opt-stack-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      systems: ${{ steps.filter.outputs.systems }}
+      render: ${{ steps.filter.outputs.render }}
+      ui: ${{ steps.filter.outputs.ui }}
+      survival: ${{ steps.filter.outputs.survival }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            systems:
+              - 'src/frontend/src/core/**'
+              - 'src/frontend/src/systems/**'
+            render:
+              - 'src/frontend/src/game/textures/**'
+              - 'src/frontend/src/game/atmosphere/**'
+              - 'src/frontend/src/game/world/**'
+            ui:
+              - 'src/frontend/src/game/session/**'
+              - 'src/frontend/src/game/ui/**'
+            survival:
+              - 'src/frontend/src/survival/**'
+
+  core-gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate:data && pnpm check:hygiene
+      - run: pnpm typecheck && pnpm check && pnpm depcruise
+      - run: pnpm test && pnpm check:tapes
+      - run: pnpm build && pnpm check:production
+      - name: Check out the exact comparison commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          path: .bench-reference
+          persist-credentials: false
+      - name: Build the comparison commit
+        working-directory: .bench-reference
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Measure candidate and base on the same runner
+        run: node scripts/export-bench-json.mjs .bench-reference bench-baseline.json > bench-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: |
+            bench-results.json
+            bench-baseline.json
+          if-no-files-found: error
+
+  perf-and-bundle-gate:
+    needs: core-gate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench-results
+          path: ${{ runner.temp }}/opt-stack
+      - name: Read benchmark history
+        id: history
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          status=0
+          git ls-remote --exit-code origin refs/heads/gh-pages || status=$?
+          if [ "$status" -eq 2 ]; then
+            echo '::notice::Benchmark comparison starts after the first successful main run seeds gh-pages.'
+            tree=$(git mktree </dev/null)
+            commit=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m 'Initialize benchmark history')
+            git update-ref refs/heads/gh-pages "$commit"
+            echo 'bootstrap=true' >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+      - name: Check for regressions before publishing
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: Emberwood optimization stack
+          tool: customSmallerIsBetter
+          output-file-path: ${{ runner.temp }}/opt-stack/bench-results.json
+          external-data-json-path: ${{ runner.temp }}/opt-stack/bench-baseline.json
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          save-data-file: false
+          auto-push: false
+          alert-threshold: '105%'
+          comment-on-alert: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+          fail-on-alert: true
+          summary-always: true
+      - name: Publish passing main benchmarks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: benchmark-action/github-action-benchmark@v1
+        with:
+          name: Emberwood optimization stack
+          tool: customSmallerIsBetter
+          output-file-path: ${{ runner.temp }}/opt-stack/bench-results.json
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          gh-pages-branch: gh-pages
+          benchmark-data-dir-path: dev/bench/opt-stack
+          skip-fetch-gh-pages: ${{ steps.history.outputs.bootstrap == 'true' }}
+          auto-push: true
+          # The gate above checks the paired measurements. Publish the historical series here.
+          comment-on-alert: false
+          fail-on-alert: false
+
+  visual-and-e2e:
+    needs: [changes, core-gate]
+    if: >-
+      needs.core-gate.result == 'success' &&
+      (github.event_name != 'pull_request' ||
+      needs.changes.outputs.render == 'true' || needs.changes.outputs.ui == 'true' ||
+      needs.changes.outputs.survival == 'true')
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Production E2E
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/production
+        run: pnpm test:e2e --output=test-results/production
+      - name: Compare visual snapshots
+        if: ${{ !cancelled() }}
+        env:
+          E2E_TARGET: visual-snapshots
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/visual-snapshots
+        run: pnpm exec playwright test --update-snapshots=none --output=test-results/visual-snapshots
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: opt-stack-playwright
+          include-hidden-files: true
+          path: |
+            playwright-report/
+            test-results/
+            .cache/playwright-report/

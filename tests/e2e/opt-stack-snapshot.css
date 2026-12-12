@@ -1,0 +1,4 @@
+/* The season canvas animates behind the panel and is covered by render-specific tests. */
+canvas {
+  visibility: hidden !important;
+}
