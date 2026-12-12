@@ -8,6 +8,11 @@ import {
 import { type DioramaState, lerpRgb, rgbCss } from "./seasonsSample";
 
 const HORIZON_Y = 66;
+// The snowy path keeps the same curve through the whole title cycle.
+const PATH_STRIPS = Array.from({ length: 42 }, (_, i) => {
+  const width = 18 + i * 0.45;
+  return [148 + Math.sin(i * 0.08) * 14 - width / 2, HORIZON_Y + 12 + i, width];
+});
 const STARS: readonly (readonly [number, number, number])[] = [
   [18, 9, 0.2],
   [44, 16, 1.4],
@@ -89,54 +94,57 @@ function drawSkyAndBodies(
     px(g, orbX - 1, orbY - 4, 4, 5, rgbCss(c.skyTop));
   }
 
+  const cloudCol = rgbCss(c.cloud, 0.85);
+  const shadeCol = rgbCss(lerpRgb(c.cloud, c.skyMid, 0.38), 0.85);
   for (const [baseX, baseY, width, speed] of CLOUDS) {
     const x =
       ((baseX + timeSec * (6 + c.windSpeed * 0.25) * speed) %
         (DIORAMA_W + width + 24)) -
       width;
-    const cloudCol = rgbCss(c.cloud, 0.85);
-    const shadeCol = rgbCss(lerpRgb(c.cloud, c.skyMid, 0.38), 0.85);
     px(g, x + 4, baseY, width - 8, 4, cloudCol);
     px(g, x, baseY + 3, width, 4, cloudCol);
     px(g, x + 2, baseY + 6, width - 4, 2, shadeCol);
   }
 }
 
+function mountainStrips(peaks: readonly (readonly [number, number, number])[]) {
+  const strips: { x: number; y: number; width: number; ratio: number }[] = [];
+  for (const [cx, topY, halfW] of peaks) {
+    for (let y = topY; y < HORIZON_Y; y += 2) {
+      const ratio = (y - topY) / (HORIZON_Y - topY);
+      const width = Math.max(4, Math.round(halfW * ratio * 2));
+      strips.push({ x: Math.round(cx - width / 2), y, width, ratio });
+    }
+  }
+  return strips;
+}
+
+const FAR_STRIPS = mountainStrips([
+  [28, 26, 62],
+  [104, 18, 84],
+  [194, 24, 78],
+  [278, 20, 74],
+]);
+const MID_STRIPS = mountainStrips([
+  [62, 40, 56],
+  [154, 34, 66],
+  [244, 38, 62],
+]);
+
 function drawMountains(g: CanvasRenderingContext2D, st: DioramaState): void {
   const { colors: c, snowCover } = st;
-  const drawRange = (
-    peaks: readonly (readonly [number, number, number])[],
-    base: readonly [number, number, number],
-    snowThreshold: number,
-  ) => {
-    for (const [cx, topY, halfW] of peaks) {
-      for (let y = topY; y < HORIZON_Y; y += 2) {
-        const ratio = (y - topY) / (HORIZON_Y - topY);
-        const w = Math.max(4, Math.round(halfW * ratio * 2));
-        const col = ratio < snowThreshold + snowCover * 0.45 ? c.snowCap : base;
-        px(g, cx - w / 2, y, w, 2, rgbCss(col));
-      }
-    }
-  };
-  drawRange(
-    [
-      [28, 26, 62],
-      [104, 18, 84],
-      [194, 24, 78],
-      [278, 20, 74],
-    ],
-    c.farMountain,
-    0.28,
-  );
-  drawRange(
-    [
-      [62, 40, 56],
-      [154, 34, 66],
-      [244, 38, 62],
-    ],
-    c.midMountain,
-    0.2,
-  );
+  const snow = rgbCss(c.snowCap);
+  const far = rgbCss(c.farMountain);
+  const mid = rgbCss(c.midMountain);
+  const drift = snowCover * 0.45;
+  for (const strip of FAR_STRIPS) {
+    g.fillStyle = strip.ratio < 0.28 + drift ? snow : far;
+    g.fillRect(strip.x, strip.y, strip.width, 2);
+  }
+  for (const strip of MID_STRIPS) {
+    g.fillStyle = strip.ratio < 0.2 + drift ? snow : mid;
+    g.fillRect(strip.x, strip.y, strip.width, 2);
+  }
 }
 
 function drawGroundAndPond(
@@ -155,17 +163,9 @@ function drawGroundAndPond(
     36,
     rgbCss(lerpRgb(c.groundMain, c.groundShade, 0.25)),
   );
-  for (let i = 0; i < 42; i++) {
-    const py = HORIZON_Y + 12 + i;
-    const width = 18 + i * 0.45;
-    px(
-      g,
-      148 + Math.sin(i * 0.08) * 14 - width / 2,
-      py,
-      width,
-      2,
-      rgbCss(c.path),
-    );
+  const pathColor = rgbCss(c.path);
+  for (const [x, y, width] of PATH_STRIPS) {
+    px(g, x, y, width, 2, pathColor);
   }
   for (let i = 0; i < 24; i++) {
     const gx = (i * 37 + 13) % (DIORAMA_W - 8);

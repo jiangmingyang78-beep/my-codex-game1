@@ -6,6 +6,8 @@ import {
 import { useEffect, useRef } from "react";
 import { commands } from "./commands";
 
+const choiceKeys = ["1", "2", "3"];
+
 export interface BoonOfferView {
   source: BoonOffer["source"];
   cards: { boon: EmberBoon; rank: number }[];
@@ -50,7 +52,7 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
           return;
-        const slot = ["1", "2", "3"].indexOf(event.key);
+        const slot = choiceKeys.indexOf(event.key);
         if (slot < 0) return;
         event.preventDefault();
         event.stopPropagation();

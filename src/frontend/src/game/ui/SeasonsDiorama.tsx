@@ -11,18 +11,12 @@ import { sampleDioramaState } from "./seasons/seasonsSample";
 import { drawSeasonalScene } from "./seasons/seasonsScene";
 import { drawSeasonalAtmosphere } from "./seasons/seasonsWeather";
 
-function SeasonIcon({ id }: { id: SeasonId }) {
-  switch (id) {
-    case "spring":
-      return <CloudRain size={13} aria-hidden="true" className="text-frost" />;
-    case "summer":
-      return <Sparkles size={13} aria-hidden="true" className="text-warning" />;
-    case "autumn":
-      return <Leaf size={13} aria-hidden="true" className="text-ember" />;
-    case "winter":
-      return <Flame size={13} aria-hidden="true" className="text-ember-glow" />;
-  }
-}
+const seasonIcons = {
+  spring: <CloudRain size={13} aria-hidden="true" className="text-frost" />,
+  summer: <Sparkles size={13} aria-hidden="true" className="text-warning" />,
+  autumn: <Leaf size={13} aria-hidden="true" className="text-ember" />,
+  winter: <Flame size={13} aria-hidden="true" className="text-ember-glow" />,
+} satisfies Record<SeasonId, unknown>;
 
 /** Stardew-inspired 4-season pixel diorama cycling lighting and weather for the landing menu. */
 export function SeasonsDiorama() {
@@ -143,7 +137,7 @@ export function SeasonsDiorama() {
       />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-night/80 via-night/40 to-transparent px-2.5 py-2">
         <div className="flex items-center gap-1.5 border border-border/80 bg-night/75 px-2 py-0.5 text-xs">
-          <SeasonIcon id={season.id} />
+          {seasonIcons[season.id]}
           <span className="font-pixel font-bold text-foreground">
             {season.title}
           </span>

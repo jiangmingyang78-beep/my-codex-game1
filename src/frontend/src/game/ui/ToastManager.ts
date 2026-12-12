@@ -194,29 +194,29 @@ export class ToastManager {
       (channel === "loot"
         ? this.config.defaultLootDuration
         : this.config.defaultFeedbackDuration);
-
-    if (input.key) {
-      const hit = list.find((i) => i.key === input.key && i.state !== "out");
-      if (hit) {
-        hit.remaining = hold;
-        if (typeof input.delta === "number" && typeof hit.count === "number") {
-          hit.count += input.delta;
-          this.refreshVisualContent(hit);
-          playPopFeedback(scene, hit);
-        } else {
-          playShakeFeedback(scene, hit);
-        }
-        return hit;
+    let activeCount = 0;
+    for (const item of list) {
+      if (item.state === "out") continue;
+      activeCount++;
+      if (!input.key || item.key !== input.key) continue;
+      item.remaining = hold;
+      if (typeof input.delta === "number" && typeof item.count === "number") {
+        item.count += input.delta;
+        this.refreshVisualContent(item);
+        playPopFeedback(scene, item);
+      } else {
+        playShakeFeedback(scene, item);
       }
+      return item;
     }
-
     const maxVisible = channel === "feedback" ? 1 : this.config.lootMaxVisible;
-    const active = list.filter((i) => i.state !== "out");
-    for (let i = 0; i < active.length - maxVisible + 1; i++) {
-      const oldest = active[active.length - 1 - i];
-      if (oldest) this.dismiss(oldest, true);
+    // Dismiss can synchronously remove an entry with no visuals.
+    for (let i = list.length - 1; i >= 0 && activeCount >= maxVisible; i--) {
+      const oldest = list[i];
+      if (oldest.state === "out") continue;
+      this.dismiss(oldest, true);
+      activeCount--;
     }
-
     const item = createToastItem(++this.idSeq, channel, type, input, hold);
     createToastVisual(scene, item, this.theme, this.config.depth);
     list.unshift(item);

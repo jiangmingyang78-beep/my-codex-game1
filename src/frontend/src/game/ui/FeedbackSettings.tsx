@@ -14,10 +14,16 @@ export const usePlayerFeedback = () =>
     defaultPlayerFeedback,
   );
 
+const SHAKE = 1;
+const HERO_FLASHES = 2;
+const LARGE_HUD = 4;
+
 export function FeedbackSettings() {
-  const preferences = usePlayerFeedback();
-  const muted = useUi((state) => state.muted);
-  const soundLevel = `${Math.round(preferences.volume * 100)}%${muted ? " (muted)" : ""}`;
+  const flags = useSyncExternalStore(
+    subscribePlayerFeedback,
+    displayFlags,
+    defaultDisplayFlags,
+  );
   return (
     <details className="pixel-panel-flat px-3 text-xs">
       <summary className="cursor-pointer py-2 font-bold text-frost [@media(pointer:coarse)]:min-h-11">
@@ -28,7 +34,7 @@ export function FeedbackSettings() {
           Camera shake
           <input
             type="checkbox"
-            checked={preferences.shake}
+            checked={Boolean(flags & SHAKE)}
             onChange={(e) => updatePlayerFeedback({ shake: e.target.checked })}
           />
         </label>
@@ -39,7 +45,7 @@ export function FeedbackSettings() {
           Hero flashes
           <input
             type="checkbox"
-            checked={preferences.heroFlashes}
+            checked={Boolean(flags & HERO_FLASHES)}
             onChange={(e) =>
               updatePlayerFeedback({ heroFlashes: e.target.checked })
             }
@@ -49,28 +55,54 @@ export function FeedbackSettings() {
           Larger HUD text
           <input
             type="checkbox"
-            checked={preferences.largeHud}
+            checked={Boolean(flags & LARGE_HUD)}
             onChange={(e) =>
               updatePlayerFeedback({ largeHud: e.target.checked })
             }
           />
         </label>
-        <label className="grid gap-1">
-          <span>Sound effects volume: {soundLevel}</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            aria-label="Sound effects volume"
-            aria-valuetext={soundLevel}
-            value={preferences.volume * 100}
-            onChange={(e) =>
-              updatePlayerFeedback({ volume: e.target.valueAsNumber / 100 })
-            }
-          />
-        </label>
+        <SoundEffectsVolume />
       </div>
     </details>
+  );
+}
+
+function readDisplayFlags(preferences: ReturnType<typeof getPlayerFeedback>) {
+  return (
+    (preferences.shake ? SHAKE : 0) |
+    (preferences.heroFlashes ? HERO_FLASHES : 0) |
+    (preferences.largeHud ? LARGE_HUD : 0)
+  );
+}
+
+const displayFlags = () => readDisplayFlags(getPlayerFeedback());
+const defaultDisplayFlags = () => readDisplayFlags(defaultPlayerFeedback());
+const soundVolume = () => getPlayerFeedback().volume;
+const defaultSoundVolume = () => defaultPlayerFeedback().volume;
+
+function SoundEffectsVolume() {
+  const volume = useSyncExternalStore(
+    subscribePlayerFeedback,
+    soundVolume,
+    defaultSoundVolume,
+  );
+  const muted = useUi((state) => state.muted);
+  const soundLevel = `${Math.round(volume * 100)}%${muted ? " (muted)" : ""}`;
+  return (
+    <label className="grid gap-1">
+      <span>Sound effects volume: {soundLevel}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        aria-label="Sound effects volume"
+        aria-valuetext={soundLevel}
+        value={volume * 100}
+        onChange={(e) =>
+          updatePlayerFeedback({ volume: e.target.valueAsNumber / 100 })
+        }
+      />
+    </label>
   );
 }
