@@ -94,11 +94,16 @@ function checkEncounter(
     : undefined;
   if (!region || !reward) return;
   const cleared = reward.members.every((m) => {
-    const defeated = region.residentSpawns.filter(
-      (s) =>
-        s.enemyId === m.enemyId && state.changesByObjectId[s.spawnId]?.defeated,
-    );
-    return defeated.length >= m.count;
+    let defeated = 0;
+    for (const spawn of region.residentSpawns) {
+      if (
+        spawn?.enemyId === m.enemyId &&
+        state.changesByObjectId[spawn.spawnId]?.defeated
+      ) {
+        if (++defeated >= m.count) return true;
+      }
+    }
+    return defeated >= m.count;
   });
   if (!cleared) return;
   const fresh = reward.drops.some(
@@ -114,47 +119,15 @@ function checkEncounter(
     );
 }
 
-type ResidentRegion = Systems["data"]["regionList"][number];
-const residentRegionIds = new WeakMap<
-  Systems["data"]["regionList"],
-  {
-    entries: readonly (readonly [
-      ResidentRegion,
-      ResidentRegion["residentSpawns"],
-    ])[];
-    ids: Map<string, string>;
-  }
->();
+// Editor changes can replace a spawn in place. Read the live roster in order.
 function residentRegionId(sys: Systems, spawnId: string) {
-  const regions = sys.data.regionList;
-  let cached = residentRegionIds.get(regions);
-  // Rebuild the first-match index when the editor replaces a region or its roster.
-  let stale = cached?.entries.length !== regions.length;
-  if (cached && !stale) {
-    for (let i = 0; i < regions.length; i++) {
-      const region = regions[i];
-      const [before, spawns] = cached.entries[i];
-      if (before !== region || spawns !== region.residentSpawns) {
-        stale = true;
-        break;
-      }
+  for (const region of sys.data.regionList) {
+    for (const spawn of region.residentSpawns) {
+      if (spawn?.spawnId === spawnId) return region.id;
     }
   }
-  if (!cached || stale) {
-    const entries = regions.map(
-      (region) => [region, region.residentSpawns] as const,
-    );
-    const ids = new Map<string, string>();
-    for (const [region, spawns] of entries) {
-      for (const spawn of spawns) {
-        if (spawn && !ids.has(spawn.spawnId)) ids.set(spawn.spawnId, region.id);
-      }
-    }
-    cached = { entries, ids };
-    residentRegionIds.set(regions, cached);
-  }
-  return cached.ids.get(spawnId);
 }
+
 /** Removes a defeated enemy, records resident defeats by spawn id, drops loot and checks rewards. */
 export function defeatEnemy(
   state: RunState,

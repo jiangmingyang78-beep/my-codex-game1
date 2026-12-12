@@ -13,7 +13,8 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
 - `src/frontend/src/systems/world/flowField.ts` 210 行，修复 #25 无头模拟 P95 门禁失败。
-- `docs/HANDOFF.md` 45 行。
+- `docs/HANDOFF.md` 48 行。
+- #25 · `loot.ts` 272 行、`weatherSystem.ts` 299 行（均达到 240 行警戒线），`tests/weatherTransition.test.ts` 22 行。
 
 # Verified Items
 
@@ -22,9 +23,11 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - 依赖补丁通过冻结安装与依赖审计，报告 0 条已知漏洞。全部静态检查、982 项单测、黄金回放、生产构建和 6 项 Chromium 三入口冒烟通过。
 - 门禁修复通过静态检查、982 项单测、3 项黄金回放和生产构建。相同运行时代码的本地配对比值为 1.034，模拟 10% 回退的夹具产出 1.10。
 - #25 寻路修补通过静态校验、982 项单测、3 项黄金回放、生产构建与三入口检查。增量寻路的 162480 次方向对比均一致，两个模拟场景的状态摘要一致。
+- 隔离测试验证原地编辑刷怪表后按首个匹配项结算。相同种子下对照 50,000 次天气更新，事件和状态一致。
 
 # Unverified & Known Risks
 
+- 本轮按层进行隔离验证，完整 CI 仍需通过。#31 发布后再以新主干逐层复验。
 - 完整 Chromium 分片、Adventure 开发回归和 Pages 发布由 GitHub 工作流分别确认。
 - 依赖补丁的 PR 检查与合入后的 Dependabot 状态由 GitHub 确认。
 - GitHub 的门禁验收需实际运行基线构建和配对比较。
