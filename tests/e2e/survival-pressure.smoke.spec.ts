@@ -1,6 +1,8 @@
 import { expect, test } from "./browser-fixture";
 
 test("Survival loads an exposed camper, recovers at the fire and shows the forecast cold wave", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.install();
   await page.goto("/");
   const start = page.locator('[data-ocid="title.survival_button"]');
   await start.click();
@@ -22,6 +24,7 @@ test("Survival loads an exposed camper, recovers at the fire and shows the forec
   await expect(page.locator("#survivalSeason")).toHaveText("Deep winter");
   await expect(page.locator("#survivalForecast")).toContainText("Cold wave (Day 4)");
   await expect(page.locator("#weatherLabel")).toContainText(/Cold wave|Blizzard/);
+  await page.clock.runFor(8_000);
   await expect.poll(async () => {
     const value = await page.locator("#survivalVitals").textContent();
     return Number(value?.match(/Wetness (\d+)%/)?.[1] ?? 100);

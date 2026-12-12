@@ -82,6 +82,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
     }, site);
     await title.click();
     await expect(page.locator("#zone")).toHaveText(site.biome);
+    await page.locator("#ecologyGuide > summary").click();
     await expect(page.locator("#ecologyEntries")).toContainText(site.animal);
     const nav = page.locator(`#landmarkTarget option[value="${site.id}"]`);
     await expect(nav).toContainText(site.name);
