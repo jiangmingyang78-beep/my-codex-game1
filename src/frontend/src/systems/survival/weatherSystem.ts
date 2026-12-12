@@ -3,9 +3,8 @@ import { loadDataFiles } from "@/core/gameData";
 import { rollRun } from "@/core/rng";
 import { isRecord } from "@/core/saveMigration";
 import { terrainNoise } from "./survivalNoise";
-const weatherData = loadDataFiles().weather;
-
-const { defaultWeatherId, transitionDurationSec, weathers } = weatherData;
+const { defaultWeatherId, transitionDurationSec, weathers } =
+  loadDataFiles().weather;
 type WeatherDef = Omit<(typeof weathers)[number], "transitions"> & {
   transitions: Partial<Record<string, number>>;
 };
@@ -76,27 +75,29 @@ export function createWeatherState(seed = 0, namedStream = false) {
 }
 
 type WeatherCycle = { rain: number; scheduled: ReadonlySet<string> };
+function weightFor(
+  def: WeatherDef,
+  entry: WeatherDef,
+  day: number,
+  cycle?: WeatherCycle,
+) {
+  if (!(entry.minDay <= day) || cycle?.scheduled.has(entry.id)) return 0;
+  const rate = entry.particleKind === "rain" ? (cycle?.rain ?? 1) : 1;
+  const weight = (def.transitions[entry.id] ?? 0) * rate;
+  return weight > 0 ? weight : 0;
+}
+
 function nextWeather(
   def: WeatherDef,
   day: number,
-  state: WeatherState,
-  rng?: () => number,
+  draw: number,
   cycle?: WeatherCycle,
 ) {
-  const candidates = new Map<WeatherDef, number>();
   let total = 0;
+  for (const entry of weathers) total += weightFor(def, entry, day, cycle);
+  let roll = draw * total;
   for (const entry of weathers) {
-    if (!(entry.minDay <= day) || cycle?.scheduled.has(entry.id)) continue;
-    const weight =
-      (def.transitions[entry.id] ?? 0) *
-      (entry.particleKind === "rain" ? (cycle?.rain ?? 1) : 1);
-    if (!(weight > 0)) continue;
-    candidates.set(entry, weight);
-    total += weight;
-  }
-  let roll = nextRoll(state, rng) * total;
-  for (const [entry, weight] of candidates) {
-    roll -= weight;
+    roll -= weightFor(def, entry, day, cycle);
     if (roll < 0) return entry;
   }
   return getWeatherDef();
@@ -131,8 +132,7 @@ export function tickWeather(
     const def = nextWeather(
       getWeatherDef(state.weatherId),
       day,
-      state,
-      rng,
+      nextRoll(state, rng),
       cycle,
     );
     state.remainingSec = duration(def, state, rng);

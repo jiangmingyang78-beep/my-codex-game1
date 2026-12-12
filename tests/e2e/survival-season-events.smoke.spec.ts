@@ -11,6 +11,17 @@ const sounds = JSON.parse(
 const daySeconds = 120 + 72;
 type Scenario = "cold-warning" | "storm-warning" | "muted-storm" | "darkness" | "lightning";
 
+// Synthesized voices vary the starting pitch by less than two percent.
+const hasPitch = (heard: number[], expected: number) =>
+  heard.some((pitch) => Math.abs(pitch - expected) <= expected * 0.02);
+
+async function expectCue(freqs: () => Promise<number[]>, cue: keyof typeof sounds) {
+  await expect.poll(async () => {
+    const heard = await freqs();
+    return sounds[cue].map(({ freq }) => freq).filter((freq) => !hasPitch(heard, freq));
+  }).toEqual([]);
+}
+
 async function prepareCamp(page: Page, scenario: Scenario) {
   await page.addInitScript(() => {
     const heard: number[] = [];
@@ -18,20 +29,23 @@ async function prepareCamp(page: Page, scenario: Scenario) {
     const Audio = window.AudioContext ??
       Reflect.get(window, "webkitAudioContext") as typeof AudioContext | undefined;
     if (!Audio) return;
-    const createGain = Audio.prototype.createGain;
-    let watching = false;
-    Audio.prototype.createGain = function (this: AudioContext) {
-      const node = createGain.call(this);
-      if (!watching) {
-        watching = true;
-        const param = Object.getPrototypeOf(node.gain) as AudioParam;
-        const setValueAtTime = param.setValueAtTime;
-        param.setValueAtTime = function (frequency, at) {
-          heard.push(frequency);
-          return setValueAtTime.call(this, frequency, at);
-        };
-      }
+    const pendingPitch = new WeakSet<AudioParam>();
+    const { createOscillator, createBiquadFilter } = Audio.prototype;
+    Audio.prototype.createOscillator = function () {
+      const node = createOscillator.call(this);
+      pendingPitch.add(node.frequency);
       return node;
+    };
+    Audio.prototype.createBiquadFilter = function () {
+      const node = createBiquadFilter.call(this);
+      pendingPitch.add(node.frequency);
+      return node;
+    };
+    const setValueAtTime = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (value, at) {
+      const result = setValueAtTime.call(this, value, at);
+      if (pendingPitch.delete(this)) heard.push(value);
+      return result;
     };
   });
   const title = page.locator('[data-ocid="title.survival_button"]');
@@ -94,8 +108,7 @@ for (const { scenario, cue, forecast } of [
   test("Survival schedules " + scenario + " audio when the two-day forecast begins", async ({ page }) => {
     const { freqs, hasAudio } = await prepareCamp(page, scenario);
     await expect(page.locator("#survivalForecast")).toContainText(forecast, { timeout: 15000 });
-    if (hasAudio)
-      await expect.poll(freqs).toEqual(expect.arrayContaining(sounds[cue].map(({ freq }) => freq)));
+    if (hasAudio) await expectCue(freqs, cue);
   });
 }
 
@@ -103,7 +116,7 @@ test("The forecast stays visible while Survival warning audio is muted", async (
   const { freqs } = await prepareCamp(page, "muted-storm");
   await expect(page.locator("#survivalForecast")).toContainText("In 2 days · Thunderstorm (Day 8)", { timeout: 15000 });
   const output = await freqs();
-  for (const { freq } of sounds.stormWarning) expect(output).not.toContain(freq);
+  for (const { freq } of sounds.stormWarning) expect(hasPitch(output, freq)).toBe(false);
   const sound = page.getByRole("button", { name: "Unmute sound", exact: true });
   await sound.focus();
   await sound.press("Space");
@@ -114,7 +127,7 @@ test("The forecast stays visible while Survival warning audio is muted", async (
 test("Low sanity plays the synthesized whisper and the live simulation continues", async ({ page }) => {
   const { freqs, hasAudio } = await prepareCamp(page, "darkness");
   await expect(page.locator("#survivalMindLayer")).toHaveAttribute("data-sanity-tier", "1", { timeout: 15000 });
-  if (hasAudio) await expect.poll(freqs).toContain(sounds.sanityWhisper[0].freq);
+  if (hasAudio) await expectCue(freqs, "sanityWhisper");
   const fuel = page.locator('#hearthControls button[data-fuel="wood"]');
   await page.locator("#openTech").click();
   await fuel.click();

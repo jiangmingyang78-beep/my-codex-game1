@@ -130,7 +130,9 @@ test("A raid explicitly blocks sleep until the raiders are defeated", async ({ p
 });
 
 test("Dawn reports an unfinished raid without granting Ember Dust", async ({ page }) => {
+  await page.clock.install();
   const { message, read } = await campAtNight(page, "raidDawn");
+  await page.clock.runFor(2_500);
   await expect(message).toHaveText("The raid ended at dawn. No Ember Dust earned.");
   const { survival } = await read();
   expect(survival.winterDay).toBe(2);

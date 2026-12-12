@@ -1,36 +1,5 @@
 import type { NightVisitor } from "@/systems/survival/raidSpawn";
 
-const shapes = {
-  snow_guest: [
-    ".....hhh.....",
-    "....hhsbh....",
-    "...hshsssh...",
-    "..hsshshssh..",
-    ".hhsssssbbhh.",
-    ".hbssssssbhh.",
-    "..bsssssbbh..",
-    "...b..bb.....",
-  ],
-  night_owl: [
-    "...b.....b...",
-    "...bhsdhhb...",
-    "....shshs....",
-    "...b.sxs.b...",
-    "....bsssb....",
-    "....sshsb....",
-    ".....bb......",
-  ],
-  dusk_ptarmigan: [
-    ".........bb..",
-    "........hhdx.",
-    ".......hhss..",
-    ".d..hhhhhbs..",
-    ".bshhsbhhsb..",
-    "..bbssssbb...",
-    "....bbbd.....",
-    ".....b.b.....",
-  ],
-};
 const palette: Record<string, string> = {
   h: "#edf9fa",
   s: "#a9ccd7",
@@ -50,10 +19,36 @@ function occupiedPixels(rows: readonly string[]) {
 }
 
 const visitors = {
-  snow_guest: occupiedPixels(shapes.snow_guest),
-  night_owl: occupiedPixels(shapes.night_owl),
-  dusk_ptarmigan: occupiedPixels(shapes.dusk_ptarmigan),
-};
+  snow_guest: occupiedPixels([
+    ".....hhh.....",
+    "....hhsbh....",
+    "...hshsssh...",
+    "..hsshshssh..",
+    ".hhsssssbbhh.",
+    ".hbssssssbhh.",
+    "..bsssssbbh..",
+    "...b..bb.....",
+  ]),
+  night_owl: occupiedPixels([
+    "...b.....b...",
+    "...bhsdhhb...",
+    "....shshs....",
+    "...b.sxs.b...",
+    "....bsssb....",
+    "....sshsb....",
+    ".....bb......",
+  ]),
+  dusk_ptarmigan: occupiedPixels([
+    ".........bb..",
+    "........hhdx.",
+    ".......hhss..",
+    ".d..hhhhhbs..",
+    ".bshhsbhhsb..",
+    "..bbssssbb...",
+    "....bbbd.....",
+    ".....b.b.....",
+  ]),
+} satisfies Record<NightVisitor["kind"], ReturnType<typeof occupiedPixels>>;
 
 export function drawNightVisitor(
   rect: (color: string, x: number, y: number, w: number, h: number) => void,
