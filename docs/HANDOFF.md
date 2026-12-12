@@ -17,7 +17,8 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - `tests/e2e/adventure-ambercrest-waxwing.smoke.spec.ts` 182 行，按场景帧观察可见啄食动作。
 - `src/frontend/src/systems/world/worldContext.ts` 256 行（达到 240 行警戒线），按格坐标复用视野。
 - `tests/worldSightCache.test.ts` 48 行，覆盖遮挡版本、冲突和淘汰。
-- `docs/HANDOFF.md` 47 行。
+- `tests/e2e/survival-fishing-craft-block.smoke.spec.ts` 63 行，在载入世界前暂停时钟，按帧等待钓鱼操作就绪。
+- `docs/HANDOFF.md` 48 行。
 
 # Verified Items
 
