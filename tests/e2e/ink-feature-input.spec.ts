@@ -142,3 +142,38 @@ test("firelight cues reuse the world arc pool and fade without an enemy position
   });
   expect(observed).toEqual({ drew: true, reused: true, empty: true });
 });
+
+test("Space taps survive a skipped frame without replaying after a reset", async ({ page }) => {
+  await openRun(page);
+  const samples = await page.evaluate(() => {
+    const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
+    const input = Reflect.get(scene, "view").keys;
+    const key = Reflect.get(input, "keys").attack;
+    const down = () => key.onDown(new KeyboardEvent("keydown", { code: "Space" }));
+    const up = () => key.onUp(new KeyboardEvent("keyup", { code: "Space" }));
+    const read = () => input.poll().attackPressed;
+    input.flush();
+    down();
+    up();
+    const tap = [read(), read()];
+    down();
+    const hold = [read(), read()];
+    up();
+    const released = read();
+    down();
+    up();
+    input.resetAttack();
+    const reset = read();
+    down();
+    up();
+    input.flush();
+    return { tap, hold, released, reset, flushed: read() };
+  });
+  expect(samples).toEqual({
+    tap: [true, false],
+    hold: [true, true],
+    released: false,
+    reset: false,
+    flushed: false,
+  });
+});

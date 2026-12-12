@@ -184,6 +184,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setScreen(screen: PlayScreen): void {
+    if (screen !== this.screen) this.view?.keys.resetAttack();
     this.session.setPaused(screen !== "playing");
     if (screen !== "playing") {
       this.view?.inkGesture.cancel();
