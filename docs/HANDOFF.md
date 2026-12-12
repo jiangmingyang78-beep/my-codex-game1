@@ -11,7 +11,8 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `tests/e2e/survival-season-events.smoke.spec.ts` 151 行。
 - `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
-- `docs/HANDOFF.md` 40 行。
+- `knip.json` 登记性能采集脚本的 CI 入口。
+- `docs/HANDOFF.md` 41 行。
 
 # Verified Items
 
