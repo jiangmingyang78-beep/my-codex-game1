@@ -1,3 +1,4 @@
+import { createHeldKeys } from "./heldKeys.js";
 import { survivalInkKey } from "./inkCombat.js";
 
 const movementKeys = new Set([
@@ -30,7 +31,7 @@ export function bindInputKeyboard(deps) {
   } = deps;
 
   const keyboard = Symbol("keyboard");
-  const heldSources = new Map();
+  const held = createHeldKeys(keys);
 
   function press(key) {
     pressFrom(key, keyboard);
@@ -44,30 +45,9 @@ export function bindInputKeyboard(deps) {
       return;
     }
     if (phase !== "play") return;
-    const wasHeld = keys.has(key);
-    // Other controls clear the shared Set on reset, so discard stale sources
-    // before recording the first press of a new hold.
-    let sources = wasHeld ? heldSources.get(key) : undefined;
-    if (!sources) {
-      sources = new Set();
-      heldSources.set(key, sources);
-    }
-    sources.add(source);
-    if (key === "e" && !wasHeld) setInteractionBuffered(true);
-    if (key === " " && !wasHeld) setAttackBuffer(0.15);
-    keys.add(key);
-  }
-
-  function release(key, source) {
-    const sources = heldSources.get(key);
-    if (!keys.has(key)) {
-      heldSources.delete(key);
-      return;
-    }
-    if (sources?.delete(source) && sources.size === 0) {
-      heldSources.delete(key);
-      keys.delete(key);
-    }
+    if (!held.press(key, source)) return;
+    if (key === "e") setInteractionBuffered(true);
+    if (key === " ") setAttackBuffer(0.15);
   }
 
   window.addEventListener("keydown", (event) => {
@@ -153,11 +133,10 @@ export function bindInputKeyboard(deps) {
   });
 
   window.addEventListener("keyup", (event) =>
-    release(event.key.toLowerCase(), keyboard),
+    held.release(event.key.toLowerCase(), keyboard),
   );
   window.addEventListener("blur", () => {
-    keys.clear();
-    heldSources.clear();
+    held.clear();
     if (getState().phase === "play") togglePause();
   });
 
@@ -167,7 +146,8 @@ export function bindInputKeyboard(deps) {
       button.setPointerCapture(event.pointerId);
       pressFrom(button.dataset.key, event.pointerId);
     });
-    const releaseKey = (event) => release(button.dataset.key, event.pointerId);
+    const releaseKey = (event) =>
+      held.release(button.dataset.key, event.pointerId);
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
       button.addEventListener(type, releaseKey);
     }

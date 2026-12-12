@@ -194,7 +194,10 @@ export function createSurvivalSave(deps) {
 
   function hasSavedWorld(id) {
     try {
-      return worldBackups.has(id) || readRaw(id) !== null;
+      if (worldBackups.has(id) || localStorage.getItem(worldSlot(id)) !== null)
+        return true;
+      // An old catalog can still list a generation the loader rejects.
+      return playtestSaveGeneration === null && readSave(id) !== null;
     } catch {
       return false;
     }
