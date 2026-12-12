@@ -7,6 +7,7 @@ const hmr = process.env.E2E_TARGET === "hmr";
 const development = hmr || ink || snowNight || process.env.E2E_TARGET === "development";
 const smoke = process.env.E2E_TARGET === "smoke";
 const mobile = process.env.E2E_TARGET === "mobile";
+const visualSnapshots = process.env.E2E_TARGET === "visual-snapshots";
 const stability = process.env.E2E_TARGET === "stability";
 const port = development || smoke ? 4179 : 4180;
 const externalURL = process.env.E2E_BASE_URL;
@@ -24,12 +25,12 @@ const storageSuffix = ["normal", "missing", "blocked"].includes(indexedDBMode)
   ? "-" + indexedDBMode
   : "";
 const withoutCache = process.env.E2E_CACHE_STORAGE === "missing";
-const target = hmr ? "hmr" : ink ? "ink" : snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : smoke ? "smoke" : development ? "development" : "production";
+const target = hmr ? "hmr" : ink ? "ink" : snowNight ? "snow-night" : stability ? "stability" : mobile ? "mobile" : visualSnapshots ? "visual-snapshots" : smoke ? "smoke" : development ? "development" : "production";
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: hmr ? ["stateful-hmr.dev.spec.ts", "blueprint-hmr.dev.spec.ts", "trait-ui-and-ai.dev.spec.ts"] : ink ? ["ink-render.visual.spec.ts", "ink-miracles.visual.spec.ts", "ink-finale.visual.spec.ts", "ink-timing.spec.ts", "ink-feature-input.spec.ts", "phase3-batching.visual.spec.ts"] : snowNight
+  testMatch: visualSnapshots ? "opt-stack-snapshots.spec.ts" : hmr ? ["stateful-hmr.dev.spec.ts", "blueprint-hmr.dev.spec.ts", "trait-ui-and-ai.dev.spec.ts"] : ink ? ["ink-render.visual.spec.ts", "ink-miracles.visual.spec.ts", "ink-finale.visual.spec.ts", "ink-timing.spec.ts", "ink-feature-input.spec.ts", "phase3-batching.visual.spec.ts"] : snowNight
     ? [
         "snow-night.visual.spec.ts",
         "winter-feedback.visual.spec.ts",
