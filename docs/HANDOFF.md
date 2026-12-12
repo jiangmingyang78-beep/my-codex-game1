@@ -12,8 +12,9 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
-- `src/frontend/src/systems/world/flowField.ts` 210 行，修复 #25 无头模拟 P95 门禁失败。
-- `docs/HANDOFF.md` 48 行。
+- `src/frontend/src/systems/world/flowField.ts` 257 行、`worldContext.ts` 256 行（均达到 240 行警戒线）。
+- `tests/flowRevisit.test.ts` 37 行、`tests/worldSightCache.test.ts` 48 行，来自 #31 的模拟层修补。
+- `docs/HANDOFF.md` 51 行。
 - #25 · `loot.ts` 272 行、`weatherSystem.ts` 299 行（均达到 240 行警戒线），`tests/weatherTransition.test.ts` 22 行。
 
 # Verified Items
@@ -24,9 +25,11 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - 门禁修复通过静态检查、982 项单测、3 项黄金回放和生产构建。相同运行时代码的本地配对比值为 1.034，模拟 10% 回退的夹具产出 1.10。
 - #25 寻路修补通过静态校验、982 项单测、3 项黄金回放、生产构建与三入口检查。增量寻路的 162480 次方向对比均一致，两个模拟场景的状态摘要一致。
 - 隔离测试验证原地编辑刷怪表后按首个匹配项结算。相同种子下对照 50,000 次天气更新，事件和状态一致。
+- #25 复用 #31 的寻路和视野缓存。分支视野算法的 24,000 次查询、寻路的 3,279,600 个格子与参考结果一致，两项隔离回归通过。
 
 # Unverified & Known Risks
 
+- 原 Windows P95 为 0.4865 ms，复验保留 0.47288 ms 上限、原始场景和摘要。
 - 本轮按层进行隔离验证，完整 CI 仍需通过。#31 发布后再以新主干逐层复验。
 - 完整 Chromium 分片、Adventure 开发回归和 Pages 发布由 GitHub 工作流分别确认。
 - 依赖补丁的 PR 检查与合入后的 Dependabot 状态由 GitHub 确认。
