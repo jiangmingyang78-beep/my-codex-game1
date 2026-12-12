@@ -10,26 +10,31 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `tests/e2e/survival-pressure.smoke.spec.ts` 52 行。
 - `tests/e2e/survival-season-events.smoke.spec.ts` 151 行。
 - `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
-- `docs/HANDOFF.md` 35 行。
+- `src/frontend/src/systems/world/flowField.ts` 210 行，修复 #25 无头模拟 P95 门禁失败。
+- `docs/HANDOFF.md` 40 行。
 
 # Verified Items
 
 - 隔离副本复现 Frontier 旧存档和三项音高断言失败。修复后定向 Frontier、火堆恢复和天气音效已通过。
 - 类型、格式、依赖、数据、卫生、982 项单测、生产构建及生产三入口检查通过。
 - 依赖补丁通过冻结安装与依赖审计，报告 0 条已知漏洞。全部静态检查、982 项单测、黄金回放、生产构建和 6 项 Chromium 三入口冒烟通过。
+- #25 寻路修补通过静态校验、982 项单测、3 项黄金回放、生产构建与三入口检查。增量寻路的 162480 次方向对比均一致，两个模拟场景的状态摘要一致。
 
 # Unverified & Known Risks
 
 - 完整 Chromium 分片、Adventure 开发回归和 Pages 发布由 GitHub 工作流分别确认。
 - 依赖补丁的 PR 检查与合入后的 Dependabot 状态由 GitHub 确认。
+- 本地模拟耗时随 CPU 调度波动，由 GitHub 门禁验证修补后的 5% 性能预算。
 
 # Locked Interfaces & Constraints
 
 - 世界选择器复用加载器识别可加载的旧存档，保留已发布世界迁移、存档格式、音色和玩法。
 - 模拟时间仅由测试控制，音频测试验证各声部的起始音高。沿用现有 CI。
 - 三条 CSS 构建依赖路径统一锁定到 `postcss-selector-parser@6.1.6`。
+- 寻路堆以距离数组为优先级，保持增量更新、邻居访问和等优先级处理顺序。
 
 # Next Turn Tasks
 
 1. 全部检查通过后合并，并核对 Pages 发布的提交。
 2. 依赖补丁合入后核对 Dependabot #10 和 #20。
+3. #25 全部门禁通过后，依栈顺序复验后续层。
