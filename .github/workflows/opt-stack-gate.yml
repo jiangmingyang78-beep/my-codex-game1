@@ -63,11 +63,23 @@ jobs:
       - run: pnpm typecheck && pnpm check && pnpm depcruise
       - run: pnpm test && pnpm check:tapes
       - run: pnpm build && pnpm check:production
-      - run: node scripts/export-bench-json.mjs > bench-results.json
+      - name: Check out the exact comparison commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          path: .bench-reference
+          persist-credentials: false
+      - name: Build the comparison commit
+        working-directory: .bench-reference
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Measure candidate and base on the same runner
+        run: node scripts/export-bench-json.mjs .bench-reference bench-baseline.json > bench-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: bench-results
-          path: bench-results.json
+          path: |
+            bench-results.json
+            bench-baseline.json
           if-no-files-found: error
 
   perf-and-bundle-gate:
@@ -86,8 +98,7 @@ jobs:
           path: ${{ runner.temp }}/opt-stack
       - name: Read benchmark history
         id: history
-        env:
-          BENCH_DIR: ${{ runner.temp }}/opt-stack
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           status=0
           git ls-remote --exit-code origin refs/heads/gh-pages || status=$?
@@ -97,13 +108,7 @@ jobs:
             commit=$(git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$tree" -m 'Initialize benchmark history')
             git update-ref refs/heads/gh-pages "$commit"
             echo 'bootstrap=true' >> "$GITHUB_OUTPUT"
-          elif [ "$status" -eq 0 ]; then
-            git fetch --no-tags origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            if git cat-file -e refs/remotes/origin/gh-pages:dev/bench/opt-stack/data.js; then
-              git show refs/remotes/origin/gh-pages:dev/bench/opt-stack/data.js |
-                node -e 'const fs = require("node:fs"); const text = fs.readFileSync(0, "utf8"); const prefix = "window.BENCHMARK_DATA = "; if (!text.startsWith(prefix)) throw new Error("Invalid benchmark history"); console.log(JSON.stringify(JSON.parse(text.slice(prefix.length).trim().replace(/;$/, ""))));' > "$BENCH_DIR/history.json"
-            fi
-          else
+          elif [ "$status" -ne 0 ]; then
             exit "$status"
           fi
       - name: Check for regressions before publishing
@@ -112,7 +117,7 @@ jobs:
           name: Emberwood optimization stack
           tool: customSmallerIsBetter
           output-file-path: ${{ runner.temp }}/opt-stack/bench-results.json
-          external-data-json-path: ${{ runner.temp }}/opt-stack/history.json
+          external-data-json-path: ${{ runner.temp }}/opt-stack/bench-baseline.json
           github-token: ${{ secrets.GITHUB_TOKEN }}
           save-data-file: false
           auto-push: false
@@ -132,9 +137,9 @@ jobs:
           benchmark-data-dir-path: dev/bench/opt-stack
           skip-fetch-gh-pages: ${{ steps.history.outputs.bootstrap == 'true' }}
           auto-push: true
-          alert-threshold: '105%'
-          comment-on-alert: true
-          fail-on-alert: true
+          # The gate above checks the paired measurements. Publish the historical series here.
+          comment-on-alert: false
+          fail-on-alert: false
 
   visual-and-e2e:
     needs: [changes, core-gate]
