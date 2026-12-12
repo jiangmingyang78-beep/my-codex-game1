@@ -1,5 +1,7 @@
 packages:
   - src/**/*
+overrides:
+  "postcss-selector-parser@>=6.0.0 <6.1.6": 6.1.6
 # pnpm 11+ reads only allowBuilds; pnpm 10 reads the two lists below.
 allowBuilds:
   '@biomejs/biome': true
