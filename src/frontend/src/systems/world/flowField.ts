@@ -26,7 +26,6 @@ export class FlowField {
   private readonly dist: Float64Array;
   private readonly next: Int32Array;
   private readonly heap: Int32Array;
-  private readonly priorities: Float64Array;
   private readonly position: Int32Array;
   private readonly affected: Int32Array;
   private readonly marked: Uint8Array;
@@ -47,49 +46,43 @@ export class FlowField {
     this.dist = new Float64Array(area);
     this.next = new Int32Array(area).fill(-1);
     this.heap = new Int32Array(area);
-    this.priorities = new Float64Array(area);
     this.position = new Int32Array(area).fill(-1);
   }
   private push(cell: number) {
-    const { position, heap, priorities, dist } = this;
+    const { position, heap, dist } = this;
+    // Each queued cell uses its current distance as its priority.
     const value = dist[cell];
     let i = position[cell];
     if (i < 0) i = this.count++;
     while (i > 0) {
       const parent = (i - 1) >> 1;
       const other = heap[parent];
-      const priority = priorities[parent];
-      if (priority <= value) break;
+      if (dist[other] <= value) break;
       heap[i] = other;
-      priorities[i] = priority;
       position[other] = i;
       i = parent;
     }
     heap[i] = cell;
-    priorities[i] = value;
     position[cell] = i;
   }
   private pop() {
-    const { heap, priorities, position } = this;
+    const { heap, dist, position } = this;
     const first = heap[0];
     const count = --this.count;
     const last = heap[count];
-    const value = priorities[count];
+    const value = dist[last];
     let i = 0;
     while (i * 2 + 1 < count) {
       let child = i * 2 + 1;
-      if (child + 1 < count && priorities[child + 1] < priorities[child])
+      if (child + 1 < count && dist[heap[child + 1]] < dist[heap[child]])
         child++;
       const other = heap[child];
-      const priority = priorities[child];
-      if (value <= priority) break;
+      if (value <= dist[other]) break;
       heap[i] = other;
-      priorities[i] = priority;
       position[other] = i;
       i = child;
     }
     heap[i] = last;
-    priorities[i] = value;
     position[last] = i;
     position[first] = -1;
     return first;

@@ -153,6 +153,12 @@ const MAX_TOASTS = 4;
 const TOAST_MS = 3200;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
+function cancelToastTimer(id: number): void {
+  const timer = timers.get(id);
+  if (timer !== undefined) clearTimeout(timer);
+  timers.delete(id);
+}
+
 function emit(): void {
   for (const listener of listeners) listener();
 }
@@ -171,7 +177,7 @@ export const uiStore = {
     state = { ...state, ...patch };
     emit();
   },
-  /** Compatible with old version of the generic reminder signature: nar ToastManager is ready to go straight to the two-channel manager, otherwise it returns safely. */
+  /** Show a bounded fallback queue until the scene manager is ready. */
   toast(text: string, tone: ToastTone = "info"): void {
     if (hasToastManager()) {
       toast.show(text, tone);
@@ -179,14 +185,11 @@ export const uiStore = {
     }
     const id = ++toastId;
     const previous = state.toasts;
-    const next: Toast[] = [];
-    for (
-      let i = Math.max(0, previous.length - MAX_TOASTS + 1);
-      i < previous.length;
-      i++
-    ) {
-      next.push(previous[i]);
+    const start = Math.max(0, previous.length - MAX_TOASTS + 1);
+    for (let i = 0; i < start; i++) {
+      if (i in previous) cancelToastTimer(previous[i].id);
     }
+    const next = previous.slice(start);
     next.push({ id, text, tone });
     state = { ...state, toasts: next };
     timers.set(
@@ -196,26 +199,10 @@ export const uiStore = {
     emit();
   },
   dismissToast(id: number): void {
-    const timer = timers.get(id);
-    if (timer) clearTimeout(timer);
-    timers.delete(id);
+    cancelToastTimer(id);
     const previous = state.toasts;
-    let toasts: Toast[] | undefined;
-    for (let i = 0; i < previous.length; i++) {
-      if (!(i in previous)) continue;
-      const item = previous[i];
-      if (item.id === id) {
-        if (!toasts) {
-          toasts = [];
-          for (let j = 0; j < i; j++) {
-            if (j in previous) toasts.push(previous[j]);
-          }
-        }
-      } else {
-        toasts?.push(item);
-      }
-    }
-    if (!toasts) return;
+    if (!previous.some((item) => item.id === id)) return;
+    const toasts = previous.filter((item) => item.id !== id);
     state = { ...state, toasts };
     emit();
   },

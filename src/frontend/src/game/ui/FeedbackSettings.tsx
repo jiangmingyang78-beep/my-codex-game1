@@ -14,6 +14,10 @@ export const usePlayerFeedback = () =>
     defaultPlayerFeedback,
   );
 
+const SHAKE = 1;
+const HERO_FLASHES = 2;
+const LARGE_HUD = 4;
+
 export function FeedbackSettings() {
   const flags = useSyncExternalStore(
     subscribePlayerFeedback,
@@ -30,7 +34,7 @@ export function FeedbackSettings() {
           Camera shake
           <input
             type="checkbox"
-            checked={Boolean(flags & 1)}
+            checked={Boolean(flags & SHAKE)}
             onChange={(e) => updatePlayerFeedback({ shake: e.target.checked })}
           />
         </label>
@@ -41,7 +45,7 @@ export function FeedbackSettings() {
           Hero flashes
           <input
             type="checkbox"
-            checked={Boolean(flags & 2)}
+            checked={Boolean(flags & HERO_FLASHES)}
             onChange={(e) =>
               updatePlayerFeedback({ heroFlashes: e.target.checked })
             }
@@ -51,7 +55,7 @@ export function FeedbackSettings() {
           Larger HUD text
           <input
             type="checkbox"
-            checked={Boolean(flags & 4)}
+            checked={Boolean(flags & LARGE_HUD)}
             onChange={(e) =>
               updatePlayerFeedback({ largeHud: e.target.checked })
             }
@@ -65,9 +69,9 @@ export function FeedbackSettings() {
 
 function readDisplayFlags(preferences: ReturnType<typeof getPlayerFeedback>) {
   return (
-    Number(preferences.shake) |
-    (Number(preferences.heroFlashes) << 1) |
-    (Number(preferences.largeHud) << 2)
+    (preferences.shake ? SHAKE : 0) |
+    (preferences.heroFlashes ? HERO_FLASHES : 0) |
+    (preferences.largeHud ? LARGE_HUD : 0)
   );
 }
 
