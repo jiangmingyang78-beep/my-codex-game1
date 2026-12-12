@@ -66,6 +66,7 @@ const read = (page: Page) =>
 test("The Scud curls under real shore ice and goes still with reduced motion", async ({
 	page,
 }, info) => {
+	test.setTimeout(60_000);
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await visit(page, 39, "clear");
 	await expect
@@ -77,25 +78,29 @@ test("The Scud curls under real shore ice and goes still with reduced motion", a
 			onScreen: true,
 			interactive: false,
 		});
-	await expect
-		.poll(() => read(page), { timeout: 9_000 })
-		.toMatchObject({ pose: curl, x: expect.any(Number) });
-	const moving = await page.evaluate(async () => {
+	const moving = await page.evaluate(async ({ curl, open }) => {
 		const sprite = Reflect.get(window, "theScud") as AdventureSceneImage;
 		const positions = new Set<string>();
 		const poses = new Set<string>();
-		const sample = () => {
-			positions.add(`${sprite.x},${sprite.y}`);
-			poses.add(sprite.texture.key);
-		};
-		sprite.scene.events.on("postupdate", sample);
-		try {
-			await new Promise((resolve) => setTimeout(resolve, 5200));
-		} finally {
-			sprite.scene.events.off("postupdate", sample);
-		}
+		const events = sprite.scene.events;
+		await new Promise<void>((resolve) => {
+			const finish = () => {
+				clearTimeout(timeout);
+				events.off("postupdate", sample);
+				resolve();
+			};
+			const sample = () => {
+				if (!sprite.visible) return;
+				positions.add(`${sprite.x},${sprite.y}`);
+				poses.add(sprite.texture.key);
+				if (positions.size > 3 && poses.has(curl) && poses.has(open)) finish();
+			};
+			const timeout = setTimeout(finish, 20_000);
+			events.on("postupdate", sample);
+			sample();
+		});
 		return { count: positions.size, poses: [...poses] };
-	});
+	}, { curl, open });
 	expect(moving.count).toBeGreaterThan(3);
 	expect(moving.poses.sort()).toEqual([curl, open]);
 	await page.emulateMedia({ reducedMotion: "reduce" });

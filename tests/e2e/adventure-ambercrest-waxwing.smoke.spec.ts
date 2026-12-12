@@ -1,5 +1,10 @@
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import {
+  type AdventureSceneImage,
+  adventure,
+  button,
+  restore,
+} from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const watch = "ambercrest-waxwing:watch";
@@ -52,6 +57,27 @@ const readActor = (page: Page) =>
     };
   });
 
+// Peck lasts 0.7 s every 3 s. Observe actual frames after motion resumes.
+async function expectPeck(page: Page) {
+  const observed = await page.evaluate(async (target) => {
+    const sprite = Reflect.get(window, "ambercrestActor") as AdventureSceneImage;
+    const events = sprite.scene.events;
+    return new Promise<string | null>((resolve) => {
+      const finish = (pose: string | null) => {
+        clearTimeout(timeout);
+        events.off("postupdate", sample);
+        resolve(pose);
+      };
+      const sample = () => {
+        if (sprite.visible && sprite.texture.key === target) finish(target);
+      };
+      const timeout = setTimeout(() => finish(null), 10_000);
+      events.on("postupdate", sample);
+    });
+  }, peck);
+  expect(observed).toBe(peck);
+}
+
 function readSave(page: Page) {
   return page.evaluate(() => {
     const raw = localStorage.getItem("emberwood-torch:run:v1");
@@ -76,7 +102,7 @@ test("Ambercrest visits the berry patch without consuming its real harvest", asy
       interactive: false,
     });
   const currentTexture = async () => (await readActor(page))?.texture;
-  await expect.poll(currentTexture, { timeout: 10_000 }).toBe(peck);
+  await expectPeck(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(currentTexture).toBe(watch);
   const reducedPoses = await page.evaluate(async () => {
@@ -98,7 +124,7 @@ test("Ambercrest visits the berry patch without consuming its real harvest", asy
     .first()
     .screenshot({ path: info.outputPath("ambercrest-fireside.png") });
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect.poll(currentTexture, { timeout: 10_000 }).toBe(peck);
+  await expectPeck(page);
 
   // The normal gather action owns the berry transaction. The bird only reads it.
   const gather = page.getByRole("button", { name: /Collect Red Berries/i });

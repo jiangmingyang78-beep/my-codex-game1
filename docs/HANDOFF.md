@@ -1,41 +1,47 @@
 # Tool & Changed Files
 
-Codex · 修复 Pages 的 Survival Chromium 分片 10/12 和 11/12，基线 `a1fe91e`。
+Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争、火堆回暖超时和动画帧采样，基线 `6a918ee`。
 
-Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
-
-- `pnpm-workspace.yaml` 24 行，`pnpm-lock.yaml` 2954 行（达到 240 行警戒线）。
-- `src/frontend/src/survival/save.js` 247 行（达到 240 行警戒线）。
-- `tests/e2e/survival-frontier.smoke.spec.ts` 121 行。
-- `tests/e2e/survival-pressure.smoke.spec.ts` 52 行。
-- `tests/e2e/survival-season-events.smoke.spec.ts` 151 行。
-- `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
+- `src/frontend/src/game/ui/touchControls.css` 87 行。
+- `tests/e2e/adventure-boot-availability.smoke.spec.ts` 33 行。
+- `tests/e2e/adventure-siltcurl-scud.smoke.spec.ts` 137 行。
+- `tests/e2e/survival-pressure.smoke.spec.ts` 53 行。
+- `tests/e2e/survival-kiln-deposit.smoke.spec.ts` 170 行。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
-- `docs/HANDOFF.md` 41 行。
+- `tests/e2e/adventure-import-focus.smoke.spec.ts` 120 行，导入前释放首个渲染页面，验证导入预览与焦点。
+- `tests/e2e/survival-campfire-fuel-time.smoke.spec.ts` 98 行，载入营火测量场景前暂停时钟。
+- `tests/e2e/opt-stack-snapshots.spec.ts-snapshots/` 更新两张 Ember Contracts Linux 基准图。
+- `src/frontend/src/systems/world/flowField.ts` 264 行（达到 240 行警戒线），复用相同目标和相同通行成本的完整路径。
+- `tests/flowRevisit.test.ts` 37 行，覆盖重复目标、成本突变、增量修复和缓存淘汰。
+- `tests/e2e/adventure-ambercrest-waxwing.smoke.spec.ts` 182 行，按场景帧观察可见啄食动作。
+- `src/frontend/src/systems/world/worldContext.ts` 256 行（达到 240 行警戒线），按格坐标复用视野。
+- `tests/worldSightCache.test.ts` 48 行，覆盖遮挡版本、冲突和淘汰。
+- `docs/HANDOFF.md` 47 行。
 
 # Verified Items
 
-- 隔离副本复现 Frontier 旧存档和三项音高断言失败。修复后定向 Frontier、火堆恢复和天气音效已通过。
-- 类型、格式、依赖、数据、卫生、982 项单测、生产构建及生产三入口检查通过。
-- 依赖补丁通过冻结安装与依赖审计，报告 0 条已知漏洞。全部静态检查、982 项单测、黄金回放、生产构建和 6 项 Chromium 三入口冒烟通过。
+- Windows Chrome 复现窑炉领取产物后重开失败。等待关闭事件恢复焦点后，窑炉与鞋子相关两份测试各运行两轮，共 12 项通过。
+- 已构建生产版，三入口和测试钩子检查通过。
+- 火堆测试等真实帧推进后核验温度、湿度、理智和暖石充能。
+- 小动物测试从渲染更新事件记录展开、卷曲和位移，再复验减弱动态。
 - 门禁修复通过静态检查、982 项单测、3 项黄金回放和生产构建。相同运行时代码的本地配对比值为 1.034，模拟 10% 回退的夹具产出 1.10。
+- 逐字节核对主干与 #31 的两张实测图，390 和 720 宽度均一致。保留原比对规则。
+- 本地对照原始算法检查 3,279,600 个格子的移动方向和可达性，并逐轮验证距离数组一致。
+- 隔离对照 24,000 次视野查询与旧版一致，遮挡变更后重算。Windows 性能仍需使用原预算复验。
 
 # Unverified & Known Risks
 
-- 完整 Chromium 分片、Adventure 开发回归和 Pages 发布由 GitHub 工作流分别确认。
-- 依赖补丁的 PR 检查与合入后的 Dependabot 状态由 GitHub 确认。
-- GitHub 的门禁验收需实际运行基线构建和配对比较。
+- Windows 端必须通过原有 0.472880 ms 上限。每个 32×32 流场按需最多增加 640 KiB 数组缓冲区。
+- 修补后的导入焦点、营火计时、完整 E2E、截图与 Pages 发布均由 GitHub 复验。
 
 # Locked Interfaces & Constraints
 
-- 世界选择器复用加载器识别可加载的旧存档，保留已发布世界迁移、存档格式、音色和玩法。
-- 模拟时间仅由测试控制，音频测试验证各声部的起始音高。沿用现有 CI。
-- 三条 CSS 构建依赖路径统一锁定到 `postcss-selector-parser@6.1.6`。
+- 触屏设备的短屏横向布局给装备栏预留位置，保留鞋子、方向键和冲刺的原行为。
+- 窑炉测试等背包关闭事件把焦点交回游戏。玩法、出料和存档保持原接口。
 - 性能门禁对同一 runner 的九组成对取样执行 5% 上限，`gh-pages` 仅记录通过检查的主干指标。
 
 # Next Turn Tasks
 
-1. 全部检查通过后合并，并核对 Pages 发布的提交。
-2. 依赖补丁合入后核对 Dependabot #10 和 #20。
-3. 独立门禁修复合入后，在最新 `main` 上重验 #25。
+1. 核对全量 E2E 和发布作业，确认在线部署提交。
+2. Pages 发布成功后，在最新 `main` 上依次复验 #25 至 #28。

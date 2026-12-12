@@ -16,6 +16,7 @@ test("The footwear HUD follows actual dash availability without changing its act
   await expect(boots).toHaveAccessibleDescription(/Low fullness: dash unavailable/);
   await boots.tap();
   await expect(page.getByRole("tooltip").filter({ hasText: "Low fullness" })).toBeVisible();
+  await button(page, "Move left").tap({ trial: true });
   await expect(buckler).toHaveAccessibleDescription(/Ready/);
   await expect(dash).toHaveAccessibleDescription("Low fullness");
   await dash.tap();

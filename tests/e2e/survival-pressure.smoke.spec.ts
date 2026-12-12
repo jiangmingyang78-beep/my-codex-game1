@@ -1,8 +1,7 @@
 import { expect, test } from "./browser-fixture";
 
 test("Survival loads an exposed camper, recovers at the fire and shows the forecast cold wave", async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.clock.install();
+  test.setTimeout(90_000);
   await page.goto("/");
   const start = page.locator('[data-ocid="title.survival_button"]');
   await start.click();
@@ -24,20 +23,22 @@ test("Survival loads an exposed camper, recovers at the fire and shows the forec
   await expect(page.locator("#survivalSeason")).toHaveText("Deep winter");
   await expect(page.locator("#survivalForecast")).toContainText("Cold wave (Day 4)");
   await expect(page.locator("#weatherLabel")).toContainText(/Cold wave|Blizzard/);
-  await page.clock.runFor(8_000);
+  // The simulation caps elapsed time per frame, so slower runners need more wall time.
   await expect.poll(async () => {
-    const value = await page.locator("#survivalVitals").textContent();
-    return Number(value?.match(/Wetness (\d+)%/)?.[1] ?? 100);
-  }).toBeLessThan(80);
-  await expect.poll(async () => {
-    const value = await page.locator("#survivalVitals").textContent();
-    return Number(value?.match(/Temperature (\d+)%/)?.[1] ?? 0);
-  }).toBeGreaterThan(25);
-  await expect(page.locator("#survivalMindLayer")).not.toHaveAttribute("data-sanity-tier", "3");
-  await expect.poll(async () => {
-    const value = await page.locator("#thermalItems").textContent();
-    return Number(value?.match(/Warm Stone (\d+)%/)?.[1] ?? 0);
-  }).toBeGreaterThan(0);
+    const [vitals, tier, items] = await Promise.all([
+      page.locator("#survivalVitals").textContent(),
+      page.locator("#survivalMindLayer").getAttribute("data-sanity-tier"),
+      page.locator("#thermalItems").textContent(),
+    ]);
+    return {
+      drier: Number(vitals?.match(/Wetness (\d+)%/)?.[1] ?? 100) < 80,
+      warmer: Number(vitals?.match(/Temperature (\d+)%/)?.[1] ?? 0) > 25,
+      recovered: tier !== null && tier !== "3",
+      stoneCharged: Number(items?.match(/Warm Stone (\d+)%/)?.[1] ?? 0) > 0,
+    };
+  }, { timeout: 30_000 }).toEqual({
+    drier: true, warmer: true, recovered: true, stoneCharged: true,
+  });
 });
 
 test("Adventure HUD shows the first raid two days ahead from the seeded simulation", async ({ page }) => {
