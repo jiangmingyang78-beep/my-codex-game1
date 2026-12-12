@@ -12,9 +12,10 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
-- `src/frontend/src/systems/world/flowField.ts` 257 行、`worldContext.ts` 256 行（均达到 240 行警戒线）。
+- `src/frontend/src/systems/world/flowField.ts` 282 行、`worldContext.ts` 256 行（均达到 240 行警戒线）。
 - `tests/flowRevisit.test.ts` 37 行、`tests/worldSightCache.test.ts` 48 行，来自 #31 的模拟层修补。
-- `docs/HANDOFF.md` 51 行。
+- `tests/flowFrontier.test.ts` 55 行，验证按需展开、移动目标和原地修补。
+- `docs/HANDOFF.md` 53 行。
 - #25 · `loot.ts` 272 行、`weatherSystem.ts` 299 行（均达到 240 行警戒线），`tests/weatherTransition.test.ts` 22 行。
 
 # Verified Items
@@ -26,6 +27,7 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - #25 寻路修补通过静态校验、982 项单测、3 项黄金回放、生产构建与三入口检查。增量寻路的 162480 次方向对比均一致，两个模拟场景的状态摘要一致。
 - 隔离测试验证原地编辑刷怪表后按首个匹配项结算。相同种子下对照 50,000 次天气更新，事件和状态一致。
 - #25 复用 #31 的寻路和视野缓存。分支视野算法的 24,000 次查询、寻路的 3,279,600 个格子与参考结果一致，两项隔离回归通过。
+- 追加 2,225,589 次路线查询对照。Node 24 隔离加载原场景，前后各 10 轮，P95 中位数从 0.3314 降至 0.2527 ms，摘要均为 f363ff99。
 
 # Unverified & Known Risks
 

@@ -32,6 +32,8 @@ export class FlowField {
   private readonly columns: Uint32Array;
   private initialized = false;
   private count = 0;
+  private saveSolve = false;
+  private readonly goal: number;
   private left = 0;
   private top = 0;
   private readonly recent: {
@@ -45,6 +47,8 @@ export class FlowField {
   readonly size: number;
   constructor(size = 32) {
     this.size = size;
+    const half = size >> 1;
+    this.goal = half * size + half;
     const area = size * size;
     this.affected = new Int32Array(area);
     this.marked = new Uint8Array(area);
@@ -136,6 +140,16 @@ export class FlowField {
     this.cursor = (this.cursor + 1) % 32;
   }
   compute(x: number, y: number, cost: Costs) {
+    this.begin(x, y, cost);
+    if (this.count) this.propagate();
+  }
+  private begin(x: number, y: number, cost: Costs) {
+    // A moving goal invalidates any unfinished frontier from the previous tile.
+    if (this.count) {
+      this.position.fill(-1);
+      this.count = 0;
+    }
+    this.saveSolve = false;
     const n = this.size;
     const half = n >> 1;
     this.initialized = true;
@@ -149,7 +163,6 @@ export class FlowField {
     if (cacheable && this.restore(cost)) return;
     this.dist.fill(Number.POSITIVE_INFINITY);
     this.next.fill(-1);
-    this.count = 0;
     if (typeof cost === "function") {
       for (let row = 0, i = 0; row < n; row++) {
         const tileY = this.top + row;
@@ -159,11 +172,9 @@ export class FlowField {
     } else {
       this.costs.set(cost);
     }
-    const goal = half * n + half;
-    this.dist[goal] = 0;
-    this.push(goal);
-    this.propagate(goal);
-    if (cacheable) this.remember();
+    this.dist[this.goal] = 0;
+    this.push(this.goal);
+    this.saveSolve = cacheable;
   }
 
   /** Keep unaffected shortest paths when hazards or walls change in place. */
@@ -171,10 +182,10 @@ export class FlowField {
     const n = this.size;
     const half = n >> 1;
     if (!this.initialized || this.left !== x - half || this.top !== y - half) {
-      this.compute(x, y, cost);
+      this.begin(x, y, cost);
       return;
     }
-    const goal = half * n + half;
+    const goal = this.goal;
     let end = 0;
     for (let row = 0, i = 0; row < n; row++) {
       const tileY = this.top + row;
@@ -182,6 +193,8 @@ export class FlowField {
         const value =
           typeof cost === "function" ? cost(this.left + col, tileY) : cost[i];
         if (value === this.costs[i]) continue;
+        // Repair must start from the complete tree with the original tie order.
+        if (!end && this.count) this.propagate();
         this.costs[i] = value;
         this.marked[i] = 1;
         this.affected[end++] = i;
@@ -213,7 +226,7 @@ export class FlowField {
       }
     }
     for (let k = 0; k < end; k++) this.marked[this.affected[k]] = 0;
-    this.propagate(goal);
+    this.propagate();
   }
 
   private neighbor(i: number, direction: number) {
@@ -229,10 +242,12 @@ export class FlowField {
         return i < this.costs.length - n ? i + n : -1;
     }
   }
-  private propagate(goal: number) {
-    const { size: n, columns, dist, costs } = this;
+  private propagate(target = -1) {
+    const { size: n, columns, dist, costs, goal } = this;
     const bottom = n * (n - 1);
     while (this.count) {
+      // Positive edge costs cannot improve a path at the heap minimum.
+      if (target >= 0 && dist[this.heap[0]] >= dist[target]) return;
       const i = this.pop();
       const col = columns[i];
       const cost = costs[i];
@@ -242,13 +257,23 @@ export class FlowField {
       if (i >= n) this.relax(i, i - n, via);
       if (i < bottom) this.relax(i, i + n, via);
     }
+    if (this.saveSolve) {
+      this.remember();
+      this.saveSolve = false;
+    }
   }
   /** Writes the next tile into caller-owned storage. */
   step(x: number, y: number, out: { x: number; y: number }) {
     const dx = x - this.left;
     const dy = y - this.top;
     if (dx < 0 || dy < 0 || dx >= this.size || dy >= this.size) return false;
-    const i = this.next[dy * this.size + dx];
+    const cell = dy * this.size + dx;
+    if (this.count) {
+      const cost = this.costs[cell];
+      if (!(cost > 0 && Number.isFinite(cost))) return false;
+      if (this.dist[this.heap[0]] < this.dist[cell]) this.propagate(cell);
+    }
+    const i = this.next[cell];
     if (i < 0) return false;
     out.x = this.left + (i % this.size);
     out.y = this.top + Math.floor(i / this.size);
