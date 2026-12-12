@@ -2,27 +2,34 @@
 
 Codex · 修复 Pages 的 Survival Chromium 分片 10/12 和 11/12，基线 `a1fe91e`。
 
+Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
+
+- `pnpm-workspace.yaml` 24 行，`pnpm-lock.yaml` 2954 行（达到 240 行警戒线）。
 - `src/frontend/src/survival/save.js` 247 行（达到 240 行警戒线）。
 - `tests/e2e/survival-frontier.smoke.spec.ts` 121 行。
 - `tests/e2e/survival-pressure.smoke.spec.ts` 52 行。
 - `tests/e2e/survival-season-events.smoke.spec.ts` 151 行。
 - `tests/e2e/survival-sleep-and-hearth.smoke.spec.ts` 213 行。
-- `docs/HANDOFF.md` 28 行。
+- `docs/HANDOFF.md` 35 行。
 
 # Verified Items
 
 - 隔离副本复现 Frontier 旧存档和三项音高断言失败。修复后定向 Frontier、火堆恢复和天气音效已通过。
 - 类型、格式、依赖、数据、卫生、982 项单测、生产构建及生产三入口检查通过。
+- 依赖补丁通过冻结安装与依赖审计，报告 0 条已知漏洞。全部静态检查、982 项单测、黄金回放、生产构建和 6 项 Chromium 三入口冒烟通过。
 
 # Unverified & Known Risks
 
 - 完整 Chromium 分片、Adventure 开发回归和 Pages 发布由 GitHub 工作流分别确认。
+- 依赖补丁的 PR 检查与合入后的 Dependabot 状态由 GitHub 确认。
 
 # Locked Interfaces & Constraints
 
 - 世界选择器复用加载器识别可加载的旧存档，保留已发布世界迁移、存档格式、音色和玩法。
 - 模拟时间仅由测试控制，音频测试验证各声部的起始音高。沿用现有 CI。
+- 三条 CSS 构建依赖路径统一锁定到 `postcss-selector-parser@6.1.6`。
 
 # Next Turn Tasks
 
 1. 全部检查通过后合并，并核对 Pages 发布的提交。
+2. 依赖补丁合入后核对 Dependabot #10 和 #20。
