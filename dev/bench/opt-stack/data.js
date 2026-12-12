@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797039850973,
+  "lastUpdate": 1797049350023,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -38,6 +38,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2600559999998495,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c0f73ce93675b4a5da8c058ca6eb2e78720f7f63",
+          "message": "Compare performance against a paired base run (#32)\n\n* Compare performance against a paired base run\n\n* Register the CI benchmark entry point\n\n---------\n\nCo-authored-by: Codex <codex@openai.com>",
+          "timestamp": "2026-12-11T23:19:10-05:00",
+          "tree_id": "673c85b7a92a81447fd7cf2738567fc5d90dc1b9",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63"
+        },
+        "date": 1797049349245,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 171.0283203125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 993.421875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3171899999999823,
             "unit": "ms"
           }
         ]
