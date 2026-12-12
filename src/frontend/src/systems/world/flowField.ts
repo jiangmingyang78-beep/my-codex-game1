@@ -35,6 +35,14 @@ export class FlowField {
   private count = 0;
   private left = 0;
   private top = 0;
+  private readonly recent: {
+    left: number;
+    top: number;
+    costs: Float64Array;
+    dist: Float64Array;
+    next: Int32Array;
+  }[] = [];
+  private cursor = 0;
   readonly size: number;
   constructor(size = 32) {
     this.size = size;
@@ -102,12 +110,50 @@ export class FlowField {
     this.next[to] = from;
     this.push(to);
   }
+  // Only reuse full solves. Incremental repairs can retain a different equal-cost
+  // successor. Restore distances too, so later repairs have the same starting state.
+  private restore(costs: Float64Array) {
+    for (const entry of this.recent) {
+      if (entry.left !== this.left || entry.top !== this.top) continue;
+      let i = 0;
+      while (i < costs.length && costs[i] === entry.costs[i]) i++;
+      if (i !== costs.length) continue;
+      this.costs.set(costs);
+      this.dist.set(entry.dist);
+      this.next.set(entry.next);
+      return true;
+    }
+    return false;
+  }
+  private remember() {
+    const area = this.costs.length;
+    const entry = this.recent[this.cursor] ?? {
+      left: 0,
+      top: 0,
+      costs: new Float64Array(area),
+      dist: new Float64Array(area),
+      next: new Int32Array(area),
+    };
+    this.recent[this.cursor] = entry;
+    entry.left = this.left;
+    entry.top = this.top;
+    entry.costs.set(this.costs);
+    entry.dist.set(this.dist);
+    entry.next.set(this.next);
+    this.cursor = (this.cursor + 1) % 32;
+  }
   compute(x: number, y: number, cost: Costs) {
     const n = this.size;
     const half = n >> 1;
     this.initialized = true;
     this.left = x - half;
     this.top = y - half;
+    // At most 32 local grids (640 KiB for 32x32), allocated on demand.
+    const cacheable =
+      n <= 32 &&
+      typeof cost !== "function" &&
+      cost.length === this.costs.length;
+    if (cacheable && this.restore(cost)) return;
     this.dist.fill(Number.POSITIVE_INFINITY);
     this.next.fill(-1);
     this.count = 0;
@@ -124,6 +170,7 @@ export class FlowField {
     this.dist[goal] = 0;
     this.push(goal);
     this.propagate(goal);
+    if (cacheable) this.remember();
   }
 
   /** Keep unaffected shortest paths when hazards or walls change in place. */
