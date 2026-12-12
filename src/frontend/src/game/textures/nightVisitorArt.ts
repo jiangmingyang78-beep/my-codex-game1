@@ -1,36 +1,5 @@
 import type { NightVisitor } from "@/systems/survival/raidSpawn";
 
-const shapes = {
-  snow_guest: [
-    ".....hhh.....",
-    "....hhsbh....",
-    "...hshsssh...",
-    "..hsshshssh..",
-    ".hhsssssbbhh.",
-    ".hbssssssbhh.",
-    "..bsssssbbh..",
-    "...b..bb.....",
-  ],
-  night_owl: [
-    "...b.....b...",
-    "...bhsdhhb...",
-    "....shshs....",
-    "...b.sxs.b...",
-    "....bsssb....",
-    "....sshsb....",
-    ".....bb......",
-  ],
-  dusk_ptarmigan: [
-    ".........bb..",
-    "........hhdx.",
-    ".......hhss..",
-    ".d..hhhhhbs..",
-    ".bshhsbhhsb..",
-    "..bbssssbb...",
-    "....bbbd.....",
-    ".....b.b.....",
-  ],
-};
 const palette: Record<string, string> = {
   h: "#edf9fa",
   s: "#a9ccd7",
@@ -39,26 +8,64 @@ const palette: Record<string, string> = {
   x: "#edbd81",
 };
 
+function occupiedPixels(rows: readonly string[]) {
+  const pixels: { column: number; row: number; color: string }[] = [];
+  for (const [y, row] of rows.entries())
+    for (let x = 0; x < row.length; x++) {
+      const color = palette[row[x]];
+      if (color) pixels.push({ column: x - 6, row: y, color });
+    }
+  return { pixels, height: rows.length };
+}
+
+const visitors = {
+  snow_guest: occupiedPixels([
+    ".....hhh.....",
+    "....hhsbh....",
+    "...hshsssh...",
+    "..hsshshssh..",
+    ".hhsssssbbhh.",
+    ".hbssssssbhh.",
+    "..bsssssbbh..",
+    "...b..bb.....",
+  ]),
+  night_owl: occupiedPixels([
+    "...b.....b...",
+    "...bhsdhhb...",
+    "....shshs....",
+    "...b.sxs.b...",
+    "....bsssb....",
+    "....sshsb....",
+    ".....bb......",
+  ]),
+  dusk_ptarmigan: occupiedPixels([
+    ".........bb..",
+    "........hhdx.",
+    ".......hhss..",
+    ".d..hhhhhbs..",
+    ".bshhsbhhsb..",
+    "..bbssssbb...",
+    "....bbbd.....",
+    ".....b.b.....",
+  ]),
+} satisfies Record<NightVisitor["kind"], ReturnType<typeof occupiedPixels>>;
+
 export function drawNightVisitor(
   rect: (color: string, x: number, y: number, w: number, h: number) => void,
   guest: NightVisitor,
   age: number,
   campX: number,
 ): void {
-  const rows = shapes[guest.kind];
+  const { pixels, height } = visitors[guest.kind];
   const bob = Math.sin(age * 2.4 + guest.id) > 0.72 ? 1 : 0;
   const direction = campX < guest.x ? -1 : 1;
   rect("#435569", guest.x - 5, guest.y + 3, 10, 1);
-  for (const [y, row] of rows.entries())
-    for (let x = 0; x < row.length; x++) {
-      const color = palette[row[x]];
-      if (color)
-        rect(
-          color,
-          guest.x + (x - 6) * direction,
-          guest.y + y - rows.length + 2 - bob,
-          1,
-          1,
-        );
-    }
+  for (const { color, column, row } of pixels)
+    rect(
+      color,
+      guest.x + column * direction,
+      guest.y + row - height + 2 - bob,
+      1,
+      1,
+    );
 }

@@ -132,11 +132,17 @@ export class SurvivalEntityViews {
     facingLeft: boolean,
     carried?: CanvasImageSource,
   ): void {
-    const x = Math.round(at.x);
-    const y = Math.round(at.y);
-    if (carried) ctx.drawImage(carried, x + (facingLeft ? -9 : 3), y - 6, 7, 7);
+    let x: number | undefined;
+    let y: number | undefined;
+    if (carried) {
+      x = Math.round(at.x);
+      y = Math.round(at.y);
+      ctx.drawImage(carried, x + (facingLeft ? -9 : 3), y - 6, 7, 7);
+    }
     const water = this.critterWater;
     if (!water || worker !== water.worker || age >= water.until) return;
+    x ??= Math.round(at.x);
+    y ??= Math.round(at.y);
     const lift = this.reducedMotion()
       ? 0
       : Math.round((1.6 - (water.until - age)) * 3);

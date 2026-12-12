@@ -150,19 +150,21 @@ export function registerTerrainTextures(
     masks.forEach((mask, frame) => {
       const image = atlas.ctx.createImageData(SIZE, SIZE);
       const normalImage = normalAtlas?.ctx.createImageData(SIZE, SIZE);
+      const output = image.data;
+      const normalOutput = normalImage?.data;
       for (let i = 0; i < mask.length; i++) {
         if (!mask[i]) continue;
         const p = i * 4;
         const rim = terrainRim(mask, i);
-        image.data.set(
+        output.set(
           rim ? terrainRimColor(surface, rim) : pixels.subarray(p, p + 3),
           p,
         );
-        image.data[p + 3] = mask[i];
-        if (normal && normalImage) {
-          normalImage.data.set(normal.subarray(p, p + 3), p);
-          normalImage.data[p + 3] = mask[i];
-          if (rim) bevelTerrainNormal(normalImage.data, p, rim, surface);
+        output[p + 3] = mask[i];
+        if (normal && normalOutput) {
+          normalOutput.set(normal.subarray(p, p + 3), p);
+          normalOutput[p + 3] = mask[i];
+          if (rim) bevelTerrainNormal(normalOutput, p, rim, surface);
         }
       }
       const x = frame * SIZE;
