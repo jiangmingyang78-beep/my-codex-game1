@@ -134,14 +134,18 @@ export function createAdventureQuests({
           : "Close to the fire, press E to get back.";
     $("contracts").innerHTML = commissions
       .map((commission) => {
-        const progress = commissionProgress(commission, quests);
-        const status = quests.claimed.has(commission.contentId)
-          ? "Incentives have been received"
-          : !quests.accepted
-            ? "Get the camp entrusted card"
-            : progress >= commission.goal
+        let status;
+        if (quests.claimed.has(commission.contentId)) {
+          status = "Incentives have been received";
+        } else if (!quests.accepted) {
+          status = "Get the camp entrusted card";
+        } else {
+          const progress = commissionProgress(commission, quests);
+          status =
+            progress >= commission.goal
               ? "Returns the commission"
               : `${progress} / ${commission.goal}`;
+        }
         return `<li>${commission.name} · ${status}</li>`;
       })
       .join("");

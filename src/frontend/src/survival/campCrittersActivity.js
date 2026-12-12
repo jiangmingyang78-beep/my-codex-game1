@@ -78,7 +78,7 @@ export function createCampCrittersActivity(deps) {
     if (status.hidden === visible) status.hidden = !visible;
     if (!visible) return;
     const chore = critterWork.chore;
-    let text = `Camp helpers · Next work check in ${Math.max(0, Math.ceil(critterWork.nextAt - age))} s`;
+    let text;
     if (chore) {
       const name =
         campCritters[chore.worker].kind === "fox" ? "Fox" : "Squirrel";
@@ -89,6 +89,8 @@ export function createCampCrittersActivity(deps) {
           : `hauling ${held === "wood" ? "wood" : "berries"} to camp`
         : (choreActionLabels[chore.plan.kind] ?? "gathering fallen supplies");
       text = `${name} · ${action}`;
+    } else {
+      text = `Camp helpers · Next work check in ${Math.max(0, Math.ceil(critterWork.nextAt - age))} s`;
     }
     if (status.textContent !== text) status.textContent = text;
   }

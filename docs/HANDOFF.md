@@ -13,10 +13,11 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
 - `src/frontend/src/systems/world/flowField.ts` 210 行，修复 #25 无头模拟 P95 门禁失败。
-- `docs/HANDOFF.md` 52 行。
+- `docs/HANDOFF.md` 54 行。
 - #25 · `loot.ts` 272 行、`weatherSystem.ts` 299 行（均达到 240 行警戒线），`tests/weatherTransition.test.ts` 22 行。
 - #26 · `nightVisitorArt.ts` 71 行、`tests/nightVisitorPixels.test.ts` 26 行。
 - #27 · `store.ts` 221 行、`FeedbackSettings.tsx` 108 行、`tests/toastSnapshot.test.ts` 27 行。
+- #28 · `inputKeyboard.js` 157 行、`heldKeys.js` 29 行、`tests/survivalHeldKeys.test.ts` 37 行。
 
 # Verified Items
 
@@ -28,6 +29,7 @@ Codex · 修补 Tailwind/PostCSS 的选择器解析器，基线 `665b9c5`。
 - 隔离测试验证原地编辑刷怪表后按首个匹配项结算。相同种子下对照 50,000 次天气更新，事件和状态一致。
 - 三种夜访客的双向、两种高度共 12 组绘制指令与重构前一致。
 - 隔离验证提示快照和延迟关闭，连续 10,000 条提示最多保留 4 个定时器。
+- 隔离验证多指、键盘、取消、失焦和共享按键集外部重置。
 
 # Unverified & Known Risks
 

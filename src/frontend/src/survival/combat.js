@@ -80,7 +80,15 @@ export function createSurvivalCombat(deps) {
     let best = Number.POSITIVE_INFINITY;
     for (const enemy of enemies) {
       if (!strikeOps.attackable(enemy)) continue;
-      const d = distance(player, enemy);
+      const dx = player.x - enemy.x;
+      const dy = player.y - enemy.y;
+      const limit = Math.min(range, best);
+      if (
+        (Math.abs(dx) > limit && !Number.isNaN(dy)) ||
+        (Math.abs(dy) > limit && !Number.isNaN(dx))
+      )
+        continue;
+      const d = Math.hypot(dx, dy);
       if (d > range || d >= best || !clearCombatPath(player, enemy, d))
         continue;
       nearest = enemy;

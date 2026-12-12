@@ -53,13 +53,28 @@ export function createTreeSprites({
         if (v < 0 || v > 1) continue;
         half = Math.max(0.8, rx * (0.12 + v * 0.88));
         taper = 1 + 0.08 * Math.sin(y * 2.3 + seed);
+      } else if (Math.abs(dy) > 1.22) {
+        continue;
       }
-      for (let x = minX; x <= maxX; x++) {
+      // The Y component is constant across this row, but keep the existing
+      // order of the subtraction to retain the dither threshold exactly.
+      const shadeY = dy * 0.78;
+      const triY = triangle ? Math.abs(dy) * 0.96 : 0;
+      // The triangle cannot paint beyond half * taper. Leave a whole
+      // pixel on each side and keep the original tests at both boundaries.
+      const start = triangle
+        ? Math.max(minX, Math.floor(cx - half * taper - 1.5))
+        : minX;
+      const end = triangle
+        ? Math.min(maxX, Math.ceil(cx + half * taper + 0.5))
+        : maxX;
+      for (let x = start; x <= end; x++) {
         const dx = (x + 0.5 - cx) / half;
         let d;
         if (triangle) {
-          d = Math.max(Math.abs(dx), Math.abs(dy) * 0.96) / taper;
+          d = Math.max(Math.abs(dx), triY) / taper;
         } else {
+          if (Math.abs(dx) > 1.22) continue;
           const ang = Math.atan2(dy, dx);
           const lump =
             1 +
@@ -68,7 +83,7 @@ export function createTreeSprites({
           d = Math.hypot(dx, dy) / lump;
         }
         if (d > 1) continue;
-        const lit = -dx * 0.5 - dy * 0.78;
+        const lit = -dx * 0.5 - shadeY;
         const t =
           0.5 +
           lit * 0.52 -
