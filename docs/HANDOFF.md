@@ -9,7 +9,10 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - `tests/e2e/survival-kiln-deposit.smoke.spec.ts` 170 行。
 - `.github/workflows/opt-stack-gate.yml`、`scripts/export-bench-json.mjs` 更新性能门禁的取样方式。
 - `knip.json` 登记性能采集脚本的 CI 入口。
-- `docs/HANDOFF.md` 35 行。
+- `tests/e2e/adventure-import-focus.smoke.spec.ts` 120 行，导入前释放首个渲染页面，验证导入预览与焦点。
+- `tests/e2e/survival-campfire-fuel-time.smoke.spec.ts` 98 行，载入营火测量场景前暂停时钟。
+- `tests/e2e/opt-stack-snapshots.spec.ts-snapshots/` 更新两张 Ember Contracts Linux 基准图。
+- `docs/HANDOFF.md` 39 行。
 
 # Verified Items
 
@@ -18,10 +21,11 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - 火堆测试等真实帧推进后核验温度、湿度、理智和暖石充能。
 - 小动物测试从渲染更新事件记录展开、卷曲和位移，再复验减弱动态。
 - 门禁修复通过静态检查、982 项单测、3 项黄金回放和生产构建。相同运行时代码的本地配对比值为 1.034，模拟 10% 回退的夹具产出 1.10。
+- 逐字节核对主干与 #31 的两张实测图，390 和 720 宽度均一致。保留原比对规则。
 
 # Unverified & Known Risks
 
-- 托管完整 Chromium 分片与 Pages 发布待复验。
+- 修补后的导入焦点、营火计时、完整 E2E、截图与 Pages 发布均由 GitHub 复验。
 
 # Locked Interfaces & Constraints
 
