@@ -1,16 +1,18 @@
 # Tool & Changed Files
 
-Codex · 处理 Pages 发布验证中出现的短屏触控遮挡和窑炉重开竞争，基线 `6a918ee`。
+Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争和火堆回暖超时，基线 `6a918ee`。
 
 - `src/frontend/src/game/ui/touchControls.css` 87 行。
 - `tests/e2e/adventure-boot-availability.smoke.spec.ts` 33 行。
+- `tests/e2e/survival-pressure.smoke.spec.ts` 53 行。
 - `tests/e2e/survival-kiln-deposit.smoke.spec.ts` 170 行。
-- `docs/HANDOFF.md` 26 行。
+- `docs/HANDOFF.md` 28 行。
 
 # Verified Items
 
 - Windows Chrome 复现窑炉领取产物后重开失败。等待关闭事件恢复焦点后，窑炉与鞋子相关两份测试各运行两轮，共 12 项通过。
 - 已构建生产版，三入口和测试钩子检查通过。
+- 火堆测试等真实帧推进后核验温度、湿度、理智和暖石充能。
 
 # Unverified & Known Risks
 
