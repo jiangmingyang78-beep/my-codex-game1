@@ -244,9 +244,11 @@ export class FenceMasks {
     const saved = cache ? this.masks.get(key) : undefined;
     if (saved !== undefined) return saved;
     let mask = 0;
-    for (const [i, [dx, dy]] of fenceSides.entries())
+    for (let i = 0; i < fenceSides.length; i++) {
+      const [dx, dy] = fenceSides[i];
       if (fenceConnects(buildings[survivalCellKey(x + dx, y + dy)]))
         mask |= 1 << i;
+    }
     if (cache && this.masks.size < 4096) this.masks.set(key, mask);
     return mask;
   }

@@ -23,6 +23,19 @@ const unit = (x: number, y: number, angle: number, d = Math.hypot(x, y)) => {
     : { x: Math.cos(angle), y: Math.sin(angle) };
 };
 
+function boundedRingPoint(
+  center: Point,
+  bounds: Bounds,
+  dirX: number,
+  dirY: number,
+  distance: number,
+): Point {
+  return {
+    x: clamp(center.x + dirX * distance, bounds.minX, bounds.maxX),
+    y: clamp(center.y + dirY * distance, bounds.minY, bounds.maxY),
+  };
+}
+
 function boundToRing(
   at: Point,
   { center, radius, bounds }: Ring,
@@ -33,18 +46,22 @@ function boundToRing(
   const min = radius * 0.5;
   const distance = Math.hypot(x, y);
   const d = clamp(distance, min, radius + 18);
-  const n = unit(x, y, angle, distance);
-  const bounded = (dir: Point, distance: number) => ({
-    x: clamp(center.x + dir.x * distance, bounds.minX, bounds.maxX),
-    y: clamp(center.y + dir.y * distance, bounds.minY, bounds.maxY),
-  });
-  const next = bounded(n, d);
+  const nX = distance > 0.001 ? x / distance : Math.cos(angle);
+  const nY = distance > 0.001 ? y / distance : Math.sin(angle);
+  const next = boundedRingPoint(center, bounds, nX, nY, d);
   if (Math.hypot(next.x - center.x, next.y - center.y) >= min - 0.001)
     return next;
   // Recover inward if the map boundary trims the inner ring.
   const inwardX = (bounds.minX + bounds.maxX) / 2 - center.x;
   const inwardY = (bounds.minY + bounds.maxY) / 2 - center.y;
-  return bounded(unit(inwardX, inwardY, angle), min);
+  const inward = Math.hypot(inwardX, inwardY);
+  return boundedRingPoint(
+    center,
+    bounds,
+    inward > 0.001 ? inwardX / inward : Math.cos(angle),
+    inward > 0.001 ? inwardY / inward : Math.sin(angle),
+    min,
+  );
 }
 
 export function createCampCritters(seed: number, ring: Ring): CampCritter[] {
@@ -117,6 +134,11 @@ export function stepCampCritters(
       if (a === b) continue;
       const x = a.x - b.x;
       const y = a.y - b.y;
+      if (
+        (Math.abs(x) >= 14 && !Number.isNaN(y)) ||
+        (Math.abs(y) >= 14 && !Number.isNaN(x))
+      )
+        continue;
       const d = Math.hypot(x, y);
       if (d >= 14) continue;
       const away = unit(x, y, angle, d);
@@ -126,13 +148,14 @@ export function stepCampCritters(
     const px = a.x - player.x;
     const py = a.y - player.y;
     const distance = Math.hypot(px, py);
-    const away = unit(px, py, angle, distance);
+    const awayX = distance > 0.001 ? px / distance : Math.cos(angle);
+    const awayY = distance > 0.001 ? py / distance : Math.sin(angle);
     const startled = speed >= 55 && distance < 29;
     const curious =
       speed < 3 && distance > 11 && distance < Math.max(48, ring.radius + 8);
     const react = startled ? 74 : curious ? -29 : 0;
-    vx += away.x * react;
-    vy += away.y * react;
+    vx += awayX * react;
+    vy += awayY * react;
     const blend = Math.min(1, dt * (startled ? 16 : 7));
     vx = a.vx + (vx - a.vx) * blend;
     vy = a.vy + (vy - a.vy) * blend;

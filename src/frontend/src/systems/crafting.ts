@@ -63,9 +63,11 @@ function denied(reason: string, detail?: Record<string, unknown>) {
 }
 
 export function maxCampLevel(sys: Systems): number {
-  return Math.max(
-    ...Object.keys(sys.data.balance.camp.radiiTilesByLevel).map(Number),
-  );
+  let limit = Number.NEGATIVE_INFINITY;
+  for (const level of Object.keys(sys.data.balance.camp.radiiTilesByLevel)) {
+    limit = Math.max(limit, Number(level));
+  }
+  return limit;
 }
 
 /** Evaluates the same conditions for preview and for the command. */

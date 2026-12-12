@@ -119,12 +119,14 @@ export function spawnGroup(
 }
 
 export function recycleDistant(state: RunState, sys: Systems) {
+  const population = Object.values(state.enemiesById);
+  if (!population.length) return;
   const { despawn } = spawnRadii(
     sys.data.balance.survival,
     sys.data.tileSize,
     sys.spawnView,
   );
-  for (const mob of Object.values(state.enemiesById)) {
+  for (const mob of population) {
     if (
       !shouldDespawn(mob, state.hero, despawn) ||
       sys.data.enemies.get(mob.enemyId)?.phases

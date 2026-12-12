@@ -41,6 +41,7 @@ export class VisibilityMask {
     this.y = y;
     this.cells.fill(0);
     const r = this.radius;
+    const radiusSq = r * r;
     const side = this.side;
     const cells = this.cells;
     cells[r * side + r] = 1;
@@ -58,14 +59,19 @@ export class VisibilityMask {
       for (let depth = row; depth <= r; depth++) {
         let blocked = false;
         let next = start;
+        const leftDepth = -depth + 0.5;
+        const rightDepth = -depth - 0.5;
+        const depthX = depth * xy;
+        const depthY = depth * yy;
         for (let col = -depth; col <= 0; col++) {
-          const left = (col - 0.5) / (-depth + 0.5);
-          const right = (col + 0.5) / (-depth - 0.5);
+          const left = (col - 0.5) / leftDepth;
+          const right = (col + 0.5) / rightDepth;
           if (right > start) continue;
           if (left < end) break;
-          const dx = col * xx - depth * xy;
-          const dy = col * yx - depth * yy;
-          if (dx * dx + dy * dy <= r * r) cells[(dy + r) * side + dx + r] = 1;
+          const dx = col * xx - depthX;
+          const dy = col * yx - depthY;
+          if (dx * dx + dy * dy <= radiusSq)
+            cells[(dy + r) * side + dx + r] = 1;
           const wall = opaque(x + dx, y + dy);
           if (blocked) {
             if (wall) {

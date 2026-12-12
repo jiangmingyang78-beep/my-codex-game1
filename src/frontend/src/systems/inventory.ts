@@ -43,11 +43,11 @@ function canAdd(
   itemId: string,
   count: number,
 ): boolean {
+  if (!Number.isInteger(count) || count <= 0) return false;
+  const item = data.items.get(itemId);
   return (
-    data.items.has(itemId) &&
-    Number.isInteger(count) &&
-    count > 0 &&
-    freeSpace(data, inventory, itemId) >= count
+    item !== undefined &&
+    Math.max(0, (item.maxStack ?? 0) - countOf(inventory, itemId)) >= count
   );
 }
 

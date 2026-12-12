@@ -67,12 +67,11 @@ function placeNodes(
             bounds.x0 + 5 + Math.floor(rng() * (bounds.x1 - bounds.x0 - 10));
           const y =
             bounds.y0 + 5 + Math.floor(rng() * (bounds.y1 - bounds.y0 - 10));
-          const tile = g.tiles[at(g, x, y)];
-          if (
-            (tile !== TILE.snow && tile !== TILE.floor && tile !== TILE.bog) ||
-            taken.has(at(g, x, y))
-          )
+          const index = at(g, x, y);
+          const tile = g.tiles[index];
+          if (tile !== TILE.snow && tile !== TILE.floor && tile !== TILE.bog)
             continue;
+          if (taken.has(index)) continue;
           if (nodeArea?.minX !== undefined && x < nodeArea.minX) continue;
           if (plan.maxX !== undefined && x > plan.maxX) continue;
           if (nodeArea?.campDistance) {
@@ -103,8 +102,9 @@ function scatterTrees(g: Grid, taken: Set<number>, layout: WorldLayout): void {
   const rng = createRng(layout.seed ^ 0x7ee5);
   for (const { bounds: b, trees } of layout.regions) {
     if (!trees) continue;
+    const right = Math.min(b.x1, trees.maxX);
     for (let y = b.y0 + 2; y <= b.y1 - 2; y++) {
-      for (let x = b.x0 + 2; x <= Math.min(b.x1, trees.maxX); x++) {
+      for (let x = b.x0 + 2; x <= right; x++) {
         const i = at(g, x, y);
         if (g.tiles[i] !== TILE.snow || taken.has(i)) continue;
         if (

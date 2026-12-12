@@ -36,6 +36,10 @@ export { spawnDirector } from "../combat/spawnRules";
 /** @public Retained for world-context consumers at the original module path. */
 export type { ISpawnDirector } from "../combat/spawnRules";
 
+const SIGHT_RADIUS = 24;
+const BUCKETS = 8 * 4;
+const WAYS = 4;
+
 export class WorldContext implements IWorldContext {
   readonly flow = new FlowField();
   private shadow?: FlowField;
@@ -43,14 +47,9 @@ export class WorldContext implements IWorldContext {
   private readonly costs = new Float64Array(this.flow.size ** 2);
   private readonly solidTiles = new Uint8Array(this.costs.length);
   private readonly burning = new Uint8Array(this.costs.length);
-  private sight = new VisibilityMask(24);
-  private sightDirty = true;
-  private readonly observerMasks = new Array<VisibilityMask | null>(64).fill(
-    null,
-  );
-  private readonly observerX = new Int32Array(64);
-  private readonly observerY = new Int32Array(64);
-  private readonly observerReady = new Uint8Array(64);
+  private readonly masks: VisibilityMask[] = [];
+  private readonly valid = new Uint8Array(BUCKETS * WAYS);
+  private readonly cursor = new Uint8Array(BUCKETS);
   private cx = Number.NaN;
   private cy = Number.NaN;
   private geometry = -1;
@@ -103,20 +102,35 @@ export class WorldContext implements IWorldContext {
     const x = Math.floor(hero.x / this.tileSize);
     const y = Math.floor(hero.y / this.tileSize);
     if (x !== this.cx || y !== this.cy || this.geometry !== geometry) {
-      if (this.geometry !== geometry) this.observerReady.fill(0);
+      if (this.geometry !== geometry) this.valid.fill(0);
       this.cx = x;
       this.cy = y;
       this.geometry = geometry;
-      this.sightDirty = true;
       this.dirty = true;
     }
   }
-  visible(x: number, y: number) {
-    if (this.sightDirty && Number.isFinite(this.cx)) {
-      this.sight.compute(this.cx, this.cy, this.map.opaque);
-      this.sightDirty = false;
+  // Nearby observers can collide in the hash. Compare exact centers and keep
+  // four masks per bucket, shared by all observers in this geometry revision.
+  private sightAt(x: number, y: number) {
+    // Spread an 8 by 4 neighborhood across distinct buckets, even below zero.
+    const bucket = (x & 7) | ((y & 3) << 3);
+    const start = bucket * WAYS;
+    for (let i = start; i < start + WAYS; i++) {
+      if (!this.valid[i]) continue;
+      const mask = this.masks[i];
+      if (mask.centeredAt(x, y)) return mask;
     }
-    return this.sight.has(x, y);
+    const slot = start + this.cursor[bucket];
+    this.cursor[bucket] = (this.cursor[bucket] + 1) % WAYS;
+    this.masks[slot] ??= new VisibilityMask(SIGHT_RADIUS);
+    const mask = this.masks[slot];
+    mask.compute(x, y, this.map.opaque);
+    this.valid[slot] = 1;
+    return mask;
+  }
+  visible(x: number, y: number) {
+    if (!Number.isFinite(this.cx)) return false;
+    return this.sightAt(this.cx, this.cy).has(x, y);
   }
   senses(observer: Point, target: Point, awareness = 1) {
     const size = this.tileSize;
@@ -134,25 +148,9 @@ export class WorldContext implements IWorldContext {
     const ox = Math.floor(observer.x / size);
     const oy = Math.floor(observer.y / size);
     if (x === this.cx && y === this.cy) return this.visible(ox, oy);
-    if (
-      Math.abs(x - ox) > this.sight.radius ||
-      Math.abs(y - oy) > this.sight.radius
-    )
+    if (Math.abs(x - ox) > SIGHT_RADIUS || Math.abs(y - oy) > SIGHT_RADIUS)
       return false;
-    const slot = (Math.imul(ox, 0x9e3779b1) ^ Math.imul(oy, 0x85ebca6b)) & 63;
-    this.observerMasks[slot] ??= new VisibilityMask(this.sight.radius);
-    const mask = this.observerMasks[slot];
-    if (
-      !this.observerReady[slot] ||
-      this.observerX[slot] !== ox ||
-      this.observerY[slot] !== oy
-    ) {
-      this.observerReady[slot] = 1;
-      this.observerX[slot] = ox;
-      this.observerY[slot] = oy;
-      mask.compute(ox, oy, this.map.opaque);
-    }
-    return mask.has(x, y);
+    return this.sightAt(ox, oy).has(x, y);
   }
   private fillCosts(grid: LightGrid) {
     const { size } = this.flow;

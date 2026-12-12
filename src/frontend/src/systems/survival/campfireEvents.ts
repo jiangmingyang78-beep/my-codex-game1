@@ -48,9 +48,8 @@ export function tickCampfireEvent(
     return;
 
   const roll = story.rolls++;
-  const random = (salt: number) => seededValue(ctx.seed, roll, 5, salt);
-  if (random(81) >= 0.45) {
-    story.readyAt = ctx.age + 10 + random(82) * 6;
+  if (seededValue(ctx.seed, roll, 5, 81) >= 0.45) {
+    story.readyAt = ctx.age + 10 + seededValue(ctx.seed, roll, 5, 82) * 6;
     return;
   }
   const options = ctx.night ? stories.nodes : dayStories;
@@ -60,9 +59,12 @@ export function tickCampfireEvent(
     story.readyAt = ctx.age + 10;
     return;
   }
-  const index = Math.floor(random(83) * count);
+  const index = Math.floor(seededValue(ctx.seed, roll, 5, 83) * count);
   const node = options[index + Number(excluded >= 0 && index >= excluded)];
   story.lastId = node.id;
-  story.readyAt = ctx.age + CAMPFIRE_EVENT_COOLDOWN_SEC + random(84) * 25;
+  story.readyAt =
+    ctx.age +
+    CAMPFIRE_EVENT_COOLDOWN_SEC +
+    seededValue(ctx.seed, roll, 5, 84) * 25;
   return node;
 }
