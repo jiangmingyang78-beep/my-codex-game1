@@ -61,6 +61,15 @@
   opacity: 0.8;
 }
 
+@media (min-width: 600px) and (max-height: 620px) {
+  /* Keep the equipment rail clear of the direction pad as the status stack grows. */
+  .game-play-overlay:has(.adventure-touch-controls) [data-hud-equipment] {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 8px);
+  }
+}
+
 @media (max-width: 599px), (max-height: 400px) {
   .adventure-touch-controls {
     bottom: 70px;
