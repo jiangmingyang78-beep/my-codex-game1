@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797172556777,
+  "lastUpdate": 1797181715920,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -155,6 +155,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22338799999999992,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "32d8135a63ef8594d54a6651d191e70253766abc",
+          "message": "Integrate Phaser rendering optimizations (#26)\n\nIntegrate compatible Phaser rendering and texture optimizations. Preserve the current native lighting pipeline and art variants, including the dusk ptarmigan. Keep the ice fishing drawing table and skip redundant adjacent brush assignments.",
+          "timestamp": "2026-12-13T12:07:23-05:00",
+          "tree_id": "1c0bc47724b84bfe44a7ab78c569df51d5a37348",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/32d8135a63ef8594d54a6651d191e70253766abc"
+        },
+        "date": 1797181715305,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 171.521484375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 995.474609375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.1957270000000335,
             "unit": "ms"
           }
         ]
