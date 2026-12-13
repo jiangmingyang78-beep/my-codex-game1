@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797049350023,
+  "lastUpdate": 1797169198208,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -77,6 +77,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3171899999999823,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "31db627dd992a773dc4b29f00ba6e3da7b59e599",
+          "message": "Fix remaining browser regressions blocking Pages release (#31)\n\n* Keep Adventure equipment clear of touch controls and await kiln reopen\n\n* Wait for hearth recovery without driving extra render frames\n\n* Observe Scud motion on rendered frames in browser smoke tests\n\n* Stabilize save preview and campfire timing and align Linux screenshots with main\n\nUnload the source game before a fresh import and verify the preview and keyboard focus separately. Pause the clock before the measured world starts. Use the independently verified main Chromium renders for both contract panels without changing comparison settings.\n\n* Reuse exact flow solutions when revisiting a goal\n\nKeep bounded per-field copies of full solves. Compare every cost before restoring distances and successors, leaving incremental tie-breaking and the simulation performance gate intact.\n\n* Observe visible waxwing peck frames on scene updates within the original deadline\n\n* Reuse bounded observer sight masks across nearby tiles until geometry changes\n\n* Pause the fishing fixture clock before restoring the game world\n\n* Avoid completing unused flow paths on moving goals before release verification\n\n* Capture Space taps between Phaser updates and clear pending attacks on screen changes\n\n* Wait for the Tengu Fan save receipt before reading its checkpoint",
+          "timestamp": "2026-12-13T08:38:35-05:00",
+          "tree_id": "31bc76d40953bdfddc0d89c082ff2f4cacf14888",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/31db627dd992a773dc4b29f00ba6e3da7b59e599"
+        },
+        "date": 1797169197573,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 171.0302734375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 993.8349609375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2131049999999277,
             "unit": "ms"
           }
         ]
