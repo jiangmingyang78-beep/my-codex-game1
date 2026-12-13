@@ -12,7 +12,8 @@ for (const setup of scenarios) {
   test(`The campfire F1 forecast follows ${setup.weather}, windbreak=${setup.windbreak}, drain=${setup.drain}, fuel=${setup.fuel}`, async ({
     page,
   }) => {
-    await page.clock.install();
+    const epoch = Date.UTC(2026, 0, 1);
+    await page.clock.install({ time: epoch });
     if (setup.drain === 0) {
       await page.route("**/survival-balance.json", (route) =>
         route.fulfill({ json: { fuelConsumptionMultiplier: 0 } }),
@@ -43,8 +44,13 @@ for (const setup of scenarios) {
       localStorage.setItem(slot, JSON.stringify(snapshot));
       return slot;
     }, setup);
+    // Freeze on the inert document, before the measured world schedules any frames.
+    await page.clock.pauseAt(epoch + 60_000);
     await page.goto("/survival.html");
-    await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+    await expect.poll(async () => {
+      await page.clock.runFor(64);
+      return page.locator("#mapCoordinates").textContent();
+    }).toBe("5, 16");
     const canvas = await page.locator("#game").boundingBox();
     if (!canvas) throw new Error("Missing Survival canvas");
     await page.mouse.move(
@@ -78,7 +84,6 @@ for (const setup of scenarios) {
         const { fuel, age } = JSON.parse(raw).survival;
         return { fuel, age };
       }, key);
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
     const before = await checkpoint();
     await page.clock.runFor(2_300);
     const after = await checkpoint();
