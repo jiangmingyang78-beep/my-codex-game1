@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797169198208,
+  "lastUpdate": 1797172556777,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -116,6 +116,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2131049999999277,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "053128fb5d72f272f62324bbd2d3dd171be985ce",
+          "message": "Integrate core systems optimizations (#25)\n\nIntegrate compatible optimizations for combat, weather, camp and plant systems, world generation, and pathfinding into the current architecture. Preserve the trait HUD, atomic AI, and cold-fire systems.",
+          "timestamp": "2026-12-13T09:33:26-05:00",
+          "tree_id": "85d2921d36ac4238db8096d39b8b688d6d044edb",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/053128fb5d72f272f62324bbd2d3dd171be985ce"
+        },
+        "date": 1797172556458,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 171.4296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 994.9111328125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22338799999999992,
             "unit": "ms"
           }
         ]
