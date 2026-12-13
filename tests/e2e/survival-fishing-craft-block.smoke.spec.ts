@@ -3,7 +3,8 @@ import { expect, test } from "./browser-fixture";
 test("Fishing explains the ongoing craft and becomes available after it completes", async ({
   page,
 }) => {
-  await page.clock.install();
+  const epoch = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: epoch });
   await page.goto("/");
   await page.locator('[data-ocid="title.survival_button"]').click();
   await page.locator("#openWorld").click();
@@ -26,13 +27,18 @@ test("Fishing explains the ongoing craft and becomes available after it complete
     save.hero.hp = 6;
     localStorage.setItem(key, JSON.stringify(save));
   });
-  await page.goto("/survival.html");
-  const action = page.locator("#iceFishingAction");
-  await expect(action).toHaveText("E · Cast line");
-  const game = page.locator("#game");
-  const box = (await game.boundingBox())!;
+  // Pause on the inert document before the restored world schedules frames.
+  await page.clock.pauseAt(epoch + 60_000);
   try {
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    await page.goto("/survival.html");
+    const action = page.locator("#iceFishingAction");
+    await expect.poll(async () => {
+      await page.clock.runFor(64);
+      return action.textContent();
+    }).toBe("E · Cast line");
+    await expect(action).toHaveText("E · Cast line");
+    const game = page.locator("#game");
+    const box = (await game.boundingBox())!;
     await page.mouse.click(
       box.x + (208 * box.width) / 384,
       box.y + box.height / 2,

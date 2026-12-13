@@ -23,6 +23,7 @@ type Key = Phaser.Input.Keyboard.Key;
 export class InputController {
   private readonly keys: Record<string, Key>;
   private readonly slotKeys: Key[];
+  private attackPending = false;
   private torchStancePressed?: TorchStanceKey;
   private featureAction?: FeatureAction;
 
@@ -47,6 +48,11 @@ export class InputController {
       dim: K.G,
     }) as Record<string, Key>;
     const down = Phaser.Input.Keyboard.Events.DOWN;
+    // Phaser clears JustDown on keyup, even if no frame sampled the press.
+    this.keys.attack.on(down, () => {
+      if (!document.activeElement?.closest("[data-game-input-block]"))
+        this.attackPending = true;
+    });
     this.keys.flare.on(down, () => {
       this.torchStancePressed = "flare";
     });
@@ -87,6 +93,8 @@ export class InputController {
     const slotIndex = this.slotKeys.findIndex((key) =>
       Phaser.Input.Keyboard.JustDown(key),
     );
+    const attackPressed = this.attackPending || k.attack.isDown;
+    this.attackPending = false;
     const torchStancePressed = this.torchStancePressed;
     this.torchStancePressed = undefined;
     const featureAction = this.featureAction;
@@ -97,7 +105,7 @@ export class InputController {
         (held("left", "leftArrow") ? 1 : 0),
       moveY:
         (held("down", "downArrow") ? 1 : 0) - (held("up", "upArrow") ? 1 : 0),
-      attackPressed: k.attack.isDown,
+      attackPressed,
       interactPressed: edge("interact"),
       pausePressed: edge("pause"),
       dashPressed: edge("dash"),
@@ -107,8 +115,14 @@ export class InputController {
     };
   }
 
+  resetAttack(): void {
+    this.attackPending = false;
+    this.keys.attack.reset();
+  }
+
   /** Drops key state so a press made while paused is not replayed on resume. */
   flush(): void {
+    this.attackPending = false;
     for (const key of Object.values(this.keys)) key.reset();
     for (const key of this.slotKeys) key.reset();
     this.torchStancePressed = undefined;
