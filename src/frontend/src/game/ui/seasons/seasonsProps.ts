@@ -92,29 +92,21 @@ export function drawPine(
 ): void {
   const { colors: c, snowCover } = st;
   px(g, x - 2, y - 5, 4, 6, rgbCss([84, 56, 42]));
+  const dark = rgbCss(c.pineDark);
+  const light = rgbCss(c.pineLight);
+  const snow =
+    snowCover > 0.3 ? rgbCss(c.snowCap, Math.min(1, snowCover * 1.1)) : null;
+  const gap = Math.round(7 * scale);
+  const darkHeight = Math.round(6 * scale);
+  const lightHeight = Math.round(5 * scale);
   for (let tier = 0; tier < 3; tier++) {
-    const w = Math.round((16 - tier * 3) * scale);
-    const ty = y - 8 - tier * Math.round(7 * scale);
-    const ox = Math.round(sway * (tier + 1) * 0.4);
-    px(g, x - w / 2 + ox, ty, w, Math.round(6 * scale), rgbCss(c.pineDark));
-    px(
-      g,
-      x - w / 2 + ox + 2,
-      ty - 2,
-      Math.max(4, w - 4),
-      Math.round(5 * scale),
-      rgbCss(c.pineLight),
-    );
-    if (snowCover > 0.3) {
-      px(
-        g,
-        x - w / 2 + ox + 2,
-        ty - 2,
-        Math.max(4, w - 4),
-        2,
-        rgbCss(c.snowCap, Math.min(1, snowCover * 1.1)),
-      );
-    }
+    const width = Math.round((16 - tier * 3) * scale);
+    const top = y - 8 - tier * gap;
+    const left = x - width / 2 + Math.round(sway * (tier + 1) * 0.4);
+    const capWidth = Math.max(4, width - 4);
+    px(g, left, top, width, darkHeight, dark);
+    px(g, left + 2, top - 2, capWidth, lightHeight, light);
+    if (snow) px(g, left + 2, top - 2, capWidth, 2, snow);
   }
 }
 

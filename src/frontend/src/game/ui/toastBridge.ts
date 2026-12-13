@@ -55,13 +55,22 @@ export function getToastBounds(): DOMRect[] {
   return activeManager?.getVisibleBounds() ?? [];
 }
 
-function dispatch(fn: QueuedCall): void {
-  if (activeManager && activeTextures) {
-    fn(activeManager, activeTextures);
-    return;
-  }
+function queue(fn: QueuedCall): void {
   pending.push(fn);
   if (pending.length > 16) pending.shift();
+}
+
+function deliverLoot(
+  manager: ToastManager,
+  textures: Phaser.Textures.TextureManager,
+  itemId: string,
+  label: string,
+  delta: number,
+  iconKey: string | null | undefined,
+): void {
+  const resolved =
+    iconKey !== undefined ? iconKey : resolveItemIconKey(itemId, textures);
+  manager.loot(itemId, label, delta, resolved);
 }
 
 /** A light-point door for the same scene, session events and React command level. */
@@ -72,37 +81,51 @@ export const toast = {
     delta = 1,
     iconKey?: string | null,
   ): void {
-    dispatch((mgr, textures) => {
-      const resolved =
-        iconKey !== undefined ? iconKey : resolveItemIconKey(itemId, textures);
-      mgr.loot(itemId, label, delta, resolved);
-    });
+    const manager = activeManager;
+    const textures = activeTextures;
+    if (manager && textures) {
+      deliverLoot(manager, textures, itemId, label, delta, iconKey);
+    } else {
+      queue((mgr, attachedTextures) =>
+        deliverLoot(mgr, attachedTextures, itemId, label, delta, iconKey),
+      );
+    }
   },
   warn(label: string, key: string | null = null): void {
-    dispatch((mgr) => {
-      mgr.warn(label, key);
-    });
+    if (activeManager && activeTextures) activeManager.warn(label, key);
+    else
+      queue((mgr) => {
+        mgr.warn(label, key);
+      });
   },
   error(label: string, key: string | null = null): void {
-    dispatch((mgr) => {
-      mgr.error(label, key);
-    });
+    if (activeManager && activeTextures) activeManager.error(label, key);
+    else
+      queue((mgr) => {
+        mgr.error(label, key);
+      });
   },
   info(label: string, key: string | null = null): void {
-    dispatch((mgr) => {
-      mgr.info(label, key);
-    });
+    if (activeManager && activeTextures) activeManager.info(label, key);
+    else
+      queue((mgr) => {
+        mgr.info(label, key);
+      });
   },
   gain(label: string, key: string | null = null): void {
-    dispatch((mgr) => {
-      mgr.gain(label, key);
-    });
+    if (activeManager && activeTextures) activeManager.gain(label, key);
+    else
+      queue((mgr) => {
+        mgr.gain(label, key);
+      });
   },
   /** Compatibility with old versions of common signatures (tern, ts). */
   show(label: string, tone: "info" | "good" | "warn" | "error" = "info"): void {
-    dispatch((mgr) => {
-      mgr.show(label, tone);
-    });
+    if (activeManager && activeTextures) activeManager.show(label, tone);
+    else
+      queue((mgr) => {
+        mgr.show(label, tone);
+      });
   },
   clear(): void {
     pending.length = 0;

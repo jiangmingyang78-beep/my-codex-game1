@@ -62,15 +62,17 @@ export function refreshTitleInfo(): void {
       ...(CAMP_NOTE_TEXT[id] ?? { title: id, body: "" }),
     }));
     const unlocked = readCrossModeUnlocks(storage);
-    const survivalUnlocks = META_UNLOCK_DEFS.filter(
-      (rule) => rule.targetMode === "survival",
-    );
+    let crossModeUnlockCount = 0;
+    let crossModeUnlockTotal = 0;
+    for (const rule of META_UNLOCK_DEFS) {
+      if (rule.targetMode !== "survival") continue;
+      crossModeUnlockTotal++;
+      if (unlocked.has(rule.id)) crossModeUnlockCount++;
+    }
     uiStore.set({
       title: {
-        crossModeUnlockCount: survivalUnlocks.filter(({ id }) =>
-          unlocked.has(id),
-        ).length,
-        crossModeUnlockTotal: survivalUnlocks.length,
+        crossModeUnlockCount,
+        crossModeUnlockTotal,
         hasSave: snapshot !== null,
         savedAt: load.savedAt,
         checkpoint: snapshot
@@ -88,7 +90,7 @@ export function refreshTitleInfo(): void {
         notice: load.notice,
         notes,
         worldTagline: data.lore.worldTagline,
-        heroes: [...data.heroes.values()].map((definition) => ({
+        heroes: Array.from(data.heroes.values(), (definition) => ({
           definition,
           unlocked: isHeroUnlocked(meta, definition.id),
           unlockText: unlockDescription(data, definition.unlock),

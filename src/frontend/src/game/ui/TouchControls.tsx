@@ -26,17 +26,7 @@ export function TouchControls({
   mode,
   movementSide,
 }: { mode: "auto" | "on" | "off"; movementSide: "left" | "right" }) {
-  const dashCooldown = useTrait(HUD_ENTITY, DashTrait, "cooldown") ?? 0;
-  const canFuelDash = useTrait(HUD_ENTITY, DashTrait, "fueled") ?? true;
-  const dashBlocked = useTrait(HUD_ENTITY, DashTrait, "blocked") ?? false;
   useEffect(() => () => touchInput.clear(), []);
-  const dashStatus = dashBlocked
-    ? "Staggered"
-    : !canFuelDash
-      ? "Low fullness"
-      : dashCooldown > 0
-        ? `${(Math.ceil(dashCooldown * 10) / 10).toFixed(1)} s`
-        : "Ready";
   const clearPointer = (e: React.PointerEvent<HTMLButtonElement>) =>
     touchInput.release(e.pointerId);
   return (
@@ -78,26 +68,7 @@ export function TouchControls({
           <Paintbrush size={18} aria-hidden="true" />
           <span>Ink</span>
         </PixelButton>
-        <PixelButton
-          variant="ghost"
-          className="adventure-touch-button"
-          aria-label="Dash"
-          aria-describedby="touch-dash-status"
-          data-dash-status={dashStatus}
-          onClick={() => touchInput.queueDash()}
-        >
-          <Wind size={19} aria-hidden="true" />
-          <span>
-            {dashStatus === "Ready"
-              ? "Dash"
-              : dashStatus === "Low fullness"
-                ? "No fuel"
-                : dashStatus}
-          </span>
-          <span id="touch-dash-status" className="sr-only">
-            {dashBlocked ? "Posture broken. Dash unavailable." : dashStatus}
-          </span>
-        </PixelButton>
+        <TouchDashButton />
         <PixelButton
           className="adventure-touch-button"
           aria-label="Attack"
@@ -118,5 +89,40 @@ export function TouchControls({
         </PixelButton>
       </div>
     </div>
+  );
+}
+
+function TouchDashButton() {
+  const dashCooldown = useTrait(HUD_ENTITY, DashTrait, "cooldown") ?? 0;
+  const canFuelDash = useTrait(HUD_ENTITY, DashTrait, "fueled") ?? true;
+  const dashBlocked = useTrait(HUD_ENTITY, DashTrait, "blocked") ?? false;
+  const dashStatus = dashBlocked
+    ? "Staggered"
+    : !canFuelDash
+      ? "Low fullness"
+      : dashCooldown > 0
+        ? `${(Math.ceil(dashCooldown * 10) / 10).toFixed(1)} s`
+        : "Ready";
+  return (
+    <PixelButton
+      variant="ghost"
+      className="adventure-touch-button"
+      aria-label="Dash"
+      aria-describedby="touch-dash-status"
+      data-dash-status={dashStatus}
+      onClick={() => touchInput.queueDash()}
+    >
+      <Wind size={19} aria-hidden="true" />
+      <span>
+        {dashStatus === "Ready"
+          ? "Dash"
+          : dashStatus === "Low fullness"
+            ? "No fuel"
+            : dashStatus}
+      </span>
+      <span id="touch-dash-status" className="sr-only">
+        {dashBlocked ? "Posture broken. Dash unavailable." : dashStatus}
+      </span>
+    </PixelButton>
   );
 }

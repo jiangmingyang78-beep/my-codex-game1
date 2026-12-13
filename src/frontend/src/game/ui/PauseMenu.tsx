@@ -10,6 +10,14 @@ import { commands } from "./commands";
 import { useUi } from "./store";
 import { useTrait } from "./useTrait";
 
+const pauseDetails = (
+  <>
+    <PlayControls />
+    <AdventureJournal />
+    <FeedbackSettings />
+  </>
+);
+
 export function PauseMenu() {
   const muted = useUi((s) => s.muted);
   const eternal = useTrait(HUD_ENTITY, HudPresenceTrait, "eternal") ?? false;
@@ -79,9 +87,7 @@ export function PauseMenu() {
         >
           Go to Survival Mode
         </PixelButton>
-        <PlayControls />
-        <AdventureJournal />
-        <FeedbackSettings />
+        {pauseDetails}
         <p className="text-center text-xs text-muted-foreground">
           Press Esc to resume · Shift to dash (costs 3 fullness and grants brief
           invulnerability)

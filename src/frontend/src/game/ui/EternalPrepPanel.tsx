@@ -6,7 +6,7 @@ import {
   type EternalOption,
 } from "@/systems/eternal/eternalRuntime";
 import { Shield } from "lucide-react";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
@@ -21,58 +21,67 @@ const startingSupplies = Object.entries(ETERNAL.startingSupplies)
   })
   .join(", ");
 
-function OptionCard({
-  option,
-  locked,
-}: {
-  option: EternalOption;
-  locked: boolean;
-}) {
-  const url = getEquipmentIconUrl(option.id);
-  const tone = option.selected
-    ? "border-ember bg-ember/10 text-ember"
-    : "border-border bg-muted text-foreground";
-  return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={option.selected}
-        data-resupply-pick
-        disabled={locked}
-        title={option.description}
-        onClick={(event) => {
-          commands.eternal?.toggleEquipment(option.id);
-          if (event.detail !== 0) event.currentTarget.blur();
-        }}
-        className={`pointer-events-auto flex w-full items-center gap-2 border-2 px-2 py-1 text-left hover:border-frost focus-visible:outline-2 focus-visible:outline-frost disabled:cursor-not-allowed disabled:opacity-60 ${tone}`}
-      >
-        {url !== null ? (
-          <img
-            src={url}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            className="h-6 w-6 shrink-0 select-none [image-rendering:pixelated]"
-          />
-        ) : (
-          <Shield size={20} aria-hidden="true" className="shrink-0" />
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="font-pixel block truncate text-xs font-bold">
-            {option.name}
-          </span>
-          {locked ? (
-            <span className="block text-xs text-frost">Equipped</span>
+const OptionCard = memo(
+  function OptionCard({
+    option,
+    locked,
+  }: {
+    option: EternalOption;
+    locked: boolean;
+  }) {
+    const url = getEquipmentIconUrl(option.id);
+    const tone = option.selected
+      ? "border-ember bg-ember/10 text-ember"
+      : "border-border bg-muted text-foreground";
+    return (
+      <li>
+        <button
+          type="button"
+          aria-pressed={option.selected}
+          data-resupply-pick
+          disabled={locked}
+          title={option.description}
+          onClick={(event) => {
+            commands.eternal?.toggleEquipment(option.id);
+            if (event.detail !== 0) event.currentTarget.blur();
+          }}
+          className={`pointer-events-auto flex w-full items-center gap-2 border-2 px-2 py-1 text-left hover:border-frost focus-visible:outline-2 focus-visible:outline-frost disabled:cursor-not-allowed disabled:opacity-60 ${tone}`}
+        >
+          {url !== null ? (
+            <img
+              src={url}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="h-6 w-6 shrink-0 select-none [image-rendering:pixelated]"
+            />
           ) : (
-            <span className="block text-xs text-muted-foreground">
-              {option.kind === "weapon" ? "Weapon" : "Armor / light"}
-            </span>
+            <Shield size={20} aria-hidden="true" className="shrink-0" />
           )}
-        </span>
-      </button>
-    </li>
-  );
-}
+          <span className="min-w-0 flex-1">
+            <span className="font-pixel block truncate text-xs font-bold">
+              {option.name}
+            </span>
+            {locked ? (
+              <span className="block text-xs text-frost">Equipped</span>
+            ) : (
+              <span className="block text-xs text-muted-foreground">
+                {option.kind === "weapon" ? "Weapon" : "Armor / light"}
+              </span>
+            )}
+          </span>
+        </button>
+      </li>
+    );
+  },
+  (a, b) =>
+    a.locked === b.locked &&
+    a.option.id === b.option.id &&
+    a.option.name === b.option.name &&
+    a.option.description === b.option.description &&
+    a.option.kind === b.option.kind &&
+    a.option.selected === b.option.selected,
+);
 
 function ModeSwitch({ eternal }: { eternal: EternalHud }) {
   const modes = [

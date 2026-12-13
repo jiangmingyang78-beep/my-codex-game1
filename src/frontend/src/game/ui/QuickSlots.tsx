@@ -118,13 +118,17 @@ export const QuickSlots = memo(function QuickSlots({
       spent.parentElement?.querySelectorAll<HTMLButtonElement>(
         "button:enabled",
       );
-    const next =
-      remaining &&
-      Array.from(remaining).find(
-        (item) =>
-          spent.compareDocumentPosition(item) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      );
+    let next: HTMLButtonElement | undefined;
+    if (remaining) {
+      for (const item of remaining) {
+        if (
+          spent.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING
+        ) {
+          next = item;
+          break;
+        }
+      }
+    }
     (
       next ??
       remaining?.[0] ??

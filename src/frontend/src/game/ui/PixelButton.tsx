@@ -7,6 +7,26 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
   preserveFocus?: boolean;
 }
 
+const noop = () => undefined;
+function blurButton(event: { currentTarget: HTMLButtonElement }) {
+  event.currentTarget.blur();
+}
+
+type Click = NonNullable<Props["onClick"]>;
+const blurAfterClick = new WeakMap<Click, Click>();
+
+function withBlur(onClick: Click): Click {
+  let wrapped = blurAfterClick.get(onClick);
+  if (!wrapped) {
+    wrapped = (event) => {
+      onClick(event);
+      blurButton(event);
+    };
+    blurAfterClick.set(onClick, wrapped);
+  }
+  return wrapped;
+}
+
 /** Pixel-styled button. Drops focus after a click so Space/E keep driving the game, not the button. */
 export function PixelButton({
   variant = "ember",
@@ -20,10 +40,13 @@ export function PixelButton({
     <button
       type="button"
       className={`${skin} pointer-events-auto select-none px-4 py-2 text-sm disabled:cursor-not-allowed ${className}`}
-      onClick={(e) => {
-        onClick?.(e);
-        if (!preserveFocus) e.currentTarget.blur();
-      }}
+      onClick={
+        preserveFocus
+          ? (onClick ?? noop)
+          : onClick
+            ? withBlur(onClick)
+            : blurButton
+      }
       {...rest}
     />
   );

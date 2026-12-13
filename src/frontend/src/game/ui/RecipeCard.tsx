@@ -1,28 +1,49 @@
 import { itemName, loadGameData } from "@/core/gameData";
-import { useId, useRef, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import type { RecipeRow } from "./store";
 
-function CraftIngredients({ row }: { row: RecipeRow }) {
-  return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="Ingredients">
-      {row.materials.map((material) => {
-        const missing = Math.max(0, material.need - material.have);
-        return (
-          <li
-            key={material.itemId}
-            data-lookup-item={material.itemId}
-            className={`craft-slot text-xs ${missing ? "craft-slot-missing" : ""}`}
-          >
-            {material.name} {material.have}/{material.need}
-            {missing > 0 && <b aria-label={`${missing} missing`}>−{missing}</b>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+const CraftIngredients = memo(
+  function CraftIngredients({
+    materials,
+  }: { materials: RecipeRow["materials"] }) {
+    return (
+      <ul className="flex flex-wrap gap-1.5" aria-label="Ingredients">
+        {materials.map((material) => {
+          const missing = Math.max(0, material.need - material.have);
+          return (
+            <li
+              key={material.itemId}
+              data-lookup-item={material.itemId}
+              className={`craft-slot text-xs ${missing ? "craft-slot-missing" : ""}`}
+            >
+              {material.name} {material.have}/{material.need}
+              {missing > 0 && (
+                <b aria-label={`${missing} missing`}>−{missing}</b>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  },
+  (before, after) => {
+    if (before.materials.length !== after.materials.length) return false;
+    for (let i = 0; i < before.materials.length; i++) {
+      const a = before.materials[i];
+      const b = after.materials[i];
+      if (
+        a.itemId !== b.itemId ||
+        a.name !== b.name ||
+        a.have !== b.have ||
+        a.need !== b.need
+      )
+        return false;
+    }
+    return true;
+  },
+);
 
 export function canCraft(row: RecipeRow): boolean {
   return (
@@ -63,7 +84,7 @@ export function RecipeCard({
           Ingredients
         </button>
         {lookup}
-        {showSlots && <CraftIngredients row={row} />}
+        {showSlots && <CraftIngredients materials={row.materials} />}
         <p className="text-xs">
           {row.hint} · Requires a Level {row.minCampLevel} campfire
         </p>
@@ -119,7 +140,7 @@ export function RecipeCard({
       {row.levelChange && (
         <p className="font-pixel text-xs text-accent">{row.levelChange}</p>
       )}
-      <CraftIngredients row={row} />
+      <CraftIngredients materials={row.materials} />
       {lookup}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
         <p

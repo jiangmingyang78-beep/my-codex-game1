@@ -153,6 +153,12 @@ const MAX_TOASTS = 4;
 const TOAST_MS = 3200;
 const timers = new Map<number, ReturnType<typeof setTimeout>>();
 
+function cancelToastTimer(id: number): void {
+  const timer = timers.get(id);
+  if (timer !== undefined) clearTimeout(timer);
+  timers.delete(id);
+}
+
 function emit(): void {
   for (const listener of listeners) listener();
 }
@@ -171,14 +177,20 @@ export const uiStore = {
     state = { ...state, ...patch };
     emit();
   },
-  /** Compatible with old version of the generic reminder signature: nar ToastManager is ready to go straight to the two-channel manager, otherwise it returns safely. */
+  /** Show a bounded fallback queue until the scene manager is ready. */
   toast(text: string, tone: ToastTone = "info"): void {
     if (hasToastManager()) {
       toast.show(text, tone);
       return;
     }
     const id = ++toastId;
-    const next = [...state.toasts, { id, text, tone }].slice(-MAX_TOASTS);
+    const previous = state.toasts;
+    const start = Math.max(0, previous.length - MAX_TOASTS + 1);
+    for (let i = 0; i < start; i++) {
+      if (i in previous) cancelToastTimer(previous[i].id);
+    }
+    const next = previous.slice(start);
+    next.push({ id, text, tone });
     state = { ...state, toasts: next };
     timers.set(
       id,
@@ -187,11 +199,11 @@ export const uiStore = {
     emit();
   },
   dismissToast(id: number): void {
-    const timer = timers.get(id);
-    if (timer) clearTimeout(timer);
-    timers.delete(id);
-    if (!state.toasts.some((t) => t.id === id)) return;
-    state = { ...state, toasts: state.toasts.filter((t) => t.id !== id) };
+    cancelToastTimer(id);
+    const previous = state.toasts;
+    if (!previous.some((item) => item.id === id)) return;
+    const toasts = previous.filter((item) => item.id !== id);
+    state = { ...state, toasts };
     emit();
   },
   /** Back to a clean title state (used when the Phaser game is destroyed). */
