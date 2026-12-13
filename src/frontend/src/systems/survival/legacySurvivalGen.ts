@@ -116,11 +116,19 @@ export function generateLegacyTerrain(
     Array.from(row, (_, x) => {
       const wx = x + (terrainNoise(seed, x / 6, y / 6, 4) - 0.5) * 12;
       const wy = y + (terrainNoise(seed, x / 6, y / 6, 5) - 0.5) * 12;
-      const site = sites.reduce((best, n) =>
-        Math.hypot(wx - n.x, wy - n.y) < Math.hypot(wx - best.x, wy - best.y)
-          ? n
-          : best,
-      );
+      let site = sites[0];
+      let distance = Math.hypot(wx - site.x, wy - site.y);
+      for (let i = 1; i < sites.length; i++) {
+        const candidate = sites[i];
+        const dx = wx - candidate.x;
+        const dy = wy - candidate.y;
+        if (Math.abs(dx) > distance || Math.abs(dy) > distance) continue;
+        const next = Math.hypot(dx, dy);
+        if (next < distance) {
+          site = candidate;
+          distance = next;
+        }
+      }
       const biome = SURVIVAL_BIOMES[site.type];
       regions[y][x] = site.type;
       if (

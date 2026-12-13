@@ -25,8 +25,9 @@ export function raidDirectionAt(center: Point, at: Point): RaidDirection {
       : "North";
 }
 
+const directions: readonly RaidDirection[] = ["North", "East", "South", "West"];
+
 export function raidPlan(seed: number, day: number) {
-  const directions: RaidDirection[] = ["North", "East", "South", "West"];
   return {
     direction:
       directions[Math.floor(seededValue(seed, day, 3, 0) * directions.length)],

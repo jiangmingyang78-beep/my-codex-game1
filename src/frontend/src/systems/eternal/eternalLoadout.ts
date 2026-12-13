@@ -29,9 +29,16 @@ function owned(state: RunState, id: string): boolean {
 }
 
 function ownedIds(state: RunState, sys: Systems, weapon: boolean): string[] {
-  return equipmentItems(sys)
-    .filter((item) => isWeapon(item.id) === weapon && owned(state, item.id))
-    .map((item) => item.id);
+  const ids: string[] = [];
+  for (const item of sys.data.itemList) {
+    if (
+      item?.type === "equipment" &&
+      isWeapon(item.id) === weapon &&
+      owned(state, item.id)
+    )
+      ids.push(item.id);
+  }
+  return ids;
 }
 
 export function loadoutQuotas(

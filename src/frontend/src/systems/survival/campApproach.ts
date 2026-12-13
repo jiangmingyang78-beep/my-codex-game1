@@ -17,6 +17,8 @@ export function campApproaches(
   canStep?: (from: Cell, to: Cell) => boolean,
 ) {
   const key = (x: number, y: number) => `${x},${y}`;
+  // This inner square is well within the circle; check boundary cases exactly.
+  const inner = radius >= 1 ? radius * 0.7 : -1;
   const queue = [camp];
   const parents = new Map<string, Cell | null>([[key(camp.x, camp.y), null]]);
   for (let i = 0; i < queue.length; i++) {
@@ -30,9 +32,15 @@ export function campApproaches(
       const x = here.x + dx;
       const y = here.y + dy;
       const k = key(x, y);
+      if (parents.has(k)) continue;
+      const ox = x - camp.x;
+      const oy = y - camp.y;
+      const ax = Math.abs(ox);
+      const ay = Math.abs(oy);
       if (
-        parents.has(k) ||
-        Math.hypot(x - camp.x, y - camp.y) > radius ||
+        (ax > radius && !Number.isNaN(oy)) ||
+        (ay > radius && !Number.isNaN(ox)) ||
+        (!(ax <= inner && ay <= inner) && Math.hypot(ox, oy) > radius) ||
         !walkable(x, y)
       )
         continue;

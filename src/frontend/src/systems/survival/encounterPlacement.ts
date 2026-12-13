@@ -21,12 +21,13 @@ const solidPlants = new Set(
   plantData.plants.filter((p) => p.solid).map((p) => p.id),
 );
 function touchesMainRoad(grid: StampGrid, inside: Uint8Array) {
-  const blockers = new Set(
-    grid.entities
-      .filter((e) => e.kind === "plant" && solidPlants.has(e.ref))
-      .map((p) => p.y * SIDE + p.x),
-  );
-  for (const i of blockers) if (grid.road?.[i]) return false;
+  const blockers = new Set<number>();
+  for (const entity of grid.entities) {
+    if (entity.kind !== "plant" || !solidPlants.has(entity.ref)) continue;
+    const i = entity.y * SIDE + entity.x;
+    if (grid.road?.[i]) return false;
+    blockers.add(i);
+  }
   const start = grid.props.find((p) => p.interactive);
   if (!start) return false;
   const queue = [start.y * SIDE + start.x];
@@ -51,24 +52,23 @@ function touchesMainRoad(grid: StampGrid, inside: Uint8Array) {
     if (y > 0) queue.push(i - SIDE);
     if (y + 1 < SIDE) queue.push(i + SIDE);
   }
-  return (
-    exit &&
-    [...grid.props, ...grid.entities].every((p) => {
-      const i = p.y * SIDE + p.x;
-      if (!blockers.has(i)) return seen[i];
-      return [
-        [-1, 0],
-        [1, 0],
-        [0, -1],
-        [0, 1],
-      ].some(
-        ([dx, dy]) =>
-          p.x + dx >= 0 &&
-          p.x + dx < SIDE &&
-          seen[(p.y + dy) * SIDE + p.x + dx],
-      );
-    })
-  );
+  if (!exit) return false;
+  for (const group of [grid.props, grid.entities]) {
+    for (const { x, y } of group) {
+      const i = y * SIDE + x;
+      if (!blockers.has(i)) {
+        if (!seen[i]) return false;
+      } else if (
+        !(x > 0 && seen[i - 1]) &&
+        !(x + 1 < SIDE && seen[i + 1]) &&
+        !seen[i - SIDE] &&
+        !seen[i + SIDE]
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 export function placeEncounter(

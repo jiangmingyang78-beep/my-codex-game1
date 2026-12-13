@@ -53,8 +53,11 @@ export interface CritterWorkSite {
 
 const delay = (seed: number, round: number) =>
   15 + seededValue(seed, round, 31, 93) * 10;
-const reached = (from: Point, to: Point) =>
-  Math.hypot(from.x - to.x, from.y - to.y) < 0.1;
+function reached(from: Point, to: Point) {
+  const dx = from.x - to.x;
+  const dy = from.y - to.y;
+  return Math.abs(dx) < 0.1 && Math.abs(dy) < 0.1 && Math.hypot(dx, dy) < 0.1;
+}
 
 export function createCampCritterWork(saved?: WorkClock): CampCritterWork {
   return { round: saved?.round ?? 0, nextAt: saved?.nextAt };
@@ -79,17 +82,39 @@ function plans(site: CritterWorkSite): Plan[] {
   return work;
 }
 
+type DeliveryPath = (from: Point) => Point[] | undefined;
+
+function deliveryPath(site: CritterWorkSite, from: Point) {
+  const resolve = (site as CritterWorkSite & { deliveryPath?: DeliveryPath })
+    .deliveryPath;
+  return resolve ? resolve(from) : site.path(from, site.depot);
+}
+
 function assign(
   flock: readonly CampCritter[],
   site: CritterWorkSite,
   round: number,
 ): Chore | undefined {
+  const count = flock.length;
+  const exactRotation =
+    Number.isSafeInteger(round) &&
+    round >= 0 &&
+    Number.isSafeInteger(round + count);
+  const first = exactRotation ? round % count : 0;
   for (const plan of plans(site)) {
     for (let i = 0; i < flock.length; i++) {
-      const worker = (round + i) % flock.length;
+      const offset = first + i;
+      const worker =
+        exactRotation && flock.length === count
+          ? offset < count
+            ? offset
+            : offset - count
+          : (round + i) % flock.length;
       const path = site.path(flock[worker], plan.target.at);
-      if (path?.length)
-        return { worker, plan, path, waypoint: 0, carrying: false };
+      if (!path?.length) continue;
+      if (plan.kind !== "water" && !deliveryPath(site, plan.target.at)?.length)
+        break;
+      return { worker, plan, path, waypoint: 0, carrying: false };
     }
   }
 }
@@ -152,7 +177,7 @@ export function finishCampCritterStep(
     if (kind === "gathered") site.drop(at, plan.item);
     return { kind, at, worker };
   }
-  const home = site.path(actor, site.depot);
+  const home = deliveryPath(site, actor);
   if (!home?.length || !site.take(plan.target, plan.item)) {
     work.chore = undefined;
     return;

@@ -95,19 +95,45 @@ export function stampSetPieceIntoWorld(
     !piece.tiles.every((row) => row.length === w && /^[0-9]+$/.test(row))
   )
     return null;
+  function rotatedX(x: number, y: number) {
+    switch (turns) {
+      case 0:
+        return x;
+      case 1:
+        return h - 1 - y;
+      case 2:
+        return w - 1 - x;
+      default:
+        return y;
+    }
+  }
+  function rotatedY(x: number, y: number) {
+    switch (turns) {
+      case 0:
+        return y;
+      case 1:
+        return x;
+      case 2:
+        return h - 1 - y;
+      default:
+        return w - 1 - x;
+    }
+  }
   function transform<T extends Point>(p: T): T {
     const x = flip ? w - 1 - p.x : p.x;
     const y = p.y;
-    const tx = [x, h - 1 - y, w - 1 - x, y][turns];
-    const ty = [y, x, h - 1 - y, w - 1 - x][turns];
+    const tx = rotatedX(x, y);
+    const ty = rotatedY(x, y);
     return { ...p, x: originX + tx, y: originY + ty };
   }
   const props = piece.props.map(transform);
   const entities = piece.entities.map(transform);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const p = transform({ x, y });
-      const i = p.y * grid.width + p.x;
+      const fx = flip ? w - 1 - x : x;
+      const row = originY + rotatedY(fx, y);
+      const col = originX + rotatedX(fx, y);
+      const i = row * grid.width + col;
       if (!grid.road?.[i]) grid.terrain[i] = Number(piece.tiles[y][x]);
     }
   grid.props.push(...props);

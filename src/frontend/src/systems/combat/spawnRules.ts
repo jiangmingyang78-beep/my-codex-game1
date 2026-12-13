@@ -36,7 +36,10 @@ export function inRing(
     p.y <= view.y + view.height + margin
   )
     return false;
-  const d = Math.hypot(p.x - hero.x, p.y - hero.y);
+  const dx = p.x - hero.x;
+  const dy = p.y - hero.y;
+  if (Math.abs(dx) > radii.max || Math.abs(dy) > radii.max) return false;
+  const d = Math.hypot(dx, dy);
   return d >= radii.min && d <= radii.max;
 }
 const ordinary = { maxSky: 7, maxBlock: 2 };
@@ -84,9 +87,16 @@ export function protectedMob(mob: Mob) {
   );
 }
 export function shouldDespawn(mob: Mob, hero: Point, radius: number) {
-  return (
-    !protectedMob(mob) && Math.hypot(mob.x - hero.x, mob.y - hero.y) > radius
-  );
+  if (protectedMob(mob)) return false;
+  const dx = mob.x - hero.x;
+  const dy = mob.y - hero.y;
+  // A NaN axis must still follow the original hypot comparison.
+  if (
+    (Math.abs(dx) > radius && !Number.isNaN(dy)) ||
+    (Math.abs(dy) > radius && !Number.isNaN(dx))
+  )
+    return true;
+  return Math.hypot(dx, dy) > radius;
 }
 export function despawnAlpha(
   mob: Mob,

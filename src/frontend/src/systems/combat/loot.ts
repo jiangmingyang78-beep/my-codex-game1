@@ -94,11 +94,16 @@ function checkEncounter(
     : undefined;
   if (!region || !reward) return;
   const cleared = reward.members.every((m) => {
-    const defeated = region.residentSpawns.filter(
-      (s) =>
-        s.enemyId === m.enemyId && state.changesByObjectId[s.spawnId]?.defeated,
-    );
-    return defeated.length >= m.count;
+    let defeated = 0;
+    for (const spawn of region.residentSpawns) {
+      if (
+        spawn?.enemyId === m.enemyId &&
+        state.changesByObjectId[spawn.spawnId]?.defeated
+      ) {
+        if (++defeated >= m.count) return true;
+      }
+    }
+    return defeated >= m.count;
   });
   if (!cleared) return;
   const fresh = reward.drops.some(
@@ -112,6 +117,15 @@ function checkEncounter(
         regionId,
       }),
     );
+}
+
+// Editor changes can replace a spawn in place. Read the live roster in order.
+function residentRegionId(sys: Systems, spawnId: string) {
+  for (const region of sys.data.regionList) {
+    for (const spawn of region.residentSpawns) {
+      if (spawn?.spawnId === spawnId) return region.id;
+    }
+  }
 }
 
 /** Removes a defeated enemy, records resident defeats by spawn id, drops loot and checks rewards. */
@@ -166,10 +180,9 @@ export function defeatEnemy(
     );
   }
   if (enemy.nightRound === null) {
-    const region = sys.data.regionList.find((r) =>
-      r.residentSpawns.some((s) => s.spawnId === enemy.spawnId),
-    );
-    if (region) checkEncounter(state, sys, region.id, enemy.x, enemy.y, events);
+    const regionId = residentRegionId(sys, enemy.spawnId);
+    if (regionId !== undefined)
+      checkEncounter(state, sys, regionId, enemy.x, enemy.y, events);
   }
   const elite =
     playerKill &&
@@ -205,7 +218,13 @@ export function collectGroundLoot(
   const { hero } = state;
   for (const id in state.groundLoot) {
     const loot = state.groundLoot[id];
-    if (Math.hypot(loot.x - hero.x, loot.y - hero.y) > PICKUP_RADIUS_PX) {
+    const dx = loot.x - hero.x;
+    const dy = loot.y - hero.y;
+    if (
+      (Math.abs(dx) > PICKUP_RADIUS_PX && !Number.isNaN(dy)) ||
+      (Math.abs(dy) > PICKUP_RADIUS_PX && !Number.isNaN(dx)) ||
+      Math.hypot(dx, dy) > PICKUP_RADIUS_PX
+    ) {
       loot.refusedNotified = false;
       continue;
     }

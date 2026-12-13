@@ -62,15 +62,15 @@ export function spawnPlant(
   { stage = 0, wild = false } = {},
 ) {
   const def = getPlantDef(plantId);
-  const key = tileKey(tx, ty);
   if (
     !def ||
     !Number.isInteger(tx) ||
     !Number.isInteger(ty) ||
-    ![0, 1, 2].includes(stage) ||
-    registry.has(key)
+    (stage !== 0 && stage !== 1 && stage !== 2)
   )
     return null;
+  const key = tileKey(tx, ty);
+  if (registry.has(key)) return null;
   const plant = {
     key,
     plantId,

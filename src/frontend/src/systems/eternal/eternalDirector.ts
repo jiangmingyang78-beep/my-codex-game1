@@ -83,8 +83,15 @@ function dropSupply(state: RunState, x: number, y: number): void {
       break;
     }
   }
-  const ids = Object.keys(state.groundLoot);
-  if (ids.length >= MAX_GROUND_LOOT) delete state.groundLoot[ids[0]];
+  let oldest: string | undefined;
+  let count = 0;
+  for (const id in state.groundLoot) {
+    if (!Object.hasOwn(state.groundLoot, id)) continue;
+    oldest ??= id;
+    if (++count < MAX_GROUND_LOOT) continue;
+    delete state.groundLoot[oldest];
+    break;
+  }
   spawnLoot(state, itemId, 1, x, y, null);
 }
 

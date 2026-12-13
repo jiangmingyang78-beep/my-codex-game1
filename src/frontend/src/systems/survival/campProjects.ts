@@ -42,9 +42,14 @@ export function campProjectComplete(
   progress: Contributions,
   id: CampProjectId,
 ) {
-  return Object.entries(campProjects[id].cost).every(
-    ([item, needed]) => (progress[id]?.[item] ?? 0) >= needed,
-  );
+  const cost: Readonly<Stock> = campProjects[id].cost;
+  for (const item in cost)
+    if (
+      Object.hasOwn(cost, item) &&
+      !((progress[id]?.[item] ?? 0) >= cost[item])
+    )
+      return false;
+  return true;
 }
 
 export function campHelpersUnlocked(progress: Contributions) {

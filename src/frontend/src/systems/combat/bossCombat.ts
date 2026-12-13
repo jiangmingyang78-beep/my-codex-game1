@@ -77,6 +77,16 @@ function lockAim(
   enemy.hitDone = false;
 }
 
+function withinContact(enemy: EnemyState, target: Point): boolean {
+  const dx = target.x - enemy.x;
+  const dy = target.y - enemy.y;
+  return (
+    Math.abs(dx) <= BOSS_CONTACT_PX &&
+    Math.abs(dy) <= BOSS_CONTACT_PX &&
+    Math.hypot(dx, dy) <= BOSS_CONTACT_PX
+  );
+}
+
 function announceTier(enemy: EnemyState, def: EnemyDef, events: GameEvent[]) {
   if (updateBossTier(enemy.bossFsm!, enemy.hp / def.maxHp))
     events.push(
@@ -136,11 +146,7 @@ export function updateBossCombat(
       current.activeSec;
     if (!anchored)
       ctx.moveBy(enemy, enemy.dirX * distancePx, enemy.dirY * distancePx);
-    if (
-      !enemy.hitDone &&
-      Math.hypot(target.x - enemy.x, target.y - enemy.y) <= BOSS_CONTACT_PX &&
-      ctx.clearPath()
-    ) {
+    if (!enemy.hitDone && withinContact(enemy, target) && ctx.clearPath()) {
       enemy.hitDone = true;
       ctx.checkPlayerHit(enemy, BOSS_CONTACT_PX, current.damage);
       if (!fsm.striking) return; // A successful defense can break the guard during contact.

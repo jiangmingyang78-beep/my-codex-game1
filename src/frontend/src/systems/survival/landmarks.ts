@@ -105,8 +105,12 @@ export function discoverEncounter(
   site: PlacedEncounter,
   player: Point,
 ) {
+  const dx = site.x - player.x;
+  const dy = site.y - player.y;
   if (
-    Math.hypot(site.x - player.x, site.y - player.y) > 6 ||
+    (Math.abs(dx) > 6 && Number.isFinite(dy)) ||
+    (Math.abs(dy) > 6 && Number.isFinite(dx)) ||
+    Math.hypot(dx, dy) > 6 ||
     progress.discovered.includes(site.id)
   )
     return false;

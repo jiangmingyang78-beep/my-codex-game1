@@ -29,11 +29,14 @@ export function resourceRegrowth(sys: Systems, o: Node, renewals?: number) {
   return cooldown(o) === undefined ? "dawn" : "timed";
 }
 
+function stampRenewalClock(state: RunState, clockKey: string) {
+  state.changesByObjectId[clockKey] = {
+    renewals: Math.round(state.elapsedSec * 1000),
+  };
+}
+
 export function recordHarvest(state: RunState, o: Node) {
-  if (cooldown(o) !== undefined)
-    state.changesByObjectId[key(o.id)] = {
-      renewals: Math.round(state.elapsedSec * 1000),
-    };
+  if (cooldown(o) !== undefined) stampRenewalClock(state, key(o.id));
 }
 function renew(state: RunState, sys: Systems, o: Node, dawn: boolean) {
   if (
@@ -53,13 +56,14 @@ function renew(state: RunState, sys: Systems, o: Node, dawn: boolean) {
   if (sec === undefined) {
     if (!dawn) return false;
   } else {
-    const clock = state.changesByObjectId[key(o.id)];
+    const clockKey = key(o.id);
+    const clock = state.changesByObjectId[clockKey];
     if (!clock) {
-      recordHarvest(state, o);
+      stampRenewalClock(state, clockKey);
       return false;
     }
     if (state.elapsedSec - (clock.renewals ?? 0) / 1000 < sec) return false;
-    delete state.changesByObjectId[key(o.id)];
+    delete state.changesByObjectId[clockKey];
   }
   appearanceChanged(state);
   state.changesByObjectId[o.id] = {
@@ -98,7 +102,11 @@ export const BEACON_SEAL_IDS = [
 ] as const;
 
 export function countBeaconSeals(state: RunState): number {
-  return BEACON_SEAL_IDS.filter((id) => state.seals.includes(id)).length;
+  let count = 0;
+  for (const id of BEACON_SEAL_IDS) {
+    if (state.seals.includes(id)) count++;
+  }
+  return count;
 }
 
 /** Shared by the gate action and its pre-action prompt. */
@@ -106,13 +114,16 @@ export function gateAccess(state: RunState, sys: Systems, id: string) {
   const region = sys.data.regionList.find((r) => r.entry.gateId === id);
   if (!region) return null;
   const required = region.entry.requiredPickupIds;
+  let sealsOwned = 0;
+  for (const id of required) {
+    if (state.seals.includes(id)) sealsOwned++;
+  }
   return {
     region,
     minCampLevel: region.entry.minCampLevel,
     campReady: state.campLevel >= region.entry.minCampLevel,
     sealsRequired: required.length,
-    sealsOwned: required.filter((sealId) => state.seals.includes(sealId))
-      .length,
+    sealsOwned,
   };
 }
 
