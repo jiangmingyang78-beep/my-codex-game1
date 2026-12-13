@@ -28,6 +28,7 @@ async function choose(page: Page, json: string) {
 		mimeType: "application/json",
 		buffer: Buffer.from(json),
 	});
+	await expect(page.getByText("disposable-adventure.json", { exact: true })).toBeVisible();
 	await expect(button(page, "Cancel")).toBeFocused();
 }
 
@@ -41,13 +42,15 @@ test("A successful fresh import focuses Continue Game and Enter starts the impor
 	// Exercise two cold Adventure starts and the import in one test.
 	test.setTimeout(60_000);
 	const json = await makeSave(page);
+	// Release the first renderer before starting a second cold Adventure session.
+	const title = new URL("/", page.url()).href;
+	await page.goto("about:blank");
 	const context = await browser.newContext({ reducedMotion: "reduce" });
 	try {
 		const fresh = await context.newPage();
-		await fresh.goto(new URL("/", page.url()).href, {
-			waitUntil: "domcontentloaded",
-		});
+		await fresh.goto(title);
 		await adventure(fresh).click();
+		await expect(button(fresh, "New Game")).toBeEnabled();
 		await expect(button(fresh, "Continue Game")).toBeDisabled();
 		await choose(fresh, json);
 		await button(fresh, "Confirm Import").press("Enter");
