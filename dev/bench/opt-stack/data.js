@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797181715920,
+  "lastUpdate": 1797185025981,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -194,6 +194,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.1957270000000335,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "046563a497b06e85ab05b62914acb7dcd64e69a3",
+          "message": "Integrate UI and session optimizations (#27)\n\nReduce repeated work in HUD controls, menus, the journal, feedback settings, and seasonal title art. Keep Trait subscriptions and the existing keyboard and focus behavior.",
+          "timestamp": "2026-12-13T13:01:50-05:00",
+          "tree_id": "1de4acaf9228a11c407268013daf119853478c7e",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/046563a497b06e85ab05b62914acb7dcd64e69a3"
+        },
+        "date": 1797185025033,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 171.5205078125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 996.10546875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.379703999999947,
             "unit": "ms"
           }
         ]
