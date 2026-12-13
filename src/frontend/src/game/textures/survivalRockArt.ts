@@ -129,33 +129,37 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
         }
         const frames = [intact];
         const crackStages = id === "coal" ? 2 : 1;
-        for (let stage = 1; stage <= crackStages; stage++) {
-          const canvas = makeCanvas(TILE_SIZE, TILE_SIZE);
-          const g = canvas.getContext("2d");
-          if (!g) throw new Error("Canvas 2D is unavailable.");
-          g.drawImage(frames[stage - 1], 0, 0);
-          g.globalCompositeOperation = "source-atop";
-          if (variant) {
-            g.translate(TILE_SIZE, 0);
-            g.scale(-1, 1);
+        function damagedFrame(hits: number) {
+          const target = Math.min(hits, crackStages);
+          for (let stage = frames.length; stage <= target; stage++) {
+            const canvas = makeCanvas(TILE_SIZE, TILE_SIZE);
+            const g = canvas.getContext("2d");
+            if (!g) throw new Error("Canvas 2D is unavailable.");
+            g.drawImage(frames[stage - 1], 0, 0);
+            g.globalCompositeOperation = "source-atop";
+            if (variant) {
+              g.translate(TILE_SIZE, 0);
+              g.scale(-1, 1);
+            }
+            g.fillStyle = art.light;
+            g.fillRect(stage === 1 ? 7 : 5, stage === 1 ? 7 : 10, 1, 1);
+            g.fillStyle = id === "coal" ? "#100f1c" : "#302537";
+            if (stage === 1) {
+              g.fillRect(9, 6, 1, 2);
+              g.fillRect(7, 8, 3, 1);
+              g.fillRect(7, 9, 1, 1);
+            } else {
+              g.fillRect(6, 10, 2, 1);
+              g.fillRect(5, 11, 2, 1);
+              g.fillRect(4, 12, 2, 1);
+              g.fillRect(8, 10, 2, 1);
+              g.fillRect(10, 11, 2, 1);
+            }
+            frames.push(canvas);
           }
-          g.fillStyle = art.light;
-          g.fillRect(stage === 1 ? 7 : 5, stage === 1 ? 7 : 10, 1, 1);
-          g.fillStyle = id === "coal" ? "#100f1c" : "#302537";
-          if (stage === 1) {
-            g.fillRect(9, 6, 1, 2);
-            g.fillRect(7, 8, 3, 1);
-            g.fillRect(7, 9, 1, 1);
-          } else {
-            g.fillRect(6, 10, 2, 1);
-            g.fillRect(5, 11, 2, 1);
-            g.fillRect(4, 12, 2, 1);
-            g.fillRect(8, 10, 2, 1);
-            g.fillRect(10, 11, 2, 1);
-          }
-          frames.push(canvas);
+          return frames[target];
         }
-        return frames;
+        return damagedFrame;
       });
       return [id, variants];
     }),
@@ -171,7 +175,7 @@ export function createSurvivalRockArt<T extends { image: HTMLCanvasElement }>(
     ): HTMLCanvasElement {
       const variants = framesByMaterial[material] ?? framesByMaterial.stone;
       const frames = variants[Math.floor(variantRoll * variants.length)];
-      return frames[Math.min(hits, frames.length - 1)];
+      return frames(hits);
     },
   };
 }

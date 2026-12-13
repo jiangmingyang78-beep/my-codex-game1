@@ -9,6 +9,9 @@ import { type PaintRect, drawTerrainEmbers } from "../textures/terrainTileArt";
 
 type Mark = NonNullable<ReturnType<typeof elementMark>>;
 const key = (x: number, y: number) => `${x},${y}`;
+const emberCounts = new WeakMap<ElementMarks, number>();
+const paintsEmbers = (surface: Mark["surface"]): boolean =>
+  surface === "burning" || surface === "scorched";
 
 /** Presentation-only cache of element overrides, including the initial replay on load. */
 export class ElementMarks {
@@ -30,6 +33,14 @@ export class ElementMarks {
     const id = key(x, y);
     const previous = this.marks.get(id)?.surface ?? "clear";
     if (previous === mark.surface) return null;
+    // Store the count only when an event crosses the emissive boundary.
+    const before = paintsEmbers(previous);
+    const after = paintsEmbers(mark.surface);
+    if (before !== after) {
+      const count = (emberCounts.get(this) ?? 0) + (after ? 1 : -1);
+      if (count) emberCounts.set(this, count);
+      else emberCounts.delete(this);
+    }
     if (mark.surface === "clear") this.marks.delete(id);
     else this.marks.set(id, mark);
     return { x, y };
@@ -40,6 +51,7 @@ export class ElementMarks {
   }
 
   draw(rect: PaintRect): void {
+    if (this.marks.size === 0 || !emberCounts.has(this)) return;
     for (const { x, y, surface } of this.marks.values()) {
       if (surface === "burning" || surface === "scorched")
         drawTerrainEmbers(surface, rect, x, y);

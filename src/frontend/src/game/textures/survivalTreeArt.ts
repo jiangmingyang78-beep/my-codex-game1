@@ -188,14 +188,17 @@ export function createSurvivalTreePainter(
     // Roots and three-storey canopy are drawn separately, and canopy continues to be moved using the existing wind.
     const mirror = variant % 2 === 1;
     const tall = variant >= 2;
-    parts.forEach(({ x, y, image }, band) => {
+    for (let band = 0; band < parts.length; band++) {
+      const { x, y, image } = parts[band];
       const context = surfaces[band];
       const rise = tall && band > 1 ? band - 1 : 0;
-      context.save();
-      if (mirror) context.transform(-1, 0, 0, 1, context.canvas.width, 0);
+      if (mirror) {
+        context.save();
+        context.transform(-1, 0, 0, 1, context.canvas.width, 0);
+      }
       context.drawImage(image, x, y - rise);
-      context.restore();
-    });
+      if (mirror) context.restore();
+    }
     return true;
   };
 }

@@ -37,9 +37,13 @@ function paint(
   fills: readonly Fill[],
   offsetY = 0,
 ) {
+  let previousColor: string | undefined;
   for (let i = 0; i < fills.length; i++) {
     const fill = fills[i];
-    ctx.fillStyle = fill[0];
+    if (fill[0] !== previousColor) {
+      ctx.fillStyle = fill[0];
+      previousColor = fill[0];
+    }
     ctx.fillRect(x + fill[1], y + (fill[2] + offsetY), fill[3], fill[4]);
   }
 }

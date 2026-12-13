@@ -71,7 +71,8 @@ export function bakeTerrainBaseNormals(rgba, width, height, surface, authored) {
   const xs = new Float32Array(size);
   const ys = new Float32Array(size);
   const pixels = new Uint8ClampedArray(rgba.length);
-  const at = (x, y) => ((y + height) % height) * width + ((x + width) % width);
+  const wrapX = (x) => (x + width) % width;
+  const row = (y) => ((y + height) % height) * width;
   let min = 255;
   let max = 0;
   if (!authored) {
@@ -89,51 +90,62 @@ export function bakeTerrainBaseNormals(rgba, width, height, surface, authored) {
   }
   const sobelScale = 1 / (8 * Math.max(16, max - min));
   for (let y = 0; y < height; y++) {
+    const top = authored ? 0 : row(y - 1);
+    const middle = authored ? 0 : row(y);
+    const bottom = authored ? 0 : row(y + 1);
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       if (authored) {
         const p = i * 4;
-        xs[i] = normalSlope(authored[p], authored[p + 2]);
-        ys[i] = normalSlope(authored[p + 1], authored[p + 2]);
+        const divisor = Math.max(16, authored[p + 2] - 127.5);
+        xs[i] = (authored[p] - 128) / divisor;
+        ys[i] = (authored[p + 1] - 128) / divisor;
         continue;
       }
-      const tl = values[at(x - 1, y - 1)];
-      const tr = values[at(x + 1, y - 1)];
-      const bl = values[at(x - 1, y + 1)];
-      const br = values[at(x + 1, y + 1)];
+      const left = wrapX(x - 1);
+      const right = wrapX(x + 1);
+      const column = wrapX(x);
+      const tl = values[top + left];
+      const tr = values[top + right];
+      const bl = values[bottom + left];
+      const br = values[bottom + right];
       xs[i] =
         (tl +
-          2 * values[at(x - 1, y)] +
+          2 * values[middle + left] +
           bl -
           tr -
-          2 * values[at(x + 1, y)] -
+          2 * values[middle + right] -
           br) *
         sobelScale;
       // Light2D Y points up, while image Y points down.
       ys[i] =
         (bl +
-          2 * values[at(x, y + 1)] +
+          2 * values[bottom + column] +
           br -
           tl -
-          2 * values[at(x, y - 1)] -
+          2 * values[top + column] -
           tr) *
         sobelScale;
     }
   }
+  const smooth = preset.smooth / 4;
+  const center = 1 - preset.smooth;
   for (let y = 0; y < height; y++) {
+    const above = row(y - 1);
+    const middle = row(y);
+    const below = row(y + 1);
     for (let x = 0; x < width; x++) {
       const i = y * width + x;
       const p = i * 4;
-      const smooth = preset.smooth / 4;
-      const average = (slopes) =>
-        slopes[i] * (1 - preset.smooth) +
-        smooth *
-          (slopes[at(x - 1, y)] +
-            slopes[at(x + 1, y)] +
-            slopes[at(x, y - 1)] +
-            slopes[at(x, y + 1)]);
-      const dx = average(xs);
-      const dy = average(ys);
+      const column = wrapX(x);
+      const left = middle + wrapX(x - 1);
+      const right = middle + wrapX(x + 1);
+      const top = above + column;
+      const bottom = below + column;
+      const dx =
+        xs[i] * center + smooth * (xs[left] + xs[right] + xs[top] + xs[bottom]);
+      const dy =
+        ys[i] * center + smooth * (ys[left] + ys[right] + ys[top] + ys[bottom]);
       const diagonal = (dx + dy) / 2;
       const nx = (dx + (diagonal - dx) * preset.diagonal) * preset.x;
       const ny = (dy + (diagonal - dy) * preset.diagonal) * preset.y;

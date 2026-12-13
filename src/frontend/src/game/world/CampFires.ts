@@ -37,7 +37,7 @@ export class CampFires {
   private mainRadius = -1;
   private readonly lights = new Map<
     string,
-    { handle: FireHandle; lit: boolean }
+    { id: string; handle: FireHandle; lit: boolean }
   >();
 
   constructor(
@@ -59,7 +59,7 @@ export class CampFires {
         depth: RENDER_DEPTH.campFlame,
         active: lit,
       });
-      this.lights.set(o.id, { handle, lit });
+      this.lights.set(o.id, { id: o.id, handle, lit });
     }
     this.sync(state);
   }
@@ -76,8 +76,8 @@ export class CampFires {
       });
       this.mainRadius = radius;
     }
-    for (const [id, light] of this.lights) {
-      const lit = state.changesByObjectId[id]?.lit === true;
+    for (const light of this.lights.values()) {
+      const lit = state.changesByObjectId[light.id]?.lit === true;
       if (lit === light.lit) continue;
       light.lit = lit;
       light.handle.setActive(lit);

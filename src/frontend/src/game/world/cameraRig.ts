@@ -113,13 +113,12 @@ export function configureCamera(
       return;
     }
     // Keep the entire arena from fitting on a wide display.
-    const arenaZoom =
-      world.textureKey === "world-ground-eternal"
-        ? Math.ceil(Math.hypot(width, height) / (24 * world.tileSize))
-        : 1;
+    const arena = world.textureKey === "world-ground-eternal";
+    const diagonal = arena || target ? Math.hypot(width, height) : 0;
+    const arenaZoom = arena ? Math.ceil(diagonal / (24 * world.tileSize)) : 1;
     const ringZoom = target
       ? Math.ceil(
-          Math.hypot(width, height) /
+          diagonal /
             (2 * sys.data.balance.survival.minSpawnRadius * world.tileSize),
         )
       : 1;

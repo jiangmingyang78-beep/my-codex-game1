@@ -1,40 +1,41 @@
 # Tool & Changed Files
 
-Codex · 将 #25 同步到主干 `31db627`。源码路径相对于 `src/frontend/src/`，其余相对于仓库根目录。
+Codex · 同步 #26 Phaser 渲染和纹理优化。上层基线 `053128fb`，源码相对 `src/frontend/src/`。
 
-- `systems/campCircle.ts` 101 行、`systems/combat/bossCombat.ts` 224 行、`systems/combat/bossMoves.ts` 154 行。
-- `systems/combat/emberBoons.ts` 114 行、`systems/combat/heroAttack.ts` 197 行、`systems/combat/loot.ts` 272 行（达到 240 行警戒线）。
-- `systems/combat/riposteElements.ts` 132 行、`systems/combat/skirtLight.ts` 111 行、`systems/combat/spawnPopulation.ts` 170 行。
-- `systems/combat/spawnRules.ts` 171 行、`systems/crafting.ts` 196 行、`systems/eternal/eternalDirector.ts` 215 行。
-- `systems/eternal/eternalLoadout.ts` 195 行、`systems/eternal/eternalSpawn.ts` 156 行、`systems/inventory.ts` 187 行。
-- `systems/itemEffects.ts` 128 行、`systems/movement.ts` 249 行（达到 240 行警戒线）、`systems/recipeBook.ts` 75 行。
-- `systems/survival/campApproach.ts` 165 行、`systems/survival/campCritterWork.ts` 220 行、`systems/survival/campCritters.ts` 180 行。
-- `systems/survival/campProjects.ts` 224 行、`systems/survival/campfireEvents.ts` 70 行、`systems/survival/encounterPlacement.ts` 168 行。
-- `systems/survival/facilities.ts` 255 行（达到 240 行警戒线）、`systems/survival/iceFishing.ts` 209 行、`systems/survival/landmarks.ts` 151 行。
-- `systems/survival/legacySurvivalGen.ts` 216 行、`systems/survival/nightForecast.ts` 151 行、`systems/survival/plantGrowth.ts` 118 行。
-- `systems/survival/plantRegistry.ts` 177 行、`systems/survival/survivalClimatePass.ts` 131 行、`systems/survival/survivalNoise.ts` 212 行。
-- `systems/survival/weatherSystem.ts` 299 行（达到 240 行警戒线）、`systems/world/adventureArena.ts` 179 行、`systems/world/arenaBarrels.ts` 148 行。
-- `systems/world/arenaWfc.ts` 136 行、`systems/world/dawn.ts` 147 行、`systems/world/flowField.ts` 282 行（达到 240 行警戒线）。
-- `systems/world/fovShadowcast.ts` 95 行、`systems/world/setPieceStamp.ts` 189 行、`systems/world/worldGen.ts` 322 行（达到 240 行警戒线）。
-- `systems/world/worldOverrides.ts` 194 行、`tests/weatherTransition.test.ts` 22 行。
-- `docs/HANDOFF.md` 40 行。
+- `game/atmosphere/SnowFootprintLayer.ts` 164 行。
+- `game/atmosphere/TorchlightAtmosphereLayer.ts` 263 行（达到 240 行警戒线）。
+- `game/textures/iceFishingArt.ts` 66 行。
+- `game/textures/nightVisitorArt.ts` 71 行。
+- `game/textures/snowPine.ts` 148 行。
+- `game/textures/survivalRockArt.ts` 181 行。
+- `game/textures/survivalTreeArt.ts` 204 行。
+- `game/textures/terrainNormalMath.mjs` 158 行。
+- `game/textures/terrainTextures.ts` 227 行。
+- `game/world/CampFires.ts` 86 行。
+- `game/world/ElementMarks.ts` 60 行。
+- `game/world/ElementSurfaceView.ts` 182 行。
+- `game/world/HeroArtLayers.ts` 157 行。
+- `game/world/SurvivalEntityViews.ts` 237 行。
+- `game/world/cameraRig.ts` 137 行。
+- `game/world/heroAnimations.ts` 251 行（达到 240 行警戒线）。
+- `tests/nightVisitorPixels.test.ts` 26 行。
+- `docs/HANDOFF.md` 41 行。
 
 # Verified Items
 
-- #31 已 squash 合入主干，Pages 的部署步骤执行成功。
-- #31 的生产版 1038 项和两张截图通过。与 #25 逐项核对后，视野缓存和三个测试文件内容相同，寻路差异仅涉及优先队列。
+- 上层和本层改动仅在交接文档重叠。保留本层原提交 `d2e479ba` 的源文件与测试。
+- 原分支记录的验证结果为 三种夜访客在两个方向、两种高度的 12 组绘制指令与重构前一致。
 
 # Unverified & Known Risks
 
-- 合入前需针对同步后的提交复验 GitHub 门禁，Windows P95 预算仍为 0.472880 ms。
-- worldGen.ts 沿用主干的 322 行，未增加文件行数。
+- 同步后由 GitHub 复验 Windows P95、配对性能、生产版 E2E 与截图。
 
 # Locked Interfaces & Constraints
 
-- 保留按需展开的流场，寻路堆直接读取距离数组作为优先级，保持邻居访问和等优先级处理顺序。
-- 保留原始性能场景、九组成对采样的 5% 上限、截图和生产版测试配置。
+- 保留原有光照管线、冰钓绘图表与美术变体。
+- 保留 #31 的输入、寻路和视野修复，沿用 Windows 0.472880 ms 和成对比较 5% 预算。
 
 # Next Turn Tasks
 
-1. 核对本层全部门禁，通过后合入并确认主干复验和 Pages 部署。
-2. 在更新后的主干上复验 #26。
+1. 核对本层全部检查后再合入主干，确认对应的 Pages 部署。
+2. 核对 #27 相对本层的变更和复验结果。

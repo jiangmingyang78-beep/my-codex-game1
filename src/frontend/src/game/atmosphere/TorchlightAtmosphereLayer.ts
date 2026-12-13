@@ -21,6 +21,11 @@ interface TorchlightOptions {
 
 const { director, flicker, vignette } = ATMOSPHERE_PRESETS;
 const TORCH_BLEND_RATE = 12;
+// LightGrid's integral levels share these strengths across halo redraws.
+const haloStrengths = Array.from(
+  { length: 16 },
+  (_, level) => 0.035 + (0.12 * level) / 15,
+);
 const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
 
 export class TorchlightAtmosphereLayer {
@@ -170,22 +175,27 @@ export class TorchlightAtmosphereLayer {
       this.haloColor = this.palette.ember;
       this.wasDebug = spawnDebug.enabled;
       this.halo.clear();
+      let lastAlpha = Number.NaN;
+      const torchReach = Math.ceil(radius / tile);
       grid.forEachLitTile({ x, y, width, height }, (x, y, level) => {
         if (level <= 2) return;
         const tx = x / tile;
         const ty = y / tile;
         const warmthMult =
           warmthChangesHalo &&
+          Math.abs(tx - torchX) <= torchReach &&
+          Math.abs(ty - torchY) <= torchReach &&
           Math.hypot(tx - torchX, ty - torchY) * tile <= radius &&
           grid.sourceVisible("held-torch", tx, ty)
             ? warmth
             : 1;
-        this.halo
-          .fillStyle(
-            this.palette.ember,
-            (0.035 + (0.12 * level) / 15) * warmthMult,
-          )
-          .fillRect(x, y, grid.tileSize, grid.tileSize);
+        const alpha =
+          (haloStrengths[level] ?? 0.035 + (0.12 * level) / 15) * warmthMult;
+        if (alpha !== lastAlpha) {
+          this.halo.fillStyle(this.palette.ember, alpha);
+          lastAlpha = alpha;
+        }
+        this.halo.fillRect(x, y, grid.tileSize, grid.tileSize);
       });
       if (import.meta.env.DEV) drawSpawnDebug(state, sys, grid, this.halo);
     }

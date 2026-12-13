@@ -105,6 +105,8 @@ export class SnowFootprintLayer {
   private trackMovement(x: number, y: number, world: Systems["world"]): void {
     const dx = x - this.previousX;
     const dy = y - this.previousY;
+    // A stationary hero with a partial stride cannot emit a new footprint.
+    if (dx === 0 && dy === 0 && this.stride < stepDistancePx) return;
     const distance = Math.hypot(dx, dy);
     this.stride += distance;
     if (this.stride < stepDistancePx) return;

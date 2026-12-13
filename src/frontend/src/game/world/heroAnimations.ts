@@ -67,8 +67,18 @@ const failedSheets = new Set<string>();
 const sheetKeyOf = (heroId: string): string => `hero_sheet:${heroId}`;
 const emissiveKeyOf = (heroId: string): string => `hero_emissive:${heroId}`;
 const animPrefixOf = (heroId: string): string => `hero_anim:${heroId}`;
+const stockAnimKeys = new Map<string, Record<HeroAnimName, string>>();
+for (const [id, spec] of Object.entries(HERO_SPRITES)) {
+  if (!spec.enabled) continue;
+  stockAnimKeys.set(
+    id,
+    Object.fromEntries(
+      ANIM_NAMES.map((anim) => [anim, `hero_anim:${id}:${anim}`]),
+    ) as Record<HeroAnimName, string>,
+  );
+}
 const animKeyOf = (heroId: string, anim: HeroAnimName): string =>
-  `hero_anim:${heroId}:${anim}`;
+  stockAnimKeys.get(heroId)?.[anim] ?? `hero_anim:${heroId}:${anim}`;
 
 function hasLoadedSheet(
   scene: Phaser.Scene,
@@ -232,8 +242,10 @@ export function syncHeroAnimation(
             ? "walk"
             : "idle";
   const targetKey = animKeyOf(heroId, next);
-  if (!sprite.scene.anims.exists(targetKey)) return;
-  if (sprite.anims.currentAnim?.key !== targetKey) {
-    sprite.play(targetKey, true);
-  }
+  if (
+    sprite.anims.currentAnim?.key === targetKey ||
+    !sprite.scene.anims.exists(targetKey)
+  )
+    return;
+  sprite.play(targetKey, true);
 }

@@ -80,14 +80,26 @@ export class HeroArtLayers {
       this.bindEmissive(emissiveKey, torchFlame);
     const frame = hero.frame.name;
     const { emissive } = this;
-    if (emissive && emissive.frame.name !== frame) emissive.setFrame(frame);
-    emissive
-      ?.setPosition(hero.x, hero.y)
-      .setOrigin(hero.originX, hero.originY)
-      .setScale(hero.scaleX, hero.scaleY)
-      .setFlip(hero.flipX, hero.flipY)
-      .setAlpha(hero.alpha)
-      .setVisible(hero.visible && (!torchFlame || burning));
+    if (emissive) {
+      if (emissive.frame.name !== frame) emissive.setFrame(frame);
+      if (!Object.is(emissive.x, hero.x) || !Object.is(emissive.y, hero.y))
+        emissive.setPosition(hero.x, hero.y);
+      if (
+        !Object.is(emissive.originX, hero.originX) ||
+        !Object.is(emissive.originY, hero.originY)
+      )
+        emissive.setOrigin(hero.originX, hero.originY);
+      if (
+        !Object.is(emissive.scaleX, hero.scaleX) ||
+        !Object.is(emissive.scaleY, hero.scaleY)
+      )
+        emissive.setScale(hero.scaleX, hero.scaleY);
+      if (emissive.flipX !== hero.flipX || emissive.flipY !== hero.flipY)
+        emissive.setFlip(hero.flipX, hero.flipY);
+      if (!Object.is(emissive.alpha, hero.alpha)) emissive.setAlpha(hero.alpha);
+      const visible = hero.visible && (!torchFlame || burning);
+      if (emissive.visible !== visible) emissive.setVisible(visible);
+    }
 
     if (this.emissive && this.flameDepth) {
       const depth = this.flameDepth(hero);
