@@ -160,6 +160,7 @@ test("A blocked kiln points to Collect for the finished batch and pays exactly o
   await expect(collect).toBeHidden();
   await expect(status).toHaveText("Collected Kiln Charcoal ×1 into your pack.");
   await page.locator("#closePack").click();
+  await expect(page.locator("#openPack")).toBeFocused();
   await open();
   await expect(status).toContainText("Waiting · Need Wood ×2");
   await expect(slot("charBlock")).toContainText("×99");
