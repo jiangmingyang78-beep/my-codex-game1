@@ -1,18 +1,13 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { openInspector } from "./hmr-fixture";
 
 test("A3 reloads inherited enemies and rejects cycles and dead links in the same run", async ({ page }) => {
   const file = "src/frontend/src/data/enemies.json";
   const original = await readFile(file, "utf8");
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-  await page.locator('[data-ocid="title.new_game_button"]').click();
-  await expect(page.getByRole("button", { name: "Open the debug panel for DeV" })).toBeVisible();
-  await page.keyboard.press("Backquote");
-  const inspector = page.getByRole("region", { name: "Frame inspector" });
-  await expect(inspector.getByRole("button", { name: "Pause (F8)" })).toBeEnabled();
+  const inspector = await openInspector(page);
   await page.keyboard.press("F8");
   await expect(inspector.getByRole("button", { name: "Resume (F8)" })).toBeVisible();
   const live = inspector.getByLabel("Live run");

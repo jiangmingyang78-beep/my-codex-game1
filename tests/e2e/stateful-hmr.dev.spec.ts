@@ -1,5 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { openInspector } from "./hmr-fixture";
 import type { InkWorldPostFX } from "../../src/frontend/src/features/ink/view/lighting/InkWorldPostFX";
 import type { RunSession } from "../../src/frontend/src/game/session/RunSession";
 
@@ -8,17 +9,6 @@ const ink = path("data/inkAbility.json");
 const logic = path("core/run.ts");
 const simulation = path("core/simulation.ts");
 const shader = path("features/ink/view/lighting/inkImpactStage.ts");
-
-async function openInspector(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-  await page.locator('[data-ocid="title.new_game_button"]').click();
-  await expect(page.getByRole("button", { name: "Open the debug panel for DeV" })).toBeVisible();
-  await page.keyboard.press("Backquote");
-  const inspector = page.getByRole("region", { name: "Frame inspector" });
-  await expect(inspector.getByRole("button", { name: "Pause (F8)" })).toBeEnabled();
-  return inspector;
-}
 
 test("A2 preserves the live run through data, simulation and GLSL updates", async ({ page }) => {
   const original = new Map(

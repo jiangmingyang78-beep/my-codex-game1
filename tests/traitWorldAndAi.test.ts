@@ -72,6 +72,24 @@ it("HUD projection keeps stable snapshots on stationary and movement-only update
   assert.notEqual(inventory.slots.find((row) => row.itemId === "berry")?.count, 5);
 });
 
+it("ink HUD updates at wet and brittle transitions, not on duration changes", () => {
+  const world = new TraitWorld();
+  const state = createTestRun();
+  const sys = getTestSystems();
+  const seen: boolean[][] = [];
+  const release = world.subscribe(0, InkStatusTrait, () => {
+    const { wet, brittle } = world.read(0, InkStatusTrait)!;
+    seen.push([wet, brittle]);
+  });
+  for (const [wet, brittle] of [[0, 0], [2, 0], [1, 0], [0, 2], [0, 1], [0, 0]]) {
+    state.hero.chemistryStatus = { wet, brittle, iceContact: false, wetFrozen: false };
+    publishHudTraits(world, 0, state, sys);
+  }
+  release();
+  assert.deepEqual(seen, [[false, false], [true, false], [false, true], [false, false]]);
+  assert.equal(world.version(0, InventorySummaryTrait), 1);
+});
+
 it("vitals publish Bitter Cold as a scalar only for a run with the contract", () => {
   const sys = getTestSystems();
   const world = new TraitWorld();
