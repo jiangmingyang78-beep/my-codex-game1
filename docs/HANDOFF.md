@@ -21,7 +21,8 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - `tests/flowFrontier.test.ts` 55 行，验证移动目标、按需寻路和通行成本变化。
 - `game/input/InputController.ts` 131 行、`game/scenes/GameScene.ts` 265 行（达到 240 行警戒线），记录帧间短按并在切屏时清空。
 - `tests/e2e/ink-feature-input.spec.ts` 179 行，新增短按、长按和重置的回归测试。
-- `docs/HANDOFF.md` 53 行。
+- `tests/e2e/survival-tengu-gust-receipt.smoke.spec.ts` 56 行，等阵风成功提示后再读取存档。
+- `docs/HANDOFF.md` 55 行。
 
 # Verified Items
 
@@ -35,6 +36,7 @@ Codex · 处理 Pages 发布验证中出现的触控遮挡、窑炉重开竞争�
 - 隔离对照 24,000 次视野查询与旧版一致，遮挡变更后重算。Windows 性能仍需使用原预算复验。
 - #31 保留原优先队列，按需展开寻路。2,225,589 次查询结果一致，Node 24 原场景前后各 6 轮摘要均为 f363ff99，P95 中位数由 0.3271 降至 0.2567 ms。
 - 使用 Phaser 3.90 的 Key 与 JustDown 隔离复现空格帧间短按丢失。修复后 10,000 次短按各消费一次，长按、释放、焦点阻断和重置通过。
+- 从第 951 项的失败记录确认右键前后读到同一存档。用该存档和真实阵风逻辑隔离模拟延迟写入，旧测试复现，新测试 100 次通过，7 种错误均被拦截。
 
 # Unverified & Known Risks
 
