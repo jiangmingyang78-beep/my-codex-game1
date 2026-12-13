@@ -35,6 +35,13 @@ test("Tengu Fan does not claim to extinguish a fire in clear Survival camp", asy
 	await saveButton.click();
 	const before = (await read()).survival;
 	await page.locator("#game").click({ button: "right" });
+	// The next game tick consumes the click and shows the receipt after saving.
+	await expect(page.locator("#message")).toHaveText(
+		"Tengu Fan: Gust released.",
+		{
+			timeout: 3500,
+		},
+	);
 
 	const saved = (await read()).survival;
 	expect(saved.stock[item]).toBe(1);
@@ -42,12 +49,6 @@ test("Tengu Fan does not claim to extinguish a fire in clear Survival camp", asy
 	const fan = saved.myth.equipment.tengu_uchiwa;
 	expect(fan.readyAtAgeSec - saved.age).toBeCloseTo(6, 2);
 	expect(fan.fogUntilAgeSec - saved.age).toBeCloseTo(15, 2);
-	await expect(page.locator("#message")).toHaveText(
-		"Tengu Fan: Gust released.",
-		{
-			timeout: 3500,
-		},
-	);
 	await page.reload();
 	await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
 	await saveButton.click();
