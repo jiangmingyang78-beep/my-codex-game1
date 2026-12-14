@@ -1,8 +1,22 @@
+import { lifecycleAudioContext } from "../audio/zzfx";
+
+function changeAudioState(
+  context: AudioContext,
+  action: "suspend" | "resume",
+): void {
+  try {
+    void context[action]().catch(() => undefined);
+  } catch {
+    // A device can disappear between the state check and the request.
+    return;
+  }
+}
+
 interface PageLifecycleOptions {
   canvas: HTMLCanvasElement;
   suspend: () => void;
   resume: () => void;
-  audioContexts: () => readonly AudioContext[];
+  audioContexts?: () => readonly AudioContext[];
   unlockAudio: () => void;
   // Phaser rebuilds textures/pipelines before emitting its renderer restore event.
   rendererOwnsRestore?: boolean;
@@ -19,17 +33,31 @@ export function bindPageLifecycle(options: PageLifecycleOptions): {
   const pausedAudio = new Set<AudioContext>();
   const observedAudio = new Map<AudioContext, () => void>();
   const observeAudio = (): void => {
-    for (const context of options.audioContexts()) {
-      if (observedAudio.has(context)) continue;
+    const contexts = new Set(options.audioContexts?.());
+    const shared = lifecycleAudioContext();
+    if (shared) contexts.add(shared);
+    for (const [context, listener] of observedAudio) {
+      if (context.state !== "closed") continue;
+      context.removeEventListener?.("statechange", listener);
+      pausedAudio.delete(context);
+      observedAudio.delete(context);
+    }
+    for (const context of contexts) {
+      if (context.state === "closed") continue;
+      const observed = observedAudio.get(context);
+      if (observed) {
+        observed();
+        continue;
+      }
       const onStateChange = (): void => {
         // A gesture unlock or Phaser focus resume may finish AFTER suspension.
         if (suspended && context.state === "running") {
           pausedAudio.add(context);
-          void context.suspend().catch(console.warn);
+          changeAudioState(context, "suspend");
         }
       };
       observedAudio.set(context, onStateChange);
-      context.addEventListener("statechange", onStateChange);
+      context.addEventListener?.("statechange", onStateChange);
       onStateChange();
     }
   };
@@ -40,16 +68,10 @@ export function bindPageLifecycle(options: PageLifecycleOptions): {
     if (next) {
       options.suspend();
       observeAudio();
-      for (const context of options.audioContexts()) {
-        if (context.state !== "running") continue;
-        pausedAudio.add(context);
-        void context.suspend().catch(console.warn);
-      }
     } else {
       options.resume();
       for (const context of pausedAudio) {
-        if (context.state !== "closed")
-          void context.resume().catch(console.warn);
+        if (context.state !== "closed") changeAudioState(context, "resume");
       }
       pausedAudio.clear();
     }
@@ -101,7 +123,7 @@ export function bindPageLifecycle(options: PageLifecycleOptions): {
       for (const name of gestures) window.removeEventListener(name, onGesture);
       pausedAudio.clear();
       for (const [context, listener] of observedAudio)
-        context.removeEventListener("statechange", listener);
+        context.removeEventListener?.("statechange", listener);
       observedAudio.clear();
     },
   };

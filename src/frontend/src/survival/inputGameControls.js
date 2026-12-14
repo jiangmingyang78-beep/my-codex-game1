@@ -1,3 +1,4 @@
+import { subscribeAudioMute } from "../audio/audioRuntime";
 import { feedHearth } from "../systems/survival/campProjects.ts";
 
 /**
@@ -87,10 +88,9 @@ export function bindInputGameControls(deps) {
     soundButton.textContent = getState().muted ? "Unmute sound" : "Mute sound";
   }
   soundButton.removeAttribute("aria-pressed");
-  soundButton.addEventListener("click", () => {
-    setMuted(!getState().muted);
-    paintSoundAction();
-  });
+  soundButton.addEventListener("click", () => setMuted(!getState().muted));
+  const unsubscribeMute = subscribeAudioMute(paintSoundAction);
+  if (import.meta.hot) import.meta.hot.dispose(unsubscribeMute);
   paintSoundAction();
 
   $("openGear").addEventListener("click", openGear);

@@ -1,9 +1,7 @@
+import { runningAudioMix, withSoundEffect } from "@/audio/audioRuntime";
 import { playProceduralCue } from "@/audio/proceduralSounds";
-import { getPlayerFeedback } from "@/core/playerFeedback";
 import { INK_STAGES, type InkStage } from "@/features/ink/sim/inkAbilityConfig";
 import { triggerGlobalWindVacuum } from "../../../../game/audio/survivalWind";
-import { runningAudioContext } from "../../../../game/audio/zzfx";
-import { uiStore } from "../../../../game/ui/store";
 import {
   INK_CHIME_PRELUDE_SEC,
   playInkChime,
@@ -18,15 +16,28 @@ export class InkAudioEngine {
   private windFilter?: BiquadFilterNode;
   private windGain?: GainNode;
   private windSource?: AudioBufferSourceNode;
-  private output?: GainNode;
-  private volume = -1;
   private lastStage: InkStage = 0;
   private vacuumUntil = 0;
 
   syncStage(stage: InkStage): void {
-    const ctx = runningAudioContext();
-    if (!ctx || (!this.output && stage === 0)) return;
-    const output = this.syncOutput(ctx);
+    const mix = runningAudioMix();
+    if (!mix || (!this.windSource && stage === 0)) return;
+    try {
+      if (this.ctx !== mix.context) {
+        this.destroy();
+        this.ctx = mix.context;
+      }
+      this.updateStage(stage, mix.context, mix.ambienceGain);
+    } catch {
+      this.destroy();
+    }
+  }
+
+  private updateStage(
+    stage: InkStage,
+    ctx: AudioContext,
+    output: GainNode,
+  ): void {
     if (!this.windFilter && stage > 0) {
       const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const ch = buf.getChannelData(0);
@@ -69,27 +80,25 @@ export class InkAudioEngine {
   }
 
   playResonance(kind: "absorb" | "break" | "chain" | "invert", step = 1): void {
-    const ctx = runningAudioContext();
-    if (!ctx) return;
-    const output = this.syncOutput(ctx);
-    if (this.volume <= 0) return;
-    if (kind === "invert") {
-      playInkChime(ctx, output, 112, ctx.currentTime);
-      return;
-    }
-    const degrees = [1, 9 / 8, 5 / 4, 3 / 2];
-    const count = Math.max(1, Math.min(3, step));
-    const degree = kind === "chain" && count === 3 ? 3 : count - 1;
-    playProceduralCue(
-      ctx,
-      output,
-      kind === "absorb"
-        ? "inkAbsorb"
-        : kind === "break"
-          ? "inkBreak"
-          : "inkChain",
-      { pitch: degrees[degree] },
-    );
+    withSoundEffect((ctx, output) => {
+      if (kind === "invert") {
+        playInkChime(ctx, output, 112, ctx.currentTime);
+        return;
+      }
+      const degrees = [1, 9 / 8, 5 / 4, 3 / 2];
+      const count = Math.max(1, Math.min(3, step));
+      const degree = kind === "chain" && count === 3 ? 3 : count - 1;
+      playProceduralCue(
+        ctx,
+        output,
+        kind === "absorb"
+          ? "inkAbsorb"
+          : kind === "break"
+            ? "inkBreak"
+            : "inkChain",
+        { pitch: degrees[degree] },
+      );
+    });
   }
 
   playDefeat(): void {
@@ -97,34 +106,29 @@ export class InkAudioEngine {
   }
 
   private playString(voice: Parameters<typeof playInkString>[2]): void {
-    const ctx = runningAudioContext();
-    if (!ctx) return;
-    const output = this.syncOutput(ctx);
-    if (this.volume > 0) playInkString(ctx, output, voice);
+    withSoundEffect((ctx, output) => {
+      playInkString(ctx, output, voice);
+    });
   }
 
   playBrushSweep(kind: "slash" | "dash" | "reshape" = "reshape"): void {
-    const ctx = runningAudioContext();
-    if (!ctx) return;
-    const output = this.syncOutput(ctx);
-    if (this.volume <= 0) return;
-    playProceduralCue(ctx, output, "inkBrush", {
-      cutoff: kind === "dash" ? 850 : 1750,
-      gain: kind === "reshape" ? 1 : 0.8,
+    withSoundEffect((ctx, output) => {
+      playProceduralCue(ctx, output, "inkBrush", {
+        cutoff: kind === "dash" ? 850 : 1750,
+        gain: kind === "reshape" ? 1 : 0.8,
+      });
     });
   }
 
   playDecreeVacuumAndChime(stage: InkStage, reshape = false): void {
-    const ctx = runningAudioContext();
-    if (!ctx) return;
     this.syncStage(stage);
-    const output = this.syncOutput(ctx);
-    if (this.volume <= 0) return;
-    const strike = ctx.currentTime + INK_CHIME_PRELUDE_SEC;
-    this.vacuumUntil = strike + 0.12;
-    triggerGlobalWindVacuum(INK_CHIME_PRELUDE_SEC + 0.12);
-    this.syncWind(ctx);
-    playInkChime(ctx, output, reshape ? 92 : 154 - stage * 9, strike);
+    withSoundEffect((ctx, output) => {
+      const strike = ctx.currentTime + INK_CHIME_PRELUDE_SEC;
+      this.vacuumUntil = strike + 0.12;
+      triggerGlobalWindVacuum(INK_CHIME_PRELUDE_SEC + 0.12);
+      this.syncWind(ctx);
+      playInkChime(ctx, output, reshape ? 92 : 154 - stage * 9, strike);
+    });
   }
 
   private syncWind(ctx: AudioContext): void {
@@ -147,31 +151,18 @@ export class InkAudioEngine {
     gain.setTargetAtTime(windLevel(this.lastStage), release, 0.16);
   }
 
-  private syncOutput(ctx: AudioContext): GainNode {
-    if (ctx !== this.ctx) {
-      this.destroy();
-      this.ctx = ctx;
-    }
-    const volume = uiStore.get().muted ? 0 : getPlayerFeedback().volume;
-    if (!this.output) {
-      this.output = ctx.createGain();
-      this.output.gain.value = volume;
-      this.output.connect(ctx.destination);
-    } else if (volume !== this.volume) {
-      this.output.gain.setTargetAtTime(volume, ctx.currentTime, 0.025);
-    }
-    this.volume = volume;
-    return this.output;
-  }
-
   destroy(): void {
-    this.windSource?.stop();
-    this.windSource?.disconnect();
-    this.windFilter?.disconnect();
-    this.windGain?.disconnect();
-    this.output?.disconnect();
-    this.windSource = this.windFilter = this.windGain = this.output = undefined;
-    this.lastStage = 0;
-    this.vacuumUntil = 0;
+    try {
+      this.windSource?.stop();
+      this.windSource?.disconnect();
+      this.windFilter?.disconnect();
+      this.windGain?.disconnect();
+    } catch {
+      return;
+    } finally {
+      this.windSource = this.windFilter = this.windGain = this.ctx = undefined;
+      this.lastStage = 0;
+      this.vacuumUntil = 0;
+    }
   }
 }

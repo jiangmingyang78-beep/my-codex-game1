@@ -1,15 +1,23 @@
+import { runningAudioMix } from "@/audio/audioRuntime";
 const NOISE_RATE = 22_050;
 const NOISE_SECONDS = 2;
-const WIND_GAIN = 0.11;
+// Retain the Survival trim now that wind bypasses its SFX submix.
+const WIND_GAIN = 0.11 * 0.82;
 const LOOP_EDGE_SAMPLES = 220;
 const activeWinds = new Set<SurvivalWind>();
 
 /** Briefly ducks and low-passes all active environmental wind loops for vacuum decrees. */
 export function triggerGlobalWindVacuum(durationSec = 0.2): void {
-  for (const wind of activeWinds) wind.duckVacuum(durationSec);
+  for (const wind of activeWinds) {
+    try {
+      wind.duckVacuum(durationSec);
+    } catch {
+      activeWinds.delete(wind);
+    }
+  }
 }
 
-/** One quiet procedural wind loop on the independent Survival mixer. */
+/** One quiet procedural wind loop on the shared ambience bus. */
 export class SurvivalWind {
   private ctx?: AudioContext;
   private filter?: BiquadFilterNode;
@@ -52,6 +60,32 @@ export class SurvivalWind {
     pineForest = false,
   ): void {
     if (!ctx || !output || ctx.state !== "running") return;
+    const mix = runningAudioMix();
+    if (this.ctx && this.ctx !== ctx) {
+      activeWinds.delete(this);
+      this.gain = this.pineMix = this.originalMix = this.vacuum = undefined;
+      this.filter = this.pineFilter = undefined;
+      this.level = 0;
+      this.inPines = false;
+    }
+    try {
+      this.update(
+        ctx,
+        mix?.context === ctx ? mix.ambienceGain : output,
+        level,
+        pineForest,
+      );
+    } catch {
+      activeWinds.delete(this);
+    }
+  }
+
+  private update(
+    ctx: AudioContext,
+    output: AudioNode,
+    level: number,
+    pineForest: boolean,
+  ): void {
     if (!this.gain && level > 0) {
       const buffer = ctx.createBuffer(
         1,
@@ -120,22 +154,21 @@ export class SurvivalWind {
     mix: AudioNode,
     url: string,
   ): Promise<void> {
-    let buffer: AudioBuffer;
     try {
       const response = await fetch(url);
       if (!response.ok) return;
-      buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (ctx.state === "closed" || this.ctx !== ctx) return;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      this.pineMix = ctx.createGain();
+      this.pineMix.gain.value = 0;
+      source.connect(this.pineMix).connect(mix);
+      source.start();
     } catch {
-      // The original wind continues if this optional sample cannot be decoded.
-      return;
+      // The procedural loop remains available if the optional clip fails.
+      if (this.ctx === ctx) this.pineMix = undefined;
     }
-    if (ctx.state === "closed") return;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    this.pineMix = ctx.createGain();
-    this.pineMix.gain.value = 0;
-    source.connect(this.pineMix).connect(mix);
-    source.start();
   }
 }

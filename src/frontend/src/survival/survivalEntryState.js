@@ -1,4 +1,5 @@
 // @ts-check
+import { isAudioMuted } from "../audio/audioRuntime";
 import { entryImports } from "./survivalEntryImports.js";
 
 const {
@@ -89,7 +90,7 @@ export function initializeSurvivalEntryState(run) {
     enemyProjectiles: [],
     enemyAoeZones: [],
     camera: { x: 0, y: 0 },
-    muted: false,
+    muted: isAudioMuted(),
   });
   return { canvas, survivalCamp: run.camp };
 }
