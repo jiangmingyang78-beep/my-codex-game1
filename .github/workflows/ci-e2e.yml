@@ -2,6 +2,13 @@ name: Full browser E2E
 
 on:
   workflow_call:
+    inputs:
+      dist:
+        required: true
+        type: string
+    outputs:
+      verified:
+        value: ${{ jobs.visual-and-e2e.outputs.verified }}
   workflow_dispatch:
   schedule:
     - cron: '23 7 * * *'
@@ -10,56 +17,105 @@ permissions:
   contents: read
 
 jobs:
-  e2e:
-    name: Chromium shard ${{ matrix.shard }}/${{ strategy.job-total }}
-    # Match the supported Linux dependencies in pinned Playwright 1.58.2.
+  plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        # Keep one browser worker per runner and divide the full suite by file.
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      dist: ${{ inputs.dist || steps.share.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build production game
+      - name: Build once for a standalone scheduled or manual test run
+        if: inputs.dist == ''
         env:
           VITE_COMMIT_SHA: ${{ github.sha }}
-        run: pnpm build
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - name: Run E2E shard
-        id: e2e
-        env:
-          PLAYWRIGHT_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: pnpm test:e2e --shard="$PLAYWRIGHT_SHARD" --retries=1
-      - name: Upload failed shard report
-        if: failure() && steps.e2e.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        run: pnpm build && pnpm check:production
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.dist == ''
+        id: share
         with:
-          name: e2e-shard-${{ matrix.shard }}-failure-${{ github.run_attempt }}
+          name: standalone-game-${{ github.run_attempt }}
+          path: src/frontend/dist/
+          if-no-files-found: error
+      - name: Verify shard coverage against Playwright discovery
+        id: plan
+        env:
+          PARTS: ${{ github.event_name == 'pull_request' && 6 || 12 }}
+        run: node scripts/plan-browser-matrix.mjs "$PARTS"
+
+  browser-tests:
+    needs: plan
+    name: ${{ matrix.id }} (${{ matrix.count }} tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      VITE_COMMIT_SHA: ${{ github.sha }}
+      PLAYWRIGHT_HTML_OPEN: never
+      PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.plan.outputs.dist }}
+          merge-multiple: true
+          path: src/frontend/dist
+      - name: Run browser tests
+        id: tests
+        env:
+          E2E_TARGET: ${{ matrix.target }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          case "$E2E_TARGET" in
+            production) set -- "--shard=${SHARD:?Missing production shard}" ;;
+            visual-snapshots) set -- --update-snapshots=none ;;
+            *) exit 1 ;;
+          esac
+          pnpm exec playwright test "$@" --forbid-only --workers=1 --retries=0 \
+            --reporter=list,github,html --output=test-results
+      - name: Upload browser report
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-${{ matrix.id }}-${{ github.run_attempt }}
           path: |
-            .cache/playwright-report/production/
-            .cache/ci-playwright/production/
+            playwright-report/
+            test-results/
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
+
   adventure:
+    if: github.event_name != 'pull_request'
     name: LDtk, balance data, and development Adventure regression
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -76,7 +132,7 @@ jobs:
         run: pnpm test:e2e
       - name: Upload failed Adventure report
         if: failure() && steps.adventure.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-adventure-failure-${{ github.run_attempt }}
           path: |
@@ -84,3 +140,28 @@ jobs:
             .cache/ci-playwright/development/
           include-hidden-files: true
           if-no-files-found: warn
+
+  visual-and-e2e:
+    needs: [plan, browser-tests, adventure]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - name: Check every shard, visual snapshots and development regression
+        id: check
+        env:
+          PLAN: ${{ needs.plan.result }}
+          BROWSERS: ${{ needs.browser-tests.result }}
+          ADVENTURE: ${{ needs.adventure.result }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "Plan: $PLAN | Matrix: $BROWSERS | Adventure: $ADVENTURE" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$PLAN:$BROWSERS" == success:success ]]
+          if [[ "$EVENT" == pull_request ]]; then
+            [[ "$ADVENTURE" == skipped ]]
+          else
+            [[ "$ADVENTURE" == success ]]
+          fi
+          echo 'verified=true' >> "$GITHUB_OUTPUT"

@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+
+function listTests(target, shard) {
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const args = [cli, "test", "--list", "--forbid-only", "--reporter=json"];
+  if (shard) args.push("--shard=" + shard);
+  const result = spawnSync(process.execPath, args, {
+    encoding: "utf8",
+    env: { ...process.env, CI: "true", E2E_TARGET: target },
+    maxBuffer: 32 * 1024 * 1024,
+  });
+
+  const ids = [];
+  function visit({ suites = [], specs = [] }) {
+    for (const spec of specs) {
+      for (const test of spec.tests) ids.push(spec.id + "/" + test.projectId);
+    }
+    for (const suite of suites) visit(suite);
+  }
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(result.stderr || result.stdout || "Playwright discovery failed");
+  }
+  visit(JSON.parse(result.stdout));
+  return ids;
+}
+
+// Use Playwright's own file grouping. Equal totals alone can hide a missing test.
+export function planBrowserMatrix(parts, list = listTests) {
+  assert(Number.isInteger(parts) && parts > 0 && parts < 256, "Invalid shard count");
+  const all = list("production");
+  const production = new Set(all);
+  const visual = list("visual-snapshots");
+  assert.equal(production.size, all.length, "Duplicate production test");
+  assert.equal(new Set(visual).size, visual.length, "Duplicate visual test");
+  assert(production.size > 0 && visual.length > 0, "Empty browser suite");
+  assert(!visual.some((id) => production.has(id)), "Visual and production suites overlap");
+  const include = [];
+  for (let index = 1; index <= parts; index++) {
+    const shard = index + "/" + parts;
+    const ids = list("production", shard);
+    assert(ids.length > 0, "Empty shard " + shard);
+    for (const id of ids) {
+      assert(production.delete(id), "Unexpected or repeated test in shard " + shard + ": " + id);
+    }
+    include.push({ id: "production-" + index, target: "production", shard, count: ids.length });
+  }
+  assert.equal(production.size, 0, "Missing tests: " + [...production].slice(0, 5).join(", "));
+  include.push({ id: "visual-snapshots", target: "visual-snapshots", shard: "", count: visual.length });
+  return { include };
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const matrix = planBrowserMatrix(Number(process.argv[2]));
+  console.table(matrix.include);
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, "matrix=" + JSON.stringify(matrix) + "\n");
+  }
+}

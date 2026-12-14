@@ -27,6 +27,8 @@ async function loadCamp(page: Page, scenario: "bundles" | "automation" | "empty-
         "cailiao-0009": 4,
       });
     } else if (scenario === "automation") {
+      // Keep the floor at (4, 15) within reach but outside automatic pickup.
+      save.hero.x = 7 * 16 + 8;
       Object.assign(survival.builds, {
         "804": "jianzhu-0012", "754": "jianzhu-0001",
         "704": "jianzhu-0015", "703": "jianzhu-0012",
@@ -43,7 +45,7 @@ async function loadCamp(page: Page, scenario: "bundles" | "automation" | "empty-
     return key;
   }, scenario);
   await page.goto("/survival.html");
-  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  await expect(page.locator("#mapCoordinates")).toHaveText(scenario === "automation" ? "7, 16" : "5, 16");
   return async (takeSave = false) => {
     if (takeSave) await page.locator("#saveFarm").click();
     return page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival, key);
@@ -124,16 +126,17 @@ test("a full output survives and removing a real floor isolates the input chest"
   await expect.poll(async () => (await read(true)).facilityStates["704"].job).toBe("ready");
   expect((await read()).facilityStates["703"].stock["cailiao-0038"]).toBe(99);
   await page.reload();
-  await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
+  await expect(page.locator("#mapCoordinates")).toHaveText("7, 16");
+  const tile = (x: number, y: number) => canvasPoint(page, (x - 7) * 16, (y - 16) * 16);
   for (let i = 0; i < 3; i++) await page.keyboard.press("g");
   await expect(page.locator("#coverageStatus")).toHaveAttribute("data-mode", "automation");
   await expect(page.locator("#coverageStatus")).toContainText("amber blocked");
-  const kiln = await canvasPoint(page, -16, -32);
+  const kiln = await tile(4, 14);
   await page.mouse.move(kiln.x, kiln.y);
   await page.keyboard.press("F1");
   await expect(page.getByRole("complementary", { name: "World details" })).toContainText("Output blocked");
   await page.keyboard.press("Escape");
-  const input = await canvasPoint(page, -16, 0);
+  const input = await tile(4, 16);
   await page.mouse.click(input.x, input.y);
   const role = page.getByLabel("Automation role");
   await expect(role).toHaveValue("input");
@@ -142,7 +145,7 @@ test("a full output survives and removing a real floor isolates the input chest"
   await role.selectOption("input");
   await page.locator("#closePack").click();
 
-  const floor = await canvasPoint(page, -16, -16);
+  const floor = await tile(4, 15);
   await page.mouse.move(floor.x, floor.y);
   await page.mouse.down();
   try {
@@ -154,7 +157,7 @@ test("a full output survives and removing a real floor isolates the input chest"
   expect(dismantled.builds["754"]).toBeUndefined();
   expect(dismantled.groundItems["754"].items["cailiao-0001"]).toBe(1);
 
-  const output = await canvasPoint(page, -32, -32);
+  const output = await tile(3, 14);
   await page.mouse.click(output.x, output.y);
   await expect(role).toHaveValue("output");
   await page.locator('#storageSlots [data-storage-item="charBlock"]').click();

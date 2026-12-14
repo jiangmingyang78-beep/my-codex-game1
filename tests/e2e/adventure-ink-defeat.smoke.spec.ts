@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { holdKey } from "./hold-key";
 
 async function reachCrimson(page: Page) {
 	await restore(page, {
@@ -15,16 +16,8 @@ async function reachCrimson(page: Page) {
 		[3, "Snuffed Crimson"],
 	] as const) {
 		const text = hud.getByText(`${stage} · ${name}`, { exact: true });
-		await expect
-			.poll(
-				async () => {
-					if (await text.isVisible()) return true;
-					await page.keyboard.press("c");
-					return text.isVisible();
-				},
-				{ timeout: 7000, intervals: [100] },
-			)
-			.toBe(true);
+		await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+		await holdKey(page, "KeyC", () => expect(text).toBeVisible());
 	}
 }
 
@@ -48,9 +41,8 @@ test("fatal color restoration is distinguished from ongoing ink drain", async ({
 	page,
 }) => {
 	await reachCrimson(page);
-	await page.keyboard.press("v");
 	const results = page.getByRole("region", { name: "Run results" });
-	await expect(results).toBeVisible();
+	await holdKey(page, "KeyV", () => expect(results).toBeVisible());
 	await expect(
 		results.getByText("Restoring color triggered a fatal ink backlash."),
 	).toBeVisible();

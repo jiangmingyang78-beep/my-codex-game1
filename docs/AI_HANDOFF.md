@@ -1,3 +1,39 @@
+# Emberwood · 统一验证及 Pages 发布（2026-12-14）
+
+**任务与基线**　以 GitHub main 的 `2e3827a706de59255a2fd7322f9f5855132eb5b0` 为基线，在 `codex/actions-gates` 接续未提交的分片脚本、测试及两项时序修复。保留旧目录 `d5b8763` 的 629 项变化，未混入本次提交。此前同一提交的 [Pages](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255767060) 已发布，[独立优化检查](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255766890) 随后失败。本次取代下方历史记录的独立发布策略。
+
+**流程**　主分支推送或手动发布进入 deploy-pages.yml，调用 ci.yml。PR 和合并队列直接进入 ci.yml。check.yml 同时验证 Linux 与 Windows，输出 Linux 已验产物 ID。浏览器、触屏及同机配对性能均使用该 ID。ci-e2e.yml 以 12 个分片运行主分支生产全集，PR 相关改动用 6 片，独立验证视觉。定时与独立手动运行自行构建一次。保留 LDtk、平衡和开发回归。opt-stack-gate.yml 只另建对照提交，性能与 PR 体积报告共享该版本。ci-pr.yml 保留分支预检和同仓库 PR 依赖报告。已有 PR 的分支推送仍可同时触发分支预检与 PR 验证。
+
+**发布边界**　`accept` 仅在 verify、optimization、smoke、changes 均成功，且浏览器结果为 `true:success:true` 后输出已验产物 ID。唯一豁免是明确无需浏览器的 PR，不能进入发布入口。release 核对 main 最新 SHA 后原样包装构建并写入通过验证的主干基准。deploy 核对 Pages 的产物 ID、名称、所属运行、有效期及审批后的 main 最新 SHA。拒绝缺失结果、异常跳过和无效 ID。API 管道启用 `set -o pipefail`，旧 SHA 不输出发布许可。没有在发布时再构建。非根路径托管会失败关闭，避免验证和发布使用不同的路径。生产失败不自动重试，不重设基线。
+
+**复现与验收**　根目录运行 `pnpm install --frozen-lockfile`、`node scripts/plan-browser-matrix.mjs 12`、`node scripts/plan-browser-matrix.mjs 6` 和 `node --test tests/browserMatrix.test.js`。两组分片各自精确覆盖 1,038 个生产用例，另列 2 个视觉用例。复核工作流汇总及发布脚本时，使用隔离的 API 替身注入失败、缺失、取消、非法 ID、旧提交和跨运行产物。只接受全绿的主分支最新构建。GitHub 端按提交核对全部分片、性能结果、最终部署任务及线上入口。
+
+**提交前验证**　全仓 actionlint 1.7.12、typecheck、check、depcruise、validate:data、check:hygiene、test（999/999）、build、check:production、check:tapes（3/3）、knip 通过。上轮本地生产 Chrome 两片共 7/7 通过。远程执行结果以提交对应的 Actions 为准，尚未独立触发 PR、合并队列、定时和手动入口。
+
+# Emberwood · 优化 GitHub Actions 的生产测试与反馈（2026-12-14）
+
+**基线和范围**　[原工作流](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255766890) 在 `2e3827a706de59255a2fd7322f9f5855132eb5b0` 上运行。原目录 `d5b8763` 有 629 项未提交变化且缺少该工作流，故在最新 main 的独立工作树 `codex/actions-gates` 操作。起始工作树干净，当前改动均未提交或推送。保留旧目录和 GitHub 端原状。仅移植上次两项测试修复，未混入其他本地改动。
+
+**依据**　[作业日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255766890/job/151537908218) 中 Production E2E 用时 151 分 35 秒，1,036 项通过、2 项失败，之后的两项布局快照通过。同一提交的 [Pages 流程](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255767060) 已独立通过并发布。Pages 使用 12 片且允许一次重试，优化栈使用固定容器且不重试。继续保留两套验证与原发布条件，优化栈失败仍不阻断 Pages。
+
+**变更**　`.github/workflows/opt-stack-gate.yml` 对 PR 扩大至前端、浏览器测试、分片脚本、目标工作流及依赖配置。仅明确不相关的 PR 可跳过浏览器。主干推送、合并队列及达到 API 3,000 文件上限的 PR 全跑。使用固定 SHA 的 Node 24 Actions，应用仍使用 Node 22。验证后共享候选构建，保留同机基准对比。用生产者的 `build-attempt` 选择构建与性能文件，保留仓库默认产物保存期，重跑已过期的产物需重跑整个流程。
+
+```yaml
+strategy:
+  fail-fast: false
+  matrix: ${{ fromJSON(needs.core-gate.outputs.matrix) }}
+```
+
+**复现与验收**　根目录 `pnpm install --frozen-lockfile` 后运行 `node scripts/plan-browser-matrix.mjs 6`。按 Playwright 自身的文件分组，逐个核对测试 ID 与项目，拒绝清单重复、空片、覆盖不全或意外重叠。生产测试各片依次为 174、175、175、169、172、173，合计 1,038 项。视觉另列 2 项，禁止更新基线。按历史日志逐项累加，各片约 26.0、25.0、26.2、20.9、27.6、25.0 分钟，未计排队、环境准备、任务调度或速度波动。缩短等待时间不保证节省总 runner 分钟。
+
+**纠错与反馈**　`node --test tests/browserMatrix.test.js` 覆盖等数量但 ID 错误、参考清单本身重复等反例。各片发布独立 HTML 和失败痕迹，失败时输出 GitHub 注解，其他分片继续。`visual-and-e2e` 仅接受上游检查成功且应跑已成功，或上游检查成功且明确免跑并已跳过。实际汇总 shell 的 500 组状态模拟通过，另验证缺少分片、未知目标和非零返回码。未模拟服务端取消逻辑。
+
+**两项回归修复**　冒险模式根据 HUD 就绪信号逐级按键，复色按住 V 直至出现结算，持续失血与反噬仍须给出各自的提示。自动化场景将角色移到 (7,16)，令 (4,15) 地板掉落位于自动拾取范围外且仍可交互，仍验证原格木材数和生产断路、重连。上轮已复现旧拾取竞态，冒险模式仅有 CI 失败轨迹。
+
+**验证**　actionlint 1.7.12、typecheck、check、depcruise、validate:data、check:hygiene、test（999/999）、build、check:production、check:tapes（3/3）通过。Windows 首次检出 CRLF 使 Biome 报错，按原始 LF 复验后通过，1,044 个源文件与 Git 对象哈希相同。Windows 无头 Chrome 将冒险死因、营地自动化与墨阶上限三个文件分成两组，5+2 项通过，两份 HTML 和 GitHub 摘要均已生成。
+
+**尚未验证**　未运行远程工作流或 Linux 全量浏览器测试、视觉像素比较、同机性能门禁、分片间产物传递、单片重跑及 Pages 部署。实际共享构建需在 GitHub 上验证。未放宽规则或重设基线。
+
 # Emberwood Phase 4 与第 89–131 批合并交接
 
 **任务**　合并 Phase 4 源码快照和 `Emberwood-Post-Baseline-89-131-169-Changes.zip`，完成浏览器复验后将两次合并一并提交到 `main`。后者覆盖第 89 批的 1 项、第 90–131 批的 168 项，以及潮汐和远征存档两份兼容补丁。该 ZIP 的 SHA-256 为 `c757d436d8f5265c1ad0f57390d1ebe2d9f5fc0bfe7fd6864663710ef8689693`。

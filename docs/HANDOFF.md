@@ -1,58 +1,27 @@
 # Tool & Changed Files
 
-Codex · 同步 #28 独立生存模式优化。上层基线 `38c2bcad`，源码相对 `src/frontend/src/`。
-
-- `survival/adventureQuests.js` 213 行。
-- `survival/campCritterSite.js` 159 行。
-- `survival/campCrittersActivity.js` 208 行。
-- `survival/campProjectsPanel.js` 184 行。
-- `survival/campTechAndCraft.js` 100 行。
-- `survival/colorAndPixelArt.js` 186 行。
-- `survival/combat.js` 171 行。
-- `survival/combatEnemyAi.js` 214 行。
-- `survival/combatInteract.js` 175 行。
-- `survival/combatStrikes.js` 281 行（达到 240 行警戒线）。
-- `survival/ecologyGroundItems.js` 136 行。
-- `survival/ecologyPlantSeeding.js` 221 行。
-- `survival/heldKeys.js` 29 行。
-- `survival/iceFishingActivity.js` 236 行。
-- `survival/inputKeyboard.js` 157 行。
-- `survival/inputQuickSlots.js` 167 行。
-- `survival/lightingPostFx.js` 209 行。
-- `survival/particleEmitters.js` 205 行。
-- `survival/rendererPrimitives.js` 275 行（达到 240 行警戒线）。
-- `survival/treeSprites.js` 202 行。
-- `tests/survivalHeldKeys.test.ts` 37 行。
-- `core/simulation.ts` 178 行。
-- `tests/campDonationButtons.test.ts` 59 行。
-- `tests/e2e/blueprint-hmr.dev.spec.ts` 57 行。
-- `tests/e2e/hmr-fixture.ts` 24 行。
-- `tests/e2e/stateful-hmr.dev.spec.ts` 249 行（达到 240 行警戒线）。
-- `tests/e2e/trait-ui-and-ai.dev.spec.ts` 157 行。
-- `tests/traitWorldAndAi.test.ts` 235 行。
-- `survival/inputGameControls.js` 208 行、`survival/inputWorldDialogs.js` 273 行（达到 240 行警戒线）。
-- `tests/survivalDialogResume.test.ts` 53 行。
-- `docs/HANDOFF.md` 58 行。
+Codex · 2026-12-14 · 统一质量验证与 Pages 发布。基线 `2e3827a`（#28）。见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+- `.github/workflows/` 的 check.yml 183 行、ci.yml 143 行、ci-pr.yml 58 行、ci-e2e.yml 167 行、opt-stack-gate.yml 125 行、deploy-pages.yml 182 行。
+- scripts/plan-browser-matrix.mjs 63 行，tests/browserMatrix.test.js 33 行。
+- tests/e2e/ 下 adventure-ink-defeat.smoke.spec.ts 54 行、bundle-automation.smoke.spec.ts 200 行。保留死因、掉落数量和重连断言。
 
 # Verified Items
 
-- 上层和本层改动仅在交接文档重叠。保留本层原提交 `beea60a2` 的源文件与测试。
-- 原分支已记录多指与键盘输入、取消、失焦、外部重置共享按键集通过隔离验证。
-- `Emberwood-PR28-HMR-HUD-7files.patch` 已通过 git apply --check，应用后 7 个 Git 对象的哈希前缀均与补丁一致。
-- 在 5931e02 上延迟派发 close 可复现数字键失效和窑炉读档 [1,0,0]。修复后延迟场景 2/2、关窗重开单测 2/2、黄金回放 3/3 通过。
+- actionlint 1.7.12、typecheck、check、depcruise、validate:data、check:hygiene、test（999/999）、build、check:production、check:tapes（3/3）和 knip 通过。
+- 生产清单共 1,038 项，主分支分 12 片，相关 PR 分 6 片。另有 2 项只读视觉快照，6 项独立桌面与触屏测试。此前 Windows Chrome 两片冒烟 7/7 通过。
+- 复核真实工作流脚本的成功、失败、跳过、取消、缺少产物、跨运行和过期提交场景，修正 API 管道失败传播。
 
 # Unverified & Known Risks
 
-- 5931e02 的开发版 HMR 5/5 通过。关窗修复后由 GitHub 复验 Windows P95、配对性能、生产版 E2E 与截图。
+- 提交前未在 GitHub 验证此版调度。以提交 SHA 对应的 GitHub Actions 结果为准。定时、手动、PR 与合并队列是不同入口。
+- Pages 使用根域托管。非根路径会阻止发布，切换子路径须先适配测试入口。失败重跑依赖同次运行仍有效的产物。
 
 # Locked Interfaces & Constraints
 
-- 设置和背包按钮关闭时同步恢复 play，原生 close 兜底，重新打开后忽略上一轮事件。
-- 每局复用一个回调，经原型方法调用当前 step，保持 afterTick 和契约结算的原有顺序。
-- 保留占辞燃料修正、缺料提示、捐赠回执、存档恢复与世界切换。
-- 保留 #31 的输入、寻路和视野修复，沿用 Windows 0.472880 ms 和成对比较 5% 预算。
+- main 仅 deploy-pages.yml 接收推送。先验收 Linux、Windows、性能、触屏、开发及完整生产和视觉验证，再打包通过检查的相同产物。性能历史也延后写入。
+- 保留 105% 成对基准阈值、Windows P95、预算、每片 1 worker、生产零重试、快照基线、全部游戏与存档接口。旧 SHA 不得发布。
 
 # Next Turn Tasks
 
-1. 核对本层全部检查后再合入主干，确认对应的 Pages 部署。
-2. 核对最终主干的完整 E2E 与截图结果。
+1. 按提交查看 Deploy game to GitHub Pages 的全部任务和部署记录。
+2. 首次 PR 时核对变化过滤、体积评论和浏览器分片。

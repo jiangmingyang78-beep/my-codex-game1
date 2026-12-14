@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   health:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/check.yml
 
   dependencies:
@@ -30,16 +31,10 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
       - name: Check for game source changes
         id: source
         env:
@@ -48,7 +43,14 @@ jobs:
           if [ -n "$(git diff --name-only "$BASE_SHA" HEAD -- src/frontend/src)" ]; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
-      - uses: MH4GF/dependency-cruiser-report-action@v2
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.source.outputs.changed == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.source.outputs.changed == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: MH4GF/dependency-cruiser-report-action@885013e37581e3472385ffa93c821b3505336bc1 # v2.5.3
         if: steps.source.outputs.changed == 'true'
         with:
           package-manager: pnpm
