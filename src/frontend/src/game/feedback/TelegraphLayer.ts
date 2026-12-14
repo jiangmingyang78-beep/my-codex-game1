@@ -1,79 +1,19 @@
-import type { EnemyDef } from "@/core/dataTypes";
 import { getEnemy } from "@/core/gameData";
 import type { EnemyState, RunState, Systems } from "@/core/types";
 import { BOSS_TIMING, bossIsTelling } from "@/systems/combat/bossFsm";
 import { ratio01, safeUnit } from "@/systems/combat/combatMath";
 import { difficultyModifiers } from "@/systems/combat/difficultyContracts";
-import { bossEnemyWindup, currentMove } from "@/systems/combat/enemyAi";
-import { categoryOf } from "@/systems/combat/spawnRules";
 import Phaser from "phaser";
 import { PERFECT_PARRY_COLOR, TelegraphDrawing } from "./TelegraphDrawing";
 import { COMBAT_FEEL_PRESETS, type TelegraphPreset } from "./combatFeelPresets";
+import { type SeedAttackView, TelegraphFrame } from "./telegraphResolve";
 
-const ORDINARY_LIMIT = 12;
 const DEFAULT_DIRECTION = safeUnit(0, 0);
-
-class SeedAttackView {
-  kind: "sweep" | "lunge" | "charge" | "projectile" | "aoe" = "sweep";
-  windupSec = 0;
-  reachTiles = 0;
-  arcDegrees = 100;
-}
-
-function resolveTelegraphMove(
-  def: EnemyDef,
-  enemy: EnemyState,
-  out: SeedAttackView,
-): boolean {
-  const stage = def.seedType ? def.phases?.[enemy.wardenPhase ?? 0] : undefined;
-  const override = stage?.overrides?.attack;
-  const attack = def.attack;
-  out.windupSec = override?.windupSec ?? attack.windupSec ?? 0.4;
-  out.arcDegrees = 100;
-  switch (stage?.seedType ?? def.seedType) {
-    case "lunge":
-      out.kind = "lunge";
-      out.reachTiles = override?.distanceTiles ?? attack.distanceTiles ?? 2.5;
-      break;
-    case "stalk_melee":
-      out.kind = "sweep";
-      out.reachTiles = override?.reachTiles ?? attack.reachTiles ?? 1.5;
-      out.arcDegrees = 130;
-      break;
-    case "ranged_telegraph":
-      out.kind =
-        (override?.mode ?? attack.mode) === "aoe" ? "aoe" : "projectile";
-      out.reachTiles =
-        out.kind === "aoe"
-          ? (override?.radiusTiles ?? attack.radiusTiles ?? 1.2)
-          : (override?.preferredTiles ?? attack.preferredTiles ?? 5);
-      break;
-    default: {
-      const move = currentMove(def, enemy);
-      if (!move) return false;
-      out.kind = move.type;
-      out.windupSec = move.windupSec;
-      const reach =
-        move.type === "lunge" || move.type === "charge"
-          ? move.distanceTiles
-          : move.rangeTiles;
-      out.reachTiles = reach ?? move.triggerRangeTiles;
-      out.arcDegrees = move.arcDegrees ?? 100;
-    }
-  }
-  return true;
-}
 
 export class TelegraphLayer {
   private readonly opts: TelegraphPreset & { iceRamLane?: boolean };
   private drawing: TelegraphDrawing | null;
-  private readonly move = new SeedAttackView();
-  private readonly commits: {
-    id: string;
-    move: SeedAttackView;
-    progress: number;
-    perfect: boolean;
-  }[] = [];
+  private readonly frame: TelegraphFrame<Phaser.Geom.Rectangle>;
   private readonly diamond = [
     { x: 0, y: 0 },
     { x: 0, y: 0 },
@@ -86,6 +26,10 @@ export class TelegraphLayer {
     options: Partial<TelegraphPreset> & { iceRamLane?: boolean } = {},
   ) {
     this.opts = { ...COMBAT_FEEL_PRESETS.telegraph, ...options };
+    this.frame = new TelegraphFrame(
+      this.opts,
+      Phaser.Geom.Intersects.RectangleToValues,
+    );
     this.drawing = new TelegraphDrawing(scene, this.opts);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     scene.events.once(Phaser.Scenes.Events.DESTROY, this.destroy, this);
@@ -98,9 +42,8 @@ export class TelegraphLayer {
     const tileSize = sys.data.tileSize;
     const windupMultiplier = difficultyModifiers(state).enemyWindupMultiplier;
     const view = this.scene.cameras.main.worldView;
-    const move = this.move;
-    let commitCount = 0;
-    let ordinaryCount = 0;
+    const frame = this.frame;
+    frame.begin();
     for (const id in state.enemiesById) {
       const enemy = state.enemiesById[id];
       if (enemy.hp <= 0) continue;
@@ -130,99 +73,32 @@ export class TelegraphLayer {
       }
       if (boss ? !bossIsTelling(boss) : enemy.phase !== "windup") continue;
       const def = getEnemy(sys.data, enemy.enemyId);
-      const tell = boss && bossEnemyWindup(enemy, def, windupMultiplier);
-      if (tell) {
-        const beat = tell.move;
-        move.kind = beat.kind;
-        move.reachTiles = beat.reachTiles;
-        move.arcDegrees = beat.arcDegrees;
-        move.windupSec = boss!.durationSec;
-      } else {
-        if (!resolveTelegraphMove(def, enemy, move)) continue;
-        move.windupSec *= windupMultiplier;
-      }
-
-      const reach = move.reachTiles * tileSize;
-      const padding = reach + Math.max(8, this.opts.lineWidthPx / 2 + 3);
-      // A ranged enemy outside the camera can still aim into the viewport.
-      const aimed = move.kind === "aoe" || move.kind === "projectile";
-      const tx = (aimed ? enemy.aimX : undefined) ?? enemy.x;
-      const ty = (aimed ? enemy.aimY : undefined) ?? enemy.y;
-      const x = move.kind === "aoe" ? tx : enemy.x;
-      const y = move.kind === "aoe" ? ty : enemy.y;
       if (
-        view.width > 0 &&
-        view.height > 0 &&
-        !Phaser.Geom.Intersects.RectangleToValues(
+        frame.resolve(
+          id,
+          enemy,
+          def,
+          windupMultiplier,
+          tileSize,
+          state.hero,
           view,
-          Math.min(x, tx),
-          Math.max(x, tx),
-          Math.min(y, ty),
-          Math.max(y, ty),
-          padding,
         )
-      )
-        continue;
-
-      const windup = Math.max(1e-4, move.windupSec);
-      const remaining = Phaser.Math.Clamp(
-        boss?.remainingSec ??
-          (this.opts.windupTimerMode === "remaining"
-            ? enemy.phaseSec
-            : windup - enemy.phaseSec),
-        0,
-        windup,
-      );
-      const timing = tell?.cue.parry ?? null;
-      const committing = boss
-        ? timing !== null
-        : remaining <= this.opts.commitWindowSec;
-      const perfect = timing === "perfect";
-      const nearCommit =
-        committing &&
-        Math.hypot(tx - state.hero.x, ty - state.hero.y) <=
-          reach + 2 * tileSize;
-      if (
-        !boss &&
-        !enemy.boss &&
-        !nearCommit &&
-        categoryOf(enemy.enemyId) !== "elite"
       ) {
-        if (ordinaryCount >= ORDINARY_LIMIT) continue;
-        ordinaryCount++;
-      }
-
-      const progress = tell?.cue.progress ?? 1 - ratio01(remaining, windup);
-      if (committing) {
-        // Reuse slots up to the high-water mark. The final pass paints commits above other warnings.
-        const slot = this.commits[commitCount];
-        if (slot) {
-          slot.id = id;
-          slot.progress = progress;
-          slot.perfect = perfect;
-          Object.assign(slot.move, move);
-        } else this.commits.push({ id, move: { ...move }, progress, perfect });
-        commitCount++;
-      } else {
-        const alpha = tell?.cue.delayed
-          ? tell.cue.holding
-            ? 0.48
-            : 0.76 + 0.18 * Math.cos(progress * Math.PI * 3)
-          : 1;
         this.drawMoveTelegraph(
           drawing,
           enemy,
-          move,
+          frame.move,
           tileSize,
-          progress,
+          frame.progress,
           false,
           false,
-          alpha,
+          frame.alpha,
         );
       }
     }
-    for (let i = 0; i < commitCount; i++) {
-      const { id, move, progress, perfect } = this.commits[i];
+    // Commit warnings are painted above ordinary warnings.
+    for (let i = 0; i < frame.commitCount; i++) {
+      const { id, move, progress, perfect } = frame.commits[i];
       const enemy = state.enemiesById[id];
       this.drawMoveTelegraph(
         drawing,

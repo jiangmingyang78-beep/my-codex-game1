@@ -1,19 +1,8 @@
 {
   "maxLines": 300,
-  "oversizedFiles": {
-    "src/frontend/src/game/feedback/TelegraphLayer.ts": 382,
-    "src/frontend/src/game/ui/TitleScreen.tsx": 340,
-    "src/frontend/src/game/ui/ToastManager.ts": 318,
-    "src/frontend/src/game/world/SnowClockArt.ts": 322,
-    "src/frontend/src/systems/world/worldGen.ts": 323,
-    "src/frontend/src/vfx/particles.js": 371
-  },
+  "oversizedFiles": {},
   "defensiveHotspots": {
     "src/frontend/src/core/playerFeedback.ts": {
-      "escapeHatches": 0,
-      "emptyCatches": 1
-    },
-    "src/frontend/src/game/audio/sfx.ts": {
       "escapeHatches": 0,
       "emptyCatches": 1
     },
@@ -26,10 +15,6 @@
       "emptyCatches": 1
     },
     "src/frontend/src/shared/metaUnlocks.js": {
-      "escapeHatches": 0,
-      "emptyCatches": 1
-    },
-    "src/frontend/src/survival/audio.js": {
       "escapeHatches": 0,
       "emptyCatches": 1
     },
