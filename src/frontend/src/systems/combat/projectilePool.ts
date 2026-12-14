@@ -1,5 +1,5 @@
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { EnemyState, Projectile, RunState, Systems } from "@/core/types";
-import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
 
 export class ObjectPool<T> {
   private readonly free: T[] = [];
@@ -53,7 +53,7 @@ export function spawnEnemyProjectile(
   shot.targetId = enemy.targetId;
   shot.damage = damage;
   shot.bossStrike = bossStrike;
-  const ink = enemyInkPolarity(state, sys, enemy);
+  const ink = simFeatures.enemyPolarity(state, sys, enemy);
   if (ink) shot.inkPolarity = ink;
   state.projectiles.push(shot);
 }

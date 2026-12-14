@@ -1,4 +1,3 @@
-import { castInkGesture } from "@/features/ink/sim/inkGestureCast";
 import { chooseAdventureBoon } from "@/systems/combat/adventureBoonRewards";
 import { craft } from "@/systems/crafting";
 import { skipEternalPrep } from "@/systems/eternal/eternalDirector";
@@ -10,6 +9,7 @@ import {
 import { consumeItem } from "@/systems/inventory";
 import { interact } from "@/systems/world/interact";
 import { debugAction, devSpawnEnemy } from "./debugActions";
+import { simFeatures } from "./features/featureRegistry";
 import type { Command, GameEvent, RunState, Systems } from "./types";
 
 export function applyCommand(
@@ -19,7 +19,7 @@ export function applyCommand(
   events: GameEvent[],
 ) {
   if (cmd.type === "INK_GESTURE_CAST")
-    return { ok: castInkGesture(state, sys, cmd, events) };
+    return { ok: simFeatures.castGesture(state, sys, cmd, events) };
   const { type, id } = cmd;
   switch (type) {
     case "debug":

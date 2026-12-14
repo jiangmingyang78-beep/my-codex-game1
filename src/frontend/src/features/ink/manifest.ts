@@ -11,9 +11,16 @@ import {
   TILE_BASE_LUMA,
 } from "./sim/inkAbilityConfig";
 import { inkArchive, restoreInkArchive } from "./sim/inkArchive";
-import { inkBreakPolarity, inkCounter, recordInkChain } from "./sim/inkCounter";
+import { releaseInkBursts } from "./sim/inkBurst";
+import {
+  absorbInkHit,
+  inkBreakPolarity,
+  inkCounter,
+  recordInkChain,
+} from "./sim/inkCounter";
 import { INK_CUE, inkCue } from "./sim/inkCues";
 import { inkBlocksDamage, inkTags, modifyInkAttribute } from "./sim/inkEffects";
+import { castInkGesture } from "./sim/inkGestureCast";
 import { dispatchInkAction } from "./sim/inkGridBake";
 import {
   getInkState,
@@ -21,7 +28,12 @@ import {
   isInsideInkSeal,
 } from "./sim/inkPolarity";
 import { enemyInkPolarity, inkResonance } from "./sim/inkResonance";
-import { chargeInkRift, harvestInkRift, inkRiftAvailable } from "./sim/inkRift";
+import {
+  chargeInkRift,
+  chargedInkRift,
+  harvestInkRift,
+  inkRiftAvailable,
+} from "./sim/inkRift";
 import { validateInkAbility } from "./sim/inkSchema";
 import { publishInkStatus } from "./sim/inkStatusTrait";
 import { tickInkWorld } from "./sim/inkWorldSim";
@@ -39,6 +51,28 @@ export const inkFeature: SimFeatureManifest = {
   initState: getInkState,
   handleCommand: (state, sys, action, events, damage) =>
     dispatchInkAction(state, sys, action as InkActionKey, events, damage),
+  castGesture: castInkGesture,
+  enemyPolarity: enemyInkPolarity,
+  releaseBursts: releaseInkBursts,
+  absorbHit(state, sys, polarity, events, phase) {
+    const early = phase === "beforeEvasion";
+    if (
+      early &&
+      !(getInkState(state).stage === 4 && inkResonance(state).invertSec > 0)
+    )
+      return;
+    return absorbInkHit(state, sys, polarity, 1, events, early);
+  },
+  priorityInteract: (state, sys) =>
+    chargedInkRift(state, sys) ? harvestInkRift(state, sys) : null,
+  chemistryField(state) {
+    const { stage, seal, spellSeal } = getInkState(state);
+    return {
+      stage,
+      protected: (tx, ty) =>
+        !!(seal || spellSeal) && isInsideInkSeal(state, tx, ty),
+    };
+  },
   tick: tickInkWorld,
   serializeSlice: inkArchive,
   deserializeSlice: restoreInkArchive,

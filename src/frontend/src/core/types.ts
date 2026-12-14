@@ -2,6 +2,7 @@ import type { ThermalActor } from "../systems/buffs";
 import type { World } from "../systems/world/worldTypes";
 import type { GameData } from "./dataTypes";
 import type { FeatureAction } from "./features/featureRegistry";
+import type { EnemyInkPolarity, InkActionKey } from "./features/inkTypes";
 import type { GameplayCueTag } from "./gas/gameplayCues";
 
 export type RunStatus = "playing" | "won" | "dead" | "storm_lost";
@@ -81,7 +82,7 @@ export interface EnemyState extends ThermalActor {
 }
 
 export interface Projectile {
-  inkPolarity?: import("../features/ink/sim/inkAbilityConfig").EnemyInkPolarity;
+  inkPolarity?: EnemyInkPolarity;
   targetId?: string;
   sourceId?: string;
   bossStrike?: import("../systems/combat/bossFsm").BossStrike;
@@ -173,7 +174,7 @@ export interface StepInputState {
   /** Shift edge: starts the short dash (tracked outside RunState). */
   dashPressed?: boolean;
   torchStancePressed?: import("../systems/world/torchStance").TorchStanceKey;
-  inkAction?: import("../features/ink/sim/inkAbilityConfig").InkActionKey;
+  inkAction?: InkActionKey;
   featureAction?: FeatureAction;
 }
 

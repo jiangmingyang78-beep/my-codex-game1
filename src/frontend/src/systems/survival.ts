@@ -6,9 +6,6 @@ import { simFeatures } from "@/core/features/featureRegistry";
 import { getHero } from "@/core/gameData";
 import { hungerPressure } from "@/core/survivalCouplingSystem";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { absorbInkHit } from "@/features/ink/sim/inkCounter";
-import { getInkState } from "@/features/ink/sim/inkPolarity";
-import { inkResonance } from "@/features/ink/sim/inkResonance";
 import { tickBuffs } from "./buffs";
 import { inFireCircle } from "./campCircle";
 import { difficultyModifiers } from "./combat/difficultyContracts";
@@ -61,13 +58,11 @@ export function damageHero(
   const { hero } = state;
   if (state.status !== "playing" || amount <= 0) return false;
   const polarity = source?.inkPolarity;
-  const perfectPending =
+  // A resolved pre-evasion hit, even at 1x, must not be absorbed again.
+  const early =
     polarity &&
-    getInkState(state).stage === 4 &&
-    inkResonance(state).invertSec > 0;
-  let inkMultiplier = perfectPending
-    ? absorbInkHit(state, sys, polarity, 1, events, true)
-    : 1;
+    simFeatures.absorbHit(state, sys, polarity, events, "beforeEvasion");
+  let inkMultiplier = early ?? 1;
   if (inkMultiplier === 0) return false;
   if (isHeroDashInvulnerable(state)) {
     if (source)
@@ -81,8 +76,9 @@ export function damageHero(
     cause === "darkness" ||
     cause === "burn" ||
     simFeatures.isEnvironmentalDamage(cause);
-  if (polarity && !isEnvDamage && !perfectPending)
-    inkMultiplier = absorbInkHit(state, sys, polarity, 1, events);
+  if (polarity && !isEnvDamage && early === undefined)
+    inkMultiplier =
+      simFeatures.absorbHit(state, sys, polarity, events, "afterEvasion") ?? 1;
   if (inkMultiplier === 0) return false;
   if (!isEnvDamage && inkMultiplier === 1) {
     const blockCooldown = bucklerBlockCooldown(sys.data, state.inventory);

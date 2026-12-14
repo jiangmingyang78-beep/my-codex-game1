@@ -1,4 +1,5 @@
 import { checkpointMemory } from "@/core/checkpointMemory";
+import type { EnemyInkPolarity } from "@/core/features/inkTypes";
 import type { EnemyState, RunState } from "@/core/types";
 import { rules } from "../runtimeRules";
 import type { RiposteElement } from "../world/elementGrid";
@@ -37,7 +38,7 @@ export interface RiposteSource {
   x: number;
   y: number;
   enemyId?: string;
-  inkPolarity?: import("@/features/ink/sim/inkAbilityConfig").EnemyInkPolarity;
+  inkPolarity?: EnemyInkPolarity;
   bossStrike?: BossStrike;
   perfect?: boolean;
 }
