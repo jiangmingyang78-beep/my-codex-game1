@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { adventure, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
@@ -62,12 +63,36 @@ test("The Cairncollar Thrush looks up and pecks at the snow on Frost Ridge", asy
     interactive: false,
   });
   for (const key of [watch, peck]) {
-    await expect.poll(async () => (await actor(page))?.key, {
-      timeout: 15_000,
-    }).toBe(key);
-    await page.locator("canvas").first().screenshot({
-      path: info.outputPath(key.split(":")[1] + ".png"),
-    });
+    // Each peck lasts 480 ms. Check and capture the same rendered frame.
+    const frame = await page.evaluate((target) => {
+      const sprite = Reflect.get(window, "ridgeThrush");
+      const { game, cameras } = sprite.scene;
+      return new Promise<string>((resolve, reject) => {
+        const cleanup = () => {
+          clearTimeout(timeout);
+          game.events.off("postrender", sample);
+        };
+        const sample = () => {
+          const camera = cameras.main;
+          if (
+            sprite.texture.key !== target ||
+            !camera.worldView.contains(sprite.x, sprite.y) ||
+            !sprite.willRender(camera)
+          ) return;
+          cleanup();
+          resolve(game.canvas.toDataURL("image/png"));
+        };
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error(`No visible ${target} frame within 15 seconds`));
+        }, 15_000);
+        game.events.on("postrender", sample);
+      });
+    }, key);
+    await writeFile(
+      info.outputPath(key.split(":")[1] + ".png"),
+      Buffer.from(frame.split(",")[1], "base64"),
+    );
   }
   await button(page, "Pause").click();
   await button(page, "Save progress").click();

@@ -1,3 +1,13 @@
+# Emberwood · PR #33 的雪地画眉姿态检查（2026-12-14）
+
+**任务与基线**　核验 PR、手动 Pages 和定时 E2E。以 main `eda5f75` 为基线，独立分支 `codex/verify-actions-entrypoints` 从临时提交 `5d405a2` 接续。仅撤回本次输入文件注释，净差异为画眉测试及两份交接。保留旧工作区全部未提交改动。
+
+**故障与修复**　[首轮 PR 第 1 片](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49320561966/job/151765886997) 有 173 项成功，1 项等待啄食超时，最后读到 watch。每 5 秒有两段各 480 ms 的啄食，默认轮询退避到 1 秒可连续错过。改用 `game.events.on("postrender", sample)`，在相机可见且纹理匹配的同一帧保存画布，命中或 15 秒超时时清除计时器和监听器。保留 watch → peck、保存、场景清理、静态及天气检查。游戏逻辑、发布条件和零重试设置不变。
+
+**复现与验收**　执行 `pnpm build` 后运行 `pnpm exec playwright test tests/e2e/adventure-cairncollar-thrush.smoke.spec.ts --workers=1 --retries=0`，四项均须通过并生成 watch.png 和 peck.png。仅在临时测试副本中强制 reduced motion，首项应因 15 秒内没有可见 peck 而失败。
+
+**验证**　七项本地检查通过，含 999 项单测。画眉 4/4 通过，动作另重复 4/4 通过，反向对照按预期失败，临时副本已移除。[手动发布](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49320404823) 在基线提交上 26/26 成功，三个在线入口 HTTP 200。首轮 PR 已生成依赖及包体评论，失败的分片阻止通过验收。提交时仍需核对修复后的 PR 六片、真实 schedule 事件与目标提交。
+
 # Emberwood · 统一验证及 Pages 发布（2026-12-14）
 
 **任务与基线**　以 GitHub main 的 `2e3827a706de59255a2fd7322f9f5855132eb5b0` 为基线，在 `codex/actions-gates` 接续未提交的分片脚本、测试及两项时序修复。保留旧目录 `d5b8763` 的 629 项变化，未混入本次提交。此前同一提交的 [Pages](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255767060) 已发布，[独立优化检查](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255766890) 随后失败。本次取代下方历史记录的独立发布策略。

@@ -6,7 +6,6 @@ import { viewFeatures } from "../features/viewFeatureRegistry";
 export interface PolledInput {
   moveX: number;
   moveY: number;
-  /** Includes a tap released between polls as well as a held attack key. */
   attackPressed: boolean;
   interactPressed: boolean;
   pausePressed: boolean;
