@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797241036113,
+  "lastUpdate": 1797260266724,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -272,6 +272,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.34034700000006524,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "jiangmingyang78-beep",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "jiangmingyang78-beep",
+            "username": "jiangmingyang78-beep"
+          },
+          "distinct": true,
+          "id": "eda5f75ed17d447fb473859e4339e637b618e741",
+          "message": "Gate Pages on a single verified build and shard strict browser checks",
+          "timestamp": "2026-12-14T09:33:17-05:00",
+          "tree_id": "1266653d44ac78d008e724229b735cd3daa479ef",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/eda5f75ed17d447fb473859e4339e637b618e741"
+        },
+        "date": 1797260265815,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 172.275390625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 996.904296875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2059470000000374,
             "unit": "ms"
           }
         ]
