@@ -1,9 +1,56 @@
 // Fail closed: without SWC, the fallback parser misclassifies TypeScript edges.
 require("./scripts/check-swc.cjs")();
 
+// The SWC dependency extractor skips standalone aliases such as
+// type T = import("@/features/example").T. Check those AST nodes directly.
+const { readdirSync, readFileSync } = require("node:fs");
+const { dirname, join, relative, resolve, sep } = require("node:path");
+const { parseSync } = require("@swc/core");
+const sourceRoot = join(__dirname, "src/frontend/src");
+const featureRoot = join(sourceRoot, "features");
+const compositionRoot = join(sourceRoot, "core/features/defaultFeatures.ts");
+
+function checkImportTypes(node, file) {
+  if (!node || typeof node !== "object") return;
+  if (node.type === "TsImportType") {
+    const specifier = node.argument.value;
+    const target = specifier.startsWith("@/")
+      ? resolve(sourceRoot, specifier.slice(2))
+      : resolve(dirname(file), specifier);
+    if (target === featureRoot || target.startsWith(featureRoot + sep))
+      throw new Error(
+        `no-core-or-systems-to-features: ${relative(sourceRoot, file)} → ${specifier}`,
+      );
+  }
+  for (const child of Object.values(node)) checkImportTypes(child, file);
+}
+
+for (const layer of ["core", "systems"]) {
+  const dir = join(sourceRoot, layer);
+  for (const name of readdirSync(dir, { recursive: true })) {
+    if (!/\.[cm]?tsx?$/.test(name)) continue;
+    const file = join(dir, name);
+    if (file === compositionRoot) continue;
+    const text = readFileSync(file, "utf8");
+    if (!text.includes("features") || !text.includes("import")) continue;
+    const ast = parseSync(text, { syntax: "typescript", tsx: name.endsWith(".tsx") });
+    checkImportTypes(ast, file);
+  }
+}
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    {
+      name: "no-core-or-systems-to-features",
+      comment: "Only the default feature composition root may import features, including types.",
+      severity: "error",
+      from: {
+        path: "^src/frontend/src/(core|systems)/",
+        pathNot: "^src/frontend/src/core/features/defaultFeatures\\.ts$",
+      },
+      to: { path: "^src/frontend/src/features/" },
+    },
     {
       name: "no-core-or-systems-to-engine",
       comment:

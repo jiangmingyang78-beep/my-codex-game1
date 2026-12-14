@@ -1,5 +1,5 @@
-import type { Point } from "../ai/aiTypes";
 import type { TraitWorld } from "../ecs/traitWorld";
+import type { InkGestureCommand } from "../inkGestureCommand";
 import type { Check } from "../schemaChecks";
 import type {
   ActionResult,
@@ -8,90 +8,22 @@ import type {
   RunState,
   Systems,
 } from "../types";
+import type {
+  AfterStep,
+  ChemistryField,
+  Damage,
+  DamageEffect,
+  DamageSource,
+  FeatureAction,
+  FeatureData,
+  Modify,
+  SimFeatureManifest,
+} from "./featureManifest";
+import type { EnemyInkPolarity } from "./inkTypes";
 
-export type FeatureAction = { readonly id: string; readonly action: string };
-type Damage = (amount: number, cause: string) => boolean;
-type Availability = (state: RunState, sys: Systems) => boolean;
-type Interaction = (state: RunState, sys: Systems) => ActionResult | null;
-type Modify = (
-  state: RunState,
-  attribute: string,
-  base: number,
-  sys?: Systems,
-  tx?: number,
-  ty?: number,
-) => number;
-type RuleTick = (
-  state: RunState,
-  sys: Systems,
-  dt: number,
-  events: GameEvent[],
-  damage: Damage,
-) => void;
-type CommandHandler = (
-  state: RunState,
-  sys: Systems,
-  action: string,
-  events: GameEvent[],
-  damage: Damage,
-) => void;
+export type { FeatureAction, SimFeatureManifest } from "./featureManifest";
 
-type DamageSource =
-  | { kind: "strike"; enemy: EnemyState; origin: Point }
-  | { kind: "crystal"; x: number; y: number; stage: number; melee: boolean };
-type DamageEffect = {
-  damageMultiplier: number;
-  knockbackMultiplier: number;
-  recordChain: () => void;
-};
-type AfterStep = (
-  state: RunState,
-  sys: Systems,
-  dt: number,
-  events: GameEvent[],
-) => void;
-
-interface FeatureData {
-  readonly check: Check;
-  readonly publish?: (value: unknown) => void;
-}
-
-export interface SimFeatureManifest {
-  readonly id: string;
-  readonly registerData?: () => Record<string, FeatureData>;
-  readonly initState: (state: RunState, sys: Systems) => void;
-  readonly actions?: readonly string[];
-  readonly handleCommand?: CommandHandler;
-  readonly tick: RuleTick;
-  readonly serializeSlice: (state: RunState) => unknown;
-  readonly deserializeSlice: (
-    state: RunState,
-    sys: Systems,
-    raw: unknown,
-  ) => void;
-  readonly modify?: Modify;
-  readonly damageCauses?: readonly string[];
-  readonly blocksDamage?: (state: RunState, cause: string) => boolean;
-  readonly canInteract?: Availability;
-  readonly interact?: Interaction;
-  readonly onBeforeDamage?: (
-    state: RunState,
-    sys: Systems,
-    source: DamageSource,
-    events: GameEvent[],
-  ) => DamageEffect | undefined;
-  readonly onAfterStep?: AfterStep;
-  readonly onLootRoll?: (state: RunState) => number;
-  readonly onRiposte?: (state: RunState, sys: Systems) => number;
-  readonly digest?: (state: RunState) => readonly unknown[];
-  readonly hasTag?: (state: RunState, tag: string, sys: Systems) => boolean;
-  readonly publishTraits?: (
-    state: RunState,
-    sys: Systems,
-    world: TraitWorld,
-    entity: number,
-  ) => void;
-}
+const neutralField: ChemistryField = { stage: 0, protected: () => false };
 
 export class FeatureRegistry {
   private readonly manifests = new Map<string, SimFeatureManifest>();
@@ -199,12 +131,64 @@ export class FeatureRegistry {
     return false;
   }
 
-  interact(state: RunState, sys: Systems): ActionResult | null {
+  interact(
+    state: RunState,
+    sys: Systems,
+    phase: "priority" | "fallback" = "fallback",
+  ): ActionResult | null {
+    const hook = phase === "priority" ? "priorityInteract" : "interact";
     for (const feature of this.manifests.values()) {
-      const result = feature.interact?.(state, sys);
+      const result = feature[hook]?.(state, sys);
       if (result) return result;
     }
     return null;
+  }
+
+  castGesture(
+    state: RunState,
+    sys: Systems,
+    command: InkGestureCommand,
+    events: GameEvent[],
+  ): boolean {
+    for (const feature of this.manifests.values())
+      if (feature.castGesture)
+        return feature.castGesture(state, sys, command, events);
+    return false;
+  }
+
+  enemyPolarity(
+    state: RunState,
+    sys: Systems,
+    enemy: EnemyState,
+  ): EnemyInkPolarity | undefined {
+    for (const feature of this.manifests.values()) {
+      const value = feature.enemyPolarity?.(state, sys, enemy);
+      if (value !== undefined) return value;
+    }
+  }
+
+  absorbHit(
+    state: RunState,
+    sys: Systems,
+    polarity: EnemyInkPolarity,
+    events: GameEvent[],
+    phase: "beforeEvasion" | "afterEvasion",
+  ): number | undefined {
+    for (const feature of this.manifests.values()) {
+      const value = feature.absorbHit?.(state, sys, polarity, events, phase);
+      if (value !== undefined) return value;
+    }
+  }
+
+  chemistryField(state: RunState): ChemistryField {
+    for (const feature of this.manifests.values())
+      if (feature.chemistryField) return feature.chemistryField(state);
+    return neutralField;
+  }
+
+  releaseBursts(state: RunState, sys: Systems, events: GameEvent[]): void {
+    for (const feature of this.manifests.values())
+      feature.releaseBursts?.(state, sys, events);
   }
 
   onBeforeDamage(

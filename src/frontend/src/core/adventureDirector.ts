@@ -1,5 +1,5 @@
 import { enemyIds } from "@/core/enemyRoster";
-import { getInkState } from "@/features/ink/sim/inkPolarity";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { PLAYER } from "@/systems/combat/ecology";
 import { isEternalRun } from "@/systems/eternal/eternalRuntime";
 import { heroMaxHp } from "@/systems/itemEffects";
@@ -51,7 +51,7 @@ function readers(state: RunState, sys: Systems) {
           (state.survivalCondition?.temperature ?? coldReference) /
             coldReference,
         threat: threat / threatBudget,
-        ink: getInkState(state).stage,
+        ink: simFeatures.modify(state, "chemistryStage", 0),
         shelter: hero.inFire,
       };
     },

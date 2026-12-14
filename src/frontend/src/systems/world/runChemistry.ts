@@ -1,8 +1,8 @@
 import { exposeChemistry } from "@/core/chemistryStatus";
 import { chemistryRules } from "@/core/elementAttributes";
 import { enemyIds } from "@/core/enemyRoster";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import { getInkState, isInsideInkSeal } from "@/features/ink/sim/inkPolarity";
 import { forEachFireSource } from "../campCircle";
 import { runTerrain } from "./runTerrain";
 import { torchStance } from "./torchStance";
@@ -15,7 +15,7 @@ export function stepRunChemistry(
 ) {
   const grid = state.elements;
   if (!grid.chemistry.ready(dt)) return;
-  const { stage, seal, spellSeal } = getInkState(state);
+  const { stage, protected: inside } = simFeatures.chemistryField(state);
   const size = sys.world.tileSize;
   const x = Math.floor(state.hero.x / size);
   const y = Math.floor(state.hero.y / size);
@@ -32,8 +32,6 @@ export function stepRunChemistry(
   });
   if (state.hero.light > 0 && torchStance(state).stance === "flare")
     heat.push({ x, y });
-  const inside = (tx: number, ty: number) =>
-    !!(seal || spellSeal) && isInsideInkSeal(state, tx, ty);
   const baseWater = (tx: number, ty: number) =>
     terrain.waterSource?.(tx, ty) === true;
   grid.chemistry.advance(

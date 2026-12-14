@@ -4,7 +4,6 @@ import { simFeatures } from "@/core/features/featureRegistry";
 import { itemName } from "@/core/gameData";
 import { reasonMessage } from "@/core/messages";
 import type { ActionResult, GameEvent, RunState, Systems } from "@/core/types";
-import { chargedInkRift, harvestInkRift } from "@/features/ink/sim/inkRift";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { breakNearbyCrystal } from "../combat/chemistryCrystal";
 import { addItem, removeItems } from "../inventory";
@@ -187,9 +186,9 @@ export function interact(
   sys: Systems,
   targetId?: string,
 ): ActionResult {
-  if (!targetId && chargedInkRift(state, sys)) {
-    const charged = harvestInkRift(state, sys);
-    if (charged) return charged;
+  if (!targetId) {
+    const priority = simFeatures.interact(state, sys, "priority");
+    if (priority) return priority;
   }
   const o = targetId
     ? (sys.world.objects.get(targetId) ?? null)

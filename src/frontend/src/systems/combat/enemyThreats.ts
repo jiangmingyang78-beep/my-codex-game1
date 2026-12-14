@@ -1,6 +1,7 @@
 import type { Point } from "@/core/ai/aiTypes";
 import type { EnemyAttack } from "@/core/dataTypes";
 import { EVT, makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { distance2D } from "@/core/spatialHash";
 import type {
   EnemyState,
@@ -9,7 +10,6 @@ import type {
   RunState,
   Systems,
 } from "@/core/types";
-import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
 import { damageHero } from "../survival";
 import { blockedAt } from "../world/collision";
 import { bossStrikeToken } from "./bossFsm";
@@ -113,7 +113,8 @@ export function strike(
   if (target === state.hero) {
     const enemy = state.enemiesById[attackerId];
     const inkPolarity =
-      projectile?.inkPolarity ?? (enemy && enemyInkPolarity(state, sys, enemy));
+      projectile?.inkPolarity ??
+      (enemy && simFeatures.enemyPolarity(state, sys, enemy));
     return damageHero(state, sys, damage, events, cause, {
       x: origin.x,
       y: origin.y,
