@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797272691622,
+  "lastUpdate": 1797281484493,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -350,6 +350,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.25748200000009547,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0099ad375c5fac9b098fcdb884ac3c976dc1c5c3",
+          "message": "Route remaining ink simulation dependencies through feature hooks (#34)\n\n- Route gesture commands, enemy and projectile polarity, hit absorption, rift interactions, chemistry and bursts through the simulation registry.\n- Preserve the two absorption phases, charged rift priority and existing burst entry point.\n- Move shared literal types into core and re-export them from the ink configuration.\n- Enforce the core and systems boundary for runtime and type imports, including inline type aliases. Keep defaultFeatures.ts as the sole composition root.",
+          "timestamp": "2026-12-14T15:17:17-05:00",
+          "tree_id": "7a7459b11990335f12572e94f31f0da45bc8a27d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/0099ad375c5fac9b098fcdb884ac3c976dc1c5c3"
+        },
+        "date": 1797281483757,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 172.271484375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 997.1904296875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2189260000000104,
             "unit": "ms"
           }
         ]
