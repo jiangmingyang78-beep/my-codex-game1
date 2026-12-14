@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797260266724,
+  "lastUpdate": 1797272691622,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -311,6 +311,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2059470000000374,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "distinct": false,
+          "id": "49eef2775b8261ab15ae3b68c1d2ba785947842b",
+          "message": "Route strike, crystal pulse and loot rules through simulation hooks\n\nResolve polarity at the original hit site, record shatter and kill chains separately, and roll drops after the kill callback. Dispatch optional after-step handlers after the director without moving the existing feature tick.",
+          "timestamp": "2026-12-14T12:26:00-05:00",
+          "tree_id": "2e727078c915e706275ec82be7ee77d1b0c9dd6d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/49eef2775b8261ab15ae3b68c1d2ba785947842b"
+        },
+        "date": 1797272690836,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 172.28125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 997.19140625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.25748200000009547,
             "unit": "ms"
           }
         ]
