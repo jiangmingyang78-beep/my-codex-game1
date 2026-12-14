@@ -9,7 +9,13 @@ export function createCampTechAndCraft(deps) {
 
   function stockCanPay(cost) {
     const { survival } = getState();
-    return Object.entries(cost).every(([id, n]) => survival.stock[id] >= n);
+    if (cost == null)
+      throw new TypeError("Cannot convert undefined or null to object");
+    for (const id in cost) {
+      if (Object.hasOwn(cost, id) && !(survival.stock[id] >= cost[id]))
+        return false;
+    }
+    return true;
   }
 
   function stockPay(cost) {
@@ -28,10 +34,15 @@ export function createCampTechAndCraft(deps) {
       : primary;
   }
 
-  const costLabel = (cost) =>
-    Object.entries(cost)
-      .map(([id, n]) => `${stockLabels[id]} ×${n}`)
-      .join(" · ");
+  function costLabel(cost) {
+    let label = "";
+    let separator = "";
+    for (const [id, amount] of Object.entries(cost)) {
+      label += `${separator}${stockLabels[id]} ×${amount}`;
+      separator = " · ";
+    }
+    return label;
+  }
 
   let crafting;
   let packUi;

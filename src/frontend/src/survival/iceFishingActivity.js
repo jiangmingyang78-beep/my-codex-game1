@@ -104,6 +104,11 @@ export function createIceFishingActivity(deps) {
     if (!spot) return false;
     const { player } = getState();
     const at = spotCenters.get(spot) ?? point(spot.x, spot.y);
+    if (
+      Math.abs(player.x - at.x) > FISHING_REACH ||
+      Math.abs(player.y - at.y) > FISHING_REACH
+    )
+      return false;
     const reach = distance(player, at);
     return reach <= FISHING_REACH && deps.clearCombatPath(player, at, reach);
   }

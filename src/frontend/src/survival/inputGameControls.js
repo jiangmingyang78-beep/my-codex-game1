@@ -177,13 +177,19 @@ export function bindInputCampPanels(deps, { getSurvivalCamp, canReachCell }) {
     const id = event.target.closest("button[data-donate]")?.dataset.donate;
     if (id) contributeCampProject(id);
   });
-  $("closePack").addEventListener("click", () => $("packDialog").close());
-  $("packDialog").addEventListener("close", () => {
-    if (getState().phase !== "pack") return;
+  const pack = $("packDialog");
+  function resumeAfterPack() {
+    // A queued close can arrive after the next kiln has opened.
+    if (pack.open || getState().phase !== "pack") return;
     cancelCraft();
     setPhase("play");
     $("openPack").focus();
+  }
+  $("closePack").addEventListener("click", () => {
+    pack.close();
+    resumeAfterPack();
   });
+  pack.addEventListener("close", resumeAfterPack);
   $("recipeList").addEventListener("click", (event) => {
     const id = event.target.closest("[data-recipe]")?.dataset.recipe;
     if (id)

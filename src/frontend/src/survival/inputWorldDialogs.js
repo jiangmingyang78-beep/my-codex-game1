@@ -81,15 +81,17 @@ export function bindInputWorldDialogs(deps) {
   };
   $("cozyMode").addEventListener("change", saveComfortSettings);
   $("peacefulNight").addEventListener("change", saveComfortSettings);
-  $("closeSurvivalSettings").addEventListener("click", () =>
-    settingsDialog.close(),
-  );
-  settingsDialog.addEventListener("close", () => {
-    if (getState().phase === "settings") {
-      setPhase("play");
-      $("survivalSettings").focus();
-    }
+  function resumeAfterSettings() {
+    if (settingsDialog.open || getState().phase !== "settings") return;
+    setPhase("play");
+    $("survivalSettings").focus();
+  }
+  $("closeSurvivalSettings").addEventListener("click", () => {
+    settingsDialog.close();
+    // Native focus returns before the queued close event. Accept hotkeys immediately.
+    resumeAfterSettings();
   });
+  settingsDialog.addEventListener("close", resumeAfterSettings);
 
   $("iceFishingAction").addEventListener("click", () => {
     const spot = nearIceFishingSpot();

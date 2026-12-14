@@ -20,14 +20,15 @@ export function createRendererPrimitives(deps, actionState) {
   }
 
   function sprite(art, x, y, mirror = false) {
-    const left = Math.round(x) - art.anchorX;
+    const snappedX = Math.round(x);
+    const left = snappedX - art.anchorX;
     const top = Math.round(y) - art.anchorY;
     if (!mirror) {
       ctx.drawImage(art.image, left, top);
       return;
     }
     ctx.save();
-    ctx.translate(2 * Math.round(x) + 1, 0);
+    ctx.translate(2 * snappedX + 1, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(art.image, left, top);
     ctx.restore();
@@ -40,14 +41,16 @@ export function createRendererPrimitives(deps, actionState) {
 
   function altarDraw(a, i) {
     const { lit } = getState();
-    const { flame } = getTerrainHelpers();
     const { x, y } = point(a.x, a.y);
     if (!inView(x, y)) return;
     const active = lit.has(a.sealId);
     castShadow(x, y + 3, 13, 4, 0.63);
     sprite(pedestalArt, x, y);
     sprite(active ? actionState.sealRunes[i] : dullSealRune, x, y - 4);
-    if (active) flame(x, y - 15, a.color);
+    if (active) {
+      const { flame } = getTerrainHelpers();
+      flame(x, y - 15, a.color);
+    }
   }
 
   function gateDraw() {

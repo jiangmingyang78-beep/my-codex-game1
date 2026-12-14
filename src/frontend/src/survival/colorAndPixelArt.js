@@ -141,14 +141,16 @@ export function pixelArt(
   });
   const offsetX = Math.floor((image.width - width) / 2);
   const offsetY = Math.floor((image.height - rows.length) / 2);
-  const outlineMap = new Uint8Array(image.width * image.height);
+  const outlineMap = refine
+    ? new Uint8Array(image.width * image.height)
+    : undefined;
   for (let y = 0; y < rows.length; y++) {
     const row = rows[y];
     for (let x = 0; x < row.length; x++) {
       if (row[x] === ".") continue;
       painter.fillStyle = palette[row[x]];
       painter.fillRect(x + offsetX, y + offsetY, 1, 1);
-      if (row[x] === "o")
+      if (outlineMap && row[x] === "o")
         outlineMap[(y + offsetY) * image.width + x + offsetX] = 1;
     }
   }

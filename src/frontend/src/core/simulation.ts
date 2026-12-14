@@ -43,13 +43,10 @@ export class Simulation {
     input: this.input,
     commands: this.commands,
   };
-  private readonly simulate = (state: RunState, systems: Systems) => {
-    const sec = this.request.sec;
-    const events = step(state, this.request, systems);
-    this.afterTick?.(state, systems, sec, events);
-    settleContractEvents(state, events, systems.data);
-    return events;
-  };
+  // Cache one callback per run. Resolve the rule method on the live prototype
+  // so a hot swap (or rollback) also switches the imported step implementation.
+  private readonly simulate = (state: RunState, systems: Systems) =>
+    this.simulateStep(state, systems);
   observer?: TickObserver;
 
   constructor(
@@ -138,6 +135,14 @@ export class Simulation {
 
   snapshot() {
     return this.state.snapshot(this.clock.ticks);
+  }
+
+  private simulateStep(state: RunState, systems: Systems) {
+    const sec = this.request.sec;
+    const events = step(state, this.request, systems);
+    this.afterTick?.(state, systems, sec, events);
+    settleContractEvents(state, events, systems.data);
+    return events;
   }
 
   private tick(sec: number): void {

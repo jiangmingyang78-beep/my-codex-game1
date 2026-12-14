@@ -1,3 +1,4 @@
+import { createHeldKeys } from "./heldKeys.js";
 import { survivalInkKey } from "./inkCombat.js";
 
 const movementKeys = new Set([
@@ -29,7 +30,14 @@ export function bindInputKeyboard(deps) {
     eat,
   } = deps;
 
+  const keyboard = Symbol("keyboard");
+  const held = createHeldKeys(keys);
+
   function press(key) {
+    pressFrom(key, keyboard);
+  }
+
+  function pressFrom(key, source) {
     const { phase } = getState();
     if (key === "escape") {
       if (phase === "menu") continueSurvival();
@@ -37,9 +45,9 @@ export function bindInputKeyboard(deps) {
       return;
     }
     if (phase !== "play") return;
-    if (key === "e" && !keys.has(key)) setInteractionBuffered(true);
-    if (key === " " && !keys.has(key)) setAttackBuffer(0.15);
-    keys.add(key);
+    if (!held.press(key, source)) return;
+    if (key === "e") setInteractionBuffered(true);
+    if (key === " ") setAttackBuffer(0.15);
   }
 
   window.addEventListener("keydown", (event) => {
@@ -125,10 +133,10 @@ export function bindInputKeyboard(deps) {
   });
 
   window.addEventListener("keyup", (event) =>
-    keys.delete(event.key.toLowerCase()),
+    held.release(event.key.toLowerCase(), keyboard),
   );
   window.addEventListener("blur", () => {
-    keys.clear();
+    held.clear();
     if (getState().phase === "play") togglePause();
   });
 
@@ -136,9 +144,10 @@ export function bindInputKeyboard(deps) {
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
-      press(button.dataset.key);
+      pressFrom(button.dataset.key, event.pointerId);
     });
-    const releaseKey = () => keys.delete(button.dataset.key);
+    const releaseKey = (event) =>
+      held.release(button.dataset.key, event.pointerId);
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
       button.addEventListener(type, releaseKey);
     }

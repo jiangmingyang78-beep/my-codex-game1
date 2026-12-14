@@ -4,6 +4,7 @@ import { SIZE } from "./config.js";
 
 const PT = particleData.types;
 const rr = (a, b) => a + Math.random() * (b - a);
+const fullAim = () => rr(0, 6.283);
 
 const resolveNum = (v, i) => {
   if (typeof v === "number") return v;
@@ -13,16 +14,22 @@ const resolveNum = (v, i) => {
   return v[0] === "$chance" ? (Math.random() < v[1] ? v[2] : v[3]) : 0;
 };
 
-const resolveColor = (v, i, c, lightOf) => {
-  if (typeof v === "string") return c[v] ?? v;
+const resolveColor = (v, i, c, lightOf, primary) => {
+  if (typeof v === "string") return (v === "$c0" ? primary : c[v]) ?? v;
   if (v[0] === "$shift")
-    return lightOf(resolveColor(v[1], i, c, lightOf), v[2]);
+    return lightOf(resolveColor(v[1], i, c, lightOf, primary), v[2]);
   if (v[0] === "$mod")
-    return resolveColor(i % v[1] ? v[3] : v[2], i, c, lightOf);
+    return resolveColor(i % v[1] ? v[3] : v[2], i, c, lightOf, primary);
   if (v[0] === "$chance")
-    return resolveColor(Math.random() < v[1] ? v[2] : v[3], i, c, lightOf);
+    return resolveColor(
+      Math.random() < v[1] ? v[2] : v[3],
+      i,
+      c,
+      lightOf,
+      primary,
+    );
   if (v[0] === "$roll")
-    return resolveColor(c.roll < v[1] ? v[2] : v[3], i, c, lightOf);
+    return resolveColor(c.roll < v[1] ? v[2] : v[3], i, c, lightOf, primary);
   if (v[0] === "$pick") return c[v[1]][(Math.random() * c[v[1]].length) | 0];
   return v;
 };
@@ -40,7 +47,7 @@ export function createParticleEmitters({
     const a = aimFn ? aimFn() : 0;
     const sp = spec.sp !== undefined ? resolveNum(spec.sp, i) : 0;
     const c0 = resolveColor(spec.c0, i, colors, lightOf);
-    const c1 = resolveColor(spec.c1, i, { ...colors, $c0: c0 }, lightOf);
+    const c1 = resolveColor(spec.c1, i, colors, lightOf, c0);
     const dx =
       spec.dx !== undefined
         ? resolveNum(spec.dx, i)
@@ -119,14 +126,14 @@ export function createParticleEmitters({
   function sparks(x, y, color, n, kind = "magic", dx = 0, dy = 0) {
     const count = Math.min(n, 48);
     const directed = dx !== 0 || dy !== 0;
-    const heading = Math.atan2(dy, dx);
+    const heading = directed ? Math.atan2(dy, dx) : 0;
     const aim = () =>
       directed ? heading + (Math.random() - 0.5) * 1.7 : Math.random() * 6.2832;
     const a0 = kind === "dust" ? aim() : 0;
     const aimModes = {
       aim,
       dust: () => (directed ? a0 + rr(-0.5, 0.5) : aim()),
-      full: () => rr(0, 6.283),
+      full: fullAim,
     };
     const colors = {
       $color: color,

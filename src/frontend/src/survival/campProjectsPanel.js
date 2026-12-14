@@ -99,12 +99,20 @@ export function createCampProjectsPanel(deps) {
         const atHearth = campProjectAtHearth(id);
         const nearby = atHearth ? atFire : nearDesk;
         const missing = done ? [] : missingCampProjects(progress, id);
-        const canDonate =
-          nearby &&
-          !done &&
-          missing.length === 0 &&
-          Object.keys(campProjectContribution(progress, id, survival.stock))
-            .length > 0;
+        const accepting = nearby && !done && missing.length === 0;
+        const offered = accepting ? Object.create(null) : null;
+        const delivered = progress[id];
+        let canDonate = false;
+        let materials = "";
+        for (const [item, needed] of Object.entries(project.cost)) {
+          const count = delivered?.[item] ?? 0;
+          if (offered) {
+            const held = survival.stock[item] ?? 0;
+            offered[item] = count + held;
+            if (Math.min(needed - count, held) > 0) canDonate = true;
+          }
+          materials += `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]} contribution to ${project.name}" aria-valuetext="${count} of ${needed} contributed"></progress></li>`;
+        }
         const label = done
           ? id === "watchPyre" && !lit
             ? "Built. Add fuel to the campfire."
@@ -118,26 +126,9 @@ export function createCampProjectsPanel(deps) {
               : canDonate
                 ? "Contribute available materials"
                 : "Required materials missing";
-        const costs = Object.entries(project.cost);
-        const shortage =
-          !done && nearby && missing.length === 0
-            ? materialShortfall(
-                project.cost,
-                Object.fromEntries(
-                  costs.map(([item]) => [
-                    item,
-                    (progress[id]?.[item] ?? 0) + (survival.stock[item] ?? 0),
-                  ]),
-                ),
-                stockLabels,
-              )
-            : "";
-        const materials = costs
-          .map(([item, needed]) => {
-            const count = progress[id]?.[item] ?? 0;
-            return `<li data-complete="${count === needed}"><span>${stockLabels[item]}</span><span>${count} / ${needed}</span><progress max="${needed}" value="${count}" aria-label="${stockLabels[item]} contribution to ${project.name}" aria-valuetext="${count} of ${needed} contributed"></progress></li>`;
-          })
-          .join("");
+        const shortage = offered
+          ? materialShortfall(project.cost, offered, stockLabels)
+          : "";
         return `<article class="tech-node" data-learned="${done}" data-project="${id}" tabindex="-1"><h4>${project.tier ? `T${project.tier} · ` : ""}${project.name}</h4><p>${project.detail}</p><ul class="camp-materials">${materials}</ul>${shortage ? `<p class="camp-shortage">${shortage} to finish.</p>` : ""}<button type="button" data-donate="${id}"${canDonate ? "" : " disabled"}>${label}</button></article>`;
       })
       .join("");
