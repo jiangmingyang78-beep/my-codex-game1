@@ -11,34 +11,11 @@ export { type ZzfxName, harvestFrequency, isZzfxName } from "./zzfxPresets";
 const SAMPLE_RATE = 22_050;
 const TAU = Math.PI * 2;
 const buffers = new WeakMap<AudioContext, Map<string, AudioBuffer>>();
-let context: AudioContext | undefined;
-
-/** Called by the shared gesture handler, including on browsers with prefixed Web Audio. */
-export function unlockAudioContext(): void {
-  if (typeof window === "undefined") return;
-  const Audio =
-    window.AudioContext ??
-    (window as Window & { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
-  if (!Audio) return;
-  if (!context || context.state === "closed") {
-    try {
-      context = new Audio();
-    } catch {
-      return;
-    }
-  }
-  if (context.state !== "running") void context.resume().catch(() => {});
-}
-
-export function runningAudioContext(): AudioContext | undefined {
-  return context?.state === "running" ? context : undefined;
-}
-
-/** Includes suspended/pending contexts so lifecycle guards can observe delayed unlocks. */
-export function lifecycleAudioContext(): AudioContext | undefined {
-  return context;
-}
+export {
+  runningAudioContext,
+  lifecycleAudioContext,
+  unlockAudioContext,
+} from "@/audio/audioRuntime";
 
 /** Mix short swept voices into one PCM clip with a plucked envelope. */
 function renderVoice(samples: Float32Array, voice: ZzfxVoice): void {

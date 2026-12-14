@@ -1,17 +1,33 @@
-import wetSnowLeft from "../assets/survival/wet-snow-left.ogg";
-import wetSnowRight from "../assets/survival/wet-snow-right.ogg";
+// @ts-check
+
+import {
+  isAudioMuted,
+  lifecycleAudioContext,
+  runningAudioMix,
+  setAudioMuted,
+  unlockAudioContext,
+  withSoundEffect,
+} from "../audio/audioRuntime";
 import {
   isProceduralSound,
   playProceduralCue,
 } from "../audio/proceduralSounds";
 import { reserveVoice } from "../audio/voiceBudget";
 import survivalSounds from "../data/survivalSfx.json";
-import { playContextSfx } from "../game/audio/sfx.ts";
-import { playZzfx } from "../game/audio/zzfx.ts";
+import { playContextSfx } from "../game/audio/sfx";
+import { playZzfx } from "../game/audio/zzfx";
 
-const wetSnowClips = { wetSnowLeft, wetSnowRight };
+const wetSnowClips = {
+  wetSnowLeft: new URL("../assets/survival/wet-snow-left.ogg", import.meta.url)
+    .href,
+  wetSnowRight: new URL(
+    "../assets/survival/wet-snow-right.ogg",
+    import.meta.url,
+  ).href,
+};
 
 // PCM effects rendered with grumdrig/jsfxr (Unlicense).
+/** @type {Record<string, string>} */
 const soundBank = {
   swing:
     "gIB/f4CAf39/gIB/f4GAf3+AgIB/f36AgX5+f4B+f4KBf36AgXx+goKBgoKBg4B+f3x+gYKBfXx+gn16f4SCf3+Bf35/g4N+fXp9gX5+hICBfoSFfn+DfXyEf3d+hIWCfHyHf3t7fnh9hIF8f4aAdXV7e4F/e4KAe4CCg4d+i4F4fHx9hod8gH14fX13fX2GgX2MiX+Af3V/gIuHhoiChX57gH55e4+Lg4R+bnl+e4mAhIN6kpWEeHd6hXp8fnZ8gXt4fYaNgnd6hY2AiIGElHt5hY6LfYB/c3KEhYWNhnJpcYd1ZHiMg3Z8iHyHl4ZvbYJ5bHSDe4mGeXCOjHt+k5VxZ3h8gHuIf3eGh3JzeI+EcoGVmYN0gYp7mItlkJF0i42OeXd+fXpoan+Cf4+GaIaFfYWGaoGHeomDend6joeFfYONfGdxb3+NdnB+cXWLmp6JdoKCgoKJj4KMhmh0gHJzcXl7hXtkhXZffHh9hod2bZCOgIGOgYGTeXqTj4J7boeLb3RwYHSNmn17n5h8fH6Hj3+EkIuAcn9/cXiTfHN0jopxfHh6e3d+e26PnoeIgoqTjnteX3d8fYV6hnp6fXV/cGx/goSGe31/eot6h4NhYYiWjod5gniFh5WDi4aNjop/hGuJlIRtdoV0aWt9ZnmSjm10gIB4d4R8dZGNf3R/iY2QiHt+mJZ8ZYeHZmp8gW1wk4KHjX9ucY2Pe314fHp4fIp8aHGReIKOh3Bqb4iajYmJf4aAg29/iISMeXyKeW5+bnJ+g4Z0fY+WhXlmeHt+kotsjqJ/eoqPj312cHmRjIJ4dW9seIeRi3eehXWDgYaBgoycjod3gZORkIWDjIZfb3d8i498d3OAkZF7bXZ7d3KJcIOVkoF9dYGXjneDi2tog4SBgX5mcZJ7dY+NiHB9k392iHKHjWxhanWKjHZaXXd7d22LmXONj3iFool4e3qGgZh/kIiGf3lvgH9tfHt4jI15e355gY1ucYp/hJd5Z4OEf3J2godteI+FaoOKbnt8mYx0hIFfZ4GGmIRwkJSDfWxxaG2NjY6Gg390hYN4bHeDfYSDhZKPnJeJe3B/jHWEjJmVi4F9YWZxe3Bvgol9f4x7en+TfHSSln5re4uXl39yintjhJB9d4WBeneLjYFraHyPd311cYuch4iShWRoi4dye2VfdneNdHR5eoKEcImVd22OioKDYXiekXiElnyBgn2BepCQiXZten9mfo93d3eLj4h1eY56e494dZCUgXBsgY6Qh25+iHeGjXlyY3ONlohnan9/i5SXe4uVeHmHgmZmcX+Ffmh5l5t3b391b5OOjnVtg4d9fWdxgohudXt1fIN+f3mNk3ZkfI+WjZWUjnh9hG5ojYyTg32DiZWEeHZ9jnppgYyNgoaDiHiFj4h4b3OCfXZmbndxjpSFhH19h5J0fZaMg36MkI6TjYt+iIV9fXd6bXRtZXuHj4CEgGd9im53e31tdoV1doeKgoyKh4uPgW6Bgmlodo2EhIV6gH9ygHV9koJ8gm1ohoKEhJJ7d3R4hZZ9doJ9dHB4j315iY+PeWyEdnNzj5OCe3R0fYp3fYB7dXR8j4d3dX14kI99kYaAe2ZyjH54e4F9fYyLi4uFdo2Pj3pufW98g3OGeHh6iYmHboGBbIGVjIJ3bIeUiYOFeo+Dc2hycoyKdn6CeIF7gX94hJiBe26Kh3h9iXtzdHOJgIKNi3t0g4+IhXiAeI+Me4t6gop0eHVtiYxrcoKAgoSBiIuHhn56eouPhXV+fIJ/dYiSg4B3bXeHg4N8cGR6lIh8fnp/eoZ9g4ZyZX6AjJGDgW5phZKBcXKDgXxocI2AiY2LjIKBcoGIiX9+f4N5fJCCcHV2hJV9gpWQeXJ9iXtyd32Lg3t0g39udXx2dHl6dYR3hYZ+fXt4gIODiYeAgoN4e5CJd4OCgn9zh46AfX6Eg3uAfYCBgIeIioWHfYeHfnlxcX6Vhmxue4WLgoKHjYqDg4CQj4F1bWt+gIdzdYaOemh0d39+dHmIcnR0coeCcYF+d4WPi4uNe2qFh4yGhoqDeneDiH1zfoRyfoqMe398cHmAgnR6lIZme5WSd3d7fnh/h3h7end5d3J8c3F8kZSFfo2XiId6g4qCh4OMiYCEiYSHinp8eHSHg3yCfnJ3gX1yeISHhHBsfIeIdGx3g3qChpGPhIB6iJB0d4SMfXuKhYJzcXx4c4GNf3d9iH1uhoh3g4B8hIB5foR8goJ6eo+QdHFzfXd5f3p1gYN/gX95eX19g496d4J2f4GBh4x7fYp9dn18fX6BioiHfomFent7hIB2gn57hYuBgHyFeXl6foiKdICTgX13gIWIeYF8fYKNfHaCdnKCiXxsd4OEf3p9fXZ5gYd9eIGIiIF+eoGJeHd/h4SCi4iIjnZ+enaBiIp/foCJh4N4e4SDeXeDgoFzeX9+goyKhnx7fYeFfISIgHqCgH2DgHZ/d3mFfoSLgHyAfH6KenJ1goN2eIaIhYF8gIeOiXV6e3R+e32KiHiEfXd7i4d2eX+Ig316fYOJjIeJhYN9gHd9dnuChoSFeYuNenuKiYeAcXh+fYl+cn2Bf4KLioZ6f4Z8fnZ8g4R/gn+DgXR7d3+PhnR9gH55iYyBen6BfIGMh3+Be31/goCCeXh/hIWCgH18eYWDgX6DiIJ6f4KFeHR+gICDhHaCh4N1fo6CeoSCfXl/hHt6g3+DiIl+gHl4fn6BiX99eXR3hYiAdHV7iIuJhIN7fIZ+d4R/gnx+gXhygH6Ag317doeJg36Ae3N9gn92gYV1c3p6hIiBgoiCe4SGf4WDeXeCf3N2eXx/goKChXt4fIJ8gIV/e359i4V8d3Z6g4N+hIZ/gn+Cf4KEgXyFiHqCjX5+gH6HiIOHiHt6e3h+gIF9f32DiX2CiXt5gHx5fIOHgH6Ah4t+dn6Bg4KAfHuAgX+FfX6Hgnp/goOAf4F9e4WAeH+Hg4aDfX18enl4fYOBe4KCeX98e3yAfnl8gYCDgH18f3qFgX9/hIOBf4N8dnt9e3x/g3t9eH+KgX+Gg4aGg4WGgH6Cg4GEfXt7e4CCent7f4J4fn+EgX9/hICAhoaEeXmBfHyDgX5+f35+eXZ7enmAg3yAf4F/foOGgn+AfICGfnl8gXx+g4F+gH59g4d/hIaDf3x9e3p8fYOFgn6BgYCEgnl8f4F9hIZ+eoGBfXh6g4WAfYF+fIGChYF+g4eDfX58foF9e35/fX6BgYOBf3+Af4SAeX57fnx+goCAhoSAf39+foSFgXt5fn6Cg4F8gIN/f4KEfH2DhIN/gIOAfYCDg3+CgX97e32Agnx9f4GDgYF+f4F9gH96e35/f36BgIF/f4F+fH9/g4ODfn1+gX18gH5+gIF8fX9/gH+CgX5+f4F+goF9gH+AgYB9f39+f39+f4OAe32DgH6BgX9/fX+Bg4J9f4B/gX59f4GAf4CAg4R9fYF9fX2AgYCCgH6BhIF+f399fICBfX6Af4CAgIGAfn6CgH5+gYOBfoCCgoF/gIJ+fIB/fX9+fYB+gH9+f3+AgICBgIGAgH5/f359fn9+foB/gYKBf3+AgX9+f4B/f3+AgoGAgYCAgICBgIGAgH9/gH5/gIGAgIF/f4CAf35/f39+foB/f4CAgYGAf4GBgIB/f3+AgICBf4B/fn9/f39/f4B/f4CAgIB/f4CAgIB/f39/gH9/gH9/gICAgIB/f39/f3+Af39/f3+Af4B/f39/f4CAgICAgIB/f3+Af4CAgIB/gIB/f3+AgIB/f39/f4CAgIB/gA==",
@@ -34,6 +50,7 @@ const soundBank = {
   cue: "gIKEhYeIiouNjo+QkpKTlJWVlpaWlpaWlpWVlJOTkpGPjo2LiomHhYSCgH99e3p4d3V0cnFwb21tbGtqamlpaWlpaWlqamtsbG1ucHFydHV3eHp7fX+AgoSFh4iKi42Oj5GSk5OUlZWWlpaWlpaWlZWUk5KRkI+OjYuKiIeFg4KAfn17eXh2dXNycW9ubWxra2pqaWlpaWlpaWpqa2xtbm9wcXN0dnd5e3x+gIGDhYaIiYuMjo+QkZKTlJWVlpaWlpaWlpWVlJSTkpGQjo2MiomHhoSCgX99e3p4d3V0cnFwb21sbGtqamlpaWlpaWlqamtsbW5vcHFzdHZ3eXp8fn+Bg4SGiImLjI6PkJGSk5SVlZaWlpaWlpaVlZSUk5KRj46Ni4qIh4WEgoB/fXt6eHZ1c3Jxb25tbGtramlpaWlpaWlpamtrbG1ub3Fyc3V2eHl7fX6AgoOFh4iKi42Oj5GSk5OUlZWWlpaWlpaWlZWUk5KRkI+NjIuJiIaEg4F/fnx6eXd1dHJxcG9ubWxramppaWlpaWlpamprbG1ub3Byc3R2d3l7fH6AgYOFhoiKi42Oj5CRkpOUlZWWlpaWlpaWlZWUk5KRkI+OjIuJiIaEg4F/fXx6eHd1dHJxcG9tbGxramppaWlpaWlpamprbG1ub3Byc3V2eHl7fX+AgoSFh4mKjI2OkJGSk5SUlZaWlpaWlpaVlZSUk5KRj46Ni4qIh4WDgoB+fXt5eHZ0c3Jwb25tbGtqamlpaWlpaWlqamtsbW5vcHFzdHZ3eXt8foCCg4WHiIqLjY6PkZKTlJSVlZaWlpaWlpaVlJSTkpGQjo2MioiHhYOCgH59e3l4dnRzcnBvbm1sa2pqaWlpaWlpaWpqa2xtbm9wcnN0dnh5e31+gIKEhYeIioyNjpCRkpOUlJWWlpaWlpaWlZWUk5OSkI+OjYuKiIaFg4F/fnx6eXd1dHJxcG5tbGtramppaWlpaWlpamtrbG1ucHFydHV3eHp8fn+Bg4WGiImLjI6PkJGTk5SVlZaWlpaWlpaVlJSTkpGQjo2LioiHhYOCgH58e3l3dnRzcXBvbm1sa2pqaWlpaWlpaWpra2xtbnBxcnR1d3l6fH5/gYOEhoiJi4yOj5CRkpOUlZWWlpaWlpaVlZSTkpGQj46Mi4mIhoWDgX9+fHp5d3Z0c3Fwb25tbGtramppaWlqampra2xtbm9wcnN1dnh5e31+gIKDhYeIiouNjo+QkZKTlJSVlZWVlZWVlJSTkpGQj46Ni4qIh4WDgoB+fXt5eHZ1c3JxcG9ubWxra2pqampqamtrbG1tbm9xcnN1dnh5e3x+gIGDhYaIiYuMjY+QkZKSk5SUlZWVlZWUlJOTkpGQj46Mi4qIhoWDgoB+fXt6eHZ1dHJxcG9ubWxsa2tra2tra2tsbG1ub3BxcnR1d3h6e31/gIKDhYaIiYuMjY+QkZGSk5OUlJSUlJSUk5KSkZCPjo2LiomHhoSCgX9+fHp5d3Z1c3JxcG9ubW1sbGtra2trbGxtbW5vcHFydHV2eHl7fH6AgYOEhoeJiouNjo+QkZGSk5OTlJSUk5OTkpGRkI+OjIuKiYeGhIOBf358e3l4dnV0c3Fwb29ubW1sbGxsbGxsbW1ub3BxcnN0dXd4ent9foCBg4SGh4mKi4yOj4+QkZKSk5OTk5OTkpKRkZCPjo2Mi4mIh4WEgoF/fnx7eXh2dXRzcXBwb25ubW1sbGxsbW1tbm9wcHFzdHV2eHl6fH1/gIKDhYaIiYqLjY6Pj5CRkZKSkpKSkpKSkZCQj46NjIuKiIeFhIOBgH59e3p4d3Z0c3JxcHBvbm5tbW1tbW1tbm5vcHFyc3R1dnh5enx9f4CCg4WGh4mKi4yNjo+QkJGRkpKSkpKRkZGQj46OjYyKiYiHhYSCgYB+fXt6eHd2dXRzcnFwb29ubm5tbW5ubm9vcHFxcnN0dnd4eXt8fn+BgoOFhoeJiouMjY6Pj5CQkZGRkZGRkZCQj46OjYyLioiHhoSDgoB/fXx7eXh3dnRzcnJxcG9vb25ubm5ub29vcHFxcnN0dXd4eXp8fX+AgYOEhYeIiYqLjI2Oj4+QkJCRkZGQkJCPj46NjYyLiYiHhoWDgoF/fnx7enh3dnV0c3JxcXBwb29vb29vb29wcHFyc3R1dnd4eXt8fX+AgYOEhYaIiYqLjI2Njo+PkJCQkJCQkI+Pjo6NjIuKiYiHhYSDgoB/fnx7enh3dnV0c3JycXBwcG9vb29vcHBxcXJzc3R1dnh5ent9fn+AgoOEhoeIiYqLjI2Njo6Pj4+QkI+Pj4+OjY2Mi4qJiIeGhYOCgYB+fXx6eXh3dnV0c3JycXFwcHBwcHBwcXFxcnN0dXV2eHl6e3x+f4CBg4SFhoeIiYqLjI2Njo6Pj4+Pj4+Ojo6NjIyLiomIh4aEg4KBgH59fHt5eHd2dXR0c3JycXFxcHBwcHFxcXJzc3R1dnd4eXp7fX5/gIGDhIWGh4iJiouMjI2Njo6Ojo6Ojo6NjYyMi4qJiIeGhYSDgoB/fn18enl4d3Z1dXRzc3JycXFxcXFxcXJyc3N0dXZ3eHl6e3x9foCBgoOEhYaHiImKi4yMjY2Njo6Ojo6NjY2Mi4uKiYiHhoWEg4KBgH59fHt6eXh3dnV0dHNzcnJycnFycnJyc3N0dHV2d3h5ent8fX5/gYKDhIWGh4iJioqLjIyNjY2NjY2NjY2MjIuKiomIh4aFhIOCgYB+fXx7enl4d3Z1dXR0c3NycnJycnJyc3N0dHV2d3d4eXp7fH5/gIGCg4SFhoeIiYmKi4uMjIyNjY2NjIyMi4uKiomIh4aFhIOCgYB/fn18e3p5eHd2dnV0dHNzc3Nzc3Nzc3R0dXV2d3d4eXp7fH1+f4CBgoSFhYaHiImJiouLi4yMjIyMjIyLi4uKiYmIh4aFhIOCgYB/fn18e3p5eHh3dnV1dHR0c3Nzc3NzdHR0dXZ2d3h5eXp7fH1+f4CBgoOEhYaHiIiJioqLi4uLjIyMi4uLioqKiYiHh4aFhIOCgYB/fn18e3p5eXh3dnZ1dXR0dHR0dHR0dHV1dnZ3d3h5ent8fX5/gIGCgoOEhYaHiIiJiYqKi4uLi4uLi4uKiomJiIiHhoWEg4OCgYB/fn18e3p5eXh3d3Z1dXV1dHR0dHR1dXV2dnd4eHl6e3x8fX5/gIGCg4SFhoaHiIiJiYqKioqKioqKioqJiYiIh4eGhYSDg4KBgH9+fXx7enp5eHh3dnZ2dXV1dXV1dXV1dnZ3d3h5eXp7fH1+fn+AgYKDhISFhoeHiIiJiYmKioqKioqKiYmIiIeHhoWFhIOCgYCAf359fHt7enl4eHd3dnZ2dnV1dXV2dnZ2d3d4eXl6e3t8fX5/gICBgoOEhYWGh4eIiIiJiYmJiYmJiYmJiIiHh4aFhYSDgoKBgH9+fn18e3p6eXh4d3d3dnZ2dnZ2dnZ2d3d4eHl5ent7fH1+f3+AgYKDg4SFhYaHh4eIiIiJiYmJiYmIiIiHh4aGhYWEg4KCgYB/fn59fHt7enp5eHh4d3d3d3Z2dnd3d3d4eHl5enp7fHx9fn9/gIGCgoOEhIWGhoeHh4iIiIiIiIiIiIiHh4aGhYWEhIOCgYGAf35+fXx8e3p6eXl4eHh3d3d3d3d3d3h4eHl5enp7e3x9fX5/gICBgoKDhISFhYaGh4eHiIiIiIiIh4eHh4aGhYWEhIOCgoGAgH9+fX18e3t6enl5eXh4eHh4d3h4eHh4eXl5enp7e3x9fX5/f4CBgYKDg4SEhYWGhoeHh4eHh4eHh4eHhoaFhYWEg4OCgoGAgH9+fn18fHt7enp5eXl4eHh4eHh4eHh5eXl6ent7fHx9fn5/f4CBgYKDg4SEhYWFhoaGhoeHh4eHhoaGhoWFhYSEg4OCgYGAgH9+fn19fHt7e3p6eXl5eXl5eXl5eXl5enp6e3t8fH19fn5/gICBgYKDg4SEhIWFhYaGhoaGhoaGhoaFhYWEhISDg4KCgYCAf39+fn18fHx7e3p6enp5eXl5eXl5eXp6ent7e3x8fX1+fn9/gIGBgoKDg4OEhIWFhYWFhoaGhoaFhYWFhISEg4OCgoGBgIB/f35+fX18fHx7e3t6enp6enp6enp6enp7e3t8fHx9fX5+f3+AgIGBgoKDg4SEhISFhYWFhYWFhYWFhYSEhIODg4KCgYGAgH9/fn59fX18fHt7e3t6enp6enp6enp7e3t7fHx8fX1+fn9/gICAgYGCgoODg4SEhISEhYWFhYWEhISEhIODg4KCgoGBgICAf39+fn19fXx8fHt7e3t7e3t7e3t7e3t7fHx8fX19fn5/f3+AgIGBgYKCgoODg4SEhISEhISEhISEhIODg4OCgoKBgYCAgH9/fn5+fX19fHx8fHx7e3t7e3t7e3t8fHx8fX19fn5+f39/gICBgYGCgoKCg4ODg4ODhISEhIODg4ODg4KCgoKBgYGAgIB/f39+fn59fX19fHx8fHx8fHx8fHx8fHx9fX19fn5+fn9/f4CAgIGBgYKCgoKDg4ODg4ODg4ODg4ODgoKCgoKBgYGAgIB/f39/fn5+fX19fX19fHx8fHx8fHx8fX19fX19fn5+fn9/f4CAgICBgYGBgoKCgoKCgoODg4OCgoKCgoKCgoGBgYGAgICAf39/f35+fn59fX19fX19fX19fX19fX19fX5+fn5+f39/f4CAgICAgYGBgYGCgoKCgoKCgoKCgoKCgoKBgYGBgYCAgICAf39/f39+fn5+fn59fX19fX19fX19fX5+fn5+fn5/f39/f4CAgICAgIGBgYGBgYGBgYKCgoKBgYGBgYGBgYGBgICAgICAf39/f39/fn5+fn5+fn5+fn5+fn5+fn5+fn5+f39/f39/f4CAgICAgICBgYGBgYGBgYGBgYGBgYGBgYGBgICAgICAgIB/f39/f39/f39+fn5+fn5+fn5+fn5+fn5/f39/f39/f39/gICAgICAgICAgICAgICBgYGBgYCAgICAgICAgICAgICAgH9/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f3+AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAf39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f39/f4CAgICAgICAgICAgICAgICAgICA",
 };
 
+/** @type {Record<string, [string, number, number, number][]>} */
 const cues = {
   start: [
     ["bell", 0, 0.89, 0.7],
@@ -92,45 +109,74 @@ const cues = {
   ],
 };
 
+/** @typedef {import("../game/audio/sfx").SfxName} SfxName */
+/**
+ * @param {{clamp: (value: number, min: number, max: number) => number, isMuted: () => boolean}} options
+ */
 export function createSurvivalAudio({ clamp, isMuted }) {
+  /** @type {Map<string, AudioBuffer>} */
   const clips = new Map();
-  let audio;
-  let audioMix;
+  /** @type {GainNode | undefined} */
+  let trim;
+
+  /** @param {AudioContext} ctx @param {string} name @param {string} url */
+  async function loadStep(ctx, name, url) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return;
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (ctx === lifecycleAudioContext()) clips.set(name, buffer);
+    } catch {
+      // Keep the procedural step if the recording cannot be decoded.
+      return;
+    }
+  }
+
+  function getMix() {
+    const mix = runningAudioMix();
+    if (!mix) return;
+    if (trim?.context === mix.context) return trim;
+    try {
+      const gain = mix.context.createGain();
+      gain.gain.value = 0.82;
+      gain.connect(mix.sfxGain);
+      trim = gain;
+      clips.clear();
+      for (const [name, url] of Object.entries(wetSnowClips))
+        void loadStep(mix.context, name, url);
+      return gain;
+    } catch {
+      return undefined;
+    }
+  }
 
   function unlockAudio() {
-    if (isMuted()) return;
-    try {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return;
-      if (!audio) {
-        audio = new Audio();
-        audioMix = audio.createGain();
-        audioMix.gain.value = 0.82;
-        const limiter = audio.createDynamicsCompressor();
-        limiter.threshold.value = -13;
-        limiter.ratio.value = 6;
-        audioMix.connect(limiter).connect(audio.destination);
-        for (const [name, url] of Object.entries(wetSnowClips)) {
-          fetch(url)
-            .then((response) => response.arrayBuffer())
-            .then((bytes) => audio.decodeAudioData(bytes))
-            .then((buffer) => clips.set(name, buffer))
-            .catch(() => {
-              // Keep the procedural step cue if the recording is unavailable.
-            });
-        }
-      }
-      audioMix.gain.setTargetAtTime(0.82, audio.currentTime, 0.016);
-      if (audio.state === "suspended") audio.resume().catch(() => {});
-    } catch {}
+    if (isMuted() || isAudioMuted()) return;
+    unlockAudioContext();
+    getMix();
   }
 
+  /** @param {SfxName} cue @param {number} [pitch] */
   function playFeedback(cue, pitch) {
-    if (!isMuted() && audio?.state === "running")
-      playContextSfx(audio, audioMix, cue, pitch);
+    if (isMuted()) return;
+    withSoundEffect((ctx) => {
+      const output = getMix();
+      if (output) playContextSfx(ctx, output, cue, pitch);
+    });
   }
 
+  /** @param {string} name @param {number} [pan] */
   function sound(name, pan = 0) {
+    if (isMuted()) return;
+    withSoundEffect((audio) => {
+      const audioMix = getMix();
+      if (!audioMix) return;
+      playSound(audio, audioMix, name, pan);
+    });
+  }
+
+  /** @param {AudioContext} audio @param {GainNode} audioMix @param {string} name @param {number} pan */
+  function playSound(audio, audioMix, name, pan) {
     const procedural =
       name === "wood"
         ? "materialWood"
@@ -138,14 +184,13 @@ export function createSurvivalAudio({ clamp, isMuted }) {
           ? "materialFlesh"
           : name;
     if (isProceduralSound(procedural)) {
-      if (!isMuted()) playProceduralCue(audio, audioMix, procedural, { pan });
+      playProceduralCue(audio, audioMix, procedural, { pan });
       return;
     }
     if (name !== "procedural" && Object.hasOwn(survivalSounds, name)) {
-      playFeedback(name);
+      playContextSfx(audio, audioMix, /** @type {SfxName} */ (name));
       return;
     }
-    if (isMuted() || !audioMix || audio.state !== "running") return;
     if (name === "bowRelease") {
       playZzfx(audio, audioMix, name);
       return;
@@ -160,46 +205,51 @@ export function createSurvivalAudio({ clamp, isMuted }) {
     for (const [clip, delay, rate, volume] of cues[cue] ?? []) {
       const voice = reserveVoice(audio, `${cue}/${clip}`);
       if (!voice) continue;
-      let buffer = clips.get(clip);
-      if (buffer === undefined) {
-        const bytes = atob(soundBank[clip]);
-        buffer = audio.createBuffer(1, bytes.length, 22050);
-        const samples = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) {
-          samples[i] = (bytes.charCodeAt(i) - 128) / 128;
+      try {
+        let buffer = clips.get(clip);
+        if (buffer === undefined) {
+          const bytes = atob(soundBank[clip]);
+          buffer = audio.createBuffer(1, bytes.length, 22050);
+          const samples = buffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) {
+            samples[i] = (bytes.charCodeAt(i) - 128) / 128;
+          }
+          clips.set(clip, buffer);
         }
-        clips.set(clip, buffer);
-      }
-      const src = audio.createBufferSource();
-      const gain = audio.createGain();
-      src.buffer = buffer;
-      src.playbackRate.value =
-        rate *
-        (0.974 + (Math.imul(voice.index + 1, 1597334677) >>> 27) * 0.00165);
-      gain.gain.value = volume;
-      src.connect(gain);
-      let output = gain;
-      if (audio.createStereoPanner && pan !== 0) {
-        const panner = audio.createStereoPanner();
-        panner.pan.value = clamp(pan, -0.72, 0.72);
-        output = gain.connect(panner);
-      }
-      output.connect(audioMix);
-      src.onended = () => {
-        src.disconnect();
-        gain.disconnect();
-        if (output !== gain) output.disconnect();
+        const src = audio.createBufferSource();
+        const gain = audio.createGain();
+        src.buffer = buffer;
+        src.playbackRate.value =
+          rate *
+          (0.974 + (Math.imul(voice.index + 1, 1597334677) >>> 27) * 0.00165);
+        gain.gain.value = volume;
+        src.connect(gain);
+        /** @type {AudioNode} */
+        let output = gain;
+        if (audio.createStereoPanner && pan !== 0) {
+          const panner = audio.createStereoPanner();
+          panner.pan.value = clamp(pan, -0.72, 0.72);
+          output = gain.connect(panner);
+        }
+        output.connect(audioMix);
+        src.onended = () => {
+          voice.release();
+          src.disconnect();
+          gain.disconnect();
+          if (output !== gain) output.disconnect();
+        };
+        src.start(now + delay);
+      } catch {
         voice.release();
-      };
-      src.start(now + delay);
+      }
     }
     if (copperBreak) playZzfx(audio, audioMix, name);
   }
 
+  /** @param {boolean} muted */
   function setMuted(muted) {
+    setAudioMuted(muted);
     if (!muted) unlockAudio();
-    else if (audioMix)
-      audioMix.gain.setTargetAtTime(0, audio.currentTime, 0.008);
   }
 
   return {
@@ -207,7 +257,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
     sound,
     playFeedback,
     setMuted,
-    getContext: () => audio,
-    getMix: () => audioMix,
+    getContext: lifecycleAudioContext,
+    getMix,
   };
 }

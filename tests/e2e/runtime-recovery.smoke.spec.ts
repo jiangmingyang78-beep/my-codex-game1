@@ -49,7 +49,7 @@ test("Runtime recovery: real WebGL loss, overlapping background reasons, audio a
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await page.getByRole("button", { name: "Resume", exact: true }).tap();
   await page.waitForFunction(() => window.runtimeProbe.frames > 2);
-  await page.waitForFunction(() => window.runtimeProbe.audio.length >= 2 && window.runtimeProbe.audio.every((ctx) => ctx.state === "running"));
+  await page.waitForFunction(() => window.runtimeProbe.audio.length === 1 && window.runtimeProbe.audio.every((ctx) => ctx.state === "running"));
   expect(await page.evaluate(() => typeof window.__EMBERWOOD_TEST__)).toBe("undefined");
 
   const pixels = PNG.sync.read(await canvas.screenshot()).data;

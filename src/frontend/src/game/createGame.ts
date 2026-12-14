@@ -1,7 +1,7 @@
 import { webglDriver } from "@/render/lighting/softwareRenderer";
 import Phaser from "phaser";
 import { bindAudioUnlock, syncMuteState } from "./audio/sfx";
-import { lifecycleAudioContext, unlockAudioContext } from "./audio/zzfx";
+import { unlockAudioContext } from "./audio/zzfx";
 import { defaultGameBridge } from "./bridge/gameBridge";
 import { SCENE } from "./config";
 import { safeFrameDelta } from "./runtime/frameDelta";
@@ -33,14 +33,6 @@ function installPhaserLifecycle(game: Phaser.Game): void {
       game.loop.resetDelta();
       if (ownsPause) game.resume();
       ownsPause = false;
-    },
-    audioContexts() {
-      const custom = lifecycleAudioContext();
-      const native =
-        game.sound instanceof Phaser.Sound.WebAudioSoundManager
-          ? game.sound.context
-          : undefined;
-      return [custom, native].filter((ctx): ctx is AudioContext => !!ctx);
     },
     unlockAudio: unlockAudioContext,
   });
@@ -84,6 +76,7 @@ function launch(
   return new HostedGame({
     type,
     parent,
+    audio: { noAudio: true },
     backgroundColor: "#0b0f1e",
     render: {
       pixelArt: true,

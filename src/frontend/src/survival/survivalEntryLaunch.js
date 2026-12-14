@@ -1,4 +1,5 @@
 // @ts-check
+import { subscribeAudioMute } from "../audio/audioRuntime";
 import { brushCutoff, playProceduralCue } from "../audio/proceduralSounds";
 import { INK_GESTURE } from "../features/ink/sim/inkAbilityConfig";
 import { InkGestureInput } from "../features/ink/view/input/inkGestureInput";
@@ -12,6 +13,9 @@ import { wireDeps } from "./survivalWireHelper.js";
 
 /** @param {import("./survivalRunContext").SurvivalRunContext} run */
 export function launchSurvivalEntry(run) {
+  const unsubscribeMute = subscribeAudioMute((muted) => {
+    run.muted = muted;
+  });
   bindSurvivalInputs(
     wireDeps(run, [], {
       campReach: {
@@ -22,11 +26,7 @@ export function launchSurvivalEntry(run) {
       setPhase: (nextPhase) => {
         run.phase = nextPhase;
       },
-      /** @param {NonNullable<typeof run.muted>} nextMuted */
-      setMuted: (nextMuted) => {
-        run.muted = nextMuted;
-        run.setMuted(nextMuted);
-      },
+      setMuted: run.setMuted,
       /** @param {NonNullable<typeof run.autoAttackEnabled>} next */
       setAutoAttackEnabled: (next) => {
         run.autoAttackEnabled = next;
@@ -118,6 +118,7 @@ export function launchSurvivalEntry(run) {
   });
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
+      unsubscribeMute();
       brush.destroy();
       lifecycle.dispose();
     });
