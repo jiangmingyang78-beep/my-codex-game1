@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797185025981,
+  "lastUpdate": 1797241036113,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -233,6 +233,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.379703999999947,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2e3827a706de59255a2fd7322f9f5855132eb5b0",
+          "message": "Optimize Survival and restore input immediately after closing dialogs (#28)\n\n* Integrate compatible standalone survival optimizations\n\n* Route live simulation through the hot-swapped prototype and verify HUD and donation updates\n\n* Resume Survival input when closing settings or the pack and guard against late close events\n\n---------\n\nCo-authored-by: Codex <codex@openai.com>",
+          "timestamp": "2026-12-14T04:35:18-05:00",
+          "tree_id": "c28e4eeb28bec665ed44ff2359d1b1616adf965b",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/2e3827a706de59255a2fd7322f9f5855132eb5b0"
+        },
+        "date": 1797241035386,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 172.271484375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 996.8642578125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.34034700000006524,
             "unit": "ms"
           }
         ]
