@@ -243,5 +243,6 @@ function stepPlayingRun(
       events,
       directorDirective(state).spawnRateMultiplier,
     );
+  simFeatures.onAfterStep(state, sys, sec, events);
   return events;
 }

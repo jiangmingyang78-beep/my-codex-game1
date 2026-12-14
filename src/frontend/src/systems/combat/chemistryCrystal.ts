@@ -1,20 +1,14 @@
-import { chemistryCue } from "@/core/chemistryCue";
 import { chemistryRules as rules } from "@/core/elementAttributes";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { GameEvent, RunState, Systems } from "@/core/types";
-import {
-  inkBreakPolarity,
-  recordInkChain,
-} from "@/features/ink/sim/inkCounter";
-import {
-  getInkState,
-  heroCombatPolarity,
-  isInsideInkSeal,
-} from "@/features/ink/sim/inkPolarity";
-import { chargeInkRift } from "@/features/ink/sim/inkRift";
 import { applyChill } from "../buffs";
 import { inCone } from "./combatMath";
 import { hitEnemy } from "./enemyDamage";
 import { clearPath } from "./enemyThreats";
+
+function blocksPulse(state: RunState, tx: number, ty: number): boolean {
+  return simFeatures.modify(state, "blocksPulse", 0, undefined, tx, ty) !== 0;
+}
 
 export function breakNearbyCrystal(
   state: RunState,
@@ -27,8 +21,7 @@ export function breakNearbyCrystal(
   const { tileSize: size } = sys.world;
   const tx = Math.floor(hero.x / size);
   const ty = Math.floor(hero.y / size);
-  if (!elements.chemistry.enabled || isInsideInkSeal(state, tx, ty))
-    return false;
+  if (!elements.chemistry.enabled || blocksPulse(state, tx, ty)) return false;
   let picked: { tx: number; ty: number; x: number; y: number } | undefined;
   let distance = range;
   elements.chemistry.visitCrystals(tx, ty, range / size + 1, (tile) => {
@@ -37,7 +30,7 @@ export function breakNearbyCrystal(
     const d = Math.hypot(x - hero.x, y - hero.y);
     if (
       d > distance ||
-      isInsideInkSeal(state, tile.x, tile.y) ||
+      blocksPulse(state, tile.x, tile.y) ||
       (arc !== undefined &&
         !inCone(
           hero.x,
@@ -57,29 +50,23 @@ export function breakNearbyCrystal(
     picked = { tx: tile.x, ty: tile.y, x, y };
   });
   if (!picked) return false;
-  const { stage } = getInkState(state);
+  const stage = simFeatures.modify(state, "chemistryStage", 0);
   const { x, y } = picked;
   if (
     !elements.chemistry.breakCrystal(picked.tx, picked.ty, events, stage, hero)
   )
     return false;
-  chargeInkRift(state, rules.crystalRiftCharge);
-  const polarity =
-    arc === undefined
-      ? undefined
-      : inkBreakPolarity(
-          heroCombatPolarity(state, sys),
-          rules.crystalPolarity as "black" | "white",
-        );
-  if (polarity) {
-    chemistryCue(events, "polarity_shatter", x, y, stage);
-    recordInkChain(state, polarity, events);
-  }
+  simFeatures.onBeforeDamage(
+    state,
+    sys,
+    { kind: "crystal", x, y, stage, melee: arc !== undefined },
+    events,
+  );
   for (const id in state.enemiesById) {
     const enemy = state.enemiesById[id];
     if (
       Math.hypot(enemy.x - x, enemy.y - y) <= rules.pulseRadiusTiles * size &&
-      !isInsideInkSeal(
+      !blocksPulse(
         state,
         Math.floor(enemy.x / size),
         Math.floor(enemy.y / size),

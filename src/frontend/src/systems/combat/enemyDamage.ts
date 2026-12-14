@@ -3,19 +3,9 @@ import { chemistryCue } from "@/core/chemistryCue";
 import { consumeBrittle } from "@/core/chemistryStatus";
 import { chemistryRules } from "@/core/elementAttributes";
 import { makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { INK_RESONANCE } from "@/features/ink/sim/inkAbilityConfig";
-import {
-  inkBreakPolarity,
-  recordInkChain,
-} from "@/features/ink/sim/inkCounter";
-import { INK_CUE, inkCue } from "@/features/ink/sim/inkCues";
-import {
-  getInkState,
-  heroCombatPolarity,
-} from "@/features/ink/sim/inkPolarity";
-import { enemyInkPolarity } from "@/features/ink/sim/inkResonance";
 import { applyEnemyHit } from "@/shared/monsterCatalog.js";
 import { bossDamageMultiplier } from "./bossFsm";
 import { PLAYER, provoke } from "./ecology";
@@ -52,32 +42,27 @@ export function hitEnemy(
     if (decision?.blocked) return false;
     if (typeof decision?.damage === "number") finalDamage = decision.damage;
   }
-  const polarity =
+  const effect =
     inkStrike && finalDamage > 0
-      ? inkBreakPolarity(
-          heroCombatPolarity(state, sys),
-          enemyInkPolarity(state, sys, enemy),
+      ? simFeatures.onBeforeDamage(
+          state,
+          sys,
+          { kind: "strike", enemy, origin },
+          events,
         )
       : undefined;
-  if (polarity) {
-    finalDamage *= INK_RESONANCE.breakDamageMultiplier;
-    inkCue(events, INK_CUE.polarityBreak, enemy.x, enemy.y, {
-      polarity,
-      dx: enemy.x - origin.x,
-      dy: enemy.y - origin.y,
-    });
-  }
+  if (effect) finalDamage *= effect.damageMultiplier;
   if (inkStrike && finalDamage > 0 && consumeBrittle(enemy)) {
     finalDamage *= chemistryRules.shatterMultiplier;
-    const stage = getInkState(state).stage;
+    const stage = simFeatures.modify(state, "chemistryStage", 0);
     chemistryCue(
       events,
-      polarity ? "polarity_shatter" : "shatter",
+      effect ? "polarity_shatter" : "shatter",
       enemy.x,
       enemy.y,
       stage,
     );
-    if (polarity) recordInkChain(state, polarity, events);
+    effect?.recordChain();
   }
   if (attackerId === PLAYER) enemy.playerInteracted = true;
   provoke(state, sys, enemy, attackerId);
@@ -87,13 +72,11 @@ export function hitEnemy(
     origin,
     {
       config,
-      knockbackMultiplier: polarity
-        ? INK_RESONANCE.breakKnockbackMultiplier
-        : 1,
+      knockbackMultiplier: effect?.knockbackMultiplier ?? 1,
       emitEvent: (type, x, y, payload) =>
         events.push(makeEvent(type, x, y, payload)),
       onEnemyKilled: (target) => {
-        if (polarity) recordInkChain(state, polarity, events);
+        effect?.recordChain();
         defeatEnemy(state, sys, target, events, attackerId === PLAYER);
       },
     },

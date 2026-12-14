@@ -1,15 +1,13 @@
 import type { DropDef } from "@/core/dataTypes";
 import { removeEnemy } from "@/core/enemyRoster";
 import { EVT, makeEvent } from "@/core/events";
+import { simFeatures } from "@/core/features/featureRegistry";
 import { drawStream } from "@/core/rngStreams";
 import { adventureTier } from "@/core/spatialEncounters";
 import { lootProbability } from "@/core/spatialGradient";
 import { directorSupplyBias } from "@/core/tensionDirector";
 import type { EnemyState, GameEvent, RunState, Systems } from "@/core/types";
 import { getAdventureSpecial } from "@/entities/adventureSpecialEnemies";
-import { INK_RESONANCE } from "@/features/ink/sim/inkAbilityConfig";
-import { getInkState } from "@/features/ink/sim/inkPolarity";
-import { inkResonance } from "@/features/ink/sim/inkResonance";
 import { discoverRecipes } from "@/systems/recipeBook";
 import { addItem, freeSpace } from "../inventory";
 import { countBeaconSeals } from "../world/dawn";
@@ -159,10 +157,7 @@ export function defeatEnemy(
     );
   }
   if (def) {
-    const bonus =
-      playerKill && getInkState(state).stage === 4
-        ? inkResonance(state).chainLevel * INK_RESONANCE.chainLootBonusPerLevel
-        : 0;
+    const bonus = playerKill ? simFeatures.onLootRoll(state) : 0;
     rollDrops(state, sys, def.drops, enemy.x, enemy.y, bonus, playerKill);
   }
   const peakCleared =

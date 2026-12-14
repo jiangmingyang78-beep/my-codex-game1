@@ -1,3 +1,5 @@
+import { chemistryCue } from "@/core/chemistryCue";
+import { chemistryRules } from "@/core/elementAttributes";
 import type { SimFeatureManifest } from "@/core/features/featureRegistry";
 import type inkAbility from "@/data/inkAbility.json";
 import { TILE } from "@/systems/world/worldTypes";
@@ -9,12 +11,17 @@ import {
   TILE_BASE_LUMA,
 } from "./sim/inkAbilityConfig";
 import { inkArchive, restoreInkArchive } from "./sim/inkArchive";
-import { inkCounter } from "./sim/inkCounter";
+import { inkBreakPolarity, inkCounter, recordInkChain } from "./sim/inkCounter";
+import { INK_CUE, inkCue } from "./sim/inkCues";
 import { inkBlocksDamage, inkTags, modifyInkAttribute } from "./sim/inkEffects";
 import { dispatchInkAction } from "./sim/inkGridBake";
-import { getInkState } from "./sim/inkPolarity";
-import { inkResonance } from "./sim/inkResonance";
-import { harvestInkRift, inkRiftAvailable } from "./sim/inkRift";
+import {
+  getInkState,
+  heroCombatPolarity,
+  isInsideInkSeal,
+} from "./sim/inkPolarity";
+import { enemyInkPolarity, inkResonance } from "./sim/inkResonance";
+import { chargeInkRift, harvestInkRift, inkRiftAvailable } from "./sim/inkRift";
 import { validateInkAbility } from "./sim/inkSchema";
 import { publishInkStatus } from "./sim/inkStatusTrait";
 import { tickInkWorld } from "./sim/inkWorldSim";
@@ -35,7 +42,53 @@ export const inkFeature: SimFeatureManifest = {
   tick: tickInkWorld,
   serializeSlice: inkArchive,
   deserializeSlice: restoreInkArchive,
-  modify: modifyInkAttribute,
+  modify(state, attribute, base, sys, tx, ty) {
+    if (attribute === "chemistryStage") return getInkState(state).stage;
+    if (attribute === "blocksPulse" && tx !== undefined && ty !== undefined)
+      return Number(isInsideInkSeal(state, tx, ty));
+    return modifyInkAttribute(state, attribute, base, sys, tx, ty);
+  },
+  onBeforeDamage(state, sys, source, events) {
+    if (source.kind === "crystal") {
+      chargeInkRift(state, chemistryRules.crystalRiftCharge);
+      if (!source.melee) return;
+      const polarity = inkBreakPolarity(
+        heroCombatPolarity(state, sys),
+        chemistryRules.crystalPolarity as "black" | "white",
+      );
+      if (polarity) {
+        chemistryCue(
+          events,
+          "polarity_shatter",
+          source.x,
+          source.y,
+          source.stage,
+        );
+        recordInkChain(state, polarity, events);
+      }
+      return;
+    }
+    const { enemy, origin } = source;
+    const polarity = inkBreakPolarity(
+      heroCombatPolarity(state, sys),
+      enemyInkPolarity(state, sys, enemy),
+    );
+    if (!polarity) return;
+    inkCue(events, INK_CUE.polarityBreak, enemy.x, enemy.y, {
+      polarity,
+      dx: enemy.x - origin.x,
+      dy: enemy.y - origin.y,
+    });
+    return {
+      damageMultiplier: INK_RESONANCE.breakDamageMultiplier,
+      knockbackMultiplier: INK_RESONANCE.breakKnockbackMultiplier,
+      recordChain: () => recordInkChain(state, polarity, events),
+    };
+  },
+  onLootRoll: (state) =>
+    getInkState(state).stage === 4
+      ? inkResonance(state).chainLevel * INK_RESONANCE.chainLootBonusPerLevel
+      : 0,
   damageCauses: ["ink_drain", "ink_backlash", "frost_spikes"],
   blocksDamage: inkBlocksDamage,
   canInteract: inkRiftAvailable,

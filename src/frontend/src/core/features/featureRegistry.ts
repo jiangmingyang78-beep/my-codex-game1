@@ -1,6 +1,13 @@
+import type { Point } from "../ai/aiTypes";
 import type { TraitWorld } from "../ecs/traitWorld";
 import type { Check } from "../schemaChecks";
-import type { ActionResult, GameEvent, RunState, Systems } from "../types";
+import type {
+  ActionResult,
+  EnemyState,
+  GameEvent,
+  RunState,
+  Systems,
+} from "../types";
 
 export type FeatureAction = { readonly id: string; readonly action: string };
 type Damage = (amount: number, cause: string) => boolean;
@@ -29,6 +36,21 @@ type CommandHandler = (
   damage: Damage,
 ) => void;
 
+type DamageSource =
+  | { kind: "strike"; enemy: EnemyState; origin: Point }
+  | { kind: "crystal"; x: number; y: number; stage: number; melee: boolean };
+type DamageEffect = {
+  damageMultiplier: number;
+  knockbackMultiplier: number;
+  recordChain: () => void;
+};
+type AfterStep = (
+  state: RunState,
+  sys: Systems,
+  dt: number,
+  events: GameEvent[],
+) => void;
+
 interface FeatureData {
   readonly check: Check;
   readonly publish?: (value: unknown) => void;
@@ -52,6 +74,14 @@ export interface SimFeatureManifest {
   readonly blocksDamage?: (state: RunState, cause: string) => boolean;
   readonly canInteract?: Availability;
   readonly interact?: Interaction;
+  readonly onBeforeDamage?: (
+    state: RunState,
+    sys: Systems,
+    source: DamageSource,
+    events: GameEvent[],
+  ) => DamageEffect | undefined;
+  readonly onAfterStep?: AfterStep;
+  readonly onLootRoll?: (state: RunState) => number;
   readonly onRiposte?: (state: RunState, sys: Systems) => number;
   readonly digest?: (state: RunState) => readonly unknown[];
   readonly hasTag?: (state: RunState, tag: string, sys: Systems) => boolean;
@@ -67,6 +97,7 @@ export class FeatureRegistry {
   private readonly manifests = new Map<string, SimFeatureManifest>();
   private readonly data = new Map<string, FeatureData>();
   private readonly environmental = new Set<string>();
+  private readonly afterSteps: AfterStep[] = [];
   private readonly modifiers: Modify[] = [];
 
   register(manifest: SimFeatureManifest): void {
@@ -78,6 +109,7 @@ export class FeatureRegistry {
         throw new Error(`Duplicate feature table ${file}`);
     this.manifests.set(manifest.id, manifest);
     for (const [file, table] of data) this.data.set(file, table);
+    if (manifest.onAfterStep) this.afterSteps.push(manifest.onAfterStep);
     if (manifest.modify) this.modifiers.push(manifest.modify);
     for (const cause of manifest.damageCauses ?? [])
       this.environmental.add(cause);
@@ -173,6 +205,34 @@ export class FeatureRegistry {
       if (result) return result;
     }
     return null;
+  }
+
+  onBeforeDamage(
+    state: RunState,
+    sys: Systems,
+    source: DamageSource,
+    events: GameEvent[],
+  ): DamageEffect | undefined {
+    for (const feature of this.manifests.values()) {
+      const effect = feature.onBeforeDamage?.(state, sys, source, events);
+      if (effect) return effect;
+    }
+  }
+
+  onAfterStep(
+    state: RunState,
+    sys: Systems,
+    dt: number,
+    events: GameEvent[],
+  ): void {
+    for (const fn of this.afterSteps) fn(state, sys, dt, events);
+  }
+
+  onLootRoll(state: RunState): number {
+    let bonus = 0;
+    for (const feature of this.manifests.values())
+      bonus += feature.onLootRoll?.(state) ?? 0;
+    return bonus;
   }
 
   onRiposte(state: RunState, sys: Systems, lightRestored: number): number {
