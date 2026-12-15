@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import tiles from "../../src/frontend/src/data/tiles.json" with {
   type: "json",
 };
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const saveKey = "emberwood-torch:run:v1";
@@ -45,7 +46,7 @@ for (const boon of [false, true]) {
         localStorage.setItem(key, JSON.stringify(save));
       }, saveKey);
       await page.reload();
-      await adventure(page).click();
+      await launchAdventure(page);
     }
     await page.waitForFunction(
       () => Boolean(Reflect.get(window, "Phaser")?.Scenes?.Systems),

@@ -1,14 +1,14 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 const runKey = "emberwood-torch:run:v1";
 
 async function startAtCraftingCamp(page: Page) {
-  const adventure = page.locator('[data-ocid="title.adventure_button"]');
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await adventure.click();
+  await launchAdventure(page);
   await button("New Game").click();
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
   await button("Pause").click();
@@ -28,7 +28,7 @@ async function startAtCraftingCamp(page: Page) {
     return JSON.stringify(snapshot);
   }, runKey);
   await button("Return to title").click();
-  await adventure.click();
+  await launchAdventure(page);
   const chooserEvent = page.waitForEvent("filechooser");
   await button("Import Save").click();
   await (await chooserEvent).setFiles({

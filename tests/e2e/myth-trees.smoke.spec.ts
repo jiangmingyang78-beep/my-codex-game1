@@ -1,11 +1,10 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("a sacred rope reveals the converted cedar ward radius and is spent only once", async ({
   page,
 }) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -25,7 +24,7 @@ test("a sacred rope reveals the converted cedar ward radius and is spent only on
     localStorage.setItem(key, JSON.stringify(checkpoint));
     return key;
   });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   await page.mouse.move(0, 0);
   await page.getByRole("button", { name: "2 · Shimenawa Rope ×2" }).click();
@@ -41,8 +40,7 @@ test("a sacred rope reveals the converted cedar ward radius and is spent only on
   await expect(message).toHaveText(
     "Shinboku Cedar has no offering to exchange right now.",
   );
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   await page.locator("#saveFarm").click();
   const saved = await page.evaluate(

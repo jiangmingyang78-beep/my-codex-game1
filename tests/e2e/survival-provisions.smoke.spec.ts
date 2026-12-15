@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 type Scenario = "heal" | "food" | "warm" | "warmExtended" | "drinks" | "sanity" | "unneeded" | "empty";
 
 async function restoreSupplies(page: Page, scenario: Scenario) {
-  const title = () => page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title().click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -48,7 +47,7 @@ async function restoreSupplies(page: Page, scenario: Scenario) {
     survival.quickbar[2] = "zhiliao-0001";
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario });
-  await title().click();
+  await launchSurvival(page);
   await expect(page.locator("#openPack")).toBeVisible();
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
   const useFieldBandage = async () => {

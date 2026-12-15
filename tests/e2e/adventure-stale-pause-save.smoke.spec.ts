@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -20,7 +21,7 @@ function button(page: Page, name: string) {
 }
 
 async function openAdventureMenu(page: Page) {
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
 }
 
 async function pauseAdventure(page: Page) {

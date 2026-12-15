@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const watch = "reedbank-muskrat:watch";
@@ -93,7 +94,7 @@ test("Reedbank Muskrat forages by the ice and stays out of the Adventure save", 
 
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 20_000 });

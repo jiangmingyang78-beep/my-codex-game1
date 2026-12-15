@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function nextPick(page: Page, target: number) {
@@ -49,7 +50,7 @@ test("The Eternal resupply toast shows two unspent picks when an earlier pick wa
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await expect
     .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
     .toBe(true);

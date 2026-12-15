@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const prefKey = "emberwood-torch:feedback:v1";
@@ -52,7 +53,7 @@ test("Larger HUD text actually changes gameplay typography and survives reload",
   await button(page, "Resume").click();
   expect(await font()).toBeGreaterThan(original);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   expect(await font()).toBeGreaterThan(original);
 });
@@ -78,7 +79,7 @@ test("Changing the sound effects volume reaches the Web Audio mix", async ({ pag
 
 test("The distributed build opens the Eternal loadout", async ({ page }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await expect(button(page, "Start fighting")).toBeVisible();
 });

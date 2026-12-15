@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import {
   advanceEternalScene,
@@ -22,7 +23,7 @@ for (const mode of ["Standard allowance", "Free selection"] as const) {
         }),
       );
     }, meta);
-    await adventure(page).click();
+    await launchAdventure(page);
     await observeEternalScene(page);
     await page.locator('[data-ocid="title.eternal_button"]').click();
     await button(page, "Free selection").click();

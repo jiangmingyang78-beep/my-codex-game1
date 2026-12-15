@@ -1,6 +1,7 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import type { EnemyState } from "../../src/frontend/src/core/types";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function captureScene(page: Page) {
@@ -128,7 +129,7 @@ test("Eternal F1 uses the health of a real scaled wave spawn", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await expect
     .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
     .toBe(true);

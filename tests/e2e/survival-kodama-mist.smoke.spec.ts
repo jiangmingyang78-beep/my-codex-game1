@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const berry = "shiwu-0004";
@@ -5,9 +6,7 @@ for (const berries of [0, 2]) {
   test(`Kodama mist interaction with ${berries} Wild Berries`, async ({
     page,
   }) => {
-    const title = page.locator('[data-ocid="title.survival_button"]');
-    await page.goto("/");
-    await title.click();
+    await launchSurvival(page);
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
     await page.locator("#createWorld").click();
@@ -38,7 +37,7 @@ for (const berries of [0, 2]) {
       { berries, berry },
     );
     const enter = async () => {
-      await title.click();
+      await launchSurvival(page);
       await expect(page.locator("#mapCoordinates")).toHaveText("5, 15");
     };
     const visit = async () => {

@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const rest = "rustcrest-merganser:rest";
@@ -102,7 +103,7 @@ test("the live Rustcrest Merganser rests and preens without entering the save", 
 
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect
     .poll(() => actor(page))

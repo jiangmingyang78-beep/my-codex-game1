@@ -1,6 +1,7 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 
 async function setupSurvival(page: Page, prepare: (save: any) => void) {
   await page.goto("/survival.html");
@@ -142,7 +143,7 @@ test("Eternal prep selection, free/standard quota transition and start stay live
 }) => {
   test.setTimeout(70_000);
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const panel = page.getByRole("region", { name: "Eternal Mode loadout" });
   await expect(panel).toBeVisible();

@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Two seals direct the player to the last Campfire upgrade before the Beacon", async ({
@@ -34,7 +35,7 @@ test("Two seals direct the player to the last Campfire upgrade before the Beacon
     page.getByRole("region", { name: "Pause menu" }).getByRole("status"),
   ).toHaveText("Progress saved.");
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(objective).toContainText("Reach the east end of the ridge");
 });

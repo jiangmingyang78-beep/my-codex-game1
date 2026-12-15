@@ -1,12 +1,13 @@
+import { launchAdventure } from "./launch";
 import { readFile } from "node:fs/promises";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("A portable Adventure file shows its checkpoint before replacement but a tampered file does not", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
@@ -16,7 +17,7 @@ test("A portable Adventure file shows its checkpoint before replacement but a ta
   const key = "emberwood-torch:run:v1";
   const read = () => page.evaluate((slot) => localStorage.getItem(slot), key);
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   const existing = await read();
   if (!existing) throw new Error("Missing disposable Adventure save");
   const download = page.waitForEvent("download");

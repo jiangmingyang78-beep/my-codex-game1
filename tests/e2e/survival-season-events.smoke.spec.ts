@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 
 import { deserializeWorld, unpackSparse } from "../../src/frontend/src/core/rleSaveCodec";
 import { readFileSync } from "node:fs";
@@ -48,9 +49,7 @@ async function prepareCamp(page: Page, scenario: Scenario) {
       return result;
     };
   });
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -80,7 +79,7 @@ async function prepareCamp(page: Page, scenario: Scenario) {
     localStorage.setItem(id, JSON.stringify(save));
     return id;
   }, { daySeconds, scenario });
-  await title.click();
+  await launchSurvival(page);
   // An explicit gesture unlocks audio on the restarted page.
   await page.locator("#saveFarm").click();
   if (scenario === "muted-storm") {

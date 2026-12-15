@@ -1,3 +1,4 @@
+import { liveWorld } from "../adapters/liveWorld";
 import { directorDirective } from "../core/tensionDirector";
 import { createAmbientBudget } from "../systems/survival/frontierEcology.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
@@ -9,7 +10,7 @@ export function createSurvivalEntryFrame(run) {
   const ambience = createAmbientBudget();
   run.ambientQuality = 1;
   function frame(now) {
-    if (run.runtimeSuspended) {
+    if (run.runtimeSuspended || liveWorld?.frozen) {
       run.last = 0;
       requestAnimationFrame(frame);
       return;

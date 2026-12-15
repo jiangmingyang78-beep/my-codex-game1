@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test.use({ hasTouch: true, viewport: { width: 390, height: 780 } });
@@ -6,9 +7,7 @@ test("The missing-bread hint names a campfire control a touch player can tap", a
   page,
 }) => {
   test.setTimeout(85_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.tap();
+  await launchSurvival(page);
   await page.locator("#openWorld").tap();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").tap();
@@ -26,7 +25,7 @@ test("The missing-bread hint names a campfire control a touch player can tap", a
     localStorage.setItem(key, JSON.stringify(file));
     return key;
   });
-  await start.tap();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16", {
     timeout: 18_000,
   });

@@ -1,5 +1,11 @@
-// Runs with a ni-de-de-dename in an independent wright Cli session.
+// Standalone Playwright run-code against the Vite development server.
 async (page, baseURL = "http://127.0.0.1:4179/") => {
+  const probe = (name, target) =>
+    page.evaluate(async ({ name, target }) => {
+      const probes = await import("/tests/adventure-probes.js");
+      return probes[name](target);
+    }, { name, target });
+  const openAdventure = () => page.evaluate(() => { location.hash = "adventure"; });
   const check = (condition, label) => {
     if (!condition) throw new Error(label);
   };
@@ -39,50 +45,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // Observe the Vite modules used by the scene, including hot-reload URLs.
-  const installProbe = () =>
-    page.evaluate(async () => {
-      const live = (path) =>
-        performance.getEntriesByType("resource").findLast((e) => new URL(e.name).pathname === path)?.name ?? path;
-      const { RunSession } = await import(live("/src/game/session/RunSession.ts"));
-      const { EntityViews } = await import(live("/src/game/world/EntityViews.ts"));
-      const { InputController } = await import(live("/src/game/input/InputController.ts"));
-      const { toVfxEvent } = await import(live("/src/core/vfxBridge.ts"));
-      const q = (window.adventureQA = {
-        session: null, texture: "", events: [], effects: [],
-        steps: 0,
-        inputCounts: { attack: 0, interact: 0, pause: 0 },
-      });
-      q.messages=[];
-      const {ToastManager}=await import(live("/src/game/ui/ToastManager.ts"));
-      const push=ToastManager.prototype.push;
-      ToastManager.prototype.push=function(input){
-        const item=push.call(this,input);
-        if(item)q.messages.push(input.label);
-        return item;
-      };
-      const advance = RunSession.prototype.advance;
-      const sync = EntityViews.prototype.sync;
-      const poll = InputController.prototype.poll;
-      InputController.prototype.poll = function () {
-        const input = poll.call(this);
-        if (input.pausePressed) q.inputCounts.pause++;
-        return input;
-      };
-      RunSession.prototype.advance = function (...args) {
-        q.session = this;
-        const out = advance.apply(this, args);
-        q.steps++;
-        if (args[1]?.interactPressed) q.inputCounts.interact++;
-        if (out.events.some((event) => event.type === "combat.swing")) q.inputCounts.attack++;
-        q.events.push(...out.events);
-        q.effects.push(...out.events.map(toVfxEvent).filter(Boolean));
-        return out;
-      };
-      EntityViews.prototype.sync = function (...args) {
-        sync.apply(this, args);
-        q.texture = this.hero.texture.key;
-      };
-    });
+  const installProbe = () => probe("installProbe");
   const toast=(fragment)=>page.waitForFunction(text=>window.adventureQA.messages.some(label=>label.includes(text)),fragment);
   const resetProbe = () =>
     page.evaluate(() => {
@@ -97,39 +60,16 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   const toTitle = async () => {
     await key("Escape");
     await button("Return to title").click();
-    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await openAdventure();
     await start().waitFor();
     await resetProbe();
   };
-  const teleport = (target) =>
-    page.evaluate((target) => {
-      const { state, sys } = window.adventureQA.session;
-      const p = target.campfire
-        ? sys.world.campfire
-        : target.node
-        ? sys.world.objectList.find(
-            (o) =>
-              o.regionId === target.region &&
-              o.kind === "node" &&
-              o.itemId === target.node &&
-              !state.changesByObjectId[o.id]?.gathered,
-          )
-        : target.id
-          ? sys.world.objects.get(target.id)
-          : target;
-      Object.assign(state.hero, {
-        x: p.x + (target.dx ?? 0),
-        y: p.y + (target.dy ?? 0),
-        hp: 6,
-        invulnerableSec: 4,
-        attackCooldownSec: 0,
-      });
-    }, target);
+  const teleport = (target) => probe("teleport", target);
   await page.goto(baseURL);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor({ timeout: 30000 });
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-    await start().waitFor();
+  await openAdventure();
+  await start().waitFor();
   check(await resume().isDisabled(), "Please run the new wright browser session");
   await installProbe();
   check((await page.getByRole("button", { name: /Unlocked|Locked/ }).count()) === 5, "five title cards");
@@ -147,16 +87,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     }),
     "Lin initial pack",
   );
-  const shieldHp = await page.evaluate(() => {
-    const { state, sys } = window.adventureQA.session;
-    const enemy = state.enemiesById.camp_frost_rat;
-    const x = 34.5 * sys.data.tileSize;
-    const y = 24.5 * sys.data.tileSize;
-    sys.data.enemies.get(enemy.enemyId).specialKey = "front_shield";
-    Object.assign(enemy, { x, y, dirX: -1, dirY: 0, cooldownSec: 4, homeX:x,homeY:y,phase: "chase" });
-    Object.assign(state.hero, { x: x - 15, y, facingX: 1, facingY: 0, attackCooldownSec: 0 });
-    return enemy.hp;
-  });
+  const shieldHp = await probe("shield");
   await key("Space");
   await toast("Frost Shield blocked");
   const shieldImpact = await page.evaluate(() => {
@@ -170,21 +101,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     shieldImpact.hp === shieldHp && shieldImpact.guard,
     `front shield HP and guard impact: ${shieldHp} HP before, ${JSON.stringify(shieldImpact)} after`,
   );
-  await page.evaluate(() => {
-    const q = window.adventureQA;
-    const { state, sys } = q.session;
-    delete sys.data.enemies.get("frost_rat").specialKey;
-    const boss = state.enemiesById.mill_overseer_spawn;
-    Object.assign(boss, { phase: "recovery", phaseSec: 1, hp: 1 });
-    Object.assign(state.hero, {
-      x: boss.x - 15,
-      y: boss.y,
-      facingX: 1,
-      facingY: 0,
-      attackCooldownSec: 0,
-      invulnerableSec: 4,
-    });
-  });
+  await probe("prepareMill");
   await key("Space");
   await toast("Gale");
   await chooseBoon();
@@ -236,8 +153,8 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   await button(confirmation).click();
   await page.getByText("Adventure save imported. Select Continue Game.", { exact: true }).waitFor();
   await page.reload();
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-    await start().waitFor();
+  await openAdventure();
+  await start().waitFor();
   await installProbe();
   await page.getByRole("button", { name: /Gale/ }).click();
   await resume().click();
@@ -280,8 +197,8 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     "same-generation save and backup",
   );
   await page.reload();
-  await page.locator('[data-ocid="title.adventure_button"]').click();
-    await start().waitFor();
+  await openAdventure();
+  await start().waitFor();
   await installProbe();
   await resume().click();
   await waitRun("lin_tinder");
@@ -319,22 +236,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   await page.getByRole("button", { name: /Ridge Beacon: Ember Seals 1\/2/ }).waitFor();
   await key("e");
   await toast("Ember Seals: 1/2. Find 1 more.");
-  await page.evaluate(async () => {
-    const { createBossFsm } = await import("/src/systems/combat/bossFsm.ts");
-    const { bossProfileAtHealth } = await import("/src/systems/combat/bossMoves.ts");
-    const { state, sys } = window.adventureQA.session;
-    const boss = state.enemiesById.ridge_warden;
-    boss.hp = 12;
-    boss.bossFsm = {
-      ...createBossFsm(),
-      phase: "combo",
-      segment: 2,
-      remainingSec: 0.01,
-      profile: bossProfileAtHealth(sys.data.enemies.get(boss.enemyId), boss.hp),
-    };
-    Object.assign(boss, { aimX: boss.x, aimY: boss.y });
-    Object.assign(state.hero, { x: boss.x - 16, y: boss.y, facingX: 1, facingY: 0, invulnerableSec: 4 });
-  });
+  await probe("prepareRidge");
   await page.waitForFunction(() => window.adventureQA.events.some(
     (e) => e.type === "enemy.aoe_detonated" && e.payload.enemyId === "summit_pyre_warden",
   ));

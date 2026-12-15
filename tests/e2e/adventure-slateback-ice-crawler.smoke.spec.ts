@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const name = "Slateback Ice Crawler";
@@ -120,14 +121,14 @@ test("the Slateback patrols the Ridge Beacon at night without entering the save 
 	await button(page, "Return to title").click();
 	await expect.poll(() => readCrawler(page)).toBeNull();
 
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect
 		.poll(() => readCrawler(page))
 		.toMatchObject({ count: 1, x: 3448 });
 	await button(page, "Pause").click();
 	await button(page, "Return to title").click();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.eternal_button"]').click();
 	await button(page, "Start fighting").click();
 	await expect(button(page, "Pause")).toBeVisible();

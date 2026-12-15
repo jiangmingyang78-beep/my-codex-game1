@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const expectedReceipt = "Campfire rest: restored 0.3 Health, spent 5 Fullness.";
@@ -72,7 +73,7 @@ for (const armor of [false, true]) {
     expect(primary.elapsed).toBeGreaterThanOrEqual(17);
     // Reload without pressing Return to title, which would save a second time.
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "Continue Game").click({ timeout: 15_000 });
     const continued = await pauseAndSave(page);
     console.log("continued checkpoint", continued);

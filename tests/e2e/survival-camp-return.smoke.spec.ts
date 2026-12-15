@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -9,9 +10,7 @@ type RestoreCase = {
 };
 
 async function restoreSurvival(page: Page, setup: RestoreCase) {
-  const survival = () => page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await survival().click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -38,7 +37,7 @@ async function restoreSurvival(page: Page, setup: RestoreCase) {
     }
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, setup });
-  await survival().click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toContainText("52");
   return () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
 }

@@ -1,4 +1,4 @@
-import { adventure } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 import { holdKey } from "./hold-key";
 
@@ -13,7 +13,7 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
 }) => {
   test.setTimeout(60_000);
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.new_game_button"]').click({ timeout: 40_000 });
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
 

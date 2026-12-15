@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const hint = "Press the same torch key again to return to normal light.";
@@ -47,7 +48,7 @@ test("Eternal controls omit the Adventure torch shortcuts", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await button(page, "Pause").click();

@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Released generation-three worlds keep their generation and progress on reload", async ({ page }) => {
   test.setTimeout(60_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const oldKey = "emberwood-survival-1-52";
   const currentKey = "emberwood-survival-1:g6-52";
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ test("Released generation-three worlds keep their generation and progress on rel
   }, { oldKey, currentKey });
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    await title.click();
+    await launchSurvival(page);
     await expect(page.locator("#worldSeed")).toContainText("52");
     await page.locator("#saveFarm").click();
     const checkpoint = await page.evaluate(
@@ -44,7 +43,6 @@ test("Released generation-three worlds keep their generation and progress on rel
 
 test("Frontier worlds start in fresh slots and stream three biomes with distinct rewards", async ({ page }) => {
   test.setTimeout(60_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   await page.goto("/");
   const legacy = JSON.stringify({
     version: 8,
@@ -56,7 +54,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
     localStorage.setItem("emberwood-worlds", '["42"]');
     localStorage.setItem("emberwood-world-choice", "42");
   }, legacy);
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await expect(page.locator('#savedWorlds option[value="42"]')).toHaveCount(0);
   await page.locator("#seedInput").fill("42");
@@ -80,7 +78,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
       localStorage.setItem(key, JSON.stringify(save));
       return key;
     }, site);
-    await title.click();
+    await launchSurvival(page);
     await expect(page.locator("#zone")).toHaveText(site.biome);
     await page.locator("#ecologyGuide > summary").click();
     await expect(page.locator("#ecologyEntries")).toContainText(site.animal);
@@ -97,8 +95,7 @@ test("Frontier worlds start in fresh slots and stream three biomes with distinct
 
 
 test("Two seeds start at the same camp with a harvestable berry bush beside the fire", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   for (const seed of ["42", "2026"]) {
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill(seed);

@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { CDPSession, Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
@@ -71,7 +72,7 @@ test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ 
       (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
   });
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').tap();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.new_game_button"]').tap();
   const canvas = page.locator("canvas[data-test-webgl=ready]");
   await expect(canvas).toBeVisible();

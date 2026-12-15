@@ -1,3 +1,4 @@
+import { liveWorld } from "@/adapters/liveWorld";
 import { type RefObject, useEffect } from "react";
 import {
   forestControlPollMs,
@@ -28,7 +29,10 @@ export function useForestControls(
   useEffect(() => {
     const held = new Set<string>();
     const paused = () =>
-      document.hidden || dialog.current?.open || legacy.current?.open;
+      liveWorld?.frozen ||
+      document.hidden ||
+      dialog.current?.open ||
+      legacy.current?.open;
     let lastMove = 0;
     let nextNightTick = 0;
     const pressed = (event: KeyboardEvent) => {

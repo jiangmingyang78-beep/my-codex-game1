@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 	page,
 }) => {
 	test.setTimeout(75_000);
-	const survivalButton = page.locator('[data-ocid="title.survival_button"]');
-	await page.goto("/");
-	await survivalButton.click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("42");
 	await page.locator("#createWorld").click();
@@ -26,7 +25,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 		},
 		{ key: saveKey, plant: seedling },
 	);
-	await survivalButton.click();
+	await launchSurvival(page);
 	await expect(coordinates).toHaveText("5, 16");
 
 	async function expectSavedSeedling() {

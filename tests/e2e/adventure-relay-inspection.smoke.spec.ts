@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("The Old Mill fire station distinguishes potential light from active light", async ({
@@ -60,7 +61,7 @@ test("The Old Mill fire station distinguishes potential light from active light"
     });
   await expect.poll(saved).toEqual({ lit: true, kits: 1 });
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(page.getByText(/^Objective:/).first()).toBeVisible();
   await page.mouse.move(position.x, position.y);

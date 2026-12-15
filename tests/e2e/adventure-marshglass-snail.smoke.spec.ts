@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const firstPose = "adventure-marshglass-snail";
@@ -110,7 +111,7 @@ test("The Marshglass Snail glides along the mud and returns once after Continue"
   );
   await button(page, "Return to title").click();
   await expect.poll(() => view(page)).toEqual([]);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect
     .poll(() => view(page))
@@ -147,7 +148,7 @@ test("The snail is visible and still in light fog with reduced motion, and absen
   await button(page, "Pause").click();
   await button(page, "Return to title").click();
   await expect.poll(() => view(page)).toEqual([]);
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible();

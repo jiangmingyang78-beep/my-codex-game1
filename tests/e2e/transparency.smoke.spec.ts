@@ -1,9 +1,9 @@
+import { launchAdventure, launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startSurvival(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#openPack")).toBeVisible();
 }
 
@@ -84,7 +84,7 @@ test("Survival inspects live crops and facilities, cycles coverage, and stacks i
     localStorage.setItem(key, JSON.stringify(state));
     return key;
   });
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
   async function inspect(x: number, y: number) {
     const at = await canvasPoint(page, x, y);
@@ -139,7 +139,7 @@ test("Survival places a storage chest through the blueprint menu and inspects it
 
 test("Adventure opens indexed item uses and toggles its light layer", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.getByRole("button", { name: "New Game", exact: true }).click();
   const hotbar = page.locator("[data-hud-hotbar]");
   await expect(hotbar).toBeVisible();

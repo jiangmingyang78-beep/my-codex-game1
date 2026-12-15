@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 for (const blocked of [false, true]) {
   test(`F1 preserves the plant growth forecast (player on tile: ${blocked})`, async ({
     page,
   }) => {
-    await page.goto("/");
-    const start = page.locator('[data-ocid="title.survival_button"]');
-    await start.click();
+    await launchSurvival(page);
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
     await page.locator("#createWorld").click();

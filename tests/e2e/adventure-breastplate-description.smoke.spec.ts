@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const description =
@@ -33,7 +34,7 @@ test("Eternal offers the same Breastplate protection description", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const offer = page.getByRole("button", { name: /Wrought-Iron Breastplate/ });
   await expect(offer).toHaveAttribute("title", description, {

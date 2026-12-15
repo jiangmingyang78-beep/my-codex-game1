@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const cell = "755";
@@ -10,7 +11,6 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
   // The mock clock drives every render frame in the regrowth interval.
   test.setTimeout(60_000);
   await page.clock.install();
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const save = page.locator("#saveFarm");
   const detail = page.getByRole("complementary", { name: "World details" });
   const read = () =>
@@ -33,8 +33,7 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
     await page.keyboard.press("F1");
   };
 
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -53,8 +52,7 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
   expect(harvested.stock[berries]).toBe(2);
   expect(harvested.groundItems[cell]).toBeUndefined();
 
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
   await inspect();
   const timer = detail.getByText(/^Ready in \d+ s$/);
@@ -80,8 +78,7 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
     },
     { key: worldKey, cell },
   );
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
   await inspect();
   await expect(timer).toBeVisible();

@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 
 export async function openRun(page: Page) {
@@ -7,7 +8,7 @@ export async function openRun(page: Page) {
 			(seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 	});
 	await page.goto("/");
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.new_game_button"]').click();
 	await page.waitForFunction(
 		() =>

@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
   type AdventureSceneImage,
-  adventure,
+
   button,
   restore,
 } from "./adventure-save-fixture";
@@ -113,12 +114,12 @@ test("The Slatecase Caddisfly drags its stone case without entering saves or Ete
   ).not.toMatch(/caddisfly/i);
   await button(page, "Return to title").click();
   await expect.poll(() => larvae(page)).toHaveLength(0);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => larvae(page)).toEqual(expected);
   await button(page, "Pause").click();
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

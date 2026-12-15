@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { saveChecksum } from "../../src/frontend/src/core/rleSaveCodec";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const runKey = "emberwood-torch:run:v1";
@@ -21,7 +22,7 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   await page.setViewportSize({ width: 390, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   const contracts = page
     .locator("summary")
     .filter({ hasText: "Ember Contracts" });
@@ -54,7 +55,7 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
     });
 
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   const download = page.waitForEvent("download");
   await button(page, "Export Save").click();
   const exported = JSON.parse(

@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test.use({ hasTouch: true, viewport: { width: 820, height: 900 } });
@@ -140,8 +141,7 @@ test("HUD keeps build order, recognizes alternate coal, clears hand and tool and
 test("The pack names the selected quick slot and confirms assignment and clearing", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').tap();
+  await launchSurvival(page);
   await page.locator("#openWorld").tap();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").tap();

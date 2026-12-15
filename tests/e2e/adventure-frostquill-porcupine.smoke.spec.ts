@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const name = "Frostquill Porcupine";
@@ -83,7 +84,7 @@ test("Frostquill visits the snowy pine after dark and does not enter the save", 
   expect(await read()).not.toMatch(/frostquill|porcupine/i);
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click({ timeout: 18_000 });
+  await launchAdventure(page, { timeout: 18_000 });
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await expect(button(page, "Start fighting")).toBeVisible();
   await button(page, "Start fighting").click();

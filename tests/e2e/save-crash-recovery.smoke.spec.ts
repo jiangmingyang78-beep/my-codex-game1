@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 const runKey = "emberwood-torch:run:v1";
@@ -37,7 +38,7 @@ function slots(page: Page) {
 async function openAdventure(context: BrowserContext, url: string) {
   const page = context.pages()[0] ?? await context.newPage();
   await page.goto(url, { waitUntil: "domcontentloaded" });
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   return page;
 }
 

@@ -1,9 +1,10 @@
+import { launchAdventure } from "./launch";
 import { expect, type Page } from "@playwright/test";
 import type { RunSession } from "../../src/frontend/src/game/session/RunSession";
 
 export async function startLiveRun(page: Page) {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.new_game_button"]').click();
   // The title switches screens before Phaser installs the frame controls.
   await page.waitForFunction(() => {

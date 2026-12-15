@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -9,9 +10,7 @@ async function campAtNight(
   sleepHealth?: number,
   restCorner = false,
 ) {
-  const title = () => page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title().click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -55,7 +54,7 @@ async function campAtNight(
     survival.stock["cailiao-0006"] = scenario === "healing" ? 2 : 1;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario, sleepHealth, restCorner });
-  await title().click();
+  await launchSurvival(page);
   await expect(page.locator("#openPack")).toBeVisible();
   const message = page.locator("#message");
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);

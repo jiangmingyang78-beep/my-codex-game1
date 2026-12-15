@@ -1,14 +1,12 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood-survival-1:g6-52";
-const start = (page: Page) =>
-	page.locator('[data-ocid="title.survival_button"]');
 const retryHelp = /only in the current tab.*save again before leaving/i;
 
 async function begin(page: Page) {
-	await page.goto("/");
-	await start(page).click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("52");
 	await page.locator("#createWorld").click();
@@ -116,7 +114,7 @@ test("A caravan delivery warns when not saved and does not repeat the reward", a
 		}
 		localStorage.setItem(key, JSON.stringify(save));
 	}, slot);
-	await start(page).click();
+	await launchSurvival(page);
 	await expect(page.locator("#worldSeed")).toContainText("52");
 	const bytes = await blockCheckpoint(page);
 	await page.locator("#openTech").click();

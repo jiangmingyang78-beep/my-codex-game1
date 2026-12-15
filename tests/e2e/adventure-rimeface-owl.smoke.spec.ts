@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { type AdventureSceneImage, adventure, button, restore } from "./adventure-save-fixture";
+import { type AdventureSceneImage, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function visitPerch(page: Page, elapsed: number, weather: string) {
@@ -94,7 +95,7 @@ test("One original Rimeface Owl blinks on a real pine at night, with reduced-mot
   ).not.toMatch(/rimeface/i);
   await button(page, "Return to title").click();
   await expect.poll(() => owls(page)).toHaveLength(0);
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

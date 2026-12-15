@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { type AdventureSceneImage, adventure, button, restore } from "./adventure-save-fixture";
+import { type AdventureSceneImage, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function visitIceGorge(page: Page, elapsed: number, weather: string) {
@@ -102,12 +103,12 @@ test("A Rimeback Wolverine sniffs a snow shelf in Ice Gorge without entering the
   ).not.toMatch(/rimeback|wolverine/i);
   await button(page, "Return to title").click();
   await expect.poll(() => animals(page)).toHaveLength(0);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => animals(page)).toEqual(expected);
   await button(page, "Pause").click();
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

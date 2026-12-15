@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
@@ -19,9 +20,7 @@ async function openTree(
   page: Page,
   plant = ["frost_pine", 9, 15, 2] as Array<string | number | boolean>,
 ) {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -43,7 +42,7 @@ async function openTree(
     },
     { plant, wood },
   );
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   const box = await page.locator("#game").boundingBox();
   if (!box) throw new Error("Missing Survival canvas");
@@ -218,8 +217,7 @@ test("clearing a mature shrub names the actual drops without putting them in the
   ).toEqual(receipts.sort());
   for (const id of Object.keys(items))
     expect(cleared.stock[id] ?? 0).toBe(before[id] ?? 0);
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   expect((await read()).groundItems[treeCell]?.items).toEqual(items);
   expect(await tree()).toBeUndefined();

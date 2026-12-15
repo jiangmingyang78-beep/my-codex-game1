@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Caravan buttons name their own route and order before and after delivery", async ({
   page,
 }) => {
-  const start = page.locator('[data-ocid="title.survival_button"]');
   const tech = page.locator("#openTech");
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -33,7 +32,7 @@ test("Caravan buttons name their own route and order before and after delivery",
     localStorage.setItem(key, JSON.stringify(save));
     return key;
   });
-  await start.click();
+  await launchSurvival(page);
   await tech.click();
   const hearth = page.locator('#supplyOrders [data-route="hearth"]');
   const ridge = page.locator('#supplyOrders [data-route="ridge"]');

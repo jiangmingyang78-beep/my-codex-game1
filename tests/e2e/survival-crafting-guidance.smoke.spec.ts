@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function freshSurvival(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

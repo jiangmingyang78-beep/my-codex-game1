@@ -1,4 +1,6 @@
+import { liveWorld } from "../adapters/liveWorld";
 import { sourceFrozen } from "../adapters/storage/freeze";
+import { worldText } from "../adapters/worldText";
 import { serializeWorld } from "../core/rleSaveCodec.ts";
 import {
   encounterProgressForSave,
@@ -45,18 +47,21 @@ export function createSurvivalSave(deps) {
     }
   }
 
-  try {
-    collectWorlds(worldCatalogKey);
-    const previous = localStorage.getItem(worldChoiceKey);
-    if (validWorldId(previous)) activeWorld = previous;
-  } catch {}
+  if (!liveWorld)
+    try {
+      collectWorlds(worldCatalogKey);
+      const previous = localStorage.getItem(worldChoiceKey);
+      if (validWorldId(previous)) activeWorld = previous;
+    } catch {
+      activeWorld = "classic";
+    }
 
   const { hydrateLoadedSave, ...codec } = createSaveCodec({
     ...deps,
     SAVE_VERSION,
   });
 
-  if (playtestSaveGeneration === null) {
+  if (!liveWorld && playtestSaveGeneration === null) {
     try {
       collectWorlds("emberwood-worlds");
       const previous = localStorage.getItem("emberwood-world-choice");
@@ -67,8 +72,7 @@ export function createSurvivalSave(deps) {
     }
   }
 
-  function writeSave(report = false) {
-    if (sourceFrozen()) return false;
+  function serializeSave() {
     const {
       survival,
       player,
@@ -80,68 +84,78 @@ export function createSurvivalSave(deps) {
       survivalViews,
       critterWork,
     } = getState();
-    if (mode !== "survival" || !survival) return false;
-    try {
-      const { x, y, hp, dx, dy } = player;
-      const encounterEntries = [];
-      const raiders = [];
-      for (const e of enemies) {
-        if (!(e.hp > 0)) continue;
-        if (e.encounterEnemyKey) {
-          encounterEntries.push([
-            e.encounterEnemyKey,
-            { x: e.x, y: e.y, hp: e.hp },
-          ]);
-        }
-        if (e.raid) {
-          raiders.push({
-            id: e.enemyId,
-            x: e.x,
-            y: e.y,
-            hp: e.hp,
-            stakeAt: e.stakeAt,
-            raidApproachReached: e.raidApproachReached,
-          });
-        }
+    if (mode !== "survival" || !survival) throw new Error("No active camp");
+    const { x, y, hp, dx, dy } = player;
+    const encounterEntries = [];
+    const raiders = [];
+    for (const e of enemies) {
+      if (!(e.hp > 0)) continue;
+      if (e.encounterEnemyKey) {
+        encounterEntries.push([
+          e.encounterEnemyKey,
+          { x: e.x, y: e.y, hp: e.hp },
+        ]);
       }
-      const { elements: _legacyElements, removed, ...dynamic } = survival;
-      const savedSurvival = codec.convertSurvivalSave(
-        {
-          ...dynamic,
-          iceFishingRng: fishing.rngState,
-          weather: serializeWeather(weatherState),
-          plants: serializePlants(plantRegistry),
-          encounterProgress: encounterProgressForSave(
-            survival.encounterProgress,
-          ),
-          stock: survivalViews.stockForSave(survival.stock),
-          groundItems: critterGroundForSave(
-            critterWork,
-            survival.groundItems,
-            survival.age,
-          ),
-          critterWorkClock:
-            critterWork.nextAt === undefined
-              ? undefined
-              : { nextAt: critterWork.nextAt, round: critterWork.round },
-          encounterEnemies: Object.fromEntries(encounterEntries),
-          raiders,
-        },
-        true,
-      );
-      const serialized = JSON.stringify(
-        serializeWorld(
-          {
-            version: SAVE_VERSION,
-            survival: savedSurvival,
-            hero: { x, y, hp, dx, dy, chemistryStatus: player.chemistryStatus },
-          },
-          {
-            ...elementGrid.saveLayers(),
-            terrain: packTerrainChanges(removed, deps.terrainTile),
-          },
+      if (e.raid) {
+        raiders.push({
+          id: e.enemyId,
+          x: e.x,
+          y: e.y,
+          hp: e.hp,
+          stakeAt: e.stakeAt,
+          raidApproachReached: e.raidApproachReached,
+        });
+      }
+    }
+    const { elements: _legacyElements, removed, ...dynamic } = survival;
+    const savedSurvival = codec.convertSurvivalSave(
+      {
+        ...dynamic,
+        iceFishingRng: fishing.rngState,
+        weather: serializeWeather(weatherState),
+        plants: serializePlants(plantRegistry),
+        encounterProgress: encounterProgressForSave(survival.encounterProgress),
+        stock: survivalViews.stockForSave(survival.stock),
+        groundItems: critterGroundForSave(
+          critterWork,
+          survival.groundItems,
+          survival.age,
         ),
-      );
+        critterWorkClock:
+          critterWork.nextAt === undefined
+            ? undefined
+            : { nextAt: critterWork.nextAt, round: critterWork.round },
+        encounterEnemies: Object.fromEntries(encounterEntries),
+        raiders,
+      },
+      true,
+    );
+    return JSON.stringify(
+      serializeWorld(
+        {
+          version: SAVE_VERSION,
+          survival: savedSurvival,
+          hero: { x, y, hp, dx, dy, chemistryStatus: player.chemistryStatus },
+        },
+        {
+          ...elementGrid.saveLayers(),
+          terrain: packTerrainChanges(removed, deps.terrainTile),
+        },
+      ),
+    );
+  }
+  function writeSave(report = false) {
+    if (sourceFrozen()) return false;
+    try {
+      const serialized = serializeSave();
+      if (liveWorld) {
+        if (liveWorld.frozen) return false;
+        if (report) setMessage(worldText.saving);
+        void liveWorld.save(serialized).then((ok) => {
+          if (report) setMessage(ok ? worldText.saved : worldText.error);
+        });
+        return true;
+      }
       worldBackups.set(activeWorld, serialized);
       localStorage.setItem(worldSlot(activeWorld), serialized);
       if (report) setMessage("Survival progress saved.");
@@ -206,6 +220,10 @@ export function createSurvivalSave(deps) {
   }
 
   function openWorldPicker() {
+    if (liveWorld) {
+      location.assign("./?worlds");
+      return;
+    }
     const { phase, craftJob } = getState();
     if (mode !== "survival" || phase !== "play" || craftJob) return;
     setPhase("worlds");
@@ -235,6 +253,8 @@ export function createSurvivalSave(deps) {
     seedFromText,
     ...codec,
     writeSave,
+    serializeSave,
+    hydrateLoadedSave,
     readSave,
     registerWorld,
     openWorldPicker,

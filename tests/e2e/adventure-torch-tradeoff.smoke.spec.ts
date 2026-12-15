@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const flareHint =
@@ -48,7 +49,7 @@ test("Adventure controls explain the torch trade-off and daytime fuel use", asyn
     )
     .toBeCloseTo(30, 6);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(torch).toHaveText("Torch 30");
 });
@@ -57,7 +58,7 @@ test("Eternal controls do not advertise Adventure torch stances", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await button(page, "Pause").click();

@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import type { Page } from "@playwright/test";
 
@@ -39,7 +40,7 @@ test("An empty Adventure notes journal explains how to unlock a note", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   const details = await readJournal(page, "Camp notes (0)");
   await expect(

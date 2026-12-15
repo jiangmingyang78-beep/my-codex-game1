@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Warm Frostcap Stew shows the night-only torch benefit and saved countdown", async ({
@@ -48,7 +49,7 @@ test("Warm Frostcap Stew shows the night-only torch benefit and saved countdown"
   expect(saved.effect.remainingSec).toBeGreaterThan(0);
   expect(saved.effect.remainingSec).toBeLessThan(90);
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(effect).toBeVisible({ timeout: 8_000 });
   expect(await timeLeft()).toBeLessThanOrEqual(

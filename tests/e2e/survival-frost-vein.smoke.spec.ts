@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 type Tool = "basic" | "copper" | "vajra";
 
 async function restoreAtVein(page: Page, tool: Tool) {
-  const survival = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await survival.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ async function restoreAtVein(page: Page, tool: Tool) {
     localStorage.setItem(entry, JSON.stringify(data));
     return entry;
   }, tool);
-  await survival.click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("-27, 7");
   const read = () =>
     page.evaluate((id) => JSON.parse(localStorage.getItem(id)!), key);

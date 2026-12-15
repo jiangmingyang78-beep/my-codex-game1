@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import { holdKey } from "./hold-key";
 
@@ -7,7 +8,7 @@ test("DEV tape export, import and seek reproduce the displayed live tick", async
   const ink = page.locator("[data-hud-ink]");
   await test.step("Start Adventure and wait for the run HUD", async () => {
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "New Game").click();
     await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible({ timeout: 30_000 });
     await expect(ink).toContainText("0 · Natural", { timeout: 30_000 });

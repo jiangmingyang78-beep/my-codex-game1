@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function worldPicker(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   const seed = page.locator("#seedInput");
   const preview = page.locator("#survivalSeedPreview");

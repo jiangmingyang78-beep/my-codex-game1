@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Larger HUD text includes the Adventure Ink readout and shortcuts", async ({
@@ -64,7 +65,7 @@ test("Larger HUD text includes the Adventure Ink readout and shortcuts", async (
 	}
 
 	await page.reload();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect(ink).toBeVisible();
 	await expect(shortcuts).toHaveCSS("font-size", "12px");

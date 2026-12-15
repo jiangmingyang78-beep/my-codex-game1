@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Fishing explains the ongoing craft and becomes available after it completes", async ({
@@ -5,8 +6,7 @@ test("Fishing explains the ongoing craft and becomes available after it complete
 }) => {
   const epoch = Date.UTC(2026, 0, 1);
   await page.clock.install({ time: epoch });
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const seed = "42";
@@ -43,7 +44,7 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
     });
   });
   const enterSurvival = () =>
-    page.locator('[data-ocid="title.survival_button"]').click();
+    launchSurvival(page);
   await page.goto("/");
   await enterSurvival();
   await page.locator("#openWorld").click();

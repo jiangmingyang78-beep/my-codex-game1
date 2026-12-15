@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Adventure Continue keeps the checkpoint with a just-expiring Warm Stew", async ({
@@ -22,7 +23,7 @@ test("Adventure Continue keeps the checkpoint with a just-expiring Warm Stew", a
   }, key);
   // Use normal Continue, not a portable import that would create a new checkpoint.
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click({ timeout: 15_000 });
   await button(page, "Pause").click({ timeout: 18_000 });
   await button(page, "Save progress").click();

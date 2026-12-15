@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("A listed world with a damaged save leaves the active world open", async ({ page }) => {
@@ -33,14 +34,13 @@ test("A failed checkpoint keeps the current world open and permits a later switc
 }) => {
   test.setTimeout(90_000);
   await page.goto("/");
-  const start = page.locator('[data-ocid="title.survival_button"]');
   const world = page.locator("#worldSeed");
   const save = page.locator("#saveFarm");
   const openWorld = page.locator("#openWorld");
   const seed = page.locator("#seedInput");
   const create = page.locator("#createWorld");
   const message = page.locator("#message");
-  await start.click();
+  await launchSurvival(page);
   await openWorld.click();
   await seed.fill("52");
   await create.click();
@@ -121,8 +121,7 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   await expect(message).toHaveText("Survival progress saved.");
   const recovered = JSON.parse((await read()) ?? "{}");
   expect(recovered.hero.y).toBe(JSON.parse(attempt ?? "{}").hero.y);
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await expect(world).toContainText("52");
   expect(JSON.parse((await read()) ?? "{}").hero.y).toBe(recovered.hero.y);
 });

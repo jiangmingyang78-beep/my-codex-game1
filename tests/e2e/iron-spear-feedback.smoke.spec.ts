@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const copy =
@@ -21,7 +22,7 @@ test("Adventure Iron Spear tooltip describes base rather than final damage", asy
 
 test("Eternal preparation shows the same Iron Spear rule", async ({ page }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const loadout = page.getByRole("region", { name: "Eternal Mode loadout" });
   const spear = loadout.getByRole("button", { name: /^Iron Spear\b/ });

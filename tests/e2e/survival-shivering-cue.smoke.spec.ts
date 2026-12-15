@@ -1,10 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function coldCamp(page: Page, lit: boolean) {
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -39,7 +38,7 @@ async function coldCamp(page: Page, lit: boolean) {
     localStorage.setItem(key, JSON.stringify(data));
     return key;
   }, lit);
-  await start.click();
+  await launchSurvival(page);
   await expect(page.locator("#message")).toHaveText(
     "You're shivering. Stay beside a lit campfire or use a hot provision, such as Pine Needle Tea.",
   );

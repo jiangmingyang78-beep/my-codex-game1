@@ -1,14 +1,13 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Mining names the exact dropped stacks before approach picks them up once", async ({
   page,
 }) => {
   test.setTimeout(110_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const save = page.locator("#saveFarm");
   const seed = page.locator("#worldSeed");
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -27,7 +26,7 @@ test("Mining names the exact dropped stacks before approach picks them up once",
     localStorage.setItem(key, JSON.stringify(file));
     return key;
   });
-  await title.click();
+  await launchSurvival(page);
   await expect(seed).toContainText("42");
   const canvas = await page.locator("#game").boundingBox();
   if (!canvas) throw new Error("Missing Survival canvas");
@@ -71,8 +70,7 @@ test("Mining names the exact dropped stacks before approach picks them up once",
   }
   await save.click();
   expect(await read()).toEqual({ pile: undefined, stone: 2, copper: 1 });
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(seed).toContainText("42");
   await save.click();
   expect(await read()).toEqual({ pile: undefined, stone: 2, copper: 1 });

@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import { attachTiming, inkSample, observeInk, stressTransitions } from "./transition-timing";
 import { holdKey } from "./hold-key";
@@ -11,7 +12,7 @@ for (const eternal of [false, true]) {
     await test.step("ci:boot", async () => {
       if (eternal) {
         await page.goto("/");
-        await adventure(page).click();
+        await launchAdventure(page);
         await page.locator('[data-ocid="title.eternal_button"]').click();
         await button(page, "Start fighting").click();
       } else {

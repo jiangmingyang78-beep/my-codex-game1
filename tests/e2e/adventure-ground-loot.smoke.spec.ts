@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("A full berry stack names the loot left on the ground without losing either berry", async ({
@@ -54,7 +55,7 @@ test("A full berry stack names the loot left on the ground without losing either
   await expect(stock(30)).toBeVisible();
   expect(await save()).toEqual({ count: 30, ground: 0 });
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(stock(30)).toBeVisible();
   expect(await save()).toEqual({ count: 30, ground: 0 });

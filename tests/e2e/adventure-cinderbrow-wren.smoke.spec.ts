@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const perch = "cinderbrow-wren:perch";
@@ -80,7 +81,7 @@ test("An original daytime wren scouts the cottage and does not enter a save or E
 	expect(await read()).not.toMatch(/cinderbrow|wren/i);
 	await button(page, "Return to title").click();
 	await expect.poll(() => actor(page)).toBeNull();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.eternal_button"]').click();
 	await expect(button(page, "Start fighting")).toBeVisible();
 	expect(await actor(page)).toBeNull();

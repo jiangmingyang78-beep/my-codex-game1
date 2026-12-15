@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const alert = "adventure-pinecache-nutcracker";
@@ -100,7 +101,7 @@ test("a live nutcracker tucks a seed beside the Frozen Brook trail", async ({
 	);
 	await button(page, "Return to title").click();
 	await expect.poll(() => view(page)).toEqual([]);
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect
 		.poll(() => view(page))

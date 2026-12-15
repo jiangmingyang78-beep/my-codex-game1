@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startSurvival(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -129,7 +129,7 @@ test("Using the last active provision leaves the next usable provision focused",
     file.survival.stock["zhiliao-0001"] = 1;
     localStorage.setItem(key, JSON.stringify(file));
   });
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openPack").click();
   const berry = page.locator('#packStock [data-use="berry"]');
   const bandage = page.locator('#packStock [data-use="bandage"]');

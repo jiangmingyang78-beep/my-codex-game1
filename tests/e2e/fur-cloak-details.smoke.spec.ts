@@ -1,11 +1,12 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Fur Cloak previews its real Health bonus and Ridge cold resistance", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await adventure(page).click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.eternal_button"]').click();
 	const panel = page.getByRole("region", { name: "Eternal Mode loadout" });
 	const cloak = panel.getByRole("button", { name: "Fur Cloak" });

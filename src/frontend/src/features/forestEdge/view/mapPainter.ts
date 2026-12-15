@@ -45,14 +45,17 @@ function propAtlas(context: CanvasRenderingContext2D) {
   };
 }
 
-export function makePainter(canvas: HTMLCanvasElement) {
+export function makePainter(
+  canvas: HTMLCanvasElement,
+  body: "deer" | "hero" = "hero",
+) {
   const ctx = canvas.getContext("2d")!;
   const terrain = document.createElement("canvas");
   terrain.width = canvas.width;
   terrain.height = canvas.height;
   drawGround(terrain);
   const rect = makeRect(ctx);
-  const cavern = makeCavern(rect);
+  const cavern = makeCavern(rect, body);
   const water = makeWaterDetails(rect);
   const { stump, post, sprite } = makeProps(rect);
   const { farm, plants, windStreaks } = makeDetails(rect);
@@ -127,7 +130,7 @@ export function makePainter(canvas: HTMLCanvasElement) {
       { y: landmarks.ridge.y, run: ridgePost },
       {
         y: state.player.y + 0.2,
-        run: () => sprite("hero", state.player, tick),
+        run: () => sprite(body, state.player, tick),
       },
       ...wildlife(state).map((a) => ({
         y: a.y + 0.1,

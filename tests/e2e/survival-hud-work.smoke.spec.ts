@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startSurvival(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -128,7 +128,7 @@ test("Consuming one of several supplies updates its count without replacing stoc
     save.survival.hunger = 45;
     localStorage.setItem(key, JSON.stringify(save));
   });
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   const bread = page.locator("#stock .stock-item").filter({ hasText: "Bread" });
   const wood = page.locator("#stock .stock-item").filter({ hasText: "Wood" });
   const breadNode = await bread.elementHandle();

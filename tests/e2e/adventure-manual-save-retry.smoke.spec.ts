@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood-torch:run:v1";
@@ -56,7 +57,7 @@ test("Adventure manual save explains how to retry without losing the active run"
   expect(runId).toBe(JSON.parse(before).state.runId);
 
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
