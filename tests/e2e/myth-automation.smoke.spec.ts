@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { attachTiming, stressTransitions } from "./transition-timing";
 import { expect, test } from "./browser-fixture";
 
 async function seedCamp(page: Page, scenario: "altar" | "wards" | "altar-inspection") {
@@ -22,7 +23,7 @@ async function seedCamp(page: Page, scenario: "altar" | "wards" | "altar-inspect
       world.myth.facilitiesByTile = { "4,15": { id: "agni_altar" } };
       Object.assign(world.facilityStates, {
         "854": { hp: 40, direction: "input", stock: { "cailiao-0006": 2 } },
-        "754": { hp: 100, progress: scenario === "altar" ? 11.5 : 3, job: "working", offeringIndex: 0, stock: {} },
+        "754": { hp: 100, progress: scenario === "altar" ? 11.5 : 8, job: "working", offeringIndex: 0, stock: {} },
         "753": { hp: 40, direction: "output", stock: { "cailiao-0053": 99 } },
       });
     } else {
@@ -88,14 +89,26 @@ test("Torii inspection previews the offering and shows the last protected day", 
 });
 
 test("Agni altar inspection ends its aura when production finishes", async ({ page }) => {
-  const read = await seedCamp(page, "altar-inspection");
+  // Four simulated seconds remain for inspecting the active aura. The unit test covers all 12.
+  const read = await test.step("ci:boot", () => seedCamp(page, "altar-inspection"));
   const details = await inspectCell(page, -16, -16);
   await expect(details).toContainText("Agni Altar");
   await expect(details).toContainText("Active within 6 tiles");
-  await expect.poll(async () => (await read()).facilityStates["754"].job, {
-    timeout: 25_000,
-  }).toBe("ready");
-  await expect(details).toContainText("Inactive · Only while processing");
+  await stressTransitions(page);
+  const samples: object[] = [];
+  await test.step("ci:altar-completion", async () => {
+    try {
+      await expect.poll(async () => {
+        const world = await read();
+        const { job, progress } = world.facilityStates["754"];
+        samples.push({ wall: Date.now(), simulation: world.age, job, progress });
+        return job;
+      }, { timeout: 25_000 }).toBe("ready");
+      await expect(details).toContainText("Inactive · Only while processing");
+    } finally {
+      await attachTiming("altar-transitions", samples);
+    }
+  });
 });
 
 test("the altar holds Sacred Ash through reload and allows manual collection", async ({ page }) => {

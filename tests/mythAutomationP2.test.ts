@@ -67,7 +67,10 @@ test("Agni's network reserves complete offerings, lights its aura and retains bl
   const restored = readFacility(spec, JSON.parse(JSON.stringify(states[altar])));
   if (spec.kind !== "process") throw new Error("Altar should be a processor");
   assert.deepEqual(machineSalvage(restored, spec, recipe), { wheat: 2, driedHerb: 1 });
-  tick(11.75);
+  tick(11.5);
+  assert.equal(states[altar].job, "working");
+  assert.equal(altarAuraAt(survival.myth, states, 8, 3), true);
+  tick(0.25);
   assert.equal(states[altar].job, "ready");
   assert.equal(altarAuraAt(survival.myth, states, 2, 3), false);
   assert.equal(states[output].stock.sacred_ash, 99);

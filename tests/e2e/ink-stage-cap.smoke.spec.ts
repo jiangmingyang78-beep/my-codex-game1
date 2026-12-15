@@ -1,34 +1,55 @@
 import { adventure, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { attachTiming, inkSample, observeInk, stressTransitions } from "./transition-timing";
 import { holdKey } from "./hold-key";
 
 for (const eternal of [false, true]) {
   test(`${eternal ? "Eternal" : "Adventure"} reports the Ink Stage IV cap without blocking color restoration`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    if (eternal) {
-      await page.goto("/");
-      await adventure(page).click();
-      await page.locator('[data-ocid="title.eternal_button"]').click();
-      await button(page, "Start fighting").click();
-    } else {
-      await restore(page, {
-        elapsed: 24,
-        weather: "clear",
-        hero: { hp: 6, light: 100, invulnerableSec: 25 },
-      });
-    }
     const hud = page.locator("[data-hud-ink]");
-    await expect(hud.getByText("0 · Natural")).toBeVisible();
-    for (const [stage, name] of [
-      [1, "Faded Verdant"],
-      [2, "Severed Azure"],
-      [3, "Snuffed Crimson"],
-      [4, "Return to Ink"],
-    ] as const) {
-      const label = hud.getByText(`${stage} · ${name}`, { exact: true });
-      await expect(hud).toHaveAttribute("data-ink-shift-ready", "true", { timeout: 10_000 });
-      await holdKey(page, "KeyC", () => expect(label).toBeVisible());
+    await test.step("ci:boot", async () => {
+      if (eternal) {
+        await page.goto("/");
+        await adventure(page).click();
+        await page.locator('[data-ocid="title.eternal_button"]').click();
+        await button(page, "Start fighting").click();
+      } else {
+        await restore(page, {
+          elapsed: 24,
+          weather: "clear",
+          hero: { hp: 6, light: 100, invulnerableSec: 25 },
+        });
+      }
+      await expect(hud.getByText("0 · Natural")).toBeVisible();
+    });
+    await stressTransitions(page);
+    await observeInk(page);
+    const samples: object[] = [];
+    try {
+      for (const [stage, name] of [
+        [1, "Faded Verdant"],
+        [2, "Severed Azure"],
+        [3, "Snuffed Crimson"],
+        [4, "Return to Ink"],
+      ] as const) {
+        const label = hud.getByText(`${stage} · ${name}`, { exact: true });
+        await test.step("ci:ink-shift", async () => {
+          // A ready HUD can outlive a frame in which the scene is paused or input is blocked.
+          await page.waitForFunction((previous) => {
+            const scene = Reflect.get(window, "inkFrame")?.();
+            const hud = document.querySelector('[data-hud-ink][data-ink-shift-ready="true"]');
+            return scene?.playing && scene.screen === "playing" &&
+              !document.activeElement?.closest("[data-game-input-block]") &&
+              hud?.querySelector("[data-hud-ink-heading] span")?.textContent?.startsWith(previous + " · ");
+          }, stage - 1, { timeout: 10_000 });
+          samples.push(await inkSample(page));
+          await holdKey(page, "KeyC", () => expect(label).toBeVisible());
+        });
+      }
+    } finally {
+      samples.push(await inkSample(page));
+      await attachTiming("ink-transitions", samples);
     }
     await page.evaluate(() => {
       const proto = Reflect.get(window, "Phaser").GameObjects.Text.prototype;
