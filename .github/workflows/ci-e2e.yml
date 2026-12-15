@@ -85,6 +85,7 @@ jobs:
         id: tests
         env:
           E2E_TARGET: ${{ matrix.target }}
+          CI_SHARD: ${{ matrix.id }}
           SHARD: ${{ matrix.shard }}
         run: |
           case "$E2E_TARGET" in
@@ -93,7 +94,7 @@ jobs:
             *) exit 1 ;;
           esac
           pnpm exec playwright test "$@" --forbid-only --workers=1 --retries=0 \
-            --reporter=list,github,html --output=test-results
+            --reporter=list,github,html,./scripts/ci/playwright-timing-reporter.mjs --output=test-results
       - name: Upload browser report
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -103,6 +104,14 @@ jobs:
             playwright-report/
             test-results/
           include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Export timing data separately from traces
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timing-${{ matrix.id }}-${{ github.run_attempt }}
+          path: ci-timings/*.json
           if-no-files-found: error
 
   adventure:
@@ -165,3 +174,19 @@ jobs:
             [[ "$ADVENTURE" == success ]]
           fi
           echo 'verified=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() && needs.plan.result == 'success' }}
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !cancelled() && needs.plan.result == 'success' }}
+        with:
+          pattern: timing-*
+          merge-multiple: true
+          path: ci-timings
+      - name: Summarize available shard timings even after a test failure
+        if: ${{ !cancelled() && needs.plan.result == 'success' }}
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+        run: node scripts/ci/summarize-browser-matrix.mjs
