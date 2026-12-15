@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797343462283,
+  "lastUpdate": 1797345748338,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -662,6 +662,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22658799999999246,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02113931186995e6304d469e330b425e5c7181cc",
+          "message": "Replay browser file timings and opt into verified same-build shard comparisons (#47)\n\nKeep native browser sharding as the default and allow reviewed manual comparisons on main.",
+          "timestamp": "2026-12-15T09:17:03-05:00",
+          "tree_id": "e09304c65ee6bac56128750aadc51dd536831357",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/02113931186995e6304d469e330b425e5c7181cc"
+        },
+        "date": 1797345747603,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.7529296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.7216796875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3507529999999406,
             "unit": "ms"
           }
         ]
