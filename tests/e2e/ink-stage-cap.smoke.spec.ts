@@ -44,13 +44,19 @@ for (const eternal of [false, true]) {
               hud?.querySelector("[data-hud-ink-heading] span")?.textContent?.startsWith(previous + " · ");
           }, stage - 1, { timeout: 10_000 });
           samples.push(await inkSample(page));
-          await holdKey(page, "KeyC", () => expect(label).toBeVisible());
+          // Keep the visibility deadline, but don't leave a one-second blind spot
+          // while the first frame of a new stage is being rendered.
+          await holdKey(page, "KeyC", () => expect.poll(() => label.isVisible(), {
+            message: `Expected visible ink stage ${stage} · ${name}`,
+            intervals: [50],
+          }).toBe(true));
         });
       }
     } finally {
       samples.push(await inkSample(page));
       await attachTiming("ink-transitions", samples);
     }
+    await expect(hud).toHaveAttribute("data-ink-shift-ready", "false");
     await page.evaluate(() => {
       const proto = Reflect.get(window, "Phaser").GameObjects.Text.prototype;
       const original = proto.setText;
