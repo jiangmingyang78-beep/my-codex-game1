@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { attachTiming, stressTransitions } from "./transition-timing";
 import { expect, test } from "./browser-fixture";
 
 async function seedCamp(page: Page, scenario: "altar" | "wards" | "altar-inspection") {
@@ -94,24 +95,36 @@ test("Torii inspection previews the offering and shows the last protected day", 
 });
 
 test("Agni altar inspection ends its aura when production finishes", async ({ page }) => {
-  const read = await seedCamp(page, "altar-inspection");
+  const readCamp = await test.step("ci:boot", () => seedCamp(page, "altar-inspection"));
+  const samples: object[] = [];
+  const read = async () => {
+    const world = await readCamp();
+    const { job, progress } = world.facilityStates["754"];
+    samples.push({ wall: Date.now(), simulation: world.age, job, progress });
+    return world;
+  };
   // Draw the loaded map before targeting a tile with F1.
   await page.clock.runFor(100);
   const details = await inspectCell(page, -16, -16);
   await expect(details).toContainText("Agni Altar");
   await expect(details).toContainText("Active within 6 tiles");
-  await test.step("Finish the remaining nine seconds of the 12-second recipe", async () => {
-    // Each frame advances at most 35 ms. Stay below that cap and check
-    // the final 250 ms production tick before the full output chest blocks delivery.
-    const frameMs = 32;
-    for (let ms = 0; ms < 8_800; ms += frameMs) await page.clock.fastForward(frameMs);
-    expect((await read()).facilityStates["754"]).toMatchObject({ job: "working", progress: 11.75 });
-    await expect(details).toContainText("Active within 6 tiles");
-    // Cross completion and allow the 250 ms details refresh to run.
-    await page.clock.runFor(500);
-    expect((await read()).facilityStates["754"]).toMatchObject({ job: "ready", progress: 12 });
-  }, { timeout: 25_000 });
-  await expect(details).toContainText("Inactive · Only while processing");
+  await stressTransitions(page);
+  try {
+    await test.step("ci:altar-completion", async () => {
+      // Each frame advances at most 35 ms. Stay below that cap and check
+      // the final 250 ms production tick before the full output chest blocks delivery.
+      const frameMs = 32;
+      for (let ms = 0; ms < 8_800; ms += frameMs) await page.clock.fastForward(frameMs);
+      expect((await read()).facilityStates["754"]).toMatchObject({ job: "working", progress: 11.75 });
+      await expect(details).toContainText("Active within 6 tiles");
+      // Cross completion and allow the 250 ms details refresh to run.
+      await page.clock.runFor(500);
+      expect((await read()).facilityStates["754"]).toMatchObject({ job: "ready", progress: 12 });
+    }, { timeout: 25_000 });
+    await expect(details).toContainText("Inactive · Only while processing");
+  } finally {
+    await attachTiming("altar-transitions", samples);
+  }
 });
 
 test("the altar holds Sacred Ash through reload and allows manual collection", async ({ page }) => {
