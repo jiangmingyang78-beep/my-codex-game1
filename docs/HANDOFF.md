@@ -1,5 +1,12 @@
 # Tool & Changed Files
 
+Codex · 2026-12-15 · 基线 `1e7dcf0`，分支 `fix/ink-stage-altar-e2e`。
+- `tests/e2e/ink-stage-cap.smoke.spec.ts` 55 行。按住 C 时每 50 ms 检查同一精确标签是否可见，保留 5 秒期限，另验第四阶禁止升阶。
+- `tests/e2e/myth-automation.smoke.spec.ts` 153 行。仅祭坛检查场景在载入前暂停页面时钟，用 32 ms 步长推进真实帧，验证 11.75 秒与 12 秒的工作状态及 F1 光环。
+- 未改游戏、配置、存档、断言期限或重试次数。
+
+## Previous CI work
+
 Codex · 2026-12-14 · 验证 PR 与 Pages，修复短暂姿态漏检。基线 `eda5f75`。见 [AI_HANDOFF.md](AI_HANDOFF.md)。
 - `.github/workflows/` 的 check.yml 183 行、ci.yml 143 行、ci-pr.yml 58 行、ci-e2e.yml 167 行、opt-stack-gate.yml 125 行、deploy-pages.yml 182 行。
 - scripts/plan-browser-matrix.mjs 63 行，tests/browserMatrix.test.js 33 行。
@@ -7,6 +14,13 @@ Codex · 2026-12-14 · 验证 PR 与 Pages，修复短暂姿态漏检。基线 `
 - tests/e2e/adventure-cairncollar-thrush.smoke.spec.ts 152 行，改为同一渲染帧检查和截图。已撤回临时注释。交接见 docs/AI_HANDOFF.md。
 
 # Verified Items
+
+- Pages 49391072186 第 8 片的失败追踪中，水墨断言结束时 DOM 已显示第四阶。祭坛 19 次存档从 3.75 前进到 11.25 秒，尚未达到 12 秒。
+- 在独立副本中延迟第四次 C 后的渲染帧约 4.55 秒、限制生存帧率，两项在原版均失败，修复后 3 轮 6/6 通过。拦截第四次 C、冻结祭坛最后一轮生产均按预期失败。
+- typecheck、两份用例单独 tsc、check、depcruise、validate:data、check:hygiene、knip、check:tapes 3/3、test 1013/1013、build、check:production 通过。
+- 新构建在生产配置下对两个完整文件执行 3 轮，18/18 通过。pnpm test:smoke 8/8 通过。
+
+## Previous checks
 
 - PR #33 首轮依赖图与包体评论已生成，1 个测试失败正确阻断验收。修复后七项本地检查、画眉 4 项及额外 4 次动作验证通过，强制静态反向对照如期失败。
 - main 推送 49310341233、手动发布 49320404823 各 26/26 成功。手动发布的 12 个生产分片、视觉、触屏及打包使用同一产物，线上三个入口均返回 200。
@@ -17,7 +31,7 @@ Codex · 2026-12-14 · 验证 PR 与 Pages，修复短暂姿态漏检。基线 `
 
 # Unverified & Known Risks
 
-- 修复提交前尚待 PR 复测及真实 schedule 事件。合并队列未验证。
+- 本次为本地 Chromium 147 与 SwiftShader。尚未复验本分支的远端 PR、完整生产分片与 Pages。
 - Pages 使用根域托管。非根路径会阻止发布，切换子路径须先适配测试入口。失败重跑依赖同次运行仍有效的产物。
 
 # Locked Interfaces & Constraints
