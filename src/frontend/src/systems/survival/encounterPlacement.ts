@@ -5,7 +5,7 @@ import {
   type StampGrid,
   stampSetPieceIntoWorld,
 } from "../world/setPieceStamp";
-import type { PlacedEncounter, RoadReader } from "./encounterPlan";
+import type { PlacedEncounter, RoadReader, RoadSource } from "./encounterPlan";
 import {
   CHUNK_SIZE,
   SURVIVAL_CAMP,
@@ -71,16 +71,13 @@ function touchesMainRoad(grid: StampGrid, inside: Uint8Array) {
   return true;
 }
 
-export function placeEncounter(
+function readGrid(
   seed: number,
   dx: number,
   dy: number,
-  hx: number,
-  hy: number,
-  template: EncounterSetPieceSchema,
   read: RoadReader,
   generation: number,
-): PlacedEncounter | null {
+) {
   const grid: StampGrid = {
     width: SIDE,
     height: SIDE,
@@ -102,30 +99,22 @@ export function placeEncounter(
         grid.road![j] = c.reserved[i];
       }
     }
-  const piece = resolveEncounter(template);
-  let salt = 872;
-  const random = () => seededValue(seed, dx, dy, salt++);
-  // Centre both rectangular orientations on the same junction.
-  const rotation = random();
-  const mirror = random();
-  const swap = piece.rotate && Math.floor(rotation * 4) % 2 === 1;
-  const left =
-    hx - Math.floor((swap ? piece.footprint.h : piece.footprint.w) / 2);
-  const top =
-    hy - Math.floor((swap ? piece.footprint.w : piece.footprint.h) / 2);
-  const rolls = piece.rotate ? [rotation, mirror] : [mirror];
-  const stamped = stampSetPieceIntoWorld(
-    grid,
-    piece,
-    left,
-    top,
-    () => rolls.shift() ?? 0,
-  );
-  if (!stamped) return null;
-  const tiles: number[] = [];
-  const inside = new Uint8Array(SIDE * SIDE);
-  for (let y = top; y < top + stamped.height; y++)
-    for (let x = left; x < left + stamped.width; x++) {
+  return grid;
+}
+
+function fitsClimate(
+  seed: number,
+  dx: number,
+  dy: number,
+  generation: number,
+  piece: EncounterSetPieceSchema,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+) {
+  for (let y = top; y < top + height; y++)
+    for (let x = left; x < left + width; x++) {
       const wx = dx * SIDE + x;
       const wy = dy * SIDE + y;
       const c = sampleClimate(seed, wx, wy, SURVIVAL_CAMP);
@@ -141,7 +130,84 @@ export function placeEncounter(
         Math.hypot(wx - SURVIVAL_CAMP.x, wy - SURVIVAL_CAMP.y) <
           piece.minDistanceFromCamp
       )
-        return null;
+        return false;
+    }
+  return true;
+}
+
+export function placeEncounter(
+  seed: number,
+  dx: number,
+  dy: number,
+  hx: number,
+  hy: number,
+  template: EncounterSetPieceSchema,
+  source: RoadSource,
+  generation: number,
+): PlacedEncounter | null {
+  // Injected readers may throw or have side effects, even for rejected candidates.
+  const read = typeof source === "function" ? source : source.pure;
+  const initial =
+    typeof source === "function"
+      ? readGrid(seed, dx, dy, read, generation)
+      : undefined;
+  const piece = resolveEncounter(template);
+  let salt = 872;
+  const random = () => seededValue(seed, dx, dy, salt++);
+  // Centre both rectangular orientations on the same junction.
+  const rotation = random();
+  const mirror = random();
+  const swap = piece.rotate && Math.floor(rotation * 4) % 2 === 1;
+  const width = swap ? piece.footprint.h : piece.footprint.w;
+  const height = swap ? piece.footprint.w : piece.footprint.h;
+  const left = hx - Math.floor(width / 2);
+  const top = hy - Math.floor(height / 2);
+  if (!initial) {
+    // Bound the preflight before iterating; stamping remains authoritative.
+    if (
+      !Number.isSafeInteger(width) ||
+      !Number.isSafeInteger(height) ||
+      width <= 0 ||
+      height <= 0 ||
+      !Number.isInteger(left) ||
+      !Number.isInteger(top) ||
+      left < 0 ||
+      top < 0 ||
+      left + width > SIDE ||
+      top + height > SIDE ||
+      !fitsClimate(seed, dx, dy, generation, piece, left, top, width, height)
+    )
+      return null;
+  }
+  const grid = initial ?? readGrid(seed, dx, dy, read, generation);
+  const rolls = piece.rotate ? [rotation, mirror] : [mirror];
+  const stamped = stampSetPieceIntoWorld(
+    grid,
+    piece,
+    left,
+    top,
+    () => rolls.shift() ?? 0,
+  );
+  if (!stamped) return null;
+  if (
+    initial &&
+    !fitsClimate(
+      seed,
+      dx,
+      dy,
+      generation,
+      piece,
+      left,
+      top,
+      stamped.width,
+      stamped.height,
+    )
+  )
+    return null;
+  const tiles: number[] = [];
+  const inside = new Uint8Array(SIDE * SIDE);
+  for (let y = top; y < top + stamped.height; y++)
+    for (let x = left; x < left + stamped.width; x++) {
       const i = y * SIDE + x;
       inside[i] = 1;
       tiles.push(grid.terrain[i]);

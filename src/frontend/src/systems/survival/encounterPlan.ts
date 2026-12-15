@@ -47,7 +47,10 @@ export type RoadReader = (
   generation: number,
 ) => RoadChunk;
 
-export function createEncounterPlanner(read: RoadReader) {
+/** Only pure readers permit candidate rejection before road generation. */
+export type RoadSource = RoadReader | { readonly pure: RoadReader };
+
+export function createEncounterPlanner(read: RoadSource) {
   const plans = new Map<string, PlacedEncounter[]>();
   return (seed: number, generation = CURRENT_SURVIVAL_GENERATION) => {
     const key = `${seed}:${generation}`;
@@ -76,7 +79,7 @@ export function createEncounterPlanner(read: RoadReader) {
 // Nearest districts first. A fixed global candidate order makes quotas independent of chunk visits.
 export function planEncounters(
   seed: number,
-  read: RoadReader,
+  read: RoadSource,
   templates = encounterTemplates,
   generation = CURRENT_SURVIVAL_GENERATION,
   existing: readonly PlacedEncounter[] = [],
