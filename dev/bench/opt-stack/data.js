@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797312562415,
+  "lastUpdate": 1797318943082,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -428,6 +428,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.19839899999999489,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dc6f882ed48e38384dc69ffeb020b61a008720a2",
+          "message": "Stabilize Ink Stage IV and Agni altar E2E checks under slow rendering (#40)\n\nSample exact ink stage visibility throughout the existing deadline and verify the stage IV cap.\nDrive the altar in bounded frame steps and check the saved job and aura across the last production tick.",
+          "timestamp": "2026-12-15T01:42:47-05:00",
+          "tree_id": "1f88ba6aaffa3984df38e32fc6c1408523562faf",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/dc6f882ed48e38384dc69ffeb020b61a008720a2"
+        },
+        "date": 1797318942754,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.3837890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.357421875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.35301800000002004,
             "unit": "ms"
           }
         ]
