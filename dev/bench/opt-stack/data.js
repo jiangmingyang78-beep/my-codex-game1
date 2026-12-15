@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797334533101,
+  "lastUpdate": 1797338816979,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -584,6 +584,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21815600000002178,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "27bfd1de550bb352b013bf2b74fda1edcf54aff1",
+          "message": "Analyze GitHub Actions critical paths and browser timing by attempt (#44)\n\nSeparate current executions from copied jobs on partial reruns. Keep timing analysis read-only.",
+          "timestamp": "2026-12-15T07:23:02-05:00",
+          "tree_id": "09969fb3c81e02d3cf33aedbdf2c53fb96a6e58f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/27bfd1de550bb352b013bf2b74fda1edcf54aff1"
+        },
+        "date": 1797338816240,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.7509765625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.70703125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3569240000001628,
             "unit": "ms"
           }
         ]
