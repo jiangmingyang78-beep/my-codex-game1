@@ -1,3 +1,9 @@
+# CI 2/3 · 同步 #40 后的验收 · 2026-12-15
+
+独立树 codex/e2e-determinism 合入 #38 e361e92（含 main dc6f882），主工作区未动。以下早期记录中的 progress=8 方案已被替代。保留 #40 每 50 ms 轮询精确标签、第四阶禁用、从 3 秒开始的时钟推进与 11.75/12 秒的状态及光环检查。增加场景同步、真实输入、计时采样与单测边界。门限与零重试不变。
+
+按下文两个文件的命令复验 6/6，关键用例正常 --repeat-each=3 通过 6/6，四倍 CPU 降速 --repeat-each=2 通过 4/4。七项检查（1016 项单测）、Knip、生产校验与黄金回放均通过。合入前 Quality Gate 49473803250 通过，合入后需按新 SHA 核实 1038 项生产、2 项视觉与最终验收。
+
 # CI 2/3 · Synchronize Ink input with live frames and verify the Agni completion boundary · 2026-12-15
 
 基于 codex/ci-observability 的 e06df65，使用隔离树 codex/e2e-determinism，主目录未提交文件未动。对应 Pages #40 作业 152035779982。Ink 按键前同步检查场景 playing、上一级标题、未阻塞焦点和 data-ink-shift-ready。Agni 检查从 progress=8 开始，仍需看到激活、ready 与关闭。单测在完成前 0.25 秒再次验证 working 与实际光环，随后验证完成。
