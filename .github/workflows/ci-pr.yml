@@ -14,8 +14,36 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
 
 jobs:
+  detect:
+    if: github.event_name == 'push' && github.ref_type == 'branch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      decision: ${{ steps.compare.outputs.decision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci/push-dedup
+            .github/workflows
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/push-dedup/run-check.mjs
+
   health:
-    if: github.event_name != 'pull_request'
+    needs: detect
+    # Override the implicit success() guard on a failed/skipped detector.
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      (github.event_name != 'push' || github.ref_type != 'branch' ||
+       vars.CI_PUSH_DEDUP != 'enabled' || needs.detect.result != 'success' ||
+       needs.detect.outputs.decision != 'skip')
     uses: ./.github/workflows/check.yml
 
   dependencies:
