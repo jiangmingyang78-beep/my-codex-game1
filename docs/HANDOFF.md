@@ -1,17 +1,17 @@
 # Tool & Changed Files
 
-CI 2/3 · Synchronize Ink input with live frames and verify the Agni completion boundary · 2026-12-15. See [AI_HANDOFF.md](AI_HANDOFF.md).
+CI 3/3 · Plan browser shards alongside verification and guard mobile touch coordinates · 2026-12-15. See [AI_HANDOFF.md](AI_HANDOFF.md).
 
-tests/e2e/ink-stage-cap.smoke.spec.ts (70), tests/e2e/myth-automation.smoke.spec.ts (150), tests/e2e/transition-timing.ts (49), tests/mythAutomationP2.test.ts (153)
+.github/workflows/ci.yml (169), .github/workflows/ci-e2e.yml (217), .github/workflows/check.yml (183), .github/workflows/ci-pr.yml (58), scripts/plan-browser-matrix.mjs (72), tests/browserMatrix.test.js (40), tests/e2e/mobile-runtime.smoke.spec.ts (118)
 
 # Verified Items
-Seven gates and 1016 unit tests, Knip, production checks and tapes passed. Chromium passed 40 normal cases, 20 throttled transitions and both files (6/6).
+Seven checks including 1017 unit tests, Knip, tapes, production output and actionlint passed. Both native matrices cover 1038 production and 2 visual tests. Headless smoke 8/8, desktop and touch 6/6. Mobile passed five runs plus the project command after converting coordinates.
 
 # Unverified & Known Risks
-The hosted failure was intermittent. A 1 ms flow-field budget failed during concurrent load and passed in isolation at 0.193 ms.
+Hosted results pending. No manual Pages deployment, scheduled run or forced cancellation. See the preceding two entries in AI_HANDOFF.md for the reporter and Ink/Agni coverage.
 
 # Locked Interfaces & Constraints
-Preserve four real Ink key transitions, the cap and restoration, active and inactive aura, persisted ready state, and all time limits.
+Preserve browser coverage, single verified artifact, branch selection, final acceptance, thresholds and Pages SHA checks.
 
 # Next Turn Tasks
-Verify hosted results and move matrix planning alongside build validation.
+Check the hosted matrix and durations. Compare the three stacked PRs in order.

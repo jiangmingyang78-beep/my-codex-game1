@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+
+export function checkBrowserImage(workflow, version) {
+  const tag = workflow.match(/^\s*image:\s*mcr\.microsoft\.com\/playwright:v([\d.]+)-noble\s*$/m);
+  assert.equal(tag?.[1], version, "Align the CI browser image with @playwright/test");
+}
 
 function listTests(target, shard) {
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
@@ -55,6 +60,10 @@ export function planBrowserMatrix(parts, list = listTests) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  checkBrowserImage(
+    readFileSync(new URL("../.github/workflows/ci-e2e.yml", import.meta.url), "utf8"),
+    createRequire(import.meta.url)("@playwright/test/package.json").version,
+  );
   const matrix = planBrowserMatrix(Number(process.argv[2]));
   console.table(matrix.include);
   if (process.env.GITHUB_OUTPUT) {

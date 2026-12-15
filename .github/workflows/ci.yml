@@ -52,6 +52,29 @@ jobs:
           SELECTED: ${{ steps.filter.outputs.browser != 'false' }}
         run: echo "Browser checks required = $SELECTED" >> "$GITHUB_STEP_SUMMARY"
 
+  browser-plan:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify shard coverage against Playwright discovery
+        id: plan
+        env:
+          PARTS: ${{ github.event_name == 'pull_request' && 6 || 12 }}
+        run: node scripts/plan-browser-matrix.mjs "$PARTS"
+
   verify:
     uses: ./.github/workflows/check.yml
     with:
@@ -70,10 +93,11 @@ jobs:
       baseline: ${{ inputs.baseline || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
   browser:
-    needs: [changes, verify]
+    needs: [changes, verify, browser-plan]
     if: needs.changes.outputs.browser == 'true' && needs.verify.outputs.dist != ''
     uses: ./.github/workflows/ci-e2e.yml
     with:
+      matrix: ${{ needs.browser-plan.outputs.matrix }}
       dist: ${{ needs.verify.outputs.dist }}
 
   smoke:
@@ -115,7 +139,7 @@ jobs:
   accept:
     name: Accept verified build
     if: ${{ !cancelled() }}
-    needs: [changes, verify, optimization, browser, smoke]
+    needs: [changes, verify, optimization, browser-plan, browser, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -128,17 +152,18 @@ jobs:
           CHECKS: ${{ needs.changes.result }}:${{ needs.verify.result }}:${{ needs.optimization.result }}:${{ needs.smoke.result }}
           EVENT: ${{ github.event_name }}
           REQUIRED: ${{ needs.changes.outputs.browser }}
+          PLAN: ${{ needs.browser-plan.result }}
           BROWSER: ${{ needs.browser.result }}
           COMPLETE: ${{ needs.browser.outputs.verified }}
           DIST: ${{ needs.verify.outputs.dist }}
           BENCHMARKS: ${{ needs.optimization.outputs.benchmarks }}
         run: |
-          echo "Checks: $CHECKS | Browser: $BROWSER | Required: $REQUIRED" >> "$GITHUB_STEP_SUMMARY"
+          echo "Checks: $CHECKS | Plan: $PLAN | Browser: $BROWSER | Required: $REQUIRED" >> "$GITHUB_STEP_SUMMARY"
           [[ "$CHECKS" == success:success:success:success ]]
           if [[ "$EVENT" == pull_request && "$REQUIRED" == false ]]; then
-            [[ "$BROWSER" == skipped ]]
+            [[ "$PLAN:$BROWSER" == skipped:skipped ]]
           else
-            [[ "$REQUIRED:$BROWSER:$COMPLETE" == true:success:true ]]
+            [[ "$REQUIRED:$PLAN:$BROWSER:$COMPLETE" == true:success:success:true ]]
           fi
           [[ "$DIST" =~ ^[1-9][0-9]*$ && "$BENCHMARKS" =~ ^[1-9][0-9]*$ ]]
           printf 'dist=%s\nbenchmarks=%s\n' "$DIST" "$BENCHMARKS" >> "$GITHUB_OUTPUT"

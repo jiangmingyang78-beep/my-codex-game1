@@ -1,3 +1,13 @@
+# CI 3/3 · Plan browser shards alongside verification and guard mobile touch coordinates · 2026-12-15
+
+基于 codex/e2e-determinism 的 fa8d62f，在 codex/ci-critical-path 实施。三批起点为 main 1e7dcf0。原工作树的未提交修改保留，当前批仅含工作流、分片规划、测试及交接。前两批记录紧随本文。
+
+原生矩阵由 browser-plan 在 changes 后生成。browser 依赖 [changes, verify, browser-plan]，继续复用同一验证产物。调用方检查规划状态，接收方检查分片序号、总数、非空和视觉目标。定时及独立手动运行自行构建并按 12 片规划。Linux Chromium 使用 --only-shell，规划时比对安装版本与容器标签。普通分支推送取消同分支旧检查，手动和 PR 分组独立。Pages 并发和 SHA 核验未动。
+
+在 Windows 本地执行 pnpm build 后跑 pnpm test:smoke:mobile。竖屏 World 原点按偶发未打开弹窗。仅检查 HUD 就绪及居中后仍复现，进一步定位布局与视觉视口存在 158 px 偏差。最终检查按钮可见、可用且未遮挡，按 rect 中心减 visualViewport.offsetLeft/offsetTop 做一次真实点按，再检查弹窗并完成种子和绘制验证。未增加重试或超时。
+
+七项检查、1017 项单测、Knip、黄金回放、生产校验、actionlint 通过。node scripts/plan-browser-matrix.mjs 6 和 12 均验证 1038 项生产和 2 项视觉。无头 8/8、入口触屏 6/6、最终四倍降速 5/5 及正式移动命令 1/1。待核验三个 PR 的托管工作流。未合并 main，未触发正式部署、定时运行或额外并发取消测试。
+
 # CI 2/3 · Synchronize Ink input with live frames and verify the Agni completion boundary · 2026-12-15
 
 基于 codex/ci-observability 的 e06df65，使用隔离树 codex/e2e-determinism，主目录未提交文件未动。对应 Pages #40 作业 152035779982。Ink 按键前同步检查场景 playing、上一级标题、未阻塞焦点和 data-ink-shift-ready。Agni 检查从 progress=8 开始，仍需看到激活、ready 与关闭。单测在完成前 0.25 秒再次验证 working 与实际光环，随后验证完成。
