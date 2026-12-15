@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797345748338,
+  "lastUpdate": 1797348284196,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -701,6 +701,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3507529999999406,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c78ec916c216c1eb3d731465d4251fe5d6daecc8",
+          "message": "Skip superseded Pages candidates before verification and browser jobs (#48)\n\nStop confirmed stale Pages candidates before heavy jobs and retain all final deployment checks.",
+          "timestamp": "2026-12-15T09:59:46-05:00",
+          "tree_id": "34e7580dfe00c9085d90c040542646143623dca5",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c78ec916c216c1eb3d731465d4251fe5d6daecc8"
+        },
+        "date": 1797348283702,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.7529296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.72265625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.1840940000000728,
             "unit": "ms"
           }
         ]
