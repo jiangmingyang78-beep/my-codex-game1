@@ -72,7 +72,17 @@ test("the camp board consumes only chosen items, unlocks the mill and remembers 
   await page.locator("#openTech").click();
   await page.locator("#bundleBoardSummary").click();
   const forest = page.locator(".bundle-card").filter({ has: page.getByRole("heading", { name: "Forest Goods" }) });
-  await forest.getByRole("button", { name: "Donate available" }).click();
+  const donateForest = page.getByRole("button", {
+    name: "Donate available items to Forest Goods",
+    exact: true,
+  });
+  const donateHomestead = page.getByRole("button", {
+    name: "Donate available items to Homestead Kit",
+    exact: true,
+  });
+  await expect(donateHomestead).toBeEnabled();
+  await expect(donateForest).toHaveText("Donate available");
+  await donateForest.press("Enter");
   await expect(forest).toContainText("Complete");
   const field = page.locator(".bundle-card").filter({ has: page.getByRole("heading", { name: "Homestead Kit" }) });
   const copper = page.locator('[data-bundle="first-ores"][data-donation="copper"]');

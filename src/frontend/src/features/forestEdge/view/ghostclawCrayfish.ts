@@ -1,15 +1,7 @@
 import art from "@/data/forestGhostclawCrayfish.json";
-import type { makeRect } from "./pixelArt";
+import { compileIndexedPose, type makeRect } from "./pixelArt";
 
-const colors: Partial<Record<string, string>> = art.palette;
-const frames = art.frames.map((rows) =>
-  rows.flatMap((row, y) =>
-    Array.from(row).flatMap((symbol, x) => {
-      const color = colors[symbol];
-      return color ? [{ x, y, color }] : [];
-    }),
-  ),
-);
+const frames = art.frames.map((rows) => compileIndexedPose(rows, art.palette));
 
 export function drawGhostclawCrayfish(
   rect: ReturnType<typeof makeRect>,

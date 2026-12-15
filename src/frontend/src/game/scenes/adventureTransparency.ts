@@ -207,7 +207,13 @@ export function createAdventureTransparency(
           `${fixtureRadius(object.kind, sys) / data.tileSize} tiles`,
         ],
         ...(object.kind === "relay_socket" && !change?.lit
-          ? [["Kits in pack", String(countOf(state.inventory, "relay_kit"))]]
+          ? [
+              ["To light", `Place 1 ${name("relay_kit")}`],
+              [
+                "In pack",
+                `${name("relay_kit")} ×${countOf(state.inventory, "relay_kit")}`,
+              ],
+            ]
           : []),
       ],
     };

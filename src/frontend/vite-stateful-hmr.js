@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { heroSheetDimensions, isHeroSheetFile } from "./hero-sheet-header.mjs";
 
 const simulation = "/src/core/simulation.ts";
 const shader = "/src/features/ink/view/lighting/InkWorldPostFX.ts";
@@ -52,9 +53,8 @@ export function statefulHmr() {
 function readHeroSheets(publicDir) {
   const dir = join(publicDir, "assets/sprites/heroes");
   return Object.fromEntries(readdirSync(dir)
-    .filter((name) => /^[\w-]+\.png$/.test(name))
+    .filter(isHeroSheetFile)
     .map((name) => {
-      const png = readFileSync(join(dir, name));
-      return [name, { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }];
+      return [name, heroSheetDimensions(readFileSync(join(dir, name)), name)];
     }));
 }

@@ -1,16 +1,10 @@
 import art from "@/data/forestFlintgreenGroundBeetle.json";
 import type { ForestState } from "../sim/state";
-import { center, type makeRect } from "./pixelArt";
+import { center, compileIndexedPose, type makeRect } from "./pixelArt";
 
 const [rockX, rockY] = art.rock;
 const [x, y] = center({ x: rockX, y: rockY });
-const palette: Partial<Record<string, string>> = art.palette;
-const pixels = art.rows.flatMap((row, dy) =>
-  Array.from(row).flatMap((symbol, dx) => {
-    const color = palette[symbol];
-    return color ? [{ x: x - 6 + dx, y: y + 2 + dy, color }] : [];
-  }),
-);
+const pixels = compileIndexedPose(art.rows, art.palette, x - 6, y + 2);
 
 export function drawFlintgreenGroundBeetle(
   rect: ReturnType<typeof makeRect>,

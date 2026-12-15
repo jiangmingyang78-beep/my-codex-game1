@@ -27,6 +27,11 @@ export function useForestControls(
 ) {
   useEffect(() => {
     const held = new Set<string>();
+    let latest: string | undefined;
+    const clearHeld = () => {
+      held.clear();
+      latest = undefined;
+    };
     const paused = () =>
       document.hidden || dialog.current?.open || legacy.current?.open;
     let lastMove = 0;
@@ -42,6 +47,7 @@ export function useForestControls(
       if (delta) {
         event.preventDefault();
         if (event.repeat) return;
+        if (!held.has(key)) latest = key;
         held.add(key);
         session.walk(delta);
         lastMove = performance.now();
@@ -57,24 +63,26 @@ export function useForestControls(
       if (action) session.act(action.id);
     };
     const released = (event: KeyboardEvent) => {
-      held.delete(event.key.toLowerCase());
+      const key = event.key.toLowerCase();
+      if (!held.delete(key) || key !== latest) return;
+      latest = undefined;
+      for (const previous of held) latest = previous;
     };
     const stop = () => {
-      held.clear();
+      clearHeld();
       nextNightTick = 0;
       session.flush();
     };
     const loop = window.setInterval(() => {
       if (paused()) {
-        held.clear();
+        clearHeld();
         nextNightTick = 0;
         return;
       }
       const now = performance.now();
       if (now - lastMove >= forestWalkDelayMs) {
         lastMove = now;
-        const key = Array.from(held).at(-1);
-        session.walk(key ? movement.get(key) : undefined);
+        session.walk(latest ? movement.get(latest) : undefined);
       }
       if (!session.getSnapshot().state.night) nextNightTick = 0;
       else if (nextNightTick === 0) nextNightTick = now + forestNightDelayMs;

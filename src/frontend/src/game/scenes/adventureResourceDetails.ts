@@ -12,16 +12,14 @@ export function resourceDetails(
     ["Yield", String(object.yield ?? 1)],
     ["State", change?.gathered ? "Gathered" : "Ready to gather"],
   ];
-  if (change?.gathered) {
-    const regrowth = resourceRegrowth(sys, object, change.renewals);
-    rows.push([
-      "Regrowth",
-      regrowth === "dawn"
-        ? "Can regrow at dawn"
-        : regrowth === "timed"
-          ? "Can regrow over time"
-          : "Does not regrow",
-    ]);
-  }
+  const regrowth = resourceRegrowth(sys, object, change?.renewals);
+  rows.push([
+    "Regrowth",
+    regrowth === "dawn"
+      ? "Can regrow at dawn"
+      : regrowth === "timed"
+        ? "Can regrow over time"
+        : "Does not regrow",
+  ]);
   return { title: name(object.itemId ?? ""), rows };
 }

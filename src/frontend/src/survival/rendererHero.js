@@ -79,9 +79,8 @@ export function createRendererHero(deps, links) {
       ? x + dx * pose[0] + (face === "side" ? 0 : 3)
       : x + side * 5;
     const handY = pose ? y + dy * pose[0] * 0.63 + pose[1] : y - 3 + bob;
-    const angle = pose
-      ? Math.atan2(dy, dx) + Math.PI / 2 + pose[2]
-      : side * arm;
+    const heading = pose ? Math.atan2(dy, dx) : 0;
+    const angle = pose ? heading + Math.PI / 2 + pose[2] : side * arm;
     const drawHand = () => {
       if (pose) {
         const shoulderX = x + Math.sign(handX - x) * 3;
@@ -133,14 +132,14 @@ export function createRendererHero(deps, links) {
     if (face !== "back") drawHand();
     if (action?.kind === "attack" && progress < 0.7) {
       const weapon = combatWeapon();
-      const heading = Math.atan2(dy, dx);
+      const swingHeading = pose ? heading : Math.atan2(dy, dx);
       const span = weapon.arc > 0.4 ? 1.25 : weapon.arc < 0 ? 2.55 : 1.92;
       ctx.save();
       ctx.globalAlpha = 1 - progress / 0.7;
       for (let i = 0; i < 11; i++) {
         const edge = i / 10;
         const swingAngle =
-          heading + (edge - 0.5) * span + (progress - 0.12) * 0.7;
+          swingHeading + (edge - 0.5) * span + (progress - 0.12) * 0.7;
         const radius = weapon.range * (0.48 + progress * 0.32 + edge * 0.07);
         links.rect(
           i > 5 ? ivory : weapon.color,

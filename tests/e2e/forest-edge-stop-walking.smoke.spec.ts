@@ -15,17 +15,19 @@ test("Forest Edge stops a queued walk without moving or spending another step", 
   await expect(look).toBeVisible();
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
   await expect(stop).toBeDisabled();
-  await expect(stop).toHaveAttribute("aria-keyshortcuts", "Escape");
+  await expect(stop).not.toHaveAttribute("aria-keyshortcuts", "Escape");
 
   await look.click();
   await expect(look).toHaveAttribute("aria-pressed", "true");
   await expect(stop).toBeEnabled();
+  await expect(stop).toHaveAttribute("aria-keyshortcuts", "Escape");
   await page.clock.runFor(400);
   const firstStop = await clock.innerText();
   expect(firstStop).not.toContain("08:00");
   await page.keyboard.press("Escape");
   await expect(look).toHaveAttribute("aria-pressed", "false");
   await expect(stop).toBeDisabled();
+  await expect(stop).not.toHaveAttribute("aria-keyshortcuts", "Escape");
   await page.clock.runFor(700);
   await expect(clock).toHaveText(firstStop);
 
@@ -34,6 +36,7 @@ test("Forest Edge stops a queued walk without moving or spending another step", 
   await stop.click();
   await expect(stop).toBeFocused();
   await expect(stop).toBeDisabled();
+  await expect(stop).not.toHaveAttribute("aria-keyshortcuts", "Escape");
   await page.clock.runFor(700);
   await expect(clock).toHaveText(firstStop);
   await expect(home).toHaveAttribute("aria-pressed", "false");
@@ -44,7 +47,9 @@ test("Canceling a walk to the stump also cancels the queued logging plan", async
 }) => {
   await page.clock.install();
   await page.goto("/forest-edge.html");
-  await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Expedition map" }),
+  ).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();
   const key = "emberwood:forest-edge:v1";
@@ -60,6 +65,7 @@ test("Canceling a walk to the stump also cancels the queued logging plan", async
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
   await plan.click();
   await expect(stop).toBeEnabled();
+  await expect(stop).toHaveAttribute("aria-keyshortcuts", "Escape");
   await page.keyboard.press("Escape");
   await page.clock.runFor(4_500);
   await expect(plan).toHaveAttribute("aria-pressed", "false");

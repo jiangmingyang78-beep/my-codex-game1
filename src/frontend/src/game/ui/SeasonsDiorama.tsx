@@ -125,29 +125,39 @@ export function SeasonsDiorama() {
 
   const season = SEASONS[activeIndex];
   return (
-    <div
-      aria-label="The four-season shades of survival pattern are changing from weather to weather"
+    <section
+      aria-labelledby="season-preview-label"
       className="relative overflow-hidden border-2 border-border bg-night"
     >
-      <canvas
-        ref={canvasRef}
-        width={DIORAMA_W}
-        height={DIORAMA_H}
-        className="block aspect-[320/124] w-full [image-rendering:pixelated]"
-      />
+      <div
+        id="season-preview-panel"
+        role="tabpanel"
+        aria-labelledby={`season-preview-tab-${season.id}`}
+        aria-describedby="season-preview-weather"
+      >
+        <canvas
+          ref={canvasRef}
+          width={DIORAMA_W}
+          height={DIORAMA_H}
+          className="block aspect-[320/124] w-full [image-rendering:pixelated]"
+        />
+      </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-night/80 via-night/40 to-transparent px-2.5 py-2">
         <div className="flex items-center gap-1.5 border border-border/80 bg-night/75 px-2 py-0.5 text-xs">
           {seasonIcons[season.id]}
           <span className="font-pixel font-bold text-foreground">
             {season.title}
           </span>
-          <span className="hidden text-frost sm:inline">
+          <span
+            id="season-preview-weather"
+            className="hidden text-frost sm:inline"
+          >
             · {season.timeLabel} · {season.weatherLabel}
           </span>
         </div>
         <div
           role="tablist"
-          aria-label="Switches to the four-quarter preview"
+          aria-label="Seasons"
           className="pointer-events-auto flex gap-1"
         >
           {SEASONS.map((item, idx) => {
@@ -157,6 +167,8 @@ export function SeasonsDiorama() {
                 key={item.id}
                 type="button"
                 role="tab"
+                id={`season-preview-tab-${item.id}`}
+                aria-controls="season-preview-panel"
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 onClick={() => jumpToSeason(idx)}
@@ -199,7 +211,7 @@ export function SeasonsDiorama() {
         </div>
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-night/85 via-night/40 to-transparent px-2.5 py-1.5 text-xs text-frost">
-        <span>Four-season preview</span>
+        <span id="season-preview-label">Four-season preview</span>
         <button
           type="button"
           className="pointer-events-auto min-h-8 border border-border bg-night/85 px-2 text-foreground focus-visible:outline-2 focus-visible:outline-frost [@media(pointer:coarse)]:min-h-11"
@@ -212,6 +224,6 @@ export function SeasonsDiorama() {
           {previewPaused ? "Resume preview" : "Pause preview"}
         </button>
       </div>
-    </div>
+    </section>
   );
 }

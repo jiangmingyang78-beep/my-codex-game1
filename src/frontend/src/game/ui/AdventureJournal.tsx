@@ -7,6 +7,11 @@ const summaryClass =
 export function AdventureJournal() {
   const journal = useUi((s) => s.journal);
   if (!journal) return null;
+  const { milestones } = journal.progress;
+  const completed = milestones.reduce(
+    (sum, step) => sum + Number(step.done),
+    0,
+  );
   return (
     <div className="pixel-panel-flat space-y-1 px-3 text-xs">
       <JournalSection section="inventory">
@@ -49,13 +54,16 @@ export function AdventureJournal() {
       <JournalSection section="milestones">
         <summary className={summaryClass}>Adventure milestones</summary>
         <p className="pb-2">{journal.progress.current}</p>
+        <p className="pb-2 text-muted-foreground">
+          {completed} of {milestones.length} milestones complete.
+        </p>
         <ul className="space-y-1 pb-2">
-          {journal.progress.milestones.map((step) => (
+          {milestones.map((step) => (
             <li
               key={step.label}
               className={step.done ? "text-success" : "text-foreground"}
             >
-              {step.done ? "Done" : "Open"}: {step.label}
+              {step.done ? "Done" : "To do"}: {step.label}
             </li>
           ))}
         </ul>

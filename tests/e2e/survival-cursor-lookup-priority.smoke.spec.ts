@@ -2,6 +2,13 @@ import { expect, test } from "./browser-fixture";
 
 test("Survival draws the same ice-hole and cultivated captions on the production canvas", async ({ page }) => {
   await page.addInitScript(() => {
+    const fillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (this.canvas.id === "game" && this.fillStyle === "#c6e2eb") {
+        Reflect.set(window, "iceHoleFill", args);
+      }
+      return fillRect.apply(this, args);
+    };
     const draw = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...args) {
       if (this.canvas.id === "game") Reflect.set(window, "tileCursorCaption", args[0]);
@@ -28,6 +35,9 @@ test("Survival draws the same ice-hole and cultivated captions on the production
   const read = () => page.evaluate(() => Reflect.get(window, "tileCursorCaption"));
   await page.mouse.move(box.x + box.width * 176 / 384, box.y + box.height / 2);
   await expect.poll(read).toBe("Ice Fishing");
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "iceHoleFill")))
+    .toEqual([66, 260, 12, 8]);
   await page.mouse.move(box.x + box.width * 176 / 384, box.y + box.height * 96 / 224);
   await expect.poll(read).toBe("Fusang");
 });

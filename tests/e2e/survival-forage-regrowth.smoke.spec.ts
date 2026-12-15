@@ -45,6 +45,9 @@ test("F1 shows live wild-forage regrowth and restores Harvest when the bush grow
   await page.keyboard.press("Escape");
   await page.mouse.down();
   await page.mouse.up();
+  await expect(page.locator("#message")).toHaveText(
+    "Wild Berries ×2 dropped nearby. Move closer to collect.",
+  );
   await expect(page.locator("#pickupList")).toContainText("Wild Berries");
   await save.click();
   const harvested = await read();

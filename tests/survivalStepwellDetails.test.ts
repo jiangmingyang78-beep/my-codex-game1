@@ -67,8 +67,12 @@ test("stepwell recharge describes possession, this well's exact range and full c
   run.survival.stock.frost_crystal = 1;
   assert.equal(
     survivalStepwellStatus(run, id),
-    "Recharging a carried Frost Crystal",
+    "Recharging a carried Frost Crystal · 0%",
   );
+  run.survival.survivalCondition.coldCharge = 36.8;
+  assert.equal(survivalStepwellStatus(run, id), "Recharging a carried Frost Crystal · 36%");
+  run.survival.survivalCondition.coldCharge = 99.9999;
+  assert.equal(survivalStepwellStatus(run, id), "Recharging a carried Frost Crystal · 99%");
   run.player.x -= 0.125;
   assert.equal(survivalStepwellStatus(run, id), "Move within 5 tiles");
   run.player.x += 0.125;

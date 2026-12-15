@@ -17,6 +17,30 @@ function tileAt(sys: Systems, tx: number, ty: number): number {
   return tiles[ty * widthTiles + tx];
 }
 
+const lampsByObjects = new WeakMap<
+  Systems["world"]["objectList"],
+  Map<string, string[]>
+>();
+
+export function litMirrorLamps(state: RunState, sys: Systems): number {
+  const { objectList } = sys.world;
+  let index = lampsByObjects.get(objectList);
+  if (!index) {
+    index = new Map();
+    for (const object of objectList) {
+      if (object.kind !== "mirror_lamp") continue;
+      const ids = index.get(object.regionId);
+      if (ids) ids.push(object.id);
+      else index.set(object.regionId, [object.id]);
+    }
+    lampsByObjects.set(objectList, index);
+  }
+  const ids = index.get(state.regionId);
+  if (!ids) return 0;
+  let lit = 0;
+  for (const id of ids) if (state.changesByObjectId[id]?.lit) lit++;
+  return lit;
+}
 export function evaluateRegionModifiers(
   state: RunState,
   sys: Systems,
@@ -58,13 +82,8 @@ export function evaluateRegionModifiers(
       rule.lightDrainMult * (1 - resist * rule.coldScale),
     );
   } else if (rule?.type === "mirror_darkroom") {
-    const litLamps = sys.world.objectList.filter(
-      (o) =>
-        o.regionId === state.regionId &&
-        o.kind === "mirror_lamp" &&
-        state.changesByObjectId[o.id]?.lit,
-    ).length;
-    out.lightRadiusMult = litLamps >= rule.requiredLamps ? 1.15 : 0.7;
+    out.lightRadiusMult =
+      litMirrorLamps(state, sys) >= rule.requiredLamps ? 1.15 : 0.7;
   }
   return out;
 }

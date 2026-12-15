@@ -1,7 +1,6 @@
 import type { EnemyDef } from "@/core/dataTypes";
 import { getEnemy } from "@/core/gameData";
 import type { EnemyState, RunState, Systems } from "@/core/types";
-import { safeUnit } from "@/systems/combat/combatMath";
 import { nearestInteractable } from "@/systems/world/interact";
 import type { ObjectKind, WorldObject } from "@/systems/world/worldTypes";
 import type Phaser from "phaser";
@@ -110,7 +109,8 @@ export class CombatHudMarkers {
 
       const dx = enemy.x - view.centerX;
       const dy = enemy.y - view.centerY;
-      if (Math.hypot(dx, dy) < 1e-4) continue;
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-4) continue;
 
       const horizontalRoom = Math.max(0, centerX - margin);
       const verticalRoom = Math.max(0, centerY - margin);
@@ -170,7 +170,8 @@ export class CombatHudMarkers {
       placed.push({ x: screenX, y: screenY });
       const px = screenX - centerX;
       const py = screenY - centerY;
-      const { x: ux, y: uy } = safeUnit(dx, dy);
+      const ux = length > 1e-6 ? dx / length : 1;
+      const uy = length > 1e-6 ? dy / length : 0;
       const nx = -uy;
       const ny = ux;
 
@@ -182,7 +183,11 @@ export class CombatHudMarkers {
       const cy = Math.round(py - uy * 6 - ny * 6);
       if (!this.hasPointers) {
         // Cancel camera zoom for a screen-space marker.
-        this.pointerG.setPosition(centerX, centerY).setScale(1 / z);
+        const scale = 1 / z;
+        if (this.pointerG.x !== centerX || this.pointerG.y !== centerY)
+          this.pointerG.setPosition(centerX, centerY);
+        if (this.pointerG.scaleX !== scale || this.pointerG.scaleY !== scale)
+          this.pointerG.setScale(scale);
         this.hasPointers = true;
       }
       this.pointerG

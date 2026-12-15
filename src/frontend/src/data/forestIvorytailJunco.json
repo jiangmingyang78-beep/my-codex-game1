@@ -1,0 +1,37 @@
+{
+  "name": "Ivorytail Junco",
+  "cell": {
+    "x": 21,
+    "y": 18
+  },
+  "activeMinutes": [478, 560],
+  "palette": {
+    "O": "#303745",
+    "S": "#4b5868",
+    "B": "#a69080",
+    "T": "#e8e0cf",
+    "E": "#bda887"
+  },
+  "poses": [
+    [
+      "......OO....",
+      ".....OSSO...",
+      ".....OSSE...",
+      "...OOSSSO...",
+      "..OSSSBBO...",
+      "TTSOSBBB....",
+      ".TTBBBB.....",
+      "....O.O....."
+    ],
+    [
+      "........OO..",
+      ".......OSSO.",
+      "......OSSE..",
+      "...OOSSSO...",
+      "..OSSSBBO...",
+      "TTSOSBBB....",
+      ".TTBBBB.....",
+      "....O.O....."
+    ]
+  ]
+}

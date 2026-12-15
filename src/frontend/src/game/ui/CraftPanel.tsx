@@ -6,6 +6,7 @@ import { RecipeCard, canCraft } from "./RecipeCard";
 import { commands } from "./commands";
 import { matchesCraftSearch } from "./craftSearch";
 import { type RecipeCategory, useUi } from "./store";
+import { useCraftFilterFocus } from "./useCraftFilterFocus";
 import { useTrait } from "./useTrait";
 
 type CraftFilter = "all" | RecipeCategory;
@@ -27,7 +28,10 @@ export function CraftPanel() {
   const [newOnly, setNewOnly] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  const newFilter = useRef<HTMLInputElement>(null);
+  const { readyFilter, newFilter, viewRecipe } = useCraftFilterFocus(
+    readyOnly,
+    newOnly,
+  );
   const modalKeys = useRef(new Set<string>());
   const hasCraft = Boolean(craft);
   useLayoutEffect(() => {
@@ -53,6 +57,8 @@ export function CraftPanel() {
       : readyOnly && !craft.rows.some(canCraft)
         ? "Nothing is craftable now. Reset filters to see what's missing."
         : "No recipes match your filters.";
+  const hasFilters =
+    filter !== "all" || showLocked || search.length > 0 || readyOnly || newOnly;
   function resetFilters() {
     setFilter("all");
     setShowLocked(false);
@@ -106,7 +112,9 @@ export function CraftPanel() {
               <p className="text-xs text-frost">Combat paused.</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Game paused. Use a Relay Brazier at an unlit fire station.
+                {craft.unlitRelays === 0
+                  ? "Game paused. All fire stations are lit."
+                  : "Game paused. Use a Relay Brazier at an unlit fire station."}
               </p>
             )}
           </div>
@@ -176,6 +184,7 @@ export function CraftPanel() {
             <label className="flex items-center gap-1.5 [@media(pointer:coarse)]:min-h-11">
               <input
                 type="checkbox"
+                ref={readyFilter}
                 checked={readyOnly}
                 onChange={(event) => setReadyOnly(event.target.checked)}
               />{" "}
@@ -199,27 +208,22 @@ export function CraftPanel() {
               Show locked recipes
             </label>
           </fieldset>
-          <output className="text-xs text-frost">{resultsText}</output>
-          {rows.length === 0 ? (
-            <PixelButton
-              variant="ghost"
-              className="self-start [@media(pointer:coarse)]:min-h-11"
-              onClick={resetFilters}
-            >
-              Reset filters
-            </PixelButton>
-          ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <output className="text-xs text-frost">{resultsText}</output>
+            {(hasFilters || rows.length === 0) && (
+              <PixelButton
+                variant="ghost"
+                className="[@media(pointer:coarse)]:min-h-11"
+                onClick={resetFilters}
+              >
+                Reset filters
+              </PixelButton>
+            )}
+          </div>
+          {rows.length > 0 && (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {rows.map((row) => (
-                <RecipeCard
-                  key={row.id}
-                  row={row}
-                  onView={(id) => {
-                    commands.viewRecipe(id);
-                    if (newOnly)
-                      newFilter.current?.focus({ preventScroll: true });
-                  }}
-                />
+                <RecipeCard key={row.id} row={row} onView={viewRecipe} />
               ))}
             </ul>
           )}

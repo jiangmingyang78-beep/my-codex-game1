@@ -76,7 +76,8 @@
   }
 }
 
-@media (max-height: 265px) {
+/* The four-button row needs space beside Ink, Dash, and Attack. */
+@media (max-height: 265px) and (min-width: 350px) {
   .adventure-touch-directions {
     display: flex;
   }

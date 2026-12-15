@@ -24,7 +24,7 @@ export function ForestEdge() {
   const resetDialog = useRef<HTMLDialogElement>(null);
   const legacyDialog = useRef<HTMLDialogElement>(null);
   useForestControls(session, resetDialog, legacyDialog);
-  const { state, target, status } = useSyncExternalStore(
+  const { state, target, pendingPlan, status } = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
   );
@@ -119,7 +119,13 @@ export function ForestEdge() {
           aria-label="Expedition supplies and actions"
         >
           <ForestSupplies state={state} />
-          {!visit && <ForestLoggingPlan state={state} session={session} />}
+          {!visit && (
+            <ForestLoggingPlan
+              state={state}
+              pendingPlan={pendingPlan}
+              session={session}
+            />
+          )}
           {(atLookout || atBay || actions.length > 0) && (
             <section aria-label="Nearby actions" className="forest-actions">
               <h2>Actions</h2>
@@ -175,13 +181,16 @@ export function ForestEdge() {
       <dialog
         ref={resetDialog}
         aria-labelledby="forest-reset-title"
+        aria-describedby="forest-reset-impact"
         onClose={(event) => {
           if (event.currentTarget.returnValue === "restart") session.reset();
           event.currentTarget.returnValue = "";
         }}
       >
         <h2 id="forest-reset-title">Restart the expedition?</h2>
-        <p>This replaces your Forest Edge progress on this device.</p>
+        <p id="forest-reset-impact">
+          This replaces your Forest Edge progress on this device.
+        </p>
         <form method="dialog">
           <button type="submit" value="cancel">
             Keep playing

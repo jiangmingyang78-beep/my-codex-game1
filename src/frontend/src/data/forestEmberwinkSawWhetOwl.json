@@ -1,0 +1,40 @@
+{
+  "name": "Emberwink Saw-whet Owl",
+  "tree": {
+    "x": 7,
+    "y": 8
+  },
+  "activeMinutes": [1175, 1220],
+  "palette": {
+    "o": "#38343e",
+    "f": "#beab90",
+    "h": "#decbb0",
+    "e": "#e3a94e",
+    "b": "#80624c",
+    "d": "#665751",
+    "k": "#443f46",
+    "l": "#8f7254"
+  },
+  "poses": [
+    [
+      "..oooo...",
+      ".ofhhfo..",
+      ".ofeheo..",
+      ".ofhbfo..",
+      "..oddo...",
+      "..oddbo..",
+      "..odbo...",
+      "...ll...."
+    ],
+    [
+      "...oooo..",
+      "..ofhhfo.",
+      "..ofheko.",
+      "..ofhbfo.",
+      "..oddo...",
+      "..oddbo..",
+      "..odbo...",
+      "...ll...."
+    ]
+  ]
+}

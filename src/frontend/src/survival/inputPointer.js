@@ -20,13 +20,15 @@ export function bindInputPointer(deps) {
     return press?.id === event.pointerId;
   }
 
+  const hoverPosition = { x: 0, y: 0 };
   function trackMouse(event) {
     const { mode, phase } = getState();
     if (phase !== "play") return;
-    let position;
+    const { clientX: x, clientY: y } = event;
     if (mode === "survival" && event.pointerType !== "touch") {
-      position = { x: event.clientX, y: event.clientY };
-      setMousePosition(position);
+      hoverPosition.x = x;
+      hoverPosition.y = y;
+      setMousePosition(hoverPosition);
     }
     const pointerPress = getPointerPress();
     if (!matchesPointer(pointerPress, event)) return;
@@ -36,10 +38,8 @@ export function bindInputPointer(deps) {
     ) {
       setPointerPress(null);
     } else {
-      pointerPress.position = position ?? {
-        x: event.clientX,
-        y: event.clientY,
-      };
+      // Held aim uses point identity to detect a changed target cell.
+      pointerPress.position = { x, y };
     }
   }
 

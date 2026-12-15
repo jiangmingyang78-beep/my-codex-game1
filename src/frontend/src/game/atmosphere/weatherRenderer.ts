@@ -31,6 +31,7 @@ export function createWeatherRenderer(ambientScale = () => 1) {
   let warmX = 0;
   let warmY = 0;
   let warmRadius = 0;
+  let tint: { r: number; g: number; b: number; css: string } | undefined;
 
   function reset(particle: (typeof pool)[number], spread: boolean) {
     particle.x = Math.random() * width;
@@ -122,7 +123,9 @@ export function createWeatherRenderer(ambientScale = () => 1) {
       if (mods.tintAlpha > 0) {
         const [r, g, b] = mods.tintColor;
         ctx.globalAlpha = mods.tintAlpha;
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        if (tint?.r !== r || tint.g !== g || tint.b !== b)
+          tint = { r, g, b, css: `rgb(${r}, ${g}, ${b})` };
+        ctx.fillStyle = tint.css;
         ctx.fillRect(0, 0, width, height);
       }
       if (fogAlpha > 0) {
@@ -170,9 +173,10 @@ export function createWeatherRenderer(ambientScale = () => 1) {
       }
       if (kind !== "none") {
         const capacity = reducedMotion ? REDUCED_PARTICLES : MAX_PARTICLES;
+        const raining = kind === "rain";
         const limit = Math.floor(
           Math.min(capacity, mods.particleCount) *
-            (kind === "rain" ? 1 : ambientScale()),
+            (raining ? 1 : ambientScale()),
         );
         const snowing = kind === "snow" || kind === "blizzard";
         const shelterSnow = shelter && snowing;
@@ -206,13 +210,12 @@ export function createWeatherRenderer(ambientScale = () => 1) {
           p.y += mods.fallSpeed * p.speed * dt;
           if (p.x < -8) p.x += width + 16;
           else if (p.x > width + 8) p.x -= width + 16;
-          const rainTip = p.y + 4 + p.size * 2;
           if (
-            kind === "rain" &&
+            raining &&
             dt > 0 &&
             onRainImpact &&
             i % 3 === 0 &&
-            rainTip >= p.landingY
+            p.y + 4 + p.size * 2 >= p.landingY
           ) {
             if (p.x >= 0 && p.x < width) onRainImpact(p.x, p.landingY);
             reset(p, false);

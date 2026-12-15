@@ -1,8 +1,10 @@
 import { type ForestState, type Point, height, width } from "../sim/state";
 import { type Layer, geography, roomWalkable } from "../sim/waterState";
 import { drawChalkbandIsopod } from "./chalkbandIsopod";
+import { drawEmbergillMudpuppy } from "./embergillMudpuppy";
 import { drawGhostclawCrayfish } from "./ghostclawCrayfish";
 import { makeProps } from "./mapProps";
+import { drawOchreporeSponge } from "./ochreporeSponge";
 import { center, type makeRect, rand, tileSize } from "./pixelArt";
 
 const borderColors = ["#26322a", "#28382e", "#304036"] as const;
@@ -94,7 +96,11 @@ export function makeCavern(rect: ReturnType<typeof makeRect>) {
         rect("#d8cd90", x - 6, y - 5, 10, 2);
       }
     }
-    if (!low) drawGhostclawCrayfish(rect, tick);
+    if (!low) {
+      drawGhostclawCrayfish(rect, tick);
+      drawOchreporeSponge(rect, tick);
+      drawEmbergillMudpuppy(rect, at, tick);
+    }
     if (low) drawChalkbandIsopod(rect, tick);
     if (target) rect("#f2d99d", target.x * T + 1, target.y * T + 13, T - 2, 2);
     sprite("hero", at, tick);

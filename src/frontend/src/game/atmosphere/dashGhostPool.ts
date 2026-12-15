@@ -140,7 +140,9 @@ export class DashGhostPool {
       if (slot.life <= 0) continue;
       slot.life = Math.max(0, slot.life - dtMs);
       const fade = slot.life / dashGhost.fadeDurationMs;
-      slot.image.setAlpha(slot.alpha * fade).setVisible(fade > 0);
+      slot.image.setAlpha(slot.alpha * fade);
+      const visible = fade > 0;
+      if (slot.image.visible !== visible) slot.image.setVisible(visible);
       if (fade > 0 && (slot.dx || slot.dy)) {
         this.brush.sweep(
           this.graphics,

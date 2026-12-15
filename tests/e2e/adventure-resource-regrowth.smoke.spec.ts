@@ -44,7 +44,7 @@ for (const node of [
     await page.keyboard.press("F1");
     await expect(details.getByRole("heading")).toHaveText(node.item);
     await expect(details).toContainText("Ready to gather");
-    await expect(details).not.toContainText("Regrowth");
+    await expect(details).toContainText(node.renews ? "Can regrow at dawn" : "Does not regrow");
 
     await page.keyboard.down("e");
     await expect(details).toContainText("Gathered");
@@ -53,7 +53,7 @@ for (const node of [
     await expect(page.getByText(/Day 2/).first()).toBeVisible({ timeout: 24000 });
     if (node.renews) {
       await expect(details).toContainText("Ready to gather");
-      await expect(details).not.toContainText("Regrowth");
+      await expect(details).toContainText(node.renews ? "Can regrow at dawn" : "Does not regrow");
     } else {
       await expect(details).toContainText("Does not regrow");
     }

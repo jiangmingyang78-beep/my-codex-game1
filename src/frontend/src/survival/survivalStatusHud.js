@@ -84,10 +84,24 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     return false;
   }
 
+  function isShown(stock, id) {
+    return basicStock[id] > 0 || stock[id] > 0;
+  }
+
+  function stockRowsMatch(stock) {
+    let index = 0;
+    for (const id of stockIds) {
+      if (!isShown(stock, id)) continue;
+      if (shownStock[index] !== id) return false;
+      index++;
+    }
+    return index === shownStock.length;
+  }
+
   function syncStock(stock) {
     const list = $("stock");
-    const shown = stockIds.filter((id) => basicStock[id] > 0 || stock[id] > 0);
-    if (!sameItems(shownStock, shown)) {
+    if (!stockRowsMatch(stock)) {
+      const shown = stockIds.filter((id) => isShown(stock, id));
       list.innerHTML = shown
         .map(
           (id) =>
@@ -120,6 +134,10 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
     const shiver = cozyMode && survival.shivering;
     const { activeQuickSlot, chosenPlan } = ui;
     const stockChanged = changedStock(stock);
+    const sameQuickbar =
+      previous !== null && sameItems(previous.quickbar, quickbar);
+    const sameResearch =
+      previous !== null && sameItems(previous.research, research);
     if (
       !stockChanged &&
       previous !== null &&
@@ -131,8 +149,8 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
       previous.activeQuickSlot === activeQuickSlot &&
       previous.chosenPlan === chosenPlan &&
       previous.biomeName === biome.name &&
-      sameItems(previous.quickbar, quickbar) &&
-      sameItems(previous.research, research)
+      sameQuickbar &&
+      sameResearch
     )
       return;
 
@@ -159,8 +177,8 @@ export function createSurvivalStatusHud(deps, ui, paintQuickbar) {
       activeQuickSlot,
       chosenPlan,
       biomeName: biome.name,
-      quickbar: quickbar.slice(),
-      research: research.slice(),
+      quickbar: sameQuickbar ? previous.quickbar : quickbar.slice(),
+      research: sameResearch ? previous.research : research.slice(),
     };
     if (stockChanged) syncStock(stock);
     if (ecologyUI !== biome) {

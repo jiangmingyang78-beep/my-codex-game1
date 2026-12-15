@@ -10,6 +10,19 @@ const KEY = "emberwood-night-overlay";
 const { duskColor, nightColor, maxNightAlpha } = ATMOSPHERE_PRESETS.nightTint;
 const mix = (a: number, b: number, t: number): number =>
   Math.round(a + (b - a) * t);
+const fillByTint: string[] = [];
+
+function tintFill(tint: number): string {
+  const existing = fillByTint[tint];
+  if (existing !== undefined) return existing;
+  const t = tint / 63;
+  const r = mix(duskColor >> 16, nightColor >> 16, t);
+  const green = mix((duskColor >> 8) & 255, (nightColor >> 8) & 255, t);
+  const b = mix(duskColor & 255, nightColor & 255, t);
+  const fill = `rgba(${r},${green},${b},${maxNightAlpha})`;
+  fillByTint[tint] = fill;
+  return fill;
+}
 
 /**
  * Dusk/night tint drawn on one view-sized canvas: fill with the ambient colour, then erase
@@ -87,17 +100,13 @@ export class NightOverlay {
       this.texture.setFilter(1); // Phaser.Textures.FilterMode.NEAREST
       this.image.setSizeToFrame().setOrigin(0).setScale(tile);
     }
-    this.image.setPosition(x, y);
+    if (this.image.x !== x || this.image.y !== y) this.image.setPosition(x, y);
     const g = this.texture.getContext();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "copy";
     g.globalAlpha = 1;
     if (import.meta.env.DEV) renderMetrics.masks++;
-    const t = tint / 63;
-    const r = mix(duskColor >> 16, nightColor >> 16, t);
-    const green = mix((duskColor >> 8) & 255, (nightColor >> 8) & 255, t);
-    const b = mix(duskColor & 255, nightColor & 255, t);
-    g.fillStyle = `rgba(${r},${green},${b},${maxNightAlpha})`;
+    g.fillStyle = tintFill(tint);
     g.fillRect(0, 0, cols, rows);
     g.scale(1 / tile, 1 / tile);
     if (this.grid) eraseLitPixels(g, this.grid, { x, y, width: w, height: h });

@@ -43,7 +43,7 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
   }
 
   const optionsByMaterial = new Map();
-  function paintOptions(material) {
+  function cachedPlacementOptions(material) {
     let options = optionsByMaterial.get(material);
     if (!options) {
       options = placementOptions(material);
@@ -54,13 +54,9 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
 
   function heldMaterial() {
     const material = heldQuickItem()?.key;
-    if (!material) return null;
-    for (const key in plans) {
-      if (!Object.hasOwn(plans, key)) continue;
-      const plan = plans[key];
-      if (plan.cost[material] || plan.alternative?.[material]) return material;
-    }
-    return null;
+    return material && cachedPlacementOptions(material).length
+      ? material
+      : null;
   }
 
   function selectQuickSlot(index) {
@@ -100,7 +96,7 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
           entry && entry.id === wateringCanId
             ? `${count}/${WATER_CAPACITY}`
             : null;
-        const name = isHand ? "Hand" : (entry?.name ?? "Space");
+        const name = isHand ? "Hand" : (entry?.name ?? "Empty slot");
         const icon = isHand
           ? itemIcon("hand")
           : entry
@@ -122,32 +118,43 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
       })
       .join("");
   }
-
+  const paintedIds = [];
+  const paintedCounts = [];
   function paintQuickbar() {
     const { survival } = getState();
-    const counts = survival.quickbar.map((id) => {
+    const { quickbar, stock } = survival;
+    const { activeQuickSlot: active, paintedQuickSlot: prior } = ui;
+    let repaint = prior < 0 || paintedIds.length !== quickbar.length;
+    for (let i = 0; i < quickbar.length; i++) {
+      const id = quickbar[i];
       const entry = quickItem(id);
-      return entry ? quickItemCount(entry) : null;
-    });
-    const signature = JSON.stringify([
-      ui.activeQuickSlot,
-      survival.quickbar,
-      counts,
-    ]);
-    if (signature !== ui.quickbarUI) {
+      const count = entry ? stock[quickItemStockKey(entry)] : null;
+      if (id === paintedIds[i] && count === paintedCounts[i]) continue;
+      paintedIds[i] = id;
+      paintedCounts[i] = count;
+      repaint = true;
+    }
+    if (repaint) {
+      paintedIds.length = quickbar.length;
+      paintedCounts.length = quickbar.length;
       const slots = $("quickSlots");
       const focused = document.activeElement;
       const focusedIndex =
         focused?.parentElement === slots
           ? focused.dataset.quickSlot
           : undefined;
-      ui.quickbarUI = signature;
-      slots.innerHTML = quickSlotMarkup(ui.activeQuickSlot);
+      ui.paintedQuickSlot = active;
+      slots.innerHTML = quickSlotMarkup(active);
       if (focusedIndex !== undefined) {
         slots
           .querySelector(`[data-quick-slot="${focusedIndex}"]`)
           ?.focus({ preventScroll: true });
       }
+    } else if (prior !== active) {
+      const { children } = $("quickSlots");
+      children[prior]?.setAttribute("aria-pressed", "false");
+      children[active]?.setAttribute("aria-pressed", "true");
+      ui.paintedQuickSlot = active;
     }
     const material = heldMaterial();
     $("buildControls").hidden = !material;
@@ -155,27 +162,27 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
       closeBlueprintMenu();
       return;
     }
-    const options = paintOptions(material);
+    const options = cachedPlacementOptions(material);
     if (!options.some(([key]) => key === ui.chosenPlan)) {
       ui.chosenPlan = options[0][0];
     }
     syncBlueprintMenu(material, options);
     const plan = plans[ui.chosenPlan];
     const cost = availablePlanCost(plan, material);
-    const lock =
+    let text =
       bundleBlueprintProblem(
         survival.bundleProgress,
         survival.campProjects,
         ui.chosenPlan,
       ) || unlockProblem(plan.tech, plan.metaUnlock);
-    if (lock) {
-      $("buildCost").textContent = lock;
-    } else {
+    if (!text) {
       const label = costLabel(cost);
-      $("buildCost").textContent = stockCanPay(cost)
+      text = stockCanPay(cost)
         ? label
         : `${label}  ·  ${materialShortfall(cost, survival.stock, stockLabels) || "Not enough"}`;
     }
+    const price = $("buildCost");
+    if (price.textContent !== text) price.textContent = text;
   }
 
   function closeBlueprintMenu() {
@@ -185,7 +192,6 @@ export function createHudQuickbar(deps, ui, survivalHud, cancelPointerAction) {
 
   let shownMaterial;
   let shownPlan;
-
   function syncBlueprintMenu(material, options) {
     const select = $("blueprint");
     const list = $("blueprintList");

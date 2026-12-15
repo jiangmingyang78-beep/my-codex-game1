@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventurePinemaskBadger.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["pinemask-badger:watch", "pinemask-badger:sniff"] as const;
 
@@ -18,19 +18,7 @@ export function createPinemaskBadger(
   const cell = ty * widthTiles + tx;
   if (tiles[cell] !== TILE.snow || tiles[cell + 2] !== TILE.bog) return null;
 
-  for (const [index, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
 
   const x = (tx + 0.625) * tileSize;
   const y = (ty + 0.875) * tileSize;

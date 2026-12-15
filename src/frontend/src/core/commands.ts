@@ -18,8 +18,10 @@ export function applyCommand(
   cmd: Command,
   events: GameEvent[],
 ) {
-  if (cmd.type === "INK_GESTURE_CAST")
-    return { ok: simFeatures.castGesture(state, sys, cmd, events) };
+  const owned = simFeatures.applyCommand(state, sys, cmd, events);
+  if (owned) return owned;
+  // A feature command whose feature is not registered: nothing handles it.
+  if (!("id" in cmd)) return { ok: false };
   const { type, id } = cmd;
   switch (type) {
     case "debug":

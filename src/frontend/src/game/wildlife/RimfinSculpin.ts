@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureRimfinSculpin.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = ["rimfin-sculpin:rest", "rimfin-sculpin:flare"] as const;
 
@@ -19,19 +19,7 @@ export function createRimfinSculpin(
   const cell = ty * widthTiles + tx;
   if (tiles[cell] !== TILE.ice || tiles[cell - 1] !== TILE.ice) return null;
 
-  for (const [i, key] of frames.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
 
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.5) * tileSize;

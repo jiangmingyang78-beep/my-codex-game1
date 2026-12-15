@@ -50,6 +50,13 @@ export class CameraComposition {
     const blend = 1 - Math.exp(-dt / 160);
     this.x += (x - this.x) * blend;
     this.y += (y - this.y) * blend;
-    camera.setFollowOffset(-this.x, -this.y);
+    const offsetX = -this.x;
+    const offsetY = -this.y;
+    if (
+      !Object.is(camera.followOffset.x, offsetX) ||
+      !Object.is(camera.followOffset.y, offsetY)
+    ) {
+      camera.setFollowOffset(offsetX, offsetY);
+    }
   }
 }

@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureAmberlineNewt.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["amberline-newt:rest", "amberline-newt:wade"] as const;
 
@@ -23,19 +23,7 @@ export function createAmberlineNewt(
   )
     return null;
 
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
 
   const x = (tx + 0.5) * world.tileSize;
   const y = (ty + 0.75) * world.tileSize;

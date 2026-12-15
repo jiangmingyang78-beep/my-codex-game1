@@ -1,0 +1,15 @@
+{
+  "name": "Amberhook Ambush Bug",
+  "cell": { "x": 16, "y": 18 },
+  "activeMinutes": [725, 765],
+  "palette": {
+    "D": "#4f5239",
+    "H": "#cdad68",
+    "M": "#7d7148",
+    "P": "#a08850"
+  },
+  "poses": [
+    ["........", "...H..P.", "..MDPP..", ".DMMMD..", "..DD.D.."],
+    ["......P.", "....HP..", "..MDPPP.", ".DMMMD..", "..DD.D.."]
+  ]
+}

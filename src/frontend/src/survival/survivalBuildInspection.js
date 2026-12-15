@@ -16,12 +16,25 @@ export function survivalBuildInspection(run, id) {
   const details = survivalBuildingDetails(run, id, kind);
   if (facilities[kind]?.kind !== "storage") return details;
   const role = readContainerDirection(survival.facilityStates[id].direction);
-  const connected =
-    automationFor(survival).topology.at(...survivalCellCoordinates(id))
-      ?.machines.length ?? 0;
+  const machines = automationFor(survival).topology.at(
+    ...survivalCellCoordinates(id),
+  )?.machines;
   details.rows.push(
     ["Automation role", storageRoles[role]],
-    ["Linked processors", String(connected)],
+    ["Linked processors", String(machines?.length ?? 0)],
   );
+  if (machines?.length) {
+    const names = new Map();
+    for (const machine of machines) {
+      const name = run.plans[survival.builds[machine.id]].name;
+      names.set(name, (names.get(name) ?? 0) + 1);
+    }
+    details.rows.push([
+      "Processor types",
+      Array.from(names, ([name, count]) =>
+        count > 1 ? `${name} ×${count}` : name,
+      ).join(" · "),
+    ]);
+  }
   return details;
 }

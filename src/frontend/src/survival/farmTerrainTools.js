@@ -151,8 +151,10 @@ export function createFarmTerrainTools(deps, actionState, links) {
     if (!plot || plot.crop || plant || s.seed <= 0) {
       links.say(
         s.seed <= 0
-          ? "Seeds are out. Seeds are available for wheat harvest."
-          : "Seeds are to be planted in empty land.",
+          ? "No Seeds. Craft Seeds from Wheat in your pack, or harvest ripe wheat."
+          : plot?.crop || plant
+            ? "This plot is occupied. Choose an empty tilled plot."
+            : "Hoe fertile grass before sowing Seeds here.",
         "denied",
       );
       return;

@@ -6,7 +6,8 @@ export function createActorFoliageUpdate({ getState, mode, foliageAround }) {
     )
       return;
     const speed =
-      actor._px === undefined
+      actor._px === undefined ||
+      (actor.x === actor._px && actor.y === actor._py)
         ? 0
         : Math.hypot(actor.x - actor._px, actor.y - actor._py) / dt;
     actor._px = actor.x;

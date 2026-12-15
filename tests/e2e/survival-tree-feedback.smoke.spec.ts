@@ -209,10 +209,10 @@ test("clearing a mature shrub names the actual drops without putting them in the
     receipts.some((entry) => entry.startsWith("Snowberry Cutting ×")),
   ).toBe(true);
   const shown = await message.innerText();
-  expect(shown).toMatch(/^Cleared Snowberries shrub\. On the ground: .+\.$/);
+  expect(shown).toMatch(/^Cleared Snowberry Bush\. On the ground: .+\.$/);
   expect(
     shown
-      .slice("Cleared Snowberries shrub. On the ground: ".length, -1)
+      .slice("Cleared Snowberry Bush. On the ground: ".length, -1)
       .split(" · ")
       .sort(),
   ).toEqual(receipts.sort());

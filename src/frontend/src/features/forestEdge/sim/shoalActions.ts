@@ -4,6 +4,7 @@ import { near } from "./terrain";
 import { type WaterAction, exposed, geography, shores } from "./waterState";
 
 const { habitat, shore } = geography;
+const rakeRecoveryDawns = 2;
 
 export function localShoal(state: ForestState) {
   return shores.find(
@@ -40,6 +41,8 @@ export function shoalActions(state: ForestState): WaterAction[] {
         else if (pool.stock === 0)
           state.last +=
             " Nothing to gather. Snails recover while the stones are submerged.";
+        else if (!near(state, bed))
+          state.last += " Move closer to the snail bed to gather.";
         else if (pool.stock === 1)
           state.last += " Gentle gathering needs at least 2 snail stock.";
         const missingWood = habitat.nurseryWood - state.wood;
@@ -73,14 +76,14 @@ export function shoalActions(state: ForestState): WaterAction[] {
   if (pool.used !== state.day && pool.stock)
     actions.push({
       id: "water-rake-snails",
-      label: `Rake the shoal bare · ${pool.stock + 1} food${pool.nursery ? " · Removes reed nursery" : ""}`,
+      label: `Rake the shoal bare · ${pool.stock + 1} food · Natural refill skips ${rakeRecoveryDawns} submerged dawns${pool.nursery ? " · Removes reed nursery" : ""}`,
       run: () => {
         state.food += pool.stock + 1;
         Object.assign(pool, {
           stock: 0,
           nursery: false,
           used: state.day,
-          rested: 2,
+          rested: rakeRecoveryDawns,
           drift: 0,
         });
         state.last =

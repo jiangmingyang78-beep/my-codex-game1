@@ -1,6 +1,8 @@
 import { expect, test } from "./browser-fixture";
 
-test("Woodworking distinguishes a missing, distant and usable Research Table", async ({ page }) => {
+test("Woodworking distinguishes a missing, distant and usable Research Table", async ({
+  page,
+}) => {
   const title = page.locator('[data-ocid="title.survival_button"]');
   const open = page.locator("#openTech");
   const close = page.locator("#closeTech");
@@ -26,7 +28,8 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
   await page.goto("/");
   const key = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(
-      (entry) => entry.startsWith("emberwood-survival-1") && entry.endsWith("-52"),
+      (entry) =>
+        entry.startsWith("emberwood-survival-1") && entry.endsWith("-52"),
     );
     if (!key) throw new Error("Missing temporary Survival save");
     const file = JSON.parse(localStorage.getItem(key)!);
@@ -44,7 +47,12 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
   await page.evaluate((key) => {
     const file = JSON.parse(localStorage.getItem(key)!);
     file.survival.builds["6,17"] = "jianzhu-0008";
-    Object.assign(file.survival.stock, { "cailiao-0001": 2, "cailiao-0002": 1 });
+    Object.assign(file.survival.stock, {
+      "cailiao-0001": 2,
+      "cailiao-0002": 1,
+      "cailiao-0014": 1,
+      "cailiao-0008": 0,
+    });
     localStorage.setItem(key, JSON.stringify(file));
   }, key);
   await title.click();
@@ -53,9 +61,15 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
   await expect(workshop).toBeEnabled();
   await workshop.click();
   await expect(workshop).toHaveText("Researched");
-  await expect(herbalism).toHaveText("Insufficient material");
-  const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival, key);
-  expect(saved.research.filter((id: string) => id === "keji-0001")).toHaveLength(1);
+  await expect(herbalism).toBeDisabled();
+  await expect(herbalism).toHaveText("Need Silverleaf Leaves ×1 · Quartz ×1");
+  const saved = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).survival,
+    key,
+  );
+  expect(
+    saved.research.filter((id: string) => id === "keji-0001"),
+  ).toHaveLength(1);
   expect(saved.stock["cailiao-0001"] ?? 0).toBe(0);
   expect(saved.stock["cailiao-0002"] ?? 0).toBe(0);
   await page.reload();

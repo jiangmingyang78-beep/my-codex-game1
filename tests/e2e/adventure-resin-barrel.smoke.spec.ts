@@ -23,8 +23,10 @@ test("Breaking a resin barrel names it in the toast and saves it as spent", asyn
     elapsed: 0,
     hero: { x: 488, y: 1160, light: 100, hp: 6 },
   });
-  const barrel = page.getByRole("button", { name: /Detonate the resin barrel/i });
+  const barrel = page.getByRole("button", { name: "Detonate the resin barrel", exact: true });
   await expect(barrel).toBeVisible({ timeout: 12_000 });
+  await expect(barrel).toHaveAttribute("aria-keyshortcuts", "E Space");
+  await expect(barrel.locator("kbd")).toHaveText("E / Attack");
   await barrel.click();
   await expect(barrel).toHaveCount(0);
   const canvasText = () =>

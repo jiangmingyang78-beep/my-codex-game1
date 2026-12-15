@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureCoppercapKinglet.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["coppercap-kinglet:perch", "coppercap-kinglet:hover"] as const;
 
@@ -18,20 +18,7 @@ export function createCoppercapKinglet(
   const cell = ty * widthTiles + tx;
   if (tiles[cell] !== TILE.tree || tiles[cell + 1] !== TILE.snow) return null;
 
-  for (const [index, key] of poses.entries()) {
-    if (!scene.textures.exists(key)) {
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[index].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-    }
-  }
+  registerWildlifePoses(scene, gen, poses, art);
 
   const x = (tx + 1.375) * tileSize;
   const y = (ty + 0.75) * tileSize;

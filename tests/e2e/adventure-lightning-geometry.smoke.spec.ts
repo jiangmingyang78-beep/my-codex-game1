@@ -34,7 +34,13 @@ for (const reducedMotion of [false, true]) {
       const { lightning } = view.atmosphere;
       const { graphics, camera } = lightning;
       const show = graphics.setVisible;
+      const clear = graphics.clear;
       let writes = 0;
+      let redraws = 0;
+      graphics.clear = function () {
+        redraws++;
+        return clear.call(this);
+      };
       graphics.setVisible = function (next: boolean) {
         writes++;
         return show.call(this, next);
@@ -79,10 +85,11 @@ for (const reducedMotion of [false, true]) {
           check(143.08),
           check(143.1, "clear"),
         );
-        return { clearWrites, totalWrites: writes, timeline };
+        return { clearWrites, totalWrites: writes, redraws, timeline };
       } finally {
         Math.random = random;
         graphics.setVisible = show;
+        graphics.clear = clear;
       }
     });
     expect(measured.timeline.map((frame) => frame.visible)).toEqual([
@@ -114,9 +121,11 @@ for (const reducedMotion of [false, true]) {
       digest,
       clearWrites: measured.clearWrites,
       totalWrites: measured.totalWrites,
+      redraws: measured.redraws,
     });
     const pristine = process.env.EMBERWOOD_LIGHTNING_MEASURE === "pristine";
     expect(measured.clearWrites).toBe(pristine ? 24 : 0);
     expect(measured.totalWrites).toBe(pristine ? 38 : 6);
+    expect(measured.redraws).toBe(reducedMotion && !pristine ? 4 : 7);
   });
 }

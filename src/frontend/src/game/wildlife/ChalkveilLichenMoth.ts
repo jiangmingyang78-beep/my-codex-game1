@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureChalkveilLichenMoth.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = [
   "chalkveil-lichen-moth:rest",
@@ -21,19 +21,7 @@ export function createChalkveilLichenMoth(
   const tile = ty * widthTiles + tx;
   if (tiles[tile] !== TILE.floor || tiles[tile - widthTiles] !== TILE.wall)
     return null;
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const moth = scene.add
     .image((tx + 0.5) * tileSize, ty * tileSize + 5, poses[0])
     .setOrigin(0.5, 1)

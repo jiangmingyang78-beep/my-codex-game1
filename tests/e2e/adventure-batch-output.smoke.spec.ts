@@ -33,9 +33,13 @@ test("Adventure batch craft advertises stack-limited output before spending ingr
   const batchHint = panel.getByText("Batch ×2 (Shift-click)", { exact: true });
   const craft = panel.getByRole("button", { name: "Craft", exact: true });
   await expect(batchHint).toBeVisible();
+  await expect(craft).toHaveAccessibleDescription("Bake Berry Cakes");
   await craft.click({ modifiers: ["Shift"] });
   await expect(batchHint).toHaveCount(0);
   await expect(craft).toBeDisabled();
+  await expect(craft).toHaveAccessibleDescription(
+    "Bake Berry Cakes Inventory full",
+  );
   await expect(
     panel.getByText("Inventory full", { exact: true }),
   ).toBeVisible();
@@ -66,14 +70,20 @@ test.describe("Touch batch preview", () => {
       exact: true,
     });
     await expect(batch).toBeVisible();
+    await expect(batch).toHaveAccessibleDescription("Bake Berry Cakes");
     expect((await batch.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await expect(
       panel.getByText("Batch ×3 (Shift-click)", { exact: true }),
     ).toBeHidden();
     await batch.tap();
-    await expect(
-      panel.getByRole("button", { name: "Craft batch", exact: true }),
-    ).toBeDisabled();
+    const unavailable = panel.getByRole("button", {
+      name: "Craft batch",
+      exact: true,
+    });
+    await expect(unavailable).toBeDisabled();
+    await expect(unavailable).toHaveAccessibleDescription(
+      /^Bake Berry Cakes Missing Red Berries/,
+    );
     await panel.getByRole("button", { name: "Close" }).tap();
     await button(page, "Pause").tap();
     await button(page, "Save progress").tap();
@@ -85,5 +95,51 @@ test.describe("Touch batch preview", () => {
       wood: 3,
       ration: 3,
     });
+  });
+
+  test("Disabled craft buttons identify the recipe and shared blocker", async ({
+    page,
+  }) => {
+    await restore(page, {
+      elapsed: 40,
+      weather: "clear",
+      hero: { x: 264, y: 408 },
+      inventory: {
+        berry: 7,
+        wood: 6,
+        ration: 20,
+        fiber: 4,
+        bandage: 10,
+        stone: 3,
+      },
+    });
+    await page
+      .getByRole("button", { name: /Campfire: craft/i })
+      .first()
+      .click();
+    const panel = page.getByRole("dialog", { name: "Campfire crafting" });
+    const card = (name: string) =>
+      panel.getByRole("listitem").filter({
+        has: page.getByRole("heading", { name, exact: true }),
+      });
+    const before = await contents(page);
+    for (const recipe of ["Bake Berry Cakes", "Make Bandages"]) {
+      for (const name of ["Craft", "Craft batch"]) {
+        const action = card(recipe).getByRole("button", { name, exact: true });
+        await expect(action).toBeDisabled();
+        await expect(action).toHaveAccessibleDescription(
+          `${recipe} Inventory full`,
+        );
+        await action.evaluate((node) => (node as HTMLButtonElement).focus());
+        await expect(action).not.toBeFocused();
+      }
+    }
+    const warmStone = card("Make a Warm Stone").getByRole("button", {
+      name: "Craft",
+      exact: true,
+    });
+    await expect(warmStone).toBeEnabled();
+    await expect(warmStone).toHaveAccessibleDescription("Make a Warm Stone");
+    expect(await contents(page)).toEqual(before);
   });
 });

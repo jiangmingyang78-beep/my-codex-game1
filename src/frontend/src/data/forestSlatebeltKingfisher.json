@@ -1,0 +1,38 @@
+{
+  "name": "Slatebelt Kingfisher",
+  "perch": { "x": 31, "y": 3 },
+  "activeMinutes": [700, 778],
+  "waterDays": [1, 2, 7],
+  "palette": {
+    "O": "#293b4a",
+    "S": "#66869c",
+    "L": "#9db3ba",
+    "W": "#e3decc",
+    "B": "#b3c2bf",
+    "E": "#f4d99a"
+  },
+  "poses": [
+    [
+      "...OOO........",
+      ".OOSSSO.......",
+      "..OSSSEO......",
+      "...OWWOOBBB...",
+      "..OSWWWO......",
+      ".OSSOSWO......",
+      "OSSOSSO.......",
+      ".OOOOWO.......",
+      "....OO........"
+    ],
+    [
+      "....OOO.......",
+      "..OOSSSO......",
+      "...OSSSO......",
+      "...OWOSEO.....",
+      "..OSSWWOOBBB..",
+      ".OSSOSWO......",
+      "OSSOSSO.......",
+      ".OOOOWO.......",
+      "....OO........"
+    ]
+  ]
+}

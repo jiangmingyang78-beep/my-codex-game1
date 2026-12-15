@@ -24,6 +24,9 @@ const axeHead = [
 
 export function createRendererHeroTools(deps, links) {
   const { contentId, getState } = deps;
+  let lastToolAngle;
+  let toolCos = 1;
+  let toolSin = 0;
   function startAction(kind, duration, dx, dy, tool) {
     const { player } = getState();
     player.action = { kind, duration, elapsed: 0, dx, dy, tool };
@@ -50,8 +53,13 @@ export function createRendererHeroTools(deps, links) {
   }
 
   function heldWeapon(weapon, x, y, side, angle) {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
+    if (!Object.is(angle, lastToolAngle)) {
+      lastToolAngle = angle;
+      toolCos = Math.cos(angle);
+      toolSin = Math.sin(angle);
+    }
+    const cos = toolCos;
+    const sin = toolSin;
     const at = (color, dx, dy) => {
       const horizontal = dx * side;
       const vertical = dy - 6;

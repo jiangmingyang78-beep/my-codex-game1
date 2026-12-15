@@ -27,8 +27,15 @@ test("field notes describe age in text and still navigate to the original landma
     .getByRole("button", { name: "Wait at the cabin until dusk" })
     .click();
   await expect(note).toContainText("May be out of date");
+  await expect(note).toHaveAttribute("aria-pressed", "false");
+  await note.press("Enter");
+  await expect(note).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Cabin", exact: true }).click();
+  await expect(note).toHaveAttribute("aria-pressed", "false");
   await note.click();
+  await expect(note).toHaveAttribute("aria-pressed", "true");
   await page.clock.runFor(5500);
+  await expect(note).toHaveAttribute("aria-pressed", "false");
   await expect(inspect).toBeVisible({ timeout: 15_000 });
   await inspect.click();
   await expect(note).not.toContainText("May be out of date");

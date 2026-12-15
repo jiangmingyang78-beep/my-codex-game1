@@ -28,6 +28,9 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   await expect(contracts).toContainText("0 Heat · ×1.00");
   await contracts.click();
   const choices = page.getByRole("group", { name: "Ember Contracts" });
+  const scope = "These choices apply to a new Adventure. Continue keeps the contracts from your save.";
+  await expect(page.getByText(scope, { exact: true })).toBeVisible();
+  await expect(choices).toHaveAccessibleDescription(scope);
   for (const choice of await choices.getByRole("checkbox").all())
     await choice.check();
   await expect(contracts).toContainText("11 Heat · ×2.00");
@@ -85,6 +88,9 @@ test("Ember Contracts survive portable saves and restart with fresh counters", a
   });
   await button(page, "Replace Save").click();
   await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
+  if (!(await choices.isVisible())) await contracts.click();
+  await choices.getByRole("checkbox", { name: /Restless Hunger/ }).check();
+  await expect(page.getByText(scope, { exact: true })).toBeVisible();
   await button(page, "Continue Game").click();
   await expect(page.locator('[data-survival-warning="torch"]')).toHaveText(
     /Torch out: Losing health/,

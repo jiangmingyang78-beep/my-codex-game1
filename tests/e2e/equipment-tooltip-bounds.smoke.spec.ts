@@ -24,8 +24,7 @@ for (const [width, height] of [
     for (const badge of await ring.all()) {
       await badge.focus();
       await expect(badge).toBeFocused();
-      const id = await badge.getAttribute("aria-describedby");
-      const tooltip = page.locator(`[id="${id}"]`);
+      const tooltip = badge.locator("..").getByRole("tooltip");
       await expect(tooltip).toBeVisible();
       const rect = await tooltip.boundingBox();
       if (

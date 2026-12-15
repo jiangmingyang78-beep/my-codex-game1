@@ -79,7 +79,8 @@ test("Adding wood at the hearth consumes one wood, adds 30 fuel and saves once",
   page,
 }) => {
   const hearth = await openHearth(page, { fuel: 40, wood: 2 });
-  await expect(hearth.fuelReadout).toContainText("40 / 240");
+  await expect(hearth.fuelReadout).toHaveText("Fuel 40 / 240 · Burn rate 0.00/s · Light radius 4.0 tiles");
+  await expect(hearth.fuelButton).toHaveAccessibleName("Add Wood (+30 fuel)");
   await expect(hearth.woodCount).toHaveText("2");
   await hearth.fuelButton.click();
   await expect(hearth.fuelReadout).toContainText("70 / 240");
@@ -137,6 +138,12 @@ test("Filling the hearth moves focus to Close without spending more fuel", async
   page,
 }) => {
   const hearth = await openHearth(page, { fuel: 230, wood: 2, charcoal: 1 });
+  await expect(hearth.fuelButton).toHaveAccessibleName(
+    "Add Wood (Fill to 240 fuel)",
+  );
+  await expect(page.locator('#hearthControls button[data-fuel="charBlock"]')).toHaveAccessibleName(
+    "Add Kiln Charcoal (Fill to 240 fuel)",
+  );
   await hearth.fuelButton.focus();
   await page.keyboard.press("Enter");
   await expect(hearth.fuelReadout).toContainText("240 / 240");

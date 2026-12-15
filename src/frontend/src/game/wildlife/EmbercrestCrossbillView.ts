@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureEmbercrestCrossbill.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = [
   "embercrest-crossbill:look",
@@ -26,20 +26,7 @@ export function createEmbercrestCrossbill(
     return null;
   }
 
-  for (const [index, key] of frames.entries()) {
-    if (!scene.textures.exists(key)) {
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[index].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-    }
-  }
+  registerWildlifePoses(scene, gen, frames, art);
 
   const x = (treeX + 1.5) * world.tileSize + 2;
   const y = (ty + 0.5) * world.tileSize;

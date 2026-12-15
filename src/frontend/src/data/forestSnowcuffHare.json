@@ -1,0 +1,45 @@
+{
+  "name": "Snowcuff Hare",
+  "cell": {
+    "x": 24,
+    "y": 20
+  },
+  "activeMinutes": [1170, 1225],
+  "palette": {
+    "o": "#2e3943",
+    "b": "#9d8180",
+    "w": "#e5e5d6",
+    "s": "#aab4b8",
+    "e": "#b57465"
+  },
+  "poses": [
+    [
+      "...........o.o..",
+      "..........oboob.",
+      "..........obob..",
+      ".........owsw...",
+      "........owswo...",
+      "....ooowwoeoo...",
+      "..ooswsswwwwoo..",
+      ".oswwwwwwwsso...",
+      ".oswwswwwwsoo...",
+      "..ossswwssoo....",
+      "...oooowwwoo....",
+      ".....oooooo....."
+    ],
+    [
+      "..........o.o...",
+      ".........oboob..",
+      ".........obob...",
+      "........owsw....",
+      ".......owswo....",
+      "....oowsweoo....",
+      "..oosswwwwwo....",
+      ".oswwwwwwssoo...",
+      ".oswwsswwsso....",
+      "..osswwwsooo....",
+      "....ooowwwoo....",
+      "......oooooo...."
+    ]
+  ]
+}

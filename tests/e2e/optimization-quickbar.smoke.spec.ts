@@ -156,11 +156,13 @@ test("The pack names the selected quick slot and confirms assignment and clearin
     .filter({ hasText: "Watering Can" })
     .innerText();
   await select.selectOption({ label });
-  await expect(page.locator("#packStatus")).toHaveText("Slot 5 · Watering Can");
+  await expect(page.locator("#packStatus")).toHaveText(
+    "Moved Watering Can to slot 5. Slot 3 is empty.",
+  );
   await select.selectOption("");
   await expect(page.locator("#packStatus")).toHaveText("Cleared slot 5.");
   await page.locator("#closePack").tap();
   await expect(
     page.locator('#quickSlots [data-quick-slot="4"]'),
-  ).toHaveAccessibleName(/^5 .* Space$/);
+  ).toHaveAccessibleName(/^5 .*Empty slot$/);
 });

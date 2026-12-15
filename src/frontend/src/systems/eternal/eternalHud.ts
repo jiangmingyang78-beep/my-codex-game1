@@ -11,17 +11,24 @@ function formatEternalClock(sec: number): string {
 
 /** Read-only HUD/panel model of the eternal run; null for ordinary runs. */
 function arenaBossStatus(state: RunState, sys: Systems): string {
-  const bosses = Object.values(state.enemiesById).filter(
-    (enemy) => enemy.spawnId === "eternal" && enemy.boss && enemy.hp > 0,
-  );
-  if (!bosses.length) return "";
+  let count = 0;
+  let bossId = "";
+  const enemies = state.enemiesById;
+  for (const id in enemies) {
+    if (!Object.hasOwn(enemies, id)) continue;
+    const enemy = enemies[id];
+    if (enemy.spawnId !== "eternal" || !enemy.boss || !(enemy.hp > 0)) continue;
+    count++;
+    bossId = enemy.enemyId;
+  }
+  if (!count) return "";
   const name =
-    bosses.length === 1
-      ? (sys.data.enemies.get(bosses[0].enemyId)?.name ?? "Boss").replace(
+    count === 1
+      ? (sys.data.enemies.get(bossId)?.name ?? "Boss").replace(
           / \([^()]+\)$/,
           "",
         )
-      : `${bosses.length} bosses`;
+      : `${count} bosses`;
   return `. In the arena: ${name}.`;
 }
 

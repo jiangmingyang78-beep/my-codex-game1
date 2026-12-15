@@ -1,15 +1,16 @@
 import { adventureProgress, objectiveLine } from "@/core/ecs/hudObjective";
 import type { RunState, Systems } from "@/core/types";
 import { BEACON_SEAL_IDS } from "@/systems/world/dawn";
-import { evaluateRegionModifiers } from "@/systems/world/regionModifiers";
+import {
+  evaluateRegionModifiers,
+  litMirrorLamps,
+} from "@/systems/world/regionModifiers";
 
 const hazardHelp: Record<string, string> = {
   slippery_ice:
     "Steer early on ice: you keep sliding after letting go. Use snow or paths to avoid sliding.",
   periodic_gale:
     "Gusts push you west. Stay inside a fire station’s light to avoid the push.",
-  mirror_darkroom:
-    "The room dims your light until enough mirror lamps are lit.",
 };
 
 function fogHazard(state: RunState, sys: Systems, multiplier: number) {
@@ -19,6 +20,15 @@ function fogHazard(state: RunState, sys: Systems, multiplier: number) {
     ? "Your lantern cancels the extra night torch drain from fog."
     : `Outside firelight at night, fog drains torchlight ${Math.round((multiplier - 1) * 100)}% faster. Carry an Iron Lantern or Ember Lantern to cancel the fog penalty.`;
   return `${torch} Stay on paths to avoid bog slowdown.`;
+}
+
+function mirrorHazard(state: RunState, sys: Systems, required: number) {
+  const lit = Math.min(litMirrorLamps(state, sys), required);
+  const remaining = required - lit;
+  const status = remaining
+    ? `Light the remaining ${remaining === 1 ? "lamp" : "lamps"} to see farther.`
+    : "Your light reaches farther here.";
+  return `${lit} of ${required} mirror lamps lit. ${status}`;
 }
 
 export function buildFieldJournal(
@@ -109,7 +119,9 @@ export function buildFieldJournal(
             ? `Resin barrels hit enemies within ${rule.blastRadiusTiles} tiles. Watch for burning ground.`
             : rule?.type === "low_pressure_storm"
               ? `Night torch drain outside firelight: ×${Number(evaluateRegionModifiers(state, sys).lightDrainMult.toFixed(4))} from this region with your current gear. A Fur Cloak or Heavy Wrought-Iron Helm reduces this multiplier.`
-              : (hazardHelp[rule?.type ?? ""] ?? ""),
+              : rule?.type === "mirror_darkroom"
+                ? mirrorHazard(state, sys, rule.requiredLamps)
+                : (hazardHelp[rule?.type ?? ""] ?? ""),
     },
     progress: { current: objectiveLine(state, sys, progress), milestones },
     notes,

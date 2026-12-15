@@ -1,5 +1,14 @@
 # Tool & Changed Files
 
+## 2026-12-15 · 本地 640 项与 GitHub main 整合
+
+- 分支 `codex/integrate-640-main` 基于 `5cd8318`。完整本地备份为 `codex/backup-640-20261215`（`bb90319`），原分支留在 `fb1729d`。未推送。
+- 22 个冲突均已处理。沿用主线的 v6 存储、时间线、世界布置、预警解析和消息队列。保留本地 Forest Edge 扩展、WebP 英雄法线、交互反馈、知识系统和通用命令分发。
+- 59 个动物视图沿用 `game/wildlife` 目录，导入 `../world/registerWildlifePoses`。保持显式绘制顺序。命令处理器返回 false 时不得再次执行旧钩子。
+- 受检源码 ≥240 行的变更文件为 featureRegistry.ts（293）、TitleScreen.tsx（247）、iceFishingActivity.js（242）、adventureTransparency.ts、EquipmentRingRail.tsx、PortableSaveControls.tsx、toastTheme.ts（各 240）。
+- 标准七项、Knip、知识系统构建与冒烟、三入口桌面与触屏、时间线和 v6 浏览器测试均已通过。1,230 项单测全部通过。详见 [AI_HANDOFF.md](AI_HANDOFF.md)。
+- 尚未执行全量跨浏览器回归及远端 CI。后续可复查知识系统大包警告与现有依赖例外，保持已发布存档的读取与迁移兼容。
+
 Codex · CI review on 0211393 · #44 → #45 → #47 → #48. Previous R11 handoff at 1f0fcba:docs/HANDOFF.md.
 
 - `.github/workflows/` ci-e2e.yml (268, ≥240), ci-pr.yml (86), ci.yml (253, ≥240), deploy-pages.yml (190)

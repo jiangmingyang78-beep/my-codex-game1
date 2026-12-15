@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { PIXEL_FONT_FAMILY, PIXEL_FONT_SIZE } from "./pixelFont";
+import { paintToastBackdrop } from "./toastBackdrop";
 
 export type ToastType = "gain" | "warn" | "error" | "system";
 export type ToastChannel = "loot" | "feedback";
@@ -198,7 +199,6 @@ export function toastContentWidth(
   );
 }
 
-/** Retweet the background box for the two layers of pixels by the width of the content and the 4px status bar for the left._. */
 export function redrawToastBox(
   item: ToastItem,
   theme: ToastTheme,
@@ -213,17 +213,13 @@ export function redrawToastBox(
     : contentLeft;
   const textW = Math.ceil(item.textObj.width);
   const textH = Math.ceil(item.textObj.height);
-
   const width = Math.max(
     Math.min(theme.minWidth, maxWidth),
     textX + textW + theme.paddingX,
   );
   const height = Math.max(theme.iconSize, textH) + theme.paddingY * 2;
-
   item.width = grid(width);
   item.height = grid(height);
-
-  // / = 0.s.s.s.s.s.s.s.s.s.s.s.s.s.s.s
   const offsetX = item.channel === "feedback" ? -item.width / 2 : 0;
   const offsetY = -item.height / 2;
 
@@ -239,18 +235,5 @@ export function redrawToastBox(
   }
   item.textObj.setPosition(Math.round(offsetX + textX), Math.round(-textH / 2));
 
-  const g = item.bg;
-  g.clear();
-  g.fillStyle(theme.bgColor, theme.bgAlpha);
-  g.fillRect(offsetX, offsetY, item.width, item.height);
-
-  // Deep blue gray pixels are drawn on the edge of the double layer
-  g.lineStyle(2, theme.borderInner, 1);
-  g.strokeRect(offsetX + 3, offsetY + 3, item.width - 6, item.height - 6);
-  g.lineStyle(2, theme.borderOuter, 1);
-  g.strokeRect(offsetX + 1, offsetY + 1, item.width - 2, item.height - 2);
-
-  // Left 4px status bar
-  g.fillStyle(palette.accent, 1);
-  g.fillRect(offsetX + 4, offsetY + 4, theme.accentWidth, item.height - 8);
+  paintToastBackdrop(item.bg, offsetX, offsetY, item, theme, palette.accent);
 }

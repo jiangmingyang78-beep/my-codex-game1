@@ -63,10 +63,15 @@ export function TouchControls({
           variant="ghost"
           className="adventure-touch-button"
           aria-label="Draw ink spell"
+          aria-describedby="touch-ink-gesture"
           data-ink-brush
         >
           <Paintbrush size={18} aria-hidden="true" />
           <span>Ink</span>
+          <span id="touch-ink-gesture" className="sr-only">
+            Hold until the stroke guide appears, draw without lifting, then
+            release. Tap Ink to reshape.
+          </span>
         </PixelButton>
         <TouchDashButton />
         <PixelButton

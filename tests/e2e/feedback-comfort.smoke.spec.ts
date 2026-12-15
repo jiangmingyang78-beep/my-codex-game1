@@ -82,3 +82,23 @@ test("The distributed build opens the Eternal loadout", async ({ page }) => {
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await expect(button(page, "Start fighting")).toBeVisible();
 });
+
+test("The Hero flashes toggle explains its storm effect without hovering", async ({ page }) => {
+  await restore(page, {});
+  await openSettings(page);
+  const flashes = page.getByRole("checkbox", { name: "Hero flashes", exact: true });
+  const hint = "Turn this off to dim storm lightning too.";
+  await expect(page.getByText(hint, { exact: true })).toBeVisible();
+  await expect(flashes).toHaveAccessibleDescription(hint);
+  await expect(flashes).toBeChecked();
+  await flashes.press("Space");
+  await expect(flashes).toBeFocused();
+  await expect(flashes).not.toBeChecked();
+  await expect
+    .poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).heroFlashes, prefKey))
+    .toBe(false);
+  await button(page, "Resume").click();
+  await openSettings(page);
+  await expect(flashes).not.toBeChecked();
+  await expect(flashes).toHaveAccessibleDescription(hint);
+});

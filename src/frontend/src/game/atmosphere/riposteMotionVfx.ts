@@ -22,9 +22,13 @@ export class RiposteMotionVfx {
 
   /** Draws orbiting warm-gold sparks (or static gold ring in reducedMotion) while riposte is armed. */
   drawAura(state: RunState, timeSec: number): void {
-    const g = this.aura.clear();
     const { armedSec } = getRiposteState(state);
-    if (armedSec <= 0) return;
+    const g = this.aura;
+    if (armedSec <= 0) {
+      if (g.commandBuffer.length) g.clear();
+      return;
+    }
+    g.clear();
     const cx = Math.round(state.hero.x);
     const cy = Math.round(state.hero.y - 4);
     const fade = Math.min(1, armedSec / 0.25);

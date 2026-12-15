@@ -41,7 +41,7 @@ test("A rejected bundle donation confirms nothing was taken and remains retryabl
 		has: page.getByRole("heading", { name: "Forest Goods", exact: true }),
 	});
 	const donate = board.getByRole("button", {
-		name: "Donate available",
+		name: "Donate available items to Forest Goods",
 		exact: true,
 	});
 

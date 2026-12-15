@@ -6,9 +6,12 @@ test("A locked Old Mill prompt keeps keyboard focus and accepts Space without le
 }) => {
 	await restore(page, { camp: 1, hero: { x: 744, y: 400 } });
 	const prompt = page.getByRole("button", {
-		name: /Old Mill gate: requires Campfire Lv. 2/,
+		name: "Old Mill gate: requires Campfire Lv. 2",
+		exact: true,
 	});
 	await expect(prompt).toBeVisible();
+	await expect(prompt).toHaveAttribute("aria-keyshortcuts", "E");
+	await expect(prompt.locator("kbd")).toHaveText("E");
 	await prompt.evaluate((element) => {
 		element.dataset.keyboardActivations = "0";
 		element.dataset.leakedSpace = "0";
@@ -51,17 +54,26 @@ test("A locked Old Mill prompt keeps keyboard focus and accepts Space without le
 for (const { key, description } of [
 	{ key: "Enter", description: "Enter" },
 	{ key: "Space", description: "Space" },
+	{ key: "e", description: "E" },
 ]) {
 	test(`${description} opens an eligible Old Mill gate once and removes the prompt`, async ({
 		page,
 	}) => {
 		await restore(page, { camp: 2, hero: { x: 744, y: 400 } });
 		const prompt = page.getByRole("button", {
-			name: /Open the Old Mill gate/i,
+			name: "Open the Old Mill gate",
+			exact: true,
 		});
 		await expect(prompt).toBeVisible();
+		await expect(prompt).toHaveAttribute("aria-keyshortcuts", "E");
 		await prompt.focus();
-		await page.keyboard.press(key);
+		await page.keyboard.down(key);
+		try {
+			// Phaser polls raw shortcuts on the next frame. Native buttons activate on keyup.
+			if (key === "e") await expect(prompt).toHaveCount(0);
+		} finally {
+			await page.keyboard.up(key);
+		}
 		await expect(prompt).toHaveCount(0);
 		await expect(page.getByText(/^Objective:/).first()).toContainText(
 			"Iron Spear",

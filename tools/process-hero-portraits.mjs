@@ -51,7 +51,7 @@ for (const heroId of HERO_IDS) {
       kernel: sharp.kernel.lanczos3,
       fastShrinkOnLoad: false,
     })
-    .webp({ lossless: true, effort: 6 })
+    .webp({ lossless: true, effort: 6, quality: 100, exact: true })
     .toFile(outPath);
 
   const outMeta = await sharp(outPath).metadata();

@@ -3,6 +3,7 @@ import type { InkGestureCommand } from "../inkGestureCommand";
 import type { Check } from "../schemaChecks";
 import type {
   ActionResult,
+  Command,
   EnemyState,
   GameEvent,
   RunState,
@@ -17,6 +18,7 @@ import type {
   FeatureAction,
   FeatureData,
   Modify,
+  PanelCommandHandler,
   SimFeatureManifest,
 } from "./featureManifest";
 import type { EnemyInkPolarity } from "./inkTypes";
@@ -28,6 +30,7 @@ const neutralField: ChemistryField = { stage: 0, protected: () => false };
 export class FeatureRegistry {
   private readonly manifests = new Map<string, SimFeatureManifest>();
   private readonly data = new Map<string, FeatureData>();
+  private readonly panelCommands = new Map<string, PanelCommandHandler>();
   private readonly environmental = new Set<string>();
   private readonly afterSteps: AfterStep[] = [];
   private readonly modifiers: Modify[] = [];
@@ -39,8 +42,14 @@ export class FeatureRegistry {
     for (const [file] of data)
       if (this.data.has(file))
         throw new Error(`Duplicate feature table ${file}`);
+    const commands = Object.entries(manifest.commands ?? {});
+    for (const [type] of commands)
+      if (this.panelCommands.has(type))
+        throw new Error(`Duplicate feature command ${type}`);
     this.manifests.set(manifest.id, manifest);
     for (const [file, table] of data) this.data.set(file, table);
+    for (const [type, handler] of commands)
+      this.panelCommands.set(type, handler);
     if (manifest.onAfterStep) this.afterSteps.push(manifest.onAfterStep);
     if (manifest.modify) this.modifiers.push(manifest.modify);
     for (const cause of manifest.damageCauses ?? [])
@@ -70,6 +79,23 @@ export class FeatureRegistry {
 
   publishData(table: string, value: unknown): void {
     this.data.get(table)?.publish?.(value);
+  }
+
+  /** Runs a feature-owned command; undefined when no feature owns its type. */
+  applyCommand(
+    state: RunState,
+    sys: Systems,
+    command: Command,
+    events: GameEvent[],
+  ): { ok: boolean } | undefined {
+    const handler = this.panelCommands.get(command.type);
+    if (handler) return { ok: handler(state, sys, command, events) };
+    // Manifests written before command registration may still own this hook.
+    if (command.type === "INK_GESTURE_CAST") {
+      for (const feature of this.manifests.values())
+        if (feature.castGesture)
+          return { ok: feature.castGesture(state, sys, command, events) };
+    }
   }
 
   command(
@@ -150,10 +176,7 @@ export class FeatureRegistry {
     command: InkGestureCommand,
     events: GameEvent[],
   ): boolean {
-    for (const feature of this.manifests.values())
-      if (feature.castGesture)
-        return feature.castGesture(state, sys, command, events);
-    return false;
+    return this.applyCommand(state, sys, command, events)?.ok ?? false;
   }
 
   enemyPolarity(

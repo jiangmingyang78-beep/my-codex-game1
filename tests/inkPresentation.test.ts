@@ -15,11 +15,10 @@ test("camera leads by 16px, returns to center, and softly frames camp", () => {
     width: 800,
     height: 600,
     zoom: 1,
-    x: 0,
-    y: 0,
+    followOffset: { x: 0, y: 0 },
     setFollowOffset(x: number, y: number) {
-      this.x = x;
-      this.y = y;
+      this.followOffset.x = x;
+      this.followOffset.y = y;
     },
   };
   const rig = new CameraComposition();
@@ -37,12 +36,12 @@ test("camera leads by 16px, returns to center, and softly frames camp", () => {
     state.hero.x++;
     tick();
   }
-  assert.ok(Math.abs(cam.x + 16) < 0.01);
+  assert.ok(Math.abs(cam.followOffset.x + 16) < 0.01);
   for (let i = 0; i < 120; i++) tick();
-  assert.ok(Math.abs(cam.x) < 0.01);
+  assert.ok(Math.abs(cam.followOffset.x) < 0.01);
   state.hero.x = sys.world.campfire.x - 40;
   for (let i = 0; i < 120; i++) tick();
-  assert.ok(Math.abs(cam.x + 6) < 0.01);
+  assert.ok(Math.abs(cam.followOffset.x + 6) < 0.01);
 });
 
 test("ink lens composes with impact, resize and color restore", () => {

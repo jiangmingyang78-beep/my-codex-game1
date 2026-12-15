@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureBlushtrailLongtail.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = [
   "blushtrail-longtail:perched",
@@ -20,19 +20,7 @@ export function createBlushtrailLongtail(
   const { tiles, widthTiles, heightTiles, tileSize } = world;
   const at = ty * widthTiles + tx;
   if (tiles[at] !== TILE.tree || tiles[at + 1] !== TILE.snow) return null;
-  for (const [i, key] of poses.entries()) {
-    if (!scene.textures.exists(key))
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.poses[i].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const perch = scene.add
     .image((tx + 1.05) * tileSize, (ty + 0.05) * tileSize, poses[0])
     .setName(art.name)

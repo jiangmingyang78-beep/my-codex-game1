@@ -4,6 +4,7 @@ import {
   carveCampPassages,
 } from "../systems/survival/survivalWorldGen.ts";
 import { campReturnWoodLoss } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 import { entryImports } from "./survivalEntryImports.js";
 import { terrainOverride } from "./worldGridPersistence.js";
 
@@ -90,13 +91,11 @@ export function createSurvivalEntryModes(run) {
     run.phase = "menu";
     run.clearGameplayInput();
     run.$("pause").disabled = true;
-    const overlayTitle = run.$("overlayTitle");
-    void overlayTitle;
     run.$("eyebrow").textContent = "EMBERWOOD";
     run.$("overlayTitle").textContent = "Switch modes";
     run.$("overlayText").textContent =
-      "Go to adventure mode or continue operating the current camp.";
-    run.$("primary").textContent = "Adventure Mode";
+      "Return to the title to start Adventure, or keep playing Survival.";
+    run.$("primary").textContent = "Return to title";
     run.$("overlay").hidden = false;
     run.$("survivalStart").hidden = false;
     run.$("survivalStart").focus();
@@ -142,10 +141,9 @@ export function createSurvivalEntryModes(run) {
       false,
     );
     run.renderHud();
-    run.writeSave();
-    run.setMessage(
-      `Back at camp. Crops and buildings are safe. ${wood ? `Lost ${wood} Wood.` : "No Wood lost."}`,
-    );
+    const saved = run.writeSave();
+    const message = `Back at camp. Crops and buildings are safe. ${wood ? `Lost ${wood} Wood.` : "No Wood lost."}`;
+    run.setMessage(withSaveWarning(message, saved));
   }
   return {
     resetTerrain,

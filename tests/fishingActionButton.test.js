@@ -5,9 +5,12 @@ import { updateFishingButton } from "@/survival/fishingActionButton.js";
 test("Fishing button gates on crafting but preserves waiting, bite and touch labels", () => {
   let writes = 0;
   let text;
+  const shortcuts = [];
   const button = {
     dataset: {},
     disabled: false,
+    setAttribute(name, value) { shortcuts.push([name, value]); },
+    removeAttribute(name) { shortcuts.push([name, null]); },
     set textContent(next) { writes++; text = next; },
   };
   let key = updateFishingButton(button, "idle", false, true);
@@ -23,4 +26,8 @@ test("Fishing button gates on crafting but preserves waiting, bite and touch lab
   assert.deepEqual([key, text], [true, "E · Reel in!"]);
   key = updateFishingButton(button, "bite", false, false, key);
   assert.deepEqual([key, text], [false, "Reel in!"]);
+  assert.deepEqual(shortcuts, [
+    ["aria-keyshortcuts", "E"], ["aria-keyshortcuts", null],
+    ["aria-keyshortcuts", "E"], ["aria-keyshortcuts", null],
+  ]);
 });

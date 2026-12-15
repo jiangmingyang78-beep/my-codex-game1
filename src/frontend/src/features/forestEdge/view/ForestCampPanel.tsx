@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { canChoosePlan } from "../sim/commands";
 import { canopy } from "../sim/ecology";
-import { type ForestState, balance, belt, planIds, plans } from "../sim/state";
+import {
+  type ForestState,
+  type Plan,
+  balance,
+  belt,
+  planIds,
+  plans,
+} from "../sim/state";
 import { makeLoggingArrival } from "./loggingArrival";
 import type { ForestSession } from "./session";
 import { timeOfDay } from "./timeOfDay";
@@ -45,9 +52,11 @@ export function ForestSupplies({ state }: { state: ForestState }) {
 
 export function ForestLoggingPlan({
   state,
+  pendingPlan,
   session,
 }: {
   state: ForestState;
+  pendingPlan: Plan | null;
   session: ForestSession;
 }) {
   const [forecast] = useState(makeLoggingArrival);
@@ -73,6 +82,14 @@ export function ForestLoggingPlan({
       <p className="forest-help">
         A plan takes you to the logging stump. Felling changes the wolf patrol
         and which plants grow after dawn.
+        <output aria-label="Pending logging plan">
+          {pendingPlan && (
+            <>
+              <br />
+              Walking to the stump: {plans[pendingPlan].label}.
+            </>
+          )}
+        </output>
       </p>
       {arrival !== null && arrival >= balance.dusk && (
         <p className="forest-help">

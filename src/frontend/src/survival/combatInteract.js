@@ -149,21 +149,36 @@ export function createCombatInteract(deps) {
     );
   }
 
+  let zoneSource;
+  let zoneX;
+  let zoneY;
+  let zoneName;
   function zoneAt() {
-    const { mode, player } = getState();
+    const { mode, player, seededWorld, biomeGrid } = getState();
     const x = player.x / SIZE;
     const y = player.y / SIZE;
     if (mode === "survival") {
-      return (
-        deps.biomeAt(Math.floor(x), Math.floor(y))?.name ??
-        (x < 23 && y > 8 && y < 24
-          ? "Woodland Camp"
-          : y < 12
-            ? "Northern Woods"
-            : y > 22
-              ? "South Slope"
-              : "Woodlands")
-      );
+      const source = biomeGrid ?? seededWorld;
+      const tx = Math.floor(x);
+      const ty = Math.floor(y);
+      if (source && source === zoneSource && tx === zoneX && ty === zoneY)
+        return zoneName;
+      const name = deps.biomeAt(tx, ty)?.name;
+      if (name !== undefined && name !== null) {
+        zoneSource = source;
+        zoneX = tx;
+        zoneY = ty;
+        zoneName = name;
+        return name;
+      }
+      // Classic fallback uses exact pixel boundaries within the tile.
+      return x < 23 && y > 8 && y < 24
+        ? "Woodland Camp"
+        : y < 12
+          ? "Northern Woods"
+          : y > 22
+            ? "South Slope"
+            : "Woodlands";
     }
     if (x >= 36) return "Sealed Ruins";
     if (y < 12) return x > 17 ? "Redstone Ruins" : "Mosswood";

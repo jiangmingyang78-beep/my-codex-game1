@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureTincrestSturgeon.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["tincrest-sturgeon:glide", "tincrest-sturgeon:fan"] as const;
 
@@ -19,19 +19,7 @@ export function createTincrestSturgeon(
   if (tiles[place] !== TILE.ice || tiles[place - widthTiles] !== TILE.ice)
     return null;
 
-  for (const [i, key] of poses.entries()) {
-    if (!scene.textures.exists(key))
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[i].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
 
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.5) * tileSize;

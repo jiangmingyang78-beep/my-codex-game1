@@ -7,18 +7,51 @@ import {
   rocks,
   trees,
 } from "../sim/state";
-import { drawAlderlightGlowWorm } from "./alderlightGlowWorm";
+import { drawTidemantleAlderfly } from "./alderflyTidemantle";
+import { drawAmberhookAmbushBug } from "./amberhookAmbushBug";
+import { drawAmberstripeBrookLoach } from "./amberstripeBrookLoach";
+import { drawAshmossJumpingSlug } from "./ashmossJumpingSlug";
 import { drawBerryHoverfly } from "./berryHoverfly";
+import { drawBerrybreastPurpleFinch } from "./berrybreastPurpleFinch";
+import { drawBirchrudderBeaver } from "./birchrudderBeaver";
+import { drawBrackenbandMillipede } from "./brackenbandMillipede";
+import { drawBronzepitPineWeevil } from "./bronzepitPineWeevil";
 import { makeCavern } from "./cavernArt";
+import { drawCinderbackSparrow } from "./cinderbackSparrow";
 import { drawCinderstripeCheckeredBeetle } from "./cinderstripeCheckeredBeetle";
+import { drawCopperloopInchworm } from "./copperloopInchworm";
 import { drawGround } from "./drawGround";
+import { drawNocturnalWildlife } from "./drawNocturnalWildlife";
+import { drawShallowWaterLife } from "./drawShallowWaterLife";
+import { drawEmberbibStickleback } from "./emberbibStickleback";
+import { drawEmberrimPaintedTurtle } from "./emberrimPaintedTurtle";
+import { drawFernshadeDaggerCaterpillar } from "./fernshadeDaggerCaterpillar";
 import { drawFlintgreenGroundBeetle } from "./flintgreenGroundBeetle";
+import { drawFrostbrindleClearwing } from "./frostbrindleClearwing";
 import { drawFrostgiltJumpingSpider } from "./frostgiltJumpingSpider";
+import { drawFrostmaskRaccoon } from "./frostmaskRaccoon";
+import { drawFrostspotLadybird } from "./frostspotLadybird";
+import { drawFrostveilTundraSwans } from "./frostveilTundraSwans";
+import { drawIvoryedgeMourningCloak } from "./ivoryedgeMourningCloak";
+import { drawIvorytailJunco } from "./ivorytailJunco";
+import { drawLichenBibFlycatcher } from "./lichenBibFlycatcher";
 import { makeDetails } from "./mapDetails";
 import { makeProps } from "./mapProps";
+import { drawMosswakeRiverOtter } from "./mosswakeRiverOtter";
+import { drawOchrecapWoodpecker } from "./ochrecapWoodpecker";
+import { drawPalesailMayfly } from "./palesailMayfly";
+import { drawPewterRibbonLeech } from "./pewterRibbonLeech";
 import { tileSize as S, center, makeRect, rand } from "./pixelArt";
 import { drawReedglassNurseries } from "./reedglassArt";
 import { drawRidgethreadLizard } from "./ridgethreadLizard";
+import { drawRimecrestSkunk } from "./rimecrestSkunk";
+import { drawRimewhiskMarmot } from "./rimewhiskMarmot";
+import { drawRussetTipSawflies } from "./russetTipSawfly";
+import { drawSedgecheekPika } from "./sedgecheekPika";
+import { drawSiltbrowWoodcock } from "./siltbrowWoodcock";
+import { drawSlatebeltKingfisher } from "./slatebeltKingfisher";
+import { drawSlategorgeHarlequin } from "./slategorgeHarlequin";
+import { drawTarnstripeGarterSnake } from "./tarnstripeGarterSnake";
 import { makeWaterDetails } from "./waterArt";
 
 function propAtlas(context: CanvasRenderingContext2D) {
@@ -73,6 +106,42 @@ export function makePainter(canvas: HTMLCanvasElement) {
   );
   const dayCabin = cache(landmarks.home, ({ cabin }) => cabin(true));
   const nightCabin = cache(landmarks.home, ({ cabin }) => cabin(false));
+  function sortProps(state: ForestState) {
+    const night = !!state.night;
+    const air = wind(state);
+    const props: { y: number; run: (tick: number) => void }[] = [
+      ...staticTrees,
+      ...belt.map((cell, i) => ({
+        y: cell.y,
+        run: state.cuts[i]
+          ? () => stump(cell, state.day - state.cuts[i], state.saplings[i])
+          : beltTrees[i],
+      })),
+      ...staticRocks,
+      { y: landmarks.home.y, run: night ? nightCabin : dayCabin },
+      {
+        y: landmarks.board.y,
+        run: (tick) => post(landmarks.board, "#9d8459", true, tick, air),
+      },
+      {
+        y: landmarks.lookout.y,
+        run: (tick) => post(landmarks.lookout, "#b79a67", true, tick, air),
+      },
+      { y: landmarks.ridge.y, run: ridgePost },
+      {
+        y: state.player.y + 0.2,
+        run: (tick) => sprite("hero", state.player, tick),
+      },
+      ...wildlife(state).map((a) => ({
+        y: a.y + 0.1,
+        run: (tick: number) => sprite(a.kind, a, tick),
+      })),
+    ];
+    return props.sort((a, b) => a.y - b.y);
+  }
+  // ForestSession publishes detached snapshots; animation only advances the drawing clock.
+  let lastDepthState: ForestState | undefined;
+  let sortedProps: ReturnType<typeof sortProps> = [];
   return function draw(
     state: ForestState,
     selected: Point | null,
@@ -85,9 +154,20 @@ export function makePainter(canvas: HTMLCanvasElement) {
     }
     ctx.drawImage(terrain, 0, 0);
     water(state, tick);
+    drawEmberrimPaintedTurtle(rect, state, tick);
+    drawEmberbibStickleback(rect, state, tick);
+    drawMosswakeRiverOtter(rect, state, tick);
+    drawPalesailMayfly(rect, state, tick);
+    drawShallowWaterLife(rect, state, tick);
+    drawSlategorgeHarlequin(rect, state, tick);
+    drawBirchrudderBeaver(rect, state, tick);
+    drawAmberstripeBrookLoach(rect, state, tick);
+    drawFrostveilTundraSwans(rect, state, tick);
     drawReedglassNurseries(rect, state, tick);
+    drawPewterRibbonLeech(rect, state, tick);
     for (const track of state.tracks) {
-      const [x, y] = center(track);
+      const x = track.x * S + S / 2;
+      const y = track.y * S + S / 2;
       const color = track.kind === "wolf" ? "#9faf9f" : "#cfac70";
       rect(color, x - 2, y + 1, 2, 2);
       rect(color, x + 2, y - 2, 1, 2);
@@ -105,41 +185,30 @@ export function makePainter(canvas: HTMLCanvasElement) {
       rect("#e0c581", x + 14, y + 11, 1, 4);
     }
     const night = !!state.night;
-    const air = wind(state);
-    const props = [
-      ...staticTrees,
-      ...belt.map((cell, i) => ({
-        y: cell.y,
-        run: state.cuts[i]
-          ? () => stump(cell, state.day - state.cuts[i], state.saplings[i])
-          : beltTrees[i],
-      })),
-      ...staticRocks,
-      { y: landmarks.home.y, run: night ? nightCabin : dayCabin },
-      {
-        y: landmarks.board.y,
-        run: () => post(landmarks.board, "#9d8459", true, tick, air),
-      },
-      {
-        y: landmarks.lookout.y,
-        run: () => post(landmarks.lookout, "#b79a67", true, tick, air),
-      },
-      { y: landmarks.ridge.y, run: ridgePost },
-      {
-        y: state.player.y + 0.2,
-        run: () => sprite("hero", state.player, tick),
-      },
-      ...wildlife(state).map((a) => ({
-        y: a.y + 0.1,
-        run: () => sprite(a.kind, a, tick),
-      })),
-    ];
-    for (const prop of props.sort((a, b) => a.y - b.y)) prop.run();
+    if (state !== lastDepthState) {
+      sortedProps = sortProps(state);
+      lastDepthState = state;
+    }
+    for (const prop of sortedProps) prop.run(tick);
+    drawRussetTipSawflies(rect, state, tick);
+    drawCopperloopInchworm(rect, state, tick);
     drawRidgethreadLizard(rect, state, tick);
+    drawRimewhiskMarmot(rect, state, tick);
+    drawOchrecapWoodpecker(rect, state, tick);
+    drawCinderbackSparrow(rect, state, tick);
+    drawLichenBibFlycatcher(rect, state, tick);
+    drawIvoryedgeMourningCloak(rect, state, tick);
+    drawIvorytailJunco(rect, state, tick);
     drawFrostgiltJumpingSpider(rect, state, tick);
+    drawFrostmaskRaccoon(rect, state, tick);
+    drawFrostspotLadybird(rect, state, tick);
+    drawBronzepitPineWeevil(rect, state, tick);
+    drawTidemantleAlderfly(rect, state, tick);
     drawFlintgreenGroundBeetle(rect, state, tick);
+    drawTarnstripeGarterSnake(rect, state, tick);
+    drawSedgecheekPika(rect, state, tick);
     if (night) {
-      drawAlderlightGlowWorm(rect, state, tick);
+      drawNocturnalWildlife(rect, state, tick);
       rect("rgba(19,32,48,.43)", 0, 0, canvas.width, canvas.height);
       const [x, y] = center(landmarks.home);
       rect("rgba(235,164,74,.14)", x - 15, y - 13, 34, 26);
@@ -151,6 +220,15 @@ export function makePainter(canvas: HTMLCanvasElement) {
           rect("#b6ac79", X, Y, 1, 1);
       }
     }
+    drawSlatebeltKingfisher(rect, state, tick);
+    drawBrackenbandMillipede(rect, state, tick);
     drawBerryHoverfly(rect, state, tick);
+    drawBerrybreastPurpleFinch(rect, state, tick);
+    drawSiltbrowWoodcock(rect, state, tick);
+    drawAshmossJumpingSlug(rect, state, tick);
+    drawRimecrestSkunk(rect, state, tick);
+    drawAmberhookAmbushBug(rect, state, tick);
+    drawFrostbrindleClearwing(rect, state, tick);
+    drawFernshadeDaggerCaterpillar(rect, state, tick);
   };
 }

@@ -25,10 +25,13 @@ export function createRendererSurvivalActors(deps, links) {
     getCritterGiftBubble,
     getWildlife,
   } = deps;
+  const structureActors = new WeakMap();
+  const encounterActors = new WeakMap();
   const plantActors = new WeakMap();
   const animalActors = new WeakMap();
   const wildlifeActors = new WeakMap();
   const guestActors = new WeakMap();
+  const helperActors = [];
 
   function addAnimalActors(actors, animals, entries, draw) {
     for (const animal of animals) {
@@ -51,30 +54,45 @@ export function createRendererSurvivalActors(deps, links) {
       const def = encounterById.get(site.templateId);
       const spent = survival.encounterProgress.spent.includes(site.id);
       for (const p of site.props) {
-        const at = point(p.x, p.y);
-        if (!links.inView(at.x, at.y)) continue;
-        actors.push({
-          y: at.y,
-          draw: () => {
-            drawEncounterProp(
-              ctx,
-              at.x,
-              at.y,
-              p.kind,
-              def.color,
-              p.interactive,
-              spent && p.interactive,
-            );
-            if (p.interactive && !spent && distance(player, at) < SIZE * 2) {
-              ctx.save();
-              ctx.font = "bold 8px monospace";
-              ctx.textAlign = "center";
-              ctx.fillStyle = "#ffe5a6";
-              ctx.fillText("E", at.x, at.y - 14);
-              ctx.restore();
-            }
-          },
-        });
+        const x = p.x * SIZE + 8;
+        const y = p.y * SIZE + 8;
+        if (!links.inView(x, y)) continue;
+        let actor = encounterActors.get(p);
+        if (!actor) {
+          actor = {
+            draw: () => {
+              const { x, y, color, spent, player } = actor;
+              drawEncounterProp(
+                ctx,
+                x,
+                y,
+                p.kind,
+                color,
+                p.interactive,
+                spent && p.interactive,
+              );
+              if (
+                p.interactive &&
+                !spent &&
+                distance(player, actor) < SIZE * 2
+              ) {
+                ctx.save();
+                ctx.font = "bold 8px monospace";
+                ctx.textAlign = "center";
+                ctx.fillStyle = "#ffe5a6";
+                ctx.fillText("E", x, y - 14);
+                ctx.restore();
+              }
+            },
+          };
+          encounterActors.set(p, actor);
+        }
+        actor.x = x;
+        actor.y = y;
+        actor.color = def.color;
+        actor.spent = spent;
+        actor.player = player;
+        actors.push(actor);
       }
     }
     for (const plant of plantRegistry.values()) {
@@ -106,13 +124,22 @@ export function createRendererSurvivalActors(deps, links) {
         }
       },
     });
-    for (const [id, kind] of links.visibleSurvivalCells().builds) {
-      const at = tilePoint(id);
-      if (!links.inView(at.x, at.y)) continue;
-      const paint = () =>
-        links.drawBuildBounce(id, at, () => links.drawStructure(kind, id));
-      if (kind === "floor") paint();
-      else actors.push({ y: at.y, draw: paint });
+    for (const row of links.visibleSurvivalCells().builds) {
+      const [id, kind] = row;
+      let actor = structureActors.get(row);
+      if (!actor) {
+        const at = tilePoint(id);
+        const draw = () => links.drawStructure(kind, id);
+        actor = {
+          x: at.x,
+          y: at.y,
+          draw: () => links.drawBuildBounce(id, at, draw),
+        };
+        structureActors.set(row, actor);
+      }
+      if (!links.inView(actor.x, actor.y)) continue;
+      if (kind === "floor") actor.draw();
+      else actors.push(actor);
     }
     addAnimalActors(actors, survival.animals, animalActors, links.drawAnimal);
     addAnimalActors(
@@ -141,35 +168,46 @@ export function createRendererSurvivalActors(deps, links) {
       actors.push(actor);
     }
     const critterWork = getCritterWork();
-    for (const [worker, a] of getCampCritters().entries()) {
-      if (links.inView(a.x, a.y)) {
-        actors.push({
-          y: a.y,
+    const helpers = getCampCritters();
+    helperActors.length = helpers.length;
+    for (const [worker, a] of helpers.entries()) {
+      if (!links.inView(a.x, a.y)) continue;
+      let actor = helperActors[worker];
+      if (!actor) {
+        const at = { x: 0, y: 0 };
+        actor = {
           draw: () => {
-            const carrying = carriedCritterItem(critterWork, worker);
+            const { animal: a, age, work, worker, reducedMotion } = actor;
+            const carrying = carriedCritterItem(work, worker);
             const left = a.vx < 0;
-            const working = critterWork.chore?.worker === worker;
+            const working = work.chore?.worker === worker;
             const bob =
               working && !reducedMotion
-                ? Math.round(Math.abs(Math.sin(survival.age * 14)) * 2)
+                ? Math.round(Math.abs(Math.sin(age * 14)) * 2)
                 : 0;
-            const at = {
-              x: a.x,
-              y: a.y - critterHopHeight(a.hop) - bob,
-            };
+            at.x = a.x;
+            at.y = a.y - critterHopHeight(a.hop) - bob;
             castShadow(a.x, a.y + 1, 7, 2, 0.55);
             links.sprite(animalArt[a.kind], at.x, at.y, left);
             survivalViews.drawCritterWork(
               ctx,
               worker,
-              survival.age,
+              age,
               at,
               left,
               itemArt[carrying]?.image,
             );
           },
-        });
+        };
+        helperActors[worker] = actor;
       }
+      actor.animal = a;
+      actor.y = a.y;
+      actor.worker = worker;
+      actor.age = survival.age;
+      actor.work = critterWork;
+      actor.reducedMotion = reducedMotion;
+      actors.push(actor);
     }
     const gift = getCritterGiftBubble();
     if (gift && gift.until > survival.age) {

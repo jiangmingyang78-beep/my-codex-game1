@@ -14,6 +14,13 @@ import {
 } from "./config.js";
 import { automationCellChanged } from "./survivalAutomation.js";
 
+const roostSides = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
 export function createFarmBuildingTools(deps, actionState, links) {
   const {
     DAY_SECONDS,
@@ -37,6 +44,14 @@ export function createFarmBuildingTools(deps, actionState, links) {
     getChosenPlan,
     heldMaterial,
   } = deps;
+  function findRoost(x, y) {
+    for (const [dx, dy] of roostSides) {
+      const at = point(x + dx, y + dy);
+      if (clearAt(at.x, at.y, 3)) return at;
+    }
+    return null;
+  }
+
   function actBuild(cell, survival, tick, x, y, id, at, type, build) {
     const chosenPlan = getChosenPlan();
     const plan = plans[chosenPlan];
@@ -45,17 +60,7 @@ export function createFarmBuildingTools(deps, actionState, links) {
       links.say(placement.problem, "denied");
       return;
     }
-    const roost =
-      chosenPlan === "coop"
-        ? [
-            [1, 0],
-            [-1, 0],
-            [0, 1],
-            [0, -1],
-          ]
-            .map(([dx, dy]) => point(x + dx, y + dy))
-            .find((p) => clearAt(p.x, p.y, 3))
-        : null;
+    const roost = chosenPlan === "coop" ? findRoost(x, y) : null;
     if (chosenPlan === "coop" && !roost) {
       links.say(
         `Leave one side of the ${plan.name} open for the chicken.`,

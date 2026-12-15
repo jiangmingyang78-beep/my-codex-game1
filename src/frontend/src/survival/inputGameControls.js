@@ -32,7 +32,7 @@ export function bindInputGameControls(deps) {
     else if (phase === "menu") {
       if (mode === "survival" && survival && !writeSave()) {
         $("overlayText").textContent =
-          "Local archive failed to write. You can continue with the current survival.";
+          "Couldn't save this camp. Keep playing Survival or try again.";
         return;
       }
       window.location.assign("./index.html");

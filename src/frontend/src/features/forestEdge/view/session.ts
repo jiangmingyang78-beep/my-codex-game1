@@ -45,6 +45,7 @@ export class ForestSession {
     return {
       state,
       target: this.target,
+      pendingPlan: this.pendingPlan,
       status: this.status,
     };
   }

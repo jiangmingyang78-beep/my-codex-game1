@@ -59,6 +59,7 @@ export class StormLightning {
   private nextStrike = Number.POSITIVE_INFINITY;
   private struckAt = Number.NEGATIVE_INFINITY;
   private side = 1;
+  private mutedBolt: { side: number; startX: number } | undefined;
 
   constructor(
     scene: Phaser.Scene,
@@ -108,6 +109,14 @@ export class StormLightning {
       Math.round((camera.width - width) / 2),
       Math.round((camera.height - height) / 2),
     );
+    // The dim bolt has fixed opacity. Reuse its local geometry, even if the camera moved.
+    if (
+      muted &&
+      this.mutedBolt?.startX === startX &&
+      this.mutedBolt.side === this.side
+    )
+      return;
+    this.mutedBolt = muted ? { side: this.side, startX } : undefined;
     graphics.clear();
     if (!muted) {
       graphics.fillStyle(0x6c9ecd, opacity * 0.28);

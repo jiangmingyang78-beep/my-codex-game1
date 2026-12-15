@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureBlueglassIceWorm.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["blueglass-ice-worm:coil", "blueglass-ice-worm:reach"] as const;
 
@@ -18,19 +18,7 @@ export function createBlueglassIceWorm(
   if (world.tiles[tile] !== TILE.ice || world.tiles[tile - 1] !== TILE.snow)
     return null;
 
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const x = (tx + 0.5) * world.tileSize;
   const y = (ty + 0.5) * world.tileSize;
   const worm = scene.add

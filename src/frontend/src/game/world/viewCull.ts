@@ -3,6 +3,9 @@ import Phaser from "phaser";
 type Camera = Phaser.Cameras.Scene2D.Camera;
 type Bounds = {
   frame: number;
+  angle: number;
+  cos: number;
+  sin: number;
   left: number;
   right: number;
   top: number;
@@ -20,14 +23,27 @@ export function worldPointVisible(
   const frame = camera.scene.game.loop.frame;
   let bounds = paddedViews.get(camera);
   if (!bounds) {
-    bounds = { frame: -1, left: 0, right: 0, top: 0, bottom: 0 };
+    bounds = {
+      frame: -1,
+      angle: 0,
+      cos: 1,
+      sin: 0,
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+    };
     paddedViews.set(camera, bounds);
   }
   if (frame !== bounds.frame) {
     const view = camera.worldView;
-    const rotation = camera as Camera & { rotation: number };
-    const cos = Math.abs(Math.cos(rotation.rotation));
-    const sin = Math.abs(Math.sin(rotation.rotation));
+    const angle = (camera as Camera & { rotation: number }).rotation;
+    if (angle !== bounds.angle) {
+      bounds.angle = angle;
+      bounds.cos = Math.abs(Math.cos(angle));
+      bounds.sin = Math.abs(Math.sin(angle));
+    }
+    const { cos, sin } = bounds;
     const halfW = (cos * view.width + sin * view.height) * 0.5 + margin;
     const halfH = (sin * view.width + cos * view.height) * 0.5 + margin;
     bounds.left = view.centerX - halfW;

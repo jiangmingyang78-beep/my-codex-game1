@@ -37,11 +37,13 @@ function reserve(
   containers: readonly MachineState[],
   cost: MachineStock,
 ): boolean {
-  const sources = [
-    state,
-    ...containers.filter((chest) => chest.direction === "input"),
-    ...containers.filter((chest) => chest.direction !== "input"),
-  ];
+  const sources = containers.length
+    ? [
+        state,
+        ...containers.filter((chest) => chest.direction === "input"),
+        ...containers.filter((chest) => chest.direction !== "input"),
+      ]
+    : [state];
   const draws: { stock: MachineStock; id: string; count: number }[] = [];
   for (const [id, count] of Object.entries(cost)) {
     let left = count;

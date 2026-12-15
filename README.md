@@ -50,14 +50,25 @@ pnpm install --frozen-lockfile
 pnpm --dir src/frontend dev --host 127.0.0.1 --port 5173 --logLevel info
 ```
 
-Open the [local development page](http://127.0.0.1:5173/). Use WASD or the arrow keys to move, E to interact, Space to attack, and Esc to pause.
+Open the [title screen](http://127.0.0.1:5173/) or go straight to [Survival Mode](http://127.0.0.1:5173/survival.html). If Vite selects a different port, use the port printed in the terminal for both links.
+
+Use WASD or the arrow keys to move, E to interact, Space to attack, and Esc to pause.
+
+### Verify a local change
+
+Run the standard checks from the repository root, in order. For a quick check while editing game data, run `pnpm validate:data` on its own.
 
 ```sh
 pnpm typecheck
+pnpm check
+pnpm depcruise
+pnpm validate:data
+pnpm check:hygiene
+pnpm test
 pnpm build
 ```
 
-The production build is written to `src/frontend/dist/`.
+The production build is written to `src/frontend/dist/`. After removing unused code, also run `pnpm knip`. For rendering or input changes, run the relevant Playwright smoke tests with `pnpm test:smoke`.
 
 ## Survival Mode and data validation
 

@@ -103,12 +103,15 @@ export function createCampPackUi(deps) {
     if (source > 0) bar[source] = previous;
     bar[index] = id || null;
     packQuickSlot = index;
-    const displaced = source > 0 && source !== index && quickItem(previous);
+    const sourceSlot = source > 0 && source !== index ? source + 1 : 0;
+    const displaced = sourceSlot && quickItem(previous);
     const status = $("packStatus");
     const assigned = entry ? `Slot ${index + 1} · ${entry.name}` : null;
     status.textContent = displaced
       ? `Swapped: ${assigned}; Slot ${source + 1} · ${displaced.name}.`
-      : (assigned ?? `Cleared slot ${index + 1}.`);
+      : sourceSlot
+        ? `Moved ${entry.name} to slot ${index + 1}. Slot ${sourceSlot} is empty.`
+        : (assigned ?? `Cleared slot ${index + 1}.`);
     paintPackQuickbar();
     survivalHud();
     if (writeSave() === false) status.textContent += ` ${saveRetryHelp}`;

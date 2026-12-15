@@ -1,0 +1,38 @@
+{
+  "name": "Frostmask Raccoon",
+  "cell": {
+    "x": 30,
+    "y": 19
+  },
+  "activeMinutes": [1000, 1055],
+  "palette": {
+    "O": "#353b44",
+    "B": "#576369",
+    "S": "#7e8580",
+    "U": "#a3a098",
+    "M": "#32343f",
+    "E": "#ddb070"
+  },
+  "poses": [
+    [
+      "..........O..O.",
+      ".........OBSSO.",
+      "......OOOBMSME.",
+      "....OOBBSSSMUO.",
+      "..OOSBBSSUUOO..",
+      "OBMSOBSSUOO....",
+      ".OSMOBOBO......",
+      "....O..O......."
+    ],
+    [
+      "..........O..O.",
+      ".........OBSSO.",
+      "......OOOBSMMO.",
+      "....OOBBSUSMUE.",
+      "..OOSBBSSSMMOO.",
+      "OBMSOBSSUOO....",
+      ".OSMOBOBO......",
+      "....O..O......."
+    ]
+  ]
+}

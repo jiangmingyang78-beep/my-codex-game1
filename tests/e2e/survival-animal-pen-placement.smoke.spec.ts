@@ -32,6 +32,7 @@ test("Animal Pen placement needs one open side for the chicken", async ({
 			return {
 				pen: survival.builds["754"],
 				animals: survival.animals.length,
+				roost: survival.animals.at(-1)?.roost,
 				wood: survival.stock["cailiao-0001"],
 				stone: survival.stock["cailiao-0002"],
 			};
@@ -67,6 +68,7 @@ test("Animal Pen placement needs one open side for the chicken", async ({
 	await page.evaluate((slot) => {
 		const run = JSON.parse(localStorage.getItem(slot)!);
 		Reflect.deleteProperty(run.survival.builds, "804");
+		Reflect.deleteProperty(run.survival.builds, "755");
 		localStorage.setItem(slot, JSON.stringify(run));
 	}, key);
 	await placePen();
@@ -75,6 +77,7 @@ test("Animal Pen placement needs one open side for the chicken", async ({
 	expect(await read()).toEqual({
 		pen: "jianzhu-0006",
 		animals: before.animals + 1,
+		roost: { x: 88, y: 248 },
 		wood: before.wood - 6,
 		stone: before.stone - 2,
 	});

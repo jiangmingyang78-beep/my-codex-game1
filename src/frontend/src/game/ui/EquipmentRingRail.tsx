@@ -32,10 +32,6 @@ const FALLBACK_ICONS = new Map<string, LucideIcon>([
 const RING_RADIUS = 17.5;
 const CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-function focusBadge(event: { currentTarget: HTMLButtonElement }) {
-  event.currentTarget.focus();
-}
-
 function sameEquipment(a: HudEquipmentItem, b: HudEquipmentItem): boolean {
   return (
     a.id === b.id &&
@@ -67,7 +63,8 @@ const EquipmentBadge = memo(
     postureBlocked,
   }: { item: HudEquipmentItem; canUse: boolean; postureBlocked: boolean }) {
     const tooltipId = useId();
-    const { tooltip, position } = useEquipmentTooltipPosition();
+    const { tooltip, dismissed, trigger, focusTrigger } =
+      useEquipmentTooltipPosition();
     const pulse = useRef<HTMLSpanElement>(null);
     const wasCooling = useRef(false);
     const remaining = item.cooldownSec;
@@ -115,15 +112,18 @@ const EquipmentBadge = memo(
     return (
       <li
         className="group pointer-events-auto relative shrink-0 hover:z-10 focus-within:z-10"
-        onPointerEnter={position}
-        onFocus={position}
+        {...trigger}
       >
         <button
           type="button"
           data-lookup-item={item.id}
           aria-label={item.name}
-          aria-describedby={tooltipId}
-          onClick={focusBadge}
+          aria-describedby={
+            status
+              ? `${tooltipId}-status ${tooltipId}-details`
+              : `${tooltipId}-details`
+          }
+          onClick={focusTrigger}
           className="hud-island relative isolate flex h-9 w-9 items-center justify-center rounded-full before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-card before:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:h-10 sm:w-10"
         >
           <svg
@@ -186,14 +186,23 @@ const EquipmentBadge = memo(
         <div
           id={tooltipId}
           ref={tooltip}
+          hidden={dismissed}
           role="tooltip"
           className="pixel-panel-flat pointer-events-none invisible absolute left-full top-0 ml-2 w-52 max-w-[calc(100vw_-_8rem)] px-3 py-2 text-xs group-hover:visible group-focus-within:visible [@media(max-height:420px)]:bottom-0 [@media(max-height:420px)]:top-auto"
         >
           <p className="font-pixel font-bold text-foreground">{item.name}</p>
           {status && (
-            <p className={ready ? "text-ember-glow" : "text-frost"}>{status}</p>
+            <p
+              id={`${tooltipId}-status`}
+              className={ready ? "text-ember-glow" : "text-frost"}
+            >
+              {status}
+            </p>
           )}
-          <p className="mt-1 leading-snug text-muted-foreground">
+          <p
+            id={`${tooltipId}-details`}
+            className="mt-1 leading-snug text-muted-foreground"
+          >
             {item.description}
           </p>
         </div>

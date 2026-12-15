@@ -151,8 +151,11 @@ test("Forest Edge keeps weir and legacy actions in one save and retries an inter
   await page.reload();
   const inherited = page.getByRole("button", { name: /Inherited field map/ });
   await expect(inherited).toContainText("Weir set to split the next flow");
+  await expect(inherited).toHaveAttribute("aria-pressed", "false");
   await inherited.click();
+  await expect(inherited).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Open two gaps in the weir" })).toBeVisible();
+  await expect(inherited).toHaveAttribute("aria-pressed", "false");
 });
 
 test("Forest Edge accepts touch map input and recovers from invalid stored data", async ({ browser, baseURL }) => {

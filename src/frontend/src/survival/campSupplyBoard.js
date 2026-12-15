@@ -64,18 +64,20 @@ export function createSupplyBoard(deps, saveAndRefreshTech) {
           : !near
             ? "Return to camp"
             : missing || (slots > 0 ? freePackSlots(slots) : "Deliver");
-        const standing = offer.nextRankAt
-          ? `${offer.deliveries} / ${offer.nextRankAt} deliveries to next rank`
+        const remaining =
+          (offer.nextRankAt ?? offer.deliveries) - offer.deliveries;
+        const standing = remaining
+          ? `${remaining} more ${remaining === 1 ? "delivery" : "deliveries"} to Rank ${offer.rank + 1}`
           : `${offer.deliveries} deliveries · highest rank`;
         const id = `supply-${offer.id}`;
         return `<article class="tech-node">
           <h4 id="${id}-route">${offer.route} · Rank ${offer.rank}</h4>
           <small>${standing}</small>
           <p id="${id}-order">${order.name}</p>
-          <p>Bring ${materials(order.cost)}<br>Receive ${materials(order.reward)}</p>
+          <p><span id="${id}-cost">Bring ${materials(order.cost)}</span><br><span id="${id}-reward">Receive ${materials(order.reward)}</span></p>
           <button type="button" id="${id}-action"
             aria-labelledby="${id}-action ${id}-route"
-            aria-describedby="${id}-order"
+            aria-describedby="${id}-order ${id}-cost ${id}-reward"
             data-route="${offer.id}" data-day="${day}" ${locked ? "disabled" : ""}>${label}</button>
         </article>`;
       })

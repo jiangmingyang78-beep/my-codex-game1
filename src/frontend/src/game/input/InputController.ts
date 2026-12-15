@@ -87,31 +87,34 @@ export class InputController {
     if (document.activeElement?.closest("[data-game-input-block]"))
       this.flush();
     const k = this.keys;
-    const held = (a: string, b: string): boolean => k[a].isDown || k[b].isDown;
-    const edge = (name: string): boolean =>
-      Phaser.Input.Keyboard.JustDown(k[name]);
-    const slotIndex = this.slotKeys.findIndex((key) =>
-      Phaser.Input.Keyboard.JustDown(key),
-    );
     const attackPressed = this.attackPending || k.attack.isDown;
     this.attackPending = false;
+    const { JustDown } = Phaser.Input.Keyboard;
+    let slot: number | null = null;
+    for (let i = 0; i < this.slotKeys.length; i++) {
+      if (!JustDown(this.slotKeys[i])) continue;
+      // Leave any higher-numbered edges for the next poll.
+      slot = i + 1;
+      break;
+    }
     const torchStancePressed = this.torchStancePressed;
     this.torchStancePressed = undefined;
     const featureAction = this.featureAction;
     this.featureAction = undefined;
     return {
       moveX:
-        (held("right", "rightArrow") ? 1 : 0) -
-        (held("left", "leftArrow") ? 1 : 0),
+        (k.right.isDown || k.rightArrow.isDown ? 1 : 0) -
+        (k.left.isDown || k.leftArrow.isDown ? 1 : 0),
       moveY:
-        (held("down", "downArrow") ? 1 : 0) - (held("up", "upArrow") ? 1 : 0),
+        (k.down.isDown || k.downArrow.isDown ? 1 : 0) -
+        (k.up.isDown || k.upArrow.isDown ? 1 : 0),
       attackPressed,
-      interactPressed: edge("interact"),
-      pausePressed: edge("pause"),
-      dashPressed: edge("dash"),
+      interactPressed: JustDown(k.interact),
+      pausePressed: JustDown(k.pause),
+      dashPressed: JustDown(k.dash),
       torchStancePressed,
       featureAction,
-      slot: slotIndex >= 0 ? slotIndex + 1 : null,
+      slot,
     };
   }
 

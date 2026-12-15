@@ -38,9 +38,24 @@ export function JournalSection({
 }: PropsWithChildren<{ section: string; className?: string }>) {
   const memory = useContext(JournalDisclosures);
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the native summary turns keyboard and pointer activation into click.
     <details
       className={className}
       open={memory?.expanded[section]}
+      onClick={(event) => {
+        if (
+          !memory ||
+          event.defaultPrevented ||
+          !(event.target instanceof Element)
+        )
+          return;
+        const summary = event.target.closest("summary");
+        if (!summary || summary !== event.currentTarget.firstElementChild)
+          return;
+        // Record activation before dismissal can unmount the native details.
+        event.preventDefault();
+        memory.setExpanded(section, !event.currentTarget.open);
+      }}
       onToggle={(event) => {
         if (event.target === event.currentTarget) {
           memory?.setExpanded(section, event.currentTarget.open);

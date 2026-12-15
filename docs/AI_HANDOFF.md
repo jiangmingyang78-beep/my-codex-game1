@@ -1,3 +1,59 @@
+# Emberwood · 整合本地工作区与 main（2026-12-15）
+
+**基线与备份**　原分支 `refactor/feature-registry-dispatch` 位于 `fb1729d`，共同基点 `d5b8763`。原工作区 330 项修改、301 个未跟踪文件、9 项删除，已完整保存到独立本地分支 `codex/backup-640-20261215`（`bb90319`）。GitHub main 复核为 `5cd8318`。整合分支 `codex/integrate-640-main` 从该点创建，使用 `git merge --squash --no-commit codex/backup-640-20261215` 展开差异。原分支、本地 main 均未移动，未推送。整合结果以一次本地提交交付，无需再合并备份分支。
+
+**差异核对**　共同基点之后，640 个路径中 533 个只有本地变化，其中 527 个按备份保留，5 个旧版英雄 PNG 按主线资源约定保留，另 1 个注册表测试增加兼容性用例。10 项与主线内容相同。59 个动物视图随主线改名迁移。其余 38 项双方均有变化，其中 19 项冲突，加上 `fb1729d` 的预警层、消息管理器、世界生成入口共解决 22 个冲突。沿用本地对 task6 至 task9 四个旧上下文文件的删除。
+
+**关键决定与复现**　保留主线 #37 的 `telegraphResolve`、`toastQueue`、`worldPlacement` 及测试，未再引入重复模块。#34 的优先交互与战斗钩子和本地命令表并存。旧手势入口共用一次分发，新处理器拒绝时不回退重试。#36 的 Vite 自动发现目录只放动物视图，辅助函数在目录外。#49 和 #50 的时间线、存储适配器保持原样。合并 UI 时保留按键边沿、焦点、可访问描述、记忆化和设置保存失败后的重试。辉光绘制按需恢复 Canvas 状态。CI 测试使用统一换行读取工作流，原断言与工作流未改动。
+
+```ts
+// src/frontend/src/game/wildlife/ 下的 59 个视图
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
+// src/frontend/src/core/features/featureRegistry.ts 的旧入口
+return this.applyCommand(state, sys, command, events)?.ok ?? false;
+```
+
+**验收**　在仓库根目录按锁文件执行 `pnpm install --frozen-lockfile`。Windows 下需让测试进程的 PATH 包含 Git Bash、其 usr/bin 和 jq，本次使用官方 jq 1.8.1 并校验发布方 SHA-256，未修改系统 PATH。首轮发现 Bash 缺失、工作流 CRLF 和辉光状态恢复问题。修复后 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`、`pnpm knip` 全过。1,230 项单测通过，966 个受检文件中 0 个超 300 行。保留 37 项已知依赖例外和 6 条 Knip 配置提示，未放宽规则或重设基线。
+
+**浏览器与工具**　Chromium 三入口桌面和触屏 6/6，时间线和 v6 存档 13/13，Ink 输入 5/5。首轮生产专项 43/43，修正辉光和命令兼容后补测 13/13（其中 2 个 Ink 用例重复）。知识系统构建通过，开发和预览各两种尺寸 4/4。开发 Ink 测试首次未开钩子而中断，按下列命令开启后通过。生产构建未启用钩子。每个测试组独立执行。
+
+```powershell
+[2m[WebServer] [22m(node:21480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+[2m[WebServer] [22m(node:32376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+[2m[WebServer] [22m(node:31124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:33696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [desktop] › tests\e2e\quality-gate.spec.ts:42:3 › Quality gate: entry smoke › Adventure / mounts, starts and renders the game canvas (5.0s)
+  ok 2 [desktop] › tests\e2e\quality-gate.spec.ts:71:3 › Quality gate: entry smoke › Survival /survival.html mounts the game canvas (2.3s)
+  ok 3 [desktop] › tests\e2e\quality-gate.spec.ts:77:3 › Quality gate: entry smoke › Forest Edge /forest-edge.html mounts the map canvas (825ms)
+(node:10392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 [mobile-landscape-touch] › tests\e2e\quality-gate.spec.ts:42:3 › Quality gate: entry smoke › Adventure / mounts, starts and renders the game canvas (5.8s)
+  ok 5 [mobile-landscape-touch] › tests\e2e\quality-gate.spec.ts:71:3 › Quality gate: entry smoke › Survival /survival.html mounts the game canvas (3.5s)
+  ok 6 [mobile-landscape-touch] › tests\e2e\quality-gate.spec.ts:77:3 › Quality gate: entry smoke › Forest Edge /forest-edge.html mounts the map canvas (2.2s)
+
+  6 passed (30.3s)
+
+pnpm exec playwright test adventure-boot-availability adventure-equipment-tip-dismiss adventure-feedback-save-retry adventure-hero-normal-sheets adventure-wildlife-registration adventure-toast-backdrop eternal-prep-access equipment-tooltip-bounds forest-edge-legacy-availability survival-save-recovery survival-fishing-craft-block survival-sleep-and-hearth adventure-ink-defeat adventure-bog-spitter-art adventure-shadow-lynx-art
+pnpm exec playwright test survival-bloom-state survival-particle-glows survival-sky-halo-state adventure-locked-recipe-hints adventure-menu-keyboard eternal-survival-exit eternal-survival-escape adventure-ink-defeat
+pnpm kb:build
+pnpm kb:smoke
+$env:E2E_TARGET='development'; pnpm exec playwright test timeline-storage.dev.spec.ts world-v6.dev.spec.ts
+$env:VITE_EXPOSE_TEST_HOOKS='true'; $env:E2E_TARGET='ink'; pnpm exec playwright test ink-feature-input.spec.ts
+```
+
+**参考与限制**　参考 [VS Code 命令表](https://github.com/microsoft/vscode/blob/main/src/vs/platform/commands/common/commands.ts) 的 ID 查找方式，沿用本项目拒绝重复注册的约束。[Vite 的 glob 规则](https://github.com/vitejs/vite/blob/main/docs/guide/features.md#glob-import) 和 [Phaser 纹理管理](https://github.com/phaserjs/phaser/blob/master/src/textures/TextureManager.js) 用于核对发现范围与重复键。[Zustand 存储测试](https://github.com/pmndrs/zustand/blob/main/tests/persistSync.test.tsx) 用于审查迁移和错误场景。未引入这些项目的新运行时依赖。未跑完整 E2E、其他浏览器或 GitHub Actions。知识系统构建有大包警告。旧工作记录保留在下方。
+
 # CI 3/3 · 同步与最终复验 · 2026-12-15
 
 本批基于 #39 554be65，前序 #38 e361e92 包含 main dc6f882 / #40。原工作区已有改动未动，三批分支依次为 codex/ci-observability、codex/e2e-determinism、codex/ci-critical-path。合并只接入上游测试和交接。保留以下工作流、触屏、产物和性能门禁。复验按下文命令跑七项本地检查（1017 项单测）、Knip、生产校验、回放、actionlint 与零重试入口 6/6，均通过。
@@ -87,6 +143,2068 @@ strategy:
 **验证**　actionlint 1.7.12、typecheck、check、depcruise、validate:data、check:hygiene、test（999/999）、build、check:production、check:tapes（3/3）通过。Windows 首次检出 CRLF 使 Biome 报错，按原始 LF 复验后通过，1,044 个源文件与 Git 对象哈希相同。Windows 无头 Chrome 将冒险死因、营地自动化与墨阶上限三个文件分成两组，5+2 项通过，两份 HTML 和 GitHub 摘要均已生成。
 
 **尚未验证**　未运行远程工作流或 Linux 全量浏览器测试、视觉像素比较、同机性能门禁、分片间产物传递、单片重跑及 Pages 部署。实际共享构建需在 GitHub 上验证。未放宽规则或重设基线。
+
+# Emberwood · 拆分剩余三个超长源码文件（2026-12-15）
+
+**提交范围**　这次提交包含四处拆分、README 和本轮交接记录。下文行数和完整测试结果对应开发工作区。提交中仅拆分基点已有的注册表类型，工作区原有的命令分发与模拟钩子改动仍留在本地。
+
+**任务与基线**　分支 `refactor/feature-registry-dispatch`，HEAD `d5b8763`。接手时工作区已有功能注册表拆分、命令分发、文档等未提交改动。下表三个原文件与 HEAD 一致。拆分前运行 `pnpm check:hygiene` 显示 938 个文件中有 3 个超过 300 行，均在历史基线内。
+
+**本次未提交改动**　修改下表三个入口，并在各自同目录新增一个模块。路径相对 `src/frontend/src/`，行数按卫生检查口径。另更新两份交接记录。
+
+| 原文件 | 行数 | 新模块 | 保持的行为 |
+| --- | --- | --- | --- |
+| `game/feedback/TelegraphLayer.ts` | 382 → 237 | `TelegraphMovePainter.ts`（162） | 每层复用一个绘制器，临近命中的预警仍最后绘制 |
+| `game/ui/ToastManager.ts` | 318 → 288 | `toastInputs.ts`（36） | 拾取合并、反馈键前缀（含 `sys:`）、自定义键和时长 |
+| `systems/world/worldGen.ts` | 323 → 184 | `worldResources.ts`（154） | 预留地块后依次放置资源节点和树木，沿用两条随机序列 |
+
+世界生成入口保留原调用位置，资源布置在地形雕刻后、地图对象建表前执行。
+
+```ts
+const nodes = placeWorldResources(data, g, layout);
+```
+
+**复现与验收**　在仓库根目录依次运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`。全部通过，941 个受检文件中 0 个超过 300 行，单测 1,062/1,062。未修改检查脚本或基线。额外用 Node 核对了 13 组消息输入参数。以下生产构建 Chromium 无头冒烟测试 5/5 通过。
+
+```sh
+pnpm exec playwright test adventure-toast-backdrop adventure-bog-spitter-art adventure-frost-crow-art adventure-shadow-lynx-art adventure-posture-warning
+```
+
+因沙箱无法访问 SWC 缓存和浏览器，依赖检查、单测和 Playwright 使用当前用户环境。未跑完整 E2E、其他浏览器或 Knip。下次提交时请将三个新模块与对应入口一并纳入。
+
+# Emberwood · 拆分功能注册表类型（2026-12-15）
+
+**任务与基线**　分支 `refactor/feature-registry-dispatch`，HEAD `d5b8763`。接手时工作区已有未提交的命令分发、模拟钩子、文档和其他改动。在该工作区运行 `pnpm check:hygiene` 报告 `src/frontend/src/core/features/featureRegistry.ts` 为 314 行，超过默认 300 行上限。仅检出 HEAD 无法复现。
+
+**本次未提交改动**　在同目录新增纯类型模块 `featureManifest.ts`，移入清单、动作和钩子类型。在 `featureRegistry.ts` 中用 `import type` 引入所需类型，并保留原入口。另更新两份交接记录。以下为原入口的类型再导出。
+
+```ts
+export type { FeatureAction, SimFeatureManifest } from "./featureManifest";
+```
+
+**验收与结果**　按检查脚本口径，注册表降到 232 行，类型模块 105 行。对照拆分前的工作区，注册表类和单例源码一致，类型声明仅增加必要的导出。命令分发、钩子顺序、存档格式与检查上限均不变。
+
+仓库根目录执行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（1,062/1,062）、`pnpm build` 均通过。依赖检查和单测首次因沙箱账号无法访问 SWC 缓存中断，切换至当前用户环境重跑通过，随后再次构建通过。未改渲染、输入或清理死代码，未跑 Playwright 和 Knip。
+
+# Emberwood · 合入 `arch/feature-sim-hooks` 模拟钩子解耦（2026-12-14）
+
+**任务与基线**　将 GitHub 远端分支 `arch/feature-sim-hooks`（提交 `49eef2775b8261ab15ae3b68c1d2ba785947842b`）合入本地工作区。本地 `main` 为 `d5b8763`，接手时已有 629 项未提交变化；本次保留既有工作树，仅应用该补丁并更新交接文档，未暂存、提交、推送或合并远端分支。
+
+**改动范围**　改动以下 6 个源码文件（经 Biome 格式化统一为 LF 行尾）：`src/frontend/src/core/features/featureRegistry.ts` 新增 `onBeforeDamage`、`onAfterStep` 与 `onLootRoll` 钩子；`src/frontend/src/core/run.ts` 在 `stepPlayingRun` 的 director 之后调用 `simFeatures.onAfterStep(state, sys, sec, events)`；`src/frontend/src/features/ink/manifest.ts` 承接极性打击/碎晶链结算、`chemistryStage`/`blocksPulse` 属性修改及 4 阶掉落加成；`src/frontend/src/systems/combat/chemistryCrystal.ts`、`enemyDamage.ts`、`loot.ts` 移除对 `features/ink/sim/*` 的直接依赖，统一改走 `simFeatures` 钩子。
+
+```ts
+// src/frontend/src/core/run.ts
+simFeatures.onAfterStep(state, sys, sec, events);
+
+// src/frontend/src/systems/combat/loot.ts
+const bonus = playerKill ? simFeatures.onLootRoll(state) : 0;
+```
+
+**复现与验收**　在干净或匹配基线的工作区应用 `49eef27` 补丁并用 Biome 统一换行符，确保 `systems/combat/*` 不再直接导入 `features/ink/sim/*`，极性打击在原命中点结算，碎裂与击杀链分别记录，击杀回调后再触发 `onLootRoll` 计算掉落加成。在仓库根目录依次执行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`。
+
+**验证与待验证项**　上述 7 项门禁在最终代码状态全部通过：`pnpm typecheck` 通过、`pnpm check`（1,133 文件）零错误、`pnpm depcruise`（1,164 模块 / 4,705 条依赖）零违规、`pnpm validate:data` 通过、`pnpm check:hygiene`（936 文件）通过、`pnpm test` 1,058/1,058 全部通过、`pnpm build` 成功。未运行 Playwright 浏览器冒烟测试或 `pnpm knip`，未推送到 GitHub 远端。
+
+# Emberwood · Production E2E 两项偶发失败（2026-12-14）
+
+**任务与基线**　[GitHub Actions 作业 151537908218](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49255766890/job/151537908218) 在 `2e3827a` 上有 1,036 项生产测试通过、2 项失败，视觉快照 2/2 通过。Windows 本地 `main` 为 `d5b8763`，接手时有 628 项未提交变化。两份测试在本地 HEAD 和该 CI 提交上内容一致。保留工作区已有的营地捐赠按钮测试和历史交接。仅修改以下两份测试及两份交接，未暂存、提交、推送、合并或发布。
+
+**冒险模式**　`tests/e2e/adventure-ink-defeat.smoke.spec.ts` 的旧循环每 100 ms 尝试按 C。CI trace 显示最后一次 C 前 HUD 已为第三阶段，约 17 ms 后又按了 V。5 秒内未见结算区，失败截图随后显示持续失血致死。记录无法确定 V 在哪一帧失效。本地原版三轮未复现。改用已有的 `holdKey`，每阶段只按一次 C，等名称出现再松开。复色用例按住 V 直到结算区出现。仍分别核对两种死因和下一局提示。
+
+```ts
+await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+await holdKey(page, "KeyC", () => expect(text).toBeVisible());
+```
+
+**生存模式**　`tests/e2e/bundle-automation.smoke.spec.ts` 原角色在 (5, 16)，距地板 (4, 15) 仅 √2 格。木材在 0.38 秒后落地，3 格内自动拾取并写档。临时在拆除后延迟 1.3 秒读取，复现第 754 格消失、背包木材由 3 增至 4，和 CI 记录吻合。仅在自动化场景设置 `save.hero.x = 7 * 16 + 8`，新距离 √10 格，仍在 5 格交互范围内。相同延迟下背包仍为 3，原格保留 1 木材。已移除临时探针，保留掉落数量、断路及重连断言。
+
+**复验**　在根目录完成 `pnpm build` 后，用 `E2E_TARGET=production` 运行 `pnpm exec playwright test adventure-ink-defeat.smoke bundle-automation.smoke --repeat-each=3`。本机通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向 Chrome，`E2E_BASE_URL` 指向本次启动的本地 Vite 预览。验收要求为两种结算文案各自正确，拆除后原格有 1 木材，机器在地板重建后才重新取料。
+
+**检查**　沙箱账户无法读取 SWC 用户缓存，改用当前用户依次通过 typecheck、check、depcruise、validate:data、check:hygiene、test（1,058/1,058）和 build。未修改游戏逻辑、平衡、存档格式、工作流、测试超时或快照基线。
+
+**结果与边界**　生产构建下 Windows 无头 Chrome 跑完两文件各三轮，共 15/15 通过，含两项原失败用例各 3 次。独立补丁 `.cache/ci49255766890-patch/production-e2e.patch` 已通过 `git apply --check --cached`，不含此前未提交的捐赠按钮修改。未在 Linux 上重跑 1,038 项生产 E2E，未重跑 GitHub Actions。下一步在包含修复的提交上核对完整工作流。
+
+# Emberwood · 银河知识星图架构收尾（2026-12-13）
+
+**任务与基线**　在 Windows `main` 的 `d5b87633f9ee7300392dfc16524d27579fb83173` 上接续中断的重构。接手时已有 625 项工作树变化，包括银河、黑洞、平移、六个运行时模块、采集器拆分和其他游戏补丁。保留原有工作，未改游戏源码、存档、平衡或 VFX，未暂存、提交、推送或合并。以下历史交接保留。
+
+**本轮改动**　`tools/knowledge-system/src/main.js` 为面板、阅读器和搜索传入各自使用的接口。`controls.js` 沿用现成索引并查询控制器模式。`appController.js` 从与初始相机一致的太阳系状态处理首条路由。`uiBindings.js` 仅为太阳系天体显示提示，避免向 DOM 写入空日期。`frameLoop.js` 在停止时取消待执行帧。`collect.mjs` 直接执行时才读配置、扫描和写入，`collectorCore.mjs` 统一关联提交和文档。同步工具 README、两份交接、根目录 package.json 及下列测试。
+
+**最小差异**　原提示条件中的视图判断取反，导致银河出现空提示、太阳系提示消失。现在的判断与帧取消逻辑摘录如下。
+
+```js
+elements.tip.hidden = !body || app.isGalaxy();
+
+// frameLoop.stop()
+if (pending === null) return;
+cancelFrame(pending);
+pending = null;
+```
+
+**复现与验收**　在仓库根目录运行下面的 PowerShell 命令。原 `knowledgeSystem.test.js` 遗失开普勒测试声明，恢复后重名文档用例仍歧义。现分别覆盖裸文件名不命中、完整相对路径命中、反向引用、提交次数和模块截断。启动、停止、再启动后只能有一个待执行帧。直达 `#black-hole` 时初始倾角 0.74、缩放 3.4，银河内旋转后再点击黑洞保留旋转。太阳悬浮显示 Emberwood core，转回银河隐藏提示。
+
+```powershell
+$env:KB_OFFLINE = '1'
+$env:KB_NO_OPEN = '1'
+node --test tests/knowledgeSystem.test.js tests/knowledgeCollector.test.js
+pnpm kb:build
+pnpm kb:smoke
+```
+
+**验证结果**　专项 16/16，全仓 `pnpm test` 1058/1058。`pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm build`、`pnpm knip` 通过。沙箱账户无法使用 SWC 缓存，依赖检查及全仓单测在本机账户复跑通过。离线构建采集 45 份文档、13 个源码模块、149 条本地提交和 60 个引用仓库。`tests/knowledgeSystem.smoke.mjs` 使用无头 Chrome 在开发与预览页各验证 1440×900 和 390×844，覆盖拖动、缩放、点选、提示、时钟、搜索、阅读、深链与异常编码回退。
+
+**接口与待验证项**　保留 `window.__kb = { app, system, cam }`、`#galaxy`、`#black-hole`、`#solar`、编码文档链接和快照结构。`galaxyFrame` 与 `project` 仍供渲染及命中使用。未验证 GitHub 实时请求、Firefox、WebKit、实体触屏、实际中键手感、低性能设备或线上部署。
+
+# Emberwood · 银河知识星图
+
+**任务**　扩展知识星图，在银河中心显示黑洞，在旋臂末端放置可进入的 Emberwood 太阳系。
+
+**基线与未提交改动**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`。开始时工作树已有 605 项，保留中键平移和游戏补丁。新增 `tools/knowledge-system/src/{galacticDisk,blackHole,galaxy}.js`，修改工具的 main、controls、render、HTML、CSS、README、星图单测和交接文档。未提交，不计入游戏优化批次。
+
+**复现与验收**　仓库根目录执行 `pnpm kb`。默认全景应显示中央黑洞、四条旋臂和外侧的金色太阳系标记。点击黑洞放大，Recenter 复位。左拖旋转、中拖平移、滚轮缩放后点金色星点仍应进入太阳系。原有行星、搜索、阅读器和直达链接应保持可用。按 G 回到银河。
+
+**尺度**　用于知识导航的艺术示意图。太阳系在旋臂半径的 82% 处，黑洞和太阳系为便于点选做了放大。银河层不推进太阳系日期。当前实现与测试见文末。
+
+# Emberwood · 知识星图中键平移
+
+**任务**　按住鼠标中键平移整张星图，左键仍绕选中的天体旋转。
+
+**基线与未提交改动**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`。开始时工作树已有 600 项，保留原改动和下方历史。本次修改 `tools/knowledge-system/src/{camera,render,controls}.js`、工具 README、`tests/knowledgeSystem.test.js` 和两份交接文档。未提交，不计入游戏优化批次。
+
+**复现与验收**　在仓库根目录运行 `pnpm kb`，打开总览，暂停时间后按中键拖动。原版会旋转视角。修复后各深度的天体、轨道、背景星点和点击位置按同一屏幕距离平移，中键轻点不选中。选 Mercury 再平移，松开应停住，左键仍绕水星旋转，滚轮缩放保留偏移。点天体或 Overview 应重新居中。
+
+本次实现摘录和测试结果见文末。以下保留游戏交接记录。
+
+# Emberwood · 第 221 批 Windows 交接
+
+**任务**：为林缘加入原创夜兔和浅滩采集指引，简化生存背包取物容量计算与快捷栏更新。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，保留既有未提交改动。GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 只读确认，未合入。交付基点保持 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批新增 4，累计 **209 项**。
+
+## 改动、复现与验收
+
+1. **林缘原创 Snowcuff Hare。** 南部松林格点 (24,20) 的雪靴兔于 19:30–20:24 出现，浅色冬毛、深耳缘和宽后脚。能短跳、低头啃食，三格内避开玩家，减弱动态时保持静态。生产版验证正常/减弱动态像素、接近隐藏、时间边界与存档隔离；无碰撞、掉落或新存档字段。参考 [NPS 雪靴兔特征](https://home.nps.gov/yell/learn/nature/snowshoe-hare.htm)、[Godot AnimatedSprite2D 的分帧姿势](https://github.com/godotengine/godot-docs/blob/master/classes/class_animatedsprite2d.rst)。
+2. **生存从箱子取物直接计算背包容量。** 已同步的格子按同类堆叠和空格计数，不再二分试放。以 0、1、2、49、99 件余量的实际事务对照，额外模拟同步 7/8/8/7/1 次全部降为 0；4,000 组与旧谓词比对覆盖拆堆和既有溢出。真实入口验证全取、部分取、拒绝、焦点与保存。此前 G32 是二分法、G170 是向箱子快速堆叠，非同一改动。参考 [Luanti InventoryList::roomForItem](https://github.com/luanti-org/luanti/blob/master/src/inventory.cpp)。
+3. **生存仅切换快捷栏选中项时保留按钮节点。** 新旧选项只更新 `aria-pressed`，内容或数量变化沿用旧重绘和焦点恢复。种子 52 在 Hand／Wild Berries 间往返 24 次：快捷栏子节点替换 48→0，原节点和键盘焦点未丢，每一步只有正确的一个按钮为选中状态。仍能吃浆果、更新数量、交换槽位、切换蓝图并重载。G132/G187 是不变帧和签名序列化，这里是主动切换。参考 [React 对现有 DOM 更新属性](https://github.com/react/react/blob/main/packages/react-dom-bindings/src/client/ReactDOMComponent.js)。
+4. **林缘低水位站在岸边检查浅滩时，说明去哪采。** 北岸 (32,5) 水日 3、08:00 的原成品只报 “Snail stock: 2/4”，没有采集按钮或下一步。现在提示 “Move closer to the snail bed to gather.” 原地检查不耗时、不改食物、不改蜗牛库存，不把临时提示写进野外笔记。向东走到 (33,5) 后可轻采，实测食物 +2、库存 2→1；当天采过或水没过时不再提示靠近。G94 是库存、日限、日夜等提示，这里只补足采集距离。参考 [Cataclysm:DDA 的按现场条件解释采集限制](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/iexamine.cpp#L2432-L2451)。
+
+**兼容补记（不计新项）**：G220 冒险指针悬停装备提示按住 Esc 时，旧生产版的重复按键会误开暂停。仅拦截已由提示消费的同一次按键的重复事件，松手、窗口失焦、卸载或新按下时解除。下一次独立 Esc 正常暂停，焦点打开提示的路径和 Eternal 原行为照旧。参考 [Phaser 3.90 Key.onDown](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/keys/Key.js#L237-L266)。触屏旧冒烟用例同步现有 “Moved… / Empty slot” 文案，未改变该功能。
+
+## 文件与验证
+
+- 林缘夜间绘制 19、兔姿势 29、数据 JSON 45、兔生产测试 106；浅滩操作 107、生产测试 59。
+- 生存取物 181、背包容量 130、单测 130；快捷栏 238、生产测试 108、旧触屏测试 168。
+- 装备提示兼容 141、生产测试 54。共 14 个补丁文件，新改 JS/TS 格式化后全部小于 240 行。
+- 15 道门禁通过，1,047 单测、8 模拟、3 黄金回放、25 项最终生产 Chrome。gzip 1,530,337 B；上限 1,540,000 B，余量 9,663 B。
+- 不改 VFX 接口、平衡、存档格式和工作流。未覆盖既有工作树改动，也未暂存、提交、推送或部署。Firefox、WebKit、实体触屏和真实读屏器未验；触屏布局用 Chrome 仿真。
+- 补丁 `Emberwood-Post-Baseline-221.patch`，27,500 B，SHA-256 `501796587ccff586b4865e6402d381e581f6835432335a544faeb306ad688b09`。此 Windows 树已应用；另一份匹配工作树先跑 `git apply --check`。用精确前像在隔离工作树双向校验过，与当前文件逐一比对，避免重复叠加。补丁不含存档或整包。
+
+下一步：从同一固定统计基点继续筛选和核对独立的小优化，不为凑数重复。
+
+# Emberwood · 第 220 批 Windows 交接
+
+**任务**：精简生存战斗预警和林缘笔记排序，修复悬停提示的键盘关闭，跳过冒险反击光环在空闲时的重复清空。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留工作区（未提交及未跟踪 582→590，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已只读核对，未合入。固定交付基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），不变。另核实 G199.4 的 “Empty slot” 提示已在基点前交付，扣除这个重复条目后上批累计为 201；本批新增 4 项，累计 **205 项**。不重复扣除已经纠正的 G209.1。
+
+## 改动、复现与验收
+
+1. **生存 Ember Wisp 在视口内蓄力时，跳过只供屏外预警使用的方向计算。** 24 次屏内更新的 hypot 24→0。1,764 组位置、轴速度、寿命与遮挡组合逐条比对路径检查和画布命令，输出一致（SHA-256 `8d8d01bc4b7d178c2e1d40673ba0d60d86b99ba36fb25e177b0f67e866c017d8`）。保留半开视口边界。种子 42 的实际开发版 Chrome 核对蓄力、取消、发射、到期及静音；生产版另验两个战斗场景。G135 是屏外裁剪数组，两者不同。参考 [PixiJS 的视口裁剪](https://github.com/pixijs/pixijs/blob/dev/src/culling/Culler.ts)。
+2. **林缘行走不会再给时间没变的旧地图笔记重复排序。** 比较当前键顺序、日期和分钟后复用有序键；标题、坐标、过期提醒和当前路线仍取最新快照。8 条笔记 × 24 份快照，排序 24→0、条目对 192→0，顺序完全相同。生产版走到芦苇堰，重读旧笔记后它移到第一位，原按钮节点保留，同时间笔记仍按存档原顺序，重载也正确。参考 [TanStack Query 复用等值数据](https://github.com/TanStack/query/blob/main/packages/query-core/src/utils.ts)。
+3. **鼠标悬停的装备提示也能先用 Esc 关掉。** 原成品在 Pause 按钮保留键盘焦点时，悬停 Iron Snow Boots 后按 Esc 无法关闭提示。现在指针悬停的提示接手尚未被其他控件处理的 Esc，不挪焦点、不拦已打开的对话框；提示消失后，下一次 Esc 还能正常暂停。原有键盘聚焦提示不变。4 种 Eternal 视口的旧测试改为按按钮旁的 tooltip 定位，不再把两个描述 ID 当作一个元素；只是修正验收选择器。参考 [Radix Tooltip 的 Escape 优先级](https://github.com/radix-ui/primitives/blob/main/packages/react/tooltip/src/tooltip.tsx)。
+4. **冒险反击光环已空时不再重复清空绘制队列。** 生产版装铁盾触发真实格挡；排除初始化后，触发前和光环消失后的两组 24 次稳定更新各从清空 24 次降至 0，消失那一帧仍清空一次。普通旋转光点、减弱动态的静态圆环和反击反馈照旧。与旧火星或脚印的空清理不同，这是反击光环独立图层。参考 [Phaser Graphics.clear 的清空行为](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/graphics/Graphics.js#L1450-L1464)。
+
+## 文件、测试与局限
+
+- 屏外预警 101／单测 107；林缘笔记 63／排序 40／单测 46／浏览器测试 61；装备提示 108／浏览器测试 40 和 41；反击图层 124／浏览器测试 112。11 个文件，新改 JS/TS 全部严格小于 240 行。
+- 15 道门禁、1,046 项单测、8 项模拟、3 条黄金回放、17 项最终生产 Chrome，另有 1 项真实种子 42 开发版 Chrome。反击的 2 项用例首轮把 Phaser 初始化时的首次清空也算入稳定帧，修正采样后在同一成品复测。成品 gzip **1,529,922 B**，上限 1,540,000 B 不变，余量 **10,078 B**。
+- `Emberwood-Post-Baseline-220.patch`：22,031 B，SHA-256 `406012e42d7037bc8288989f64d85e00236f5ba7d86e10831b50606906fd0b6f`。11 文件按本机改动前的精确内容往返核对；正向应用、逐件对比和反向还原通过。本批有一个原来未跟踪的林缘笔记源文件，补丁提供它的增量，不把它当成裸 GitHub main 可直接应用的新文件。
+- 不改 VFX 接口、存档、数值或工作流。无暂存、提交、推送、合并、线上部署、ZIP 或基点重置。未实测实体触屏、读屏器、Firefox 或 WebKit，也不推断帧率。
+
+```ts
+if (armedSec <= 0) {
+  if (g.commandBuffer.length) g.clear();
+  return;
+}
+```
+
+# Emberwood · 第 219 批 Windows 交接
+
+**任务**：修复冒险日志快速展开后丢状态，精简独立工坊和雪访客的重复计算，并为林缘添加原创潜水鸟。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区，未提交或未跟踪条目 573→582，零暂存。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 只读核对，未合入。固定交付基点为 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），不变。复核 G209.1 与基点前 G80 的蓝图价格写入保护是同一改动，历史累计 199→198，本批新增 4 项后为 **202 项**。补丁与既有测试不回滚。
+
+## 改动、复现和验收
+
+1. **冒险日志：展开或收起营地笔记后立刻继续游戏，状态也能保留。** 原成品中在同一个浏览器任务内点内层笔记再点 Resume，重新暂停时有时还原成旧状态。改为在原生 summary 激活时同步记录，阻止受控组件和浏览器重复切换；仍接收浏览器自己发起的 toggle，不碰外层折叠。验收覆盖立即展开／收起后继续、Enter／Space、Esc 和新一局不继承。与 G147 的普通折叠记忆不同。参考 [Radix UI 在激活时更新折叠状态](https://github.com/radix-ui/primitives/blob/main/packages/react/collapsible/src/collapsible.tsx)。
+2. **生存独立工坊：没连接箱子时，不再把空列表分成两份。** 24 次缺原料尝试的额外 filter 调用和临时结果各从 48 降到 0；材料不足不部分扣除，补齐后一次产出 3，磨损 1。连接时维持本机、输入箱、双向箱顺序，不从输出箱取原料。生产种子 52 的磨坊等料、补料以及 98/99 产物阻塞仍正确。参考 [Mindustry 跳过不存在输出的处理](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/world/blocks/production/GenericCrafter.java)。
+3. **生存雪访客：首次需要时计算固定半径，后续复用。** 首次仍做 225 次 hypot；24 次后续重新搜索从 5,400 降到 0（不是每帧）。只遍历圈内 149 个格，保留原行序、等距优先级、碰撞和地物检查顺序。正负坐标、不同种子、障碍变化和无候选对照全部一致。生产种子 73 依次核对炉火保护、消耗 1 个 Ofuda Talisman、无遮护降温、掉落及重载不重复领取。参考 [Phaser 按图形形状筛选候选瓦片](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/components/GetTilesWithinShape.js)。G120 的保护文案不重计。
+4. **林缘新增原创 Inkwake Loon（墨尾潜鸟）。** 水位日 4、5 的 07:05–07:55，在东侧水面 (34,10)。红眼、深色轮廓和格纹背部；先低头探水，再潜下只留下两道水痕，最后从稍偏右侧浮起。减弱动态保留静止的浮水姿势；接近两格时不出现。只绘制，无碰撞、战斗、掉落或存档字段。生产 Chrome 比较实际画布的四个阶段、时段与水位日边界、接近隐藏和存档字节。参考 [Godot 分帧动画数据结构](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst) 与 [康奈尔鸟类实验室的潜水生态记录](https://www.allaboutbirds.org/guide/common_loon/lifehistory)。未复制像素或代码。
+
+## 文件与结果
+
+- 日志逻辑 68／浏览器测试 52；工坊 189／单测 68；雪访客 94／单测 90；林缘水生绘制 22／潜鸟渲染 38／数据 35／浏览器测试 79。所有新改 JS/TS 严格小于 240 行。
+- 15 道门禁、1,042 项单测、8 项模拟、3 条黄金回放、15 项最终生产 Chrome。成品 gzip **1,529,621 B**，上限 **1,540,000 B** 不变，余量 **10,379 B**。
+- `Emberwood-Post-Baseline-219.patch` 为 18,476 B，SHA-256 `19e3cdac14c3322e895ac0bde748c1fa6374cf58cc147f2a289a7734a6381ee6`。10 文件对精确前像正向应用、逐件比对、反向还原和本机反向试运行均通过。基于本机已有的工作区改动，不能直接强套裸 GitHub main。
+- 独立工坊阶段的旧窑炉测试：领取结果正确，快速关闭后重开背包偶发失败；当前与仅撤掉本项优化的隔离成品各复跑两次，均 1 通过、1 失败（同一行）。历史 Campstep 已交付其修复，未在本批重复合入或计数，不声称该旧路径已修复。
+- 未测 Firefox、WebKit、实体触屏、真实读屏器或线上版。不改 VFX 对外接口、存档、数值和工作流；无暂存、提交、推送、合并、发布、新 ZIP 或基点重置。
+
+```js
+visitorOffsets ??= buildVisitorOffsets();
+for (const { dx, dy, range } of visitorOffsets) {
+  if (range >= nearest) continue;
+  // Existing seed, obstacle, and nearest-site checks.
+}
+```
+
+# Emberwood · 第 218 批 Windows 交接
+
+**任务**：精简生存泥岸雾选格、生存状态栏快照和林缘地图回屏绘制，澄清冒险日志中未完成的目标。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区（未提交及未跟踪条目 567→573，零暂存）。核对 [GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63)，未合入。固定交付基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）不变；本批新增 4 项，累计 **199 项**。
+
+## 改动、复现和验收
+
+1. **生存泥岸雾带直接按中、上、下选泥格。** 不再为每列创建候选数组和查找回调，地图装载、最先找到的河岸、镜头裁剪及雾色保持。4 个种子 404 个地形位置的地表查询顺序和 600 条绘制指令完全一致（SHA-256 `b74f9531b71e122eaf98cbbace25acf46738a8627aab7b2052da59e711f9c68c`），该比较少建 750 个行数组和 750 个回调。真实种子 42 的 (133, −100) 首次查找各少 5 个，3 个裁片位置和像素 SHA `f92e1291532abe3d3c9649195413ad32bda1d63328ddcee2d9e9b8de17cc4bd9` 保持。这是选格，不是持续每帧刷新。参考 [Phaser 的直接瓦片查找](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/components/GetTileAt.js)。
+2. **林缘地图回到视口时，普通动态只画一次当前画面。** 390×420 视口，将地图滚出视口，键盘走三步到 08:15 并正常保存，等待跨过一个 125 ms 动画段再滚回：旧版可见回调和首帧各画一次，新版只在首帧画一次。受控同段首帧也补绘一次；离屏切换为减弱动态后保持立刻静态绘制，不请求动画帧。持续离屏动画禁用和状态继续推进早已在 G160／G216 交付，不重计。不推断可见闪烁或帧率。参考 [OpenLayers 的地图帧调度](https://github.com/openlayers/openlayers/blob/main/src/ol/Map.js)。
+3. **饥饿值或快捷栏高亮变化时，生存状态栏不重新复制没有变化的快捷栏和研究列表。** 单测 24 次更新原来重复复制 48 次，新版 0 次，仍绘制当次状态。原地改快捷槽、增加研究或主动清缓存仍按需拍快照。生产种子 52 验证快捷栏选择、交换、吃莓果和研究完成及重载。区别于 G182 的库存行和 G187 的快捷槽序列化。参考 [Preact 的逐项输入比较](https://github.com/preactjs/preact/blob/main/hooks/src/index.js)。
+4. **冒险里程碑把未完成状态写成 “To do”。** 旧版 `Open: Open the Old Mill gate` 容易读成门已开，且重复动词。现在显示 `To do: Open the Old Mill gate`，完成项仍为 `Done`，完成总数和 Ember Seals 进度不变。正常载入 Campfire Lv2 存档，在暂停日志前后实测；不改开启条件、排序、颜色或存档。参考 [Mindustry 把目标完成状态和目标文案分开](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/ui/dialogs/ResearchDialog.java)。
+
+## 文件和结果
+
+- 泥岸雾：绘制门面 259→179 行，雾带渲染 88，单测 87，生产测试 88。林缘地图 142／生产测试 104。生存状态栏 203／单测 90。冒险日志 94／生产测试 103。所有十个变更的 JS/TS 文件均低于 240 行。
+- 15 道门禁、1,039 项单测、8 项模拟、3 条黄金回放、17 项最终生产 Chrome。成品 gzip **1,529,231 B**（比 G217 增加 56 B），上限 1,540,000 B 不变，余量 **10,769 B**。
+- `Emberwood-Post-Baseline-218.patch`：27,171 B，SHA-256 `bd041c03770f934881e24090d307b29b0c56607ec4ee53b0fdc863c46a25c9f2`。10 个文件逐项正向比对、反向还原和本机反向试运行均通过，补丁基于本机已有改动的精确前像，不能当作对裸 GitHub main 的补丁强套。
+- 生产 Chrome 首轮 16/17，旧的“暂停日志记住折叠状态”用例曾在第二次打开时暂未展开一条营地笔记。相同成品不改代码复跑 2/2，替换回旧 “Open” 一词的隔离对照 3/3；未复现这次偶发失败。17 个不同场景随后均有通过记录，未改折叠逻辑。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。无暂存、提交、推送、部署、远端合并、重置基点或新 ZIP。未改 VFX、存档模式、数值和工作流。
+
+```ts
+if (last !== step || pendingPaint) {
+  last = step;
+  draw();
+}
+```
+
+# Emberwood · 第 217 批 Windows 交接
+
+**任务**：释放成品体积余量。共用冒险动物的贴图注册代码、减少生存 HUD 的重复操作，并分别无损缩小标题肖像和游戏内的角色法线贴图。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留工作区（479→567 个未提交或未跟踪条目，零暂存）。从 [GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 核对最新 main，未合入。固定基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）不变；本批 4 项，累计 **195 项**。
+
+## 改动、复现与验收
+
+1. **冒险的 59 个野生动物模块共用一个贴图注册函数。** 把相同的已注册检查、字符帧拼接、调色板和注册顺序留在一个地方，不动出场、动作、纹理键、边界框或 VFX 对外接口。包括公用模块，源码 3,916→3,232 行。生产 Adventure 启动的 121 张真实 Phaser 纹理以原顺序逐张比较裁切和 RGBA 像素，SHA-256 `42678ee1d655c18f0943fa816c8de8e62441f0a0cffd264b7e86efd063f8d388`；单测核对混合命中、补建缺失帧及参数顺序。单项构建总 gzip 1,539,413→1,539,289 B。区别于 G215 的林缘 Canvas 字符解码。参考 [Phaser TextureManager 的 Canvas 注册](https://github.com/phaserjs/phaser/blob/v3.90.0/src/textures/TextureManager.js)。
+2. **生存治疗刷新不再重复改写未变的印记计数，也不复制 DOM 子元素。** 种子 52 右键用一卷 Bandage，生命仍由 5.7→6、库存 1→0。原版当次复制一次印记列表，新版零次，计数文字节点保留。24 次单测刷新减去 24 份临时集合及 24 次同值写回；数量改变仍改文字，同数量不同印记仍更新标记。参考 [Preact 只改真正变化的文本](https://github.com/preactjs/preact/blob/main/src/diff/index.js)。这是印记区，不是旧 HUD 的坐标、日历或心数优化。
+3. **标题的 5 张角色肖像再压缩，不缩尺寸。** 仍是 288×288 和原文件名，原始 414,720 个像素的 RGBA 字节一致；JPEG 源、Lanczos 缩放和裁切不动，生成工具可从原始 JPEG 复现这五个候选的编码字节。原资源 371,304→366,670 B；打包计量中五文件共少 5,439 gzip B。生产标题实际选过五人，解码 SHA 和大小与原版相同；按选择加载和照片损坏时的文字回退通过。区别于以往从 JPEG 转换和调整尺寸，这次只改现有像素的压缩设置。参考 [Sharp WebP 选项](https://github.com/lovell/sharp/blob/main/lib/output.js)。
+4. **游戏内 5 张角色法线贴图换成精确保留无色区域的无损 WebP。** 这组资源给 Light2D 计算光照，与标题肖像无关。35,670→30,692 B，五文件合计少 4,693 gzip B；全部 81,920 个像素，包括透明像素的 RGB 和 alpha，按原字节保留。生产 Phaser 验证五套 128×128 图、每套 16 个 32×32 裁区、Light2D 管线和镜像朝向的法线切换。已有生成器保留其他正常 PNG 输出；数据校验解码 WebP，开发热更探针识别原 PNG 和新 WebP 的 15 张角色图。与 G208 的角色表面颜色贴图不同，无运行时依赖新增。参考 [libwebp 的 exact 选项](https://github.com/webmproject/libwebp/blob/main/src/webp/encode.h)。
+
+## 文件与验收
+
+- 动物模块 47–64 行、公共注册 31／单测 48／浏览器 76；生存 HUD 152／单测 72／浏览器 91；肖像脚本 62／浏览器 60；法线生成 222／数据 93／数据校验 100／热更 60／页头读取 20／单测 72／浏览器 108。全部新改 JS/TS/MJS 严格低于 240 行。
+- 15 道门禁、1,037 项单测、8 项模拟、3 条黄金回放、34 项最终生产 Chrome。成品 gzip 1,539,413→1,529,175 B（−10,238 B），上限不变，余量 **10,825 B**。
+- `Emberwood-Post-Baseline-217.patch`：1,151,001 B，SHA-256 `2bdc0d253be350c734e15b7cbfdcc32a97f62eb259cff8f6ad54dfad27ae02cf`。89 文件逐件核对，正向套用、反向还原及本机反向试运行通过。法线资源换扩展名；如果目标工作区的旧贴图已有改动，先核对，不要强行替换。
+- 没有推断帧率；未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。没有暂存、提交、推送、部署、合并远端、新 ZIP 或重设基点。
+
+```ts
+registerWildlifePoses(scene, gen, poses, art);
+```
+
+# Emberwood · 第 216 批 Windows 交接
+
+**任务**：无损缩小冰钓水花贴图，跳过完全离屏的林缘地图重绘，纠正冒险制作界面的过期提示，并为夜间松林绘制一只原创小鸮。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留工作区（471→479 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已通过 GitHub 核对，未合入。固定基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）不变，新增 4 项，累计 **191 项**。
+
+## 改动、复现与验收
+
+1. **生存冰钓水花用精确索引调色板。** 120×12 的六帧贴图从 225 B 降到 210 B，所有 1,440 个 RGBA 像素（包括透明色的原始 RGB）字节一致，SHA-256 `4f2c45450f412f8ae74525b795b64b090f86074235a7615631817aaeaf79a8ff`。仅换贴图的生产构建总 gzip 1,539,180→1,539,135 B（−45 B）。种子 52 实际咬钩，普通动态仍取多个 20×12 帧，减弱动态仍只取第 5 帧（源 x=80）；浏览器整张贴图的 Canvas 摘要前后一致。掉落、钓鱼窗口和回执不改。参考 [Oxipng 的透明像素说明](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt)，未用会改全透明颜色的优化。
+2. **林缘地图离开视口后，状态继续走，画布等回来才更新。** 390×420 视口实际滚到地图下方，三步后游戏时钟到 08:15 且正常存盘；旧版画 4 次，新版离屏画 0 次，回到地图时只补绘 1 次。恢复的画面与同一存档重载的画面摘要一致。原有普通动画、减弱动态及成批可见性事件规则保持。不同于 G160 只停止持续动画帧的请求。参考 [PixiJS 的可见范围裁剪](https://github.com/pixijs/pixijs/blob/dev/src/culling/Culler.ts)。
+3. **冒险营火不再指引玩家去已全部点亮的火站。** 制作面板的头部原本会在 `Unlit fire stations 0` 下仍说去未点亮的火站。现在显示 `Game paused. All fire stations are lit.`；还有 1 座时保留原行动提示，永恒模式的战斗暂停提示不变。生产浏览器通过正常导入夹具覆盖两种 Adventure 状态，查看不会使用 Relay Brazier 或写存档。区别于 G59 的配方卡制作上限。参考 [Mindustry 根据是否完成切换提示](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/ui/fragments/HintsFragment.java)。
+4. **林缘原创 Emberwink Saw-whet Owl（烬眸小鸮）。** 西北松枝 (7,8) 的夜间访客，19:35–20:19 可见。圆阔脸盘、黄褐眼，短暂侧头只露一只眼；减弱动态时保留正脸。靠近两格便藏进树冠，没有碰撞、战斗、掉落或新存档字段。原松鼠、萤火虫和水蝠绘制顺序未改；它们与新鸮同处夜色遮罩下。生产浏览器在真实夜景画布核对两姿态及离场，并核对原资源和存档结构。参考 [康奈尔鸟类实验室的小鸮栖息记录](https://www.allaboutbirds.org/guide/northern_saw-whet_owl/lifehistory/) 与 [Godot 的分帧资源](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+
+## 文件与验收
+
+- 冰钓 PNG 一张／浏览器 75 行；林缘地图 141／浏览器 76；营火制作 234／浏览器 44；林缘绘制门面 234／夜生物组 17／小鸮绘制 27／数据 40／浏览器 98。新改 JS/TS 都严格低于 240 行。
+- 15 道门禁、1,035 项单测、8 项模拟、3 条黄金回放、26 项最终生产 Chrome。最终总 gzip 1,539,413 B，余量 587 B；新增内容加上其他小改后合计比 G215 多 233 B，未动阈值。
+- `Emberwood-Post-Baseline-216.patch`：19,799 B，SHA-256 `cd4900be2847942a092cf4dda3d4c0416595cbf0bc5dce2afbdd9386cccbf148`。11 文件精确前像、正向套用、逐件比对和反向还原，以及本机反向试运行均通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。未暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+pendingPaint = !visible;
+if (pendingPaint) return;
+```
+
+# Emberwood · 第 215 批 Windows 交接
+
+**任务**：减少林缘动物绘制的重复代码和键盘轮询分配，复用生存悬停坐标，并加入一只在岸岩上晾翅的原创鸬鹚。没有调平衡、存档或地图碰撞。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`。保留工作区（454→471 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点仍是 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批新增 4 项，累计 **187 项**。
+
+## 改动、复现与验收
+
+1. **林缘 45 个动物模块共享同一个像素帧解析器。** 用原有字符、调色板和偏移顺序生成像素；保留透明列、坐标及原有姿态，不改素材。包含公用模块的源码由 1,542 行降至 1,249 行；92 个原帧初始化少建 8,960 个临时数组。实测 2,553,190 次新旧绘制调用的 6,403,003 条有效绘制指令逐条相同，SHA-256 `48a1297e20ad41a3f54bdbfd42baf4bc12c8974fc4ad8568c0b0b46b0840d818`。仅这一项时总 gzip 由 1,539,209 降至 1,538,844 B。参考 [Aseprite 的透明索引与逐行像素](https://github.com/aseprite/aseprite/blob/main/docs/ase-file-specs.md)；这是现有字符帧编译的合并，不是 PNG 重编码。
+2. **林缘移动轮询不再每次复制按键集合。** 只在事件中更新最后仍按住的方向。浏览器在 2.88 秒的 24 个静止轮询中，从 24 份临时数组降至 0；双方向按住仍优先最后按下的方向，重复键不改变优先级，放开后回到另一方向，失焦停止。既有自动行走和 Esc 取消不变。参考 [Phaser 在按下与放开事件上维护键状态](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/keys/Key.js)。区别于 G175 的冒险／永恒数字键轮询。
+3. **生存复用鼠标悬停坐标。** 24 次移动经过同一事件处理器，坐标对象从 24 份降到 1 份；按住拖动仍记录新的瞄准点，保留移动镜头时既有的目标追踪语义。手写笔移过画布不会改写鼠标按住时的瞄准记录，触屏仍关闭鼠标悬停。种子 52 的生产浏览器回归检验两处指针标签、围栏预览、水面建造提示和触屏入口；没有修改 VFX 或自定义事件。参考 [Phaser Pointer 的可复用位置](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/Pointer.js)。不根据这些分配计数推断 FPS。
+4. **林缘原创 Slatefan Cormorant（岩扇鸬鹚）。** 水位第 4–5 天 14:25–15:09，在东岸 (32,14) 的既有岩石上停栖。钩嘴、暖色喉斑和石蓝双翅区分于浅水觅食的天鹅；正常模式展开晾翅，减弱动态保留折翅。靠近两格只藏起鸟，岩石仍在；实测画布像素、时间与潮日边界、过近和存档字节。不加碰撞、战斗、掉落或外来素材。参考 [康奈尔鸟类实验室的鸬鹚栖息与晾翅记录](https://www.allaboutbirds.org/guide/Double-crested_Cormorant/lifehistory) 以及 [Godot 的 SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+
+## 文件与验收
+
+- 45 个原绘制模块 15–40 行，共用像素模块 40／单测 27；林缘键盘 111／浏览器 72；生存指针 113／单测 89；浅水绘制组 20／鸬鹚画法 31／数据 46／浏览器 78。所有新改 JS/TS 低于 240 行。
+- 15 道门禁、1,035 项单测、8 项模拟、3 条黄金回放、59 项最终生产 Chrome。总 gzip 1,539,180 B（比 G214 少 29 B），原限额余量 820 B。
+- `Emberwood-Post-Baseline-215.patch`：76,843 B，SHA-256 `74e7772cfe6b6c3611440126404b33bb6b37560ad42d9370055e156f24fa1de1`。55 个文件的精确前像、正向套用、逐件比对、反向还原及本机反向试运行均验证。
+- 未验证 Firefox、WebKit、真实读屏器、实体触屏或线上部署。没有暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+const poses = art.poses.map((rows) => compileIndexedPose(rows, art.palette));
+```
+
+# Emberwood · 第 214 批 Windows 交接
+
+**任务**：让生存玩家能在木箱检查中看清连接到了哪些设备，减少冒险两层光照的重复调色，并为林缘高水洞窟绘制一只原创水生蝾螈。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留工作区（447→454 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点仍为 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），新增 4 项，累计 **183 项**。
+
+## 改动、复现与验收
+
+1. **生存木箱 F1 显示所连接的设备。** 种子 52 的同一条地板网络有一台 Camp Kitchen 和两台 Automatic Charcoal Kiln。旧版只显示 3，新版保留计数，另列 `Camp Kitchen · Automatic Charcoal Kiln ×2`；种类按现有拓扑顺序，同类合并。断开唯一连接地板后显示 0，不再列出旧设备，箱子的输出角色和库存不变。设备磨损不影响“已连接”，这里不表示正在运行。区别于 G95 显示数量和木箱界面已有连接解释。参考 [Mindustry 的连接查看](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/world/blocks/distribution/ItemBridge.java)。
+2. **Adventure Light2D 环境光复用相同输入的 RGB。** 日夜亮度和周边遮蔽没变时，24 次同步的颜色取整从 72 次降为 0 次，不改火炬位置、范围或闪烁。真实 Phaser 环境光从其他入口被改后，下次同步仍会纠正。标准／减弱动态的日夜、移动、燃尽读回摘要与原版一致：`79cd520654d1d08df1bc43322f144dcf540c63a7c734cbc688a2acf9eb1f0e74`、`945a20cf3881298716b57badce090a61e5be7ea70adc60149eb167052e465646`。区别于 G122 减少 setter 写入。参考 [Phaser LightsManager](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/lights/LightsManager.js)。
+3. **Adventure 夜幕移动镜头时复用同一色阶的填充色。** 上限 64 个色阶，首次见到再生成。实测镜头跨格仍重绘 24 次，但取整调用 96→24，省掉 72 次 RGB 取整，保留量化判断和光照网格、透明度及精确位置。原版和新版的 49 份实际像素及尺寸/位置记录 SHA-256 相同：`da3d00ed502f38bc01b1c88fbd13a7acbf51542dce86853d1fdf4783a187db76`。区别于 G100 显示属性、G204 原点、G197 天气幕。参考 [Phaser 缓存颜色字符串](https://github.com/phaserjs/phaser/blob/v3.90.0/src/display/color/Color.js)。两项光照计数都不推断 FPS。
+4. **林缘原创 Embergill Mudpuppy（焰鳃泥螈）。** 高水洞窟 (24,11) 的沉石边，像素红鳃在两处之间摆动，减弱动态时保持初始姿态；距两格内只藏起动物，石头保留。低水洞窟不显示。生产 Chrome 两种鳃位置 x390/391 均出现，原海绵与小龙虾、潮汐、采集和存档规则照旧。单测把新增动物放进有序生物记录，剥离后旧地形 16 帧摘要仍原样通过。不同于陆地蝾螈和洞窟蝌蚪；无战斗、碰撞、掉落或外部素材。生态参考 [明尼苏达州自然资源部](https://www.dnr.state.mn.us/eco/mbs/mudpuppy.html)，分帧参考 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+
+## 文件与验收
+
+- 木箱检查 40／浏览器 79；玩家火炬 85／浏览器 136；夜幕 124／浏览器 128；洞窟 108／单测 64／泥螈画法 28／数据 37／浏览器 90。新改 JS/TS 都严格低于 240 行。
+- 15 道门禁、1,033 项单测、8 项模拟、3 条黄金回放、16 项最终生产 Chrome。总 gzip 1,539,209 B，原限额余量 791 B。
+- `Emberwood-Post-Baseline-214.patch`：20,396 B，SHA-256 `bc1156016f05bd5d03ecc91f794f1a9be975c5b2584c787bbc0c800468821d22`。11 文件精确前像检查、正向套用、逐件比对、反向还原和本机反向试运行均通过。
+- 未验证 Firefox、WebKit、真实读屏器、实体触屏或线上部署。不改 VFX、游戏数值、存档格式或工作流。未暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+g.fillStyle = tintFill(tint);
+```
+
+# Emberwood · 第 213 批 Windows 交接
+
+**任务**：保留游戏表现和数值，精简生存粒子调色与制作预览、林缘洞窟时刻计算，再加入一只原创毛虫。随补丁一并提供 G210/G212 的键盘回归补修，不重复计数。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区（439→447 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；新增 4 项，累计 **179 项**。
+
+## 改动、复现与验收
+
+1. **生存制作进度不再重画第一帧。** 种子 52 用背包中的 Craft batch 制作 Seeds。旧版进度宽度为 6、6、13、19、26、32，连结果共清屏 7 次。新版为 6、13、19、26、32，清屏 6 次，仍做出 4 份 Seeds，时间未改。世界内制作仍从未绘制的状态开始，原火花和取消规则保留。区别于 G200 仅拆出预览画法。参考 [Phaser 动画状态的帧切换](https://github.com/phaserjs/phaser/blob/v3.90.0/src/animations/AnimationState.js)。
+2. **生存粒子直接使用第一个颜色，不复制调色参数。** 第二个颜色若需要 `$c0`，直接读已算好的值；递归、随机分支和配色仍按原顺序。示例：24 条水花和 1 圈波纹的发射不再产生原有的 25 份临时调色对象。全套预设及不同地形生成的 573 个粒子与 3,615 次随机调用逐项一致，旧输出摘要 `8cb3b7036693a16a987bd2ee1b311a51de660bd83a429f9cd9f698b5d63034f3` 原样通过。与 G192 缓存命中回调、G148 波纹几何不同。参考 [Phaser 粒子发射传入当前粒子](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/particles/Particle.js)；不推断 FPS。
+3. **林缘洞窟预报不再按步推进时钟。** 直接用已有路线的步数计算到达时刻；跨午夜的那一步仍停在次日 07:00，再算余下步数。24,480 个时刻、入口、潮日及起点组合与旧逐步算法一致，覆盖夜间步进、绳索资格和刚好跨日；生产回归保持潮汐切换提示及实际到达。区别于 G108 缓存寻路、G91 补上跨日潮汐提示。参考 [OpenTTD 日历按日期与日内进度分开计算](https://github.com/OpenTTD/OpenTTD/blob/master/src/timer/timer_game_calendar.cpp)。
+4. **林缘原创 Fernshade Dagger Caterpillar（蕨荫剑纹毛虫）。** 蕨丛西边 (17,8) 的叶片下，14:00–14:52 可见。身体弯成 U 形，间歇往叶缘收拢；减弱动态时保留初始姿态，靠近两格时只剩叶片。实测叶片像素、两处姿态标记、时间边界和存档隔离；不碰撞、不战斗、无掉落或外部素材。与冒险里在地面晒暖的羊毛熊毛虫、林缘尺蠖拱背不同。生态参考 [康涅狄格大学昆虫观察](https://bugs.media.uconn.edu/wp-content/uploads/sites/1135/2021/07/Caterpillars-for-Bug-Month-pdf-for-website.pdf#page=22)，姿态分帧参考 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+
+**不计数的回归补修**：Eternal 的离开确认即使 Tab 到 Controls，Esc 仍先取消确认，另按一次才恢复游戏。Adventure 的 New Game 即使 Tab 到 Continue Game 或 Shift+Tab 回 New Game，Esc 仍会关闭覆盖提示；存档字节不变，导入复核继续独立。此补丁已包含之前单独校验的六个补修文件；不要再重复套用补修补丁。
+
+## 文件与验收
+
+- 林缘门面 238／毛虫绘制 32／数据 19／浏览器 69；粒子发射 204／单测 48；洞窟预报 76／单测 65；制作 217／浏览器 47。补修的暂停 91、离开 69、标题 239、确认 43、浏览器 63／91。新改 JS/TS 都严格低于 240 行。
+- 15 道门禁、1,033 项单测、8 项模拟、3 条黄金回放、29 项最终生产 Chrome。总 gzip 1,538,770 B，原限额余量 1,230 B。
+- `Emberwood-Post-Baseline-213.patch`：24,967 B，SHA-256 `ab42615b4d5c2b5e8b921aab6aeb4c007b914a31aa61f24dbc82d79512d8e250`。16 文件精确前像检查、正向套用、逐件比对和反向还原，本机反向试运行通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署；没有改数值、VFX、存档格式或工作流，没有暂存、提交、推送、部署、合并远端或重设基点。
+
+```js
+const c1 = resolveColor(spec.c1, i, colors, lightOf, c0);
+```
+
+# 第 212 批交付后 · 键盘取消回归补记
+
+Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，未暂存或合并 GitHub。此项只补齐已交付的 G210/G212 确认范围，不重复统计；固定基点累计 **175 项**。
+
+- Eternal：暂停后打开离开确认，Tab 到 Controls 再按 Esc。旧版误恢复游戏；新版的暂停弹窗原生取消先执行 Keep this run，并恢复 Go to Survival Mode 的焦点。长按不恢复，松开再按一次才恢复。确认离开仍可正常进生存。
+- Adventure：打开 New Game 覆盖确认，Tab 到 Continue Game 或 Shift+Tab 回 New Game 按 Esc。旧版提示仍开；新版在冒险菜单范围内收起确认，还原原有焦点和存档。导入自己的 Esc 处理不变。沿用 [W3C 对关闭及还原焦点的约定](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)，行内确认不锁焦点。
+- 格式化后：PauseMenu 91、PauseSurvivalLink 69、TitleScreen 239、NewAdventureConfirmation 43、Eternal 浏览器 63、Adventure 浏览器 91 行。15 道门禁、1,031 单测、8 模拟、3 黄金回放、12 项相同源码的生产 Chrome。总 gzip 1,538,420 B，余量 1,580 B。未验 Firefox/WebKit/实体触屏或真实读屏器。
+- 后续随新批提供独立回归补丁：`Emberwood-213-Escape-Followup.patch` 8,331 B，SHA-256 `44369bc527108e962fdefeacb805138462cf5bb4a3dd4619cdd0827f95708fe2`；6 文件正反向及前像精确验证。若只合入到第 212 批，先应用该批，再应用本补丁。
+
+# Emberwood · 第 212 批 Windows 交接
+
+**任务**：让开始新冒险的覆盖确认可用 Esc 安全取消，复用生存的烽火台和浆果喂食器画法及林缘的固定坐标，并为东岸浅水绘制一对白羽天鹅。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`。现有工作区保留（434→439 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已重新核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）。本批 4 项，累计 **175 项**。
+
+## 改动、复现与验收
+
+1. **冒险覆盖确认可按 Esc 取消。** 先打开有存档的冒险，再按 New Game。旧生产版确认区仍留在屏幕上；新版在 Keep current save 或 Start new run 上按 Esc 都收起确认，回到 New Game，原存档逐字节不变。Enter 默认保留和明确确认开新局照旧。区别于 G188 增加确认和默认按钮。仅借鉴 [W3C 键盘取消及焦点恢复](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)；本界面仍是行内确认。
+2. **生存烽火台和浆果喂食器复用绘制回调。** 两设施都建好的 24 帧中，绘制回调从 48 个降为每个渲染器固定 2 个。交替移营地、点火和熄火，252 条矩形/火焰指令不变。种子 52 生产模式验证保存读回后两设施及原有绘制仍出现，烽火台覆盖范围内外沿用原夜袭数值。区别于 G193 删除坐标对象、G207 的休息垫/木桩/鸡饲料槽。参考 [Phaser 复用绘图对象的实现思路](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)；不推断 FPS。
+3. **林缘篱笆、蕨和浆果固定像素中心只计算一次。** 同一组 24 帧（23 帧有篱笆）的投影坐标对从 163 个降为初始化 7 个。作物年龄、果实成熟、篱笆开关仍按最新快照绘制。生产 Chrome 确认重载后的 5 根篱笆柱和 9 个成熟标记在原位置，原花圃鹿迹和风痕回归通过。区别于 G120 鹿迹和 G153/G162 风向。参考 [Godot TileMapLayer 的格子中心投影](https://github.com/godotengine/godot-docs/blob/master/classes/class_tilemaplayer.rst)。
+4. **林缘原创 Frostveil Tundra Swans（霜幕苔原天鹅）。** 东岸浅水 (34,14) / (34,16)，水日 4–5 的 11:00–11:57。两只白羽黑喙天鹅错开低头，波纹短暂展开；减弱动态时都保持抬头，玩家距其两格内只藏起靠近的一只。生产模式逐帧读取实际金色喙像素，确认两只交替、时间和水位边界、减弱动态、独立避让及存档字节不变。无战斗、碰撞、掉落或外部素材。生态参考 [马里兰自然资源部](https://dnr.maryland.gov/wildlife/pages/plants_wildlife/tundra_swan.aspx)，表现参考 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+
+## 文件与验收
+
+- 生存绘制 144／单测 150／浏览器 77；冒险确认 52／浏览器 60；林缘固定设施 145／单测 68／浏览器 67；林缘门面 236／天鹅画法 45／数据 48／浏览器 88。所有新改 JS/TS 严格低于 240 行。
+- 15 道门禁、1,031 项单测、8 项模拟、3 条黄金回放、14 项最终生产 Chrome。总 gzip 1,538,393 B，原限额余量 1,607 B。
+- `Emberwood-Post-Baseline-212.patch`：23,857 B，SHA-256 `5ae808fef0cb4758b9c790967a2cd2fb0e50d6f32b35269d0637f0d8bc8156bd`。12 文件精确前像检查、正向套用、逐件比对和反向还原，本机反向试运行通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。没有改变存档格式、战斗/经济数值、VFX 接口或工作流。未暂存、提交、推送、部署、合并远端或重设基点。
+
+```tsx
+if (event.key !== "Escape") return;
+event.preventDefault();
+event.stopPropagation();
+if (!event.repeat) keep();
+```
+
+# Emberwood · 第 211 批 Windows 交接
+
+**任务**：让崩溃后的恢复弹窗隔离后台操作，减少林缘时刻格式和生存小地图绘制的临时对象，在林缘加入原创水生昆虫。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（426→434 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批 4 项，累计 **171 项**。
+
+## 改动、复现与验收
+
+1. **恢复弹窗：键盘不会误操作后台世界。** 生存模式触发故障后，旧版 World 按钮虽然被遮住，仍能取得焦点。新版用原生模态对话框，焦点留在恢复选项，I 不会打开后台背包，Esc 不会丢掉恢复画面；Tab 仍能到诊断链接、复制和返回标题。生产桌面 Chrome 及 320×340 模拟触屏均验证；冒险原有的标题定位、诊断复制路径及返回入口未改变。区别于 G184 只设置错误标题焦点以及 Cleartrace 的报告预览。参考 [W3C 原生模态交互模式](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+2. **林缘：时刻格式不再重复生成补零字符串。** 小时与分钟共用两位数字表；24 次普通格式化中补零调用 48→0，且不再每次创建映射数组。对 0–1440 及非标准数字输入逐一比对原输出，生产验证伐木的黄昏边界、过午夜的洞穴到达时间和旧地图标签。不同于 G97 整理重复源码和 G173 独立的生存时钟。参考 [Day.js 的 HH:mm 格式](https://github.com/iamkun/dayjs/blob/dev/src/index.js)。
+3. **生存：小地图复用视口原点和玩家投影坐标。** 每个地图实例保留一对内部坐标，24 次绘制从 48 个临时坐标降为 2 个；两个相互独立的地图交替移动、切换目标，Canvas 指令逐项相同。种子 52 中远处矿点仍显示 East 75 tiles 和箭头，营火仍显示 East 1 tile 且无箭头，原地形像素摘要也一致。不同于 G98 标记列表、G174 方位文字、G206 离屏未选中图钉。参考 [Phaser 相机的可复用输出坐标](https://github.com/phaserjs/phaser/blob/v3.90.0/src/cameras/2d/BaseCamera.js)；不推断 FPS。
+4. **原创 Reedneedle Water Scorpion（芦针水蝎蝽）。** 林缘东岸浅水 (33,12)，水日 4–5 的 08:40–09:19；细长芦色身体悬在水下，呼吸管伸到表面，前足偶尔抬起，水面泛一圈小波。减弱动态保留静止姿态；玩家距两格内昆虫藏起，芦苇保留。实测前足标记 x532／533、波纹、水位与时间窗口，存档字节不变。与 G21 冒险雪蝎蛉、G207 陆地伏蝽不同；无碰撞、伤害、采集或掉落。合并浅水绘制入口后，原豉甲、仙女虾和水便士的相对绘制顺序照旧。生态参考 [缅因大学](https://extension.umaine.edu/home-and-garden-ipm/fact-sheets/common-name-listing/water-scorpions/)，表现参考 [Godot AnimatedSprite2D](https://github.com/godotengine/godot-docs/blob/master/classes/class_animatedsprite2d.rst)。
+
+## 文件与验收
+
+- 恢复 104／浏览器 48；时钟 9／单测 19；小地图 164／单测 195；林缘门面 234／浅水层 17／水蝎蝽数据 43／画法 41／浏览器 106。新改 JS/TS 仍严格低于 240 行。
+- 15 道门禁、1,029 项单测、8 项模拟、3 条黄金回放、16 项最终生产 Chrome；另有 1 项窄屏模拟触屏通过。总 gzip 1,537,908 B，离原上限 2,092 B。
+- `Emberwood-Post-Baseline-211.patch`：19,131 B，SHA-256 `b17154599e5c0e318cb4a67363fa7918adf6d5b633b6cc67e9fa56ad54e274c9`。11 文件按精确前像检查、正向套用、逐件比对和反向还原，本机反向试运行通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。不改数值、存档格式、VFX 接口或工作流；未暂存、提交、推送、部署、合并远端或重设基点。
+
+```tsx
+panel.showModal();
+heading.current?.focus({ preventScroll: true });
+```
+
+# Emberwood · 第 210 批 Windows 交接
+
+**任务**：减少生存融化预报和动物助手绘制的重复工作，在林缘加入原创护巢鱼，让 Eternal 离开确认可先用 Esc 取消。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（420→426 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批 4 项，累计 **167 项**。
+
+## 改动、复现与验收
+
+1. **生存雪屋：同一天不再重复推算融化日期。** 24 次第 4 天检查，日历查询 96→4 次，仍显示最早第 7 天；跨天会重新算。缓存只记季节日期，暖季的实时暴雪仍可延后融化，天晴后恢复；种子 52 生产测试确认融化只发生一次，余温、供奉和读档保留。不同于 G105 加入预报文字。参考 [OpenTTD 按日期更新历法](https://github.com/OpenTTD/OpenTTD/blob/master/src/timer/timer_game_calendar.cpp)。
+2. **林缘原创 Emberbib Stickleback（焰腹刺鱼）。** 东岸缓水 (33,17)，水日 1–2 的 15:00–15:49；青灰背、珊瑚色腹，守固定的芦草巢，间歇扇动胸鳍。减弱动态时保持一帧，玩家靠近两格会藏起，巢还在。生产 Chrome 验证两个鳍像素位置 x533／534、水日和时间边界、活动期间不写存档。纯景观，无碰撞、战斗、采集、掉落或外部素材。生态参考 [USGS 的刺鱼护巢行为](https://nas.er.usgs.gov/queries/factsheet.aspx?speciesid=702)，表现参考 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **Eternal：Esc 先取消离开确认，再恢复游戏。** 确认区聚焦 Keep 或 Leave 时，第一次 Esc 只收起确认，焦点回到 Go to Survival Mode，暂停保留；按住 Esc 不会连着恢复，松开再按一次仍按原逻辑恢复。生产旧版对照第一次 Esc 就恢复，另回归 Enter 默认保留与点击 Leave 正常切换。只修改确认的键盘层级，不写存档或改 Eternal 计时。区别于 G187 初次加确认。参考 [W3C 对话框键盘取消](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+4. **生存：复用营地狐狸和松鼠的绘制条目。** 按工位复用条目，即使模拟每帧新建动物状态也可复用。对两个助手绘制 24 帧，条目和绘制坐标对象各从 48 个降为 2 个；切换助手顺序、携带、年龄、减弱动态仍得到相同的 192 条绘制记录（SHA-256 `0449c0b68619c2b76deacb92d2893233e273d32df396ec1ad50565538ed80721`）。种子 52 生产模式查看游戏画面确认狐狸和松鼠可见；自动化验证浇水仍保存，搬木和添火仍正确。不同于 G171/199 的动物、夜访客和场景道具，G176 的活动范围，G207 的设施绘制回调。不推断 FPS。参考 [Phaser 对象复用](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)。
+
+## 文件与验收
+
+- 雪屋详情 223／单测 113；林缘门面 238／刺鱼 JSON 36／画法 40／浏览器 78；Eternal 确认 74／暂停 86／浏览器 31；助手绘制 233／单测 100。新改 JS/TS 均严格低于 240 行。
+- 15 道门禁、1,027 项单测、8 项模拟、3 条黄金回放、10 项最终生产 Chrome。总 gzip 1,537,406 B，原限额余量 2,594 B。
+- `Emberwood-Post-Baseline-210.patch`：23,138 B，SHA-256 `bd5a573cebe546d17312d478ef683d8070e22f7c3b9e6fa1998fd5bc9b0f21b8`。11 文件按精确前像检查、正向套用、逐件对比和反向还原，本机反向试运行通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上部署。不改数值、存档格式、VFX 接口或工作流；未暂存、提交、推送、部署、合并远端或重设基点。
+
+```tsx
+if (event.key !== "Escape") return;
+event.preventDefault();
+setConfirming(false);
+```
+
+# Emberwood · 第 209 批 Windows 交接
+
+**任务**：减少生存蓝图价签和冒险拾取提示的重复更新，在耙浅滩前说明代价，保留冒险查阅中未改变的条目。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（411→420 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批新增 4 项，累计 **163 项**。
+
+## 改动、复现与验收
+
+1. **生存：蓝图价签没变就不替换文本节点。** 种子 52，Hand 与 Wood 来回切换 24 轮，原生产版发生 24 次节点更新，新版 0 次，原文本节点仍在。改选 Gate 后价签与选中项立即更新；材料缺口、解锁原因及失败不扣料的行为保留。不同于 G80 的面板显隐、G111/G164 的选项列表缓存。参考 [Lit 的原值比较](https://github.com/lit/lit/blob/main/packages/lit-html/src/lit-html.ts#L1383)。
+2. **林缘：耙浅滩前先显示自然补充会跳过两个被水淹没的黎明。** 同一规则值用于按钮与实际计数；旧版只预告食物和现有育苗带会被移除。生产实测北滩四库存：温和采集仍得 2 食物、留育苗带与 3 库存；耙取仍得 5 食物、清库存和育苗带，重载保留两次休养。回归验证计数 2→1→无、邻滩不受影响，单测一库存的例外。区别于 G115 耙后地图的倒计数和 G129 移除育苗提示。参考 [OpenTTD 预估成本的提示](https://github.com/OpenTTD/OpenTTD/blob/master/src/lang/english.txt)。
+3. **冒险：合并拾取计数时保留相同的提示底板。** 生产 Phaser 同一 Wood 提示从 +1 合到 +9，8 次原本重建底板的操作降到 0；112×40 尺寸、颜色、边框命令完全相同，文字仍更新。单测稳定重排 24 次没有清除命令，尺寸、颜色或缓冲被清空时仍重画。不动提示时间、合并规则或文字，不推断 FPS。区别于 G176 堆叠排序的临时数组。参考 [Phaser Graphics 命令缓冲](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/graphics/Graphics.js)。
+4. **冒险：重新选择当前查阅页不再销毁静态条目。** 实际打开 Baked Berry Cake 后重复点当前页及按 R 各 12 次，旧版每次重建，新版没有列表节点变动。按 U/R 真切换和 Esc 原焦点返回；生存查阅有实时附加条目，仍保持重读、切换、返回。不是 G70 世界查阅面板、G179 来源选择优先级或 G207 对话框描述。参考 [React 保留可复用子节点](https://github.com/facebook/react/blob/main/packages/react-reconciler/src/ReactChildFiber.js#L462)。
+
+## 文件与验收
+
+- 蓝图 236／浏览器 56；浅滩 105／单测 36／浏览器 74；提示主题 239／底板 64／单测 69／浏览器 49；查阅 195／浏览器 52。新改 JS/TS 全部严格低于 240 行。
+- 15 道门禁、1,025 项单测、8 项模拟、3 条黄金回放、12 项最终生产 Chrome；总 gzip 1,537,012 B、距离上限 2,988 B。
+- `Emberwood-Post-Baseline-209.patch`：24,882 B，SHA-256 `32439aa83e8aa4329d4147b845df193761340b200d3ae2cd6d3c910c0fedaf03`。11 个文件按精确前像正向检查、套用逐件核对、反向还原，且当前本机反向试运行通过。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上版本。没有数值、存档格式、VFX 接口或工作流变动；没有暂存、提交、推送、部署、合并远端或重设基点。
+
+```js
+const price = $("buildCost");
+if (price.textContent !== text) price.textContent = text;
+```
+
+# Emberwood · 第 208 批 Windows 交接
+
+**任务**：补齐制作按钮禁用时的配方上下文，复用生存挥砍朝向，为林缘洞穴加入原创滤食动物，无损压缩现有英雄贴图。
+
+**基线**：本机 `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区改动保留（398→411 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批新增 4 项，累计 **159 项**。
+
+## 改动、复现与验收
+
+1. **冒险制作：禁用按钮同时说明配方和原因。** 在两个成品堆叠都满的测试存档里，旧版 Chrome 辅助树中两张卡的 Craft 和 Craft batch 都只描述 Inventory full；新版分别读出 Bake Berry Cakes／Make Bandages 加同一原因。仍禁用、不进入键盘焦点，动作名、存档、份数和消耗不变，另测缺红浆果及可制作的 Warm Stone。不同于 G198 只加阻塞原因和 G206 只为可用按钮加配方。参考 [W3C 可访问描述的 ID 顺序](https://github.com/w3c/aria/blob/main/accname/index.html)。未声称已在实体读屏器上验收。
+2. **生存挥砍：手持武器与弧线共用同一朝向。** 24 个活跃挥砍帧、四个方向，`atan2` 从 48 次降到 24 次。站立、挥砍后段和砍树维持原次数；总共 744 条绘制记录逐条等效（SHA-256 `a48791afa44da11a824fe757622e4b3ff46c60cced3be817a915a91e5ec33f77`）。种子 52 的生产测试确认旧剑弧只在挥砍出现。与 G103 减少武器数据读取不同，伤害、范围、命中和动作顺序均未改。不推断 FPS。参考 [Phaser 的向量角度实现](https://github.com/phaserjs/phaser/blob/v3.90.0/src/math/angle/Between.js)。
+3. **林缘原创 Ochrepore Freshwater Sponge（赭孔淡水海绵）。** 固着在 Underriver Cavern 洞柱底部；低水的 Mud floor 不显示，高水的 High shelf 可见赭色浅层和深孔。小水流像素从孔口经过四个位置，不让海绵位移；减弱动态保留静态画面。生产 Chrome 验证两种水位、四个位置和停用动画前后测试存档字节一致。去掉新增生物的画图记录后，16 帧原地形及道具绘制顺序仍匹配原摘要。无碰撞、采集、战斗或掉落。生态参考 [美国国家公园管理局的淡水海绵资料](https://www.nps.gov/articles/freshwater-sponges.htm)，像素原创，表现参考 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+4. **五张英雄底色贴图无损变小。** 五张 128×128、每张 16 帧，以原有五至六种 RGBA 颜色建立精确索引。原始颜色和透明像素逐字节一致：4,805→3,606 B，少 1,199 B；逐文件 gzip 合计 4,903→3,721 B。原版和新版生产 Chrome 都验证 Phaser 中五张实际贴图像素摘要和全部 80 个切片坐标、32×32 尺寸一致。发光、法线、首页肖像和动画不改；不复制外部素材。参考 [Oxipng 无损流程](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt) 和 [Phaser spritesheet 加载](https://github.com/phaserjs/phaser/blob/v3.90.0/src/loader/filetypes/SpriteSheetFile.js)。
+
+## 文件与验收
+
+- 配方卡 171／浏览器测试 145；英雄绘制 157／单测 154；洞穴画布 106／地形顺序单测 60／海绵 JSON 22／画法 15／浏览器测试 93；五张 PNG／浏览器测试 84。所有新改 JS/TS 均严格低于 240 行。
+- 15 道门禁、1,024 项单测、8 项模拟、3 条黄金回放、15 项最终生产 Chrome 通过；总 gzip 1,536,770 B，距原上限 3,230 B。
+- `Emberwood-Post-Baseline-208.patch`：31,018 B，SHA-256 `42244192bfae48c881faff06fb8b56dd5e66be1a054b1b44e9ae1fedc304b247`。15 文件在精确前像上检查、正向应用、逐件核对、反向还原；本机原工作区反向干跑通过，勿重复套用。
+- 未验证 Firefox、WebKit、真实读屏器、实体触屏或线上部署。不改数值、VFX 接口、存档格式或工作流；未暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+const craftDescription = disabled
+  ? `${recipeTitleId} ${availabilityId}`
+  : recipeTitleId;
+```
+
+# Emberwood · 第 207 批 Windows 交接
+
+**任务**：修正冒险保存文件读取失败后的键盘重试，复用生存营地设施绘制回调，为物品查询补充可访问上下文，加入林缘原创伏蝽。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原有工作区保留（392→398 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 核对未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **155 项**。
+
+## 改动、复现与验收
+
+1. **冒险：读取文件失败后，可直接用键盘重试。** 模拟选择文件后浏览器异步拒绝读取；旧版重新启用 Import Save 但焦点丢失，新版回到 Import Save，并提示可再选一次。按 Enter 成功打开选择器，随后可校验、预览或 Esc 取消。实测失败及取消前后存档字节不变，挂起的确认导入也不抢回已移到另一按钮的焦点。区别于早先解析错误或确认失败的焦点路径；不改文件校验、锁或写盘。参考 [W3C 对话框的焦点返回](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+2. **生存：休息垫、尖桩和鸡食槽复用绘制回调。** 三种图案沿用当前营地坐标，调用顺序、视野剔除和建造弹动不变。模拟 24 次绘制与营地坐标变化，独立回调对象 72→3，1,638 条画图记录逐项相等（SHA-256 `89034255d3b882af63afc495776dfb210909eba536476a54d36f88ce02380b4e`）。生产 Chrome 验证种子 52 完成三个设施再重载后都绘制，并复测尖桩解锁和休息行为。不同于 G119 旧炉具回调和 G193 省去营火坐标对象。不推断 FPS。参考 [Phaser 对象复用](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)。
+3. **冒险与生存：物品查询让辅助技术知道正在查看哪件物品。** 保持原对话框名 Item lookup，将它的辅助描述关联当前物品标题。旧版描述为空；生产 Chrome 实验冒险可区分 Baked Berry Cake／Red Berries，生存从 Seeds 进入 Wheat 详情，再按 Back 恢复为 Seeds。原 R/U 优先级、查询内容、返回与 Esc 焦点不变。参考 [W3C 对话框辅助描述](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+4. **原创 Amberhook Ambush Bug（琥钩伏蝽）。** 林缘南草甸 (16,18)，12:05–12:44。橄榄琥珀色小虫伏在浅色花头上，一只小蠓飞过时合拢前足；减弱动态只显示候伏姿态，玩家靠近两格虫藏起、花仍在。生产 Chrome 验证实景两姿态标记 x263／264、飞行阶段与原存档字节不变。纯视觉，无碰撞、掉落或玩家伤害。参考 [明尼苏达大学伏蝽资料](https://entomology.umn.edu/jagged-ambush-bugs) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+
+## 文件与验收
+
+- 冒险导入 239／冒烟 165；营地绘制 138／单测 110／冒烟 52；查询 185／冒烟 67。
+- 林缘地图 236／伏蝽 JSON 15／绘制 31／冒烟 71。新改 JS/TS 均低于 240 行。
+- 15 道门禁、1,023 项单测、8 项模拟、3 条黄金回放、11 项最终生产 Chrome；另有 22 项先前导入和营地定点回归通过。总 gzip 1,537,735 B，离原上限 2,265 B。
+- `Emberwood-Post-Baseline-207.patch`：21,105 B，SHA-256 `1d1e1201731ece2ebc1504f854923753685db8dc8ab7016e0431ae48c4db9ab9`。11 文件按精确前像在隔离区正向应用、逐文件核对、反向还原及原工作区反向干跑通过；本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器及线上版本。不改 VFX 接口、数值、存档格式或工作流；未暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+if (!fieldset || busy) return;
+```
+
+# Emberwood · 第 206 批 Windows 交接
+
+**任务**：明确冒险制作按钮对应的配方，省掉生存小地图非选中离屏图钉的角度计算，添加林缘原创暮间生物，并无损压缩短斩贴图。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（385→392 个未提交或未跟踪条目，零暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 核对未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批 4 项，累计 **151 项**。
+
+## 改动、复现与验收
+
+1. **冒险制作按钮可读出当前配方。** 可用的 Craft 和 Craft batch 关联卡片上已有的配方标题；旧版可访问描述为空。桌面单次／Shift 批量和触屏批量在测试中均保留原按钮标签、份数与消耗，浆果蛋糕按钮说明是 Bake Berry Cakes。禁用后依然说明背包满或缺红浆果，不用配方名覆盖阻塞原因。不涉及 G135 的锁定配方 Ingredients 按钮或 G198 的禁用说明。参考 [W3C 按钮模式](https://github.com/w3c/aria-practices/blob/main/content/patterns/button/button-pattern.html)。
+2. **生存小地图：离屏且未选中的图钉不再计算箭头。** 24 帧中两个未选中离屏标记的 `atan2` 48→0；比较选中箭头、可见点与边界绘制指令的摘要仍为 `3720ef86de86a5b84d2b5ddc4d6c197565b1b1e09df75dc954e6cace28a77767`。种子 52，选中东侧 75 格外的矿点有箭头，返回近处营火即收起，原距离/方位与选中状态不变。区别于 G98 图钉扫描、G174 方位文字缓存；不推断 FPS。参考 [Phaser 相机视口裁剪](https://github.com/phaserjs/phaser/blob/v3.90.0/src/cameras/2d/BaseCamera.js)。
+3. **原创 Rimecrest Striped Skunk（霜纹臭鼬）。** 林缘南侧草地 (21,18)，17:40–17:59，深灰身形和浅色背纹。正常动态时标记在 x345／346 间移动；离 3–4 格时举尾站定，接近两格后藏起。减弱动态时停在静止姿态；视觉出现和动画不写存档，不加喷射、伤害或掉落。参考 [NPS 尾部警戒姿态](https://home.nps.gov/deto/learn/nature/weasels.htm) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+4. **冒险短斩贴图无损压缩。** 240×48 的五帧贴图从 486 降至 315 B（约 35%），使用原有颜色的精确索引调色板。独立解码原始 RGBA（含透明位）一致，生产 Phaser 中五帧的切片位置、48×48 尺寸和 Chrome Canvas 摘要一致。原本的旋转、出招、隐藏和水墨回归保持。与 G202 的短斩对象写入优化不同，此改动只替换同样像素的文件，不改变 VFX 接口或引入依赖。参考 [Oxipng 无损压缩手册](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt)。
+
+## 文件与验收
+
+- 配方卡 169／测试 97；小地图标记 73／单测 59／测试 54。
+- 林缘地图 234／臭鼬 JSON 34／画法 30／测试 65；短斩贴图 1 张／测试 126。
+- 15 道门禁、1,022 项单测、8 项模拟、3 条黄金回放、8 项生产 Chrome 通过。总 gzip 1,537,461 B，距原上限 2,539 B。
+- `Emberwood-Post-Baseline-206.patch`：17,778 B，SHA-256 `50dfcf91a64ff3c4b9e8b64828ff2066341be6c5dfc3cd5df093f988c715b21a`。11 文件在精确前像上正向应用、逐件核对（含二进制）、反向还原和原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上版。未改数值、VFX 接口、存档格式及工作流。无暂存、提交、推送、部署、合并远端或重设基点。
+
+```ts
+if (!selected && !(x >= 0 && x < width && y >= 0 && y < height)) return;
+```
+
+# Emberwood · 第 205 批 Windows 交接
+
+**任务**：给冒险存档替换按钮补充辅助说明，加入林缘原创灰苔跳蛞蝓，复用生存掉落堆布局，无损精简冒险导航贴图。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（377→385 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）。本批新增 4，累计 **147 项**。
+
+## 改动、复现与验收
+
+1. **冒险存档替换按钮能说明文件和后果。** 复用已显示的文件名、替换或首次导入说明，以及通过校验的区域／时间／营火等级。旧版 Replace Save 的可访问描述为空。生产 Chrome 中，有效存档的确认按钮能读出这三项；篡改文件不伪造检查点，默认仍聚焦 Cancel，Esc 和校验失败不改变存档。原功能、验证和写入不改。区别于之前只显示检查点、导入失败反馈及提示先导出。参考 [W3C 按钮可访问说明](https://github.com/w3c/aria-practices/blob/main/content/patterns/button/button-pattern.html)。
+2. **原创 Ashmoss Jumping Slug（灰苔跳蛞蝓）。** 林缘西侧松荫 (8,7)，17:10–17:54；蓝绿灰苔配色，距离 3–4 格才卷起，离远保持伸展，靠近两格藏起。生产 Chrome 测得像素标记 15／5；减弱动态保持伸展，动画不写存档，无碰撞、伤害和掉落。区别于 G78 冒险旧地窖夜间会自行伸缩和平移的蛞蝓。参考 [美国鱼类及野生动物管理局的潮湿针叶林栖息资料](https://downloads.regulations.gov/FWS-R1-ES-2020-0067-0004/attachment_10.pdf#page=42) 与 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+3. **生存掉落堆按物品种类数复用排列。** 静态行列偏移按数量共享，物品种类顺序、居中、不满行、浮动、落地弹动、遮罩和拾取路径不变。三堆各四种物品、24 帧的行号计算 288→4（涵盖仍在运动的物品）；504 条有序绘制指令完全相同，SHA-256 `17eca62838d381fc48414ecf3da7b8afc1d93ad5ff47ad264e72da9a126bf634`。生产 Chrome 复验地面堆、拾取、重载和收割路径。区别于 G94 缓存物品种类与 G191 复用弹跳对象。不推断 FPS。参考 [PixiJS Tilemap 复用未变几何布局](https://github.com/pixijs-userland/tilemap/blob/main/src/Tilemap.ts)。
+4. **冒险三张指路素材无损减小。** 旧磨坊灯 744→443 B、矿洞路牌 213→171 B、返程旗 204→147 B，合计节省 400 B。独立解析证明原始 RGBA（含透明像素）全部保持；生产 Chrome 核查地图实例纹理，18,432 个 RGBA 字节的前后摘要、大小、原点和实际地图坐标均一致，磨坊灯的 PNG 文本元数据逐字节保留。区别于旧批木屋、矿脉贴图，不改许可或依赖。参考 [Oxipng 无损索引与过滤](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt)。
+
+**历史去重**：此前报告的 G204 累计 145，野生采集提示已由 12 月 4／5 日的旧补丁覆盖，林缘重开后果说明已在 G190 交付。两项仅算 Windows 复验，基数修正为 143。本批加 4 为 147，先前已经公开的其他扣除不重算。G205 中另有天气与空手实验因旧补丁已做而在验收交付前撤下，没有计入。
+
+## 文件与验收
+
+- 存档确认 77／测试 72；林缘地图 232／蛞蝓 JSON 15／画法 29／测试 66。
+- 地面堆 164／单测 96；导航贴图 3 张／生产测试 81。新改 JS/TS 均低于 240 行。
+- 15 道门禁、1,021 项单测、8 项模拟、3 条黄金回放、8 项生产 Chrome 通过。总 gzip 1,537,374 B，距原上限 2,626 B。
+- `Emberwood-Post-Baseline-205.patch`：19,740 B，SHA-256 `1ba4935896cb3cbe99fce444bc97bff06efdc6c4a08dbb884de0971362f832f0`。12 文件（含 3 张 PNG）在隔离前像正向应用、文本／二进制逐文件核对、反向还原和原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上版。数值、VFX 接口、存档格式和工作流未变；无暂存、提交、推送、部署、合并云端补丁或重设基点。
+
+```js
+const { dx, dy } = layout[i];
+const finalX = x + dx - 6;
+const finalY = landingY - dy;
+```
+
+# Emberwood · 第 204 批 Windows 交接
+
+**任务**：明确野生采集回执和林缘重开的后果，减少冒险夜幕位置写入，加入一只原创河岸鸟。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（369→377 个未提交或未跟踪条目，零暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定基点 2026-12-11 17:44:30.095296 UTC，美东 12:44:30。本批 4 项，基点后累计 **145 项**。
+
+## 改动、复现与验收
+
+1. **生存野生采集显示物品和实际掉落数量。** 种子 52，在起点北侧收野生浆果。旧版旅程日志出现连写的 `Pick it upWild Berries, Close to pick up.`；新版显示 `Wild Berries ×2 dropped nearby. Move closer to collect.`。使用已有 `wildForageYield`；拾取后原库存 2 份、该格不再有掉落，F1 重载后的再生时钟和恢复采集不变。不同于栽种后回执或矿物、动物掉落。参考 [Luanti 农耕产出说明](https://github.com/luanti-org/minetest_game/wiki/Farming)。
+2. **林缘重开对话框把原有后果说明提供给辅助技术。** 辅助描述关联当前设备进度会被替换的可见说明；旧版该对话框可访问描述为空。真实 Chrome 键盘测试中，默认焦点仍在 Keep playing；Enter 和 Esc 取消均保留原存档字节，主动确认仍回到 Day 1 08:00，旧标签不能覆盖新存档。不同于另一个带地图继承的对话框。参考 [W3C 模态对话框模式](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+3. **冒险夜幕纹理重绘时不重复设置未移动的位置。** 在固定相机格内改变暗度，旧版 24 次同位置写入，新版为 0，仍重画 24 次；平移跨一格仍写入一次，天亮仍隐藏。比较 24 个格内样本和 1 个跨格样本，画布 RGBA、位置、透明度和尺寸的 SHA-256 同为 `b12ce3413d4ce70977c0bd18fca6034d9a05ad0f9b4e1f37ad130e4378e7e0a0`。不推断 FPS；不同于旧批次的显隐、透明度或灯光图层写入。参考 [Phaser Transform.setPosition](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/components/Transform.js)。
+4. **原创 Siltbrow Woodcock（泥眉丘鹬）。** 林缘湿河岸 (32,18)，07:05–08:04，圆身长嘴，低头探湿土。生产 Chrome 验证两姿态标记索引 43／69、减弱动态停在站立姿态、靠近两格或时段外不出现。动画不写存档，无碰撞、掉落或伤害。参考 [Cornell 丘鹬栖息与觅食资料](https://www.allaboutbirds.org/guide/American_Woodcock/lifehistory) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)；像素原创。松鸦候选因旧批已有相近题材，未采用或计数。
+
+**历史去重**：G202 的永恒首领状态栏已在 G82 交付，G203 的雪莓栽种提示由早先通用栽种修复覆盖。保留当前代码和复验，扣除这两次重复；G203 审核后为 141，G204 加 4 为 145。先前已宣布的去重不再重复扣除。
+
+## 文件与验收
+
+- 野采代码 201／测试 101；林缘页面 205／重开测试 46；夜幕 115／测试 101。
+- 林缘画图 230；丘鹬 JSON 36／画法 33／测试 61。全部新改 JS/TS 严格低于 240 行。
+- 15 道门禁、1,020 项单测、8 项模拟、3 条黄金回放、15 项生产 Chrome 全过，最终源码再跑 4 个定点场景全过。总 gzip 1,537,542 B，距原上限 2,458 B。
+- `Emberwood-Post-Baseline-204.patch`：14,885 B，SHA-256 `4c6e7ef66732293d171683469b64cbe23dcc7743c569c6e5ac87163b68cc5b93`。10 文件精确前像正向干跑、应用、核对、反向还原和原工作区反向干跑通过。仅源码差异，本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上版。无数值、VFX 接口、存档格式或工作流改动；未暂存、提交、推送、部署、合并云端补丁或重设基点。
+
+```ts
+if (this.image.x !== x || this.image.y !== y) this.image.setPosition(x, y);
+```
+
+# Emberwood · 第 203 批 Windows 交接
+
+**任务**：复用生存建筑绘制对象，明确雪莓栽种与锁定英雄说明，增加林缘水獭。另独立查看现有 GitHub 截图差异。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（363→369 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 核对未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC，美东 12:44:30；本批新增 4 项，累计 **143 项**。
+
+## 改动与复验
+
+1. **生存建筑和地板复用绘制记录。** 按可见格缓存中稳定的建筑条目，用弱引用保存坐标和绘制回调；不同建筑快照生成独立记录。24 帧的墙体绘制记录从 24 个降到 1 个，两座建筑的内部绘制回调由 48 个降到 2 个；地板仍在同一阶段先画，墙体仍进入深度排序，遮挡和建造弹动按当前帧处理，移出视域不画。实际生产 Chrome 复验地板、墙、围栏与两种门方向的接缝。不同于 G199 遗迹道具或 G201 遗迹透明像素。参考 [Phaser 对象复用](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)。
+2. **生存雪莓栽种反馈用自然语句。** 成功后显示 `Planted Snowberry Bush. Water and fertilizer help it grow faster.`，修复旧句粘连；不改变消耗、生长或栽种条件。种子 52 真正使用 Snowberry Cutting，2→1，格 (5,17) 恰好一株，重载仍同；旧版可复现连写。与普通小麦种植、不可种地形和已占用反馈不同。参考 [Luanti 农耕文档](https://github.com/luanti-org/minetest_game/wiki/Farming)。
+3. **锁定英雄时，永恒入口能解释为何不可用。** 复用已显示的英雄解锁条件作为 Eternal Mode 按钮的辅助说明，同步保留 New Game 原关联。Chrome 实测键盘选 Gale 后按钮仍禁用，旧版描述为空、新版返回解锁条件；换回 Lin 按钮可用且不再留下旧说明。跨标签永恒纪录刷新不变。参考 [W3C 按钮说明关联](https://github.com/w3c/aria-practices/blob/main/content/patterns/button/button-pattern.html)。
+4. **原创 Mosswake River Otter（苔涟水獭）。** 林缘 (34,17) 东侧回水道，15:10–16:24，水位周期第 1/2/7 日。细长尾、浅色下巴和一小段水纹，前伸时下潜一像素。生产 Chrome 验证标记 x554→555、减弱动态时静止、低水和两格内不出现、动画不写存档。无额外碰撞、掉落或伤害。参考 [NPS 北美水獭](https://www.nps.gov/mnrr/learn/nature/river-otter.htm) 与 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+
+**不计数的 GitHub 只读排查**：[现有截图工件](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48930054072/artifacts/16603625548) 的两个契约差异图分别为 74／61 个标红点，分布在标题和文字的细小边缘，不在外框或按钮轮廓。尚未在相同 Noble 容器复现，不定性为代码、字体或布局缺陷；未改参考图、门槛、工作流或线上。基准历史更新不等于游戏已发布。
+
+## 文件与验收
+
+- 建筑渲染 221、单测 95；栽种 233、冒烟 57；标题 231、冒烟 39。
+- 地图 228、水獭数据 31、绘制 36、冒烟 63。
+- 15 道门禁、1,020 单测、8 模拟、3 黄金回放、8/8 生产 Chrome（栽种测试修正其读存档的字段后重跑）。总 gzip 1,537,299 B，距原上限 2,701 B。
+- `Emberwood-Post-Baseline-203.patch`：17,225 B，SHA-256 `bd1fd46539dc01925bb8b6c4c79a9fb49f02c6da9329b7c5a1b0930cf3c8bb53`。10 个文件在隔离前像正向应用、逐文件核对、反向还原及原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术或线上版。未暂存、提交、推送、部署、合并云端补丁或重设基点；VFX、存档格式、数值和工作流不变。
+
+```js
+if (!links.inView(actor.x, actor.y)) continue;
+if (kind === "floor") actor.draw();
+else actors.push(actor);
+```
+
+# Emberwood · 第 202 批 Windows 交接
+
+**任务**：减少冒险短斩和永恒 Boss 读数的重复工作，明确永恒准备的自动开战时间，并添加低水期原创龟。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（355→363 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC，美东 12:44:30；本批 4 项，累计 **139 项**。
+
+## 改动与复验
+
+1. **冒险短斩只写入变化过的精灵属性。** 同帧图块、原点、位置、角度、缩放和显隐不重复提交；空闲只在首次收起时隐藏。实际 Chrome 复验相同姿势 24 帧把六种写入合计 144→0；另验证从第 0 帧到第 2 帧，位置、90° 转向、1.5 缩放和停止画面一致。原 Ink 黑墨轨迹及清理回归通过；不同于旧批次的未使用 Graphics 清空和冲刺残影。参考 [Phaser Texture.setFrame](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/components/Texture.js)。
+2. **永恒 Boss 读数不再为筛选创建敌人数组。** 直接遍历自有对象键，只显示永恒中健在的 Boss；无 Boss、单个名称与两个 Boss 文案不变。真实第一波出现 Old Mill Overseer，24 次 HUD 读取对敌人表的 `Object.values` 24→0，移除测试 Boss 后仍显示下一波倒计时。仅改 HUD 读取，不改生成或战斗。参考 [Phaser Group 直接计数](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)。
+3. **永恒准备面板明确提示自动开战。** 倒计时写为 `Combat starts automatically in Ns`，并与进入时聚焦的面板关联，不新增逐秒播报。旧 Chrome 可见倒计时但面板说明为空；新版手动开始和到时自动开战均复验，空武器仍可基础攻击。参考 [W3C 关于让用户知晓时限的说明](https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html)；不声称满足所有时限标准。
+4. **原创 Emberrim Painted Turtle（烬缘彩龟）。** 林缘水位周期第 3/4 日、13:15–14:19，在 (33,6) 北岸浅水浮木上，橄榄色甲壳配短红边，会伸头。实景标记 x539→540/541，减弱动态静止，靠近两格、涨水及时段外均不出现；不修改碰撞、掉落或存档。参考 [NPS 彩龟晒背习性](https://home.nps.gov/bica/learn/nature/painted-turtle.htm) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+
+## 文件与验收
+
+- 短斩渲染 172、冒烟 102；Boss 读数 71、冒烟 93；准备面板 226、冒烟 53。
+- 林缘门面 226、彩龟数据 35、绘制 36、冒烟 63。
+- 15 道门禁、1,019 单测、8 模拟、3 黄金回放、10/10 生产 Chrome。总 gzip 1,537,021 B，距原上限 2,979 B。这里是本地构建验收，不代表线上已发布。
+- `Emberwood-Post-Baseline-202.patch`：16,095 B，SHA-256 `98c9c3c7fa5b5aa6618e554adf2068f323cbb0211e8adba4fead6d8da21134f7`。10 文件在隔离的精确前像上正向应用、逐文件核对、反向还原及原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助设备或线上版。未暂存、提交、推送、部署、合并隔离补丁或重设基点；VFX、存档格式、数值、工作流不改。
+
+```ts
+if (image.x !== x || image.y !== y) image.setPosition(x, y);
+if (image.rotation !== facing) image.setRotation(facing);
+```
+
+# Emberwood · 第 201 批 Windows 交接
+
+**任务**：精简生存遗迹逐帧像素查找，新增林缘卷身马陆，写清取水和水面建造的反馈。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（347→355 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC，美东 12:44:30；本批 4 项，去重后累计 **135 项**。
+
+## 改动与复验
+
+1. **生存遗迹只遍历有颜色的像素。** 一次预处理图案，只存有色像素的相对坐标；绘制仍使用实时颜色、缩放、发掘形态和冰箱图片加载状态，没有合并矩形以免改变亚像素边界。与 G199 的绘制对象复用是两个不同步骤。2,160 个前后组合覆盖正常、未加载、已加载冰箱图片，格子遍历 90,720→61,290，56,352 条画布操作的顺序、颜色和坐标完全一致（SHA-256 `e819568fb8af6c637f4190311897f70e6b3547d6aab088db066b9714e1b8ae24`）。生产版复验驿站发掘图案、E 提示及遗迹一次性掉落。参考 [Phaser 像素图生成](https://github.com/phaserjs/phaser/blob/v3.90.0/src/create/GenerateTexture.js)。
+2. **林缘原创 Brackenband Millipede（蕨纹马陆）。** 08:35–09:24 在 (11,9) 松树落叶里卷曲和伸展，铜褐环节与浅色头端，靠近两格隐藏。Chrome 在实景画布验证卷起和展开标记 184→188、减弱动态不动、时段和近距条件、存档字节不变。无碰撞、掉落或伤害。不同于已交付的蜈蚣或洞窟等足类；参考 [Clemson University 马陆栖息及卷身说明](https://hgic.clemson.edu/factsheet/millipedes/) 与 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **生存取水明确区分补满和本来就满。** 用 Watering Can 代替旧句里的 canteen，真实井边从 0/6→6/6 时显示 `Watering Can refilled: 6/6.`；再次取水显示 `Watering Can is already full: 6/6.`，数量仍是 6。被动水井升级、F1 文案和旧快栏读数不变。参考 [W3C 状态消息](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html)。
+4. **生存水面建造失败现在说明原因。** 水面提示 `Can't build on water. Choose solid ground.`；其他不可建地形和“空地被占用”区分，不改地形许可列表。生产版种子 52 的隔离水格复现旧提示含混；新版未扣木、未建物，移到邻近实地后正常建成墙并扣木；人物仍占格时原提示照旧。参考 [Luanti 建造时的地形判断](https://github.com/luanti-org/luanti/blob/master/builtin/game/item.lua)。
+
+**不计数维护**：G200 飞鼠冒烟曾在浏览器还未排入第一帧时取样。测试现在先等绘制回调排队再确认至少 36 个真实执行的帧，连续 5 次通过。仅改测试，不改动物或夜间系统。
+
+## 文件与范围
+
+- 遗迹绘制 205、单测 55；林缘地图 224、马陆数据 32、绘制 28、冒烟 61、原飞鼠冒烟 129。
+- 水壶逻辑 123、井边冒烟 94、耕作冒烟 184；建造逻辑 154、水格冒烟 55。
+- 15 道门禁、1,019 单测、8 模拟、3 黄金回放。生产 Chrome 17 项独立用例通过：原组 16 项通过，唯一失败的飞鼠等待条件修正后复跑 5/5，仅计 1 项。总 gzip 1,536,650 B，距上限 3,350 B。
+- `Emberwood-Post-Baseline-201.patch`：17,915 B，SHA-256 `e2770371ad739e7219a62edc9679bdc05e09b7aed6f44b51b294115387e76846`。12 个文件经隔离精确前像正向应用、逐文件核对、反向还原及原工作区反向干跑。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、实际辅助设备或线上部署。未暂存、提交、推送、发布、合入云端补丁或更改基点，VFX、存档格式、游戏数值与工作流不改。
+
+```ts
+const pixels =
+  (spent ? spentPixels[silhouette] : undefined) ?? intactPixels[silhouette];
+```
+
+# Emberwood · 第 200 批 Windows 交接
+
+**任务**：降低林缘动画的重复排序，新增夜间滑翔动物，写清生存制作和返回标题，并修复旧营火提示的回归。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（338→347 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 核对未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC，美东 12:44:30；历史核对扣除 G190.1、G190.3、G192.4、G193.3、G194.3、G195.3 六项重复，G199 从 133 订正为 127。本批新增 4 项，累计 **131 项**。不改历史补丁、Git 或基点。
+
+## 改动与复验
+
+1. **林缘只在游戏快照变化时重建景物深度排序。** 按不可变游戏快照缓存排序后的景物列表，绘制时仍使用当帧时间。真实生产 Chrome：静止 24 个渲染帧触发排序 24→0，移动一格重排一次；28 帧像素 SHA-256 与未修改生产版逐帧相同。对比列表本身的 SHA-256 为 `952f483e6d8c4fba52ff37978b84592493d6284bba9a735ac70ad45db51884ae`。另外验证夜间巡逻、伐木、减弱动态和离屏场景。区别于以前地形/水面/风锚缓存。参考 [PixiJS sortDirty 实现](https://github.com/pixijs/pixijs/blob/dev/src/scene/container/container-mixins/sortMixin.ts)。
+2. **原创 Glintfold Flying Squirrel（闪褶飞鼠）。** 林缘 18:05–18:54 之间，在 (27,5) 到 (25,7) 两株松树间短暂滑翔，张开浅色翼膜、尾巴沿斜线跟随，两端二格内接近会隐藏。生产 Chrome 在真实暮色测试休息、飞行、落枝眼像素分别为 438,69、433,73、406,101；改用独立绘制时钟，验证动画不写存档，减弱动态停在起点。无额外战斗、掉落或碰撞。参考 [美国鱼类及野生动物管理局](https://www.fws.gov/species/carolina-northern-flying-squirrel-glaucomys-sabrinus-coloratus) 与 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **生存：熄火时的背包配方指向实际加燃料入口。** 原句把 T 说成直接取柴，现在提示 `At camp, open the Technology tree and add fuel.`。种子 52 在熄火营地面包按钮不可用，对照状态 2 小麦/2 木头/0 面包；添 1 木后制作，验证 0 小麦/1 木头/1 面包。不重复旧的“缺小麦”或 F1 火堆提示。为满足行数，把原预览绘制移至私有模块，原帧和绘制内容逐行一致。参考 [Cataclysm-DDA 的制作帮助](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/data/core/help.json)。
+4. **生存切换菜单明确先返回标题。** 按钮从 `Adventure Mode` 改为 `Return to title`，解释随后可启动冒险；拒写时说明可以留在生存或重试。种子 52 验证继续生存后焦点复还、保存失败留在原页、恢复写入后到标题菜单、重新选择生存仍载入原世界。未改变导航或存档条件。参考 [W3C 描述性标签](https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels.html)。
+
+**不计数兼容修复**：恢复 G75 在 230/240 燃料时的准确 `Fill to 240 fuel` 提示，木头和炭均不再在这个条件下宣称可加完整名义值。实际只补 10、只消耗一份木头且只保存一次；焦点原样，低燃料仍显示 `+30 fuel`。未恢复其他历史重复项或重写旧交付。
+
+## 文件与验收
+
+- 林缘门面 222、深度冒烟 104、飞鼠数据 40/绘制 38/冒烟 116。
+- 制作模块 211、预览 65、冒烟 48；模式 156、输入 202、冒烟 54；燃料面板 197、冒烟 201。
+- 15 道门禁、1,017 单测、8 模拟、3 黄金回放、26 项独立生产 Chrome 用例通过（分组执行；飞鼠最初的测试把夜间仿真时钟和动画时钟同时推进，修正测试后两个独立运行通过）。最终总 gzip 1,536,341 B，距上限 3,659 B。
+- `Emberwood-Post-Baseline-200.patch`：29,276 B，SHA-256 `ef8b59e869f3e37b58778aaf9d3cfcb35dcd7d0c39a587c7fa96f19eaf95c6ed`。13 文件在隔离精确前像上正向应用、逐文件核对、反向还原和原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术或线上部署。未暂存、提交、推送、部署或合并隔离补丁；VFX、存档格式、数值与工作流不改。
+
+```ts
+if (state !== lastDepthState) {
+  sortedProps = sortProps(state);
+  lastDepthState = state;
+}
+for (const prop of sortedProps) prop.run(tick);
+```
+
+# Emberwood · 第 199 批 Windows 交接
+
+**任务**：复用生存遗迹绘制对象，新增原创林缘翠鸟，并写清营火升级与空快捷栏。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（331→338 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **133 项**。
+
+## 改动与复验
+
+1. **生存遗迹复用每个可见道具的绘制对象。** 用弱引用按道具身份保留绘制对象和回调，继续更新当前坐标、已探索状态及玩家位置。24 帧从 24 个对象降到 1 个，包含坐标变化一共是 25→1；稳定帧画布调用完全一致，移出画面仍跳过。种子 42 的真实生产 Chrome 验证埋藏驿站靠近时有 E，发掘后重进时没有 E、改用已发掘轮廓和颜色；铜镐、金刚杵、重载、交易和存档重试不改。参照 [Phaser Group 的对象复用](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)，这里未引入对象池依赖。
+2. **林缘原创 Slatebelt Kingfisher（岩带翠鸟）。** 在 (31,3) 北岸松枝上，11:40–12:57 且水道处于周期日 1/2/7 时观察水面。用蓝灰冠羽、浅颈环和长喙区别于此前雀类。Chrome 验证在观测时段边界之外不出现（11:39 和 12:58），低水日第 4 日不出现，接近三格藏起，普通动态眼坐标 512,38 / 513,39，减弱动态静止。存档字节不变，无战斗、碰撞或掉落。参考 [Audubon 翠鸟栖息与观察行为](https://www.audubon.org/field-guide/bird/belted-kingfisher) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素原创。
+3. **冒险营火升级文案说清收益。** 二、三级卡片都显示 `The fire lights a larger area and supports higher-tier recipes.`，替换旧句中的 “higher-level formula”。真实制作验证 1→2→3、材料余额 0、升级完成状态及重读。只改卡片文字，不改变解锁条件或已做过的升级收据。参考 [Cataclysm-DDA 的营地升级说明字段](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/BASECAMP.md)。
+4. **生存空快捷位明确写 `Empty slot`。** 原来悬停和辅助名称中的 `Space` 容易误解为空格键。生产测试核对主快捷栏、背包编辑栏的空位，并验证把木材移入 8 号后 5 号正确变空；数量、快捷键、分配和存档格式不变。参考 [W3C 的说明性标签](https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels.html)。
+
+## 文件与范围
+
+- 遗迹渲染 211、单测 124、发掘冒烟 110；翠鸟数据 38、绘制 36、地图门面 209、冒烟 64。
+- 营火文案 140、冒烟 80；快捷栏 236、冒烟 75。变更代码均小于 240 行。
+- 15 道门禁，1,017 单测，8 模拟，3 黄金回放，11/11 生产 Chrome。三项体验更改均在改前复现失败，遗迹单测改前则为 25 个对象。
+- 总 gzip 1,535,976 B，距原上限 4,024 B；相比上批多 339 B，未声称帧率收益。
+- `Emberwood-Post-Baseline-199.patch`：19,210 B，SHA-256 `06c98057e3d08beeaf7962ad23053c10a6ebf8e081785b6233ecc6d1c3bae8ee`。全 11 个文件在隔离的精确前像上正向应用、逐文件核对、反向验证及原工作区反向干跑通过。本机已应用，不必重复。
+- 未测试 Firefox、WebKit、实体触屏、真实辅助技术或线上部署。未暂存、提交、推送、部署、合并云端补丁或重置基点。VFX、数值、存档格式和工作流不变。
+
+```js
+let actor = encounterActors.get(p);
+// First encounter creates actor.draw; subsequent frames update its live fields.
+actor.spent = spent;
+actor.player = player;
+```
+
+# Emberwood · 第 198 批 Windows 交接
+
+**任务**：无损缩小冒险木屋和生存矿脉贴图，减少生存光标查找分配，并准确描述林缘和冒险的可用操作。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区（324→331 个未提交或未跟踪条目，零暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **129 项**。
+
+## 改动与验收
+
+1. **木屋与矿脉贴图无损压缩。** 使用精确索引调色板，80×76 的冬季木屋 3,384→1,485 B，64×16 的铜铁矿脉 612→290 B，合计 3,996→1,775 B。独立 PNG 解码比较原始 RGBA（含透明 RGB），Chrome Canvas 另比较 28,416 字节，零差异。生产 Chrome 确认木屋实际在镜头内且可渲染，四个矿脉子图按 0/16/32/48 起始坐标读入。原贴图许可不改。与 G196 的树、石、设施三张不同。参考 [Oxipng 调色板](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt)。
+2. **生存光标直接检查野生动物首个匹配。** 不再为每次查找创建谓词闭包，24 个同条件帧的查找回调 24→0；空数组/无匹配继续读野生植物或矿脉；优先级仍是冰洞、栽培植物、动物、野生植物或矿脉。单测前版 26 次回调（24 帧及两次无匹配）后版 0，画布字串一致。Chrome 种子 52 观察草兔标签，并复验皮毛落地、收取、狐狸喂食以及冰洞、树苗、树桩名称。参考 [Phaser GetFirst](https://github.com/phaserjs/phaser/blob/v3.90.0/src/utils/array/GetFirst.js)。
+3. **林缘只在自动行走时把 Esc 标为可用。** 没有路线时仍显示停止按钮，但不再暴露一个当前无法执行的快捷键；点击停止、Esc 取消路线、不额外走步或耗时、取消伐木队列、焦点以及存档行为均不变。旧生产版在初始禁用状态错误保留 Escape；新版经生产浏览器复验。参考 [W3C aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)。
+4. **冒险制作按钮可读出当前禁用原因。** 保留原有配方提示与实际按钮名称，在禁用的单次/批量制作控件上关联现有提示，不添加额外可见文字。生产 Chrome 检查单次按钮的 `Inventory full` 和触屏批量按钮的 `Missing Red Berries`；真实制作、耗材、数量和存读档与旧回归相同。旧生产版两项描述皆为空。参考 [W3C ARIA APG Button](https://github.com/w3c/aria-practices/blob/main/content/patterns/button/button-pattern.html)。
+
+## 文件与范围
+
+- `rendererCursor.js` 157、光标单测 80、野生动物冒烟 119。
+- `ForestMap.tsx` 137、停止行走冒烟 79；`RecipeCard.tsx` 166、批量制作冒烟 95；PNG 冒烟 85。
+- 15 道门禁、1,016 项单测、8 项模拟、3 条黄金回放。生产 Chrome 14/14；调整草兔测试加入实际画布观测后，受影响文件另跑 3/3，不重复统计。总 gzip 1,535,637 B，相比上批减少 2,756 B，距原上限 4,363 B。
+- `Emberwood-Post-Baseline-198.patch` 21,661 B；SHA-256 `65bcdefced6305748a176c36d7f1e7d09ffc95ff9853dda6f909920e344c9192`。10 个限定文件，隔离前像正向应用、二进制字节与文本换行归一核对、反向还原和本地反向干跑通过。Windows 本机已应用，不要重复。
+- 未验证 Firefox、WebKit、实体触屏、真实读屏器或线上版。Phaser 3.90.0、VFX、数值、存档、工作流不变；未暂存、提交、推送、发布、合并旧补丁或重设基点。
+
+```js
+for (const animal of getWildlife()) {
+  if (animal.id === id) return wildSpeciesById.get(animal.kind).name;
+}
+```
+
+# Emberwood · 第 197 批 Windows 交接
+
+**任务**：复用稳定天气色幕颜色、添加原创紫雀、说清动物围栏喂食状态，并在存档确认前显示营火等级。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（320→324 个未提交或未跟踪条目，零暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **125 项**。
+
+## 改动与复验
+
+1. **天气色幕：RGB 不变时不重复拼接颜色字符串。** 缓存只匹配最近的三个色值，透明度每帧照旧；复用并不跳过绘制。24 个色值相同的帧中格式化次数 24→1，120 帧过渡样本从 120→10，600 条有序 Canvas 调用完全一致；生产 Chrome 复验暴雪色幕、快速与减弱动态、远景闪电和雨水溅点。参考 [Phaser 3.90 的 Color 缓存](https://github.com/phaserjs/phaser/blob/v3.90.0/src/display/color/Color.js)。不同于之前雪粒方向或雨点颜色的处理。
+2. **林缘：原创 Berrybreast Purple Finch（莓胸紫雀）。** 10:20–11:19 在 (23,9) 浆果枝旁探颈，莓红胸羽和浅色喙，靠近两格时隐藏，减弱动态时静止。Chrome 验证喙的两个横坐标、时段边界、近距离取消及存档字节不变。不读取或消耗浆果并不产生碰撞、掉落或伤害。参考 [Cornell Lab 的紫雀食物资料](https://www.allaboutbirds.org/guide/Purple_Finch/lifehistory) 和 [Godot 的帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **生存：动物围栏 F1 区分饥饿、等待和可收取。** 新建围栏显示 `Hungry · Feed 1 Wheat`，已喂食时显示剩余整秒，产物可取时保持原提示。生产版种子 52 实际建造围栏并检查可读状态；不能拆已有动物的围栏、正常喂食不重复扣粮、鸡蛋仍可拾取，逻辑照旧。参考 [W3C 的可读状态提示](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html)。
+4. **冒险：替换存档前可看到文件里的营火等级。** 合法导出文件的检查点预览增加 `Campfire Lv. 1` 等信息，可区分地区和时间相似但营地进度不同的备份；改过校验的文件仍不显示预览，取消不改动原存档。生产回归覆盖导出、复核、取消、拒绝和重试。参考 [W3C 对替换数据前确认的说明](https://www.w3.org/WAI/WCAG21/Techniques/general/G168)。
+
+## 文件与行数
+
+- `weatherRenderer.ts` 230、天气单测 119。
+- `mapPainter.ts` 207、`berrybreastPurpleFinch.ts` 29、JSON 37、生产冒烟 63。
+- `survivalBuildingDetails.js` 215、单测 76、围栏冒烟 72；`portableSaveReview.tsx` 63、存档冒烟 66。
+
+## 验收与适用范围
+
+- 15 道门禁、1,015 项单测、8 项模拟、3 条黄金回放、15/15 生产 Chrome。旧生产版复现缺少紫雀、围栏仍显示 `Feed progress 0`、合法存档预览没有营火等级；色幕另做严格的前后绘制对照。
+- 总 gzip 1,538,393 B，距原上限 1,540,000 B 还有 1,607 B；由新增内容带来小幅增长，未声称 FPS 提升。
+- `Emberwood-Post-Baseline-197.patch`：12,099 B，SHA-256 `a374452e7229b2c3f34946c67fe1e7a85a01bd6c04b4715550c43f0689a1a68c`。11 个限定文件，精确前像正向应用、逐文件核对、反向还原和原工作区反向干跑通过。本机已应用，不必重复。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术、线上部署；Phaser 3.90.0、VFX 接口、存档格式和玩法数值不变。未暂存、提交、推送、发布、合入隔离云端补丁或重置基点。
+
+```ts
+if (tint?.r !== r || tint.g !== g || tint.b !== b)
+  tint = { r, g, b, css: `rgb(${r}, ${g}, ${b})` };
+ctx.fillStyle = tint.css;
+```
+
+# Emberwood · 第 196 批 Windows 交接
+
+**任务**：无损缩小生存贴图，增加林缘暮间动物，显示阶井充能进度，并纠正冰钓按钮的可访问快捷键状态。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区（306→320 个未提交或未跟踪条目，无暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **121 项**。
+
+## 改动与复验
+
+1. **生存：三张贴图无损改用精确索引调色板。** 树木 6,478→4,131 B、岩石 1,902→1,429 B、设施 1,004→755 B，共减 3,069 B；没有减少分辨率或调整素材内容。独立解码逐一比对原始 RGBA（包括全透明像素），实际用 Chrome Canvas 复核 827,392 个 RGBA 字节零差异。种子 52 生产 Chrome 核对三张贴图均被绘制、竖门和横门与围栏连续，图库授权文件不变。参考 [Oxipng 的无损索引调色板](https://github.com/oxipng/oxipng/blob/master/MANUAL.txt)，实现仅用本地 PNG 过滤与压缩，没有添加依赖。
+2. **林缘：原创 Frostmask Raccoon（霜盔浣熊）。** 16:40–17:34 在 (30,19) 东南近水林边探头，深色眼罩、灰色皮毛和环纹尾。生产画布观测到四个眼像素位置；靠近三格会藏起，减弱动态时静止，存档不变。没有新增掉落、碰撞或战斗。参考 [明尼苏达州自然资源部门的浣熊资料](https://www.dnr.state.mn.us/mammals/raccoon.html) 和 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素图原创。
+3. **生存：Baoli Stepwell 的 F1 详情显示 Frost Crystal 充能百分比。** 种子 52 夏天实测百分比上升，水壶仍可被动填至 6，水晶数量不变。单测核对 0%、36.8→36%、接近满值显示 99%、实际 100 才显示充满，并保留携带、位置和季节条件。不改变充能速率。参考 [OpenTTD 的目标进度文字](https://github.com/OpenTTD/OpenTTD/blob/master/src/script/api/script_goal.hpp)。
+4. **生存：冰钓的 E 快捷键只在可操作时公开。** 可用键盘抛竿和收竿时标注 E，等待、制作中或触屏界面不宣称 E 可用。生产版复验了提前收竿的提示、制作前后恢复、取消钓线、触屏抛收和存档；单测确认重复 24 帧不重复写入。只改键盘提示属性，不改真实输入或鱼获。参考 [W3C 的 aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)。
+
+## 文件与行数
+
+- `tree-sprites.png`、`rock-sprites.png`、`structure-sprites.png` 为三张二进制图。
+- `mapPainter.ts` 205、`frostmaskRaccoon.ts` 29、JSON 38、生产冒烟 68。
+- `survivalStepwellStatus.js` 23、单测 83、冒烟 74。
+- `fishingActionButton.js` 32、两项测试 33 与 113；生产冒烟 201 与 59、共用测试夹具 55。
+
+## 验收与适用范围
+
+- 15 道门禁、1,014 项单测、8 项模拟、3 条黄金回放、12/12 生产 Chrome。旧版复现没有浣熊、没有充能百分比、等待时仍公开 E；贴图用两种解码方式做逐字节对照。
+- 总 gzip 由 1,539,991 降为 1,538,128 B，净减 1,863 B，门限仍为 1,540,000 B，余量 1,872 B。没有放宽预算或声称帧率提高。
+- `Emberwood-Post-Baseline-196.patch`：36,321 B，SHA-256 `c61f661ef312351de5c2e1d5039b971f26a36d329d035394687d8d3d646df463`。16 项限定文件，包含精确 PNG 二进制补丁；已验证正向、反向和二进制哈希。本机已应用，不重复应用。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术或线上版。Phaser 3.90.0、VFX、玩法数值和存档结构不变；未暂存、提交、推送、部署、合入隔离云端工作或重置基点。
+
+```js
+if (shortcut !== previous) {
+  if (shortcut) button.setAttribute("aria-keyshortcuts", "E");
+  else button.removeAttribute("aria-keyshortcuts");
+}
+```
+
+# Emberwood · 第 195 批 Windows 交接
+
+**任务**：静止时减少足迹计算，加入紧凑的树皮像素生物，明确商队升阶进度，并分开标题页的模式名称和说明。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区从 299→306 个未提交或未跟踪条目，零暂存；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已复核、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批 4 项，累计 **117 项**。
+
+## 改动与复验
+
+1. **冒险足迹：角色站定时不再算步长。** 在 `trackMovement` 发现位置未变时跳过 `Math.hypot`，其它时钟和绘制照常。生产 Chrome 在一段真实雪地走出 5 个脚印后停 24 帧：计算 24→0，位置不变；再次移动恢复 1 次计算。与第 151 批角色动效距离和第 185 批空足迹图层清屏不同。参考 [Phaser 几何与距离运算](https://github.com/phaserjs/phaser/blob/master/skills/geometry-and-math/SKILL.md)。
+2. **林缘：原创 Bronzepit Pine Weevil（铜斑松象甲）。** 11:10–12:24 在 (24,5) 松树皮上横向爬行，棕背两枚铜斑和伸出的短吻；玩家靠近两格时隐去，减弱动态静止。生产画布核对铜斑四个位置、可见时段、靠近及存档不变。只用于环境表现，不破坏树木，不碰撞、战斗或掉落。参考 [英国森林研究机构的松象甲资料](https://www.forestresearch.gov.uk/tools-and-resources/pests-and-diseases/database/large-pine-weevil-hylobius-abietis/) 与 [Godot SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **生存：商队牌直接告知还差几次升阶。** 种子 42 实际从 `2 more deliveries to Rank 2` 变成 `1 more delivery to Rank 2`，睡到第二天完成第二份后显示 `3 more deliveries to Rank 3`。另一商队、赠品、日限制、重载库存与选择焦点均保持。参考 [OpenTTD 的目标进度文本](https://github.com/OpenTTD/OpenTTD/blob/master/src/script/api/script_goal.hpp)。
+4. **标题页：模式名和介绍分开供辅助技术读取。** 三个入口的可访问名称现在是 Adventure Mode、Survival Mode 和 Forest Edge，原玩法介绍和解锁数量仍是各自的可访问描述；Tab 顺序及 Enter 打开冒险已用生产版验证。没有改可见文案或所有模式的启动方式。参考 [W3C 名称与描述实践](https://github.com/w3c/aria-practices/blob/main/content/practices/names-and-descriptions/names-and-descriptions-practice.html)。
+
+## 文件与行数
+
+- `SnowFootprintLayer.ts` 163、足迹冒烟 80；林缘 `mapPainter.ts` 203、松象甲绘制 23、冒烟 61。
+- `campSupplyBoard.js` 116、商队冒烟 93；`TitleModeOptions.tsx` 65、标题冒烟 38。
+
+## 验收与适用范围
+
+- 15 道门禁、1,014 项单测、8 项模拟、3 条黄金回放、8/8 生产 Chrome。旧生产版复现四个断言失败。为不放宽打包限制，未采用较重的图案模板或改动既有动物，最终使用精简矩形像素绘制，总 gzip 1,539,991 B，门限 1,540,000 B，下批加内容前先复核预算。
+- `Emberwood-Post-Baseline-195.patch`：15,067 B，SHA-256 `7b6a45f92c6d2cb0349805ca59fbca3a62984ba5da46ee311bc1ce2617eaf767`。9 个限定文件，精确前像的正向应用、逐文件核对及反向还原通过；本机已含本批，其他副本先做 `git apply --check --whitespace=error`。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术或在线 Pages。未推断帧率，不改存档及游戏数值、VFX 接口。未暂存、提交、推送、部署、合入隔离云端改动或重置基点。
+
+```ts
+if (dx === 0 && dy === 0) return;
+const distance = Math.hypot(dx, dy);
+```
+
+# Emberwood · 第 194 批 Windows 交接
+
+**任务**：减少冰面冲击动画读取、丰富林缘水边生态、修正添柴面板用词，并在采集前提供再生判断。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`（290→299 个未提交或未跟踪条目，零暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **113 项**。
+
+## 改动与复验
+
+1. **冒险冰面冲击：动画记住上次提交的帧号。** 更新循环不再从 Phaser Image 读帧对象、转换名称作比较。生产 Chrome 普通模式以单个冲击每步 8ms 测得更新内读取 23→0，仍只写三次帧、按原顺序显示 0/1/2/3，原时刻回到对象池并能重用。减弱动态仍固定帧 1、透明度 0.74，不读写后续帧。参考 [Phaser 3.90 的 AnimationState](https://github.com/phaserjs/phaser/blob/v3.90.0/src/animations/AnimationState.js)。不是此前减少帧写入的优化。
+2. **林缘：原创 Amberstripe Brook Loach（琥条溪鳅）。** 16:10–17:22 在东侧水边 (34,9) 贴底游动，琥珀斑纹与两种鱼尾姿态；玩家靠近两格隐藏，减弱动态固定不游动。Chrome 实测眼像素横向 554–558、静止 554、出没边界和存档字节不变。没有碰撞、战斗、钓鱼或掉落。参考 [爱尔兰内陆渔业局的溪鳅栖息记录](https://www.fisheriesireland.ie/fish-species/stone-loach-barbatula-barbatula) 和 [Godot 的 SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素画原创。
+3. **生存：科技面板的营火数字和添柴按钮更好读。** 正式版种子 52，在营火显示 `Fuel 40 / 240 · Burn rate 0.00/s · Light radius 4.0 tiles` 和 `Add Wood (+30 fuel)`，不用再猜 `The fire-dam fuel` 或 `InputWood` 指什么。固定耗油夹具实测木材 2→1、燃料 40→70、只保存一次，键盘焦点、上限、无库存、离火太远、自动添火全部回归。区别于第 193 批的自动添火阈值说明。参考 [Cataclysm: DDA 的消耗与单位约定](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/ITEM.md)。
+4. **冒险：采集前按 F1 就能看到是否再生。** 实测营边木材在采集前后都提示可在黎明再生，并在下一天恢复；石头在采集前就提示不会再生，第二天保持已采集。有限、定时和黎明分支用原判定，不增加定时器、不改再生次数。参考 [Luanti 的生长条件说明](https://github.com/luanti-org/minetest_game/wiki/Farming)。
+
+## 文件和行数
+
+- `IceImpactLayer.ts` 92，帧冒烟 122；林缘门面 201，溪鳅 29、JSON 30、冒烟 62。
+- `campProjectsPanel.js` 192，燃料冒烟 195；`adventureResourceDetails.ts` 25，单测 20、冒烟 61。
+
+## 验收与适用范围
+
+- 15 道门禁、1,014 项单测、8 项模拟、3 条黄金回放、13/13 生产 Chrome。精确前像对照验证 4 个新断言在旧生产版失败，分别是动画额外帧读取、缺少溪鳅、燃料旧文案和采集前缺少再生提示。
+- `Emberwood-Post-Baseline-194.patch`：14,618 B，SHA-256 `745c518f21f14c0c3def73aca6e7612439016f26d25e510d51daecf8339d00d1`。11 个限定源码和测试文件，已验证精确前像的正向应用、逐文件匹配、反向还原。此 Windows 原工作区已含本批，不重复应用。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术和线上 Pages；未声称帧率提高。Phaser 3.90.0、VFX 接口、库存、存档与玩法数值不变。未暂存、提交、推送、发布、合入隔离旧补丁或重置基点。
+
+```ts
+if (impact.frame !== frame) {
+  impact.frame = frame;
+  impact.image.setFrame(frame);
+}
+```
+
+# Emberwood · 第 193 批 Windows 交接
+
+**任务**：去掉生存营火渲染的临时坐标对象，加入原创松树瓢虫，让自动添火和观鸟时段更容易读懂。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，保留原工作区（283→290 个未提交或未跟踪条目，无暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **109 项**。
+
+## 改动与复验
+
+1. **生存：营火与守望信标渲染直接使用坐标。** 仍按原顺序绘制火焰、设施和信标；移营和视野剔除照旧。24 帧双点场景的临时坐标对象从 48 减到 0，2,827 条渲染调用一致；跨位置、点火和冒险分支的 240 帧复验共 17,856 条一致。生产 Chrome 里种子 52 的 30 个营火设施矩形测试通过。参考 [Phaser 减少坐标输出对象分配](https://github.com/phaserjs/phaser/blob/master/skills/cameras/SKILL.md)。区别于较早的营地帮手距离缓存和四个炉边设施闭包复用。
+2. **林缘：原创 Frostspot Ladybird（霜斑瓢虫）。** 13:10–14:31 在 (8,6) 的松树树干上爬行，棕红背、浅环斑，升降最多两像素，玩家靠近两格时隐去；减弱动态时固定姿态。生产画布核对两个斑点、三种位置、可见时段、靠近与存档字节。没有碰撞、战斗或产出。参考 [英国野生动物信托的松树栖息记录](https://www.wildlifetrusts.org/wildlife-explorer/invertebrates/beetles/eyed-ladybird)与 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素图原创。
+3. **生存：自动添火的说明写明条件和燃料优先级。** 升级后科技面板说明夜里燃料 ≤18 才添火，会先用 Kiln Charcoal，无炭再用 Wood。种子 52、固定耗油倍率的生产夹具验证白天燃料 18 不添、夜间 19 不添、夜间 18→108，消耗一份炭且木材不动。没有改逻辑或数值。参考 [Cataclysm: DDA 用材料名及数量表述需求](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/ITEM_CRAFT_AND_DISASSEMBLY.md)。
+4. **林缘：观鸟开始后，河地标直接显示「Nest birds here now · Until 12:55」。** 南芦苇点仍会在开始前预告、结束后显示离开。生产版从第 7 天通过休息实际走到第 8 天 09:31，检查可访问描述、正常观鸟和获得柳根线索，北岸不误报。与第 112 批的时段预告不同；没改渡口行为或存档。参考 [W3C 的可读状态说明](https://www.w3.org/WAI/WCAG21/Understanding/status-messages.html)，不声称已验证读屏器播报。
+
+## 文件与行数
+
+- `rendererWorldScenery.js` 139，场景单测 85。
+- `mapPainter.ts` 199，`frostspotLadybird.ts` 27，JSON 16，林缘冒烟 63。
+- `campProjectsPanel.js` 192，自动添火冒烟 65；`WaterGuide.tsx` 218，观鸟冒烟 47。
+
+## 验收与适用范围
+
+- 15 道门禁、1,014 项单测、8 项模拟、3 条黄金回放、11/11 生产 Chrome。旧生产版对照复现三项缺失：没有霜斑瓢虫、没有添火条件说明、观鸟开始仍只写时段。
+- `Emberwood-Post-Baseline-193.patch`：17,900 B，SHA-256 `c0d84e7c1c52180b145b405e718ae92698af0cc9c62878624d25010b56e6851b`。10 个限定文件，精确前像正向应用、逐文件匹配及反向还原，原项目已含本批。迁移前用 `git apply --check --whitespace=error`。
+- 未测 Firefox、WebKit、实体触屏、真实辅助技术和线上 Pages；未推断帧率。未改 Phaser 3.90.0、游戏数值、存档、VFX；未暂存、提交、推送、部署、合入旧云端补丁或重置基点。
+
+```js
+const x = camp.x * SIZE + halfTile;
+const y = camp.y * SIZE + halfTile;
+```
+
+# Emberwood · 第 192 批 Windows 交接
+
+**任务**：精简生存粒子缓存热路径，加入原创林缘晨鸟，修正生存植物的悬停名，并提前说清 Eternal 标准武器换装。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（278→283 个未提交或未跟踪条目，无暂存）；[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 未合入。统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **105 项**。
+
+## 改动与复验
+
+1. **生存：命中粒子缓存时不再创建延迟回调。** 调色带、柔光和浓光先查各自已有结果，缺值时才创建。测试夹具先预热两组颜色，再做 144 次命中：回调传入次数 144→0；前后 26 条渐变绘制指令和 16 项色值完全相同。生产 Chrome 中点燃营火后仍有同尺寸加色光晕。参考 [Phaser TextureManager 的现有纹理查找](https://github.com/phaserjs/phaser/blob/v3.90.0/src/textures/TextureManager.js)。
+2. **林缘：原创 Ivorytail Junco（象牙尾灯草鹀）。** 07:58–09:19 在南侧林缘 (21,18) 的地面探头找籽、短跳，灰蓝背和白尾，三格内隐去，减弱动态时静止。生产画布验证四个白尾像素、跳起位移、出现和消失的边界与存档隔离。没有碰撞、交战和掉落。参考 [Cornell Lab 的地面跳觅习性](https://www.allaboutbirds.org/guide/Dark-eyed_Junco/lifehistory) 和 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，像素图原创。
+3. **生存：鼠标指向植物时词序正确。** 种子 52 生产版验证 `Young Snowberry Bush`、`Snowberry Bush` 和 `Dushuo Peach stump`，不再出现连写的 `Snowberry BushYoung`。优先级仍是冰洞、栽培、动物、野生植物、矿脉；旧的 Ice Fishing 标题与坐标亦通过。不改名称表、手部操作或 F1 详情。
+4. **Eternal：标准准备时先说明选第二把武器会替换当前武器。** 选 Iron Spear 后提示出现；点 Charcoal-Tempered Blade 实际替换，而切到 Free selection 可同时选择两把且不显示该提示。未修改武器名额、点选规则或战斗补给。参考 [W3C 在操作旁提供说明](https://github.com/w3c/wcag/blob/main/understanding/labels-or-instructions.html)。
+
+## 文件与行数
+
+- `particleRender.js` 215、粒子单测 172；`rendererCursor.js` 156、优先级单测 56、悬停冒烟 78。
+- `mapPainter.ts` 197、`ivorytailJunco.ts` 30、JSON 37、生产冒烟 67。
+- `EternalLoadoutQuota.tsx` 60、Eternal 准备冒烟 121。
+
+## 验收与未验证项
+
+- 15 道门禁，1,013 项单测、8 项模拟、3 条黄金回放、11/11 生产 Chrome。旧版生产构建复现缺少鹀、悬停词序错误和缺少换装提示三项；粒子做精确前后指令对照。
+- `Emberwood-Post-Baseline-192.patch`：17,819 B，SHA-256 `3f8d6f8de1252c72bf722526bbd39a41a7b55190563279ee4969182a9cdc0165`。仅包含 11 个文件，按精确前像验证正向应用、逐文件对照和反向还原。Windows 原项目已含本批，不重复应用；其他副本先执行 `git apply --check --whitespace=error`。
+- 未验证 Firefox、WebKit、实体触屏与线上 Pages，未推断帧率或堆用量。Phaser 3.90.0、VFX、存档和玩法数值未改；未暂存、提交、推送、发布、合入云端旧补丁或重置统计基点。
+
+```js
+if (cultivated.stump) return `${name} stump`;
+return cultivated.stage < 2 ? `Young ${name}` : name;
+```
+
+# Emberwood · 第 191 批 Windows 交接
+
+**任务**：减少生存掉落物弹跳的临时对象，丰富林缘生物，明确冒险里程碑进度和旧磨坊点火材料。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，原工作区保留（269→278 个未提交或未跟踪条目，未暂存）。[GitHub main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **101 项**。
+
+## 改动与复验
+
+1. **生存：掉落物弹跳复用计算结果。** 渲染器各自持有一个临时结果；外部 `bounceArc` 仍返回独立对象。三种掉落物连续 24 帧的结果对象 72→1（渲染器初始化一次，帧内 0 个）；720 帧逐一比较 4,320 条绘制指令，全部一致。单测比对 2,440 组含落地边界的数据，生产 Chrome 种子 52 实际收割获得 Wheat ×2、Seeds ×2，重新载入无重复。参考 [Phaser 复用相机输出对象](https://github.com/phaserjs/phaser/blob/master/skills/cameras/SKILL.md)。
+2. **林缘：原创 Frostbrindle Clearwing（霜纹透翅蛾）。** 12:35–13:46 在 (25,12) 低花上方悬停，有两种翅形和一像素起伏；靠近两格内飞离，减弱动态时固定姿态。生产画布检查六个翅色像素、两端时段、动画、近距离消失和存档字节不变。不碰撞、不战斗、不产出。参考 [威斯康星大学园艺推广的白昼悬停访花说明](https://hort.extension.wisc.edu/articles/hummingbird-moth-hemaris-thysbe/) 与 [Godot 的帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)，没有复用美术素材。
+3. **冒险：日志汇总已完成里程碑。** 暂停菜单展开 Adventure milestones，可先看到「1 of 4 milestones complete.」等汇总，再看每条目标。营火 2 级、旧磨坊未开时实测 1/4，原目标列表、封印数量与解锁逻辑不变。参考 [OpenTTD 分开显示目标进度与完成状态](https://github.com/OpenTTD/OpenTTD/blob/master/src/script/api/script_goal.hpp)。
+4. **冒险：旧磨坊未点亮时明确写出 Relay Brazier。** 在旧磨坊对火站按 F1；旧版只写 Kits in pack，新版写「Place 1 Relay Brazier」与「Relay Brazier ×2」。点亮后只显示当前光照半径 5 tiles，不再显示未完成的点火要求，实际扣 1 件、重载后仍已点亮。与第 190 批锻造解锁提示不同。参考 [Cataclysm: DDA 按物品和数量显示需求](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/ITEM_CRAFT_AND_DISASSEMBLY.md)。
+
+## 文件与行数
+
+- `rendererGroundItems.js` 156，`survivalGroundBounce.test.js` 61。
+- `mapPainter.ts` 195，`frostbrindleClearwing.ts` 29，`forestFrostbrindleClearwing.json` 38，林缘冒烟 62。
+- `AdventureJournal.tsx` 94，日志冒烟 76；`adventureTransparency.ts` 239，火站冒烟 74。
+
+## 验收、补丁与未验证项
+
+- 15 道门禁全部通过，1,012 项单测、8 项模拟、3 条黄金回放、9/9 生产 Chrome 冒烟。另用变更前的生产构建复现未添加的三项：没有霜纹透翅蛾、进度汇总和 Relay Brazier F1 说明。掉落物做了旧版/新版逐指令对照，不推断帧率。
+- `Emberwood-Post-Baseline-191.patch`：14,456 B，SHA-256 `8dc825f544e8ee42468aef39d4abd0024c6ac5ddb587360f1477b5e9e0288f66`。精确前像正向应用、逐文件核对、反向还原及原工作区反向干跑均通过。已在本机，不必重复应用；迁移先用 `git apply --check --whitespace=error`。
+- 未验证 Firefox、WebKit、实体触屏、真实辅助技术或线上发布。保留 Phaser 3.90.0、数值、原有存档和 VFX 接口；未暂存、提交、推送、部署、合并隔离的云端修补或变更统计基点。
+
+```js
+// 每个生存渲染器只创建一次；落地与飞行共用计算，不改变公开接口。
+const arc = { z: 0, since: -1 };
+// 在绘制飞行物品时：
+calculateBounce(arc, Math.max(0, age), 88 + i * 6);
+```
+
+# Emberwood · 第 188 批 Windows 交接
+
+**任务**：减少生存小地图的颜色写入，添加衔枝的原创河狸，保护新开冒险时的已有存档，并显示研究短缺的准确材料。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，保留所有工作区改动（259→269 个未提交／未跟踪条目，无暂存）。GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **89 项**。
+
+## 改动与复验
+
+1. **生存小地图：同色地块不重复写入 Canvas 颜色。** 每次更新仍按原顺序绘制地貌、矿点和设施，横向移动时原样滑移并补画边沿。种子 52 生产页首轮地图绘制：1,632 次矩形填充不变，颜色写入从 1,632 次减到 146 次。地形层的 57,600 个 RGBA 字节校验值一致；未推断游戏帧率。参考 [MDN 的 Canvas fillStyle](https://github.com/mdn/content/blob/main/files/en-us/web/api/canvasrenderingcontext2d/fillstyle/index.md)。
+2. **林缘：原创 Birchrudder Beaver（桦舵河狸）。** 16:55–17:44，在 (35,18) 河道衔着一根细枝来回游动。玩家靠近三格内时身体隐没，只剩水纹；减弱动态时停在固定姿态与固定水纹。生产画布验证眼像素横向范围 568–572、静止点 (570,294)、靠近时五个浅色水纹像素以及时段边界；临时存档字节完全保留。不战斗、不碰撞、不产出可拾取枝条。参考 [NPS 的河狸躲入水中行为](https://www.nps.gov/thingstodo/beavers.htm) 和 [Godot 的帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **新开冒险前的确认：默认键盘动作保留已有存档。** 旧版确认展开后没有给保留按钮焦点；现在键盘默认聚焦 Keep current save，Enter 保留原文件、返焦 New Game。为辅助技术提供替换存档的说明；再次打开后可 Tab 到 Start new run 并明确进入第 1 天。保留原跨标签存档时间比对，测试中取消后旧存档字节相同。区别于第 187 批永恒到生存的跨模式离开确认。参考 [W3C APG 的安全默认焦点](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+4. **生存科技：直接显示研究缺料和数量。** 在研究桌附近且满足前置时，种子 52 的 Herbalism 显示少 1 份 Silverleaf Leaves 和 1 份 Quartz，而不是笼统的 Insufficient material。没有桌、桌太远、缺前置时仍先显示对应原因。完成 Woodworking 按原成本扣料，禁用项目没有扣料，键盘与重载测试通过。整理了科技面板的开场文案。参考 [Cataclysm: DDA 的材料需求表](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/ITEM_CRAFT_AND_DISASSEMBLY.md)。
+
+## 格式化后行数
+
+| 文件组 | 行数 |
+| --- | ---: |
+| `minimapTerrain.js` / 小地图单测 / 生产冒烟 | 226 / 54 / 61 |
+| `mapPainter.ts` / 河狸模块 / JSON / 生产冒烟 | 193 / 32 / 26 / 85 |
+| `TitleScreen.tsx` / `NewAdventureConfirmation.tsx` / 生产冒烟 | 232 / 38 / 32 |
+| `campTechPanel.js` / Research Table 生产冒烟 | 172 / 78 |
+
+## 验收与适用范围
+
+- 15 道门禁，1,011 项单测、8 项模拟、3 条黄金回放、10/10 生产 Chrome。四个新用例的旧版对照都证实原有差异。未测 Firefox、WebKit、实体触屏、真实辅助技术或 Pages。
+- `Emberwood-Post-Baseline-188.patch`：25,410 B，SHA-256 `b05a5efd3df24a5fd5d7653ef0b4f5c961a202b55e031467aba4516c52702da4`。仅 12 个源码／测试文件；正向验证精确前像、逐文件对照应用结果并做了原工作区的反向干跑。换工作区时先执行 `git apply --check --whitespace=error`；此机无需重复应用。
+- 保留历史源码、运行规则、数值、VFX 接口和存档格式。未暂存、提交、推送、部署、生成 ZIP 或重置交付基点；之前云端补丁仍未合入。
+
+# Emberwood · 第 187 批 Windows 交接
+
+**任务**：减少生存快捷栏更新时的临时摘要，加一只会剥树皮的原创啄木鸟，保护 Eternal 切换到 Survival 时未保存的挑战，并让装备提示可用 Esc 关闭。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173` 加保留的原工作区，未提交／未跟踪条目从 249 到 259，无暂存。GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对、未合入。固定交付基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批 4 项，累计 **85 项**。
+
+## 改动与复验
+
+1. **生存快捷栏不再把可见状态序列化。** 直接比较选中槽、物品 ID 和可见库存，复用之前的数组。种子 52 生产 Chrome 上，24 轮来回切换（48 次刷新）的快捷栏 JSON 序列化从 48→0；重复点同一项节点不替换，吃下一份 Wild Berries 后显示 2→1，换槽、键盘焦点、保存和页面刷新保持正确。区别于先前的蓝图选项缓存。参考 [Lit 的 guard 指令](https://github.com/lit/lit/blob/main/packages/lit-html/src/directives/guard.ts)。
+2. **林缘加入原创 Ochrecap Three-toed Woodpecker（赭冠三趾啄木鸟）。** 14:32–15:49 在 (24,9) 仍站立的松树上剥找树皮下的虫。实测正常动画有探头和两片下落树皮；赭色冠点从 (397,141) 移至 (396,141)，减弱动态时停在静止姿态、不掉树皮。靠近两格内、砍完树或时段结束后消失。画布与现有像素风统一；不碰撞、不战斗、不掉落，不改动存档字节。参考 [Cornell Lab 的剥树皮觅食记录](https://www.allaboutbirds.org/guide/American_Three-toed_Woodpecker/overview) 和 [Godot 的帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst)。
+3. **Eternal 暂停菜单跳转生存前先确认。** 原版一按就离开不可保存的本局；现在提示后焦点先给「Keep this run」，Enter 取消确认、保留同一局并返焦到原按钮。明确选「Leave for Survival」才跳转。单独生产测试验证 Adventure 跨标签存档冲突时，原有保存保护仍拒绝跳转。不是旧的返回标题流程。参考 [W3C APG 的低风险默认焦点](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+4. **冒险装备提示聚焦时可用 Esc 收起。** 玩家不必移走焦点，也不会误开暂停；再次点击徽章或重新聚焦会显示提示。生产版以 Iron Snow Boots 验证打开、关闭、再开、正常暂停和恢复。低饱腹／冲刺信息、工具提示碰撞处理、其他游戏键的行为不变。参考 [W3C APG Tooltip Pattern](https://github.com/w3c/aria-practices/blob/main/content/patterns/tooltip/tooltip-pattern.html)。
+
+## 格式化后行数
+
+| 文件组 | 行数 |
+| --- | ---: |
+| `hudQuickbar.js` / `minimapAndHud.js` / 快捷栏冒烟 | 236 / 58 / 79 |
+| `mapPainter.ts` / 啄木鸟绘制 / JSON / 林缘冒烟 | 191 / 40 / 26 / 91 |
+| `PauseMenu.tsx` / `PauseSurvivalLink.tsx` / Eternal 跳转冒烟 | 85 / 68 / 34 |
+| `EquipmentRingRail.tsx` / 提示定位与交互 / 提示冒烟 | 239 / 76 / 28 |
+
+## 验收与适用范围
+
+- Windows：15 道门禁、1,010 项单测、8 项模拟、3 条黄金回放；生产 Chrome 10/10，通过另跑的 1 项 Adventure 跨标签存档保护（合计 11 项）。所有新用例均有旧版对照。没有实测 Firefox、WebKit、真实读屏器或实体触屏；不据此推断帧率。
+- `Emberwood-Post-Baseline-187.patch`：23,297 B，SHA-256 `5e0f068229fe770a770ab0d29e5cceffd56e41522fe4dcb75b7e4e21e79db2ff`，仅 13 个源码／测试文件。保存精确前像，正向应用后逐文件对照，原工作区反向干跑通过。另一副本请先运行 `git apply --check --whitespace=error`，不要在本机重复应用。
+- 未暂存、提交、推送、部署、生成 ZIP 或重置交付基点。没有合入之前的云端补丁。
+
+# Emberwood · 第 186 批 Windows 交接
+
+**任务**：减少静止时的镜头写入，加入与新树桩相呼应的原创林缘蝴蝶，说明木门被挡时的下一步，显示北方哨站镜灯进度。
+
+**基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173` 加保留的原工作区（从 237 个未提交或未跟踪条目到 249 个，无暂存）。GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已核对，未合入。固定交付基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；本批四项，累计 **81 项**。
+
+## 改动与复验
+
+1. **冒险／永恒：镜头跟随偏移相同时不再写入。** 比较 Phaser 相机当前生效值，不缓存上次请求，重设偏移后仍会恢复。生产 Adventure 静止 24 帧：24 次写入→0 次；外部改偏移后恢复一次，向右走仍有提前量。1,525 帧独立对照偏移完全一致；营火、头目位置、原 16 像素提前量、平滑与有符号零均保留。没有声称 FPS 变化。参考 [Phaser Camera.setFollowOffset](https://github.com/phaserjs/phaser/blob/v3.90.0/src/cameras/2d/Camera.js) 和 [Vector2.set](https://github.com/phaserjs/phaser/blob/v3.90.0/src/math/Vector2.js#L1955-L1965)。
+2. **林缘：原创 Ivoryedge Mourning Cloak（象牙缘黄缘蛱蝶）。** 11:30–12:44，在砍伐当天和次日拜访 (18,9) 的未补栽树桩。平时张翅停在新鲜树桩上，偶尔合翅；两格内有人靠近则合翅。减弱动态关闭周期动效、保留距离姿态。生产画布测得两种姿态各 18／6 个浅色翼缘像素；未砍、超时、树桩太旧时都不可见。没有伤害、碰撞、掉落或存档写入。素材原创，参考 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst) 和 [UC Davis 对黄缘蛱蝶越冬与树汁取食的记录](https://butterfly.ucdavis.edu/butterfly/nymphalis/antiopa)。
+3. **生存：木门关不上时直接说该怎么做。** 玩家站在门口提示先退出，动物或活着的敌人在门口提示等它让开，死敌不拦门。种子 52 的生产版验证在门内点击后仍然开启，退到旁边后点击终于关闭；原碰撞、状态保存、音效与路径更新不变。参考 [W3C 的可操作纠正提示](https://github.com/w3c/wcag/blob/main/understanding/20/error-suggestion.html)。
+4. **冒险：北方哨站暂停日志显示镜灯进度。** 日志使用实际的本区亮灯数量，而非笼统地说房间昏暗。可见 2/3；通过游戏点亮末灯后，日志显示 3/3 且说明能照得更远。保持现有照明倍率 0.7／1.15、点灯交互、拾取提示和存档。另一区域灯标志不会计入。参考 [Cataclysm: DDA 的进行中与已完成任务区分](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/doc/JSON/MISSIONS_JSON.md)。
+
+## 格式化后行数
+
+| 文件组 | 行数 |
+| --- | ---: |
+| `cameraComposition.ts` / 新单测 / 新浏览器测试 / `inkPresentation.test.ts` | 62 / 76 / 84 / 182 |
+| `mapPainter.ts` / 蝴蝶模块 / JSON / 浏览器测试 | 189 / 40 / 33 / 88 |
+| `farmHandActions.js` / 木门单测 / 原木门浏览器测试 | 191 / 66 / 159 |
+| `fieldJournal.ts` / `regionModifiers.ts` / 日志单测 / 镜灯浏览器测试 | 128 / 89 / 140 / 48 |
+
+## 验收、适用范围与后续
+
+- 15 道门禁、1,010 项单测、8 项模拟、3 条黄金回放、生产 Chrome 17 项首轮通过，原日志折叠状态测试首轮一次未通过，单独复跑 2/2（原基线同用例也 2/2）；未改该测试或日志折叠组件。另外冒险镜头和原有舒适反馈验了 9 个生产用例；相关旧胸甲读数和云端脚印补丁不动。未测 Firefox、WebKit、实体触屏或线上 Pages。
+- 源码补丁 `Emberwood-Post-Baseline-186.patch`，28,609 B，SHA-256 `7275bcedb405ffe4657842ac53e6a510a601ae99e83eb5a4f20e550fac8e424c`。只含 15 个源码／测试文件；按精确前像正向应用，逐文件校验，并对现工作区逆向干跑。两个工作区若已有不同改动，先用 `git apply --check --whitespace=error`；不要在这台机器重复应用。
+- 保留历史源码、存档及 VFX 接口。未暂存、提交、推送、部署、生成 ZIP 或重置基点。第 185 批云端脚印补丁仍未合入。
+
+# Emberwood · 第 185 批交接
+
+**任务**：生存模式减少停留时的地貌查找，林缘加入原创条纹袜带蛇，冒险／永恒更准确地显示血量，冒险／永恒跳过空脚印图层的重复清空。四项各自验收，未变更游戏规则和存档。
+
+**基线**：本地 Windows `d5b87633f9ee7300392dfc16524d27579fb83173` 加此前未提交工作区，前 3 项已在原工作区。第 4 项单独基于 GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 的云端副本，**未合入 Windows**。固定统计基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项、累计 **77 项**。没有暂存、提交、推送、部署或重置基点。
+
+## 改动与验证
+
+1. **生存：站在同一地图格不重复查询地貌名。** 按地图对象及格坐标复用最近一次命名结果，连续 24 次查询减至 1 次。跨格、更换地图时重新查询；经典地图的小数边界回退不缓存。种子 42 的 Willowbraid Delta、Lamploom Hollows、Glasswind Ridge 在生产版 HUD 及重载中显示正确。参考 [Luanti 的最近扇区缓存](https://github.com/luanti-org/luanti/blob/master/src/map.cpp)。
+2. **林缘：原创 Tarnstripe Garter Snake。** 12:40–14:14 在 (32,14) 的石边盘绕、吐信；西面接近三到四格时抬头转向，两格内隐去。减弱动态抑制吐信，仍保留距离姿态变化；不战斗、不碰撞、不掉落，临时存档字节相同。浏览器实测眼像素由 (526,238) 移至 (514,236)，吐信在 0／3 像素间切换。参考 [Godot 的 SpriteFrames](https://github.com/godotengine/godot-docs/blob/master/classes/class_spriteframes.rst) 与 [NPS 对袜带蛇栖地和感知的说明](https://www.nps.gov/articles/000/common-garter-snake.htm)。
+3. **冒险／永恒：受伤时不再把 5.7 写成满血 6。** 正常显示 5.7；真正治疗到 6 才显示 6，临界 5.999 显示 <6，极低正值 0.004 显示 <0.01。同步更正辅助文本，不改变原始健康值、进度栏填充、饱腹、火把或战斗。旧磨坊灰狼第一击后原始读数约 3.59668／4.59668（无／有胸甲），新显示 3.6／4.6；保留胸甲少受 1 点伤害，旧测试相应断言显示小数。320 px 版面及绷带实测。参考 [W3C APG 计量器](https://github.com/w3c/aria-practices/blob/main/content/patterns/meter/meter-pattern.html)。
+4. **冒险／永恒：雪地无可见脚印时不再每帧清空。** 最新脚印已经淡出或被雪覆盖时，所有较早脚印也已不可见；只在有绘制内容时清空一次，重新迈步照常出现。浏览器 24 个空画帧的重复清空 24→0；晴天淡出、雪覆盖和复画通过。4,850 帧新旧画笔命令逐条一致，覆盖普通／减弱动态、环回、冲刺、融雪与换图。未推断 FPS。参考 [Phaser 3.90.0 Graphics.clear](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/graphics/Graphics.js#L1441-L1465)。
+
+## 格式化后行数
+
+| 改动文件 | 行数 |
+| --- | ---: |
+| `combatInteract.js` / `survivalBiomeHudCache.test.js` / 生存地貌冒烟 | 188 / 60 / 39 |
+| `mapPainter.ts` / `tarnstripeGarterSnake.ts` / `forestTarnstripeGarterSnake.json` / 林缘冒烟 | 187 / 41 / 40 / 90 |
+| `Hud.tsx` / `HudStatBar.tsx` / 血量冒烟 / 胸甲回归 | 201 / 59 / 44 / 62 |
+| 云端 `SnowFootprintLayer.ts` / `playwright.config.ts` / 脚印回归 | 178 / 95 / 102 |
+
+## 验收与安全使用
+
+- Windows 15 道门禁、1,005 项单测、8 条模拟、3 条黄金回放；生产 Chrome 16/16。早期的旧胸甲读数断言已修正；实际伤害公式没有改。Windows 旧存档世界选择器的已知独立问题不在本批，地貌标签用无历史存档的种子复验。未测 Firefox、WebKit、实体触屏或真实辅助设备。
+- 云端独立副本通过 15 道门禁、982 项单测、8 条模拟、3 条黄金回放、2 项定向脚印回归、6 项三入口生产冒烟。首次并行跑出现一条 FlowField 纯计时失败，隔离全量复跑通过，未改阈值。Windows 实际未应用该云端改动。
+- `Emberwood-G185-ABC-Windows.patch`：20,553 B，SHA-256 `d6e65b7da974e74c10dcf49f2b6cbeb377ce4c94b75738a54ae53ebfed398a51`。按 11 个精确前像复验正向并核对源码，反向干跑也通过。应给此前已有 Windows 优化的副本使用，不要在原工作区重复应用。
+- `Emberwood-G185-D-Snow-Footprint-Cloud.patch`：6,555 B，SHA-256 `49ee710ab23f7a07cedf2e7041bcf39828010d4aca93e9c216d1a3b6e1f6a47d`。对云端基线验证正反向，对干净的 Windows HEAD 和本次原工作区均做过正向预检，未应用。集成前先用 `git apply --check --whitespace=error`。不包含任何存档或用户文件。
+
+# Emberwood · 第 184 批 Windows 交接
+
+**任务**：补上冒险错误页的键盘起点，避免生存误把浏览器快捷键当游戏输入，减少 Canvas 光晕重复状态写，并加入林缘原创白帆蜉蝣。
+
+**基线**：本地 Windows `d5b87633f9ee7300392dfc16524d27579fb83173` 加原工作区。GitHub [main c0f73ce](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c0f73ce93675b4a5da8c058ca6eb2e78720f7f63) 已读核，未合入。固定交付基点 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **73 项**。未暂存、提交、推送或部署。
+
+## 改动与复验
+
+1. **冒险错误页：出现时把键盘焦点放到标题，而不是丢回页面。** 生产版在正常游戏中发布受控错误事件，原页面显示错误但标题未聚焦；新版不自动触发任何按钮，Tab 依次到 GitHub 链接、复制诊断、返回标题，Enter 可返回。原有完整报告、拒绝剪贴板时的手动复制与 GitHub URL 均不变，未发报告。不同于第 159 批的复制失败处理。参考 [W3C APG 建议先聚焦静态说明](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+2. **生存 Canvas：光晕不再重复开启已经启用的图像平滑。** 在种子 52 强制 Canvas 渲染路径中，24 次天光绘制的重复写入 24→0；生产版两次按旧方法重画比较 RGBA 完全一致。单测验证先关闭平滑时仍会恢复、视野外仍跳过、透明度和绘制矩形保留。仅针对光晕采样，不是第 163 批的 Bloom 私有画布，也不推断 FPS。参考 [Mozilla 的 Canvas2D 状态与采样实现](https://github.com/mozilla/gecko-dev/blob/master/dom/canvas/CanvasRenderingContext2D.cpp)。
+3. **生存：Ctrl、Alt 或 Meta 组合键不会触发游戏动作。** 旧生产版把 Ctrl+F 拦下来并消耗一份 Bread。新版三个组合 Ctrl+F、Alt+I、Meta+T 不拦截默认键盘事件、不消耗食物或弹出面板；普通 F 仍把 2 份 Wild Berries 吃成 1 份，普通 T/I 仍打开科技树、背包。只改变生存键盘入口；Shift 冲刺、触摸输入和旧冒险入口不改。未验证浏览器外壳自己的查找窗口。参考 [Godot 的输入修饰键](https://github.com/godotengine/godot/blob/master/core/input/input_event.cpp)。
+4. **林缘：原创白帆蜉蝣（Palesail Mayfly）。** 北岸系船桩 (32,5)，水日 1–2 的 17:05–17:54 可见。17:25 由灰翅换成浅翅，桩边留下一层蜕壳；17:45 起飞，17:55 消失。减弱动态不抖翅，仍随游戏时间换阶段；靠近三格即隐去。生产画布实测眼、翅和蜕壳像素，临时存档字节不变；不碰撞、不战斗、不掉落。像素与机制原创，参考 [Godot 帧动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 与 [蜉蝣带翅蜕皮研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC10666447/)。
+
+## 格式化后行数
+
+| 文件组 | 行数 |
+| --- | ---: |
+| `ErrorScreen.tsx` / 错误页测试 | 93 / 39 |
+| `lightingPostFx.js` / 光晕单测 / 光晕浏览器测试 | 155 / 52 / 81 |
+| `inputKeyboard.js` / 组合键浏览器测试 | 150 / 74 |
+| `mapPainter.ts` / 蜉蝣绘制模块 / JSON / 浏览器测试 | 185 / 46 / 55 / 93 |
+
+## 验收与边界
+
+- Windows 15 道门禁通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。1003 项单测、8 项模拟、3 条黄金回放、8 个生产 Chrome 用例通过。首轮旧水蝠用例漏采一帧涟漪；白帆蜉蝣采样改为固定测试时钟，两个林缘用例分别复跑 3/3，通过。未改水蝠源码或用例。
+- 源码补丁限定 11 个文件，Windows 本机已有本批。其他副本先比对既有诊断手动复制、G163 Bloom 和 G183 林缘绘制，再做 `git apply --check`，不要强行套入远端分支。
+- 保留 Phaser 3.90.0、VFX、存档、数值与原工作区。只用临时测试档。未测实体触屏、读屏器、Firefox、WebKit 或线上 Pages。
+
+---
+
+# Emberwood · 第 183 批 Windows 交接
+
+**任务**：优化冒险命中效果与键盘快捷栏；让林缘显示正在执行的伐木计划；加入原创黄昏水蝠。
+
+**基线**：本地 Windows `d5b87633f9ee7300392dfc16524d27579fb83173` 加原工作区；GitHub [main caaeebf](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/caaeebfaab1c9633ca48975b83edb88d5bc5e462) 未合入。交付统计基点仍为 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **69 项**。未暂存、提交、推送或部署。
+
+## 改动与复验
+
+1. **冒险：命中特效仅在显隐确实变化时更新标记。** 在生产 Phaser 场景驱动 5 颗飞溅与 3 片痕迹，连续 24 次 8 ms 更新，重复显隐写入从 192 次降至 0；到期帧 11→8，保留 8 次实际隐藏。位置、缩放、旋转、透明度及显隐轨迹哈希与基线一样，池槽可复用。实际按键攻击 Coal Shade 的屏内命中反馈也已单独通过。不同于第 156／167 批的冲刺残影。参考 [Phaser 3.90 的显隐标记](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/components/Visible.js)。
+2. **冒险：数字键用完当前聚焦格的最后一件物品时不再丢焦点。** 生产浏览器验证按 1 用完最后一份 Red Berries 后焦点到下一格；再按 2 用完后到 Pause；按另一格的数字键不中断当前焦点。仍由原 Phaser 数字键流程使用物品，不重复消耗。复用旧 Enter 的焦点恢复策略，而非改键位或重做第 123 批。参考 [React Aria 键盘处理](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/interactions/useKeyboard.ts) 和 [W3C APG 焦点连续性](https://github.com/w3c/aria-practices/blob/main/content/practices/keyboard-interface/keyboard-interface-practice.html)。
+3. **林缘：去树桩路上，显示正在等待执行的具体伐木计划。** 选择 Cut a side opening 后可看见该计划；切换 Clear a forest window 会立即更新，改走 Cabin 时清空。到达前木材和树木不变，最终完成 Side 仍只增加 4 Wood；重载不恢复行走中的计划。仅将已有的待执行计划纳入视图快照，不改存档、伐木命令或黄昏边界；与已有的黄昏预报、停走、标记计划结果不同。参考 [W3C 的非抢焦点状态区](https://www.w3.org/TR/wai-aria-1.2/#status)。
+4. **林缘：原创泥趾水蝠（Silt-Toe Water Bat）。** 东侧水道 (34,10)，日落后 18:00–19:29 可见。双翼滑行，压低时用后足掠水，留下小涟漪，再折返。三格内隐去；减弱动态时固定在滑翔姿势；不作战、不碰撞、不掉落、不写存档。用生产 Canvas 验证眼部像素坐标、低飞掠水后涟漪扩散、时间边界和临时档原字节。像素与轨迹原创；参考 [Godot 逐帧精灵动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [Bat Conservation International 的掠水捕虫记录](https://www.batcon.org/bugs-on-the-menu/)。
+
+## 格式化后行数
+
+| 变更 | 行数 |
+| --- | ---: |
+| `enemyImpactPool.ts` / 冒险命中特效测试 | 109 / 109 |
+| `QuickSlots.tsx` / 冒险数字键焦点测试 | 213 / 59 |
+| `ForestCampPanel.tsx` / `ForestEdge.tsx` / `session.ts` / 伐木计划测试 | 102 / 202 / 231 / 64 |
+| `mapPainter.ts` / `siltToeWaterBat.ts` / 水蝠 JSON / 水蝠测试 | 183 / 41 / 57 / 111 |
+
+## 验收与限制
+
+- Windows 生产构建通过 15 道门禁：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。1002 项单元测试、8 项模拟、3 条黄金回放、9 个生产 Chrome 用例通过。
+- 攻击效果与数字键聚焦分别有基线对照；伐木待执行提示先在旧生产构建复现缺失，再在新版验证切换、取消、完成、重载及黄昏边界。所有测试只用临时档。
+- 补丁限定 12 个源码、数据与测试文件。Windows 已包含本批，无需在原地重复应用；其他副本先对照 G123 之后的快捷栏和 G182 之后的林缘绘制邻近内容，再执行 `git apply --check`。不假定可直接套到 GitHub main。保留 Phaser 3.90.0、公开接口、VFX、英文 UI、原有存档、数值与工作区改动。
+- 飞弹边缘警示的临时数组改法已在第 135 批交付过，未移植、未计数。未跑实际屏幕阅读器、实体触屏、Firefox、WebKit 或远端 Pages；命中特效仅报告调用计数，不推断 FPS。
+
+---
+
+# Emberwood · 第 182 批 Windows 交接
+
+**任务**　保留冒险退出保存失败时的键盘焦点；新增一只原创林缘飞捕鸟；减少生存仪器和材料栏的无用计算与分配。
+
+**源码基线**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，叠加开始前的原工作区；远端 [main caaeebf](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/caaeebfaab1c9633ca48975b83edb88d5bc5e462) 未合入。保留原有源码，未暂存、提交、推送、开 PR 或发布。交付统计基点为 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **65 项**。
+
+## 改动与生产版验收
+
+1. **冒险暂停：保存失败后可直接用键盘再试“Return to title”。** 把键盘焦点放在该按钮上，阻塞临时存档，再按 Enter。旧版留在当前局但焦点丢失；新版等待保存时仍聚焦并禁止重复触发，失败后可用 Space 重试。真实 Chrome 先用浏览器锁延迟保存、连按 Enter，再模拟配额拒绝：原检查点不变，仍可选择不保存离开。解除拒绝后 Space 正常返回标题，存档仍为同一局。单独的 Save progress 和退出保存规则未改。参考 [W3C APG 的禁用控件焦点规则](https://github.com/w3c/aria-practices/blob/main/content/practices/keyboard-interface/keyboard-interface-practice.html)。
+2. **林缘原创地衣胸鹟（Lichen-Bib Flycatcher）。** 瞭望台东侧松树 (31,8)，12:05–13:19 可见。先停在树梢，短程向外扑飞捕食，再返回同一处；减弱动态时留在树梢。三格内不出现；不参与战斗、碰撞、掉落或存档。生产 Canvas 核对出现时间、真实眼部坐标、外飞高度、返回原位、近距和临时档字节。轮廓、配色与代码原创；借鉴 [Godot 逐帧精灵做法](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst)，习性参考 [Cornell Lab 鹟的捕食观察](https://www.allaboutbirds.org/guide/olive-sided_flycatcher/id)。
+3. **生存仪器：只有需要显示方位的仪器或线索才求方位。** 四仪器齐备、星光线索开启的 24 次绘制，`atan2` 120→48，`cos` 144→96，`sin` 96→48；实际指针仍随选定线索更新。比较有/无目标、四种领域、昼夜与减弱动态共 96 组绘制，全部有序画布指令哈希一致。真实种子 52 验证四仪器轮廓、星光仪环与勘探流程。第 163 批已交付的是两圈固定角度，未计入本次。参考 [Phaser Canvas 渲染的按条件处理](https://github.com/phaserjs/phaser/blob/v3.90.0/src/renderer/canvas/utils/SetTransform.js)；未引入依赖。
+4. **生存材料栏：只有可见物品种类改变才新建行列表。** 在相同种类下更新存量时直接沿用顺序与 DOM 节点；新增或清空可选物品时仍用旧顺序重建。24 次稳定种类的数量变化，临时数组 24→0（冷启动另计一次）。生产 Seed 52 中从箱子取 Wood 5→9 保留同一个行节点；Coal 0→1→0 正确加入再移除，箱中仍有 1 煤。默认显示行为、转移数值、存档格式不变。参考 [React 子节点协调的顺序匹配路径](https://github.com/react/react/blob/main/packages/react-reconciler/src/ReactChildFiber.js)。历史同类测试覆盖背包或箱子 DOM 重用、第 79 批冷饿条件，本批是主 HUD `#stock` 数量变动时跳过数组分配。
+
+## 格式化后行数
+
+| 文件 | 行数 |
+| --- | ---: |
+| `pausedSaveActions.tsx` / 退出重试测试 | 80 / 65 |
+| `forestLichenBibFlycatcher.json` / `lichenBibFlycatcher.ts` / `mapPainter.ts` / 浏览器测试 | 63 / 40 / 181 / 88 |
+| `omenPixels.js` / 方位与圆环单测 | 185 / 114 / 64 |
+| `survivalStatusHud.js` / 材料栏单测与浏览器测试 | 199 / 125 / 69 |
+
+## 验收、应用与局限
+
+- Windows 连续通过 15 道门禁：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。1002 项单测、8 项模拟、3 条黄金回放、15 个生产 Chrome 用例通过。
+- 12 文件补丁以本批开始前的 Windows 内容为准；干净文件按 HEAD，原来已改的文件截取本批差分。已在精确预像验证逐文件应用并比较结果，还通过 Windows 原工作区反向干跑。叠加需保留 G156.2 暂停状态文案、G163 圆环、G181 地图绘制；不要回退其他源码。未包含存档或更改 CI。
+- 黄昏文案曾在旧版复现，但 12 月 4 日 Frozen Brook and Survival Feedback 已交付等价修正；本批没有保留相同改动或计数。G166 文件清单及交接确认该批没有狐雀，G174 的炭背狐雀不因此扣重。
+- 未覆盖 Eternal 退出实测、实体触屏、Firefox、WebKit、真实读屏和线上 Pages；运算/数组统计不是帧率。新鸟为观赏生态，不新增作物、敌对单位或平衡数值。
+
+---
+
+# Emberwood · 第 181 批 Windows 交接
+
+**任务**　修正窗口缩放后的道具查询；新增一组原创松叶蜂幼虫；减少生存手持工具和冒险岗哨的重复计算。
+
+**源码基线**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`，叠加此批开始前的原工作区改动；远端 [main caaeebf](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/caaeebfaab1c9633ca48975b83edb88d5bc5e462) 未合入。保留已有工作，未暂存、提交、推送、开 PR 或发布。统计基点仍是 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **61 项**。
+
+## 改动、复现与证据
+
+1. **窗口缩放后，R/U 查询当前指向的道具。** 冒险第四阶段打开一局，鼠标停在 Red Berries，把键盘焦点移到 Pause，横向缩小窗口让同一像素落在 Baked Berry Cake 上，旧浆果按钮仍在页面。旧版按 U 错开浆果；新版开蛋糕用途，R 切换蛋糕来源，Esc 回到 Pause。把窗口加高后，同一像素落到空处，R 仍可反相到 Night 1。只有弹窗未打开且没有键盘选中的道具时才按指针当前落点查找，保留 G179 的焦点优先和原有交互。参考 [Web Platform Tests 的当前坐标命中测试](https://github.com/web-platform-tests/wpt/blob/master/css/cssom-view/elementFromPoint-list-001.html)。
+2. **林缘原创红尖松叶蜂（Russet-Tip Pine Sawfly）。** 西侧林带 (14,9) 的低枝上有三只幼虫，09:10–10:24 出现；平时各自啃松针，玩家到三格内时一起抬起头尾，树被砍后不再出现。减弱动态保持静态休息姿势。 生产画布测得三组啃食像素位置、三只同时抬头，以及时段和砍树边界；临时探险存档字节未变。它们没有伤害、掉落或碰撞。参考 [松叶蜂群体抬头行为的实测研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC13017696/) 与 [Godot 逐帧精灵做法](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst)。轮廓、配色与实现均原创。
+3. **生存手持工具：角度没变就沿用上一对三角函数结果。** 24 次以相同角度绘制水壶/斧头并改变位置，冷启动共调用 2 次，旧版 48 次；Seed 52 的生产版短采样中，站稳后同一调用点 50→0，起步仍有调用。原有 112 种工具姿势的有序像素指令哈希一致；额外核对角度变化、带符号的零和两个渲染实例互不干扰。参考 [PixiJS 在旋转变化时更新三角分量](https://github.com/pixijs/pixijs/blob/v7.4.3/packages/math/src/Transform.ts)。
+4. **冒险北方哨站：不再每次计算都筛整张地图的静态物件。** 按静态物件清单索引各区镜灯 ID；每次仍读当前区域的实时点亮状态，不缓存亮灭。单测 24 次热查询对 104 个物件的访问由 2,496 次减到 0；首次仍建立索引，替换清单会重建。生产版短采样里旧版筛选整表 46 次、访问 4,876 个物件；新版为 0，点亮第三盏后仍可见 Ember Dust 提示，三盏都正确保存。规则函数的 0.7/1.15 返回值、门槛和实际光照行为未改。参考 [Bevy 按格索引对象的示例](https://github.com/bevyengine/bevy/blob/main/examples/ecs/observers.rs)。
+
+去重：与 G179 同模块但不同条件（焦点优先 vs 当前命中）；第 90 批复用工具分类和像素表，第 147 批空手提前返回，都未跨帧复用角度；历史镜灯文案补丁没有静态索引；未见同类群体动作／松叶蜂的已交付源文件。未复制外部代码或素材。
+
+## 格式化后的文件行数
+
+- 查询：`lookupDialog.js` 180，`adventure-lookup-resize.smoke.spec.ts` 92。
+- 松叶蜂：数据 23，`russetTipSawfly.ts` 41，`mapPainter.ts` 179，浏览器用例 90。
+- 手持工具：`rendererHeroTools.js` 147，`survivalHeldToolRender.test.js` 127。
+- 镜灯：`regionModifiers.ts` 89，`adventureMirrorLampIndex.test.ts` 56，浏览器用例 67。
+
+## 验收与剩余风险
+
+- 15 道门禁通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。
+- 999 项单测、8 项模拟、3 条黄金回放；同一生产构建 15 个 Chrome 用例通过。独立手持工具浏览器探针另有旧、新各一条。
+- 未测实体触屏、Firefox、WebKit、整局 FPS 或线上 Pages。未改数值、存档结构、VFX 接口或 CI。
+- 补丁仅含本批 11 个源码及测试路径。查道具文件以第 179 批已验收的焦点修改为前置；地图绘制文件保留本批前其它已交付生物。用实际预改文件验证可应用、应用结果与工作区一致，并通过反向只读校验。Windows 本地已修改，不需要重复套用。
+- 补丁 SHA256：`646975ce777e2ed5d6139be664e0082e2afb50fa0a19665affa3a567d8180fa2`。
+
+---
+
+# Emberwood · 第 180 批 Windows 交接
+
+**任务**　优化生存草叶响应、冒险营火入圈反馈、暂停菜单按键说明、合成筛选后的键盘焦点。
+
+**源码基线**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`。远端 [main caaeebf](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/caaeebfaab1c9633ca48975b83edb88d5bc5e462) 未合入。原有工作区改动保留；没有暂存、提交、推送、发 PR 或发布。交付统计基点仍是 2026-12-11 17:44:30.095296 UTC（美东 12:44:30），本批 4 项，累计 **57 项**。
+
+## 改动、复现与证据
+
+1. **生存：静止角色不再计算草叶推动距离。** 13 个角色静止 24 次更新，节点测试记录的 `Math.hypot` 从 312 次降到 0；三个移动角色仍算三次，原有两个推动脉冲顺序、参数一致，速度恰到阈值的角色仍不推草叶。隔离的生产版种子 52 浏览器探针在 384 ms 静止采样内记录 25→0 次，行走时仍走该分支。帧对齐不同，浏览器采样不用于比较绝对行走距离。参考 [Box2D 静止对象跳过唤醒](https://github.com/erincatto/box2d/blob/main/src/body.c)。
+2. **冒险：站在营火边界内不再重复算入圈判定。** 生产版加载实际场景后，用固定坐标调用场景输入，24 次静止更新的距离计算 48→0。五个移动场景仍执行原来的 8 次距离计算；仅由圈外跨到边界时发出一次原营火反馈，边界算圈内，永恒模式仍跳过。场景呈现的 30 次回调不变。参考 [Phaser Arcade Physics 将碰撞处理限定在实际执行步](https://github.com/phaserjs/phaser/blob/v3.90.0/src/physics/arcade/World.js)。
+3. **暂停菜单：解释 R 键为什么有时不反相。** Controls 增加说明：游玩或合成时，聚焦或指向道具后，R 查来源、U 查用途；要在第四阶段反相，先让焦点和指针离开道具。生产版第四阶段实测：聚焦 Red Berries 按 U/R 分别查看用途和来源，仍为 Day 1；把焦点和鼠标移开，按 R 后进入 Night 1。旧版同样保留行为，但缺少这两句帮助。未修改键位、权限或冷却。参考 [Godot 的界面优先处理输入](https://github.com/godotengine/godot-docs/blob/master/tutorials/inputs/inputevent.rst)。
+4. **冒险合成：最后一个可做配方消失后，键盘焦点回到 Craftable now。** 用 4 个 Red Berries 和 2 个 Wood 连按两次 Enter 做蛋糕。第一次卡片仍可合成，焦点不动；第二次卡片消失，焦点回到仍勾选的筛选框，Tab 到 New recipes only，背包有两块蛋糕。旧版卡片消失后焦点丢失；新版只在原按钮移除且焦点确实回落到页面时恢复。已有新配方筛选和重置筛选行为保留。参考 [Radix FocusScope 的焦点丢失判定](https://github.com/radix-ui/primitives/blob/main/packages/react/focus-scope/src/focus-scope.tsx)。
+
+以上仅参考开源做法，未复制代码或素材。查历史补丁核实：G131 是草叶队列整理，G67 是中继火盆半径提示，G179 改的是查询焦点优先级，G15/G162 改的是空列表说明和重置入口，不与本批重复。
+
+## 格式化后的文件行数
+
+- 生存草叶：`actorFoliageUpdate.js` 26，`survivalActorFoliageUpdate.test.js` 103。
+- 冒险营火：`SceneRunInput.ts` 106，`adventure-camp-crossing.smoke.spec.ts` 106。
+- 按键说明：`PlayControls.tsx` 138，`adventure-context-shortcuts.smoke.spec.ts` 72。
+- 配方焦点：`CraftPanel.tsx` 232，`useCraftFilterFocus.ts` 33，`adventure-craft-filter-focus.smoke.spec.ts` 36。
+
+## 验收与剩余风险
+
+- 15 道门禁通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。
+- 997 项单测、8 项模拟、3 条黄金回放；同一生产构建 17 个 Chrome 用例通过。四项变更均有旧／新验收证据；本批以外的历史修复没有再计数。
+- 只覆盖生产版 Chrome 及其触屏模拟；未测实体触屏、Firefox、WebKit、整局 FPS 或线上 Pages。未变更游戏数值、存档格式、VFX 接口或 CI。
+- 补丁仅含九个本批源码及测试路径，不含用户改动、存档、依赖或构建产物。对指定基线检查正向应用，并在已修改的工作树检查反向应用，均为只读。已在本地改好的文件不需要重复应用补丁。
+- 补丁 SHA256：`7356bcb15a1662a9b30cf34d759164fa0bbab979fa120c8ee11cdcc18ab1bae2`。
+
+---
+
+# Emberwood · 第 179 批 Windows 交接
+
+**任务**　四项独立小改：冒险镜头过渡、道具查询、林缘原创新生物、树木视野裁剪。
+
+**源码基线**　Windows `d5b87633f9ee7300392dfc16524d27579fb83173`。远端 [main caaeebf](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/caaeebfaab1c9633ca48975b83edb88d5bc5e462) 未合入。原有工作区改动保留；未暂存、提交、推送、开 PR 或发布。
+
+**交付统计**　基点仍是 2026-12-11 17:44:30.095296 UTC。复查确认此前三项重复计入（火缸满／空壶、配方解锁与营火等级分开提示、没有种子时的制种提示），上次 52 项去重为 49 项。加上这四项，累计 **53 项**。这仅修正统计，不撤销任何源码或旧交付。
+
+## 改动与验收
+
+1. **冒险镜头稳定后不重复算缓动。** `DirectorAtmosphere` 仅在压力与目标不等时计算指数。实际生产场景 24 次稳定更新中 `Math.exp` 调用 24→0；退回平稳段的 24 次更新中仍执行 11 次有效缓动，48 个返回值（含带符号的零）与原公式逐一相同，雾、伏击、声效计时与提示不变。参考 [Godot Tween 完成后的短路](https://github.com/godotengine/godot/blob/master/scene/animation/tween.cpp#L591-L608)。
+2. **物品查询快捷键优先查看键盘焦点。** 冒险中让鼠标停在 Red Berries，然后用 Tab 选中 Baked Berry Cake。旧版按 R 会开浆果；新版 R 看蛋糕来源，U 看其用途，Esc 恢复蛋糕焦点。无道具焦点时仍读取鼠标指向的物品，库存不变。生存模式原有的来源、用途和返回导航也通过实测。参考 [React Aria 对可聚焦元素的键盘处理](https://github.com/adobe/react-spectrum/blob/main/packages/react-aria/src/interactions/useKeyboard.ts)。
+3. **林缘原创 Micahelm Whirligig（云母盔豉甲）。** 河面 (34,16)，水位周期第 1、2 天的 14:15–15:04。两只反向绕游，拖出短水纹；玩家靠近三格时隐藏。生产画布验证时间边界、退水日隐藏、八组位置、水纹和减弱动态；打开减弱动态后保持静止且不画水纹。远征存档字节不变，不涉及碰撞、采集或战斗。参考 [密苏里州自然保护部门的豉甲群游观察](https://mdc.mo.gov/discover-nature/field-guide/whirligig-beetles) 与 [Phaser 3.90 索引色绘制](https://github.com/phaserjs/phaser/blob/v3.90.0/src/create/GenerateTexture.js#L416-L471)，图案和轨迹原创。
+4. **树木裁剪只在镜头角度变化时重算三角函数。** 正视和固定倾斜两种 24 帧采样，各从 48 次三角函数调用降到 0；旋转时仍算两次。原先 64 像素余量、当帧视口、平移、缩放、首帧空视口与可见边界保持不变。参考 [PixiJS 旋转分量随角度更新](https://github.com/pixijs/pixijs/blob/v7.4.3/packages/math/src/Transform.ts)。仅借鉴做法，未复制开源代码或素材。
+
+## 格式化后的文件行数
+
+- 镜头：`DirectorAtmosphere.ts` 105，`adventure-idle-camera-breath.smoke.spec.ts` 92。
+- 查询：`lookupDialog.js` 185，`adventure-item-lookup-focus.smoke.spec.ts` 40。
+- 豉甲：`forestMicahelmWhirligig.json` 27，`micahelmWhirligig.ts` 46，`mapPainter.ts` 177，`forest-micahelm-whirligig.smoke.spec.ts` 93。
+- 裁剪：`viewCull.ts` 82，`adventure-camera-cull-rotation.smoke.spec.ts` 113。
+
+## 证据、范围和局限
+
+- 最小源码改动：只有压力变化时缓动；查询目标从「鼠标优先」改为「焦点优先，鼠标回退」；林缘只加一个绘制调用；裁剪只缓存角度的正弦与余弦，视口每帧照常更新。长交接之外的源码补丁只包含本批范围。
+- 15 道项目门禁、996 项单测、8 项模拟、3 条黄金回放，及 15 个生产版 Chrome 场景。热路径给出实际调用次数，不外推 FPS。未测实体触屏、Firefox 或 WebKit。
+- 所有新增／修改的 JS/TS 均严格少于 240 行。补丁在声明的 Windows Git 基线上通过只读预检；现有本地目录已经包含这些修改，无需再套用。补丁不是可玩的 ZIP，不包含存档、凭据、生成构建或 CI 改动。
+- 远端 Pages 尚未部署，本批没有修复或重跑其分片。窑炉追踪已确认领取成功，失败在关闭背包后立即重开；旧修复的兼容迁移不计为新优化。
+
+---
+
+# Emberwood · 第 178 批 Windows 交接
+
+**任务**：让锁定配方和缺种子的提示指明下一步，减少首领箭头的重复计算，增加原创林缘旱獭细节。
+
+**源码基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`；远端 [main 665b9c5](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/665b9c50e574a7a6011958df6f1ae12de1fbde1f) 未合入。保留既有改动和其他工具写入的 Pages 分片交接。无暂存、提交、推送、开 PR 或发布。
+
+**交付基点**：2026-12-11 17:44:30.095296 UTC 不变。本批四项，交付后累计 52 项。
+
+## 改动、复现与验收
+
+1. **冒险配方锁定卡**：把发现路径与制作时所需的最低营火等级分开。Ember Lantern 明确写为「拾取 Iron Scrap」或「在 Old Mill 点燃 Relay Brazier」，并另外注明最低三级营火；升级解锁保持原项目名，单物品解锁不再连字。旧生产版实读到粘连的词句，新版用搜索和锁定筛选验证可见文本、只有解锁后才有制作按钮。未改配方条件、成本或物品值。参考 [Cataclysm-DDA 的制作需求提示](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/requirements.cpp)。
+2. **冒险首领箭头**：复用已经算出的朝向向量长度，保留原最小距离判定和方向兜底。两个屏外首领连续绘制 24 帧，生产 Chrome 里的朝向长度调用 96→48，42 个 Phaser 命令缓冲数值逐项一致；入视野仍清除。另有 7,225 组包含轴向、阈值和非有限值的坐标比对。不同于旧批次跳过重复设置图形变换。参考 [Godot Vector2 归一化](https://github.com/godotengine/godot/blob/master/core/math/vector2.cpp#L41-L65)。
+3. **林缘原创霜须旱獭 Rimewhisk Marmot**：南脊岩石旁 (28,18)，12:10–13:29 可见，卧晒和抬头警戒两姿；靠近三格隐藏，减弱动态后保持卧姿。真实画布比对出现、隐蔽、两种姿态及不改变存档。无碰撞、采集或战斗。参考 [NPS 旱獭利用岩石晒太阳和警戒](https://www.nps.gov/jeca/learn/nature/yellow-bellied-marmot-marmota-flaviventris.htm) 和 [Godot 帧动画定义](https://github.com/godotengine/godot-docs/blob/master/classes/class_animatedsprite2d.rst)；像素美术与运行代码均原创。
+4. **生存没有 Seeds 时**：在空耕地实际尝试播种，明确可在背包用 Wheat 制种，或收成熟小麦取得种子。Seed 52 旧生产版只提示收割；新版拒播不扣物、不动耕地。实测 1 Wheat 制成 2 Seeds，播种仅扣 1，重载仍保留作物和剩余种子。参考 [Luanti Minetest Game 小麦与种子循环](https://github.com/luanti-org/minetest_game/wiki/Farming)；沿用 Emberwood 原有配方与掉落，不增加任何新来源。
+
+## 格式化后的文件行数
+
+- 配方文案：`craftView.ts` 140、`RecipeCard.tsx` 164、`adventure-locked-recipe-hints.smoke.spec.ts` 47。
+- 屏外首领：`CombatHudMarkers.ts` 205、`adventure-boss-pointer-bearing.smoke.spec.ts` 76。
+- 旱獭：`forestRimewhiskMarmot.json` 38、`rimewhiskMarmot.ts` 33、`mapPainter.ts` 175、`forest-rimewhisk-marmot.smoke.spec.ts` 82。
+- 缺种子引导：`farmTerrainTools.js` 176、`survivalBatch5c.test.js` 175、`survival-empty-seeds-help.smoke.spec.ts` 62。
+
+## 最小改动与验证范围
+
+- 锁定卡把 `join(" or ")` 的发现条件和最低营火等级分成两行；图形方向的长度只算一次；旱獭绘制只读快照；缺种子分支仅换英文提示，保留拒绝效果与保存次序。
+- 15 道项目门禁、996 项单测、8 项模拟、3 条黄金回放、16 个生产 Chrome 场景通过（旧鼠兔和花鸭用例在独立测试副本加了页面就绪等待后重验，原用例未改）。补丁 12 个路径，对 Git 源码基线通过只读套用检查，未混入原先未提交的实现。当前 Windows 已有本批改动，不要重复套用。
+- 附件为源码补丁，不含存档或密钥，不是可直接运行的游戏。未测实体触控、Firefox、WebKit、整体 FPS 或本批远端发布。继续查重新发现的独立游戏细节。
+
+# Emberwood · Pages Survival 分片修复
+
+**任务**　修复 Pages 生产 Chromium 分片 10/12 和 11/12 的 Survival 失败，在合并前验证全量 E2E，并核对合并提交的正式发布。
+
+**源码基线**　GitHub `main` 为 `a1fe91e8d2996974faaaf0e1488143f302c5531c`。从该提交新建隔离副本，修复在 PR #23。主工作区的其它批次改动原样保留。
+
+**未提交改动**　主工作区含其它批次开发内容。隔离副本的修复除交接文件外仅包含世界选择器和四份 Survival 浏览器测试。
+
+**复现与验收**　构建生产游戏后运行 `pnpm test:e2e survival-frontier.smoke.spec.ts survival-pressure.smoke.spec.ts survival-season-events.smoke.spec.ts survival-sleep-and-hearth.smoke.spec.ts`。验证不兼容的世界不会列入选项、已发布世界可继续、三个 Frontier 生物群落仍可探索、火堆恢复和黎明结算按模拟时间推进，以及天气提示和低理智音效仍可听见并遵守静音设置。
+
+## 最小改动与验证
+
+- 世界选择器复用旧存档加载校验。Frontier 测试先打开按需渲染的生物群落指南，再检查图鉴和奖励。
+- Web Audio 探针只记录各声部的起始频率，按音色合成已有的 2% 容差识别音效。火堆和黎明浏览器测试显式推进虚拟时间。
+- 隔离副本的类型、格式、依赖、数据、卫生、982 项单测、生产构建及三入口检查通过。本机复现了原有的 Frontier 和三项音高断言失败。
+- 合并前 GitHub 完整 E2E 的 12 个生产 Chromium 分片、Adventure 开发回归、Quality Gate 和 Game Health Check 全部通过。本机覆盖的 25 项用例均有通过记录，其中两项整组运行超时后分别重跑通过。[合并前完整 E2E](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48906448898)
+- PR #23 合并提交 `665b9c5` 已进入 `main`。合并后原有六项 Survival 失败通过，发布被触屏装备按钮和窑炉重开的新分片失败阻塞。[发布运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48908523408/attempts/1)
+- PR #31 最终提交 `1db2f09` 修复装备栏遮挡、窑炉关闭后重开、火堆等待以及 Scud 动画采样。完整 E2E 12/12，Game Health Check 和 Quality Gate 通过。[完整 E2E](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48916713276)
+- 独立 Optimization stack gates 的模拟 P95 两次测得 0.3048 ms 和 0.3575 ms，允许上限约 0.2731 ms。PR #31 仍为草稿。当前 `main` 的 Pages 发布作业已跳过。[优化门禁告警](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48916702995/job/150448138618) · [当前 Pages 运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48913695345)
+
+---
+
+# Emberwood · 第 177 批 Windows 交接
+
+**任务**：消除冰钓重复可达性检查及户外足迹临时坐标数组，新增一只林缘原创花鸭，明确手动给太平火缸补水的失败原因。
+
+**源码基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`；远端 [main a1fe91e](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a1fe91e8d2996974faaaf0e1488143f302c5531c) 未合入。第 170、172、173 批的隔离补丁仍未套用。原有未提交改动保留。无暂存、提交、推送或发布。
+
+**交付基点**：2026-12-11 17:44:30.095296 UTC 不变。本批四项，交付后累计 48 项。
+
+## 改动、复现与验收
+
+1. **生存冰钓**：同一次更新把已经通过距离和视线检查的活动冰洞交给内部动作提示绘制，不缓存到下帧，不改变公开方法。在等待阶段连续 24 次更新，视线检查 48→24；旧版单测复现重复调用。人为堵住第一个冰洞，抛竿取消且仍按原顺序提示第二个；走远后提示隐藏。早提竿、错过咬钩、单次到账、触控及制作中锁定都经过生产版回归。参考 [Godot RayCast2D 同步步内复用结果](https://github.com/godotengine/godot-docs/blob/master/classes/class_raycast2d.rst)。不同于旧版固定坐标缓存。
+2. **林缘原创岩峡花鸭 Slategorge Harlequin**：急流河段 (35,8)，16:20–17:29 可见；灰蓝与栗色身体、白色面斑，四个横移划水姿势带细水纹，三格内藏起。实画布验证 16:19 不出现、16:20 出现、17:29 仍在、17:30 不出现；四个横移位置总跨度 3 像素、面斑像素数量不变。减弱动态下静止且无水纹，档案字节不变，不新增碰撞、采集或战斗。参考 [康奈尔 Harlequin Duck 急流栖息环境](https://www.allaboutbirds.org/guide/Harlequin_Duck/id) 和 [Godot 逐帧动画](https://github.com/godotengine/godot-docs/blob/master/classes/class_animatedsprite2d.rst)；像素和实现均原创，与黎明浅水中的旧霜纹鸭区分。
+3. **林缘户外鹿狼足迹**：在既有足迹循环直接求像素中心，不构造二元数组。将原／新循环在六个混合印迹上分别跑 24 帧，临时坐标数组 144→0，288 条绘图指令逐项一致。缩短、倒序、清空时也一致。原／新生产 Chrome 均检验同格鹿狼覆盖时的实际像素、倒序、重载和空印迹，既有花鸭和菜地印迹回归通过。参考 [Phaser 3.90 的单坐标中心计算](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/Tile.js#L445-L478)；不重复统计 G120 的鹿印与菜地匹配。
+4. **生存太平火缸补水**：满缸显示未用水；缸未满而浇水壶为空时，提示去水源补水；两者同现优先报满缸。Seed 52 旧生产版复现空壶时只显示笼统提示；新生产版测试三种拒绝均不扣水，成功时只转移缺少的 1 单位，缸 2→3、壶 2→1，重载维持。容量取自原有游戏数据，未改规则、灭火消耗或自动补水。参考 [Cataclysm-DDA 按倒液阻碍报错](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/character.cpp#L3613-L3653)。
+
+## 格式化后的文件行数
+
+- 冰钓：`iceFishingActivity.js` 236，`survivalFishingReach.test.ts` 110。
+- 林缘：`mapPainter.ts` 173，`slategorgeHarlequin.ts` 35，`forestSlategorgeHarlequin.json` 27，`forest-slategorge-harlequin.smoke.spec.ts` 81，`forest-outdoor-track-raster.smoke.spec.ts` 107。
+- 手动补水：`farmWatering.js` 119，`survival-vat-manual-refill.smoke.spec.ts` 77。
+
+## 最小改动摘录
+
+- 冰钓：活动冰洞当帧可达后，内部提示绘制直接使用已检查结果；普通入口仍执行原搜索。
+- 足迹：`const x = track.x * S + S / 2;`，纵坐标同式；两次矩形绘制未动。
+- 浇水：仍先调用 `fillTaipingVat(vat, s)`；仅在返回失败时按数据表容量选择文案。
+
+## 验收、交付范围与后续
+
+- 15 道门禁（含格式化、类型、依赖、数据、卫生、构建和生产检查），996 单测、8 模拟、3 黄金回放、17 项生产 Chrome 回归通过。
+- 九路径独立源码补丁已对 Git 基线只读套用预检；只包含本批新增，不携带先前未提交内容。Windows 工作区已包含本批；不重复套补丁。补丁不是可直接运行的游戏，不含存档或密钥。
+- 未测实体触控、Firefox、WebKit、整体 FPS 或远端部署。继续从真实游戏细节中挑可验证、未交付的改进，不凑数。
+
+# Emberwood · 第 176 批 Windows 交接
+
+**任务**：减少提示布局与营地帮手的临时对象，修复相邻掉落堆的容量提示，新增林缘原创水钱甲虫幼虫。
+
+**源码基线**：Windows `d5b87633f9ee7300392dfc16524d27579fb83173`；远端 [main a1fe91e](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a1fe91e8d2996974faaaf0e1488143f302c5531c) 未合入。第 170、172、173 批隔离补丁仍未合入。保留原有未提交改动；未暂存、提交、推送或发布。
+
+**交付基点**：2026-12-11 17:44:30.095296 UTC 不变。本批 4 项，交付后累计 44 项。G175 设置补修不计数。
+
+## 改动、复现与验收
+
+1. **冒险／永恒提示布局**：绘制时按原顺序直接遍历，跳过正在退出的提示；没有可绘制视图的活动项仍占原有堆叠名次。16,384 组前后比对中，位置、透明度、换行和动画调用完全一致，布局产生的临时筛选数组从 16,384 个降到 0。参考 [Godot BoxContainer 的有序就地跳过](https://github.com/godotengine/godot/blob/master/scene/gui/box_container.cpp)。不据此推算整体 FPS。
+2. **冒险拾取提示**：同种物品的不同堆不再刷新旧的缺口数字。实测背包有 29 颗浆果、同处有 ×2 与 ×5 两堆：旧生产版只显示还差 1 个空位，新版依次报告 1 和 4；两堆数量不变，存档仍为 [2,5]。同物品、同堆量、同缺口仍沿用合并提示。参考 [React Hot Toast 的提示标识](https://github.com/timolins/react-hot-toast/blob/main/src/core/toast.ts)。不同于 G14/G85/G104 先前的掉落数量或缺口文案。
+3. **生存营地帮手**：复用环形活动范围对象，营地位置变化时才重新求中心，每次仍按当前天气及升级更新半径。72 帧包含变天、升级和迁移的前后比对，狐狸和松鼠的每帧状态一致；环对象从 72 个降到 1 个，中心点从 72 个降到 2 个。实测闲时再次检查、真实浇水和运柴回归。参考 [Phaser 3.90 可更新的圆形几何对象](https://github.com/phaserjs/phaser/blob/v3.90.0/src/geom/circle/Circle.js)。不同于 G144 工作搜索和 G112 的状态 DOM 写入。
+4. **林缘原创泥盾水钱甲虫幼虫 Siltshield Water Penny**：浅急流石面 (34,10)，09:20–10:39 可见，两格内藏起；土铜色扁壳贴石缓爬，不像最近的虾类游动。实画布验证三个高度、减弱动态静止、两端时间和靠近隐藏，档案字节不变。石面始终绘制，不新增碰撞、拾取或战斗。参考 [EPA 水钱甲虫幼虫栖息描述](https://www.epa.gov/system/files/documents/2025-06/ne-se_sdam_june-2025.pdf#page=75) 与 [Godot 逐帧像素精灵](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst)。美术与实现均原创。
+
+## G175 兼容性补修（不计数）
+
+显示与声音设置重试只合并当前标签页待写入的字段，不再把整个旧设置覆盖到别的标签页已保存的设置。生产双标签页验证：A 保存失败时开启大字、关抖动，B 成功关闭闪光；A 读失败仍保留待保存和 B 的原值，恢复后重试三项同时保留。旧单标签页焦点和音量回归通过。存储格式不变，不承诺并发写入的原子性。单独补丁在 G175 基础上使用，不要先于 G175 套用。
+
+## 格式化后的文件行数
+
+- 提示布局：`toastMotion.ts` 238。
+- 拾取提示：`interactionEventFeedback.ts` 128，`adventureGroundLootFeedback.test.ts` 73，`adventure-repeat-ground-warning.smoke.spec.ts` 48。
+- 帮手环：`campCrittersActivity.js` 218。
+- 林缘生灵：`forestSiltshieldWaterPenny.json` 16，`siltshieldWaterPenny.ts` 35，`mapPainter.ts` 170，`forest-siltshield-water-penny.smoke.spec.ts` 75。
+- 兼容性附录：`playerFeedback.ts` 85，`adventure-feedback-multi-tab.smoke.spec.ts` 81。
+
+## 验收、范围与后续
+
+- 15 道门禁、995 单测、8 模拟、3 黄金回放、16 项生产 Chrome 回归通过。本批源码补丁只含九个路径，已在 Git 基线做只读套用预检；实机已有改动，不要重复套用。设置补修的独立补丁依赖 G175。
+- 不包含游戏存档或密钥，补丁不是可直接运行的游戏。未测实体触控、Firefox/WebKit、整体 FPS 和远端 Pages。继续核查独立细节，不重复统计历史交付。
+
+# Emberwood · 第 175 批 Windows 交接
+
+**源码基线**：Windows 原工作区 `d5b87633f9ee7300392dfc16524d27579fb83173`；远端 [main a1fe91e](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a1fe91e8d2996974faaaf0e1488143f302c5531c) 未合入。第 170、172、173 批隔离补丁也未合入。保留原有未提交内容；没有暂存、提交、推送、开 PR 或发布。
+
+**交付基点**：2026-12-11 17:44:30.095296 UTC 不变。本批 4 项，交付后累计 40 项。40 是累计，不是配额。
+
+## 改动、复现与验收
+
+1. **冒险／永恒键盘轮询**：每帧直接读键位，数字槽从 1 扫到 9，遇到第一个有效边沿即停止，较大的槽位留到下一轮。旧生产 Chrome 24 帧调用槽位数组 `findIndex` 24 次，新版 0；同时移除了每轮的两个本地箭头函数。反序在同帧按下 2、1，仍按 1、2 各消费一次，两种食物各减 1；E/Enter/Space、快捷槽、Shift 和冒险／永恒墨键行为保留。参考 [Phaser 3.90 JustDown 消费语义](https://github.com/phaserjs/phaser/blob/v3.90.0/src/input/keyboard/keys/JustDown.js)；不同于之前的 G150 互动输入边沿修复。
+2. **显示与声音设置拒存**：本地存储拒写时设置仍在当前标签页生效，明确提醒未保存，允许键盘重试。实测放大 HUD 字号：拒存时字仍放大，磁盘内容不变；再拒绝时焦点留在重试按钮，恢复存储时保存成功、焦点回到小节标题，重载后仍为大字。原有音量混音、闪光、相机抖动规则、存储键及内容格式不变；保留历史风暴闪光说明。不重复统计触控偏好或游戏存档的拒存功能。参考 [React 外部状态订阅](https://react.dev/reference/react/useSyncExternalStore) 与 [W3C 状态消息](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)。
+3. **林缘北坡传承提示**：第 15 天起，当尚无可继承地点，提示北坡树林还至少需要几个没有被鹿啃食的黎明。保留通用候选说明；不给出保证日期或开放手段，不改树林成长和传承资格。从第 15 天实测两次安全过夜：提示 2→1，随后真实北坡树林选项开放；取消后保持第 17 天原进度。既有第 15 天解锁与芦苇育苗点回归通过。参考 [Cataclysm-DDA 的缺条件提示](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/requirements.cpp#L594-L634)；旧 G110 已有通用启用条件，不重复统计。
+4. **林缘原创璃尾仙女虾 Glasstail Fairy Shrimp**：北侧砾石滩 (34,5)，14:10 至 15:29，仅浅滩没入水下时可见。三相泳姿模拟腹部朝上、附肢波动与微小漂移；两格内隐蔽，减弱动态时静止。实画布检验三个姿态、边界分钟、露滩、靠近，以及存档内容逐字节一致。无战斗、采集或碰撞。参考 [Godot 逐帧精灵文档](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [USFWS 仙女虾的游泳观察](https://www.fws.gov/species/vernal-pool-fairy-shrimp-branchinecta-lynchi)；代码与像素美术原创，不复用旧洞虾、泥蛉或带蛭。
+
+## 格式化后的文件行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| `src/frontend/src/game/input/InputController.ts` | 120 |
+| `tests/e2e/adventure-keyboard-poll.smoke.spec.ts` | 88 |
+| `src/frontend/src/core/playerFeedback.ts` | 75 |
+| `src/frontend/src/game/ui/FeedbackSettings.tsx` | 115 |
+| `tests/e2e/adventure-feedback-save-retry.smoke.spec.ts` | 66 |
+| `src/frontend/src/features/forestEdge/sim/legacy.ts` | 101 |
+| `src/frontend/src/features/forestEdge/sim/shore.ts` | 100 |
+| `src/frontend/src/features/forestEdge/sim/waterState.ts` | 121 |
+| `src/frontend/src/features/forestEdge/view/LegacyDialog.tsx` | 130 |
+| `tests/e2e/forest-woodland-legacy-progress.smoke.spec.ts` | 53 |
+| `src/frontend/src/data/forestGlasstailFairyShrimp.json` | 16 |
+| `src/frontend/src/features/forestEdge/view/glasstailFairyShrimp.ts` | 36 |
+| `src/frontend/src/features/forestEdge/view/mapPainter.ts` | 168 |
+| `tests/e2e/forest-glasstail-fairy-shrimp.smoke.spec.ts` | 70 |
+
+## 验收、范围与后续
+
+- 15 道项目门禁、994 单测、8 模拟、3 黄金回放、27 项生产 Chrome 实测通过，包含现有四种生灵、早期传承信息、存档、混音、键盘及 HUD 回归。
+- 独立源码补丁在 Git 基线做正向预检；另从当前工作区原样前像构造局部差异，已做反向预检。只含本批 14 个文件，不混入旧绘制或原有闪光说明，不含玩家存档。当前 Windows 已有改动，不必重复套补丁，附件也不是可直接运行的游戏。
+- 保留 Phaser 3.90.0、VFX 接口、数值、已有存档与按键顺序。未测实际读屏、实体触控设备、Firefox、WebKit、整体 FPS 或远端 Pages 部署。
+
+# Emberwood · 第 174 批 Windows 交接
+
+**任务**：复用生存小地图方位文字、新增林缘原创炭背狐雀、补全营地商队的辅助技术描述、让冒险灯光覆盖按钮报告开关状态。
+
+**源码基线**：Windows 原工作区 `d5b87633f9ee7300392dfc16524d27579fb83173`；远端 [main a1fe91e](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a1fe91e8d2996974faaaf0e1488143f302c5531c)，本次未拉取或合并。第 170、172、173 批隔离补丁未合入。原有工作区改动保留，只有已核对的本批内容已写入；未暂存、提交、推送或部署。
+
+**统计基点**：2026-12-11 17:44:30.095296 UTC（本地 12:44:30，UTC−05:00）不变。本批 4 个新增细节；交付后累计 36 项。
+
+## 改动及真实验收
+
+1. **生存小地图方位**：相对格距、目的地类型与遭遇模板均不变时复用方位文字。24 个稳定帧，求角与求距离各从 24 次减到 1 次；同格图钉绘制记录逐帧一致，外部改写的文字仍会纠正。Seed 52 复验一格/多格、同格改名、换目标、删除后回营、重载。像素绘制、离屏箭头与存档不变。参考 [Reselect 的派生值缓存](https://github.com/reduxjs/reselect/blob/master/README.md)。
+2. **林缘原创炭背狐雀 Cinderback Fox Sparrow**：西侧针叶林缘 (6,9)，15:00–16:19。三个像素姿态：前跳、双脚把落叶向后刨、驻足；两格内隐蔽。减弱动态时静态、无叶屑；无碰撞、采集、战斗或存档写入。核对实画布颜色、抬升、叶屑、时间、距离、存档字节及原有三种动物共存。参考 [Godot 的逐帧精灵](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [Cornell Lab 狐雀双脚刨叶记录](https://blog.allaboutbirds.org/guide/Fox_Sparrow/lifehistory)，代码和美术均原创。
+3. **生存营地商队**：订单按钮的辅助技术描述原本只有订单名，现在同时包含该路线可见的交付成本、数量与所得。旧生产版 Seed 42 实测 Trail flour 只报告订单名；新版逐个比对两路线的成本和所得，验证键盘完成 Ridge 交易、次日预览与路线分名。没有改订单库存、交易条件、奖励、可见布局或焦点回落。与旧 G22 按钮的路线名和订单名改进、G144 次日缺料提示不同。参考 [W3C ARIA 多段描述](https://www.w3.org/TR/wai-aria-1.2/#aria-describedby)。
+4. **冒险灯光覆盖**：触控 Coverage 保留原有名称，增加标准开关状态。自动预览未固定是未按下，显式固定全图灯光范围后为按下，再点恢复未按下；暂停、恢复后状态保持。旧生产版缺少此状态；新生产版验证触屏点击、暂停/恢复、桌面 H 键及稳定帧不重写可见属性。未调整实际可见范围、开启条件、自动预览或绘制顺序。参考 [W3C 切换按钮规范](https://www.w3.org/WAI/ARIA/apg/patterns/button/)。
+
+## 格式化后的变更路径
+
+| 路径（相对于仓库） | 行数 |
+| --- | ---: |
+| `src/frontend/src/survival/minimapLandmarks.js` | 163 |
+| `tests/survivalMinimapBearing.test.js` | 66 |
+| `src/frontend/src/features/forestEdge/view/mapPainter.ts` | 166 |
+| `src/frontend/src/features/forestEdge/view/cinderbackSparrow.ts` | 40 |
+| `src/frontend/src/data/forestCinderbackSparrow.json` | 52 |
+| `tests/e2e/forest-cinderback-sparrow.smoke.spec.ts` | 63 |
+| `src/frontend/src/survival/campSupplyBoard.js` | 114 |
+| `tests/e2e/survival-caravan-accessibility.smoke.spec.ts` | 76 |
+| `src/frontend/src/game/scenes/adventureCoverage.ts` | 167 |
+| `tests/e2e/adventure-coverage-writes.smoke.spec.ts` | 96 |
+
+## 验收、范围与后续
+
+- 15 道门禁，包括格式、类型、依赖、数据、卫生、构建、入口、包体、SWC、黄金回放和死代码检查；994 项单测、8 项模拟、3 条黄金回放、17 项生产 Chrome 用例通过。商队和覆盖各有旧版失败、新版通过的浏览器对照。
+- 独立补丁基线正向与当前工作区反向预检均通过，仅含本批 10 个文件，不混入既有脏改动或存档。已应用于该 Windows 工作区，不需重复应用。补丁不代表可直接运行游戏。
+- 保留 Phaser 3.90.0、VFX、英文 UI、现有存档结构。尚未在实际读屏、实体手机、Firefox 或 WebKit 验证；局部调用次数不等于 FPS。远端 Pages 未重跑。
+
+# Emberwood · 第 171 批 Windows 交接
+
+**任务**：补足生存倒下与回营的拒存提示、洞窟木材导航状态；新增原创淡水动物，跳过单角色帧的深度排序。
+
+**源码基线**：Windows HEAD d5b87633f9ee7300392dfc16524d27579fb83173；远端 [main a1fe91e](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a1fe91e8d2996974faaaf0e1488143f302c5531c) 已合并 PR #22，未拉取或合并到本地。第 170 批云端补丁仍未并入。本批没有回滚或覆盖其他已有改动。
+
+**统计基点**：2026-12-11 17:44:30.095296 UTC 不变。本批新增 4 项，累计 24 项。无提交、推送、PR 或 ZIP。
+
+## 改动、复现与验收
+
+1. **生存倒下与回营**：浏览器拒存时，两处都保留费用信息并提示改动暂留当前标签页。Seed 52 饥饿倒下，拒存时磁盘仍为 8 木；回营仅扣 2 木，恢复存储后手动保存，重载仍为 6 木。零扣减与键盘焦点继续通过。借鉴 [W3C 状态消息](https://github.com/w3c/wcag/blob/main/understanding/21/status-messages.html)；不重复计数其他场景已有的拒存提示。
+2. **林缘洞窟木材**：低水位进入后，Bundled timber 导航按钮显示“2 wood available”；收走后及重载显示已收集，不会再增库存。既有导航、奖励、潮汐和第 106 批领取收据不变。参考 [W3C 描述关系](https://www.w3.org/TR/wai-aria-1.2/#aria-describedby)。
+3. **原创锡纹带蛭（Pewter Ribbon Leech）**：西北浅潭 (2,2)，12:00–13:29 弯身游动。真实生产 Canvas 验证三个姿态、时间窗口与减弱动态静止；观察不写存档，无攻击、碰撞、掉落或交互。借鉴 [Godot 逐帧动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [缅因州淡水蛭栖地资料](https://www1.maine.gov/dep/water/monitoring/biomonitoring/sampling/bugs/leeches.html)，代码、美术均为原创。
+4. **生存深度排序**：仅一个角色时直接绘制，多个对象仍用原稳定排序。24 个单角色测试帧的排序调用 24→0，主角绘制及后续各层顺序一致；多角色同高、受击、拾取、箭和粒子顺序及生产版冰原突袭渲染都复验。参考 [Phaser 3.90 按需排序](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/DisplayList.js#L169-L195)。不据此推断 FPS。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| `src/frontend/src/data/forestPewterRibbonLeech.json` | 15 |
+| `src/frontend/src/features/forestEdge/view/mapPainter.ts` | 164 |
+| `src/frontend/src/features/forestEdge/view/pewterRibbonLeech.ts` | 31 |
+| `src/frontend/src/features/forestEdge/view/WaterGuide.tsx` | 217 |
+| `src/frontend/src/survival/hudOverlay.js` | 150 |
+| `src/frontend/src/survival/rendererFrameActors.js` | 80 |
+| `src/frontend/src/survival/survivalEntryModes.js` | 158 |
+| `tests/e2e/forest-cavern-timber.smoke.spec.ts` | 53 |
+| `tests/e2e/forest-pewter-ribbon-leech.smoke.spec.ts` | 60 |
+| `tests/e2e/survival-camp-return.smoke.spec.ts` | 172 |
+| `tests/survivalActorReuse.test.js` | 203 |
+
+## 验收与边界
+
+- Windows 15 道检查通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。993 项单测、8 个模拟、3 个黄金回放、8 个生产 Chrome 用例通过。
+- 补丁可正向检查至索引基线、反向检查至工作区；116 个其他已有路径的哈希一致。三个已改文件只打包本批增量。
+- 未测实体移动设备、实际读屏、Firefox、WebKit。未读 survival.html 源码；未改 CI、Phaser 版本、VFX 接口、玩法数值或存档格式。附件不是可直接运行的游戏。
+
+---
+
+# Emberwood · Pages Adventure 开发回归修复
+
+**任务**　修复 Pages 部署中完整 Adventure 开发回归的 Gale 解锁提示定位冲突，并跑通它后续的信标和通关验证。
+
+**源码基线**　远端 `main` 为 `05f3e347fd1010436d0edd96baf61f987622f64a`，本地 HEAD 为 `d5b8763`。回归脚本的 Git 基线内容一致。[Pages 失败日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48856719720/job/150236354098)
+
+**未提交改动**　Windows 工作区保留此前的游戏与测试改动。本次只改动 Adventure 回归脚本及交接记录。
+
+**复现与验收**　在 Windows 以 `E2E_TARGET=development` 运行 `pnpm test:e2e`。选择 Gale 后应核验 New Game 禁用及详情面板中的 Old Mill Overseer 解锁条件。只取得一枚印记时，点亮信标应提示当前 1/2、还缺一枚。完整回归应继续通过击败首领、点亮信标、清除存档及解锁营地笔记的验证。
+
+## 最小改动与验证
+
+- Gale 解锁断言以 `#hero-unlock-condition` 定位可见详情，并检查内容含有 Old Mill Overseer。无障碍描述仍由英雄按钮引用。
+- 信标拒绝断言匹配当前消息 `Ember Seals: 1/2. Find 1 more.`，与数量提示的规则实现一致。
+- 原始失败在 Windows Chrome 复现。修复后开发回归 3/3，LDtk 19/19。类型、格式、依赖、数据、卫生、993 项单测、构建及生产三入口检查通过。
+- 草稿 PR #22（`b409b47`）的 Quality Gate 和 Game Health Check 已通过。Windows 作业首轮超过模拟 P95 预算，原门槛下重跑通过。[草稿 PR](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/22) · [GitHub 检查](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48859289262)
+- PR #22 已合并到 `main`（`a1fe91e`）。合并后的 Pages 作业通过 LDtk 19/19 与 Adventure 开发回归 3/3，完整用例跑到通关。Quality Gate 与 Windows 冒烟通过。[Adventure 作业](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48862135357/job/150255618363)
+- Pages 发布作业已跳过。生产 Chromium 分片 10/12 的 Frontier 存档列表用例和分片 11/12 的五项 Survival 用例复现了合并前的失败。其余十个分片通过。[部署运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48862135357)
+
+---
+
+# Emberwood · 第 169 批 Windows 交接
+
+**任务**：让装备徽标的辅助说明不重复、添加潮纹泥蛉、减少湿泥涂色的重复格式化，并补足快捷栏移到空槽时的提示。
+
+**源码基线**：Windows HEAD d5b87633f9ee7300392dfc16524d27579fb83173；远端 GitHub main 05f3e347fd1010436d0edd96baf61f987622f64a，未拉取或合并。本地已有 PR #21 烟雾修复和此前改动均保留。本批独立补丁包含 11 个文件，mapPainter 只带本批两处增量。
+
+**统计基点**：2026-12-11 17:44:30.095296 UTC（当地 12:44:30）不变。历史比对确认第 166 批地图笔记、第 167 批残影、第 168 批火把光圈和暂停焦点都是重验早前交付。这 4 项保留实现但不重复计数，上批后独立累计为 12，本批新增 4，现累计 16。
+
+## 复现与验收
+
+1. **冒险装备提示**：Iron Snow Boots、Wrought-Iron Buckler 等徽标的名称只由按钮提供；辅助说明只引用可用状态和装备说明。可见提示标题、低饱腹、可用与冷却反馈仍保留。生产版用触屏、浆果恢复和 Dash 验证。参考 [W3C Tooltip 模式](https://github.com/w3c/aria-practices/blob/main/content/patterns/tooltip/tooltip-pattern.html)。
+2. **林缘原创新生物 Tidemantle Alderfly（潮纹泥蛉）**：水位第 4–5 天，14:10–15:39，在南芦苇点 (32,20) 停栖，短暂展开灰翼；靠近两格时隐蔽，减弱动态保留瓦状折翅。以生产 Canvas 检查翅纹、时间、潮位和距离，观察不写存档且无攻防或掉落。参考 [Godot 精灵逐帧绘制](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [内布拉斯加大学泥蛉辨识资料](https://entomology.unl.edu/scilit/Tim%20Wucherer%27s%20Alderfly%20Beneficial%20Profile.pdf#page=1)；图案为原创。
+3. **生存湿泥涂色**：同一湿度下复用颜色字符串；两个饱湿地块上 24 帧格式化 48→1 次。旧 Canvas 坐标、色值、湿润和变干顺序不变。生产 Seed 42 在生成器确认的泥岸附近用大雨验收两块上色；单测复验半湿和干后停止。参考 [PixiJS 颜色转换](https://github.com/pixijs/pixijs-skills/blob/main/skills/pixijs-color/SKILL.md)。
+4. **生存快捷栏**：已有物品从旧槽移到空槽时，明确提示新槽和空出的原槽。Seed 52 生产版将 Wood 从槽 5 移到槽 8，原槽清空，焦点、物料及重载保持。旧的两个占用槽互换收据（第 11 批）保留，不重复计数。参考 [W3C 状态消息](https://github.com/w3c/wcag/blob/main/understanding/21/status-messages.html)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/ui/EquipmentRingRail.tsx | 238 |
+| tests/e2e/adventure-boot-availability.smoke.spec.ts | 36 |
+| src/frontend/src/survival/wetMudArt.js | 99 |
+| src/frontend/src/survival/campPackUi.js | 238 |
+| tests/e2e/survival-quickbar-swap.smoke.spec.ts | 67 |
+| src/frontend/src/data/forestTidemantleAlderfly.json | 36 |
+| src/frontend/src/features/forestEdge/view/alderflyTidemantle.ts | 37 |
+| tests/e2e/forest-tidemantle-alderfly.smoke.spec.ts | 68 |
+| tests/survivalWetMudColor.test.js | 54 |
+| tests/e2e/survival-wet-mud-color.smoke.spec.ts | 40 |
+| src/frontend/src/features/forestEdge/view/mapPainter.ts | 162 |
+
+## 验证与局限
+
+- Windows 全部 15 项检查通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。
+- 993 项单测、8 项模拟、3 条黄金回放、5 项生产 Chrome；正向索引、反向工作区只读预检均通过。
+- 无新依赖、外部素材或存档迁移；未验收实体读屏、实体移动设备、Firefox 或 WebKit。颜色统计只是操作数，不是 FPS。无暂存、提交、推送、PR 或 ZIP。
+
+---
+
+# Emberwood · PR #21 Windows 冒烟构建
+
+**任务**　解决 GitHub 托管 Windows 上 Adventure 开发模块分批加载导致的启动超时，保留原有 Chromium 冒烟断言。
+
+**源码基线**　远端 main `2d387669a73282718c0d89561c23824be27921cd`，包含 PR #20。PR #21 初版 `c44cee7` 的 pull_request 运行通过，push 运行仍失败。[失败日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48851748852/job/150218735187)
+
+**未提交改动**　Windows 工作区保留其它批次的修改。此次仅处理冒烟配置、GameBridge 测试入口、三份冒烟用例及交接。
+
+**复现**　在 Windows 运行 `pnpm test:smoke`。旧版在 Adventure 冷启动逐个请求开发模块，失败 trace 有 457 和 686 条请求记录，最长约 105 秒。
+
+**验收**　真实 Chromium 仍从标题进入 Adventure，核验键盘启动、Phaser 帧与 HUD、GameBridge 早期输入和重挂载、回放导入导出及 tick 校验。生产构建继续检查三入口，排除测试钩子。
+
+## 最小改动与验证
+
+- Playwright 在独立的 `.cache/smoke-app` 构建并预览测试包。测试构建采用 `NODE_ENV=development`，保留 DEV 指令带与测试钩子。
+- `vite.smoke.config.js` 为测试新增 GameBridge 入口及 manifest。生命周期测试使用 manifest 加载该入口，与 Adventure 共用同一组运行时模块。
+- Windows Chrome `pnpm test:smoke` 8/8。全量 992 项单测、typecheck、fix、check、depcruise、validate:data、check:hygiene、knip、build 和 check:production 通过。
+- PR #21 提交 `e6ce9eb` 的两次托管 Windows 冒烟均通过 8/8，PR 运行 1.1 分钟，push 运行 1.7 分钟。Linux Game Health Check 和 Quality Gate 也通过。[PR Windows 日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48855071823/job/150230521816) · [push Windows 日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48855063224/job/150230491283)
+- PR #21 仍为草稿，等待评审与合并。
+
+---
+
+# Emberwood · 第 168 批 Windows 交接
+
+**任务**：复用火把姿态光圈暂留画面，纠正无树时的庇护提示，减少生存生命条重绘，并让暂停恢复保留键盘焦点。
+
+**源码基线**：本地 Windows HEAD d5b87633f9ee7300392dfc16524d27579fb83173。远端 GitHub main 2d387669a73282718c0d89561c23824be27921cd，包含合并的 PR #20；未拉取或合并。交付基点仍为 2026-12-11 17:44:30.095296 UTC（当地 12:44:30）。
+
+**未提交改动**：保留本地原有修改。本批独立补丁包含 8 个源码及测试文件。无暂存、提交、推送、合并、PR 或 ZIP。
+
+## 复现与验收
+
+1. **冒险火把环**：只有半径、透明度或调色发生变化时才重绘。生产中的前四次 30 毫秒更新，正常模式重绘 4→3 次，减少动态模式 4→1 次。与原始公式的 Phaser 绘制指令一致；继续淡出、完全移除、换成 Dim 后新位置与配色均通过。参考 [Phaser Graphics 命令](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/graphics/Graphics.js)；数值、耗油和按键未动。
+2. **林缘无树庇护**：若十棵防护树已全砍掉，再选择 Keep，会提示去伐木桩补种，不再说今夜仍有树挡风。生产版从第一天保留防护林，到砍完再保留；实时提示、补种按钮、木材 2→12 和存档重载均可核。将移动与伐木入口移至 expeditionMoves.ts，原 commands.ts 导出保持不变。参考 [Wesnoth 的场景提示](https://github.com/wesnoth/wesnoth/blob/master/doc/manual/manual.en.html)。
+3. **生存爱心显示**：同一生命上限下不再重建爱心，只有占比变化的爱心更新填充；保持小数精度和可访问数值。Seed 52 的营火将生命 2→6，六个旧节点全部保留，填充与读数正确；面包材料及恢复规则未变。参考 [React 按内容更新样式](https://github.com/facebook/react/blob/main/packages/react-dom-bindings/src/client/CSSPropertyOperations.js)。
+4. **生存暂停焦点**：从 Pause 打开暂停时焦点移到 Resume Survival，从该按钮按 Enter 或 Esc 返回后焦点回到 Pause，不会掉回页面开头。后台自动暂停不主动移动焦点。此项不同于以前只改 Adventure 暂停菜单的批次。参考 [W3C 对话框焦点](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/atmosphere/TorchStancePulse.ts | 70 |
+| src/frontend/src/features/forestEdge/sim/commands.ts | 233 |
+| src/frontend/src/survival/hudOverlay.js | 152 |
+| tests/e2e/survival-sleep-and-hearth.smoke.spec.ts | 222 |
+| src/frontend/src/features/forestEdge/sim/expeditionMoves.ts | 71 |
+| tests/e2e/adventure-torch-pulse-hold.smoke.spec.ts | 73 |
+| tests/e2e/forest-cleared-shelterbelt.smoke.spec.ts | 32 |
+| tests/e2e/survival-pause-focus.smoke.spec.ts | 24 |
+
+## 验证与局限
+
+- Windows 15 道检查通过：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。
+- 992 项单测、8 项模拟冒烟、3 条黄金回放、19 项生产 Chrome 测试通过；补丁正向索引、反向工作区只读预检通过。未实测实体移动设备、Firefox、WebKit 或实体读屏。
+- 开源做法只作参考，无新增第三方依赖或素材。性能数据是定向操作次数，不代表 FPS。
+
+## 最小改动摘要
+
+火把环只在画面变化时写入指令；全砍反馈只改一句说明；爱心只更新变化的填充比例；暂停按钮与恢复按钮在打开和关闭时交换焦点。
+
+---
+
+# Emberwood · 第 167 批 Windows 交接
+
+**任务**：减少冲刺残影、围栏预览的重复绘制状态操作，澄清播种失败提示，并添加一种原创林缘小动物。
+
+**源码基线**：Windows HEAD d5b87633f9ee7300392dfc16524d27579fb83173，GitHub main 43a66c6798764863a250c9ef5e790e3fbeb38a66（PR #18）。交付基点仍为 2026-12-11 17:44:30.095296 UTC（当地 12:44:30）。
+
+**未提交改动**：保留已有的 Windows 代码与玩家存档。mapPainter.ts 的补丁仅包含本批相对本地原始文件的新增导入和一次绘制调用，不携带第 163 批的 Pika 修改。本批没有暂存、提交、推送、合并、PR 或 ZIP。
+
+## 复现与验收
+
+1. **冒险残影**：复用显隐状态，透明度仍逐帧计算。真正的生产 Phaser 对象上，两道残影的 24 帧显隐写入由 48 次降到 0；完全淡出只各隐藏一次，重用后恢复，常规及减弱动态模式保持同一透明度曲线和英雄帧。参考 [Phaser Visible 组件](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/components/Visible.js)；未改计时、帧索引或伤害。
+2. **林缘原创 Copperloop Inchworm（铜环尺蠖）**：白天 12:30–14:29 在松树 (10,13) 的低枝上拱起背部，再向前伸展；靠近两格时躲藏，减弱动态时保持拱背的起始姿势。模块只画像素，不改时间、存档、资源或战斗。实际 Canvas 验证暖铜色像素、运动姿态、时段／近身边界及存档原文。参考 [Godot 逐帧精灵动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst)，图案为原创。
+3. **生存播种提示**：手持 Seeds 点未翻土地点，提示先用锄头翻肥沃草地；已播种的地块提示换一块空的翻耕地。Seed 52 生产浏览器验证拒绝不消耗 Seeds，首次正常播种仍只扣 1 粒，生长和计时规则不变。参考 [Cataclysm-DDA 交互反馈](https://github.com/CleverRaven/Cataclysm-DDA/blob/master/src/iexamine.cpp)。
+4. **生存围栏预览**：不能建造时，透明预览和警示红叉共享一次 Canvas 状态保存／恢复，红叉仍使用调用者的原有透明度。24 帧阻塞预览从 48 对 save/restore 降至 24 对，绘制指令和透明度逐条一致。Seed 52 的实时非法／合法预览复验；可建造情况仍为原来的 0.65 预览透明度。参考 [Phaser Canvas 渲染](https://github.com/phaserjs/phaser/blob/v3.90.0/src/renderer/canvas/CanvasRenderer.js)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/atmosphere/dashGhostPool.ts | 166 |
+| src/frontend/src/survival/rendererCursor.js | 153 |
+| src/frontend/src/survival/farmTerrainTools.js | 176 |
+| tests/e2e/survival-farming-first-steps.smoke.spec.ts | 184 |
+| src/frontend/src/data/forestCopperloopInchworm.json | 16 |
+| src/frontend/src/features/forestEdge/view/copperloopInchworm.ts | 32 |
+| tests/e2e/forest-copperloop-inchworm.smoke.spec.ts | 62 |
+| tests/e2e/adventure-dash-ghost-visibility.smoke.spec.ts | 77 |
+| tests/e2e/survival-fence-preview-state.smoke.spec.ts | 42 |
+| tests/survivalFencePreviewCanvas.test.js | 72 |
+| src/frontend/src/features/forestEdge/view/mapPainter.ts | 160 |
+
+## 验证与局限
+
+- Windows 15 项：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip。
+- 992 项单测、8 项模拟冒烟、3 条黄金回放、11 项生产 Chrome 测试通过。补丁正向索引、反向工作区校验均通过。
+- 无外部素材和依赖；未验证实体移动设备、Firefox、WebKit。仅报告定向操作数，不报告 FPS。
+
+## 最小改动摘要
+
+仅在状态改变时写入残影可见性；红叉借用预览的保存状态；播种只换失败提示；铜环尺蠖不进入模拟状态。
+
+---
+
+# Emberwood · 第 166 批 Windows 交接
+
+**任务**：加快林缘底图生成、让地图笔记显示当前目的地、简化鸡舍布置探测、区分批量捐赠按钮。
+
+**源码基线**：Windows HEAD d5b87633f9ee7300392dfc16524d27579fb83173。GitHub main 为 43a66c6798764863a250c9ef5e790e3fbeb38a66（PR #18 质量门禁，与本批游戏文件不重叠）。交付基点仍为 2026-12-11 17:44:30.095296 UTC（当地 12:44:30）。
+
+**未提交改动**：只纳入本批的独立源码补丁与测试；保留此前本地改动及 PR #18 烟雾测试修复，未将远程主分支合并到 Windows。无暂存、提交、推送、PR 或新 ZIP。
+
+## 复现与验收
+
+1. **林缘底图噪声**：原 707 个旱地格每格 16 次插值，反复计算四角种子。用 12×9 固定格点复用同一批数值，底图每次生成的格点采样 45,248→108。插值次序不变。19,198 条绘制命令完全一致；生产 Chrome 截取合成水草和动物以前的 202,752 像素，原始 RGBA 哈希逐字节匹配。此项不重复计算 G135 指标：G135 减少的是小径成员查询。方案参考 [Godot NoiseTexture2D](https://github.com/godotengine/godot/blob/master/modules/noise/doc_classes/NoiseTexture2D.xml) 的固定噪声绘制思路。
+2. **生存动物围栏**：以原东、西、南、北顺序惰性查找母鸡栖位，一找到就停，东侧畅通时创建的候选点 4→1。围栏四面堵死时不扣料，多侧畅通时生产 Seed 52 仍选择东侧 (88,248)；完成扣料与动物保存格式不变。这是内部简化，不重复 G21 的养鸡规则和提示。参考 [Phaser 首个匹配项](https://github.com/phaserjs/phaser/blob/v3.90.0/src/utils/array/GetFirst.js)。
+3. **林缘地图笔记**：手绘地图和继承地图在目标正被步行队列选中时沿用地图按钮的高亮和按下状态；按 Enter、改走别处和抵达时均更新，既有旧笔记年龄提示及重载规则不变。对照 [W3C 按钮状态](https://github.com/w3c/aria-practices/blob/main/content/patterns/button/button-pattern.html)。
+4. **生存批量捐赠**：保留可见的“Donate available”，辅助名称加上套组，例如“Donate available items to Forest Goods”。生产测试直接用键盘激活 Forest Goods，同时分辨 Homestead Kit；提交、奖励、补给和重载规则不变。对照 [W3C 可见标签纳入辅助名称](https://github.com/w3c/wcag/blob/main/understanding/21/label-in-name.html)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/features/forestEdge/view/drawGround.ts | 106 |
+| src/frontend/src/features/forestEdge/view/WaterGuide.tsx | 208 |
+| src/frontend/src/survival/farmBuildingTools.js | 154 |
+| src/frontend/src/survival/bundlePanel.js | 132 |
+| tests/e2e/forest-edge-field-note-age.smoke.spec.ts | 47 |
+| tests/e2e/forest-edge.smoke.spec.ts | 186 |
+| tests/e2e/survival-animal-pen-placement.smoke.spec.ts | 84 |
+| tests/e2e/bundle-automation.smoke.spec.ts | 207 |
+| tests/e2e/survival-bundle-retry.smoke.spec.ts | 73 |
+| tests/forestGroundNoise.test.ts | 22 |
+| tests/e2e/forest-ground-raster.smoke.spec.ts | 44 |
+| src/frontend/src/features/forestEdge/view/ForestFieldNotes.tsx | 60 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 通过。
+- 991 项单测、8 项模拟冒烟、3 条黄金回放、11 项生产 Chrome 测试通过。源码补丁经过正向索引与反向工作区只读校验。
+- 没有复制开源代码或素材。未复验实体读屏、Firefox、WebKit 与实体移动设备；底图统计是冷绘制操作次数，不是 FPS 或整体性能。
+
+## 最小改动摘要
+
+噪声只计算一次各格角值；鸡舍只遍历到首个空位；地图笔记复用目的地判断；捐赠按钮只增加带套组名的辅助标签。游戏数值、对外接口、依赖、存档格式不变。
+
+---
+
+# Emberwood · PR #18 Windows 冒烟超时修复
+
+**任务**　修复 Windows `Headless smoke` 的 Adventure 启动、GameBridge 生命周期和 DEV 指令带回放超时。
+
+**源码基线**　`d5b87633f9ee7300392dfc16524d27579fb83173`。故障发生在 PR #18 的 Windows job `150171878284`。 [失败日志](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48838553846/job/150171878284) · [Playwright 诊断包](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/48838553846/artifacts/16554070056)
+
+**未提交改动**　修改 `src/frontend/vite.config.js`、三份对应 Playwright 测试和两份交接文档。保留第 165 批及其他已存在的本地改动。
+
+**复现**　在 Windows 用锁文件安装依赖，运行 `pnpm exec playwright install --only-shell chromium` 和 `pnpm test:smoke`。历史 trace 中，生命周期测试在加载 Adventure 菜单时耗尽 30 秒，headless 测试在 45 秒内找不到 `New Game`，回放测试约第 47 秒才进入游戏，导出和导入成功后在最后一次 seek 校验前耗尽 60 秒。可在隔离副本中通过 Playwright 路由延迟 `**/src/App.tsx*` 60 秒来复验回放的启动预算。
+
+**验收**　完整 Windows Chromium 冒烟套件通过。较慢的启动仍须等到真实的 New Game、运行中的 Phaser 或 HUD。录像仍须验证导出摘要、导入后摘要相同及 tick 0、tick 1 的跳转结果。 [本次改动与验证](#pr-18-windows-冒烟修复的改动与验证)
+
+# Emberwood · 第 165 批 Windows 交接
+
+**任务**：保留防火水缸灭火边界，减少屏外首领箭头的重复变换，改善手动存档进度的辅助技术识别，并增加一只原创的林缘小鸭。
+
+**源码基线**：GitHub main 与 Windows HEAD 均为 d5b87633f9ee7300392dfc16524d27579fb83173。新交付基点为 2026-12-11 17:44:30.095296 UTC（美东 12:44:30）；此前 128 项已单独归档，不计入本批。
+
+**未提交改动**：保留前序本地文件；本批只交付 10 个新增或修改的文件。无暂存、提交、推送、PR 或新的汇总 ZIP。
+
+## 复现与验收
+
+1. **Survival 太平防火水缸**：启动时预先计算原圆形范围内的格子，窗口仍按原先从上一行到下一行的顺序查火。半径 3 的 24 次调用少做 1,176 次格子边界判断；每次查到的 29 格、灭火顺序和单次耗 1 水不变，圆外火仍保留，空缸不访问网格。生产 Seed 52 的闪电着火、剩水反馈和重载均复验。参考 [Phaser 按图形筛选网格](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/components/GetTilesWithinShape.js)；只借用“先限定范围”的思路。
+2. **Forest Edge 原创 Frostbar Teal（霜纹小鸭）**：07:20–07:54 在回流水或涨水日现身于东侧浅河湾 (34,13)，浅灰翼线向上抬起，像在找水草。靠近三格会隐蔽；减弱动态时保留静止的浮水姿势。生产 Canvas 检查羽线、摆动、靠近和潮时边界、动画及存档不变。无攻击、掉落或资源消耗。参考 [Godot 像素帧动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 和 [Cornell 浅水觅食习性](https://www.allaboutbirds.org/guide/green-winged_teal/id/)；像素图为原创。
+3. **Adventure 暂停保存状态**：第一次点 Save progress 前，空的状态区已可被浏览器识别，不占可见版面；写盘结果出现时沿用同一 DOM 节点并显示现有文案。成功写盘和失败退出复验；不重复计入 G156 的焦点恢复工作。参考 [W3C 状态消息建议](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22)；未实测实体读屏程序的播报。
+4. **Adventure 首领屏外箭头**：相机画幅和倍率不变时不重复写箭头层的屏幕位置和反缩放。真实 Phaser 实例上的 24 个稳定调用各由 24 次位置写入／缩放写入降至 0。只变倍率和只变画幅时各只更新相应属性；向边缘绘制、进入视野清除和离开后重现仍照旧。参考 [Phaser 图形变换属性](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/components/Transform.js)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/systems/myth/ritualFacilities.ts | 169 |
+| src/frontend/src/features/forestEdge/view/waterArt.ts | 165 |
+| src/frontend/src/game/ui/pausedSaveActions.tsx | 76 |
+| src/frontend/src/game/feedback/CombatHudMarkers.ts | 204 |
+| tests/e2e/save-feedback.smoke.spec.ts | 60 |
+| tests/survivalVatDisk.test.ts | 56 |
+| src/frontend/src/data/forestFrostbarTeal.json | 37 |
+| src/frontend/src/features/forestEdge/view/frostbarTeal.ts | 41 |
+| tests/e2e/forest-frostbar-teal.smoke.spec.ts | 66 |
+| tests/e2e/adventure-boss-pointer-transform.smoke.spec.ts | 81 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 通过。
+- 990 项单测、8 项模拟冒烟、3 条黄金回放、13 项生产 Chrome 定向测试通过。源码补丁经过正向索引与反向工作区只读校验。
+- 未吸纳任何外部素材或依赖，未复验实体读屏、Firefox、WebKit 和实体移动设备。计数是定向比较，不是 FPS 或整体 CPU 占用。
+
+## 最小改动摘要
+
+- 水缸按固定偏移检查火，不改灭火规则；箭头只把有效变化写入变换。
+- 林缘渲染端加一组原创浮水／低头帧，淡化动态保留初始姿态。
+- 保存输出在空时视觉隐藏，但不使用把它从无障碍树移走的 display:none。
+
+---
+
+# Emberwood · 第 164 批 Windows 交接
+
+**任务**：减少快捷栏识别手持建材时的重复扫描，统一冒险交互标签、栽培作物的英文名，并让触屏玩家不用悬停就能读到永恒配装效果。
+
+**源码基线**：GitHub main 与 Windows HEAD 均为 d5b87633f9ee7300392dfc16524d27579fb83173。交付统计沿用 2026-12-11 04:43:08 UTC 基点，核对后第 163 批累计 124，本批后累计 128。
+
+**未提交改动**：保留此前本地改动。EternalPrepPanel 从第 160 批已在本地的完整版本上做增量；本补丁没有重复携带第 160 批的满额说明和长名称排版。正向预检可在原 main 索引上读过，最终实测使用包含前序本地改动的 Windows 组合。无暂存、提交、推送或 PR。
+
+## 复现与验收
+
+1. **Survival 快捷栏建材**：原版 G111 只复用菜单选项，本批把同一缓存用于运行时判定手持项是不是建材，包括非建材结果。固定夹具 24 轮，木材、替代石材及非建材合计 72 次全表枚举降到 3 次首次查找；空手依旧不查。真实 Seed 52 重选 Wood 仍有原顺序和 Fence 选择。参考 [Redux/Reselect 按输入复用派生结果](https://github.com/reduxjs/redux/blob/master/docs/usage/deriving-data-selectors.md)。
+2. **Adventure 交互提示**：按键图例仍显示在原位，按钮可访问名称只包含可操作的文字；真正可用的快捷键给到 aria-keyshortcuts。生产 Old Mill 的 E、Enter、Space 均能开门，锁门的原焦点行为不变。树脂桶保留“E / Attack”图例，暴露 E 与 Space；烟雾测试验证原爆炸存档和名称。参考 [W3C aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)。
+3. **Survival 栽培名称**：Snowberry Bush、Tundra Toughgrass、Snow Herb Cluster、Ice Bog Reed、Frost Fungus 使用已有种植材料的用语，手动访问未成熟作物时显示完整英文句子。真实游戏 F1 和 E 对五个栽培格均一致，读取保存确认 ID、阶段、库存不变；原雪莓挖除收据和冰沼苇防止重复种植仍通过。只改展示字段和提示，不改物种 ID、产量、时间、配方或存档结构。参考 [Godot 将可显示文案与游戏标识分开](https://github.com/godotengine/godot-docs/blob/master/tutorials/i18n/internationalizing_games.rst)。
+4. **Eternal 配装说明**：Gear descriptions 可在选择前显示说明，展开后说明也与装备按钮关联。320 px 触屏上可查看 Iron Lantern 使夜间火把消耗降至正常的 75%，不占额度；选中后再折叠说明不取消选择。原限额、两列长名称和原键盘操作不变。参考 [GOV.UK 次要说明按需展开](https://github.com/alphagov/govuk-design-system/blob/main/src/components/details/index.md)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/survival/hudQuickbar.js | 228 |
+| src/frontend/src/game/ui/Overlays.tsx | 140 |
+| src/frontend/src/data/plants.json | 264 |
+| src/frontend/src/survival/farmHandActions.js | 184 |
+| tests/e2e/adventure-prompt-keyboard.smoke.spec.ts | 82 |
+| tests/e2e/adventure-resin-barrel.smoke.spec.ts | 57 |
+| tests/e2e/survival-tree-feedback.smoke.spec.ts | 226 |
+| tests/survivalHeldBlueprintMaterial.test.js | 57 |
+| tests/e2e/survival-cultivated-copy.smoke.spec.ts | 58 |
+| tests/e2e/eternal-gear-descriptions.smoke.spec.ts | 32 |
+| src/frontend/src/game/ui/EternalPrepPanel.tsx | 223 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 通过。
+- 989 项单测、8 项模拟冒烟、3 条黄金回放、21 项生产 Chrome 定向测试通过。含 2 项战中补给的键盘回归。补丁经正向索引与反向工作区只读校验。
+- 暂未复验实体设备、读屏产品、Firefox 或 WebKit；表枚举次数不代表整体 FPS。Phaser、规则、数值及 VFX 接口不变。
+
+## 最小改动摘要
+
+- 手持建材直接复用已有选项缓存；保留对外选项表语义。
+- 交互图例视觉不变，ARIA 单独给出名称和快捷键。
+- 栽培物名称与手部反馈只改文本。
+- 永恒说明只保存面板内开关，不写配置、额度或存档。
+
+---
+
+# Emberwood · 第 163 批 Windows 交接
+
+**任务**：去掉三处重复绘制计算，给 Forest Edge 增加原创、非战斗的岩坡鼠兔。
+
+**源码基线**：GitHub main 与 Windows HEAD 均为 d5b87633f9ee7300392dfc16524d27579fb83173。交付基点仍为 2026-12-11 04:43:08 UTC，不是 Git 基线。
+
+**未提交改动**：保留原有 G158–G162 本地文件。补丁仅含本批 12 个文件；未暂存、提交、推送或创建 PR。云端隔离副本验证了泛光候选，最终本批在 Windows 复验；没有合并整个云端工作区。
+
+**计数校正**：G156.1 和 G162.3 的闪光说明都已在 G27.3 交付，保留现有工作实现但不重计。G162 只算风纹强弱缓存（静态坐标不重计），G156 的水缸操作专属提示仍独立。上一批累计从 122 校正为 120；本批四项通过后累计 124，基点不变。
+
+## 复现与验收
+
+1. **Adventure 减弱闪电**：降低动态效果或关闭 Hero flashes 时，重用固定明暗的画布几何。若闪光换方向、镜头宽度改变或恢复正常闪光，按现有规则重画；镜头位置持续同步。真实 Phaser 轨迹中清空重画 7→4；普通淡出仍 7 次，两个完整命令序列 SHA256 与原版一致，显示时序和风暴提示未动。参考 [PixiJS 保留绘图指令](https://github.com/pixijs/pixijs/blob/dev/src/scene/graphics/shared/GraphicsContext.ts)，未引入依赖。
+2. **Forest Edge 原创 Sedgecheek Pika（莎草颊鼠兔）**：07:40–10:19 在 (23, 5) 的岩块旁搬草，去程有一束干莎草，回程空嘴。靠近两格内隐蔽，减弱动态保留静态携草姿势。生产画布检查入场边界、距离、移动、回程、真实像素及 save 字节不变。没有遭遇、伤害、掉落或存档字段。雪林色调、原创两帧无外部素材。参考 [Godot 逐帧像素动画](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/2d_sprite_animation.rst) 与 [NPS 鼠兔储草习性](https://www.nps.gov/thingstodo/pikas.htm)。
+3. **Survival 泛光**：私有 96×56 Canvas 的合成、平滑与滤镜只在状态不对时重设。初始化后的 24 次绘制，固定三处写入从 72→0；同一源实时重画对比两张 96×56 图，逐字节相同；单测还模拟重置后恢复三个设置。保留滤镜不受支持时的旧回退和主画布所有叠加层。参考 [Phaser Canvas 混合状态](https://github.com/phaserjs/phaser/blob/v3.90.0/src/renderer/canvas/CanvasRenderer.js)。
+4. **Survival 仪器与展台**：预先算好星光仪圆环与修复展台两圈的固定方向。两圈同时出现，24 帧减少 1,344 次三角运算；动态指向仍按原来更新，28 处像素和发现数量配色逐项不变。种子 52 生产版核对星光仪 20 个绘制点与四种仪器的不同轮廓。参考 [Phaser 圆周采样](https://github.com/phaserjs/phaser/blob/v3.90.0/src/geom/circle/GetPoints.js)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/atmosphere/StormLightning.ts | 134 |
+| src/frontend/src/features/forestEdge/view/mapPainter.ts | 158 |
+| src/frontend/src/survival/lightingPostFx.js | 155 |
+| src/frontend/src/survival/omenPixels.js | 184 |
+| tests/e2e/adventure-lightning-geometry.smoke.spec.ts | 131 |
+| tests/e2e/omen-instruments.smoke.spec.ts | 80 |
+| src/frontend/src/data/forestSedgecheekPika.json | 36 |
+| src/frontend/src/features/forestEdge/view/sedgecheekPika.ts | 41 |
+| tests/e2e/forest-sedgecheek-pika.smoke.spec.ts | 70 |
+| tests/e2e/survival-bloom-state.smoke.spec.ts | 62 |
+| tests/survivalBloomState.test.js | 67 |
+| tests/omenRingPixels.test.js | 61 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 通过。
+- 988 项单测、8 项模拟冒烟、3 条黄金回放、12 项生产 Chrome 定向测试通过。鼠兔新增首次实画等待后又单独通过；补丁经正向索引与反向工作区只读校验。
+- 尚未复验实体移动设备、Firefox 或 WebKit。计数非 FPS 或整体 CPU 基准；现有玩法数值、存档结构、Phaser 与 VFX 接口未改。
+
+## 最小改动摘要
+
+- 暗闪光复用相同方向/位置的本地命令，镜头坐标始终同步。
+- 林缘加一组原创圆耳鼠兔帧，绘制端决定出现，不接入模拟。
+- 泛光仅写入不匹配的状态；仪器/展台共用预先生成的固定角方向。
+
+---
+
+# Emberwood · 第 162 批 Windows 交接
+
+**任务**：减少林缘风纹和生存粒子绘制的重复计算；让冒险制作筛选容易重置，并让闪光设置的影响不用悬停也能读到。
+
+**源码基线**：GitHub main 与 Windows HEAD 均为 d5b87633f9ee7300392dfc16524d27579fb83173。交付统计以 2026-12-11 04:43:08 UTC 为准，不是 Git 基线。
+
+**未提交改动**：保留此前 G158–G161 的本地内容和 G160 的兼容补丁。仅本批 9 个源文件和测试文件进入补丁。未暂存、提交、推送或创建 PR。
+
+## 复现与验收
+
+1. **Forest Edge 风纹**：按同一份地图状态快照复用杉带风纹强弱，动画相位照常变化。13 个风纹连续画 24 帧，强弱计算 312→13；原始算法与新路径在未伐、伐后及第 3 天黄昏换风前后的画布指令完全一致，每份状态各对比 24 帧。生产 Chrome 实际伐掉 10 棵树、熬到次日、确认转向并重载，原减弱动态绘制和鹿迹也复验通过。借鉴 [Godot 仅在绘图依赖改变时重算](https://github.com/godotengine/godot-docs/blob/master/tutorials/2d/custom_drawing_in_2d.rst)。
+2. **Adventure 制作筛选**：只要筛选有改动，结果计数旁就显示 Reset filters，不必等结果为空。加载带浆果的测试存档，在 Campfire crafting 选 Supplies、Craftable now、Show locked，再搜索 berry cake，结果仍有 1 项；键盘 Enter 重置后，默认列表恢复、焦点回到搜索框。清除搜索与重置筛选仍是独立操作，配方和库存行为不变。参考 [MUI X 一键清除组合条件](https://github.com/mui/mui-x/blob/master/docs/data/data-grid/filtering/multi-filters.md)。
+3. **Adventure 闪光设置**：Display and sound 的 Hero flashes 下方可直接读到“Turn this off to dim storm lightning too.”；键盘和读屏使用原设置名，并通过无障碍描述读取同一句。Space 关掉后状态保存并在重开菜单时保留；实际受伤与暴风雪绘制复验通过，原亮度选项含义没改。参考 [GOV.UK 复选框说明](https://github.com/alphagov/govuk-design-system/blob/main/src/components/checkboxes/index.md)。
+4. **Survival 粒子**：同一次主体或高光绘制中，透明度和尺寸共用剩余寿命比例。一个固定粒子连续 24 帧，每帧各绘制一次主体和高光，相同除法及字段读取数由 96→48；色阶、透明度、位置、画布混合命令相同。种子 52 的暖营火生产图像仍有原加亮余烬。参考 [Phaser 缓存粒子生命周期比例](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/particles/Particle.js)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/features/forestEdge/view/mapDetails.ts | 140 |
+| src/frontend/src/game/ui/CraftPanel.tsx | 235 |
+| src/frontend/src/game/ui/FeedbackSettings.tsx | 80 |
+| src/frontend/src/survival/particleRender.js | 219 |
+| tests/e2e/adventure-crafting-output-search.smoke.spec.ts | 109 |
+| tests/e2e/feedback-comfort.smoke.spec.ts | 104 |
+| tests/survivalParticleGlowPass.test.js | 124 |
+| tests/forestWindStreaks.test.ts | 71 |
+| tests/e2e/forest-wind-streaks.smoke.spec.ts | 73 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 通过。
+- 986 项单测、8 项模拟冒烟、3 条黄金回放、22 项生产 Chrome 定向测试通过。补丁通过索引正向和工作区反向只读预检。
+- 未复验实体手机、Firefox 或 WebKit；定向计数不是整体 CPU、内存或 FPS 基准。数值、存档、规则与 Phaser/VFX 对外接口未变。
+
+## 最小改动摘要
+
+- 风纹静态基点外置，杉带强弱只按当前地图快照更新。
+- 制作面板复用原重置函数；闪光设置用可见说明替换鼠标悬停提示。
+- 粒子私有透明度函数直接接收比例，不在同一次绘制中重复从对象求比值。
+
+---
+
+# Emberwood · 第 161 批 Windows 交接
+
+**任务**：明确续玩契约和损坏存档的重试方法；减少雨滴和冰钓孔绘制中的无用计算或临时对象。
+
+**源码基线**：GitHub main 与 Windows HEAD 均为 d5b87633f9ee7300392dfc16524d27579fb83173。交付基点仍为 2026-12-11 04:43:08 UTC，不是 Git 基线。
+
+**未提交改动**：保留已有 G158–G160 本地改动及 G160 地图观察器补充。补丁仅含本批 9 个源码和测试文件；长交接单独附上。无暂存、提交、推送或 PR。
+
+## 复现与验收
+
+1. **Adventure 契约**：标题页的 Ember Contracts 旁注明选项仅用于新冒险，Continue 沿用存档契约；辅助技术读到同一说明。导入带 Bitter Cold 与 Shadow Frenzy 的测试存档，标题页改选 Restless Hunger，再续玩仍保留存档的契约和计数；重开也沿用该两项契约，但按原规则清空计数。参考 [GOV.UK 可访问选项组](https://github.com/alphagov/govuk-design-system/blob/main/src/components/checkboxes/index.md) 和 [W3C aria-describedby](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA1)。
+2. **Adventure 存档导入**：校验拒绝损坏文件时，提示选择从 Adventure 菜单 Export Save 得到的 JSON 文件。用导出的测试存档改写状态但保留旧校验和，再尝试替换，提示可见、焦点回到 Import Save，当前存档内容不变；重新选择原文件可预览并取消。导入、跨标签页竞争与校验仍沿用原流程。参考 [GOV.UK 文件选择错误](https://github.com/alphagov/govuk-design-system/blob/main/src/components/file-upload/index.md)。
+3. **共享天气绘制**：仅当雨正在随时间前进、有落地回调、且粒子序号可能产生水花时，才计算给回调用的雨滴末端。七粒子固定样本，静止雨/非候选雨/雪为 7→0，符合条件的推进帧为 7→3，画布命令、坐标和三次落地点回调不变。生产浏览器复验了 Survival 暴风雪、余烬雨小麦 F1 和 Adventure 闪电选项。参考 [Phaser 粒子更新分支](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/particles/Particle.js)。
+4. **Survival 冰钓孔**：用两个标量传递冰钓孔中心坐标，不再为视野检测和画孔创建临时点。三个候选、24 帧的旧路径 72 个点对象，新路径 0；两个可见孔、一个被裁剪孔的等待/咬钩与空闲绘制命令逐项一致。种子 52 载入测试布局后的生产画布核对冰面矩形及光标目标；冰钓交互、掉落和存档结构未改。参考 [Phaser 可复用地图坐标输出](https://github.com/phaserjs/phaser/blob/v3.90.0/src/tilemaps/components/TileToWorldXY.js)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/ui/TitleScreen.tsx | 239 |
+| src/frontend/src/game/atmosphere/weatherRenderer.ts | 227 |
+| src/frontend/src/game/ui/PortableSaveControls.tsx | 239 |
+| src/frontend/src/survival/rendererWorldScenery.js | 139 |
+| tests/e2e/difficulty-contracts.smoke.spec.ts | 132 |
+| tests/weatherOverlayIdle.test.ts | 99 |
+| tests/e2e/adventure-portable-checkpoint-preview.smoke.spec.ts | 66 |
+| tests/e2e/survival-cursor-lookup-priority.smoke.spec.ts | 43 |
+| tests/survivalLightAndScenery.test.js | 230 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 全通过。
+- 984 项单测、8 项模拟冒烟、3 条黄金回放、14 项生产 Chrome 定向测试通过。补丁通过索引正向和工作区反向只读预检。
+- 未复验实体设备、Firefox 或 WebKit。数量是定向计算和对象创建计数，不是 FPS、整体 CPU 或内存基准。未改 Phaser 版本、公开接口、发布迁移或既有游戏数值。
+
+## 最小改动摘要
+
+- 标题契约新增一条可见提示并关联选项组；存档拒绝文案增加恢复指引。
+- 雨滴落地计算移到产生水花的必要分支；冰钓孔改为直接传像素中心坐标。
+
+---
+
+# Emberwood · 第 160 批林缘地图兼容补充
+
+**任务与基线**　修正第 160 批离屏动画在一次回调收到相反可见状态时可能滞后的问题。仅适用于原第 160 批补丁之后，不计新优化。Windows 工作树基于 d5b8763，原有改动保留。未暂存、提交、推送或开 PR。
+
+**改动与验收**　单个地图画布从每个有序回调批次选最后一条可见性记录，既有状态订阅、屏外停帧、减弱动态与清理路径不变。参照 [W3C 观察队列](https://w3c.github.io/IntersectionObserver/#notify-intersection-observers)。生产测试注入同一目标的“可见再离屏”，旧版在 24 帧中仍安排 24 次请求，补充版降到 0；注入“离屏再可见”会恢复，继续注入单条离屏仍能停止。保留真实滚动复测与减弱动态、移动、存档和林缘全流程复验。没有证实实体设备上原生浏览器曾合并这组事件。
+
+**结果**　Windows 15 项门禁通过：983 项单测、8 项模拟、3 条黄金回放、7 项生产 Chrome。ForestMap 137 行，生产测试 122 行。附件仅包含对已交付 G160 的两文件增量，已正向回放并核对最终文件、反向检查，不包含其他本地改动。
+
+---
+
+# Emberwood · 第 160 批 Windows 交接
+
+**任务**　降低林缘离屏时的动画请求；让永恒模式在额度满时给出下一步并完整显示配装名；解释为什么挡住幼苗不能施肥。
+
+**源码基线**　GitHub main 与 Windows HEAD 为 d5b87633f9ee7300392dfc16524d27579fb83173。交付计数以 2026-12-11 04:43:08 UTC 为准，不是 Git 基点。
+
+**未提交改动**　保留 G158 和已交付 G159 的本地改动。补丁只含本批 7 个源码与测试文件；长交接单独附上，本地两份仓库交接也已更新。无暂存、提交、推送或 PR。
+
+## 复现与验收
+
+1. **Forest Edge 地图**：390×420 的 Chrome 视口实际滚动到地图完全离屏。24 个系统动画帧内，旧版仍请求 24 次，现版 0；滚回即继续原动画。状态变化仍会绘制，原减弱动态选项、步行、潮汐和存档行为保留。参考 [PixiJS 按可见性管理帧驱动](https://github.com/pixijs/pixijs/blob/dev/skills/pixijs-ticker/SKILL.md)。
+2. **Eternal 标准配装额满**：选铁灯笼、皮斗篷，面板在护甲和照明栏位满时显示如何腾位置。尝试雪靴仍会拒绝；取消斗篷提示消失，再选雪靴成功且保留灯笼。自由选择和战中补给仍走原分支。参考 [GOV.UK 错误提示](https://github.com/alphagov/govuk-design-system/blob/main/src/components/error-message/index.md)，只借鉴写法。
+3. **Eternal 窄触屏**：320 像素宽仍保留两列，Wrought-Iron Breastplate 全名可换行，不再省略；触摸选择仍正常。只改名称排版，图标、配装、装备类别与优先级不变。参考 [Tailwind overflow-wrap](https://github.com/tailwindlabs/tailwindcss.com/blob/main/src/docs/overflow-wrap.mdx)。
+4. **Survival 施肥提示**：种子 52，玩家站在 Frostpine 幼苗地格上，右键试施肥时提示先清出空位且未消耗；离开以后可施肥，灰肥 2→1，并存入原有肥效。原占位和消耗规则未改。参考 [GOV.UK 错误提示](https://github.com/alphagov/govuk-design-system/blob/main/src/components/error-message/index.md)。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/features/forestEdge/view/ForestMap.tsx | 135 |
+| src/frontend/src/game/ui/EternalPrepPanel.tsx | 199 |
+| src/frontend/src/survival/farmCultivatedTools.js | 233 |
+| tests/e2e/eternal-prep-access.smoke.spec.ts | 101 |
+| tests/e2e/forest-edge-reduced-painter.smoke.spec.ts | 90 |
+| tests/e2e/survival-plant-occupancy-inspection.smoke.spec.ts | 103 |
+| src/frontend/src/game/ui/EternalLoadoutQuota.tsx | 55 |
+
+## 验证与局限
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 全部通过。
+- 983 项单测、8 项模拟冒烟、3 条黄金回放。最终 Windows Chrome 生产版 12 项定向通过。
+- 未验证实机触屏或 Firefox/WebKit；24→0 是离屏动画调度计数，不是 FPS 或 CPU 基准。没有改 Phaser、发布存档迁移或既有游戏数值。
+
+## 最小改动摘要
+
+- ForestMap 用 IntersectionObserver 启停同一帧驱动，不改变状态订阅。
+- Eternal 的 QuotaLine 只在标准护甲/照明额满时补一句；装备标签用正常换行而非省略。
+- Survival 只替换原占位拒绝文本，不改变触发条件、肥料或计时。
+
+---
+
+# Emberwood · 第 159 批 Windows 交接
+
+**任务**　清楚说明已有祝福选择操作，改善四季预览的语义，保留剪贴板拒绝时的键盘复制路径，简化生存动物围栏查阅。
+
+**源码基线**　GitHub main 和 Windows HEAD：d5b87633f9ee7300392dfc16524d27579fb83173。交付统计基点仍为 2026-12-11 04:43:08 UTC。
+
+**未提交改动**　Windows 原有四个 G158 触屏文件保持原样，不在这次补丁中。G159 只包含下列源码、测试和两份交接。没有暂存、提交、推送或打开 PR。
+
+## 改动与复现
+
+1. **Adventure 祝福**：恢复含两次祝福选择的冒险存档。对话框列明需选一个才能继续，并可按 1、2、3；来源和帮助均进入无障碍描述。Escape 和带修饰键的数字不消费选择，普通数字和 Enter 仍按原规则选中并保存。参考 [W3C 对话框简短描述](https://github.com/w3c/aria-practices/blob/main/content/patterns/dialog-modal/dialog-modal-pattern.html)。
+2. **标题页四季**：四季预览具备与可见标题一致的区域名，季节标签页指向共享面板，面板名称与读出的时段和天气跟随所选季节。Spring Morning light / Light rain 切换为 Winter Starlight / Snowstorm。仍用原画布、暂停、减弱动态和箭头/Home/End 逻辑。参考 [W3C 标签页语义](https://github.com/w3c/aria-practices/blob/main/content/patterns/tabs/tabs-pattern.html)。
+3. **Adventure 崩溃报告**：在隔离浏览器中令剪贴板写入拒绝。点击复制后会说明无法自动复制，键盘焦点保留；Tab 进入原只读报告并选中全文，再 Tab 可返回标题。允许剪贴板时照常复制完整数据。用户仍自行决定复制或提交；未变更诊断内容、GitHub 模板或外发行为。参考 [VS Code 的文本输入选择和复制动作](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/browser/actions/textInputActions.ts)。
+4. **Survival 动物围栏**：F1 直接遍历动物，命中本围栏才生成显示行，不再先创建命中数组。24 次查阅，旧路径每次一个临时筛选数组，现路为 0；不等于帧率变化。单测验证排除其他围栏、原顺序、进度和已就绪行；种子 52 界面复验新围栏只显示自己的动物，以及拒绝拆除、存档后不变。借鉴 [Phaser Group 对现有集合直接遍历](https://github.com/phaserjs/phaser/blob/v3.90.0/src/gameobjects/group/Group.js)，未复制外部代码或素材。
+
+## 格式化后行数
+
+| 路径 | 行数 |
+| --- | ---: |
+| src/frontend/src/game/ui/BoonSelectOverlay.tsx | 107 |
+| src/frontend/src/game/ui/SeasonsDiorama.tsx | 235 |
+| src/frontend/src/game/ui/ErrorScreen.tsx | 85 |
+| src/frontend/src/survival/survivalBuildingDetails.js | 211 |
+| tests/e2e/adventure-boon-shortcuts.smoke.spec.ts | 60 |
+| tests/e2e/title-seasons-interaction.smoke.spec.ts | 111 |
+| tests/e2e/game.smoke.spec.ts | 126 |
+| tests/e2e/survival-occupied-pen.smoke.spec.ts | 72 |
+| tests/survivalBuildingDetails.test.ts | 76 |
+
+## 已通过与剩余风险
+
+- Windows：fix、typecheck、check、depcruise、depcruise:budget、validate:data、check:hygiene、test、test:simulation、build、check:production、check:bundle、check:swc、check:tapes、knip 全部通过。
+- 983 项单测、8 项模拟冒烟、3 条黄金回放。14 项 Windows Chrome 生产版冒烟，覆盖祝福、四季、Adventure/Survival 启动、剪贴板成功和拒绝、动物围栏，以及 2 项既有 G158 触屏回归。
+- 仅使用隔离测试存档。未核验实体触屏、Firefox/WebKit 或独立屏幕阅读器。玩法、数值、发布存档迁移、导出契约与 Phaser 3.90.0 未改。
+
+## 最小改动摘要
+
+- 将祝福说明追加在来源旁，并在 dialog 上引用两个说明 ID。
+- 四季标题作 section 名；标签指向固定面板，面板引用当前季节标签与现有天气说明。
+- 剪贴板拒绝分支显示原报告旁的手动操作说明；复制按钮保留焦点。
+- Animal Pen 将 filter 后遍历改为遍历中匹配 home，不改行内容。
+
+---
 
 # Emberwood Phase 4 与第 89–131 批合并交接
 
@@ -4582,3 +6700,51 @@ pnpm install --frozen-lockfile && pnpm typecheck && pnpm build
 pnpm exec knip --no-exit-code
 pnpm exec playwright install chromium && pnpm test:gate
 ```
+
+## PR #18 Windows 冒烟修复的改动与验证
+
+- `src/frontend/vite.config.js` 只在 `E2E_TARGET=smoke` 时预先转换 `adventureBootstrap.ts`、`statefulHmr.ts`、`App.tsx` 和 `createGame.ts`。测试仍通过真实的 Vite 开发服务器和 Chromium 验证这条链路。 [Vite server.warmup](https://vite.dev/config/server-options.html#server-warmup)
+- 三份测试将 Adventure 冷启动限定到命名的 `test.step`。生命周期和 headless 的启动阶段上限为 75 秒，回放等到运行 HUD 的阶段上限为 90 秒。回放通过实际 DEV 按钮打开面板，给导入结果 15 秒，并继续严格比对导出状态和两个 seek 结果。
+
+```ts
+await button(page, "Open the debug panel for DeV").click();
+// Export the live tick, seek to 0, and load the downloaded tape.
+await expect(status).toHaveText(end, { timeout: 15_000 });
+await panel.getByLabel("Target tick").fill("1");
+await panel.getByText("Seek to tick").click();
+await expect(status).toContainText("Tick 1 ·");
+```
+
+- 本机 Windows `pnpm test:smoke` 8/8。GameBridge 8.1 秒，headless 4.0 秒，回放 4.8 秒。隔离副本把 Adventure 的 `App.tsx` 响应延迟 60 秒后，回放测试仍通过。
+- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（990/990）、`pnpm fix`、`pnpm build` 和 `pnpm check:production` 通过。依赖检查和单测需要能访问 SWC 原生缓存的 Windows 账号。并行验证时一项与此补丁无关的流场计时断言曾测得 3.061 ms，单独重跑全量单测通过。
+- GitHub 托管 `windows-2025` 尚待用新提交复验。
+
+## 知识星图中键平移 · 实现与验证
+
+`tools/knowledge-system/src/camera.js` 在投影时把手动平移单独加到面板布局偏移上。绘制和点击检测共用投影坐标。中键按下阻止浏览器默认行为，取消或丢失指针捕获时清除拖动。显式调用 `setFocus` 会清零平移。
+
+```js
+if (drag.pan) {
+  cam.panX += dx;
+  cam.panY += dy;
+  return;
+}
+```
+
+- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（1,049/1,049）、`pnpm fix`（无自动修改）、`pnpm build` 和离线 `pnpm kb:build` 通过。SWC 缓存需要 Windows 用户权限，切换到当前账号后通过。
+- 星图专项单测 7/7。Playwright 无头 Chrome 对开发页及构建产物均通过。1440×900、DPR 1.5，总览 (+120, −80) 后点中太阳，水星 (−170, +90) 后左拖旋转、滚轮缩放和点选均正常。跨面板拖动及 Overview 复位通过，无页面异常。
+- 待验证实体鼠标手感、Firefox 和 WebKit。
+
+## 银河知识星图 · 实现与验证
+
+`galacticDisk.js` 用固定种子生成旋臂纹理，`blackHole.js` 绘制黑洞和吸积盘，首次进入时生成并复用。银河层的星盘、立体星群与点击点共用 `galaxyFrame` 坐标变换。太阳系保留独立的轨道投影和点选。
+
+```js
+const angle = armAngle(HOME_RADIUS);
+const home = point(HOME_RADIUS * Math.cos(angle), HOME_RADIUS * Math.sin(angle));
+return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
+```
+
+- `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（1,050/1,050）、`pnpm fix`（无修改）、`pnpm build` 和离线 `pnpm kb:build` 通过。星图专项单测 8/8。
+- Playwright 无头 Chrome 对开发页和构建产物验证黑洞放大、复位、平移后点击太阳系、旋转、缩放、搜索阅读、键盘返回和水星链接。1440×900 与 390×844 视口通过，未捕获页面异常。
+- 尚未验证 Firefox、WebKit 和实体触屏。银河为示意图，未模拟天体的真实尺度或黑洞光线追迹。

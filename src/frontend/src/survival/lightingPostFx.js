@@ -65,10 +65,6 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     ? "brightness(.7) contrast(2.4) blur(.6px)"
     : "none";
   const bloomBaseAlpha = hasFilter ? 0.5 : 0.07;
-  // This private, fixed-size surface only receives the bloom downsample.
-  bloomCtx.globalCompositeOperation = "copy";
-  bloomCtx.imageSmoothingEnabled = true;
-  bloomCtx.filter = bloomFilter;
 
   const vignetteCanvas = createSizedCanvas(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
   fillRadial(
@@ -163,7 +159,7 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
     if (!radialInView(x, y, r)) return;
     const prev = context.globalAlpha;
     context.globalAlpha = prev * Math.min(1, strength);
-    context.imageSmoothingEnabled = true;
+    if (!context.imageSmoothingEnabled) context.imageSmoothingEnabled = true;
     context.drawImage(haloSprite(color), x - r, y - r, 2 * r, 2 * r);
     context.globalAlpha = prev;
   }
@@ -189,6 +185,12 @@ export function createLightingPostFx({ canvas, ctx, getLighting }) {
   function postProcess() {
     const lighting = getLighting();
     const dark = clamp((190 - lighting.ambient[0]) / 110, 0, 1);
+    // Canvas resets can clear the downsample state between frames.
+    if (bloomCtx.globalCompositeOperation !== "copy")
+      bloomCtx.globalCompositeOperation = "copy";
+    if (!bloomCtx.imageSmoothingEnabled) bloomCtx.imageSmoothingEnabled = true;
+    if (hasFilter && bloomCtx.filter !== bloomFilter)
+      bloomCtx.filter = bloomFilter;
     bloomCtx.drawImage(canvas, 0, 0, BLOOM_WIDTH, BLOOM_HEIGHT);
     ctx.save();
     ctx.imageSmoothingEnabled = true;

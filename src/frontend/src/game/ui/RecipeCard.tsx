@@ -57,6 +57,7 @@ export function RecipeCard({
 }: { row: RecipeRow; onView: (id: string) => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const availabilityId = useId();
+  const recipeTitleId = `${availabilityId}-recipe`;
   const [showSlots, setShowSlots] = useState(false);
   const lookup = row.outputItemId && (
     <button
@@ -85,12 +86,16 @@ export function RecipeCard({
         </button>
         {lookup}
         {showSlots && <CraftIngredients materials={row.materials} />}
+        {row.hint && <p className="text-xs">To unlock: {row.hint}.</p>}
         <p className="text-xs">
-          {row.hint} · Requires a Level {row.minCampLevel} campfire
+          Minimum campfire level to craft: {row.minCampLevel}.
         </p>
       </li>
     );
   const disabled = !canCraft(row);
+  const craftDescription = disabled
+    ? `${recipeTitleId} ${availabilityId}`
+    : recipeTitleId;
   const note = row.blockedReason ?? row.shortfallText;
   const batchOutput = row.batchOutputCount ?? 0;
   return (
@@ -103,6 +108,7 @@ export function RecipeCard({
         >
           <button
             type="button"
+            id={recipeTitleId}
             title={
               disabled ? undefined : "Click to craft · Shift-click for a batch"
             }
@@ -156,6 +162,7 @@ export function RecipeCard({
         </p>
         <PixelButton
           disabled={disabled}
+          aria-describedby={craftDescription}
           onClick={(event) => {
             onView(row.id);
             commands.craft(row.id, event.shiftKey);
@@ -168,6 +175,7 @@ export function RecipeCard({
         {row.outputItemId && (
           <PixelButton
             disabled={disabled}
+            aria-describedby={craftDescription}
             onClick={() => {
               onView(row.id);
               commands.craft(row.id, true);

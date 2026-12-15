@@ -28,12 +28,15 @@ test("Campfire upgrade cards never imply reversing a completed upgrade", async (
     });
   const craft = (level: number) =>
     card(level).getByRole("button", { name: "Craft", exact: true });
+  const benefit = "The fire lights a larger area and supports higher-tier recipes.";
+  await expect(card(2).getByText(benefit, { exact: true })).toBeVisible();
   const livePending = [];
   livePending.push(await card(2).getByText(/→/).innerText());
   await expect(craft(2)).toBeEnabled();
   await craft(2).click();
   await expect(panel.getByText(/^Campfire level 2 \/ 3/)).toBeVisible();
   await expect(craft(2)).toBeDisabled();
+  await expect(card(3).getByText(benefit, { exact: true })).toBeVisible();
   livePending.push(await card(3).getByText(/→/).innerText());
   await expect(craft(3)).toBeEnabled();
   await craft(3).click();

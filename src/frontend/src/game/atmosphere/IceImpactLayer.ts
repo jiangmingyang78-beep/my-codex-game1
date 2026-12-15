@@ -10,7 +10,7 @@ const FRAME_SEC = 0.046;
 const FRAMES = 4;
 const CAPACITY = 16;
 
-type Impact = { image: Phaser.GameObjects.Image; age: number };
+type Impact = { image: Phaser.GameObjects.Image; age: number; frame: number };
 
 export function preloadIceImpact(scene: Phaser.Scene): void {
   if (!scene.textures.exists(TEXTURE)) {
@@ -35,6 +35,7 @@ export class IceImpactLayer {
         .setDepth(RENDER_DEPTH.iceImpact)
         .setVisible(false),
       age: 0,
+      frame: 0,
     }));
   }
 
@@ -47,9 +48,10 @@ export class IceImpactLayer {
       }
       const impact = this.free.pop()!;
       impact.age = 0;
+      impact.frame = this.reducedMotion ? 1 : 0;
       impact.image
         .setPosition(Math.round(x), Math.round(y) - 7)
-        .setFrame(this.reducedMotion ? 1 : 0)
+        .setFrame(impact.frame)
         .setAlpha(this.reducedMotion ? 0.74 : 1)
         .setVisible(true);
       this.active.add(impact);
@@ -63,8 +65,10 @@ export class IceImpactLayer {
         this.release(impact);
       } else if (!this.reducedMotion) {
         const frame = Math.floor(impact.age / FRAME_SEC);
-        if (Number(impact.image.frame.name) !== frame)
+        if (impact.frame !== frame) {
+          impact.frame = frame;
           impact.image.setFrame(frame);
+        }
       }
       impact.age += dt;
     }

@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureFrostbristleBoar.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const keys = ["frostbristle-boar:watch", "frostbristle-boar:root"] as const;
 
@@ -16,19 +16,7 @@ export function createFrostbristleBoar(
   const [tx, ty] = art.bank;
   const { tileSize, widthTiles, heightTiles } = world;
   if (world.tiles[ty * widthTiles + tx] !== TILE.snow) return null;
-  for (const [i, key] of keys.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, keys, art);
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.8) * tileSize;
   const sprite = scene.add

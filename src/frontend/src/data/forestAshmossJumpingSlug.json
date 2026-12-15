@@ -1,0 +1,15 @@
+{
+  "name": "Ashmoss Jumping Slug",
+  "cell": { "x": 8, "y": 7 },
+  "activeMinutes": [1030, 1075],
+  "palette": {
+    "D": "#35433b",
+    "M": "#526c59",
+    "P": "#779080",
+    "H": "#93b5a2"
+  },
+  "poses": [
+    [".......P.", "....PPH.P", "..MPPPMM.", ".DMMMMMMD", "DDDDDDDD."],
+    ["....PH...", "...PMMP..", "..PMPPM..", "..DMMMD..", "..DDDDD.."]
+  ]
+}

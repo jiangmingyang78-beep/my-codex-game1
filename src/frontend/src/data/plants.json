@@ -145,7 +145,7 @@
     {
       "id": "snow_berry_bush",
       "flammable": true,
-      "name": "Snowberries shrub",
+      "name": "Snowberry Bush",
       "seedItemId": "berry_cutting",
       "harvestMode": "gather_regrow",
       "solid": false,
@@ -164,7 +164,7 @@
     {
       "id": "tundra_grass",
       "flammable": true,
-      "name": "The tundra rhea",
+      "name": "Tundra Toughgrass",
       "seedItemId": "grass_tuft",
       "harvestMode": "gather_regrow",
       "solid": false,
@@ -179,7 +179,7 @@
     {
       "id": "frost_herb_cluster",
       "flammable": false,
-      "name": "Snow herb herb herbs",
+      "name": "Snow Herb Cluster",
       "seedItemId": "herb_seed",
       "harvestMode": "gather_regrow",
       "solid": false,
@@ -198,7 +198,7 @@
     {
       "id": "mire_reed",
       "flammable": true,
-      "name": "Ice rye",
+      "name": "Ice Bog Reed",
       "seedItemId": "reed_root",
       "harvestMode": "gather_regrow",
       "solid": false,
@@ -217,7 +217,7 @@
     {
       "id": "glow_cap",
       "flammable": false,
-      "name": "Micro-photo-frozen fungus",
+      "name": "Frost Fungus",
       "seedItemId": "spore_cap",
       "harvestMode": "gather_regrow",
       "solid": false,

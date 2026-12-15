@@ -1,0 +1,26 @@
+{
+  "name": "Birchrudder Beaver",
+  "cell": {
+    "x": 35,
+    "y": 18
+  },
+  "activeMinutes": [1015, 1065],
+  "palette": {
+    "O": "#29383a",
+    "R": "#725344",
+    "C": "#987357",
+    "E": "#e4b86e",
+    "T": "#546163",
+    "W": "#b08b56"
+  },
+  "sprite": [
+    "..........OOO...",
+    ".........ORRO...",
+    "........ORERRO..",
+    "....OOOOORRRRWWW",
+    "..OORRRRCRROO.W.",
+    ".OTTRRCCRROO....",
+    ".OTTOOOOOO......",
+    "..OOO..........."
+  ]
+}

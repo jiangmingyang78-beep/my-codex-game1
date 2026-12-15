@@ -1,0 +1,40 @@
+{
+  "name": "Tarnstripe Garter Snake",
+  "rock": {
+    "x": 32,
+    "y": 14
+  },
+  "fromMinute": 760,
+  "untilMinute": 855,
+  "palette": {
+    "D": "#2a3431",
+    "G": "#4d624c",
+    "S": "#a7935e",
+    "K": "#6f8060",
+    "E": "#e1b569"
+  },
+  "poses": [
+    [
+      "................",
+      "...DDDDDD.......",
+      "..DSKSSKKD..DDD.",
+      ".DKDDDDDKD.DGGE.",
+      "DKDD...DKDDKGDD.",
+      "DGKD....DDKKDD..",
+      ".DKSSSSSSKDD....",
+      "..DDDDDDDD......",
+      "................"
+    ],
+    [
+      "............DDD.",
+      "...........DGGE.",
+      "...DDDDDD..DKDD.",
+      "..DSKSSKKD.DGD..",
+      ".DKDDDDDKDDKD...",
+      "DKDD...DKDKD....",
+      "DGKD....DKD.....",
+      ".DKSSSSSKDD.....",
+      "..DDDDDDD......."
+    ]
+  ]
+}

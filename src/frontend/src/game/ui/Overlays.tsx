@@ -101,6 +101,8 @@ export function PromptBubble() {
     <button
       type="button"
       ref={button}
+      aria-label={prompt.text}
+      aria-keyshortcuts={prompt.key === "E / Attack" ? "E Space" : prompt.key}
       onKeyDown={(event) => {
         // Let Space activate the focused button instead of attacking in Phaser.
         if (event.code !== "Space") return;

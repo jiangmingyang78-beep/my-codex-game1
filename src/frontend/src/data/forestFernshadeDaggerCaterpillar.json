@@ -1,0 +1,19 @@
+{
+  "name": "Fernshade Dagger Caterpillar",
+  "leaf": {
+    "x": 17,
+    "y": 8
+  },
+  "activeMinutes": [840, 893],
+  "palette": {
+    "s": "#394b38",
+    "b": "#778c55",
+    "c": "#a8b16e",
+    "h": "#cdd692",
+    "q": "#e1ce96"
+  },
+  "poses": [
+    [".h.....h.", "hcb...bch", "sbb...bbs", ".bcccccbs", "..ssqss.."],
+    [".h....h..", "hcb..bcbs", "sbb..bbss", ".bcccccbs", "...sqss.."]
+  ]
+}

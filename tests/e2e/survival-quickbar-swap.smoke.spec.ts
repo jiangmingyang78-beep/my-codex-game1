@@ -26,7 +26,13 @@ test("Swapping occupied quick slots names both destinations and preserves stock"
   const stone = "cailiao-0002";
   const barSlot = (index: number) =>
     page.locator(`#quickSlots [data-quick-slot="${index}"]`);
+  const empty = /^8 .*Empty slot$/;
+  await expect(barSlot(7)).toHaveAccessibleName(empty);
+  await expect(barSlot(7)).toHaveAttribute("title", empty);
   await page.locator("#openPack").click();
+  await expect(
+    page.locator('#packQuickSlots [data-quick-slot="7"]'),
+  ).toHaveAccessibleName(empty);
   const item = page.locator("#packQuickItem");
   await page.locator('#packQuickSlots [data-quick-slot="4"]').click();
   expect(before.quickbar.slice(3, 5)).toEqual([wood, stone]);
@@ -48,4 +54,22 @@ test("Swapping occupied quick slots names both destinations and preserves stock"
   await expect(barSlot(3)).toHaveAccessibleName(/^4 .*Stone/);
   await expect(barSlot(4)).toHaveAccessibleName(/^5 .*Wood/);
   expect(await save()).toEqual(after);
+
+  await page.locator("#openPack").click();
+  await page.locator('#packQuickSlots [data-quick-slot="7"]').click();
+  await item.selectOption("");
+  await item.focus();
+  await item.selectOption(wood);
+  await expect(page.locator("#packStatus")).toHaveText(
+    "Moved Wood to slot 8. Slot 5 is empty.",
+  );
+  await expect(item).toBeFocused();
+  const moved = await save();
+  expect(moved.quickbar[4]).toBeNull();
+  expect(moved.quickbar[7]).toBe(wood);
+  expect(moved.stock).toEqual(before.stock);
+  await page.reload();
+  await expect(barSlot(4)).toHaveAccessibleName(/^5 .*Empty slot$/);
+  await expect(barSlot(7)).toHaveAccessibleName(/^8 .*Wood/);
+  expect(await save()).toEqual(moved);
 });

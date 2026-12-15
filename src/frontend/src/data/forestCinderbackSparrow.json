@@ -1,0 +1,52 @@
+{
+  "cell": {
+    "x": 6,
+    "y": 9
+  },
+  "fromMinute": 900,
+  "untilMinute": 980,
+  "palette": {
+    "o": "#342830",
+    "r": "#8c4e38",
+    "g": "#653a32",
+    "h": "#ca7c54",
+    "p": "#dac7a2",
+    "e": "#231d22",
+    "l": "#a06f50"
+  },
+  "frames": [
+    [
+      ".........oo..",
+      "........orho.",
+      ".......orrheo",
+      "..oo..orrrhho",
+      ".ogroorrppoo.",
+      "..ogrggprppo.",
+      "...ooggppgo..",
+      ".....ooooo...",
+      "......l.l...."
+    ],
+    [
+      ".........oo..",
+      "........orho.",
+      ".......orrheo",
+      "..oo..orrrhho",
+      ".ogroorrppoo.",
+      "..ogrggprppo.",
+      "...ooggppgo..",
+      ".....ooooo...",
+      ".....ll.ll..."
+    ],
+    [
+      ".............",
+      ".........oo..",
+      "........orho.",
+      "...ooo.orrheo",
+      "..ogroorrrhho",
+      "...ogrggppoo.",
+      "....ooggppo..",
+      ".....ooooo...",
+      "....llo.ll..."
+    ]
+  ]
+}

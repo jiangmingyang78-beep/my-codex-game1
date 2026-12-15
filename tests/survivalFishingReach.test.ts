@@ -9,15 +9,23 @@ function fishingReachFixture() {
 	const player = point(5, 16);
 	const survival = {
 		seed: 52,
+		age: 0,
+		myth: {},
 		iceFishingLayout: { spots: [first, second] },
 	};
-	const button = { hidden: true, dataset: {}, textContent: "" };
+	const button = {
+		hidden: true, dataset: {}, textContent: "",
+		setAttribute() {}, removeAttribute() {},
+	};
 	const checked: { x: number; y: number }[] = [];
 	const blocked = new Set<number>();
 	const activity = createIceFishingActivity({
 		$: () => button,
 		world: Array.from({ length: 32 }, () => Array(50).fill(0)),
-		getState: () => ({ survival, player }),
+		getState: () => ({ survival, player, phase: "play" }),
+		actionAt: () => {},
+		writeSave: () => true,
+		setMessage: () => {},
 		getSurvivalRoads: () => new Set(),
 		sameTile: (a, b) => a.x === b.x && a.y === b.y,
 		clearCombatPath: (_from, to, distance) => {
@@ -75,4 +83,31 @@ test("Fishing keeps the exact reach limit and uses the new world's centers", () 
 	assert.notEqual(checked[1], checked[0]);
 	assert.deepEqual(checked[1], point(10, 16));
 	assert.equal(activity.fishingSpotInReach({ ...newSpot }), true);
+});
+
+test("The fishing HUD reuses the active line's reach check within each step", () => {
+  const { first, second, player, button, checked, blocked, activity } =
+    fishingReachFixture();
+  activity.fishAt(first);
+  assert.equal(activity.getFishingState().fishing.phase, "waiting");
+  checked.length = 0;
+  const left = point(first.x, first.y);
+  const right = point(second.x, second.y);
+
+  for (let i = 0; i < 24; i++) activity.updateIceFishing(1 / 60);
+  assert.equal(activity.getFishingState().fishing.phase, "waiting");
+  assert.equal(button.hidden, false);
+  assert.deepEqual(checked, Array.from({ length: 24 }, () => left));
+
+  checked.length = 0;
+  blocked.add(left.x);
+  activity.updateIceFishing(1 / 60);
+  assert.equal(activity.getFishingState().fishing.phase, "idle");
+  assert.equal(activity.getFishingState().fishingSpot, null);
+  assert.equal(button.hidden, false);
+  assert.deepEqual(checked, [left, left, right]);
+
+  player.x += FISHING_REACH * 3;
+  activity.updateIceFishing(1 / 60);
+  assert.equal(button.hidden, true);
 });

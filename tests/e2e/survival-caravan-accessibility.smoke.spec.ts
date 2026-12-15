@@ -1,6 +1,6 @@
 import { expect, test } from "./browser-fixture";
 
-test("Caravan buttons name their own route and order before and after delivery", async ({
+test("Caravan buttons describe their own route, order, costs and rewards before and after delivery", async ({
   page,
 }) => {
   const start = page.locator('[data-ocid="title.survival_button"]');
@@ -37,8 +37,14 @@ test("Caravan buttons name their own route and order before and after delivery",
   await tech.click();
   const hearth = page.locator('#supplyOrders [data-route="hearth"]');
   const ridge = page.locator('#supplyOrders [data-route="ridge"]');
-  const orderName = (button: typeof hearth) =>
-    button.locator("..").locator("p").first().innerText();
+  const orderDescription = async (button: typeof hearth) => {
+    const terms = await button.locator("..").locator("p").allInnerTexts();
+    const name = terms[0];
+    const [cost, reward] = terms[1].split(/\r?\n/);
+    expect(cost.trim()).toMatch(/^Bring .+×\d+/);
+    expect(reward.trim()).toMatch(/^Receive .+×\d+/);
+    return [name, cost, reward].map((term) => term.trim()).join(" ");
+  };
   for (const [button, name] of [
     [hearth, "Hearth Caravan"],
     [ridge, "Ridge Caravan"],
@@ -46,7 +52,7 @@ test("Caravan buttons name their own route and order before and after delivery",
     await expect(button).toBeEnabled();
     await expect(button).toHaveText("Deliver");
     await expect(button).toHaveAccessibleName(`Deliver ${name} · Rank 1`);
-    await expect(button).toHaveAccessibleDescription(await orderName(button));
+    await expect(button).toHaveAccessibleDescription(await orderDescription(button));
   }
   await ridge.focus();
   await page.keyboard.press("Enter");
@@ -58,7 +64,7 @@ test("Caravan buttons name their own route and order before and after delivery",
     await expect(button).toBeDisabled();
     await expect(button).toHaveText("Tomorrow");
     await expect(button).toHaveAccessibleName(`Tomorrow ${name} · Rank 1`);
-    await expect(button).toHaveAccessibleDescription(await orderName(button));
+    await expect(button).toHaveAccessibleDescription(await orderDescription(button));
   }
   await expect(page.locator("#supplyStatus")).toBeFocused();
   const ledger = await page.evaluate(

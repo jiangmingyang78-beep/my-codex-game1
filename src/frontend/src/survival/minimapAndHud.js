@@ -10,7 +10,7 @@ export function createMinimapAndHud(deps) {
   const miniLayer = makeCanvas(WIDTH * 3, HEIGHT * 3);
   const miniLayerCtx = miniLayer.getContext("2d");
   const campMapMark = { ...deps.camp, kind: "camp" };
-  const ui = { activeQuickSlot: 0, chosenPlan: "floor", quickbarUI: "" };
+  const ui = { activeQuickSlot: 0, chosenPlan: "floor", paintedQuickSlot: -1 };
   const overlay = createHudOverlay(deps);
   const quickbar = createHudQuickbar(
     deps,
@@ -51,7 +51,7 @@ export function createMinimapAndHud(deps) {
     resetHudState: () => {
       ui.activeQuickSlot = 0;
       ui.chosenPlan = "floor";
-      ui.quickbarUI = "";
+      ui.paintedQuickSlot = -1;
     },
     clearSurvivalUiCache: status.clearSurvivalUiCache,
   };

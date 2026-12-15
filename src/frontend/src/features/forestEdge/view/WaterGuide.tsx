@@ -4,7 +4,6 @@ import {
   cavernDestinations,
   shoreGates,
 } from "../sim/cavern";
-import { noteIsOld } from "../sim/fieldNotes";
 import {
   cavernClosingDay,
   entranceForecast,
@@ -22,6 +21,7 @@ import {
   waterDay,
   waterLayer,
 } from "../sim/waterState";
+import { ForestFieldNotes } from "./ForestFieldNotes";
 import type { ForestSession } from "./session";
 import { timeOfDay } from "./timeOfDay";
 
@@ -84,9 +84,10 @@ function birdsAtMooring(state: ForestState, side: (typeof shores)[number]) {
   const { nest } = state.water;
   if (nest.flight?.side !== side) return;
   const { watch, watchEnd } = geography.nest;
-  return state.minute > watchEnd
-    ? "Nest birds have left"
-    : `Watch nest birds ${timeOfDay(watch)}–${timeOfDay(watchEnd)}`;
+  if (state.minute > watchEnd) return "Nest birds have left";
+  if (state.minute >= watch)
+    return `Nest birds here now · Until ${timeOfDay(watchEnd)}`;
+  return `Watch nest birds ${timeOfDay(watch)}–${timeOfDay(watchEnd)}`;
 }
 
 function shoalRestHint(state: ForestState, side: Shore) {
@@ -105,12 +106,14 @@ export function WaterGuide({
   session: ForestSession;
 }) {
   const visit = state.water.chamber.visit;
+  const isDestination = (point: Point) =>
+    target !== null && distance(target, point) === 0;
   const travel = (site: CavernDestination, detail?: string) => (
     <button
       type="button"
       key={site.name}
       aria-label={site.name}
-      aria-pressed={target !== null && distance(target, site) === 0}
+      aria-pressed={isDestination(site)}
       aria-describedby={detail ? site.name.replaceAll(" ", "-") : undefined}
       onClick={() => session.go(site)}
     >
@@ -132,16 +135,21 @@ export function WaterGuide({
           className="forest-landmarks forest-water"
           aria-label="Walk in the cavern"
         >
-          {cavernDestinations(visit.layer).map((site) => travel(site))}
+          {cavernDestinations(visit.layer).map((site) =>
+            travel(
+              site,
+              site === geography.chamber.wood
+                ? state.water.chamber.wood
+                  ? "Timber already gathered"
+                  : `${geography.chamber.timber} wood available`
+                : undefined,
+            ),
+          )}
         </nav>
       </>
     );
   }
   const side = localShoal(state);
-  const notes = Object.entries(state.water.notes).sort(
-    ([, a], [, b]) => b.day - a.day || b.minute - a.minute,
-  );
-  const legacy = state.water.legacy;
   return (
     <>
       <nav
@@ -200,41 +208,11 @@ export function WaterGuide({
           {travel({ ...habitat.south, name: "Cavern seeds · South Hollow" })}
         </nav>
       )}
-      {legacy && (
-        <button
-          className="forest-old-map"
-          type="button"
-          onClick={() => session.go(legacy.note.at)}
-        >
-          Inherited field map · Day {legacy.note.day},{" "}
-          {timeOfDay(legacy.note.minute)}
-          <small>{legacy.note.label}</small>
-        </button>
-      )}
-      {notes.length > 0 && (
-        <details className="forest-guide">
-          <summary>Hand-drawn maps</summary>
-          <nav className="forest-landmarks" aria-label="Walk to a field note">
-            {notes.map(([id, note]) => {
-              const old = noteIsOld(state, note);
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  className={old ? "forest-old-map" : undefined}
-                  onClick={() => session.go(note.at)}
-                >
-                  {note.label}
-                  <small>
-                    Day {note.day}, {timeOfDay(note.minute)}
-                    {old && " · May be out of date"}
-                  </small>
-                </button>
-              );
-            })}
-          </nav>
-        </details>
-      )}
+      <ForestFieldNotes
+        state={state}
+        session={session}
+        isDestination={isDestination}
+      />
     </>
   );
 }

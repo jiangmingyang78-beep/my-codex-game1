@@ -1,0 +1,26 @@
+{
+  "name": "Ochrecap Three-toed Woodpecker",
+  "pine": {
+    "x": 24,
+    "y": 9
+  },
+  "activeMinutes": [872, 950],
+  "palette": {
+    "C": "#c9ad57",
+    "D": "#293237",
+    "W": "#aeb79d",
+    "B": "#526064",
+    "T": "#8e9581"
+  },
+  "art": [
+    "...CD....",
+    "..DWWD...",
+    "TTDDWD...",
+    "..DWWDD..",
+    "...DBWD..",
+    "...DBD...",
+    "...DDD...",
+    "...D.D...",
+    "....DD..."
+  ]
+}

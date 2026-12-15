@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureSilverlegSnowFly.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["silverleg-snow-fly:rest", "silverleg-snow-fly:step"] as const;
 const sides = [0, 1, 2, 3, 3, 2, 1, 0] as const;
@@ -16,19 +16,7 @@ export function createSilverlegSnowFly(
 ) {
   const [tx, ty] = art.tile;
   if (world.tiles[ty * world.widthTiles + tx] !== TILE.snow) return null;
-  for (const [index, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const x = (tx + 0.5) * world.tileSize;
   const y = (ty + 0.6) * world.tileSize;
   const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");

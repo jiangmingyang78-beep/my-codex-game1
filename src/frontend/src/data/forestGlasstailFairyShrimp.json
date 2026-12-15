@@ -1,0 +1,16 @@
+{
+  "name": "Glasstail Fairy Shrimp",
+  "fromMinute": 850,
+  "untilMinute": 930,
+  "palette": {
+    "d": "#365451",
+    "s": "#71b0a3",
+    "g": "#acc6a5",
+    "f": "#c5ba97"
+  },
+  "frames": [
+    ["..f.f.f..", ".f.f.f.f.", ".sssgssd.", "dgsssssd.", "..dddd..."],
+    ["...f.f.f.", ".f..f.f..", ".sssgssd.", "dgsssssd.", "..dddd..."],
+    [".f.f.f...", "..f.f..f.", ".sssgssd.", "dgsssssd.", "..dddd..."]
+  ]
+}

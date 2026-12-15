@@ -42,6 +42,7 @@
     "map": "pnpm --dir src/frontend exec vite --config ../../tools/map-viewer/vite.config.mjs",
     "kb": "node tools/knowledge-system/collect.mjs && pnpm --dir src/frontend exec vite --config ../../tools/knowledge-system/vite.config.mjs",
     "kb:build": "node tools/knowledge-system/collect.mjs && pnpm --dir src/frontend exec vite build --config ../../tools/knowledge-system/vite.config.mjs",
+    "kb:smoke": "node tests/knowledgeSystem.smoke.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test:smoke:mobile": "node scripts/run-mobile-smoke.mjs"
   },

@@ -1,6 +1,7 @@
 import { chemistryCue } from "@/core/chemistryCue";
 import { chemistryRules } from "@/core/elementAttributes";
 import type { SimFeatureManifest } from "@/core/features/featureRegistry";
+import { isInkGestureCommand } from "@/core/inkGestureCommand";
 import type inkAbility from "@/data/inkAbility.json";
 import { TILE } from "@/systems/world/worldTypes";
 import {
@@ -51,7 +52,11 @@ export const inkFeature: SimFeatureManifest = {
   initState: getInkState,
   handleCommand: (state, sys, action, events, damage) =>
     dispatchInkAction(state, sys, action as InkActionKey, events, damage),
-  castGesture: castInkGesture,
+  commands: {
+    INK_GESTURE_CAST: (state, sys, command, events) =>
+      isInkGestureCommand(command) &&
+      castInkGesture(state, sys, command, events),
+  },
   enemyPolarity: enemyInkPolarity,
   releaseBursts: releaseInkBursts,
   absorbHit(state, sys, polarity, events, phase) {

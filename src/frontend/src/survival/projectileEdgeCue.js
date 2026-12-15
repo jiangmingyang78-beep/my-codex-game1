@@ -12,10 +12,24 @@ function entryClock(position, speed, extent) {
   return [Math.min(t0, t1), Math.max(t0, t1)];
 }
 
-function entryPoint(source, vx, vy, life, camera, width, height, clearPath) {
+function entryPoint(
+  source,
+  dx,
+  dy,
+  life,
+  speed,
+  camera,
+  width,
+  height,
+  clearPath,
+) {
   const x = source.x - camera.x;
   const y = source.y - camera.y;
   if (x >= 0 && x < width && y >= 0 && y < height) return null;
+  const length = speed === null ? 1 : Math.hypot(dx, dy);
+  if (!(length > 0)) return null;
+  const vx = speed === null ? dx : (dx / length) * speed;
+  const vy = speed === null ? dy : (dy / length) * speed;
   const h = entryClock(x, vx, width);
   const v = entryClock(y, vy, height);
   if (!h || !v) return null;
@@ -40,12 +54,13 @@ export function drawProjectileEdgeCues({
 }) {
   const { width, height } = canvas;
   let entries;
-  const add = (source, vx, vy, life) => {
+  const add = (source, dx, dy, life, speed) => {
     const point = entryPoint(
       source,
-      vx,
-      vy,
+      dx,
+      dy,
       life,
+      speed,
       camera,
       width,
       height,
@@ -67,13 +82,11 @@ export function drawProjectileEdgeCues({
       continue;
     const dx = e.aimX - e.x;
     const dy = e.aimY - e.y;
-    const length = Math.hypot(dx, dy);
-    const speed = e._def.attack.projectileSpeedPxPerSec;
-    if (length > 0) add(e, (dx / length) * speed, (dy / length) * speed, 2);
+    add(e, dx, dy, 2, e._def.attack.projectileSpeedPxPerSec);
   }
   for (const shot of enemyProjectiles) {
     if (shot.sourceId === edgeCueEnemy && shot.life > 0)
-      add(shot, shot.vx, shot.vy, shot.life);
+      add(shot, shot.vx, shot.vy, shot.life, null);
   }
   if (!entries) return;
   for (const { x, y } of entries.values()) {

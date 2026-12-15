@@ -59,3 +59,45 @@ test("Other modes ignore wildlife and absent lists do not affect player tracking
   assert.deepEqual(calls, [[0, 5, 10, 0.5, undefined]]);
   assert.equal(animal._px, 30);
 });
+
+test("Stationary Survival actors skip distance checks without changing foliage impulses", ({
+  mock,
+}) => {
+  const { state, calls, tick } = setup("survival");
+  const player = { x: 16, y: 16 };
+  const enemies = Array.from({ length: 6 }, (_, i) => ({ x: 40 + i, y: 20 }));
+  const wildlife = Array.from({ length: 6 }, (_, i) => ({ x: 60 + i, y: 30 }));
+  Object.assign(state, { player, enemies, wildlife });
+  tick(0.5);
+  const distance = mock.method(Math, "hypot");
+  try {
+    for (let i = 0; i < 24; i++) tick(0.5);
+    assert.equal(distance.mock.callCount(), 0);
+    assert.deepEqual(calls, []);
+
+    player.x += 3;
+    player.y += 4;
+    enemies[0].x += 2;
+    wildlife[0].y += 4;
+    tick(0.5);
+    assert.equal(distance.mock.callCount(), 3);
+    assert.deepEqual(calls, [
+      [19, 20, 10, 0.5, undefined],
+      [60, 34, 8, 0.5, 11],
+    ]);
+    assert.equal(enemies[0]._px, 42);
+
+    calls.length = 0;
+    tick(0.5);
+    assert.equal(distance.mock.callCount(), 3);
+    assert.deepEqual(calls, []);
+  } finally {
+    distance.mock.restore();
+  }
+
+  player.x = -0;
+  player._px = 0;
+  tick(0.5);
+  assert(Object.is(player._px, -0));
+  assert.deepEqual(calls, []);
+});

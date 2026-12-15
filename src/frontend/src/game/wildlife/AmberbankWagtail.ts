@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureAmberbankWagtail.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["amberbank-wagtail:rest", "amberbank-wagtail:tail-up"] as const;
 
@@ -19,19 +19,7 @@ export function createAmberbankWagtail(
   const at = ty * widthTiles + tx;
   if (tiles[at] !== TILE.path || tiles[at - widthTiles] !== TILE.ice)
     return null;
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
 
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.65) * tileSize;
