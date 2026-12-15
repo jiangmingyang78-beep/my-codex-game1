@@ -51,11 +51,18 @@ git grep -lE 'title\.(adventure|survival)_button' 5cd8318 -- 'tests/e2e/*.spec.t
 
 ## 验收记录
 
-使用 Node 22.24.0、pnpm 10.26.1、Playwright 1.58.2 和 Chromium。所有地址均使用本地服务。未向远端推送或发布 Pages。
+使用 Node 22.24.0、pnpm 10.26.1、Playwright 1.58.2 和 Chromium。本地回归使用 Vite 服务。[PR #51](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/51) 以 main 为目标，未合并或发布 Pages。
 
 - `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm knip`、`pnpm check:swc`、`pnpm typecheck:native`、`pnpm depcruise:budget` 均通过。依赖预算 0 错误、0 警告。
 - `node tests/run-unit-tests.mjs` 通过 1,153/1,153。并发下流场性能单测有一次最慢值 3.753 ms，降低负载后全量通过。`pnpm check:tapes` 三条黄金录像重放通过，总时长从并发的 1,053.61 ms 降至 522.59 ms，原预算 1,000 ms。
-- `pnpm build`、`pnpm check:production`、`pnpm check:bundle` 均通过。三个入口完整，无测试钩子。gzip 总量 1,520,985 B，预算 1,540,000 B，最大 JS 161,583 B。
+- `pnpm build`、`pnpm check:production`、`pnpm check:bundle` 均通过。三个入口完整，无测试钩子。gzip 总量 1,521,001 B，预算 1,540,000 B，最大 JS 161,582 B。
 - `VITE_BASE_PATH=/my-codex-game1/` 构建并按该目录预览，用带尾斜杠的 E2E_BASE_URL 运行 `pnpm exec playwright test world-transitions`，8/8 通过。原生三入口刷新、Gale 与鹿各往返两轮、源页准备期间的挂起和输入冻结、目标中断刷新、重复回执、错票、损坏、配额、首帧失败和永恒备战均有断言。
 - 回归使用受伤的营地角色（3 HP、13 木材）、Gale（8 HP、有铁屑和木炭）与鹿（4 HP、2 木材、3 食物）。逐次核对原生分片，验证移动后的坐标、各自的背包和血量、8 张唯一转场回执、旧存档键无写入。营地初始伤势、位置偏移与库存由测试预置，冒险及未来通过键盘移动。
 - 截图环境差异可用独立的 FONTCONFIG_FILE 复现。Debian 13 默认禁用子像素渲染，文字边缘分别相差 74 和 61 像素。先包含系统 `10-sub-pixel-rgb.conf`，再包含 `/etc/fonts/fonts.conf`，以 `E2E_TARGET=visual-snapshots pnpm exec playwright test --update-snapshots=none` 通过两张原始基线。未改系统或仓库字体配置。
+
+## PR 复验
+
+- 根路径转场 8/8。触控与桌面 6/6，烟测 8/8，开发回归 16/16，水墨专项 16/16，雪夜专项 25/25。生产首批并发 212/228。按原断言、原时限重跑涉及的 11 个 spec，按测试名去重核对后 228/228。
+- 共享启动函数涉及的另一批 339 项按文件、行号与测试名核对。中断后从当前 spec 重跑，补跑清单中的冒险备份导出。最终结果见 PR 描述及该提交的 Actions。
+- 开发服的热更新、水墨和雪夜专项需设置 `VITE_EXPOSE_TEST_HOOKS=true`，按需选择 `E2E_TARGET=hmr`、`ink` 或 `snow-night`。生产包保持关闭。开发冒险脚本在导航前扩大资源计时缓冲区，使探针能定位实际加载的 Vite 模块，保留 5 秒等待上限。
+- 雪夜测试检测到音频改造后风声包络与生存音量系数合并。将 0.82 固定系数移到独立的 GainNode，保留环境总线路由、0.11 和 0.033 的包络及最终输出。新增单测核对链路、系数和遮蔽后的输出。

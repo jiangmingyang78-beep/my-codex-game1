@@ -65,6 +65,8 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     await resetProbe();
   };
   const teleport = (target) => probe("teleport", target);
+  // Keep the live Vite module URLs available to the probes after lazy loading.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
   await page.goto(baseURL);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor({ timeout: 30000 });

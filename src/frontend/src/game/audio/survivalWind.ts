@@ -1,8 +1,8 @@
 import { runningAudioMix } from "@/audio/audioRuntime";
 const NOISE_RATE = 22_050;
 const NOISE_SECONDS = 2;
-// Retain the Survival trim now that wind bypasses its SFX submix.
-const WIND_GAIN = 0.11 * 0.82;
+const WIND_GAIN = 0.11;
+const SURVIVAL_TRIM = 0.82;
 const LOOP_EDGE_SAMPLES = 220;
 const activeWinds = new Set<SurvivalWind>();
 
@@ -117,7 +117,11 @@ export class SurvivalWind {
       this.gain.gain.value = 0;
       this.vacuum = ctx.createGain();
       source.connect(filter);
-      this.vacuum.connect(this.gain).connect(output);
+      // Shelter controls the wind envelope. Apply the Survival trim separately
+      // because the ambience bus bypasses the Survival SFX submix.
+      const trim = ctx.createGain();
+      trim.gain.value = SURVIVAL_TRIM;
+      this.vacuum.connect(this.gain).connect(trim).connect(output);
       if (this.pineSampleUrl) {
         this.originalMix = ctx.createGain();
         filter.connect(this.originalMix).connect(this.vacuum);
