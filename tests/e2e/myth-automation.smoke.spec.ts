@@ -42,6 +42,12 @@ async function seedCamp(page: Page, scenario: "altar" | "wards" | "altar-inspect
     }
     localStorage.setItem(key, JSON.stringify(saved));
   }, { key, scenario });
+  if (scenario === "altar-inspection") {
+    // Freeze on the inert document, before the loaded world can start producing.
+    const now = Date.now();
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(now + 60_000);
+  }
   await page.goto("/survival.html");
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
   return async () => {
@@ -89,12 +95,22 @@ test("Torii inspection previews the offering and shows the last protected day", 
 
 test("Agni altar inspection ends its aura when production finishes", async ({ page }) => {
   const read = await seedCamp(page, "altar-inspection");
+  // Draw the loaded map before targeting a tile with F1.
+  await page.clock.runFor(100);
   const details = await inspectCell(page, -16, -16);
   await expect(details).toContainText("Agni Altar");
   await expect(details).toContainText("Active within 6 tiles");
-  await expect.poll(async () => (await read()).facilityStates["754"].job, {
-    timeout: 25_000,
-  }).toBe("ready");
+  await test.step("Finish the remaining nine seconds of the 12-second recipe", async () => {
+    // Each frame advances at most 35 ms. Stay below that cap and check
+    // the final 250 ms production tick before the full output chest blocks delivery.
+    const frameMs = 32;
+    for (let ms = 0; ms < 8_800; ms += frameMs) await page.clock.fastForward(frameMs);
+    expect((await read()).facilityStates["754"]).toMatchObject({ job: "working", progress: 11.75 });
+    await expect(details).toContainText("Active within 6 tiles");
+    // Cross completion and allow the 250 ms details refresh to run.
+    await page.clock.runFor(500);
+    expect((await read()).facilityStates["754"]).toMatchObject({ job: "ready", progress: 12 });
+  }, { timeout: 25_000 });
   await expect(details).toContainText("Inactive · Only while processing");
 });
 
