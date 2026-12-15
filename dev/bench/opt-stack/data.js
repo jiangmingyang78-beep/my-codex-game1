@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797363430334,
+  "lastUpdate": 1797368712891,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -779,6 +779,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.265920000000051,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5cd83188e9cf90802e1edba5234e20d0e4c30943",
+          "message": "Publish v6 localStorage manifests and recover cross-tab shard transfers (#50)",
+          "timestamp": "2026-12-15T15:42:20-05:00",
+          "tree_id": "da639e9a13288eef1510ede4fc90dc078d9d7faa",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/5cd83188e9cf90802e1edba5234e20d0e4c30943"
+        },
+        "date": 1797368711872,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.78125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.7314453125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2164620000000923,
             "unit": "ms"
           }
         ]
