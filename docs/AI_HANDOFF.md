@@ -1,3 +1,9 @@
+# PR #52 · 英雄法线资源去重
+
+基线 `453495d` 在 GitHub 生产构建中打包了两套英雄法线，达到 1,572,302 字节。经 Sharp 解码逐字节核对，五对图的 RGBA 一致。清单和生成器已使用 WebP，本次仅删除 `src/frontend/public/assets/sprites/heroes/*_n.png` 五份旧副本，替代此前保留旧 PNG 的决定。验证前无其他未提交改动。
+
+依次运行 `pnpm validate:data`、`pnpm test tests/heroSheets.test.ts`、`pnpm build`、`pnpm check:production`、`pnpm check:bundle origin/main`、`pnpm exec playwright test adventure-hero-normal-sheets` 全部通过。五张法线正常加载，本地 gzip 1,536,773 字节，低于 1,540,000 字节上限。待 GitHub 复验。
+
 # Emberwood · 整合本地工作区与 main（2026-12-15）
 
 **基线与备份**　原分支 `refactor/feature-registry-dispatch` 位于 `fb1729d`，共同基点 `d5b8763`。原工作区 330 项修改、301 个未跟踪文件、9 项删除，已完整保存到独立本地分支 `codex/backup-640-20261215`（`bb90319`）。GitHub main 复核为 `5cd8318`。整合分支 `codex/integrate-640-main` 从该点创建，使用 `git merge --squash --no-commit codex/backup-640-20261215` 展开差异。原分支、本地 main 均未移动，未推送。整合结果以一次本地提交交付，无需再合并备份分支。
