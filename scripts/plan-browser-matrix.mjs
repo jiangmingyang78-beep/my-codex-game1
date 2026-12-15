@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function checkBrowserImage(workflow, version) {
@@ -9,29 +10,47 @@ export function checkBrowserImage(workflow, version) {
   assert.equal(tag?.[1], version, "Align the CI browser image with @playwright/test");
 }
 
-function listTests(target, shard) {
+export function discover(target, selection = []) {
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const args = [cli, "test", "--list", "--forbid-only", "--reporter=json"];
-  if (shard) args.push("--shard=" + shard);
+  args.push("--workers=1", "--retries=0", ...selection);
   const result = spawnSync(process.execPath, args, {
     encoding: "utf8",
     env: { ...process.env, CI: "true", E2E_TARGET: target },
     maxBuffer: 32 * 1024 * 1024,
   });
 
-  const ids = [];
-  function visit({ suites = [], specs = [] }) {
-    for (const spec of specs) {
-      for (const test of spec.tests) ids.push(spec.id + "/" + test.projectId);
-    }
-    for (const suite of suites) visit(suite);
-  }
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error(result.stderr || result.stdout || "Playwright discovery failed");
   }
-  visit(JSON.parse(result.stdout));
-  return ids;
+  return readSelection(JSON.parse(result.stdout));
+}
+
+// The discovery and execution JSON reporters expose the same spec/project identity.
+// The separate timing reporter has its own IDs, used only to reject duplicate results.
+export function readSelection(report, requireResults = false) {
+  const rows = [];
+  function visit({ suites = [], specs = [] }) {
+    for (const spec of specs) {
+      const file = relative(process.cwd(), resolve(report.config.rootDir, spec.file)).split(sep).join("/");
+      for (const test of spec.tests) {
+        if (requireResults) {
+          assert(test.results?.length === 1 && test.results[0].status === "passed" &&
+            test.results[0].retry === 0, "Missing, skipped or retried test in " + file);
+        }
+        rows.push({ file, id: spec.id + "/" + test.projectId });
+      }
+    }
+    for (const suite of suites) visit(suite);
+  }
+  visit(report);
+  return rows;
+}
+
+function listTests(target, shard) {
+  const selection = shard ? ["--shard=" + shard] : target === "visual-snapshots" ? ["--update-snapshots=none"] : [];
+  return discover(target, selection).map((row) => row.id);
 }
 
 // Use Playwright's own file grouping. Equal totals alone can hide a missing test.
