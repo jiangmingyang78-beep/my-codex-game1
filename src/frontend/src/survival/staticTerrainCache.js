@@ -118,7 +118,15 @@ export function createStaticTerrainCache() {
           collect(tile);
           if (tile.type === 5) continue;
           const { land, detail, floor, variant, x, y, tx, ty } = tile;
-          const ground = groundTexture(land, detail, floor, variant, tx, ty);
+          const ground = groundTexture(
+            land,
+            detail,
+            floor,
+            variant,
+            tx,
+            ty,
+            lit,
+          );
           g.drawImage(ground, x, y);
           if (normal) normal.drawImage(normalImage(ground, true), x, y);
           drawTerrainDither(g, tile, edgeDither, normal);

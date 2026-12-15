@@ -6,7 +6,9 @@ import {
 } from "../game/textures/survivalFarmArt.ts";
 import { createSurvivalShoreArt } from "../game/textures/survivalShoreArt.ts";
 import { createStructureArt } from "../game/textures/survivalStructureArt.ts";
-import { pixelArt, shiftColor, toHex } from "./colorAndPixelArt.js";
+import { associate } from "../render/lighting/NormalSurface";
+import { normals } from "../render/textures/NormalMapBaker";
+import { parseColor, pixelArt, shiftColor, toHex } from "./colorAndPixelArt.js";
 import { hash } from "./config.js";
 import { createTerrainField } from "./terrainField.js";
 import {
@@ -33,6 +35,42 @@ const px = (g, color, x, y, w = 1, h = 1) => {
   g.fillStyle = color;
   g.fillRect(x, y, w, h);
 };
+
+// Opaque palette entries overwrite exactly. Preserve Canvas compositing for
+// alpha, CSS colours and unlit tiles, including tiles lit later from cache.
+function paintTile(palette, indices, lit, decorate) {
+  const canvas = makeCanvas(16, 16);
+  const g = canvas.getContext("2d");
+  if (!lit || !palette.every((color) => /^#[0-9a-f]{6}$/i.test(color))) {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) px(g, palette[indices[y * 16 + x]], x, y);
+    }
+    decorate?.((index, x, y, w, h) => px(g, palette[index], x, y, w, h));
+    return canvas;
+  }
+
+  // Both generators return a fresh index buffer. Apply stamps in draw order.
+  decorate?.((index, x, y, w, h) => {
+    for (let row = y; row < y + h; row++) {
+      const start = row * 16 + x;
+      indices.fill(index, start, start + w);
+    }
+  });
+  const pixels = new ImageData(16, 16);
+  const colors = palette.map(parseColor);
+  for (let i = 0; i < indices.length; i++) {
+    const color = colors[indices[i]];
+    pixels.data[4 * i] = color[0];
+    pixels.data[4 * i + 1] = color[1];
+    pixels.data[4 * i + 2] = color[2];
+    pixels.data[4 * i + 3] = 255;
+  }
+  g.putImageData(pixels, 0, 0);
+  const normal = makeCanvas(16, 16);
+  normal.getContext("2d").putImageData(normals(pixels, true), 0, 0);
+  associate(canvas, normal);
+  return canvas;
+}
 
 const plainPixelArt = (pattern, palette) =>
   pixelArt(pattern, palette, 0, 0, 0, false).image;
@@ -61,7 +99,15 @@ export function createTerrainSprites({
   const fenceTexture = createSurvivalFenceArt(makeCanvas, structureArt);
 
   // Quarry floors vary per tile; other floors take a macro-block cell so patches run across tile borders.
-  const groundTexture = (land, detail, floor, variant, tx = 0, ty = 0) => {
+  const groundTexture = (
+    land,
+    detail,
+    floor,
+    variant,
+    tx = 0,
+    ty = 0,
+    lit = false,
+  ) => {
     const quarryFloor = floor === 9 || floor === 3;
     const cell = quarryFloor ? variant : groundCell(tx, ty);
     return cached(texCache, `g|${land}|${detail}|${floor}|${cell}`, () => {
@@ -79,60 +125,52 @@ export function createTerrainSprites({
           d: tone(land, -0.34),
         });
       }
-      const c = makeCanvas(16, 16);
-      const g = c.getContext("2d");
       const palette = [
         land,
         tone(land, 0.06),
         tone(land, 0.12),
         tone(land, -0.09),
         tone(land, -0.17),
+        detail,
+        tone(detail, 0.22),
       ];
-      const dark = palette[3];
+      const dark = 3;
+      const accent = 5;
+      const bright = 6;
       const patchSeed = land.charCodeAt(2) * 31 + land.charCodeAt(4) * 7;
       const seed = cell * 977 + patchSeed;
       const shades = groundShades(cell, patchSeed);
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) px(g, palette[shades[y * 16 + x]], x, y);
-      }
-      const bright = tone(detail, 0.22);
-      for (let i = 0; i < 3; i++) {
+      return paintTile(palette, shades, lit, (stamp) => {
         const xMax = floor === 4 ? 11 : 13;
         const yMin = floor === 4 ? 2 : 3;
-        const x = 1 + Math.floor(hash(seed, i, 5) * xMax);
-        const y = yMin + Math.floor(hash(seed, i, 6) * (floor === 4 ? 12 : 11));
-        if (floor === 4) {
-          px(g, detail, x, y, 3, 1);
-          px(g, bright, x, y, 1, 1);
-          px(g, dark, x + 1, y + 1, 2, 1);
-        } else {
-          px(g, dark, x, y + 1, 1, 1);
-          px(g, detail, x, y - 1, 1, 2);
-          px(g, bright, x, y - 1, 1, 1);
-          if (i === 0) {
-            px(g, detail, x + 2, y, 1, 1);
-            px(g, bright, x + 2, y - 1, 1, 1);
+        const yRange = floor === 4 ? 12 : 11;
+        for (let i = 0; i < 3; i++) {
+          const x = 1 + Math.floor(hash(seed, i, 5) * xMax);
+          const y = yMin + Math.floor(hash(seed, i, 6) * yRange);
+          if (floor === 4) {
+            stamp(accent, x, y, 3, 1);
+            stamp(bright, x, y, 1, 1);
+            stamp(dark, x + 1, y + 1, 2, 1);
+          } else {
+            stamp(dark, x, y + 1, 1, 1);
+            stamp(accent, x, y - 1, 1, 2);
+            stamp(bright, x, y - 1, 1, 1);
+            if (i === 0) {
+              stamp(accent, x + 2, y, 1, 1);
+              stamp(bright, x + 2, y - 1, 1, 1);
+            }
           }
         }
-      }
-      return c;
+      });
     });
   };
 
   // Four-frame looping water over a 128px block, so the wave pattern does not repeat every tile.
-  const waterTexture = (tx, ty, frame) => {
+  const waterTexture = (tx, ty, frame, lit = false) => {
     const cell = waterCell(tx, ty);
-    return cached(texCache, `w|${cell}|${frame}`, () => {
-      const c = makeCanvas(16, 16);
-      const g = c.getContext("2d");
-      const indices = waterIndices(cell, frame);
-      for (let y = 0; y < 16; y++) {
-        for (let x = 0; x < 16; x++) {
-          px(g, waterRamp[indices[y * 16 + x]], x, y);
-        }
-      }
-      return c;
-    });
+    return cached(texCache, `w|${cell}|${frame}`, () =>
+      paintTile(waterRamp, waterIndices(cell, frame), lit),
+    );
   };
 
   const tuftSprite = (color, lean) =>
