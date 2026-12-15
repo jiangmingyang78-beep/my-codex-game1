@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797323096658,
+  "lastUpdate": 1797327465773,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -506,6 +506,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21336999999994077,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "09e67c61e590f614ba001f4f169b4b0adb7cbb62",
+          "message": "Fix Ink IV trace switches and redact diagnostic output (#43)\n\nAdd bounded opt-in local diagnostics, parse explicit booleans and keep paths, device names and raw trace payloads out of Ink reports. Cover both trace modes with a production Chromium test.",
+          "timestamp": "2026-12-15T04:15:25-05:00",
+          "tree_id": "0832b3a7297cf38c4d4e3008407f8fee2a5a0324",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/09e67c61e590f614ba001f4f169b4b0adb7cbb62"
+        },
+        "date": 1797327465274,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.533203125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.4833984375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2198470000000725,
             "unit": "ms"
           }
         ]
