@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797348284196,
+  "lastUpdate": 1797363430334,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -740,6 +740,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.1840940000000728,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "75743e9ac33073b086a7373337961dde61cbffe8",
+          "message": "Add headless timeline contracts and atomic browser recovery (#49)\n\n* Add headless timeline contracts and recoverable atomic browser storage\n\n* Narrow internal timeline exports and make browser test imports discoverable",
+          "timestamp": "2026-12-15T14:15:16-05:00",
+          "tree_id": "048d09c61c4f2038f710325a311d0edeaad9ea2c",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/75743e9ac33073b086a7373337961dde61cbffe8"
+        },
+        "date": 1797363429937,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.7529296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.734375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.265920000000051,
             "unit": "ms"
           }
         ]
