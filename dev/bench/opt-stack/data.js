@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797281484493,
+  "lastUpdate": 1797312562415,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -389,6 +389,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2189260000000104,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1e7dcf0704826748d6d083adb88863db45545280",
+          "message": "Extract telegraph resolution, world placement and toast scheduling (#37)\n\n- Move attack resolution, viewport checks and deferred warning ordering into a reusable telegraph frame.\n- Separate resource placement and tree scattering while preserving the existing RNG streams and tile reservation order.\n- Extract toast merging, eviction and expiry while keeping the existing channel references and animation callbacks.\n- Add eight regression tests for timing, ordering, placement and queue boundaries.\n- Remove all file-length exceptions and obsolete empty-catch allowances from the hygiene baseline.",
+          "timestamp": "2026-12-15T00:05:48-05:00",
+          "tree_id": "f08b6680f5ffd1dbc82605f4fdbbe48b9f9b708d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/1e7dcf0704826748d6d083adb88863db45545280"
+        },
+        "date": 1797312561368,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.380859375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.35546875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.19839899999999489,
             "unit": "ms"
           }
         ]
