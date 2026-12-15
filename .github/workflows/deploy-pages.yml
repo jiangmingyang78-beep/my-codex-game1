@@ -53,10 +53,14 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       baseline: ${{ needs.configure.outputs.baseline }}
+      check-pages-tip: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' }}
 
   # Package the tested artifact without rebuilding or executing application code.
   release:
     needs: quality
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.quality.outputs.verified == 'true' && needs.quality.outputs.superseded == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -75,6 +79,7 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]]
           [[ "$DIST" =~ ^[1-9][0-9]*$ && "$BENCHMARKS" =~ ^[1-9][0-9]*$ ]]
           tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$tip" =~ ^[a-f0-9]{40}$ && ! "$tip" =~ ^0+$ ]]
           if [[ "$tip" != "$GITHUB_SHA" ]]; then
             echo "::notice::A newer commit is already on main. Skipping release."
             exit 0
@@ -137,7 +142,9 @@ jobs:
 
   deploy:
     needs: [quality, release]
-    if: github.ref == 'refs/heads/main' && needs.release.outputs.name != ''
+    if: >-
+      github.ref == 'refs/heads/main' && needs.release.outputs.name != '' &&
+      needs.quality.outputs.verified == 'true' && needs.quality.outputs.superseded == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -158,12 +165,13 @@ jobs:
           PAGES_NAME: ${{ needs.release.outputs.name }}
         run: |
           set -o pipefail
-          [[ "$PAGES_ID" =~ ^[1-9][0-9]*$ && "$PAGES_NAME" =~ ^github-pages-[0-9]+$ ]]
+          [[ "$PAGES_ID" =~ ^[1-9][0-9]*$ && "$PAGES_NAME" =~ ^github-pages-[1-9][0-9]*$ ]]
           for attempt in {1..8}; do
             if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PAGES_ID" |
-              jq -e --arg name "$PAGES_NAME" --arg run "$GITHUB_RUN_ID" \
-                '.name == $name and (.workflow_run.id | tostring) == $run and .expired == false' >/dev/null; then
+              jq -e --arg id "$PAGES_ID" --arg name "$PAGES_NAME" --arg run "$GITHUB_RUN_ID" \
+                '(.id | tostring) == $id and .name == $name and (.workflow_run.id | tostring) == $run and .expired == false' >/dev/null; then
               tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+              [[ "$tip" =~ ^[a-f0-9]{40}$ && ! "$tip" =~ ^0+$ ]]
               if [[ "$tip" == "$GITHUB_SHA" ]]; then
                 echo 'publish=true' >> "$GITHUB_OUTPUT"
               else

@@ -9,7 +9,14 @@ on:
       baseline:
         type: string
         required: true
+      check-pages-tip:
+        type: boolean
+        default: false
     outputs:
+      superseded:
+        value: ${{ jobs.accept.outputs.superseded }}
+      verified:
+        value: ${{ jobs.accept.outputs.verified }}
       dist:
         value: ${{ jobs.accept.outputs.dist }}
       benchmarks:
@@ -52,9 +59,36 @@ jobs:
           SELECTED: ${{ steps.filter.outputs.browser != 'false' }}
         run: echo "Browser checks required = $SELECTED" >> "$GITHUB_STEP_SUMMARY"
 
+  # These two optional jobs never run for PRs, merge groups, dispatches or reruns.
+  before-verify:
+    if: &pages-push ${{ inputs.check-pages-tip == true && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: &tip-result
+      decision: ${{ steps.tip.outputs.decision }}
+    steps: &check-tip
+      - name: Check main before starting more work
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          decision=continue
+          if tip=$(timeout 20s gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha) &&
+            [[ "$tip" =~ ^[a-f0-9]{40}$ && ! "$tip" =~ ^0+$ ]]; then
+            if [[ "$tip" != "$GITHUB_SHA" ]]; then
+              decision=superseded
+            fi
+          else
+            echo "::warning::Cannot confirm main. Continuing all required checks."
+          fi
+          echo "decision=$decision" >> "$GITHUB_OUTPUT"
+
+  # Explicit status checks allow the optional probes to be skipped on ordinary CI.
   browser-plan:
-    needs: changes
-    if: needs.changes.outputs.browser == 'true'
+    needs: [changes, before-verify]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' &&
+      (needs.before-verify.result == 'skipped' || needs.before-verify.outputs.decision == 'continue')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -76,14 +110,26 @@ jobs:
         run: node scripts/plan-browser-matrix.mjs "$PARTS"
 
   verify:
+    needs: before-verify
+    if: ${{ !cancelled() && (needs.before-verify.result == 'skipped' || needs.before-verify.outputs.decision == 'continue') }}
     uses: ./.github/workflows/check.yml
     with:
       share-build: true
       baseline: ${{ inputs.baseline || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
+  before-matrix:
+    needs: [verify, browser-plan]
+    if: *pages-push
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: *tip-result
+    steps: *check-tip
+
   optimization:
-    if: needs.verify.outputs.dist != ''
-    needs: verify
+    needs: [verify, before-matrix]
+    if: &run-verified >-
+      !cancelled() && needs.verify.result == 'success' && needs.verify.outputs.dist != '' &&
+      (needs.before-matrix.result == 'skipped' || needs.before-matrix.outputs.decision == 'continue')
     permissions:
       contents: read
       pull-requests: write
@@ -93,17 +139,20 @@ jobs:
       baseline: ${{ inputs.baseline || github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
   browser:
-    needs: [changes, verify, browser-plan]
-    if: needs.changes.outputs.browser == 'true' && needs.verify.outputs.dist != ''
+    needs: [changes, verify, browser-plan, before-matrix]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' &&
+      needs.browser-plan.result == 'success' && needs.verify.result == 'success' && needs.verify.outputs.dist != '' &&
+      (needs.before-matrix.result == 'skipped' || needs.before-matrix.outputs.decision == 'continue')
     uses: ./.github/workflows/ci-e2e.yml
     with:
       matrix: ${{ needs.browser-plan.outputs.matrix }}
       dist: ${{ needs.verify.outputs.dist }}
 
   smoke:
-    if: needs.verify.outputs.dist != ''
+    if: *run-verified
     name: Playwright + SwiftShader entry and touch smoke
-    needs: verify
+    needs: [verify, before-matrix]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -139,17 +188,24 @@ jobs:
   accept:
     name: Accept verified build
     if: ${{ !cancelled() }}
-    needs: [changes, verify, optimization, browser-plan, browser, smoke]
+    needs: [changes, before-verify, verify, optimization, browser-plan, before-matrix, browser, smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      superseded: ${{ steps.accept.outputs.superseded }}
+      verified: ${{ steps.accept.outputs.verified }}
       dist: ${{ steps.accept.outputs.dist }}
       benchmarks: ${{ steps.accept.outputs.benchmarks }}
     steps:
       - name: Require all checks before releasing artifact IDs
         id: accept
         env:
-          CHECKS: ${{ needs.changes.result }}:${{ needs.verify.result }}:${{ needs.optimization.result }}:${{ needs.smoke.result }}
+          ENABLED: *pages-push
+          EARLY: ${{ needs.before-verify.result }}:${{ needs.before-verify.outputs.decision }}
+          LATE: ${{ needs.before-matrix.result }}:${{ needs.before-matrix.outputs.decision }}
+          CHANGES: ${{ needs.changes.result }}
+          VERIFY: ${{ needs.verify.result }}
+          REMAINING: ${{ needs.optimization.result }}:${{ needs.smoke.result }}
           EVENT: ${{ github.event_name }}
           REQUIRED: ${{ needs.changes.outputs.browser }}
           PLAN: ${{ needs.browser-plan.result }}
@@ -158,12 +214,40 @@ jobs:
           DIST: ${{ needs.verify.outputs.dist }}
           BENCHMARKS: ${{ needs.optimization.outputs.benchmarks }}
         run: |
-          echo "Checks: $CHECKS | Plan: $PLAN | Browser: $BROWSER | Required: $REQUIRED" >> "$GITHUB_STEP_SUMMARY"
-          [[ "$CHECKS" == success:success:success:success ]]
+          echo "Tip checks $EARLY / $LATE | Verify $VERIFY | Plan $PLAN | Browser $BROWSER | Other $REMAINING" >> "$GITHUB_STEP_SUMMARY"
+          [[ "$CHANGES" == success ]]
+          case "$EVENT" in
+            push|workflow_dispatch|pull_request|merge_group|schedule) ;;
+            *) exit 1 ;;
+          esac
+          if [[ "$ENABLED" == true ]]; then
+            [[ "$EVENT" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$REQUIRED" == true ]]
+            case "$EARLY/$LATE" in
+              success:superseded/skipped:)
+                [[ "$VERIFY:$PLAN" == skipped:skipped && -z "$DIST" ]] ;;
+              success:continue/success:superseded)
+                [[ "$VERIFY:$PLAN" == success:success && "$DIST" =~ ^[1-9][0-9]*$ ]] ;;
+              success:continue/success:continue) ;;
+              *) exit 1 ;;
+            esac
+            if [[ "$EARLY" == success:superseded || "$LATE" == success:superseded ]]; then
+              [[ "$BROWSER:$REMAINING" == skipped:skipped:skipped && -z "$COMPLETE$BENCHMARKS" ]]
+              echo "Superseded before completing validation. No release." >> "$GITHUB_STEP_SUMMARY"
+              echo 'superseded=true' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif [[ "$ENABLED" == false && "$EVENT" == push && "$GITHUB_RUN_ATTEMPT" =~ ^([2-9]|[1-9][0-9]+)$ ]]; then
+            # Rerun failed jobs can retain a successful probe from the first attempt.
+            [[ "$EARLY" == skipped: || "$EARLY" == success:continue ]]
+            [[ "$LATE" == skipped: || "$LATE" == success:continue ]]
+          else
+            [[ "$ENABLED" == false && "$EARLY/$LATE" == skipped:/skipped: ]]
+          fi
+          [[ "$VERIFY:$REMAINING" == success:success:success ]]
           if [[ "$EVENT" == pull_request && "$REQUIRED" == false ]]; then
-            [[ "$PLAN:$BROWSER" == skipped:skipped ]]
+            [[ "$PLAN:$BROWSER" == skipped:skipped && -z "$COMPLETE" ]]
           else
             [[ "$REQUIRED:$PLAN:$BROWSER:$COMPLETE" == true:success:success:true ]]
           fi
           [[ "$DIST" =~ ^[1-9][0-9]*$ && "$BENCHMARKS" =~ ^[1-9][0-9]*$ ]]
-          printf 'dist=%s\nbenchmarks=%s\n' "$DIST" "$BENCHMARKS" >> "$GITHUB_OUTPUT"
+          printf 'superseded=false\nverified=true\ndist=%s\nbenchmarks=%s\n' "$DIST" "$BENCHMARKS" >> "$GITHUB_OUTPUT"
