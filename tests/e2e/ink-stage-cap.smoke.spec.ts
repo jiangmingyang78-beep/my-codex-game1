@@ -28,8 +28,14 @@ for (const eternal of [false, true]) {
     ] as const) {
       const label = hud.getByText(`${stage} · ${name}`, { exact: true });
       await expect(hud).toHaveAttribute("data-ink-shift-ready", "true", { timeout: 10_000 });
-      await holdKey(page, "KeyC", () => expect(label).toBeVisible());
+      // Keep the visibility deadline, but don't leave a one-second blind spot
+      // while the first frame of a new stage is being rendered.
+      await holdKey(page, "KeyC", () => expect.poll(() => label.isVisible(), {
+        message: `Expected visible ink stage ${stage} · ${name}`,
+        intervals: [50],
+      }).toBe(true));
     }
+    await expect(hud).toHaveAttribute("data-ink-shift-ready", "false");
     await page.evaluate(() => {
       const proto = Reflect.get(window, "Phaser").GameObjects.Text.prototype;
       const original = proto.setText;
