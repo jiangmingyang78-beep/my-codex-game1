@@ -1,5 +1,6 @@
 // Fail closed: without SWC, the fallback parser misclassifies TypeScript edges.
 require("./scripts/check-swc.cjs")();
+require("./scripts/check-timeline-boundaries.cjs").checkBoundaries(__dirname);
 
 // The SWC dependency extractor skips standalone aliases such as
 // type T = import("@/features/example").T. Check those AST nodes directly.
@@ -41,6 +42,18 @@ for (const layer of ["core", "systems"]) {
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    {
+      name: "no-survival-to-game",
+      severity: "error",
+      from: { path: "^src/frontend/src/survival/" },
+      to: { path: "^src/frontend/src/game/", dynamic: false },
+    },
+    {
+      name: "no-timeline-to-platform",
+      severity: "error",
+      from: { path: "^src/frontend/src/timeline/" },
+      to: { path: "(^src/frontend/src/(game|render|survival|components|vfx)/|(^|/)(phaser|react|react-dom|canvas|jsdom|@napi-rs/canvas)(/|$))" },
+    },
     {
       name: "no-core-or-systems-to-features",
       comment: "Only the default feature composition root may import features, including types.",
@@ -114,6 +127,8 @@ module.exports = {
     },
   ],
   options: {
+    knownViolations: require("./scripts/survival-known-violations.json"),
+    baseline: { staleEntriesSeverity: "error" },
     parser: "swc",
     doNotFollow: {
       path: "node_modules",
