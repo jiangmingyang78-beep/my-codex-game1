@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797318943082,
+  "lastUpdate": 1797323096658,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -467,6 +467,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.35301800000002004,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e4aa0e7f6661de4a099bb53864384234ccac293e",
+          "message": "Plan browser shards alongside verification and guard mobile touch coordinates (#41)\n\nMerge codex/ci-critical-path into main.",
+          "timestamp": "2026-12-15T03:01:38-05:00",
+          "tree_id": "8a992f5e9166044f624d6dca46b5050028f4b960",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/e4aa0e7f6661de4a099bb53864384234ccac293e"
+        },
+        "date": 1797323095957,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.5361328125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.5048828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21336999999994077,
             "unit": "ms"
           }
         ]
