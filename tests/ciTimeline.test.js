@@ -137,3 +137,40 @@ test("CI timeline recognizes optional checkpoints without attributing their time
   assert.equal(find("new-job").end, "2026-12-15T07:18:03Z");
   assert.equal(find("new-job").estimatedStartWaitSeconds, null);
 });
+
+test("Pages #48 rerun counts only fresh work when GitHub reissues IDs with old timestamps", () => {
+  const data = read(input);
+  const reports = read(timings);
+  const prior = data.pages.flatMap((page) => page.jobs);
+  const copies = prior.map((job, i) => ({ ...job, id: i + 1, run_attempt: 2 }));
+  const fresh = copies.find((job) => job.name.includes("production-1 "));
+  Object.assign(data.run, { run_attempt: 2, run_started_at: "2026-12-16T11:18:19Z", updated_at: "2026-12-16T11:35:56Z" });
+  Object.assign(fresh, { started_at: "2026-12-16T11:18:24Z", completed_at: "2026-12-16T11:35:00Z" });
+  const report = { ...reports[0], attempt: 2, start: Date.parse(fresh.started_at) };
+  const result = analyze({ ...data, pages: [{ jobs: copies }, ...data.pages] }, [...reports, report]);
+  assert.deepEqual(result.path, [fresh.id]);
+  assert.equal(result.jobs.length, 1);
+  assert.equal(result.jobs[0].estimatedStartWaitSeconds, 5);
+  assert.equal(result.production.cumulativeSeconds, 996);
+  assert.equal(result.carriedShards.length, 6);
+  assert.equal(result.latestReports.length, 7);
+  assert.equal(result.latestReports.filter((r) => r.attempt === 2).length, 1);
+
+  // Without prior pages the stale work must still be excluded, without inventing its origin.
+  const partial = analyze({ run: data.run, jobs: copies }, [report]);
+  assert.equal(partial.production.cumulativeSeconds, 996);
+  assert.deepEqual(partial.carriedShards, []);
+});
+
+test("multiple copies retain the original attempt and a genuine rerun at the boundary counts", () => {
+  const data = read(input);
+  const prior = data.pages.flatMap((p) => p.jobs).find((j) => j.name.includes("production-2 "));
+  const copy = { ...prior, run_attempt: 2, id: 2 };
+  const fresh = { ...prior, id: 3, run_attempt: 3, started_at: "2026-12-17T11:00:00Z", completed_at: "2026-12-17T11:00:12Z" };
+  const run = { ...data.run, run_attempt: 3, run_started_at: fresh.started_at, updated_at: fresh.completed_at };
+  const reused = analyze({ run, jobs: [copy, prior, { ...copy, id: 4, run_attempt: 3 }] });
+  assert.deepEqual(reused.carriedShards, [{ shard: "production-2", attempt: 1, jobId: prior.id }]);
+  const rerun = analyze({ run, jobs: [copy, fresh, prior] });
+  assert.equal(rerun.production.cumulativeSeconds, 12);
+  assert.deepEqual(rerun.carriedShards, []);
+});

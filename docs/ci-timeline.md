@@ -35,6 +35,12 @@ node --test tests/ciTimeline.test.js
 - `--timings` 接受单个 v1 报告、数组或包含 JSON 的目录（递归）。按 run、attempt、SHA、分片名定位唯一 job ID。PR 的 API head 与执行 SHA 分列，后者取当次 `referenced_workflows` 中一致的 `refs/pull/N/merge` SHA。缺失或冲突时不使用该 PR 的报告。其余事件用 head SHA。
 - 每次运行单独生成文件。不要把原始 API 响应或私有报告提交到仓库。
 
+## 局部重跑
+
+GitHub 可能给沿用的作业分配新 ID 和尝试编号，保留原起止时间。本轮开始前已经结束的作业不计入本轮。跨尝试遇到名称、起止时间和结果都一致的执行记录时，保留最早的尝试归属。缺少前轮作业时不推断其 ID。
+
+[Pages #48 第 2 次尝试](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49523125112/attempts/2) 实际只重跑 production-9，耗时 996 秒。另 11 个生产片与视觉片沿用首轮成功结果。13 份最新计时报告中仅 1 份来自第 2 次尝试。
+
 ## 读数
 
 1. 首次总耗时从 created_at 算到已结束运行的 updated_at。重跑从对应 run_started_at 起算。当前 jobs 和生产统计只含本次尝试，`carriedShards` 单列未重跑的成功片。`latestReports` 按片保留截至该次的最新可用报告，旧报告不进入本次启动差。

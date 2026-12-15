@@ -24,7 +24,19 @@ function selectJobs(run, source) {
       !job.id || !Number.isInteger(job.run_attempt) || job.run_attempt < 1 || job.run_attempt > run.run_attempt) continue;
     unique.set(job.id, { ...job, key: role(job.name) });
   }
-  return [...unique.values()].sort((a, b) => a.run_attempt - b.run_attempt || a.id - b.id);
+  // Partial reruns can clone old jobs with new IDs and attempt numbers. Keep
+  // the original execution for dependencies and the latest available reports.
+  const ordered = [...unique.values()].sort((a, b) => a.run_attempt - b.run_attempt || a.id - b.id);
+  const firstAttempt = new Map();
+  const start = Date.parse(run.run_started_at);
+  return ordered.filter((job) => {
+    const end = Date.parse(job.completed_at);
+    if (run.run_attempt > 1 && job.run_attempt === run.run_attempt && end < start) return false;
+    if (!Number.isFinite(end) || !Number.isFinite(Date.parse(job.started_at))) return true;
+    const execution = JSON.stringify([job.name, job.started_at, job.completed_at, job.conclusion]);
+    if (!firstAttempt.has(execution)) firstAttempt.set(execution, job.run_attempt);
+    return firstAttempt.get(execution) === job.run_attempt;
+  });
 }
 
 function browserReports(run, sha, history, timings) {
