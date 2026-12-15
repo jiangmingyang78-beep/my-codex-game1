@@ -1,0 +1,45 @@
+{
+  "source": "Actions run 49486120876 attempt 1, REST projection. Only production-1 retains steps. Pages split for testing.",
+  "run": {"id":49486120876,"event":"pull_request","head_sha":"4fa3746fde30ac545fc353c539623901bd466972","run_attempt":1,"created_at":"2026-12-15T07:13:57Z","run_started_at":"2026-12-15T07:13:57Z","updated_at":"2026-12-15T07:57:54Z","conclusion":"success",
+    "referenced_workflows":[{"ref":"refs/pull/41/merge","sha":"0b296ead5a53a7ffa48eeeda4ec97776cc22a158"},{"ref":"refs/pull/41/merge","sha":"0b296ead5a53a7ffa48eeeda4ec97776cc22a158"},{"ref":"refs/pull/41/merge","sha":"0b296ead5a53a7ffa48eeeda4ec97776cc22a158"}]},
+  "pages": [
+    {"total_count":18,"jobs":[
+    {"id":152341151333,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"changes","started_at":"2026-12-15T07:13:59Z","completed_at":"2026-12-15T07:14:03Z","conclusion":"success"},
+    {"id":152341151599,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"verify / Static checks, regression tests, and production smoke tests","started_at":"2026-12-15T07:14:05Z","completed_at":"2026-12-15T07:17:18Z","conclusion":"success"},
+    {"id":152341151942,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"verify / Windows build and Chromium smoke tests","started_at":"2026-12-15T07:14:50Z","completed_at":"2026-12-15T07:17:58Z","conclusion":"success"},
+    {"id":152341202726,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser-plan","started_at":"2026-12-15T07:14:16Z","completed_at":"2026-12-15T07:15:13Z","conclusion":"success"},
+    {"id":152343144101,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"Playwright + SwiftShader entry and touch smoke","started_at":"2026-12-15T07:18:35Z","completed_at":"2026-12-15T07:20:04Z","conclusion":"success"},
+    {"id":152343144121,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"optimization / measure","started_at":"2026-12-15T07:18:01Z","completed_at":"2026-12-15T07:19:00Z","conclusion":"success"},
+    {"id":152343144183,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / plan","started_at":"2026-12-15T07:19:02Z","completed_at":"2026-12-15T07:19:09Z","conclusion":"success"},
+    {"id":152343147003,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / LDtk, balance data, and development Adventure regression","started_at":"2026-12-15T07:17:59Z","completed_at":"2026-12-15T07:17:58Z","conclusion":"skipped"},
+    {"id":152343650924,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"optimization / perf-and-bundle-gate","started_at":"2026-12-15T07:19:11Z","completed_at":"2026-12-15T07:19:27Z","conclusion":"success"},
+    {"id":152343726106,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-2 (175 tests)","started_at":"2026-12-15T07:19:29Z","completed_at":"2026-12-15T07:42:25Z","conclusion":"success"}
+    ]},
+    {"total_count":18,"jobs":[
+    {"id":152343726181,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-4 (169 tests)","started_at":"2026-12-15T07:20:06Z","completed_at":"2026-12-15T07:40:47Z","conclusion":"success"},
+    {"id":152343726192,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-1 (174 tests)","started_at":"2026-12-15T07:23:42Z","completed_at":"2026-12-15T07:57:33Z","conclusion":"success",
+      "steps":[
+        {"name":"Set up job","started_at":"2026-12-15T07:23:43Z","completed_at":"2026-12-15T07:23:44Z","conclusion":"success"},
+        {"name":"Initialize containers","started_at":"2026-12-15T07:23:44Z","completed_at":"2026-12-15T07:24:10Z","conclusion":"success"},
+        {"name":"Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1","started_at":"2026-12-15T07:24:10Z","completed_at":"2026-12-15T07:24:12Z","conclusion":"success"},
+        {"name":"Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115","started_at":"2026-12-15T07:24:12Z","completed_at":"2026-12-15T07:24:15Z","conclusion":"success"},
+        {"name":"Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce","started_at":"2026-12-15T07:24:15Z","completed_at":"2026-12-15T07:24:21Z","conclusion":"success"},
+        {"name":"Run pnpm install --frozen-lockfile","started_at":"2026-12-15T07:24:21Z","completed_at":"2026-12-15T07:24:23Z","conclusion":"success"},
+        {"name":"Run actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333","started_at":"2026-12-15T07:24:23Z","completed_at":"2026-12-15T07:24:23Z","conclusion":"success"},
+        {"name":"Run browser tests","started_at":"2026-12-15T07:24:23Z","completed_at":"2026-12-15T07:57:28Z","conclusion":"success"},
+        {"name":"Upload browser report","started_at":"2026-12-15T07:57:28Z","completed_at":"2026-12-15T07:57:29Z","conclusion":"success"},
+        {"name":"Export timing data separately from traces","started_at":"2026-12-15T07:57:29Z","completed_at":"2026-12-15T07:57:30Z","conclusion":"success"},
+        {"name":"Post Run actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce","started_at":"2026-12-15T07:57:30Z","completed_at":"2026-12-15T07:57:30Z","conclusion":"success"},
+        {"name":"Post Run pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115","started_at":"2026-12-15T07:57:30Z","completed_at":"2026-12-15T07:57:30Z","conclusion":"success"},
+        {"name":"Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1","started_at":"2026-12-15T07:57:30Z","completed_at":"2026-12-15T07:57:31Z","conclusion":"success"},
+        {"name":"Stop containers","started_at":"2026-12-15T07:57:31Z","completed_at":"2026-12-15T07:57:31Z","conclusion":"success"},
+        {"name":"Complete job","started_at":"2026-12-15T07:57:31Z","completed_at":"2026-12-15T07:57:31Z","conclusion":"success"}]},
+    {"id":152343726199,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-5 (172 tests)","started_at":"2026-12-15T07:24:08Z","completed_at":"2026-12-15T07:49:30Z","conclusion":"success"},
+    {"id":152343726214,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-3 (175 tests)","started_at":"2026-12-15T07:28:01Z","completed_at":"2026-12-15T07:48:33Z","conclusion":"success"},
+    {"id":152343726224,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / production-6 (173 tests)","started_at":"2026-12-15T07:27:29Z","completed_at":"2026-12-15T07:50:25Z","conclusion":"success"},
+    {"id":152343726226,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / visual-snapshots (2 tests)","started_at":"2026-12-15T07:23:04Z","completed_at":"2026-12-15T07:24:05Z","conclusion":"success"},
+    {"id":152363037531,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"browser / visual-and-e2e","started_at":"2026-12-15T07:57:36Z","completed_at":"2026-12-15T07:57:49Z","conclusion":"success"},
+    {"id":152363169164,"run_id":49486120876,"run_attempt":1,"head_sha":"4fa3746fde30ac545fc353c539623901bd466972","name":"Accept verified build","started_at":"2026-12-15T07:57:51Z","completed_at":"2026-12-15T07:57:53Z","conclusion":"success"}
+    ]}
+  ]
+}
