@@ -166,11 +166,19 @@ export function createRendererTerrain(deps, links) {
       const visible = tileInViewport(x, y, camera);
       if (type === 5) {
         if (!visible) continue;
-        const water = waterTexture(tx, ty, waterFrame);
+        const water = waterTexture(tx, ty, waterFrame, lighting?.active);
         if (lighting?.active) normalImage(water, true);
         ctx.drawImage(water, x, y);
       } else if (!cached) {
-        const ground = groundTexture(land, detail, floor, variant, tx, ty);
+        const ground = groundTexture(
+          land,
+          detail,
+          floor,
+          variant,
+          tx,
+          ty,
+          lighting?.active,
+        );
         if (lighting?.active) normalImage(ground, true);
         ctx.drawImage(ground, x, y);
         wetMud.draw(tx, ty, type);
