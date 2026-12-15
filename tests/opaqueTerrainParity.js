@@ -1,8 +1,8 @@
-import terrain from "@/data/survivalTerrain.json";
-import { normalImage } from "@/render/lighting/NormalSurface";
-import { normals } from "@/render/textures/NormalMapBaker";
-import { createTerrainSprites, makeCanvas } from "@/survival/terrainSprites.js";
-import { SURVIVAL_BIOMES } from "@/systems/survival/survivalBiomes";
+import terrain from "../src/frontend/src/data/survivalTerrain.json";
+import { normalImage } from "../src/frontend/src/render/lighting/NormalSurface";
+import { normals } from "../src/frontend/src/render/textures/NormalMapBaker";
+import { createTerrainSprites, makeCanvas } from "../src/frontend/src/survival/terrainSprites.js";
+import { SURVIVAL_BIOMES } from "../src/frontend/src/systems/survival/survivalBiomes";
 
 // An alpha gradient must still use the default Canvas path, for either
 // edge rule. This is a synthetic guard, independent of the terrain palettes.

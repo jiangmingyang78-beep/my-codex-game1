@@ -3,7 +3,7 @@
 Codex · 2026-12-15 · R11 on 09e67c6. The previous Ink IV handoff is in 09e67c6:docs/HANDOFF.md.
 
 - src/frontend/src/survival/terrainSprites.js (256, near limit), rendererTerrain.js (270, near limit), staticTerrainCache.js (147).
-- tests/opaqueTerrainParity.js (117), tests/e2e/survival-terrain-normals.smoke.spec.ts (35).
+- tests/opaqueTerrainParity.js (117), tests/e2e/survival-terrain-normals.smoke.spec.ts (36).
 
 # Verified Items
 

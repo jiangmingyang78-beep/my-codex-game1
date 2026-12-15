@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { build } from "../../src/frontend/node_modules/vite/dist/node/index.js";
+import type { compareTerrain } from "../opaqueTerrainParity.js";
 import { expect, test } from "./browser-fixture";
 
 test("lit terrain preserves every diffuse and normal byte without opaque readbacks", async ({ page }) => {
@@ -25,7 +26,7 @@ test("lit terrain preserves every diffuse and normal byte without opaque readbac
   await page.addScriptTag({ content: entry.code });
   const counts = await page.evaluate(() => {
     const api = (window as Window & {
-      TerrainParity: { compareTerrain(): { paired: number; fallback: number } };
+      TerrainParity: { compareTerrain: typeof compareTerrain };
     }).TerrainParity;
     return api.compareTerrain();
   });
