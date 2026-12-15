@@ -95,7 +95,15 @@ export function installRuntimeCounters() {
   let previous = { ...counters };
   let priorTime = 0;
   let armed;
-  const report = ({ frames, gpu }) => {
+  let inkRun = null;
+  let trace;
+  // Separate forward-only window: mark 0 is a new boundary, never the last
+  // frame of the ordinary report. The first N intervals are never resampled.
+  const traceInk4 = () => {
+    if (trace || capture || !ink4Ready()) throw new Error("Ink IV is not ready");
+    return new Promise((resolve) => { trace = { anchors: [], resolve }; });
+  };
+  const report = ({ frames, gpu, ink4 }) => {
     const samples = gpu.toSorted((a, b) => a - b);
     const mid = Math.floor(samples.length / 2);
     const gpuFrameMedianMs = !samples.length ? null : samples.length % 2
@@ -103,6 +111,13 @@ export function installRuntimeCounters() {
     const ordered = frames.map((frame) => frame.ms).sort((a, b) => a - b);
     const sum = (key) => frames.reduce((n, frame) => n + frame[key], 0);
     return { frames: frames.length, p95Ms: ordered[Math.ceil(ordered.length * .95) - 1],
+      ...(ink4 && { ink4: {
+        ...ink4,
+        over100Ms: ordered.filter((ms) => ms > 100).length,
+        over250Ms: ordered.filter((ms) => ms > 250).length,
+        valid: ink4.readyAtStart && ink4.outsideStageFrames === 0 &&
+          sum("inkSteadyDraws") > 0 && sum("inkDraws") === sum("inkSteadyDraws"),
+      } }),
       meanMs: sum("ms") / frames.length, textureUploads: sum("uploads"), uploadPixels: sum("uploadPixels"),
       maxMs: ordered.at(-1), drawCalls: sum("draws"), meanDrawCalls: sum("draws") / frames.length,
       meanUniformWrites: sum("uniforms") / frames.length, inkDrawCalls: sum("inkDraws"), compilations: sum("compiles"),
@@ -114,8 +129,12 @@ export function installRuntimeCounters() {
       meanLightDraws: sum("lightDraws") / frames.length,
       meanInkPixels: sum("inkDraws") ? sum("inkPixels") / sum("inkDraws") : null };
   };
+  const ink4Ready = () => inkRun !== null && inkRun >= 4;
   const collect = (count, minMs = 0) => new Promise((resolve) => {
-    capture = { count, resolve, frames: [], gpu: [], minMs, elapsed: 0 };
+    const ink4 = inkRun === null ? null : {
+      readyAtStart: ink4Ready(), outsideStageFrames: 0, noInkDrawFrames: 0,
+    };
+    capture = { count, resolve, frames: [], gpu: [], minMs, elapsed: 0, ink4 };
   });
   window.addEventListener("keydown", (event) => {
     if (event.code !== armed?.code) return;
@@ -124,6 +143,31 @@ export function installRuntimeCounters() {
   }, { capture: true });
 
   function frame(time) {
+    // A callback can run well after its rAF timestamp. Correlate only the
+    // actual callback clock to User Timing, not the rAF clock.
+    const callback = trace ? performance.now() : 0;
+    if (trace) performance.mark("ember-ink4:" + trace.anchors.length);
+    if (inkRun !== null) {
+      const label = document.querySelector("[data-hud-ink-heading] > span")?.textContent;
+      const atStage = /^4 ·/.test(label ?? "");
+      const ink = counters.inkDraws - previous.inkDraws;
+      const steady = counters.inkSteadyDraws - previous.inkSteadyDraws;
+      inkRun = atStage && ink > 0 && ink === steady ? inkRun + 1 : 0;
+      if (trace) {
+        trace.anchors.push({ callback, raf: time, atStage, ink, steady, ready: ink4Ready() });
+        const count = trace.anchors.length;
+        if ((count === 1 && !ink4Ready()) || count === 121) {
+          for (let i = 0; i < count; i++) performance.clearMarks("ember-ink4:" + i);
+          trace.resolve(trace.anchors);
+          trace = undefined;
+        }
+      }
+      // Keep every interval, even frames without a draw. Never restart a slow window.
+      if (capture?.ink4) {
+        if (!atStage) capture.ink4.outsideStageFrames++;
+        if (!ink) capture.ink4.noInkDrawFrames++;
+      }
+    }
     if (capture && priorTime) {
       const item = { ms: time - priorTime };
       for (const key of Object.keys(counters)) item[key] = counters[key] - previous[key];
@@ -141,6 +185,9 @@ export function installRuntimeCounters() {
   requestAnimationFrame(frame);
   window.runtimePerf = {
     collect,
+    watchInk4() { inkRun = 0; },
+    ink4Ready,
+    traceInk4,
     arm(code, count) {
       this.pending = new Promise((resolve) => { armed = { code, count, resolve }; });
     },
@@ -148,7 +195,7 @@ export function installRuntimeCounters() {
   };
 }
 
-export async function firstScreen() {
+export async function firstScreen(aggregateOnly = false) {
   const visibleAt = performance.now();
   await document.fonts.ready;
   await Promise.all([...document.images].filter((image) => image.currentSrc && image.loading !== "lazy")
@@ -159,7 +206,9 @@ export async function firstScreen() {
   const sums = (items) => ({
     bytes: items.reduce((sum, item) => sum + item.transferSize, 0),
     requests: items.length,
-    files: items.map((item) => ({ path: new URL(item.name).pathname, bytes: item.transferSize })),
+    ...(!aggregateOnly && {
+      files: items.map((item) => ({ path: new URL(item.name).pathname, bytes: item.transferSize })),
+    }),
   });
   const js = sums(group(/\.(?:m?js)$/));
   const fonts = sums(group(/\.woff2?$/));
