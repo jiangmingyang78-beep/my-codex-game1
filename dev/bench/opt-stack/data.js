@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797327465773,
+  "lastUpdate": 1797334533101,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -545,6 +545,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2198470000000725,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1f0fcba665cac4612fb4d7a14a31c7e77e460185",
+          "message": "Bake opaque terrain normals without Canvas readback (R11) (#46)\n\nUse the existing palette indices to bake lit ground and water tiles. Keep the Canvas fallback for alpha, quarry and unlit textures. Verify diffuse and normal bytes, readback counts and lighting transitions in Chromium.",
+          "timestamp": "2026-12-15T05:52:03-05:00",
+          "tree_id": "c1ba7e985296a6a4f667a557d775e0825aa66fae",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/1f0fcba665cac4612fb4d7a14a31c7e77e460185"
+        },
+        "date": 1797334532574,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.751953125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.7177734375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21815600000002178,
             "unit": "ms"
           }
         ]
