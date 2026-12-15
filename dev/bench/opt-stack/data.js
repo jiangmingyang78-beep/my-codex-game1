@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797338816979,
+  "lastUpdate": 1797343462283,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -623,6 +623,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3569240000001628,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3f0981a0eb44c82a466f95055fe5baba8d29d172",
+          "message": "Observe equivalent branch push checks without skipping validation (#45)\n\nObserve equivalent push checks while preserving the full health gate by default.",
+          "timestamp": "2026-12-15T08:41:59-05:00",
+          "tree_id": "2262bb8c0b7c566a08338187b877469ec4976dc2",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/3f0981a0eb44c82a466f95055fe5baba8d29d172"
+        },
+        "date": 1797343461579,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 165.7509765625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 999.7177734375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22658799999999246,
             "unit": "ms"
           }
         ]
