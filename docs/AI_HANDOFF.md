@@ -1,3 +1,11 @@
+# CI 1/3 · Report browser timings and runner diagnostics across shard attempts · 2026-12-15
+
+独立分支 codex/ci-observability，从 main 1e7dcf0 开始。原工作区未提交内容保持原状。本批只涉及 CI、测试及交接，未修改游戏。目标是定位分片整体降速，同时保留原生分片、失败退出、零重试、视觉只读及已验证产物复用。
+
+用 pnpm build 后运行生产 Playwright，向 --reporter=list,github,html 追加 ,./scripts/ci/playwright-timing-reporter.mjs，环境提供 CI_SHARD=production-1 以及当前运行 ID、attempt 和 SHA。报告器 onBegin(_config, suite) 读取 suite.allTests().length。用 MATRIX、GITHUB_STEP_SUMMARY 执行 node scripts/ci/summarize-browser-matrix.mjs。验收时核对 JSON 中发现数和测试 ID、耗时、失败位置，检查汇总按同 run + SHA 逐片选择最新 attempt。没有收集存档、断言正文、标题和附件。启动时间差包含环境准备，不能直接视为排队时间。
+
+七项本地门禁通过，含 1016 项测试。Knip、check:production、check:tapes、actionlint 通过。Windows 新检出的 CRLF 已在隔离树按索引 LF 处理，源码零差异。首轮六项无头用例通过但报告器的参数错位，已修正并通过 Ink 两项复验，实际 JSON 2/2、汇总正确。待验证 GitHub 托管环境的跨分片下载及汇总。
+
 # Emberwood · PR #33 的雪地画眉姿态检查（2026-12-14）
 
 **任务与基线**　核验 PR、手动 Pages 和定时 E2E。以 main `eda5f75` 为基线，独立分支 `codex/verify-actions-entrypoints` 从临时提交 `5d405a2` 接续。仅撤回本次输入文件注释，净差异为画眉测试及两份交接。保留旧工作区全部未提交改动。

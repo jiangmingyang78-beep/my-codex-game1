@@ -42,6 +42,7 @@ jobs:
               - 'tests/e2e/**'
               - 'playwright*.ts'
               - 'scripts/plan-browser-matrix.mjs'
+              - 'scripts/ci/**'
               - 'package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
