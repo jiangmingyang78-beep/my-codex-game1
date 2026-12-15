@@ -13,7 +13,6 @@ import type { Descent, DeviceProgress } from "./types";
 import { validateRequest } from "./validate";
 
 export type { Descent } from "./types";
-export type { Settlement } from "./events";
 
 const issued = Symbol("issued machine");
 type Boundary = "PREPARE" | "STAGE" | "COMMIT";

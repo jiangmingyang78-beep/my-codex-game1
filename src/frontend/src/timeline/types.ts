@@ -1,19 +1,19 @@
 import type { RelicAction } from "./relics";
 
-export type HeroId =
+type HeroId =
   | "lin_tinder"
   | "gale_smith"
   | "suheng_herb"
   | "corvus_hunt"
   | "alvin_scribe";
 
-export type Present = Readonly<{
+type Present = Readonly<{
   era: "present";
   kind: "survivor";
   heroId?: never;
 }>;
-export type Past = Readonly<{ era: "past"; kind: "hero"; heroId: HeroId }>;
-export type Future = Readonly<{ era: "future"; kind: "deer"; heroId?: never }>;
+type Past = Readonly<{ era: "past"; kind: "hero"; heroId: HeroId }>;
+type Future = Readonly<{ era: "future"; kind: "deer"; heroId?: never }>;
 export type Form = Present | Past | Future;
 export type Route = Readonly<
   | { activeForm: Present; targetForm: Past | Future }
@@ -38,7 +38,7 @@ export type Descent = Readonly<{
   route: Route;
   relic?: RelicAction;
 }>;
-export type Action =
+type Action =
   | { kind: "past.repair"; landmark: Landmark; amount?: never }
   | { kind: "present.replant"; amount: number; landmark?: never }
   | { kind: "present.fell"; amount: number; landmark?: never }
@@ -55,7 +55,7 @@ export type Command = Readonly<
 >;
 // Only the journal creates validated events. Command is the untrusted input type.
 declare const verified: unique symbol;
-export type Positive = number & { readonly [verified]: "positive" };
+type Positive = number & { readonly [verified]: "positive" };
 type Envelope = Readonly<{
   worldId: string;
   commandId: string;
@@ -64,7 +64,7 @@ type Envelope = Readonly<{
   seq: Positive;
   era?: never;
 }>;
-export type Transfer = {
+type Transfer = {
   [E in Form["era"]]: Readonly<{
     kind: `${E}.descent`;
     request: Descent & {

@@ -1,5 +1,5 @@
 import { fields, id, integer, keys, record, sameData } from "./records";
-import type { CrossEraRelic, RelicSlots, Slot } from "./types";
+import type { CrossEraRelic, RelicSlots, Slot, SlotInput } from "./types";
 
 export type RelicAction = Readonly<
   { txId: string; instanceId: string } & (
@@ -49,7 +49,7 @@ export function validateRelicAction(
 // Check feasibility before PREPARE without creating settlement evidence.
 export function availableSlot(ledger: RelicLedger, action: RelicAction): Slot {
   const { instanceId } = action;
-  const slots = ledger.slots;
+  const slots: SlotInput = ledger.slots;
   const previous = ledger.receipts.find(
     (r) => r.action.instanceId === instanceId && r.action.kind === action.kind,
   );

@@ -10,9 +10,9 @@ import type {
 
 import { fields, id, integer, keys, record } from "./records";
 import { validateRelicAction } from "./relics";
-export { fields, id, integer, record } from "./records";
+export { fields, id, integer } from "./records";
 
-export function validateForm(
+function validateForm(
   value: unknown,
   device: DeviceProgress,
 ): asserts value is Form {

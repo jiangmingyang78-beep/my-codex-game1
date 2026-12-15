@@ -8,9 +8,8 @@ async function setup(page: Page) {
   );
   await page.goto("/timeline-test");
   await page.evaluate(async () => {
-    const root = "/src/game/runtime/timeline/";
-    const { openTimeline } = await import(root + "session.ts");
-    const { browserStorage, databaseName } = await import(root + "browserStorage.ts");
+    const { openTimeline } = await import("/src/game/runtime/timeline/session.ts");
+    const { browserStorage, databaseName } = await import("/src/game/runtime/timeline/browserStorage.ts");
     const device = { metaUnlocks: [], unlockedHeroes: [] };
     const store = browserStorage(device);
     const request = {
