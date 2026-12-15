@@ -1,3 +1,9 @@
+# CI 3/3 · Check the live Adventure HUD before asserting touch controls · 2026-12-15
+
+PR #41 基于 618810a 的增量修复。GitHub 作业 152313133970 在横屏冒险中两次等待 data-adventure-touch 失败。画布可以先于 BootScene 和场景就绪，所以在原画布断言后加入 await page.locator("[data-hud-top-left]").waitFor({ state: "visible" }) 和游戏画布可见断言。保留桌面无触控、横屏六按钮、冲刺和攻击、错误收集及原有测试时限。主目录未提交状态保留。
+
+复现时在临时测试中为 Playwright 路由 **/assets/tiles/snow.png 增加 6 秒加载延迟。相同生产包下旧测试在 data-adventure-touch 失败，修复版通过。临时脚本不提交。pnpm exec playwright test -c playwright.gate.config.ts --retries=0 --repeat-each=2 通过 12/12。七项门禁、1017 项单测、Knip、生产校验及黄金回放通过。PR #38 通过，PR #39 及本提交远端验收待核对。
+
 # CI 3/3 · Plan browser shards alongside verification and guard mobile touch coordinates · 2026-12-15
 
 基于 codex/e2e-determinism 的 fa8d62f，在 codex/ci-critical-path 实施。三批起点为 main 1e7dcf0。原工作树的未提交修改保留，当前批仅含工作流、分片规划、测试及交接。前两批记录紧随本文。

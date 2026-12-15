@@ -1,17 +1,17 @@
 # Tool & Changed Files
 
-CI 3/3 · Plan browser shards alongside verification and guard mobile touch coordinates · 2026-12-15. See [AI_HANDOFF.md](AI_HANDOFF.md).
+CI 3/3 · Check the live Adventure HUD before asserting touch controls · 2026-12-15. See [AI_HANDOFF.md](AI_HANDOFF.md).
 
-.github/workflows/ci.yml (169), .github/workflows/ci-e2e.yml (217), .github/workflows/check.yml (183), .github/workflows/ci-pr.yml (58), scripts/plan-browser-matrix.mjs (72), tests/browserMatrix.test.js (40), tests/e2e/mobile-runtime.smoke.spec.ts (118)
+tests/e2e/quality-gate.spec.ts (83). Previous changes and exact reproductions are in AI_HANDOFF.md.
 
 # Verified Items
-Seven checks including 1017 unit tests, Knip, tapes, production output and actionlint passed. Both native matrices cover 1038 production and 2 visual tests. Headless smoke 8/8, desktop and touch 6/6. Mobile passed five runs plus the project command after converting coordinates.
+Local seven gates, 1017 unit tests, Knip, production checks, golden tapes and 12/12 zero-retry entry tests passed. With snow.png delayed by six seconds, the previous mobile assertion failed and the new one passed. PR #38 verified 1038 production and 2 visual tests.
 
 # Unverified & Known Risks
-Hosted results pending. No manual Pages deployment, scheduled run or forced cancellation. See the preceding two entries in AI_HANDOFF.md for the reporter and Ink/Agni coverage.
+Fresh hosted run needed after the HUD change. The delayed asset reproduces the failure mode, but the original runner's root cause is unknown.
 
 # Locked Interfaces & Constraints
-Preserve browser coverage, single verified artifact, branch selection, final acceptance, thresholds and Pages SHA checks.
+Keep the browser plan alongside both platforms, the verified build IDs, CPU slowdown, full coverage and the original interaction and timeout checks.
 
 # Next Turn Tasks
-Check the hosted matrix and durations. Compare the three stacked PRs in order.
+Check the latest PR runs. Preserve the review order #38, #39, #41.
