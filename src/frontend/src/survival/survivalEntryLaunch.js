@@ -1,4 +1,5 @@
 // @ts-check
+import { sourceFrozen } from "../adapters/storage/freeze";
 import { subscribeAudioMute } from "../audio/audioRuntime";
 import { brushCutoff, playProceduralCue } from "../audio/proceduralSounds";
 import { INK_GESTURE } from "../features/ink/sim/inkAbilityConfig";
@@ -104,7 +105,7 @@ export function launchSurvivalEntry(run) {
       run.runtimeSuspended = true;
       brush.cancel();
       run.clearGameplayInput();
-      run.writeSave();
+      if (!sourceFrozen()) run.writeSave();
     },
     resume() {
       run.last = 0;

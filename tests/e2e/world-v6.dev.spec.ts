@@ -1,0 +1,195 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./browser-fixture";
+
+async function start(page: Page, fallback = false) {
+  await page.route("**/storage-v6", (r) =>
+    r.fulfill({ contentType: "text/html", body: "<!doctype html><title>V6</title>" }),
+  );
+  await page.goto("/storage-v6");
+  await page.evaluate(async (fallback) => {
+    if (fallback) Object.defineProperty(navigator, "locks", { value: undefined });
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new Error("v6 must not open IndexedDB");
+      },
+    });
+    const { openWorld } = await import("/src/adapters/storage/world.ts");
+    const { sourceFrozen } = await import("/src/adapters/storage/freeze.ts");
+    const { freshForest } = await import("/src/features/forestEdge/sim/state.ts");
+    const { parseForestSave } = await import("/src/features/forestEdge/sim/save.ts");
+    const forest = (raw: string) => {
+      const state = parseForestSave(JSON.parse(raw));
+      if (!state) throw new Error("invalid forest");
+      return JSON.stringify(state);
+    };
+    const fresh = () =>
+      openWorld({
+        env: "e2e",
+        worldId: "race",
+        device: { unlockedHeroes: [], metaUnlocks: [] },
+        codecs: { adventure: forest, forest, survival: (s: string) => s },
+      });
+    const p = fresh(),
+      raw = JSON.stringify(freshForest());
+    Object.assign(window, { v6: { fresh, p, raw, sourceFrozen } });
+  }, fallback);
+}
+for (const fallback of [false, true]) {
+  test("two writers and stale page, fallback=" + fallback, async ({ context, page }) => {
+    const b = await context.newPage();
+    await Promise.all([start(page, fallback), start(b, fallback)]);
+    await page.evaluate(() =>
+      (window as any).v6.p.write(
+        { kind: "create", expectedRev: 0, shard: "survival", txId: "start" },
+        "base",
+      ),
+    );
+    await b.evaluate(() => (window as any).v6.p.load());
+    const compete = (p: Page, txId: string) =>
+      p.evaluate(async (txId) => {
+        const { p } = (window as any).v6;
+        try {
+          await p.write({ kind: "autosave", shard: "survival", txId, expectedRev: 1 }, txId);
+          return true;
+        } catch (e) {
+          if (!/busy|stale|lease/.test(String(e))) throw e;
+          return false;
+        }
+      }, txId);
+    const results = await Promise.all([compete(page, "a"), compete(b, "b")]);
+    expect(results.filter(Boolean).length).toBeLessThanOrEqual(1);
+    if (!results.some(Boolean)) {
+      expect(fallback).toBe(true);
+      expect(await compete(page, "a")).toBe(true);
+    }
+    const old = results[1] ? page : b;
+    expect(await old.evaluate(() => (window as any).v6.p.load().raw)).toBe(results[1] ? "b" : "a");
+    await expect(
+      old.evaluate(() =>
+        (window as any).v6.p.write(
+          { kind: "autosave", shard: "survival", txId: "late", expectedRev: 2 },
+          "bad",
+        ),
+      ),
+    ).rejects.toThrow(/stale/);
+  });
+}
+test("source freezes, target previews, reload after commit redisplays one receipt", async ({
+  page,
+  context,
+}) => {
+  const b = await context.newPage();
+  await start(page);
+  const tx = await page.evaluate(async () => {
+    const { p, raw, sourceFrozen } = (window as any).v6;
+    await p.write({ kind: "create", expectedRev: 0, shard: "survival", txId: "start" }, "base");
+    const staged = await p.write(
+      {
+        kind: "transfer",
+        expectedRev: 1,
+        shard: "forest",
+        txId: "go",
+        descent: {
+          txId: "go",
+          route: {
+            activeForm: { era: "present", kind: "survivor" },
+            targetForm: { era: "future", kind: "deer" },
+          },
+          relic: { kind: "acquire", slot: 0, instanceId: "unique", txId: "go", itemId: "bud" },
+        },
+      },
+      raw,
+    );
+    return { ...staged, frozen: sourceFrozen() };
+  });
+  expect(tx.frozen).toBe(true);
+  await start(b);
+  const before = await b.evaluate(async (tx) => {
+    const { p } = (window as any).v6;
+    const view = p.target("go", tx.ticket, 1);
+    const source = p.load();
+    await view.confirm(true);
+    return [view.status, source.raw, source.current.receipts.length];
+  }, tx);
+  expect(before).toEqual(["preview", "base", 0]);
+  await start(b);
+  expect(
+    await b.evaluate((tx) => {
+      const { p } = (window as any).v6;
+      const { current } = p.load();
+      return [
+        p.target("go", tx.ticket, 1).replayed,
+        current.active,
+        current.cursor,
+        current.relics.receipts.length,
+      ];
+    }, tx),
+  ).toEqual([true, "forest", 1, 1]);
+});
+test("Chromium localStorage write and cold-open samples", async ({ page }) => {
+  await start(page);
+  const metrics = await page.evaluate(async () => {
+    const { p, raw, fresh } = (window as any).v6;
+    const writes = [],
+      reads = [];
+    for (let i = 0; i < 60; i++) {
+      const begin = performance.now();
+      await p.write({ kind: i ? "autosave" : "create", txId: "b" + i, shard: "forest", expectedRev: i }, raw);
+      const middle = performance.now(),
+        session = fresh();
+      const v = session.load();
+      const end = performance.now();
+      session.dispose();
+      if (v.current.rev !== i + 1) throw new Error("bad revision");
+      if (i >= 10) {
+        writes.push(middle - begin);
+        reads.push(end - middle);
+      }
+    }
+    function stats(times: number[]) {
+      times.sort((a, b) => a - b);
+      return { p50: times[24], p95: times[47] };
+    }
+    return { bytes: raw.length, writes: stats(writes), reads: stats(reads) };
+  });
+  const cold = [];
+  for (let i = 0; i < 20; i++) {
+    await start(page);
+    const sample = await page.evaluate(() => {
+      const { fresh } = (window as any).v6;
+      const before = performance.now(),
+        saved = fresh().load();
+      return { elapsed: performance.now() - before, rev: saved.current.rev };
+    });
+    expect(sample.rev).toBe(60);
+    cold.push(sample.elapsed);
+  }
+  cold.sort((a, b) => a - b);
+  console.log("v6 Chromium", JSON.stringify({ ...metrics, reload: { p50: cold[9], p95: cold[18] } }));
+});
+
+test("revoked fallback lease after candidate write never reaches publication", async ({ page }) => {
+  await start(page, true);
+  await page.evaluate(async () => {
+    const { p } = (window as any).v6;
+    await p.write({ kind: "create", shard: "survival", expectedRev: 0, txId: "new" }, "source");
+    const put = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      put.call(this, key, value);
+      if (key.endsWith(":survival:B")) {
+        const lease = Object.keys(localStorage).find((k) => k.includes(":lease:"));
+        if (lease) localStorage.removeItem(lease);
+      }
+    };
+  });
+  await expect(
+    page.evaluate(() =>
+      (window as any).v6.p.write(
+        { kind: "autosave", shard: "survival", expectedRev: 1, txId: "lost" },
+        "new",
+      ),
+    ),
+  ).rejects.toThrow(/lease/);
+  await start(page, true);
+  expect(await page.evaluate(() => (window as any).v6.p.load().raw)).toBe("source");
+});

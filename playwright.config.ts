@@ -53,7 +53,7 @@ export default defineConfig({
     : smoke
     ? ["headless-hook.smoke.spec.ts", "ink-hotkeys.smoke.spec.ts", "game-bridge.lifecycle.spec.ts", "forest-edge.smoke.spec.ts", "tape-replay.dev.spec.ts"]
     : development
-      ? ["adventure-regression.spec.ts", "tape-replay.dev.spec.ts", "timeline-storage.dev.spec.ts"]
+      ? ["adventure-regression.spec.ts", "tape-replay.dev.spec.ts", "timeline-storage.dev.spec.ts", "world-v6.dev.spec.ts"]
       : "*.smoke.spec.ts",
   outputDir: ".cache/ci-playwright/" + target +
     (browserName === "chromium" ? "" : "-" + browserName) +

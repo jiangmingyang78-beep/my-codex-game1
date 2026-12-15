@@ -1,3 +1,4 @@
+import { sourceFrozen } from "../adapters/storage/freeze";
 import { serializeWorld } from "../core/rleSaveCodec.ts";
 import {
   encounterProgressForSave,
@@ -67,6 +68,7 @@ export function createSurvivalSave(deps) {
   }
 
   function writeSave(report = false) {
+    if (sourceFrozen()) return false;
     const {
       survival,
       player,
