@@ -130,12 +130,13 @@ function roadPass(c: ReturnType<typeof biomePass>, generation: number) {
   return { ...c, terrain, reserved, landmarks };
 }
 
-export const encounterPlan = createEncounterPlanner((world, x, y, generation) =>
-  roadPass(
-    biomePass(terrainPass(world, x, y, generation), generation),
-    generation,
-  ),
-);
+export const encounterPlan = createEncounterPlanner({
+  pure: (world, x, y, generation) =>
+    roadPass(
+      biomePass(terrainPass(world, x, y, generation), generation),
+      generation,
+    ),
+});
 export function landmarkPass(
   c: ReturnType<typeof biomePass>,
   pieces = encounterPlan(c.seed),
