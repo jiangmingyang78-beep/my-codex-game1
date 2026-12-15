@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { planBrowserMatrix } from "../scripts/plan-browser-matrix.mjs";
+import { checkBrowserImage, planBrowserMatrix } from "../scripts/plan-browser-matrix.mjs";
 
 function plan(first, second, visual = ["snapshot"]) {
   return planBrowserMatrix(2, (target, shard) => {
@@ -30,4 +30,11 @@ test("the browser matrix rejects missing, repeated, unknown or empty selections"
 test("the reference lists must not contain duplicate test IDs", () => {
   assert.throws(() => planBrowserMatrix(1, () => ["a", "a"]), /Duplicate production/);
   assert.throws(() => plan(["a"], ["b", "c"], ["v", "v"]), /Duplicate visual/);
+});
+
+test("browser planning rejects mismatched or missing Playwright image versions", () => {
+  const image = "    image: mcr.microsoft.com/playwright:v1.58.2-noble";
+  checkBrowserImage(image, "1.58.2");
+  assert.throws(() => checkBrowserImage(image, "1.59.0"), /Align/);
+  assert.throws(() => checkBrowserImage("", "1.58.2"), /Align/);
 });

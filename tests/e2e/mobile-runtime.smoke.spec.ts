@@ -86,10 +86,27 @@ test("Production mobile: touch startup, 4x CPU, drawn FPS and memory", async ({ 
   await drawWithTouch(page, cdp, "canvas[data-test-webgl=ready]");
 
   await page.goto("/survival.html");
-  await page.locator("#openWorld").tap();
+  // In portrait the World button can straddle the bottom edge beside the touch pad.
+  await expect(page.locator("#worldSeed")).toHaveText(/\S/);
+  const worldButton = page.locator("#openWorld");
+  await worldButton.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(worldButton).toBeInViewport({ ratio: 1 });
+  await expect(worldButton).toBeEnabled();
+  // Locator.tap scrolls a second time on this layout. Tap the visible center once.
+  const point = await worldButton.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    if (document.elementFromPoint(x, y) !== el) throw new Error("World button is obscured");
+    // Touch coordinates are relative to the visual viewport, unlike DOM rects.
+    return { x: x - (visualViewport?.offsetLeft ?? 0), y: y - (visualViewport?.offsetTop ?? 0) };
+  });
+  await page.touchscreen.tap(point.x, point.y);
+  await expect(page.locator("#worldDialog")).toBeVisible();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").tap();
   await expect(page.locator("#worldSeed")).toContainText("42");
+  await page.evaluate(() => scrollTo({ left: 0, top: 0, behavior: "instant" }));
   const survival = await sample(page, cdp, "#game");
   await drawWithTouch(page, cdp, "#game");
 

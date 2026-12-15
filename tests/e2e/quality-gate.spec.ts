@@ -46,6 +46,10 @@ test.describe("Quality gate: entry smoke", () => {
     await page.getByRole("button", { name: "New Game", exact: true }).click();
     await expect(page.locator("#root canvas").first()).toBeVisible();
 
+    // Phaser mounts its canvas before BootScene finishes loading the world.
+    // Both desktop absence and mobile presence need a live gameplay HUD.
+    await page.locator("[data-hud-top-left]").waitFor({ state: "visible" });
+    await expect(page.locator("[data-adventure-canvas] canvas").first()).toBeVisible();
     const touch = page.locator("[data-adventure-touch]");
     if (!info.project.use.hasTouch) {
       await expect(touch).toHaveCount(0);

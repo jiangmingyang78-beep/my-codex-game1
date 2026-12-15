@@ -3,6 +3,9 @@ name: Full browser E2E
 on:
   workflow_call:
     inputs:
+      matrix:
+        required: true
+        type: string
       dist:
         required: true
         type: string
@@ -17,22 +20,43 @@ permissions:
   contents: read
 
 jobs:
+  # Called builds already ran discovery alongside verification. Standalone runs still build and plan here.
   plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
+      matrix: ${{ inputs.matrix || steps.plan.outputs.matrix }}
       dist: ${{ inputs.dist || steps.share.outputs.artifact-id }}
     steps:
+      - name: Require the precomputed plan for a verified build
+        if: inputs.dist != ''
+        env:
+          MATRIX: ${{ inputs.matrix }}
+          PARTS: ${{ github.event_name == 'pull_request' && 6 || 12 }}
+          DIST: ${{ inputs.dist }}
+        run: |
+          [[ "$DIST" =~ ^[1-9][0-9]*$ ]]
+          [[ -n "$MATRIX" ]]
+          jq -e --argjson parts "$PARTS" '
+            (.include | length) == ($parts + 1) and
+            all(.include[]; .count > 0) and
+            (.include[-1].target == "visual-snapshots") and
+            ([.include[] | select(.target == "production") | .shard] ==
+              [range(1; $parts + 1) | "\(.)/\($parts)"])
+          ' <<< "$MATRIX"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.dist == ''
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: inputs.dist == ''
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.dist == ''
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: inputs.dist == ''
       - name: Build once for a standalone scheduled or manual test run
         if: inputs.dist == ''
         env:
@@ -46,9 +70,10 @@ jobs:
           path: src/frontend/dist/
           if-no-files-found: error
       - name: Verify shard coverage against Playwright discovery
+        if: inputs.dist == ''
         id: plan
         env:
-          PARTS: ${{ github.event_name == 'pull_request' && 6 || 12 }}
+          PARTS: '12'
         run: node scripts/plan-browser-matrix.mjs "$PARTS"
 
   browser-tests:

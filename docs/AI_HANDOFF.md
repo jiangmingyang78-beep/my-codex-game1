@@ -1,3 +1,25 @@
+# CI 3/3 · 同步与最终复验 · 2026-12-15
+
+本批基于 #39 554be65，前序 #38 e361e92 包含 main dc6f882 / #40。原工作区已有改动未动，三批分支依次为 codex/ci-observability、codex/e2e-determinism、codex/ci-critical-path。合并只接入上游测试和交接。保留以下工作流、触屏、产物和性能门禁。复验按下文命令跑七项本地检查（1017 项单测）、Knip、生产校验、回放、actionlint 与零重试入口 6/6，均通过。
+
+同步前 #38、#39、#41 已通过 Quality Gate 49471868308、49473803250、49479233894。新 SHA 需逐项核实六个生产分片共 1038 项、两项只读视觉、7 份计时报告与 Accept verified build。通过后按 #38 → #39 → #41 顺序审查。未合并至 main，未发布 Pages。
+
+# CI 3/3 · Check the live Adventure HUD before asserting touch controls · 2026-12-15
+
+PR #41 基于 618810a 的增量修复。GitHub 作业 152313133970 在横屏冒险中两次等待 data-adventure-touch 失败。画布可以先于 BootScene 和场景就绪，所以在原画布断言后加入 await page.locator("[data-hud-top-left]").waitFor({ state: "visible" }) 和游戏画布可见断言。保留桌面无触控、横屏六按钮、冲刺和攻击、错误收集及原有测试时限。主目录未提交状态保留。
+
+复现时在临时测试中为 Playwright 路由 **/assets/tiles/snow.png 增加 6 秒加载延迟。相同生产包下旧测试在 data-adventure-touch 失败，修复版通过。临时脚本不提交。pnpm exec playwright test -c playwright.gate.config.ts --retries=0 --repeat-each=2 通过 12/12。七项门禁、1017 项单测、Knip、生产校验及黄金回放通过。PR #38 通过，PR #39 及本提交远端验收待核对。
+
+# CI 3/3 · Plan browser shards alongside verification and guard mobile touch coordinates · 2026-12-15
+
+基于 codex/e2e-determinism 的 fa8d62f，在 codex/ci-critical-path 实施。三批起点为 main 1e7dcf0。原工作树的未提交修改保留，当前批仅含工作流、分片规划、测试及交接。前两批记录紧随本文。
+
+原生矩阵由 browser-plan 在 changes 后生成。browser 依赖 [changes, verify, browser-plan]，继续复用同一验证产物。调用方检查规划状态，接收方检查分片序号、总数、非空和视觉目标。定时及独立手动运行自行构建并按 12 片规划。Linux Chromium 使用 --only-shell，规划时比对安装版本与容器标签。普通分支推送取消同分支旧检查，手动和 PR 分组独立。Pages 并发和 SHA 核验未动。
+
+在 Windows 本地执行 pnpm build 后跑 pnpm test:smoke:mobile。竖屏 World 原点按偶发未打开弹窗。仅检查 HUD 就绪及居中后仍复现，进一步定位布局与视觉视口存在 158 px 偏差。最终检查按钮可见、可用且未遮挡，按 rect 中心减 visualViewport.offsetLeft/offsetTop 做一次真实点按，再检查弹窗并完成种子和绘制验证。未增加重试或超时。
+
+七项检查、1017 项单测、Knip、黄金回放、生产校验、actionlint 通过。node scripts/plan-browser-matrix.mjs 6 和 12 均验证 1038 项生产和 2 项视觉。无头 8/8、入口触屏 6/6、最终四倍降速 5/5 及正式移动命令 1/1。待核验三个 PR 的托管工作流。未合并 main，未触发正式部署、定时运行或额外并发取消测试。
+
 # CI 2/3 · 同步 #40 后的验收 · 2026-12-15
 
 独立树 codex/e2e-determinism 合入 #38 e361e92（含 main dc6f882），主工作区未动。以下早期记录中的 progress=8 方案已被替代。保留 #40 每 50 ms 轮询精确标签、第四阶禁用、从 3 秒开始的时钟推进与 11.75/12 秒的状态及光环检查。增加场景同步、真实输入、计时采样与单测边界。门限与零重试不变。
