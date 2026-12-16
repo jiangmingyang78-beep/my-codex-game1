@@ -20,6 +20,11 @@ test("Retry merges only local changes into preferences last saved by another tab
   page,
   context,
 }) => {
+  // Keep the foreground tab on the default renderer. Use the supported Canvas
+  // fallback in the first tab so two software WebGL games do not compete.
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, "WebGLRenderingContext", { value: undefined });
+  });
   const panelA = await start(page);
   const other = await context.newPage();
   const panelB = await start(other);

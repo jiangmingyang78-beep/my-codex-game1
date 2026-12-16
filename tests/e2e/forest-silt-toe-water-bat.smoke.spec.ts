@@ -1,3 +1,4 @@
+import { freezeBeforeLoad } from "./fixture-clock";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood:forest-edge:v1";
@@ -7,7 +8,7 @@ test("the Silt-Toe Water Bat trawls at dusk without changing the expedition", as
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.install();
+  await freezeBeforeLoad(page);
   await page.goto(url);
   const map = page.locator(".forest-map canvas");
   const wait = page.getByRole("button", {
@@ -79,8 +80,9 @@ test("the Silt-Toe Water Bat trawls at dusk without changing the expedition", as
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const frames = [];
-  for (let i = 0; i < 21; i++) {
-    await page.clock.runFor(125);
+  // Sample each 125 ms pose inside its window across a full 18-beat pass.
+  for (let i = 0; i < 32; i++) {
+    await page.clock.runFor(80);
     frames.push(await readPixels());
   }
   expect(frames.every(({ eye }) => eye.length === 1)).toBe(true);
