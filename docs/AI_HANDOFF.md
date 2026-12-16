@@ -1,3 +1,11 @@
+# E0 · Pages #59 · ci/fix-main-red
+
+基线 d0f25ab3，来自 a6d6e66c 加 #54 与主线文档，按 GitHub blob 核对改动路径。独立副本无其他待提交改动。仅改三个 Playwright 用例与交接，不改游戏、存档、断言、超时或重试。
+- #59 production-8 海绵第 87 行期望 4 实得 3。#58 同分片水蝠第 98 行期望 true 实得 false。时钟自由走动，读取间隔与动画周期相同会漏帧。复用 freezeBeforeLoad，水蝠 80 ms × 32，海绵存档就绪后离开场景，125 ms × 38。开场冻结海绵会阻塞存档提示，已排除该方案。
+- #59 production-2 多标签页触及 30 s。trace 第二页 New Game 和 Pause 合计 23.797 s，最终合并断言成功。第一页用 Canvas 回退，第二页保留默认渲染。耗时中位数 14.05 → 11.45 s，本地没有复现超时。
+- pnpm build 后逐个运行 E2E_TARGET=production pnpm exec playwright test tests/e2e/<name>.smoke.spec.ts --workers=1 --retries=0 --repeat-each=20。Chrome 145，forest-ochrepore-sponge 19→20，forest-silt-toe-water-bat 17→20，adventure-feedback-multi-tab 20→20，各 20 次。
+- 七项检查通过，单测 1251/1251。待 GitHub 生产分片复验及主线 Pages 成功部署。
+
 # PR #52 · Stage D 冲突处理
 
 起点 605a094，工作区干净。接入 main 97d11cb 后有 8 个冲突文件。保留 commands.ts 导出，移动实现沿用 `step(state: ForestState, delta: Point, asDeer = false)`。绘制缓存同时处理鹿、足迹、东岸水流和路径预览。保留营地两处绘制与三入口、存档契约。
