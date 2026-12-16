@@ -65,7 +65,12 @@ export function futureEcology(
     if (e.presentDay > presentDay) break;
     advance(e.presentDay);
     seq = e.seq;
-    if (!("zone" in e) || e.kind === "future.observe") continue;
+    if (
+      e.kind !== "present.fell" &&
+      e.kind !== "present.replant" &&
+      e.kind !== "past.repair"
+    )
+      continue;
     const h = zones[e.zone];
     const change =
       e.kind === "present.fell"

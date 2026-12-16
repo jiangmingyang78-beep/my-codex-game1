@@ -1,12 +1,11 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
-test("Forest Edge plays from the title, builds a fence, and reloads the expedition", async ({ page }) => {
+test("Forest Edge plays from its URL, builds a fence, and reloads the expedition", async ({ page }) => {
   test.setTimeout(55_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
-  await page.getByRole("link", { name: /Forest Edge/ }).click();
+  await page.goto("/forest-edge.html");
   await expect(page).toHaveURL(/forest-edge\.html$/);
   await expect(page.getByRole("heading", { name: "Forest Edge", exact: true })).toBeVisible();
   const canvas = page.locator(".forest-map canvas");

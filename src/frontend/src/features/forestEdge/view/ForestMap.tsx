@@ -1,6 +1,8 @@
 import { liveWorld } from "@/adapters/liveWorld";
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { herdRoute } from "../sim/deer";
 import { height, width } from "../sim/state";
+import { deerText } from "./deerText";
 import { makePainter } from "./mapPainter";
 import { tileSize } from "./pixelArt";
 import type { ForestSession } from "./session";
@@ -23,12 +25,19 @@ export function ForestMap({ session }: { session: ForestSession }) {
       surface,
       liveWorld?.form.kind === "deer" ? "deer" : "hero",
     );
+    const trail = session.east ? herdRoute(session.getSnapshot().state) : [];
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | undefined;
     let last = -1;
     function draw() {
-      const { state, target } = session.getSnapshot();
-      paint(state, target, Math.max(0, last) / 8);
+      const { state, target, observing } = session.getSnapshot();
+      paint(
+        state,
+        target,
+        Math.max(0, last) / 8,
+        session.east?.flowing,
+        observing ? trail : undefined,
+      );
     }
     function animate(now: number) {
       frame = undefined;
@@ -124,7 +133,7 @@ export function ForestMap({ session }: { session: ForestSession }) {
           aria-keyshortcuts="Escape"
           onClick={() => stopForestWalk(session)}
         >
-          Stop auto-walk
+          {session.east ? deerText.stop : "Stop auto-walk"}
         </button>
       </div>
     </>

@@ -23,6 +23,7 @@ import { lockNearestFilter } from "../textures/pixelFilter";
 import type { TextureGenerator } from "../textures/registerTextures";
 import { currentPrompt, publishPrompt } from "../ui/uiSync";
 import { EntityViews } from "../world/EntityViews";
+import { pastAnchorView } from "../world/PastAnchorView";
 import { Scenery, prefersReducedMotion } from "../world/Scenery";
 import {
   addMineRouteMarkers,
@@ -36,6 +37,7 @@ import type { PlayScreen } from "./bindSceneCommands";
 
 /** Assembles the Phaser view and synchronizes it from the current run. */
 export class GameSceneView {
+  readonly anchor: ReturnType<typeof pastAnchorView>;
   private nextPromptAt = 0;
   readonly scenery: Scenery;
   readonly entities: EntityViews;
@@ -80,6 +82,8 @@ export class GameSceneView {
       addOldMillLamp(scene, sys.world);
       addMineRouteMarkers(scene, sys.world);
     }
+    this.anchor = pastAnchorView(scene, session);
+    if (this.anchor) onCleanup(this.anchor.destroy);
     this.entities = new EntityViews(
       scene,
       sys,
@@ -238,6 +242,7 @@ export class GameSceneView {
     if (screen !== "playing") this.nextPromptAt = 0;
     else if (timeSec >= this.nextPromptAt) {
       this.nextPromptAt = timeSec + HUD_REFRESH_SEC;
+      this.anchor?.update(target?.id);
       publishPrompt(currentPrompt(state, sys, this.scene.cameras.main, target));
     }
   }

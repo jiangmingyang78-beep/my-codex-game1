@@ -1,0 +1,45 @@
+/* Keep the travel strip in the page flow on narrow screens. Its receipt
+   expands below the controls, leaving both the scene and touch pad usable. */
+@media (max-width: 760px) {
+  main > [data-world-menu] {
+    position: relative !important;
+    left: auto !important;
+    transform: none !important;
+    margin: 0 auto 10px;
+    width: 100% !important;
+  }
+  main > [data-world-menu] [data-receipt] {
+    position: static !important;
+    width: 100%;
+  }
+  main:has(> [data-world-menu]) {
+    header {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    header nav {
+      justify-content: center;
+      gap: 4px;
+    }
+    .actions {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .layout,
+    aside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .statusbar {
+      grid-template-areas: "location" "vitals" "message";
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .status-info,
+    .vitals {
+      justify-self: center;
+      flex-wrap: wrap;
+    }
+    #survivalKeys {
+      display: none;
+    }
+  }
+}

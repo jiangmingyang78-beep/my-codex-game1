@@ -138,6 +138,22 @@ function append(
       !ids.has(entry.parentEventId)
     )
       throw new Error("missing parentEventId");
+    if (
+      "visualEcho" in entry ||
+      entry.kind === "present.dais_repaired" ||
+      entry.kind === "present.day"
+    ) {
+      const kind = entry.kind;
+      if (!kind.startsWith(`${progress.activeForm.era}.`))
+        throw new Error("wrong era");
+      if (kind !== "present.day" && events.some((e) => e.kind === kind))
+        throw new Error("already completed");
+      if (
+        kind === "present.landmark_built_or_repaired" &&
+        !events.some((e) => e.kind === "past.knowledge_discovered")
+      )
+        throw new Error("missing blueprint");
+    }
     const event = immutable(entry);
     progress = advance(progress, event);
     events.push(event);

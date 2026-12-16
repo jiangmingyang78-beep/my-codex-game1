@@ -129,7 +129,7 @@ export function installOmenSurvey(run) {
     return j;
   }
   function context() {
-    const j = sync();
+    const j = run.survival.omens;
     const p = pos();
     const d = ui.domain;
     const time = timing();
@@ -153,6 +153,7 @@ export function installOmenSurvey(run) {
   const environment = observationEnvironment(run, terrain);
   function command(cmd) {
     const s = run.survival;
+    sync();
     const { j, p, time } = context();
     const d = ui.domain;
     const f = j.facilities[d];

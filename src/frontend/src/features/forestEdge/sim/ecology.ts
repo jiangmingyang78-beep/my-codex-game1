@@ -1,6 +1,7 @@
 import config from "@/data/forestEdge.json";
 import { bayDawn, bayDeerStop, bayNightPassed, bayWolfStop } from "./backbay";
 import { cavernDawn } from "./cavern";
+import { herdRoute } from "./deer";
 import { nestClock, nestDawn } from "./nest";
 import { fruitClock, shoreDawn } from "./shore";
 import {
@@ -79,7 +80,7 @@ export function habitat(state: ForestState) {
   };
 }
 
-function beginNight(state: ForestState) {
+function beginNight(state: ForestState, asDeer: boolean) {
   const edgeSignal =
     state.bait === "edge" && scentAt(state, landmarks.board, wolfGate) >= 6;
   const distantSignal =
@@ -106,15 +107,16 @@ function beginNight(state: ForestState) {
     : [deerRefuge, state.fence ? deerFenceApproach : landmarks.garden];
   const bayDeer = bayDeerStop(state);
   if (bayDeer) deerStops.push(bayDeer);
-  const deer =
-    journey(
-      state,
-      [deerEntry, ...deerStops, ...(avoidSlope ? [west] : []), deerEntry],
-      true,
-    ) ?? [];
-  const reach = deer.findIndex(
-    (cell) => distance(cell, landmarks.garden) === 0,
-  );
+  const deer = asDeer
+    ? herdRoute(state)
+    : (journey(
+        state,
+        [deerEntry, ...deerStops, ...(avoidSlope ? [west] : []), deerEntry],
+        true,
+      ) ?? []);
+  const reach = asDeer
+    ? -1
+    : deer.findIndex((cell) => distance(cell, landmarks.garden) === 0);
   const biteAt =
     reach < 0
       ? balance.dayEnd
@@ -139,15 +141,18 @@ function beginNight(state: ForestState) {
 function finishNight(
   state: ForestState,
   night: NonNullable<ForestState["night"]>,
+  asDeer: boolean,
 ) {
   state.crops = Math.min(balance.maxCrops, state.crops + balance.cropGrowth);
   state.last = night.damage
     ? "Dawn reveals bite marks. Surviving seedlings put out new leaves."
     : "The garden is intact. Follow the tracks to see where the animals went.";
-  if (state.food >= balance.mealRations) state.food -= balance.mealRations;
-  else {
-    state.health = Math.max(1, state.health - 1);
-    state.last += " You ran out of food and lost one health.";
+  if (!asDeer) {
+    if (state.food >= balance.mealRations) state.food -= balance.mealRations;
+    else {
+      state.health = Math.max(1, state.health - 1);
+      state.last += " You ran out of food and lost one health.";
+    }
   }
   state.tracks = [
     ...night.wolf
@@ -166,16 +171,17 @@ function finishNight(
     state.water.chamber.wolfDay = state.day;
   state.day++;
   state.minute = balance.dawn;
-  for (const [index, planted] of state.saplings.entries()) {
-    if (
-      planted &&
-      state.day >= planted + balance.growthDays &&
-      distance(state.player, belt[index]) > 0
-    ) {
-      state.cuts[index] = 0;
-      state.saplings[index] = 0;
+  if (!asDeer)
+    for (const [index, planted] of state.saplings.entries()) {
+      if (
+        planted &&
+        state.day >= planted + balance.growthDays &&
+        distance(state.player, belt[index]) > 0
+      ) {
+        state.cuts[index] = 0;
+        state.saplings[index] = 0;
+      }
     }
-  }
   const { opening, shade } = habitat(state);
   state.soil = Math.max(0, Math.min(3, state.soil + (shade ? 1 : -1)));
   for (const kind of plantKinds) {
@@ -192,12 +198,12 @@ function finishNight(
   cavernDawn(state);
 }
 
-export function advance(state: ForestState, minutes: number) {
+export function advance(state: ForestState, minutes: number, asDeer = false) {
   const before = state.minute;
   state.minute += minutes;
   nestClock(state, before);
   fruitClock(state, before);
-  if (!state.night && state.minute >= balance.dusk) beginNight(state);
+  if (!state.night && state.minute >= balance.dusk) beginNight(state, asDeer);
   const night = state.night;
   if (!night) return;
   if (!night.bit && state.minute >= night.biteAt) {
@@ -207,7 +213,7 @@ export function advance(state: ForestState, minutes: number) {
       state.last = "Deer bite through the garden seedlings.";
     }
   }
-  if (state.minute >= balance.dayEnd) finishNight(state, night);
+  if (state.minute >= balance.dayEnd) finishNight(state, night, asDeer);
 }
 
 export function checkWolfEncounter(state: ForestState): "moved" | "retreated" {

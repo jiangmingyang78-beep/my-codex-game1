@@ -14,7 +14,7 @@ import {
 import { distance, near, offset, passable, position } from "./terrain";
 import { type WaterAction, roomWalkable } from "./waterState";
 
-export function step(state: ForestState, delta: Point) {
+export function step(state: ForestState, delta: Point, asDeer = false) {
   const at = position(state);
   const point = offset(at, delta);
   if (distance(at, point) !== 1) return "blocked";
@@ -23,13 +23,13 @@ export function step(state: ForestState, delta: Point) {
     if (!roomWalkable(visit.layer, point)) return "blocked";
     visit.at = point;
   } else {
-    if (!passable(state, point)) return "blocked";
+    if (!passable(state, point, asDeer)) return "blocked";
     state.player = point;
   }
-  advance(state, balance.walkMinutes);
+  advance(state, balance.walkMinutes, asDeer);
   if (visit !== state.water.chamber.visit || (!visit && state.player !== point))
     return "retreated";
-  return checkWolfEncounter(state);
+  return asDeer ? "moved" : checkWolfEncounter(state);
 }
 
 export function canChoosePlan(state: ForestState, plan: Plan) {

@@ -1,5 +1,6 @@
 import { scopedSaveKey } from "@/core/saveMigration";
 import type { Form } from "@/timeline/types";
+import { campPanel } from "./campPanel";
 import { namespace } from "./storage/manifest";
 import { worldText as t } from "./worldText";
 
@@ -116,21 +117,7 @@ export function controls(
   const stop = (event: Event) => event.stopPropagation();
   for (const type of ["keydown", "pointerdown", "pointerup", "click"])
     bar.addEventListener(type, stop);
-  if (form.era === "present") {
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", t.choose);
-    select.style.cssText =
-      "background:#20313a;color:inherit;font:inherit;padding:6px";
-    for (const hero of heroes) select.add(new Option(hero.name, hero.id));
-    bar.append(select);
-    action(bar, t.past, () =>
-      travel({
-        era: "past",
-        kind: "hero",
-        heroId: heroes[select.selectedIndex].id,
-      }),
-    );
-    action(bar, t.future, () => travel({ era: "future", kind: "deer" }));
-  } else
+  if (form.era === "present") campPanel(bar, heroes, travel, action);
+  else
     action(bar, t.present, () => travel({ era: "present", kind: "survivor" }));
 }

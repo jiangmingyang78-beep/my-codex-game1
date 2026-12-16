@@ -1,4 +1,5 @@
 // @ts-check
+import { bindCamp } from "../adapters/campActions";
 import { liveWorld } from "../adapters/liveWorld";
 import { sourceFrozen } from "../adapters/storage/freeze";
 import { subscribeAudioMute } from "../audio/audioRuntime";
@@ -72,6 +73,8 @@ export function launchSurvivalEntry(run) {
       ? JSON.parse(liveWorld.raw).survival.seed
       : run.randomWorldId();
     run.changeMode("survival", String(seed));
+    liveWorld.readDay = () => run.dailyClock.day;
+    bindCamp(run, liveWorld);
   } else run.changeMode("survival");
 
   const brush = new InkGestureInput({

@@ -1,0 +1,50 @@
+const en = {
+  title: "Forest Edge · Deer",
+  day: "Local day",
+  present: "Camp day",
+  run: "Run",
+  observe: "Observe",
+  bank: "East bank",
+  forest: "Cross the woods",
+  dusk: "Wait for dusk",
+  sleep: "Sleep to dawn",
+  stop: "Stop auto-walk",
+  help: "Tap the map or use WASD / arrows. Hold Shift to run. Press E to trace the herd.",
+  dry: "The old canal is dry. The east bank is bare.",
+  flow: "Water flows through the repaired canal. Reeds line the east bank.",
+  intact: "The shelterbelt is intact. The herd takes the western meadow.",
+  gap: "Logging opened the east belt. The herd crosses the gap toward the garden.",
+  clock:
+    "Sleeping changes local time only. Trees recover as days pass at camp.",
+  route: "Herd trail",
+  river: "Canal",
+  location: "Position",
+  blocked: "No deer trail reaches that spot.",
+};
+const zh: typeof en = {
+  title: "林缘 · 鹿",
+  day: "林缘日",
+  present: "营地日",
+  run: "奔跑",
+  observe: "观察",
+  bank: "东岸",
+  forest: "穿林",
+  dusk: "等到黄昏",
+  sleep: "睡到黎明",
+  stop: "停止自动行走",
+  help: "点击地图或按 WASD / 方向键移动。按住 Shift 奔跑，按 E 观察鹿群路径。",
+  dry: "旧渠干涸，东岸裸露。",
+  flow: "水流穿过修好的水渠，东岸长出芦苇。",
+  intact: "林带完整，鹿群沿西侧草甸通行。",
+  gap: "采伐使东侧林带出现缺口，鹿群穿过缺口前往菜园。",
+  clock: "睡眠只推进林缘时间。树木随营地日数恢复。",
+  route: "鹿群足迹",
+  river: "水渠",
+  location: "坐标",
+  blocked: "鹿无法到达此处。",
+};
+export const deerText = globalThis.document?.documentElement.lang.startsWith(
+  "zh",
+)
+  ? zh
+  : en;

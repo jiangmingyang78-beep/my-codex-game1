@@ -33,6 +33,7 @@ export function useForestControls(
       document.hidden ||
       dialog.current?.open ||
       legacy.current?.open;
+    let sprint = false;
     let lastMove = 0;
     let nextNightTick = 0;
     const pressed = (event: KeyboardEvent) => {
@@ -42,6 +43,7 @@ export function useForestControls(
         event.preventDefault();
         return;
       }
+      if (session.east && key === "shift") sprint = true;
       const delta = movement.get(key);
       if (delta) {
         event.preventDefault();
@@ -52,6 +54,10 @@ export function useForestControls(
         return;
       }
       if (event.repeat || (key !== "e" && key !== "f")) return;
+      if (session.east) {
+        if (key === "e") session.observe();
+        return;
+      }
       const { state } = session.getSnapshot();
       const actions = availableActions(state);
       const action =
@@ -61,21 +67,28 @@ export function useForestControls(
       if (action) session.act(action.id);
     };
     const released = (event: KeyboardEvent) => {
+      if (event.key === "Shift") sprint = false;
       held.delete(event.key.toLowerCase());
     };
     const stop = () => {
+      sprint = false;
       held.clear();
       nextNightTick = 0;
       session.flush();
     };
     const loop = window.setInterval(() => {
       if (paused()) {
+        sprint = false;
         held.clear();
         nextNightTick = 0;
         return;
       }
       const now = performance.now();
-      if (now - lastMove >= forestWalkDelayMs) {
+      const running = sprint || session.getSnapshot().running;
+      if (
+        now - lastMove >=
+        (running ? forestControlPollMs : forestWalkDelayMs)
+      ) {
         lastMove = now;
         const key = Array.from(held).at(-1);
         session.walk(key ? movement.get(key) : undefined);

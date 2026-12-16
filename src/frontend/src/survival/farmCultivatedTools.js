@@ -1,3 +1,4 @@
+import { campActions } from "../adapters/campActions";
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import {
   invalidateSacredTrees,
@@ -198,6 +199,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
         dropGroundItems(at, { pineNeedles: 1 });
       }
       if (result.action === "felled") {
+        campActions?.fell(x, y);
         links.say("Tree felled. Hold to clear the stump.", "hit");
       } else if (result.plant.stump) {
         links.say(

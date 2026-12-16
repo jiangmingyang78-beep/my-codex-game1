@@ -19,7 +19,6 @@ import {
   shardName,
 } from "./manifest";
 import { type Base, fingerprint, plan } from "./publication";
-
 interface Options {
   worldId: string;
   env: string;
@@ -37,7 +36,6 @@ function result(current: Manifest, txId: string, replayed: boolean) {
     receipt: current.receipts.find((r) => r.request.txId === txId),
   };
 }
-
 export function openWorld(options: Options) {
   const { worldId, device, codecs } = options;
   const scope = namespace(worldId, options.env);
@@ -132,7 +130,7 @@ export function openWorld(options: Options) {
   }
   function load() {
     const state = base();
-    const current = state.current;
+    const { current, journal } = state;
     const raw = current ? payload(current, current.active) : null;
     let pending: Pending | null;
     try {
@@ -140,14 +138,26 @@ export function openWorld(options: Options) {
     } catch (error) {
       // A broken log cannot invalidate a published source, or authorize a writer.
       if (!current || storage.getItem(key) !== state.raw) throw error;
-      return { current, raw, pending: null, blocked: true };
+      return {
+        current,
+        journal,
+        raw,
+        pending: null,
+        blocked: true,
+      };
     }
     if (held && !pending && !stale) {
       held.release();
       held = undefined;
     }
     if (storage.getItem(key) !== state.raw) throw new Error("concurrent load");
-    return { current, raw, pending: pending?.ticket ?? null, blocked: false };
+    return {
+      current,
+      journal,
+      raw,
+      pending: pending?.ticket ?? null,
+      blocked: false,
+    };
   }
   function write(input: Intent, raw: string) {
     const intent = immutable(input);

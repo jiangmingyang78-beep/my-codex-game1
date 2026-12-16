@@ -22,12 +22,12 @@ const survivalUnlocks = META_UNLOCK_DEFS.filter(
 function readLandingProgress() {
   const { runKey, runBackupKey } = balance.storage;
   try {
-    const hasSave =
+    const hasAdventureSave =
       localStorage.getItem(scopedSaveKey(runKey)) !== null ||
       localStorage.getItem(scopedSaveKey(runBackupKey)) !== null;
     const meta = parseMetaDocument(localStorage.getItem(META_STORAGE_KEY));
     if (!meta || !supportsMetaDocument(meta))
-      return { hasSave, unlockCount: 0, notes: [] };
+      return { hasAdventureSave, unlockCount: 0, notes: [] };
     const unlocks = crossModeUnlocksFromMeta(meta);
     const noteIds: unknown[] = Array.isArray(meta.notes) ? meta.notes : [];
     const notes = [...new Set(noteIds)]
@@ -37,20 +37,17 @@ function readLandingProgress() {
       )
       .map((id) => ({ id, ...noteBook[id] }));
     return {
-      hasSave,
+      hasAdventureSave,
       unlockCount: survivalUnlocks.filter(({ id }) => unlocks.has(id)).length,
       notes,
     };
   } catch {
-    return { hasSave: false, unlockCount: 0, notes: [] };
+    return { hasAdventureSave: false, unlockCount: 0, notes: [] };
   }
 }
 
-export function LandingScreen({
-  open,
-  pending,
-}: { open: () => void; pending: boolean }) {
-  const [{ hasSave, unlockCount, notes }, update] =
+export function LandingScreen({ pending }: { pending: boolean }) {
+  const [{ hasAdventureSave, unlockCount, notes }, update] =
     useState(readLandingProgress);
   useEffect(() => {
     const refresh = () => update(readLandingProgress());
@@ -67,17 +64,11 @@ export function LandingScreen({
       >
         <SeasonsDiorama />
         <TitleModeOptions
-          hasSave={hasSave}
+          hasSave={hasAdventureSave}
           crossModeUnlockCount={unlockCount}
           crossModeUnlockTotal={survivalUnlocks.length}
-          onAdventure={open}
           pending={pending}
         />
-        {!hasSave && (
-          <p className="text-center text-xs text-muted-foreground">
-            No saved game
-          </p>
-        )}
       </TitleShell>
     </main>
   );

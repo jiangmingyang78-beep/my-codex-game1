@@ -7,6 +7,7 @@ import {
   drawStakeRing,
 } from "../game/textures/survivalCampProjectArt.ts";
 import { hearth } from "../systems/survival/campProjects.ts";
+import { drawCampDais } from "./campDaisArt";
 import { hearthFixtures } from "./campTechAndCraft.js";
 import { SIZE, point } from "./config.js";
 
@@ -85,6 +86,7 @@ export function createRendererWorldScenery(deps, links) {
         drawCampProject("restCorner", () => drawRestMat(links.rect, c.x, c.y));
       }
       if (survival) {
+        drawCampDais(links.rect);
         campX = c.x;
         campY = c.y;
         for (const id of hearthFixtures) {

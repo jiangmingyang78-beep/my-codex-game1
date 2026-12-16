@@ -37,7 +37,7 @@ async function testPage(run) {
   });
   try {
     await page.goto(origin);
-    await page.locator('[data-ocid="title.adventure_button"]').waitFor();
+    await page.locator('[data-ocid="title.manage_saves"]').waitFor();
     await page.evaluate(async (path) => {
       window.lightingTest = await import(path);
     }, fixturePath);

@@ -15,10 +15,14 @@ export type Conditions = Readonly<
 >;
 export function knowledgeGraph(world: Journal, available: Conditions) {
   return rules.map((rule) => {
-    const history = verifiedEvents(world).filter(
-      (e) => "landmark" in e && e.landmark === rule.landmark,
+    const history = verifiedEvents(world).filter((e) =>
+      e.kind === "past.knowledge_discovered"
+        ? e.knowledgeId === rule.blueprint
+        : "landmark" in e && e.landmark === rule.landmark,
     );
-    const completed = history.find((e) => e.kind === "past.repair");
+    const completed = history.find(
+      (e) => e.kind === "past.repair" || e.kind === "past.knowledge_discovered",
+    );
     return {
       worldId: world.worldId,
       landmark: rule.landmark,

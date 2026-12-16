@@ -15,7 +15,7 @@ test("The Adventure roster fetches lossless hero portraits only as they are sele
   });
   await page.goto("/");
   expect(portraits.size).toBe(0);
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   const imgs = page.locator('[aria-label="Choose a hero"] img');
   await expect(imgs).toHaveCount(1);
   await expect.poll(() => [...portraits.keys()]).toEqual(["lin_tinder.webp"]);
@@ -55,7 +55,7 @@ for (const unavailable of [false, true]) {
         route.fulfill({ contentType: "image/webp", body: "Invalid WebP" }),
       );
     await page.goto("/");
-    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await page.locator('[data-ocid="title.manage_saves"]').click();
     const roster = page.locator('[aria-label="Choose a hero"]');
     const lin = roster.getByRole("button").filter({
       has: page.getByText("Lin", { exact: true }),

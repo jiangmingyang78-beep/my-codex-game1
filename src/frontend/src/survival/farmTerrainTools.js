@@ -1,3 +1,4 @@
+import { campActions } from "../adapters/campActions";
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { wetWorkMultiplier } from "../core/survivalCouplingSystem.ts";
 import {
@@ -117,6 +118,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
     if (type === 0 && survival.cozyMode) loot.pineNeedles = 1;
     if (ore) loot[material] = 1;
     dropGroundItems(at, loot);
+    if (type === 0) campActions?.fell(x, y);
     if (ore) miningPulse?.();
     setMessage(
       `${Object.entries(loot)

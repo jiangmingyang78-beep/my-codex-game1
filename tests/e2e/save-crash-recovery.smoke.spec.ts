@@ -99,7 +99,7 @@ for (const { backend, boundary, action } of [
       await pauseAdventure(page);
       await saveProgress(page);
       await button(page, "Return to title").click();
-      await expect(page.locator('[data-ocid="title.adventure_button"]')).toBeVisible();
+      await expect(page.locator('[data-ocid="title.manage_saves"]')).toBeVisible();
       const original = await slots(page);
       expect(original.backup).not.toBeNull();
       await context.close();

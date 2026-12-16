@@ -48,7 +48,7 @@ async function enterAdventure(mode?: "continue" | "eternal") {
 function renderTitle() {
   root.render(
     <ErrorBoundary>
-      <LandingScreen open={() => void enterAdventure()} pending={opening} />
+      <LandingScreen pending={opening} />
     </ErrorBoundary>,
   );
 }

@@ -9,7 +9,7 @@ const key = "emberwood-torch:run:v1";
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: true });
 export const adventure = (page: Page) =>
-  page.locator('[data-ocid="title.adventure_button"]');
+  page.locator('[data-ocid="title.manage_saves"]');
 
 type Fixture = {
   elapsed?: number;
