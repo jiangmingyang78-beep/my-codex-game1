@@ -62,9 +62,9 @@ async function woundCamp(page: Page) {
 
 test("All legacy entries remain independent on reload", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator('[data-ocid="title.adventure_button"]')).toBeVisible();
-  await expect(page.locator('[data-ocid="title.survival_button"]')).toBeVisible();
-  await expect(page.getByRole("link", { name: /Forest Edge/ })).toBeVisible();
+  await expect(page.locator('[data-ocid="title.manage_saves"]')).toBeVisible();
+  await expect(page.locator('[data-ocid="title.actions"] button')).toHaveText(["New Game", "Continue", "Eternal Mode"]);
+  await expect(page.locator('a[href$="survival.html"], a[href$="forest-edge.html"]')).toHaveCount(0);
   await page.goto("./survival.html");
   await expect(page.locator("#worldSeed")).toHaveText(/Seeds/);
   const seed = await page.locator("#worldSeed").innerText();

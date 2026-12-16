@@ -32,13 +32,11 @@ export function TitleModeOptions({
   hasSave,
   crossModeUnlockCount,
   crossModeUnlockTotal,
-  onAdventure,
   pending = false,
 }: {
   hasSave: boolean;
   crossModeUnlockCount: number;
   crossModeUnlockTotal: number;
-  onAdventure?: () => void;
   pending?: boolean;
 }) {
   const [resume, setResume] = useState(lastWorld);
@@ -53,27 +51,31 @@ export function TitleModeOptions({
   }, []);
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div
+        data-ocid="title.actions"
+        className="mx-auto grid w-full max-w-sm grid-cols-1 gap-2"
+      >
         <PixelButton
           data-ocid="title.new_world_button"
-          className="col-span-2 py-3 text-base"
+          className="py-3 text-base"
           disabled={pending}
           onClick={() => location.assign("./?launch=new_world")}
         >
-          {t.newWorld}
+          {t.newGame}
         </PixelButton>
         <PixelButton
           data-ocid="title.continue_world_button"
           variant="ghost"
-          className="disabled:opacity-50"
+          className="py-3 text-base disabled:opacity-50"
           disabled={pending || !resume}
           onClick={() => location.assign("./?launch=continue")}
         >
-          {t.continue}
+          {t.resumeGame}
         </PixelButton>
         <PixelButton
           data-ocid="title.eternal_button"
           variant="ghost"
+          className="py-3 text-base"
           disabled={pending}
           onClick={() => location.assign("./?launch=eternal")}
         >
@@ -82,29 +84,13 @@ export function TitleModeOptions({
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-frost underline underline-offset-4">
         <a href="./?worlds=recover">{t.recover}</a>
-        {onAdventure ? (
-          <button
-            type="button"
-            data-ocid="title.adventure_button"
-            onClick={onAdventure}
-          >
-            {t.adventure}
-            {hasSave ? " •" : ""}
-          </button>
-        ) : (
-          <a href="#adventure" data-ocid="title.adventure_button">
-            {pending ? t.loading : t.adventure}
-            {hasSave ? " •" : ""}
-          </a>
-        )}
-        <a data-ocid="title.survival_button" href="./survival.html">
-          {t.survival}
-          <span className="sr-only">
-            {" "}
-            · {t.unlocks} {crossModeUnlockCount}/{crossModeUnlockTotal}
-          </span>
+        <a href="#adventure" data-ocid="title.manage_saves">
+          {pending ? t.loading : t.manage}
+          {hasSave ? " •" : ""}
         </a>
-        <a href="./forest-edge.html">{t.forest}</a>
+        <span className="sr-only" data-ocid="title.unlocks">
+          {t.unlocks} {crossModeUnlockCount}/{crossModeUnlockTotal}
+        </span>
       </div>
       <p className="text-center text-xs text-muted-foreground">
         {resume ? t.resume : t.start}

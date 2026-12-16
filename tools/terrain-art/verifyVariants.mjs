@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function attachPreviewScene(page) {
-  await page.locator('[data-ocid="title.adventure_button"]').waitFor();
+  await page.locator('[data-ocid="title.manage_saves"]').waitFor();
   await page.evaluate(async () => {
     const scenePath = performance.getEntriesByType("resource").findLast(
       (entry) => new URL(entry.name).pathname === "/src/game/scenes/GameScene.ts",
@@ -16,7 +16,7 @@ export async function attachPreviewScene(page) {
       return result;
     };
   });
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   await page.getByRole("button", { name: "Continue Game", exact: true }).click();
   await page.waitForFunction(() => window.terrainPreviewScene?.view != null);
 }

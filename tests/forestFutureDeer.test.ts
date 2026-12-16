@@ -95,3 +95,21 @@ test("Observation is bound to the current trip and survives repeated clicks", ()
   assert.deepEqual(observeCanal(seen), []);
   assert.deepEqual(sample(seen), sample(away));
 });
+
+test("Camp days fully restore the original herd trail without draining the canal", () => {
+  const journal = dispatch(fell(repaired()), [
+    { ...common, kind: "present.fell", commandId: "second", amount: 1 },
+  ]);
+  const pristine = readFuture(futureAdapter.create());
+  const first = prepareFuture(JSON.stringify(pristine), journal, 1);
+  const second = prepareFuture(first, journal, 2);
+  assert.ok(eastOpen(readFuture(second)));
+  assert.notDeepEqual(herdRoute(readFuture(second)), herdRoute(pristine));
+  const third = prepareFuture(second, journal, 3);
+  const restored = readFuture(third);
+  assert.deepEqual(restored.cuts, pristine.cuts);
+  assert.deepEqual(restored.saplings, pristine.saplings);
+  assert.deepEqual(herdRoute(restored), herdRoute(pristine));
+  assert.equal(eastProjection(journal, 3).flowing, true);
+  assert.equal(prepareFuture(third, journal, 4), third);
+});

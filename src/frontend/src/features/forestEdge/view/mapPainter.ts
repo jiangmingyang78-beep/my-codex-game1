@@ -12,7 +12,7 @@ import { drawBerryHoverfly } from "./berryHoverfly";
 import { makeCavern } from "./cavernArt";
 import { drawCinderstripeCheckeredBeetle } from "./cinderstripeCheckeredBeetle";
 import { drawGround } from "./drawGround";
-import { drawEast } from "./eastArt";
+import { drawEast, drawHerdTrail } from "./eastArt";
 import { drawFlintgreenGroundBeetle } from "./flintgreenGroundBeetle";
 import { drawFrostgiltJumpingSpider } from "./frostgiltJumpingSpider";
 import { makeDetails } from "./mapDetails";
@@ -98,7 +98,7 @@ export function makePainter(
       rect(color, x - 2, y + 1, 2, 2);
       rect(color, x + 2, y - 2, 1, 2);
     }
-    if (flowing !== undefined) drawEast(rect, flowing, tick, trail);
+    if (flowing !== undefined) drawEast(rect, flowing, tick);
     farm(state);
     plants(state);
     drawCinderstripeCheckeredBeetle(rect, state, tick);
@@ -155,6 +155,7 @@ export function makePainter(
     drawRidgethreadLizard(rect, state, tick);
     drawFrostgiltJumpingSpider(rect, state, tick);
     drawFlintgreenGroundBeetle(rect, state, tick);
+    if (trail.length) drawHerdTrail(rect, tick, trail);
     if (night) {
       drawAlderlightGlowWorm(rect, state, tick);
       rect("rgba(19,32,48,.43)", 0, 0, canvas.width, canvas.height);

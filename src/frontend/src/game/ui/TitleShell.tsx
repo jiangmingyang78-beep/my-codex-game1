@@ -1,16 +1,6 @@
 import type { ReactNode } from "react";
 import { version } from "../../../package.json";
 
-const controls = [
-  ["WASD / arrow keys", "Move"],
-  ["E", "Interact / gather"],
-  ["Space", "Attack"],
-  ["Shift", "Snow Dash"],
-  ["F / G", "Torch flare / dim (Adventure)"],
-  ["1–9", "Use quick slot"],
-  ["Esc", "Pause"],
-];
-
 export function TitleShell({
   tagline,
   children,
@@ -34,14 +24,6 @@ export function TitleShell({
         <div className="pixel-panel pointer-events-auto flex flex-col gap-3 p-3 sm:p-5">
           {children}
         </div>
-        <dl className="pixel-panel-flat flex flex-wrap justify-center gap-x-4 gap-y-1 px-3 py-2 text-xs">
-          {controls.map(([key, action]) => (
-            <div key={key} className="flex gap-1">
-              <dt className="font-pixel text-ember">{key}</dt>
-              <dd className="text-foreground">{action}</dd>
-            </div>
-          ))}
-        </dl>
         {notes}
       </div>
     </div>

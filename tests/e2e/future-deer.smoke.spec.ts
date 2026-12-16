@@ -1,6 +1,7 @@
+import { verifyBank } from "./east-bank";
 import { expect, test } from "./browser-fixture";
 
-test("The deer crosses the forest, traces the herd and sleeps on its own clock", async ({ page }) => {
+test("The deer crosses the forest, traces the herd and sleeps on its own clock", async ({ page }, info) => {
   test.setTimeout(90_000);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const deer = button("Future · Deer");
@@ -24,6 +25,7 @@ test("The deer crosses the forest, traces the herd and sleeps on its own clock",
   await expect(button("Observe")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/old canal is dry/)).toBeVisible();
   await expect(page.getByText(/western meadow/)).toBeVisible();
+  await verifyBank(page, info, false);
   const present = await page.getByText(/Camp day \d+/).innerText();
   await button("Wait for dusk").click();
   await button("Sleep to dawn").click();

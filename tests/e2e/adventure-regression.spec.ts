@@ -40,7 +40,7 @@ test("Scopes development saves and rejects older playtest files", async ({ page 
   expect(saves.playtest.runBackupKey).not.toBe(saves.release.runBackupKey);
   expect(saves.playtest.metaKey).not.toBe(saves.release.metaKey);
   await page.reload();
-  await expect(page.locator('[data-ocid="title.survival_button"]')).toContainText(/Cross-mode unlocks 0\//);
+  await expect(page.locator('[data-ocid="title.unlocks"]')).toContainText(/Cross-mode unlocks 0\//);
   await launchAdventure(page);
   const resume = page.getByRole("button", { name: "Continue Game" });
   await expect(resume).toBeDisabled();

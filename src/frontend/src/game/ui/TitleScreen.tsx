@@ -223,7 +223,6 @@ export function TitleScreen({
             hasSave={title.hasSave}
             crossModeUnlockCount={title.crossModeUnlockCount}
             crossModeUnlockTotal={title.crossModeUnlockTotal}
-            onAdventure={() => setAdventureOpen(true)}
           />
         </>
       )}
