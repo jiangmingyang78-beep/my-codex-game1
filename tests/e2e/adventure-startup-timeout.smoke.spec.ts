@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("A stalled Adventure run explains how to retry from the title", async ({
@@ -18,7 +19,7 @@ test("A stalled Adventure run explains how to retry from the title", async ({
   const error = page.getByRole("region", { name: "Game error" });
   try {
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "New Game").click();
     await expect.poll(() => requestSeen).toBe(true);
     await expect(error.getByRole("alert")).toHaveText(
@@ -30,7 +31,7 @@ test("A stalled Adventure run explains how to retry from the title", async ({
   } finally {
     releaseAsset();
   }
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 20_000 });
   await expect(error).toBeHidden();

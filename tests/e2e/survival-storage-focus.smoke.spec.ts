@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -8,8 +9,7 @@ const packCapacity = 48 * 99;
 
 async function openChest(page: Page, nearCapacity = false) {
   const enter = async () => {
-    await page.goto("/");
-    await page.locator('[data-ocid="title.survival_button"]').click();
+    await launchSurvival(page);
   };
   await enter();
   await page.locator("#openWorld").click();

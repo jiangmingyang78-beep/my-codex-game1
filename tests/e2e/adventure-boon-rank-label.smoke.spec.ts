@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const key = "emberwood-torch:run:v1";
@@ -61,7 +62,7 @@ test("Adventure Boon cards distinguish learning from upgrading and store the exp
     .poll(ranks)
     .toMatchObject({ ranks: { long_flame: 2, resin_edge: 1 }, offers: [] });
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(button(page, "Pause")).toBeVisible();
   await expect(dialog).toBeHidden();

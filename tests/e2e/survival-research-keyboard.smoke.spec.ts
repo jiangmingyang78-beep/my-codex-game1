@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Research keeps keyboard focus on the completed technology without spending twice", async ({
 	page,
 }) => {
-	const survival = page.locator('[data-ocid="title.survival_button"]');
 	const slot = "emberwood-survival-1:g6-52";
-	await page.goto("/");
-	await survival.click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("52");
 	await page.locator("#survivalPreset").selectOption("standard");
@@ -23,7 +22,7 @@ test("Research keeps keyboard focus on the completed technology without spending
 		saved.survival.stock["cailiao-0002"] = 1;
 		localStorage.setItem(slot, JSON.stringify(saved));
 	}, slot);
-	await survival.click();
+	await launchSurvival(page);
 	const open = page.locator("#openTech");
 	await open.click();
 

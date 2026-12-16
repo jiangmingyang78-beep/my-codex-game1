@@ -43,6 +43,12 @@ test("Adventure, ink, and Survival route into one mix and respect both mute cont
     assert.ok(reaches(source, mix.ambienceGain));
     assert.ok(!reaches(source, mix.sfxGain));
   }
+  const envelope = ctx.started[3].output!.output!.output!;
+  assert.equal(envelope.gain.value, 0.11);
+  assert.equal(envelope.output!.gain.value, 0.82);
+  assert.equal(envelope.output!.output, mix.ambienceGain);
+  wind.sync(survival.getContext(), survival.getMix(), 0.3);
+  assert.equal(envelope.gain.value * envelope.output!.gain.value, 0.033 * 0.82);
   ink.destroy();
   assert.ok(reaches(ctx.started[3], mix.master));
   survival.setMuted(true);

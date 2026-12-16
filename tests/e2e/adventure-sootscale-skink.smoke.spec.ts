@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
   type AdventureSceneImage,
-  adventure,
+
   button,
   restore,
 } from "./adventure-save-fixture";
@@ -109,12 +110,12 @@ test("The Sootscale Skink basks by the wagon, lifts its head, and never becomes 
 
   await button(page, "Return to title").click();
   await expect.poll(() => skinks(page)).toEqual([]);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => skinks(page), { timeout: 12_000 }).toEqual([basking]);
   await button(page, "Pause").click();
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

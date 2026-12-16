@@ -1,3 +1,9 @@
+# PR #52 · 主线更新与浏览器复验
+
+工作区初始干净。PR 分支 `419e42a` 与 main 新提交 `9ede854` 有 8 处路径冲突，导致 PR 检查不能启动。只在工作分支接入 main，保留 Forest Edge 的 `sprite(body, state.player, tick)`、首次绘制通知、存档状态、路径预览和离屏缓存。生存测试保留存档失败探针与主线启动方式。触屏钓鱼按咬钩首帧实际按钮位置发送触控，保留 44px 和捕获断言。
+
+按仓库七项顺序检查，首次并行执行单测未通过，单独复验 1,234 项通过，生产检查与 gzip 预算通过。三入口 6/6，Forest Edge、生存和冒险定向回归首轮 23/24，修复后 `pnpm exec playwright test survival-fishing-feedback -g 44px --repeat-each=3` 通过 3/3。待 GitHub 全矩阵复验。
+
 # PR #52 · 浏览器回归修复
 
 基线 `b18f378`，接手时工作区干净。主线快照要求契约面板在 390 和 720 宽度分别高 398 和 330 像素。将新增范围说明置于面板下方，通过 `peer-open:block` 随展开显示，保留 `aria-describedby`。更新营火精确按钮、鞋子状态 ID、里程碑和存档失败提示的测试。复现原始雾带后确认透明像素读回存在舍入差异，测试使用 `getContext("2d", { willReadFrequently: true })`，保留原 SHA-256 和绘制顺序断言。

@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const runKey = "emberwood-torch:run:v1";
@@ -73,7 +74,7 @@ test("Campfire upgrade cards never imply reversing a completed upgrade", async (
     )
     .toEqual([3, 0, 0, 0]);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await openUpgrades(page);
   await completed();

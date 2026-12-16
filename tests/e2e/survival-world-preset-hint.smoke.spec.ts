@@ -1,11 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("The world picker explains that seed and preset do not replace a saved world", async ({
   page,
 }) => {
   test.setTimeout(90_000);
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   const open = page.locator("#openWorld");
   const seed = page.locator("#seedInput");
   const preset = page.locator("#survivalPreset");
@@ -53,8 +53,7 @@ test("The seed note stays readable in a narrow world picker", async ({
 }) => {
   test.setTimeout(70_000);
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   const hint = page.locator("#survivalSeedPresetHint");
   const dialog = page.locator("#worldDialog");

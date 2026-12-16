@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -50,7 +51,7 @@ test("Breaking a resin barrel names it in the toast and saves it as spent", asyn
     )
     .toBe(true);
   await button(page, "Return to title").click();
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(button(page, "Pause")).toBeVisible();
   await expect(barrel).toHaveCount(0);

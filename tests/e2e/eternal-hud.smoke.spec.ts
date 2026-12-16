@@ -1,11 +1,12 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Eternal HUD explains preparation, elapsed survival, and the next boss", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const clock = page.locator("[data-hud-clock]");
   const start = button(page, "Start fighting");
@@ -26,7 +27,7 @@ test("Eternal status meters report values and the actual Health cap", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
 
   const health = page.getByRole("meter", { name: "Health", exact: true });

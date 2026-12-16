@@ -1,3 +1,4 @@
+import { liveWorld } from "@/adapters/liveWorld";
 import { summarizeRunSnapshot } from "@/core/snapshot";
 import { defaultGameBridge } from "../bridge/gameBridge";
 import { breadcrumb, captureDiagnostic } from "../diagnostics/report";
@@ -65,6 +66,7 @@ export function beginRun(
 
 /** Shows the error screen with a return-to-title button. */
 export function reportFailure(message: string, error?: unknown): void {
+  if (liveWorld) liveWorld.fail(error ?? new Error(message));
   const pending = runs.current;
   const report = captureDiagnostic(
     message,
@@ -77,6 +79,10 @@ export function reportFailure(message: string, error?: unknown): void {
 
 /** Drops any run and shows the title menu again. */
 export function returnToTitle(): void {
+  if (liveWorld) {
+    location.assign("./");
+    return;
+  }
   discardPendingRun();
   defaultGameBridge.clearGameCommands();
   const { screen } = uiStore.get();

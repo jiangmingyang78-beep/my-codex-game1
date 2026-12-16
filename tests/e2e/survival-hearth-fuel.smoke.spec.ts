@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -8,9 +9,7 @@ async function openHearth(page: Page, setup: FuelSetup) {
   await page.route("**/survival-balance.json", (route) =>
     route.fulfill({ json: { fuelConsumptionMultiplier: 0 } }),
   );
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -41,7 +40,7 @@ async function openHearth(page: Page, setup: FuelSetup) {
     return key;
   }, setup);
 
-  await start.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toContainText("52");
   const openPanel = () => page.locator("#openTech").click();
   await openPanel();

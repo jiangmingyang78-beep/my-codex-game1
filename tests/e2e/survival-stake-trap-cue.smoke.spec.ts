@@ -1,13 +1,12 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Completing the Stake Trap explains its enemy-only range after reload", async ({
   page,
 }) => {
   test.setTimeout(100_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const slot = "emberwood-survival-1:g6-52";
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -27,7 +26,7 @@ test("Completing the Stake Trap explains its enemy-only range after reload", asy
     localStorage.setItem(slot, JSON.stringify(save));
   }, slot);
   const panel = async () => {
-    await title.click();
+    await launchSurvival(page);
     await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
     await page.locator("#openTech").click();
   };

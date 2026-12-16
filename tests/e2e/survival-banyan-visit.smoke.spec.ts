@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("A mature Ashvattha Banyan distinguishes no materials from today's wish already spent", async ({
   page,
 }) => {
   test.setTimeout(95_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ test("A mature Ashvattha Banyan distinguishes no materials from today's wish alr
     return key;
   });
   const enter = async () => {
-    await start.click();
+    await launchSurvival(page);
     await expect(page.locator("#mapCoordinates")).toHaveText("5, 15", {
       timeout: 14_000,
     });

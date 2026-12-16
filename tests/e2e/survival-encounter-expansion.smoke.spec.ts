@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startSurvival(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#openWorld")).toBeVisible();
 }
 
@@ -48,7 +48,7 @@ test("Excavating a waystation requires a copper pick and persists once across re
   const message = page.locator("#message");
   const readSave = () => readSurvival(page);
 
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(option).toHaveText("Buried Waystation · 26, -52");
   await expect(option.locator("..")).toHaveAttribute("label", "Unexplored sites");
   await page.locator("#landmarkTarget").selectOption(site);
@@ -68,7 +68,7 @@ test("Excavating a waystation requires a copper pick and persists once across re
     save.survival.stock["gongju-0007"] = 1;
     localStorage.setItem(key, JSON.stringify(save));
   }, key);
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(option).toHaveText("Buried Waystation · 26, -52");
   await page.keyboard.press("e");
   await expect(message).toContainText("The trail tally is still legible.");
@@ -95,11 +95,10 @@ test("A revisited Reedwater Jetty names the site without issuing another reward"
   page,
 }) => {
   await visitSeed42(page, 51, -23);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const site = "reedwater_jetty@1,-1";
   const option = page.locator(`#landmarkTarget option[value="${site}"]`);
   const message = page.locator("#message");
-  await title.click();
+  await launchSurvival(page);
   await expect(option).toHaveText("Reedwater Jetty · 51, -23");
   const totals = async () => {
     const { stock, groundItems } = await readSurvival(page);

@@ -1,9 +1,8 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("a fresh seeded world saves and restores its mythology container", async ({ page }) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -23,7 +22,7 @@ test("a fresh seeded world saves and restores its mythology container", async ({
     localStorage.setItem(key!, JSON.stringify(checkpoint));
     return checkpoint.worldGrid;
   }, { key, myth });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   await page.locator("#saveFarm").click();
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key!)!), key);

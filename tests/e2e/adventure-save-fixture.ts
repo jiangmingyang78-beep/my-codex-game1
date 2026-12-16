@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import type { GameScene } from "../../src/frontend/src/game/scenes/GameScene";
 import type { Page } from "@playwright/test";
 import { expect } from "./browser-fixture";
@@ -25,7 +26,7 @@ type Fixture = {
 
 export async function restore(page: Page, fixture: Fixture, resume = true) {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
@@ -58,7 +59,7 @@ export async function restore(page: Page, fixture: Fixture, resume = true) {
     { key, fixture },
   );
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   const chooser = page.waitForEvent("filechooser");
   await button(page, "Import Save").click();
   await (await chooser).setFiles({

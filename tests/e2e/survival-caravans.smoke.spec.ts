@@ -1,13 +1,12 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("A camp trades once, sees tomorrow's orders, and earns rank two after sleeping", async ({page}) => {
   test.setTimeout(60_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
   const tech = page.locator("#openTech");
   const hearth = page.locator('#supplyOrders button[data-route="hearth"]');
   const ridge = page.locator('#supplyOrders button[data-route="ridge"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -29,7 +28,7 @@ test("A camp trades once, sees tomorrow's orders, and earns rank two after sleep
     return key;
   });
   const saved = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)!).survival, key);
-  await start.click();
+  await launchSurvival(page);
   await tech.click();
   const progress = hearth.locator("..").locator("small");
   await expect(progress).toHaveText("2 more deliveries to Rank 2");
@@ -69,8 +68,7 @@ test("A camp trades once, sees tomorrow's orders, and earns rank two after sleep
 });
 
 test("A new camp shows two orders and preserves stock when a route lacks supplies", async ({page}) => {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();

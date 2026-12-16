@@ -1,3 +1,4 @@
+import { liveWorld } from "../adapters/liveWorld";
 import { readChemistryStatus } from "../core/chemistryStatus";
 import { climateForDay } from "../core/cyclePressureSystem.ts";
 import { entryImports } from "./survivalEntryImports.js";
@@ -43,7 +44,12 @@ export function createSurvivalEntryModeChange(run) {
     run.resetHudState();
     run.clearNaturalHits();
     run.setActiveWorld(worldId);
-    const saved = loadedSave ?? run.readSave();
+    const saved = liveWorld
+      ? liveWorld.raw
+        ? run.hydrateLoadedSave(JSON.parse(liveWorld.raw))
+        : null
+      : (loadedSave ?? run.readSave());
+    if (liveWorld?.raw && !saved) throw new Error("Invalid camp");
     if (!saved && run.getActiveWorld() === "classic")
       run.setActiveWorld(run.randomWorldId());
     run.survival = saved?.survival ?? run.makeDefaultSurvival(preset);
@@ -161,8 +167,10 @@ export function createSurvivalEntryModeChange(run) {
       }
     }
     run.$("worldSeed").textContent = run.worldLabel(run.getActiveWorld());
-    run.registerWorld();
-    if (!fallen) run.writeSave();
+    if (!liveWorld) {
+      run.registerWorld();
+      if (!fallen) run.writeSave();
+    }
     run.saveTime = 0;
     run.clearSurvivalUiCache();
     for (const id of [

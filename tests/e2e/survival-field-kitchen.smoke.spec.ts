@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("A survey camp teaches its recipe and the campfire cooks the recovered berries", async ({ page }) => {
   test.setTimeout(60_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
   const pack = page.locator("#openPack");
   const recipe = page.locator('[data-craft="surveyGriddlecake"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ test("A survey camp teaches its recipe and the campfire cooks the recovered berr
       localStorage.setItem(key, JSON.stringify(save));
       return key;
     }, { x, y });
-    await start.click();
+    await launchSurvival(page);
     await expect(page.locator("#mapCoordinates")).toHaveText(`${x}, ${y}`);
     return key;
   }
@@ -59,9 +58,7 @@ test("A survey camp teaches its recipe and the campfire cooks the recovered berr
 
 test("A camp can cook all four dishes through research and keep them after reload", async ({ page }) => {
   test.setTimeout(60_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -84,7 +81,7 @@ test("A camp can cook all four dishes through research and keep them after reloa
     localStorage.setItem(key, JSON.stringify(save));
     return key;
   });
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openPack").click();
   for (const id of ["grainPorridge", "icefishChowder", "surveyGriddlecake", "winterleafInfusion"]) {
     const button = page.locator(`[data-craft="${id}"]`);

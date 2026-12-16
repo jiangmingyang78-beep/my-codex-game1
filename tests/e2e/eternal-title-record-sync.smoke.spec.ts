@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import {
   advanceEternalScene,
@@ -23,14 +24,14 @@ test("a menu left open in another tab shows a newly earned Eternal record", asyn
     );
   }, key);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   const mode = page.locator('[data-ocid="title.eternal_button"]');
   await expect(mode).toContainText("Best survival 0:00 · Most kills 6");
 
   const run = await context.newPage();
   try {
     await run.goto("/");
-    await adventure(run).click();
+    await launchAdventure(run);
     await observeEternalScene(run);
     await run.locator('[data-ocid="title.eternal_button"]').click();
     await button(run, "Start fighting").click();

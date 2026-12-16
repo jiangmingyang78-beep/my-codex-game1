@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const exportHint =
@@ -10,7 +11,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const openAdventure = () =>
-      page.locator('[data-ocid="title.adventure_button"]').click();
+      launchAdventure(page);
     await openAdventure();
     const group = page.getByRole("group", { name: "Adventure save files" });
     const exportButton = group.getByRole("button", { name: "Export Save" });

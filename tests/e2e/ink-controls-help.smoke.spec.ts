@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 for (const eternal of [false, true]) {
@@ -7,7 +8,7 @@ for (const eternal of [false, true]) {
   }) => {
     await page.setViewportSize({ width: 390, height: 650 });
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     if (eternal) {
       await page.locator('[data-ocid="title.eternal_button"]').click();
       await button(page, "Start fighting").click();

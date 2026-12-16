@@ -1,4 +1,5 @@
 import ReactDOM from "react-dom/client";
+import { launchIntent } from "./adapters/launchIntent";
 import { ErrorBoundary } from "./game/diagnostics/ErrorBoundary";
 import { installDiagnosticListeners } from "./game/diagnostics/listeners";
 import {
@@ -21,13 +22,17 @@ function showError(report: DiagnosticReport) {
 installDiagnosticListeners(showError);
 breadcrumb("The entrance to adventure with eternal night");
 let opening = false;
-async function enterAdventure() {
+async function enterAdventure(mode?: "continue" | "eternal") {
   if (opening || failed) return;
   opening = true;
   renderTitle();
   try {
     const { openAdventure } = await import("./adventureBootstrap");
     const { default: App } = await openAdventure();
+    if (mode) {
+      const { beginRun } = await import("./game/session/activeRun");
+      beginRun(mode);
+    }
     if (!failed)
       root.render(
         <ErrorBoundary>
@@ -43,8 +48,34 @@ async function enterAdventure() {
 function renderTitle() {
   root.render(
     <ErrorBoundary>
-      <LandingScreen open={enterAdventure} pending={opening} />
+      <LandingScreen open={() => void enterAdventure()} pending={opening} />
     </ErrorBoundary>,
   );
 }
-renderTitle();
+
+async function start() {
+  const url = new URL(location.href);
+  const intent = launchIntent(url);
+  if (url.searchParams.has("worlds")) {
+    const { showWorlds } = await import("./adapters/transitionCoordinator");
+    return showWorlds();
+  }
+  if (intent.kind === "eternal") return enterAdventure("eternal");
+  if (intent.kind !== "direct_legacy") {
+    const { startWorld } = await import("./adapters/transitionCoordinator");
+    if (await startWorld("adventure", intent)) await enterAdventure("continue");
+    return;
+  }
+  function direct() {
+    if (opening || location.hash !== "#adventure") return;
+    history.replaceState(null, "", location.pathname + location.search);
+    void enterAdventure();
+  }
+  window.addEventListener("hashchange", direct);
+  if (url.hash === "#adventure") direct();
+  else if (intent.entry === "adventure") await enterAdventure();
+  else renderTitle();
+}
+void start().catch((error) =>
+  showError(captureDiagnostic("Game start failed.", error)),
+);

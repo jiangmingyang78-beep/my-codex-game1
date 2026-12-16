@@ -1,10 +1,10 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async ({
   page,
 }) => {
   test.setTimeout(110_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const message = page.locator("#message");
   const site = "buried_waystation@0,-2";
   const marker = page.locator(`#landmarkTarget option[value="${site}"]`);
@@ -43,8 +43,7 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
       return rect.call(this, x, y, width, height);
     };
   });
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -64,7 +63,7 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
     return slot;
   });
   const enter = async () => {
-    await title.click();
+    await launchSurvival(page);
     await expect(marker).toHaveText("Buried Waystation · 26, -52");
   };
   const read = () =>

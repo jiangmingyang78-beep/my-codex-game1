@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 type Guest = { id: number; kind: string; x: number; y: number };
 
 async function openNight(page: Page, peaceful: boolean) {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -30,7 +29,7 @@ async function openNight(page: Page, peaceful: boolean) {
     file.survival.stock["shiwu-0004"] = 2;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, peaceful });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toContainText("52");
   const read = () => page.evaluate((key) =>
     JSON.parse(localStorage.getItem(key) ?? "null").survival, key);
@@ -41,7 +40,7 @@ async function openNight(page: Page, peaceful: boolean) {
       Object.assign(file.hero, { x: guest.x, y: guest.y });
       localStorage.setItem(key, JSON.stringify(file));
     }, { key, guest });
-    await title.click();
+    await launchSurvival(page);
     await expect(page.locator("#worldSeed")).toContainText("52");
   };
   return { read, revisit };

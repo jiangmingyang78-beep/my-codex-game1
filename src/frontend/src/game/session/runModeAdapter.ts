@@ -1,3 +1,5 @@
+import { liveWorld } from "@/adapters/liveWorld";
+import { readPast } from "@/adapters/pastAdapter";
 import {
   type GameEvent,
   type MetaState,
@@ -11,6 +13,7 @@ import {
   loadRun,
   saveRun,
 } from "@/core";
+import { encodeRun } from "@/core/runArchive";
 import {
   initEternalRun,
   stepEternalDirector,
@@ -117,6 +120,28 @@ function createAdventureModeAdapter(resume: boolean): IRunModeAdapter {
 }
 
 export function createRunModeAdapter(mode: StartMode): IRunModeAdapter {
+  if (liveWorld?.shard === "adventure") {
+    const world = liveWorld;
+    return {
+      isEternal: false,
+      prepare() {
+        if (!world.raw) throw new Error("No confirmed hero");
+        return {
+          base: getSystems(),
+          config: {},
+          snapshot: readPast(world.raw),
+        };
+      },
+      async save(_storage, state) {
+        if (state.status !== "playing" || world.frozen)
+          return { ok: false, reason: "run_ended" };
+        const savedAt = Date.now();
+        return (await world.save(encodeRun(state, savedAt, true)))
+          ? { ok: true, savedAt }
+          : { ok: false, reason: "storage_error" };
+      },
+    };
+  }
   return mode === "eternal"
     ? eternalModeAdapter
     : createAdventureModeAdapter(mode === "continue");

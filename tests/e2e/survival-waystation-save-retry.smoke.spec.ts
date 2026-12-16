@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const site = "buried_waystation@0,-2";
@@ -7,14 +8,12 @@ const resin = "cailiao-0026";
 test("A failed Buried Waystation save keeps the finds recoverable without replay", async ({
   page,
 }) => {
-  const start = page.locator('[data-ocid="title.survival_button"]');
   const destination = page.locator(`#landmarkTarget option[value="${site}"]`);
   const message = page.locator("#message");
   const raw = () => page.evaluate((key) => localStorage.getItem(key), slot);
   const saved = async () => JSON.parse((await raw()) ?? "null").survival;
 
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ test("A failed Buried Waystation save keeps the finds recoverable without replay
     save.survival.stock["gongju-0007"] = 1;
     localStorage.setItem(key, JSON.stringify(save));
   }, slot);
-  await start.click();
+  await launchSurvival(page);
   await expect(destination).toHaveText("Buried Waystation · 26, -52");
   await page.locator("#saveFarm").click();
   const before = await raw();
@@ -67,8 +66,7 @@ test("A failed Buried Waystation save keeps the finds recoverable without replay
     .poll(async () => (await saved()).stock[resin] ?? 0)
     .toBe(initialResin + 2);
 
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await expect(destination).toHaveText("Buried Waystation · 26, -52");
   await page.keyboard.press("e");
   await expect(message).toHaveText("Already explored: Buried Waystation.");

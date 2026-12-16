@@ -1,13 +1,13 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Crafting the Anchor Compass displays a bearing to the Ridge Beacon", async ({ page }) => {
   test.setTimeout(90_000);
   const runKey = "emberwood-torch:run:v1";
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const adventure = page.locator('[data-ocid="title.adventure_button"]');
   const compass = page.locator('[data-ocid="hud.anchor_compass"]');
   await page.goto("/");
-  await adventure.click();
+  await launchAdventure(page);
   await button("New Game").click();
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
   await expect(compass).toHaveCount(0);
@@ -22,7 +22,7 @@ test("Crafting the Anchor Compass displays a bearing to the Ridge Beacon", async
     return JSON.stringify(save);
   }, runKey);
   await button("Return to title").click();
-  await adventure.click();
+  await launchAdventure(page);
   const chooser = page.waitForEvent("filechooser");
   await button("Import Save").click();
   await (await chooser).setFiles({

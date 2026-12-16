@@ -1,11 +1,12 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Opening pause puts keyboard focus in the menu and excludes HUD controls", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   const pause = page.locator('button[aria-label="Pause"]');
   await pause.click();
@@ -22,7 +23,7 @@ test("Import review focuses Cancel first and gives focus back when cancelled", a
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   const enterImport = button(page, "Import Save");
   await enterImport.focus();
   const chooser = page.waitForEvent("filechooser");
@@ -44,7 +45,7 @@ test("Rejected Adventure import returns focus for a keyboard retry", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   const trigger = button(page, "Import Save");
   const chooser = page.waitForEvent("filechooser");
   await trigger.click();
@@ -71,7 +72,7 @@ test.describe("Eternal touch settings", () => {
     page,
   }) => {
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     await page.locator('[data-ocid="title.eternal_button"]').tap();
     await button(page, "Start fighting").tap();
     const touch = page.locator("[data-adventure-touch]");
@@ -92,7 +93,7 @@ test.describe("Eternal touch settings", () => {
     await expect(touch).toHaveCount(0);
     await expect(movement).toBeHidden();
     await page.reload();
-    await adventure(page).click();
+    await launchAdventure(page);
     await page.locator('[data-ocid="title.eternal_button"]').tap();
     await button(page, "Start fighting").tap();
     await expect(touch).toHaveCount(0);

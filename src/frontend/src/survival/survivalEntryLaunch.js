@@ -1,4 +1,5 @@
 // @ts-check
+import { liveWorld } from "../adapters/liveWorld";
 import { sourceFrozen } from "../adapters/storage/freeze";
 import { subscribeAudioMute } from "../audio/audioRuntime";
 import { brushCutoff, playProceduralCue } from "../audio/proceduralSounds";
@@ -66,7 +67,12 @@ export function launchSurvivalEntry(run) {
       : undefined,
   }));
 
-  run.changeMode("survival");
+  if (liveWorld) {
+    const seed = liveWorld.raw
+      ? JSON.parse(liveWorld.raw).survival.seed
+      : run.randomWorldId();
+    run.changeMode("survival", String(seed));
+  } else run.changeMode("survival");
 
   const brush = new InkGestureInput({
     canvas: run.canvas,
@@ -77,7 +83,10 @@ export function launchSurvivalEntry(run) {
         });
     },
     canUse: () =>
-      run.mode === "survival" && run.phase === "play" && !run.runtimeSuspended,
+      run.mode === "survival" &&
+      run.phase === "play" &&
+      !run.runtimeSuspended &&
+      !sourceFrozen(),
     ready: () => !(survivalInkState(run)?.cooldown > 0),
     tileSize: SIZE,
     toWorld: (x, y) => {
@@ -89,6 +98,11 @@ export function launchSurvivalEntry(run) {
       };
     },
   });
+  function freezeInput() {
+    brush.cancel();
+    run.clearGameplayInput();
+  }
+  if (liveWorld) window.addEventListener("emberwood:freeze", freezeInput);
   run.inkGestureFrame = () => {
     if (run.mode !== "survival" || run.phase !== "play") {
       brush.cancel();
@@ -103,9 +117,8 @@ export function launchSurvivalEntry(run) {
     canvas: run.canvas,
     suspend() {
       run.runtimeSuspended = true;
-      brush.cancel();
-      run.clearGameplayInput();
-      if (!sourceFrozen()) run.writeSave();
+      freezeInput();
+      if (!liveWorld?.frozen && !sourceFrozen()) run.writeSave();
     },
     resume() {
       run.last = 0;
@@ -119,10 +132,22 @@ export function launchSurvivalEntry(run) {
   });
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
+      window.removeEventListener("emberwood:freeze", freezeInput);
       unsubscribeMute();
       brush.destroy();
       lifecycle.dispose();
     });
 
-  requestAnimationFrame(run.frame);
+  const world = liveWorld;
+  if (!world) requestAnimationFrame(run.frame);
+  else
+    requestAnimationFrame((now) => {
+      try {
+        run.draw();
+        world.painted(run.canvas, run.serializeSave);
+        run.frame(now);
+      } catch (error) {
+        world.fail(error);
+      }
+    });
 }

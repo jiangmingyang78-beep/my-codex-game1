@@ -1,11 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 for (const hasSeeds of [true, false]) {
   test(`F1 explains how to sow tilled soil (seeds in pack: ${hasSeeds})`, async ({
     page,
   }) => {
-    await page.goto("/");
-    await page.locator('[data-ocid="title.survival_button"]').click();
+    await launchSurvival(page);
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
     await page.locator("#createWorld").click();

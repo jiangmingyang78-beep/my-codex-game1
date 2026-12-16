@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
@@ -75,7 +76,7 @@ test("E harvests the shown rift once, and the spent tile stays spent on reload",
 	expect(state.state.hero.light).toBeGreaterThan(20);
 	expect(state.ink.scars).toContain("27,25");
 	await button(page, "Return to title").click();
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect(page.locator("[data-hud-ink]")).toContainText(
 		"4 · Return to Ink",

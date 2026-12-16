@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const runKey = "emberwood-torch:run:v1";
@@ -8,13 +9,13 @@ const readSave = (page: Page) =>
 
 async function makeSave(page: Page) {
 	await page.goto("/");
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "New Game").click();
 	await button(page, "Pause").click();
 	await button(page, "Save progress").click();
 	await expect.poll(() => readSave(page)).not.toBeNull();
 	await button(page, "Return to title").click();
-	await adventure(page).click();
+	await launchAdventure(page);
 	const saved = await readSave(page);
 	if (!saved) throw new Error("Expected disposable Adventure save");
 	return saved;
@@ -49,7 +50,7 @@ test("A successful fresh import focuses Continue Game and Enter starts the impor
 	try {
 		const fresh = await context.newPage();
 		await fresh.goto(title);
-		await adventure(fresh).click();
+		await launchAdventure(fresh);
 		await expect(button(fresh, "New Game")).toBeEnabled();
 		await expect(button(fresh, "Continue Game")).toBeDisabled();
 		await choose(fresh, json);

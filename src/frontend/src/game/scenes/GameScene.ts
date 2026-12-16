@@ -1,3 +1,5 @@
+import { liveWorld } from "@/adapters/liveWorld";
+import { encodeRun } from "@/core/runArchive";
 import { summarizeRunSnapshot } from "@/core/snapshot";
 import Phaser from "phaser";
 import { preloadIceImpact } from "../atmosphere/IceImpactLayer";
@@ -86,6 +88,16 @@ export class GameScene extends Phaser.Scene {
     }
     this.session = session;
     this.view = this.build();
+    const world = liveWorld;
+    if (world) {
+      this.view.render(this.screen, this.time.now / 1000, 0, 0);
+      this.game.events.once(Phaser.Core.Events.POST_RENDER, () => {
+        if (this.view && this.session === session)
+          world.painted(this.game.canvas, () =>
+            encodeRun(session.state, Date.now(), true),
+          );
+      });
+    }
   }
   private build(): GameSceneView {
     const { state, eternal } = this.session;
@@ -126,6 +138,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.loading && !uiStore.get().error) this.scene.start(SCENE.title);
       return;
     }
+    if (liveWorld?.frozen) return;
     const sec = Math.min(deltaMs / 1000, 0.1);
     if (import.meta.env.DEV && devFrame.paused && !devFrame.stepping) {
       view.render(this.screen, time / 1000, 0, 0);
@@ -243,12 +256,16 @@ export class GameScene extends Phaser.Scene {
         this.scene.start(SCENE.title);
       },
       restartScene: (data) => {
+        if (liveWorld) {
+          location.reload();
+          return;
+        }
         this.scene.restart(data);
       },
     });
   }
   private away(): void {
-    if (!this.session.playing) return;
+    if (liveWorld?.frozen || !this.session.playing) return;
     void this.session.save();
     if (this.screen === "playing" && (!import.meta.env.DEV || !devFrame.paused))
       this.setScreen("paused");

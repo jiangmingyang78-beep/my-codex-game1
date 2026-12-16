@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import { createHash } from "node:crypto";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 for (const reduced of [true, false]) {
@@ -10,7 +11,7 @@ for (const reduced of [true, false]) {
       reducedMotion: reduced ? "reduce" : "no-preference",
     });
     await page.goto("/?light2d=1");
-    await adventure(page).click();
+    await launchAdventure(page);
     await expect
       .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
       .toBe(true);

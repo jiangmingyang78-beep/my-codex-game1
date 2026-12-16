@@ -1,12 +1,11 @@
+import { launchSurvival } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 type Scenario = "feed" | "eggs" | "bed" | "dusk" | "night" | "raid";
 
 async function restoreAtCamp(page: Page, scenario: Scenario) {
-  const title = () => page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title().click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -44,7 +43,7 @@ async function restoreAtCamp(page: Page, scenario: Scenario) {
     survival.raid.day = scenario === "raid" ? 1 : 2;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, scenario });
-  await title().click();
+  await launchSurvival(page);
   await expect(page.locator("#openPack")).toBeVisible();
   const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), key);
   const interactLeft = async () => {

@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const key = "emberwood-torch:touch-controls:v1";
@@ -8,7 +9,7 @@ test("Temporary touch settings can be saved again without changing them", async 
   page,
 }) => {
   const start = async () => {
-    await adventure(page).tap();
+    await launchAdventure(page);
     await page.locator('[data-ocid="title.eternal_button"]').tap();
     await button(page, "Start fighting").tap();
   };

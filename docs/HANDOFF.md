@@ -1,4 +1,6 @@
-# Tool & Changed Files
+# Tool & changed files
+
+PR #52 同步 9ede854。保留 Forest Edge 的离屏暂停、深度排序缓存、路径预览及主线形态与事务状态。七项验证和入口测试通过，触屏钓鱼复验 3/3。继续等待 GitHub 检查，保留草稿。
 
 ## PR #52 · 浏览器回归
 
@@ -18,40 +20,40 @@
 - 尚未执行全量跨浏览器回归及远端 CI。后续可复查知识系统大包警告与现有依赖例外，保持已发布存档的读取与迁移兼容。
 
 Codex · CI review on 0211393 · #44 → #45 → #47 → #48. Previous R11 handoff at 1f0fcba:docs/HANDOFF.md.
+Codex · Stage C / pack 3a · branch `arch/pack-c-3a-transitions`, based on main 5cd8318 (#50). Previous CI record at `5cd8318:docs/HANDOFF.md`.
+Counts below are lines. A star flags files at or above 240. Use `git diff --name-only -z 5cd8318 HEAD | xargs -0 wc -l` for the full inventory.
 
-- `.github/workflows/` ci-e2e.yml (268, ≥240), ci-pr.yml (86), ci.yml (253, ≥240), deploy-pages.yml (190)
-- `docs/` ci-balancing.md (105), ci-pages.md (95), ci-push-dedup.md (60), ci-timeline.md (71)
-- `scripts/ci/balancing/` history.mjs (133), run-plan.mjs (88), run-replay.mjs (100), weights-6.json (268, ≥240)
-- `scripts/ci/push-dedup/` decide.mjs (122), query.mjs (68), run-check.mjs (26)
-- `scripts/ci/timeline/` analyze.mjs (116), index.mjs (59), markdown.mjs (37), workflow.mjs (107)
-- `scripts/` plan-browser-matrix.mjs (91)
-- `tests/` ciBalancing.test.js (119), ciPages.test.js (210), ciPushDedup.test.js (132), ciPushDedupWorkflow.test.js (67), ciTimeline.test.js (176)
-- `tests/fixtures/ci-pages/` history.json (53)
-- `tests/fixtures/ci-push-dedup/` verified.mjs (55)
-- `tests/fixtures/ci-timeline/` quality-94.json (45), timings-94.json (9)
-- docs/HANDOFF.md (40 lines)
+- `src/frontend/src/adapters/` launchIntent 62, enterWorld 12, liveWorld 43, worldMenu 136, worldText 42, worldSession 68.
+- Adapters continued · pastAdapter 41, presentAdapter 37, futureAdapter 20, transitionCoordinator 270*, storage/world 289*.
+- `main.tsx` 81, game/ui/GameUi 91, TitleScreen 242*, game/session/activeRun 91, runModeAdapter 148, game/scenes/GameScene 282*.
+- `survival/` main 119, save 269*, survivalEntryFrame 101, survivalEntryLaunch 153, survivalEntryModeChange 201.
+- `features/forestEdge/view/` ForestMap 132, cavernArt 105, entry 10, mapPainter 159, session 254*, useForestControls 107.
+- `src/frontend/` phaser-source-build 120, tests/adventure-probes 111, adventure-regression 299*, spatial-stress 146.
+- `tests/` launchIntent.test 50, phaserStreaming.test 87. E2E launch 12, adventure-save-fixture 73, hmr-fixture 25, ink-render-fixture 39, portable-save-fixture 135, snow-night-fixture 247*.
+- Wind envelope and static mix trim · game/audio/survivalWind 178, tests/audio/feedbackRouting.test 67.
+- 213 new or edited specs. Largest files · world-transitions 280*, portable-save 280*, survival-fishing-feedback 250*, crafting-filters 243*.
+- `docs/E2E_LAUNCH_AUDIT_V2.md` 118 (reconstructed from base), `docs/handoffs/pack-c-transitions.md` 68, this file 39.
 
-# Verified Items
+# Verified items
 
-- Node 22.24.0, pnpm 10.26.1, Playwright 1.58.2. Frozen installs, seven local gates, production, Knip, dependency budget, three golden tapes, actionlint and diff checks.
-- PRs #44, #45 and #47 passed Linux, Windows, 6 native production shards (1,040 tests), 2 visual tests, mobile, touch, performance and final acceptance.
-- Timeline replay of Pages run 49523125112 attempt 2 excludes copied jobs with new IDs. One production shard ran for 996 s. Twelve shards carried over, including visual.
-- Push observation preserved both platform jobs. Six-shard paired discovery matched all 1,040 production IDs per arm. Missing twelve-shard weights selected native.
-- Pages checks cover early and late supersession, malformed outputs, failed checks, API errors, reruns and approval races with offline inputs.
+- Node 22.24.0, pnpm 10.26.1, Chromium. TypeScript, native, Biome, SWC, dependency checks, data, hygiene, Knip, 1,153 units, 3 tapes, build, production and bundle checks passed.
+- Production entrypoints have no test hooks. Gzip total 1,521,001 B. Biggest JS 161,582 B. Unused Phaser Matter import removed from the Arcade-only build.
+- Eight transition tests passed at both root and the local Pages subpath. Each pair of eras completed two round trips, including coordinate, health and inventory checks.
+- Production batch 228/228 after reruns, development 16/16, smoke 8/8, touch and desktop 6/6, ink 16/16, original screenshots 2/2. See PR #51 for final results on the remaining groups.
 
-# Unverified & Known Risks
+# Unverified & known risks
 
-- #45 passed after failed-job reruns for Windows title startup timeouts and a simulated clock race in Ocean of Milk. No test or limit changed. Monitor recurrences.
-- Real stale pushes, protected approval races, merge queue, manual paired trials and equivalent Push skipping remain unverified. A running matrix can finish after main advances.
-- R11 hardware WebGL pacing and the real-device impact of the terrain bake still need measurement.
+- Local tests used Chromium. Check PR #51 for remote CI. No live Pages release, device testing or power-loss simulation. Autosaves require time to finish the browser lock and publication.
+- No original V2 audit or translation service at this base. See the reconstructed 92-spec audit and the English-first document language dictionary.
+- The existing v6 quota and fallback lock limitations still apply. Recovery offers a raw download and known good worlds. No silent legacy migration.
 
-# Locked Interfaces & Constraints
+# Locked interfaces & constraints
 
-- Preserve v1 timing artifacts, planBrowserMatrix(parts, list), PR 6 / main 12 plus independent visual, one worker, zero production retries, 105% and Windows P95.
-- Default Push observation. Keep CI_PUSH_DEDUP disabled. Native remains the default. Only manual experiments on main can use reviewed weights.
-- Preserve artifact IDs, pages serialization, both final ref checks, and the verified/superseded contract. Unknown early tips continue checks. Unknown final tips block release.
+- Routes are relative. Keep the homepage lightweight. Use `./?worlds` or Adventure Mode → Worlds. Preserve device progression and all three legacy entrypoints.
+- Publish v6 only after a valid rendered frame. A pending ticket belongs to its transaction. Source input and lifecycle saves stay frozen during transfer.
+- Each era owns its body, inventory, coordinates and renderer. Never copy an adventurer's run into the survival or forest slot.
 
-# Next Turn Tasks
+# Next tasks
 
-1. Check the latest Pages runs for supersession, deployment evidence and repeated browser failures before changing any rollout.
-2. Collect ten comparable same-build pairs per shard count and review coverage, slowest shard and cumulative cost before any decision.
+1. For stage D, use the reconstructed audit to update homepage-specific behavior tests alongside the three-button UI. Keep shared launch helpers independent.
+2. Exercise long-lived storage and real mobile background/restore behavior before release.

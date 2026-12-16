@@ -1,9 +1,10 @@
+import { launchAdventure } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function openEternal(page: Page) {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   return page.getByRole("region", { name: "Eternal Mode loadout" });
 }

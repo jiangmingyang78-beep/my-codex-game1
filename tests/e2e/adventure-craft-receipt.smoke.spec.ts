@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function installReceiptProbe(page: Page) {
@@ -69,7 +70,7 @@ for (const count of [1, 2]) {
       ration: 18 + count,
     });
     await button(page, "Return to title").click();
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "Continue Game").click();
     await expect(
       page.getByRole("button", {

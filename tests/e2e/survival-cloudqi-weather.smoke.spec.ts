@@ -1,13 +1,12 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("The Cloud Qi reading matches the live weather and labels tomorrow's severe forecast", async ({
   page,
 }) => {
   test.setTimeout(115_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
   const slot = "emberwood-survival-1:g6-52";
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -41,7 +40,7 @@ test("The Cloud Qi reading matches the live weather and labels tomorrow's severe
       },
       { slot, original, fixture },
     );
-    await title.click();
+    await launchSurvival(page);
     await expect(page.locator("#weatherLabel")).toHaveText(fixture.weather);
     await page.locator("#omenOpen").click();
     const panel = page.locator("#omenBook");

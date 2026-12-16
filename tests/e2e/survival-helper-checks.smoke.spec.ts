@@ -1,11 +1,10 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startWithFeeder(page: Page, dryPlot: boolean) {
   await page.clock.install();
-  const mode = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await mode.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -28,7 +27,7 @@ async function startWithFeeder(page: Page, dryPlot: boolean) {
     localStorage.setItem(found, JSON.stringify(save));
     return found;
   }, dryPlot);
-  await mode.click();
+  await launchSurvival(page);
   const status = page.locator("#critterWorkStatus");
   await expect(status).toBeVisible();
   return {

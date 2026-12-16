@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Ink Rift shows the actual partial refill, caps Wood and stays spent", async ({
@@ -71,7 +72,7 @@ test("Ink Rift shows the actual partial refill, caps Wood and stays spent", asyn
   expect(saved.ink.scars).toContain("27,25");
   await button(page, "Return to title").click();
   await page.evaluate(() => Reflect.get(window, "inkRiftReceipts").clear());
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(hud).toContainText("4 · Return to Ink");
   await page.keyboard.press("e", { delay: 120 });

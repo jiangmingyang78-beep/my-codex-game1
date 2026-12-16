@@ -1,9 +1,10 @@
+import { launchAdventure } from "./launch";
 import { writeFile } from "node:fs/promises";
 import type { GameSceneView } from "@/game/scenes/GameSceneView";
 import type { RunSession } from "@/game/session/RunSession";
 import type { Page, TestInfo } from "@playwright/test";
 import { PNG } from "pngjs";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect } from "./browser-fixture";
 
 const WIDTH = 400;
@@ -41,7 +42,7 @@ export async function setup(
       ...extra,
     })}`,
   );
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.waitForFunction(() =>
     Boolean(window.__EMBERWOOD_TEST__?.getAdventureScene?.()),
   );

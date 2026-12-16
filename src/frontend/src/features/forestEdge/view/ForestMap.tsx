@@ -1,3 +1,4 @@
+import { liveWorld } from "@/adapters/liveWorld";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { height, width } from "../sim/state";
 import { makePainter } from "./mapPainter";
@@ -18,7 +19,10 @@ export function ForestMap({ session }: { session: ForestSession }) {
   useEffect(() => {
     const surface = canvas.current;
     if (!surface) return;
-    const paint = makePainter(surface);
+    const paint = makePainter(
+      surface,
+      liveWorld?.form.kind === "deer" ? "deer" : "hero",
+    );
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | undefined;
     let last = -1;
@@ -61,6 +65,9 @@ export function ForestMap({ session }: { session: ForestSession }) {
     }
     if (!motion.matches) draw();
     updateMotion();
+    liveWorld?.painted(surface, () =>
+      JSON.stringify(session.getSnapshot().state),
+    );
     const stop = session.subscribe(() => {
       if (!pendingPaint) draw();
     });

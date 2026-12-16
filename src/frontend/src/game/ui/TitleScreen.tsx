@@ -1,3 +1,4 @@
+import { worldText } from "@/adapters/worldText";
 import { loadGameData } from "@/core/gameData";
 import { aggregateDifficultyContracts } from "@/systems/combat/difficultyContracts";
 import { ArrowLeft } from "lucide-react";
@@ -110,6 +111,9 @@ export function TitleScreen({
               <span className="font-pixel text-sm font-bold text-ember">
                 Adventure Mode
               </span>
+              <a href="./?worlds" className="text-sm text-frost">
+                {worldText.worlds}
+              </a>
               <PixelButton
                 variant="ghost"
                 onClick={() => {

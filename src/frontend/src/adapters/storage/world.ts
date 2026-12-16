@@ -248,6 +248,7 @@ export function openWorld(options: Options) {
     return {
       status: "preview" as const,
       shard: p.intent.shard,
+      form: p.intent.descent.route.targetForm,
       raw,
       confirm(firstFrame: boolean) {
         if (firstFrame !== true) return abort(ticket);

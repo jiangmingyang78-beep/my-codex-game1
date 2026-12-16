@@ -1,10 +1,11 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Locked heroes expose the unlock condition before keyboard selection", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await launchAdventure(page);
 
 	const roster = page.getByRole("group", { name: "Choose a hero" });
 	const gale = roster.getByRole("button", { name: /Gale.*Locked/ });

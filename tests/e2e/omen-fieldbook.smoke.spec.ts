@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -34,8 +35,7 @@ test("Build a seismoscope after site-specific guidance and recover its notes", a
   page,
 }) => {
   test.setTimeout(100_000);
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

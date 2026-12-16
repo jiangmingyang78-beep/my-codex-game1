@@ -1,12 +1,13 @@
+import { launchAdventure } from "./launch";
 import type { Locator, Page } from "@playwright/test";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test.use({ viewport: { width: 568, height: 320 } });
 
 async function startEternal(page: Page) {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Free selection").click();
   await button(page, "Select all").click();

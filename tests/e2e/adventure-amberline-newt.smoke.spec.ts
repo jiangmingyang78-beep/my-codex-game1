@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
   type AdventureSceneImage,
-  adventure,
+
   button,
   restore,
 } from "./adventure-save-fixture";
@@ -106,7 +107,7 @@ test("Amberline Newt wades along the Hollow's mud bank, outside combat and saves
   expect(save).not.toMatch(/amberline|newt/i);
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect
     .poll(() => actor(page))

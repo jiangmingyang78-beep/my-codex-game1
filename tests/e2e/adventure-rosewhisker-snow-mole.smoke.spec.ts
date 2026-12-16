@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
 	type AdventureSceneImage,
-	adventure,
+
 	button,
 	restore,
 } from "./adventure-save-fixture";
@@ -97,7 +98,7 @@ test("The Rosewhisker Snow Mole peeks from the Hollow bank and stays out of the 
 	expect(saved).not.toMatch(/rosewhisker[- ]snow[- ]mole/i);
 	await button(page, "Return to title").click();
 	await expect.poll(() => sighting(page)).toHaveLength(0);
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect.poll(() => sighting(page)).toEqual([still]);
 });

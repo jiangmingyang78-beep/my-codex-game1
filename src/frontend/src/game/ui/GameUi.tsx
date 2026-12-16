@@ -29,6 +29,16 @@ export function GameUi({ initialAdventure }: { initialAdventure: boolean }) {
   useEffect(() => {
     if (screen !== "title") setAdventureOpen(false);
   }, [screen]);
+  useEffect(() => {
+    function direct() {
+      if (screen !== "title" || location.hash !== "#adventure") return;
+      history.replaceState(null, "", location.pathname + location.search);
+      setAdventureOpen(true);
+    }
+    direct();
+    window.addEventListener("hashchange", direct);
+    return () => window.removeEventListener("hashchange", direct);
+  }, [screen]);
   return (
     <div
       className="emberwood-ui game-play-overlay pointer-events-none absolute inset-0 overflow-hidden"

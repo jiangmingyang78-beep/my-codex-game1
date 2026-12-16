@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -16,7 +17,7 @@ test("An early New Game click waits through a slow first load", async ({
   });
   try {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "New Game").click();
     await expect.poll(() => requestSeen).toBe(true);
     // Exceed the regular five-second handoff while a real boot asset is pending.
@@ -40,7 +41,7 @@ test("A stalled warm handoff still times out and can return to title", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.waitForFunction(() => {
     const Phaser = Reflect.get(window, "Phaser");
     const systems = Phaser?.Scenes?.Systems?.prototype;

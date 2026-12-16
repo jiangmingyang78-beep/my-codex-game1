@@ -1,9 +1,7 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
-test("Woodworking distinguishes a missing, distant and usable Research Table", async ({
-  page,
-}) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
+test("Woodworking distinguishes a missing, distant and usable Research Table", async ({ page }) => {
   const open = page.locator("#openTech");
   const close = page.locator("#closeTech");
   const workshop = page.locator('button[data-research="workshop"]');
@@ -13,8 +11,7 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
     await expect(workshop).toHaveText(message, { timeout: 2500 });
     await expect(herbalism).toHaveText("Research required: Woodworking");
   };
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#survivalPreset").selectOption("standard");
@@ -37,7 +34,7 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
     localStorage.setItem(key, JSON.stringify(file));
     return key;
   });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
   await open.click();
   await checkBlocked("Move closer to the Research Table");
@@ -55,7 +52,7 @@ test("Woodworking distinguishes a missing, distant and usable Research Table", a
     });
     localStorage.setItem(key, JSON.stringify(file));
   }, key);
-  await title.click();
+  await launchSurvival(page);
   await open.click();
   await expect(workshop).toHaveText("Research");
   await expect(workshop).toBeEnabled();

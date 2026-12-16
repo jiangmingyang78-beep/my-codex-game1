@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const key = "emberwood-torch:run:v1";
@@ -20,7 +21,7 @@ test("Modified number shortcuts leave the active Ember Boon pending", async ({
     localStorage.setItem(slot, JSON.stringify(save));
   }, key);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   const offer = page.getByRole("dialog", { name: "Choose an Ember Boon" });
   const first = offer.getByRole("button", { name: /Cinder Stride/ });

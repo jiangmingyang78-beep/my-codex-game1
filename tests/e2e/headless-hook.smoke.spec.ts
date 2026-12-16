@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, test } from "./browser-fixture";
@@ -20,7 +21,7 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
 
   await test.step("Start Adventure from the title screen", async () => {
     await page.goto("/");
-    await page.locator(ocid("title.adventure_button")).click();
+    await launchAdventure(page);
     const newGame = page.locator(ocid("title.new_game_button"));
     await expect(newGame).toBeVisible({ timeout: 75_000 });
     await expect(newGame).toBeEnabled({ timeout: 20_000 });

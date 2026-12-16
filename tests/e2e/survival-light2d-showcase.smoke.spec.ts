@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -91,7 +92,7 @@ test("Forced Canvas still runs Survival, saves, and opens the showcase", async (
 
 test("Adventure opens the showcase after the scene starts", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.new_game_button"]').click();
   await expect(page.getByText(/Objective:/).first()).toBeVisible();
   await page.keyboard.press("F9");

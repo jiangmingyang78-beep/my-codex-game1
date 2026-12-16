@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -34,9 +35,7 @@ test("Survival keeps its blizzard and enemy telegraph when screen shake is switc
     };
   });
 
-  const survival = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await survival.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -71,7 +70,7 @@ test("Survival keeps its blizzard and enemy telegraph when screen shake is switc
     localStorage.setItem(key, JSON.stringify(save));
     localStorage.setItem("emberwood-auto-attack", "off");
   });
-  await survival.click();
+  await launchSurvival(page);
   await expect(page.locator("#weatherLabel")).toHaveText(
     "White Abyss Blizzard",
   );

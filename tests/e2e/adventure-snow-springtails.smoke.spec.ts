@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { type AdventureSceneImage, adventure, button, restore } from "./adventure-save-fixture";
+import { type AdventureSceneImage, button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function visitBank(page: Page, elapsed: number, weather: string) {
@@ -97,7 +98,7 @@ test("Original Snow Springtails hop on the sunny bank, with no save or gameplay 
   expect(save).not.toMatch(/springtail/i);
   await button(page, "Return to title").click();
   await expect.poll(() => actors(page)).toHaveLength(0);
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

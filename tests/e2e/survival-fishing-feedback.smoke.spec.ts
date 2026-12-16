@@ -78,12 +78,17 @@ test.describe("Touch fishing", () => {
     expect(box?.width).toBeGreaterThanOrEqual(44);
     await action.tap();
     await expect(action).toHaveAttribute("data-phase", "waiting");
-    // This is a game-clock event, not a wall-clock performance check.
-    await expect(action).toHaveAttribute("data-phase", "bite", {
-      timeout: 20_000,
-    });
-    await expect(action).toHaveText("Reel in!");
-    await action.tap();
+    // Capture the live target on the first bite frame. Locator retries can
+    // otherwise consume the short bite window on a busy runner.
+    const bite = await page.waitForFunction(() => {
+      const button = document.querySelector("#iceFishingAction");
+      if (button?.getAttribute("data-phase") !== "bite") return false;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return { label: button.textContent, x: x + width / 2, y: y + height / 2 };
+    }, undefined, { timeout: 20_000 });
+    const target = await bite.jsonValue();
+    expect(target.label).toBe("Reel in!");
+    await page.touchscreen.tap(target.x, target.y);
     await expect(message).toHaveText(/^Caught .+\.$/);
   });
 });

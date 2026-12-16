@@ -72,3 +72,16 @@ test("Phaser streaming batches advance across frames, wrap, and restart after re
     ["write", 0, 24], ["draw", 0, 2], ["draw", 2, 1],
   ]);
 });
+
+test("Adventure keeps Arcade without importing the unused Matter runtime", () => {
+  const path = packageRequire.resolve("./physics");
+  const code = phaserSourceBuild().transform(readFileSync(path, "utf8"), path);
+  const physics = { exports: {} };
+  const imports = [];
+  compileFunction(code, ["module", "require"])(physics, (name) => {
+    imports.push(name);
+    return name;
+  });
+  assert.deepEqual(imports, ["./arcade"]);
+  assert.equal(physics.exports.Arcade, "./arcade");
+});

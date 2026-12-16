@@ -1,11 +1,10 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Survival keeps keyboard focus on remaining fishing trades", async ({
   page,
 }) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -35,7 +34,7 @@ test("Survival keeps keyboard focus on remaining fishing trades", async ({
       return JSON.parse(raw).survival.stock;
     }, key);
   const before = await read();
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openPack").click();
 
   const bell = page.locator('[data-exchange="oldCopperBell"]');

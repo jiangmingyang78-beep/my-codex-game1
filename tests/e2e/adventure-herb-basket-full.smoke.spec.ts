@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("the herb basket identifies the intact reward when both herbs do not fit", async ({
@@ -66,7 +67,7 @@ test("the herb basket identifies the intact reward when both herbs do not fit", 
   expect(await save()).toEqual({ count: 20, picked: 1 });
 
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await inspect.click();
   expect(await save()).toEqual({ count: 20, picked: 1 });

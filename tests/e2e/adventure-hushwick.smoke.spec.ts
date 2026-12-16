@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const saveKey = "emberwood-torch:run:v1";
@@ -18,7 +19,7 @@ async function openOffer(page: Page, rank: number) {
     localStorage.setItem(saveKey, JSON.stringify(save));
   }, { saveKey, rank });
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   return page.getByRole("dialog", { name: "Choose an Ember Boon" });
 }

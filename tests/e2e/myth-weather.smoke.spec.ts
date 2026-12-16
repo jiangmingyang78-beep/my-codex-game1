@@ -1,11 +1,10 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("generation-six saves restore folklore weather in the live Survival HUD", async ({
   page,
 }) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -24,7 +23,7 @@ test("generation-six saves restore folklore weather in the live Survival HUD", a
     };
     localStorage.setItem(slot, JSON.stringify(save));
   }, key);
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#weatherLabel")).toHaveText(
     "Fox Wedding Sunshower",
   );

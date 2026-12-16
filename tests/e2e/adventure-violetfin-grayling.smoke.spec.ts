@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
   type AdventureSceneImage,
-  adventure,
+
   button,
   restore,
 } from "./adventure-save-fixture";
@@ -114,12 +115,12 @@ test("Violetfin Grayling holds below the western brook ice, follows reduced moti
 
   await button(page, "Return to title").click();
   await expect.poll(() => sighting(page)).toHaveLength(0);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => sighting(page)).toEqual([still]);
   await button(page, "Pause").click();
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await button(page, "Start fighting").click();
   await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });
