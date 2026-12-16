@@ -1,5 +1,5 @@
-import type { Form, Route } from "@/timeline/types";
-import { futureAdapter } from "./futureAdapter";
+import type { Command, Form, Route } from "@/timeline/types";
+import { futureAdapter, prepareFuture } from "./futureAdapter";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
 import { type LiveWorld, installWorld } from "./liveWorld";
 import { pastAdapter } from "./pastAdapter";
@@ -7,6 +7,7 @@ import type { Shard } from "./storage/codecs";
 import { freezeSource } from "./storage/freeze";
 import { token } from "./storage/lock";
 import type { openWorld } from "./storage/world";
+import { checkpointCommands, descentFor } from "./worldActions";
 import { controls, failure, recent, worldMenu } from "./worldMenu";
 import { directory, inspect, shardFor } from "./worldSession";
 
@@ -121,7 +122,10 @@ function mount(
     () => live.fail(new Error("frame timeout")),
     30000,
   );
-  async function persist(value: string) {
+  async function persist(
+    value: string,
+    commands: readonly Command[] = checkpointCommands(live),
+  ) {
     inspect(shard, value, form);
     const result = await world.write(
       {
@@ -129,12 +133,16 @@ function mount(
         txId: token(),
         expectedRev: rev,
         shard,
+        commands,
       },
       value,
     );
     if (result.status !== "committed") throw new Error("publication failed");
     rev = result.rev;
     live.raw = value;
+    const check = world.load();
+    live.current = check.current;
+    live.journal = check.journal;
   }
   async function ready(value: string, snapshot: () => string) {
     const actual = inspect(shard, value, form);
@@ -161,6 +169,8 @@ function mount(
       failed
     )
       throw new Error("world changed");
+    live.current = check.current;
+    live.journal = check.journal;
     history.replaceState(null, "", worldUrl(shard, id));
     localStorage.setItem(recent, id);
     controls(
@@ -188,6 +198,8 @@ function mount(
     else if (target.era === "future") candidate = futureAdapter.create();
     else if (target.era === "past") candidate = pastAdapter.create(target);
     else throw new Error("missing camp");
+    if (target.era === "future")
+      candidate = prepareFuture(candidate, live.journal, live.presentDay);
     inspect(next, candidate, target);
     const txId = token();
     let route: Route;
@@ -202,7 +214,7 @@ function mount(
         shard: next,
         txId,
         expectedRev: rev,
-        descent: { txId, route },
+        descent: descentFor(current, route, txId),
       },
       candidate,
     );
@@ -218,16 +230,27 @@ function mount(
       throw error;
     }
   }
+  const loaded = world.load();
   const live: LiveWorld = {
+    worldId: id,
+    current: loaded.current,
+    journal: loaded.journal,
+    get presentDay(): number {
+      return Math.max(
+        live.readDay?.() ?? 1,
+        live.journal.events.at(-1)?.presentDay ?? 1,
+      );
+    },
     shard,
     form,
     raw,
     frozen: true,
-    save(value) {
+    save(value, commands) {
       if (live.frozen) return Promise.resolve(false);
+      const batch = checkpointCommands(live, commands);
       const task = queue.then(() => {
         if (failed) throw new Error("closed");
-        return persist(value);
+        return persist(value, batch);
       });
       queue = task.catch(live.fail);
       return task.then(

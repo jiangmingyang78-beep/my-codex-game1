@@ -1,3 +1,5 @@
+import { liveWorld } from "@/adapters/liveWorld";
+import { cellarId, hasBlueprint } from "@/adapters/pastAnchor";
 import { type RunState, type Systems, itemName } from "@/core";
 import { maxCampLevel } from "@/systems/crafting";
 import { isEternalRun } from "@/systems/eternal/eternalRuntime";
@@ -6,6 +8,7 @@ import {
   countBeaconSeals,
   gateAccess,
 } from "@/systems/world/dawn";
+import { pastText } from "../world/pastAnchorText";
 
 const campLevelCaps = new WeakMap<Systems["data"], number>();
 
@@ -64,6 +67,16 @@ export function interactionGuidance(
         ? action("Light the fire station")
         : action("Fire station: craft a Relay Brazier at the main campfire");
     case "story_prop":
+      if (
+        id === cellarId &&
+        liveWorld?.form.era === "past" &&
+        liveWorld.current
+      )
+        return action(
+          hasBlueprint(liveWorld.current.events)
+            ? pastText.recorded
+            : pastText.inspect,
+        );
       return action("Inspect the relic");
     case "explosive_barrel":
       return state.changesByObjectId[id]?.opened

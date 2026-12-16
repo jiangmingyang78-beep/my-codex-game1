@@ -46,10 +46,7 @@ function readLandingProgress() {
   }
 }
 
-export function LandingScreen({
-  open,
-  pending,
-}: { open: () => void; pending: boolean }) {
+export function LandingScreen({ pending }: { pending: boolean }) {
   const [{ hasSave, unlockCount, notes }, update] =
     useState(readLandingProgress);
   useEffect(() => {
@@ -70,14 +67,8 @@ export function LandingScreen({
           hasSave={hasSave}
           crossModeUnlockCount={unlockCount}
           crossModeUnlockTotal={survivalUnlocks.length}
-          onAdventure={open}
           pending={pending}
         />
-        {!hasSave && (
-          <p className="text-center text-xs text-muted-foreground">
-            No saved game
-          </p>
-        )}
       </TitleShell>
     </main>
   );

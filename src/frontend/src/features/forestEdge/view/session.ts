@@ -1,8 +1,13 @@
-import { readFuture } from "@/adapters/futureAdapter";
+import {
+  eastProjection,
+  observeCanal,
+  readFuture,
+} from "@/adapters/futureAdapter";
 import { liveWorld } from "@/adapters/liveWorld";
 import { worldText } from "@/adapters/worldText";
 import { bayTrail } from "../sim/backbay";
 import { type Action, choosePlan, interact, step } from "../sim/commands";
+import { deerPath } from "../sim/deer";
 import { advance } from "../sim/ecology";
 import { startWithLegacy } from "../sim/legacy";
 import { floodedShoalNotice } from "../sim/shoalGuide";
@@ -16,6 +21,7 @@ import {
   landmarks,
 } from "../sim/state";
 import { homeTrail, near, position, route, walkingRoute } from "../sim/terrain";
+import { deerText } from "./deerText";
 import { floodedCrossingNotice } from "./walkNotice";
 
 import { openForestCheckpoint, saveConflict, saved } from "./forestCheckpoint";
@@ -25,6 +31,12 @@ const noRoute =
   "No route reaches that tile. Try going around along the field path.";
 
 export class ForestSession {
+  readonly east =
+    liveWorld?.form.kind === "deer"
+      ? eastProjection(liveWorld.journal, liveWorld.presentDay)
+      : null;
+  private observing = false;
+  private running = false;
   private state;
   private status;
   private target: Point | null = null;
@@ -45,7 +57,10 @@ export class ForestSession {
           status: saved,
           write: (state: ForestState) => {
             if (world.frozen) return saveConflict;
-            const task = world.save(JSON.stringify(state));
+            const commands = this.observing
+              ? observeCanal(world.journal)
+              : undefined;
+            const task = world.save(JSON.stringify(state), commands);
             this.saving = task;
             void task.then((ok) => {
               if (this.saving !== task) return;
@@ -67,6 +82,8 @@ export class ForestSession {
     return {
       state,
       target: this.target,
+      running: this.running,
+      observing: this.observing,
       status: this.saving ? worldText.saving : this.status,
     };
   }
@@ -138,7 +155,31 @@ export class ForestSession {
     }
   }
 
+  toggleRun() {
+    this.running = !this.running;
+    this.publish(this.snapshot.state);
+  }
+
+  observe() {
+    this.observing = !this.observing;
+    if (this.observing) this.commit(true);
+    else this.publish(this.snapshot.state);
+  }
+
+  rest() {
+    if (!this.east) return;
+    this.stop();
+    const until = this.state.night ? balance.dayEnd : balance.dusk;
+    advance(this.state, until - this.state.minute, true);
+    this.commit(true);
+  }
+
   go(point: Point) {
+    if (this.east) {
+      const path = deerPath(this.state, point);
+      this.start(path, null, path ? undefined : deerText.blocked);
+      return;
+    }
     const notice = floodedShoalNotice(this.state, point);
     this.start(walkingRoute(this.state, point), null, notice);
   }
@@ -176,7 +217,7 @@ export class ForestSession {
     if (manual) this.stop();
     const { x, y } = position(this.state);
     const delta = manual ?? { x: next.x - x, y: next.y - y };
-    const result = step(this.state, delta);
+    const result = step(this.state, delta, !!this.east);
     if (result !== "moved") {
       if (result === "blocked") {
         const notice = manual
@@ -194,6 +235,7 @@ export class ForestSession {
       else this.publish();
       return;
     }
+    if (this.east && this.state.last === deerText.blocked) this.state.last = "";
     this.pathIndex++;
     if (this.pathIndex < this.path.length) {
       this.commit();
@@ -215,7 +257,7 @@ export class ForestSession {
   tickNight() {
     if (!this.state.night) return;
     const at = position(this.state);
-    advance(this.state, balance.nightTickMinutes);
+    advance(this.state, balance.nightTickMinutes, !!this.east);
     if (at !== position(this.state)) this.stop();
     this.commit();
   }

@@ -148,6 +148,7 @@ export function presentSceneOutput(
   },
   preHero?: { x: number; y: number },
 ): void {
+  if (out.events.length) void view.anchor?.present(out.events);
   view.features.beforeTerrain(out.events);
   handleOutput(out, session, view.scenery, hooks, view.juice);
   if (

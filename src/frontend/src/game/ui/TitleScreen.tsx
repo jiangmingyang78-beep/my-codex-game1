@@ -232,7 +232,7 @@ export function TitleScreen({
           {title.notice}
         </output>
       )}
-      {!title.hasSave && !title.notice && (
+      {adventureOpen && !title.hasSave && !title.notice && (
         <p className="text-center text-xs text-muted-foreground">
           No saved game
         </p>

@@ -95,6 +95,27 @@ function action(
   if ("parentEventId" in value) id(value.parentEventId);
   if ("timestamp" in value) integer(value.timestamp, 0);
   switch (value.kind) {
+    case "present.dais_repaired":
+    case "present.day":
+      keys(value, `${common} kind`);
+      if (value.zone !== "valley") throw new Error("invalid camp");
+      break;
+    case "past.knowledge_discovered":
+    case "present.landmark_built_or_repaired": {
+      const past = value.kind === "past.knowledge_discovered";
+      keys(
+        value,
+        `${common} kind visualEcho ${past ? "knowledgeId" : "landmark"}`,
+      );
+      fields(value.visualEcho, "canal");
+      if (
+        value.zone !== "valley" ||
+        (past ? value.knowledgeId !== "sluice" : value.landmark !== "canal") ||
+        value.visualEcho.canal !== (past ? "damaged" : "restored")
+      )
+        throw new Error("invalid sluice echo");
+      break;
+    }
     case "present.fell":
     case "present.replant":
       keys(value, `${common} kind amount`);

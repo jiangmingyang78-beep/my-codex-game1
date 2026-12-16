@@ -5,6 +5,7 @@ import { habitat, wind } from "../sim/ecology";
 import { type Growth, balance, landmarkIds, landmarks } from "../sim/state";
 import { near } from "../sim/terrain";
 import { geography, waterDay } from "../sim/waterState";
+import { DeerView } from "./DeerView";
 import { ForestLoggingPlan, ForestSupplies } from "./ForestCampPanel";
 import { ForestMap } from "./ForestMap";
 import { LegacyDialog } from "./LegacyDialog";
@@ -28,6 +29,7 @@ export function ForestEdge() {
     session.subscribe,
     session.getSnapshot,
   );
+  if (session.east) return <DeerView session={session} />;
   const air = wind(state);
   const { shade, opening } = habitat(state);
   const atLookout = near(state, landmarks.lookout);

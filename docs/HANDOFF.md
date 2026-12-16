@@ -1,39 +1,37 @@
-# Tool & changed files
+# Stage D · First world cycle
 
-Codex · Stage C / pack 3a · branch `arch/pack-c-3a-transitions`, based on main 5cd8318 (#50). Previous CI record at `5cd8318:docs/HANDOFF.md`.
-Counts below are lines. A star flags files at or above 240. Use `git diff --name-only -z 5cd8318 HEAD | xargs -0 wc -l` for the full inventory.
+Codex integrated four worktrees based on main 9ede854 (#51). The baseline tree matched GitHub 11c6cf5b6930f190fdded042bd4eca8117a14d0f. Previous record at 9ede854:docs/HANDOFF.md.
 
-- `src/frontend/src/adapters/` launchIntent 62, enterWorld 12, liveWorld 43, worldMenu 136, worldText 42, worldSession 68.
-- Adapters continued · pastAdapter 41, presentAdapter 37, futureAdapter 20, transitionCoordinator 270*, storage/world 289*.
-- `main.tsx` 81, game/ui/GameUi 91, TitleScreen 242*, game/session/activeRun 91, runModeAdapter 148, game/scenes/GameScene 282*.
-- `survival/` main 119, save 269*, survivalEntryFrame 101, survivalEntryLaunch 153, survivalEntryModeChange 201.
-- `features/forestEdge/view/` ForestMap 132, cavernArt 105, entry 10, mapPainter 159, session 254*, useForestControls 107.
-- `src/frontend/` phaser-source-build 120, tests/adventure-probes 111, adventure-regression 299*, spatial-stress 146.
-- `tests/` launchIntent.test 50, phaserStreaming.test 87. E2E launch 12, adventure-save-fixture 73, hmr-fixture 25, ink-render-fixture 39, portable-save-fixture 135, snow-night-fixture 247*.
-- Wind envelope and static mix trim · game/audio/survivalWind 178, tests/audio/feedbackRouting.test 67.
-- 213 new or edited specs. Largest files · world-transitions 280*, portable-save 280*, survival-fishing-feedback 250*, crafting-filters 243*.
-- `docs/E2E_LAUNCH_AUDIT_V2.md` 118 (reconstructed from base), `docs/handoffs/pack-c-transitions.md` 68, this file 39.
+## Files and ownership
 
-# Verified items
+See docs/handoffs/pack-d-{5a-omen,6a-past,3b-present,4-future}.md for controls, code paths and individual checks.
+For complete line counts run `git diff --name-only -z 9ede854 HEAD | xargs -0 wc -l`.
+Files at or above 240 lines are listed below, relative to src/frontend/src except tests.
 
-- Node 22.24.0, pnpm 10.26.1, Chromium. TypeScript, native, Biome, SWC, dependency checks, data, hygiene, Knip, 1,153 units, 3 tapes, build, production and bundle checks passed.
-- Production entrypoints have no test hooks. Gzip total 1,521,001 B. Biggest JS 161,582 B. Unused Phaser Matter import removed from the Arcade-only build.
-- Eight transition tests passed at both root and the local Pages subpath. Each pair of eras completed two round trips, including coordinate, health and inventory checks.
-- Production batch 228/228 after reruns, development 16/16, smoke 8/8, touch and desktop 6/6, ink 16/16, original screenshots 2/2. See PR #51 for final results on the remaining groups.
+- adapters/storage/world.ts 299, adapters/transitionCoordinator.ts 293
+- features/forestEdge/view/session.ts 296, sim/commands.ts 295, sim/ecology.ts 244
+- survival/omenRuntime.js 292, survival/omenPanel.js 249
+- game/scenes/GameSceneView.ts 249, game/ui/TitleScreen.tsx 242
+- tests/e2e/world-transitions.smoke.spec.ts 284
 
-# Unverified & known risks
+## Shared contracts
 
-- Local tests used Chromium. Check PR #51 for remote CI. No live Pages release, device testing or power-loss simulation. Autosaves require time to finish the browser lock and publication.
-- No original V2 audit or translation service at this base. See the reconstructed 92-spec audit and the English-first document language dictionary.
-- The existing v6 quota and fallback lock limitations still apply. Recovery offers a raw download and known good worlds. No silent legacy migration.
+- Home uses New world, Continue world and Eternal Mode. Secondary links keep independent saves accessible. Continue checks the active payload and manifest checksums before full validation on launch.
+- LiveWorld.save(raw, commands) captures the camp day at enqueue time. Checkpoints publish native state and commands together. The verified journal and manifest become visible to controls after publication.
+- Only the camp advances present.day. The past records the sluice plan plus a damaged echo. Repair requires that knowledge. prepareFuture projects the east belt on both first and repeat visits.
+- A confirmed trip from the past grants sluice_fragment once. A future return after repair transforms it into river_glass once. Cards derive from the transaction and its own event window.
+- No save migration, new device unlock, gameplay score, short-range weather roll or root CNAME change.
 
-# Locked interfaces & constraints
+## Verification
 
-- Routes are relative. Keep the homepage lightweight. Use `./?worlds` or Adventure Mode → Worlds. Preserve device progression and all three legacy entrypoints.
-- Publish v6 only after a valid rendered frame. A pending ticket belongs to its transaction. Source input and lifecycle saves stay frozen during transfer.
-- Each era owns its body, inventory, coordinates and renderer. Never copy an adventurer's run into the survival or forest slot.
+- Node 24, Chromium 145, workspace dependencies. TypeScript including simulation, Biome, dependency boundaries and budget, data, hygiene, unit tests, simulation smoke, production build, production checks and gzip budget.
+- Production Chromium passed 22 desktop scenarios including damaged saves, interrupted transfers, repeated trips, the old cellar, free reading, the deer, legacy modes and lazy portraits.
+- Narrow-screen follow-up moved camp controls into the document flow. The three first-cycle tests include touch at 390 × 844 and an independent Eternal loadout.
+- Six desktop and landscape touch entry checks passed. Gzip total 1,532,448 bytes. Largest JavaScript chunk 162,007 bytes.
+- 1,169 unit tests passed in isolation. Weighted flow peaked at 0.116 ms on the serial run after reaching 1.477 ms during concurrent browser work. The 1 ms gate is unchanged. Eight simulation checks passed.
+- The last automated run reached camp at 2.855 s, acquired plans at 11.528 s, repaired at 14.452 s, observed at 15.685 s and completed return, reload and Continue at 22.140 s. The 15-minute limit is a time budget. The test does not simulate human exploration speed.
 
-# Next tasks
+## Remaining coverage
 
-1. For stage D, use the reconstructed audit to update homepage-specific behavior tests alongside the three-button UI. Keep shared launch helpers independent.
-2. Exercise long-lived storage and real mobile background/restore behavior before release.
+- Check physical phones and localized text wrapping. Run the full hosted browser matrix before merging into main.
+- Keep the existing legacy links and the independent clocks when extending the four instrument sockets.

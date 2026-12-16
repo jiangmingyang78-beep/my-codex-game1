@@ -1,4 +1,12 @@
 const en = {
+  eternal: "Eternal Mode",
+  loading: "Loading Adventure…",
+  adventure: "Adventure Mode",
+  survival: "Survival Mode",
+  unlocks: "Cross-mode unlocks",
+  forest: "Forest Edge",
+  start: "Begin at camp. Repair the dais to visit the past and future.",
+  resume: "Continue from the last confirmed era.",
   worlds: "Worlds",
   newWorld: "New world",
   continue: "Continue world",
@@ -18,6 +26,14 @@ const en = {
   error: "World save failed. Reload the last checkpoint.",
 };
 const zh: typeof en = {
+  eternal: "永恒模式",
+  loading: "冒险加载中…",
+  adventure: "冒险模式",
+  survival: "生存模式",
+  unlocks: "跨模式解锁",
+  forest: "林缘",
+  start: "从营地出发，修复降临台后可前往过去和未来。",
+  resume: "从上次确认的时代继续。",
   worlds: "世界",
   newWorld: "新建世界",
   continue: "继续世界",

@@ -12,6 +12,7 @@ import { drawBerryHoverfly } from "./berryHoverfly";
 import { makeCavern } from "./cavernArt";
 import { drawCinderstripeCheckeredBeetle } from "./cinderstripeCheckeredBeetle";
 import { drawGround } from "./drawGround";
+import { drawEast } from "./eastArt";
 import { drawFlintgreenGroundBeetle } from "./flintgreenGroundBeetle";
 import { drawFrostgiltJumpingSpider } from "./frostgiltJumpingSpider";
 import { makeDetails } from "./mapDetails";
@@ -80,6 +81,8 @@ export function makePainter(
     state: ForestState,
     selected: Point | null,
     tick: number,
+    flowing?: boolean,
+    trail: Point[] = [],
   ) {
     const { chamber } = state.water;
     if (chamber.visit) {
@@ -95,6 +98,7 @@ export function makePainter(
       rect(color, x - 2, y + 1, 2, 2);
       rect(color, x + 2, y - 2, 1, 2);
     }
+    if (flowing !== undefined) drawEast(rect, flowing, tick, trail);
     farm(state);
     plants(state);
     drawCinderstripeCheckeredBeetle(rect, state, tick);
@@ -114,7 +118,12 @@ export function makePainter(
       ...belt.map((cell, i) => ({
         y: cell.y,
         run: state.cuts[i]
-          ? () => stump(cell, state.day - state.cuts[i], state.saplings[i])
+          ? () =>
+              stump(
+                cell,
+                body === "deer" ? 0 : state.day - state.cuts[i],
+                state.saplings[i],
+              )
           : beltTrees[i],
       })),
       ...staticRocks,
@@ -138,6 +147,11 @@ export function makePainter(
       })),
     ];
     for (const prop of props.sort((a, b) => a.y - b.y)) prop.run();
+    if (body === "deer") {
+      const [x, y] = center(state.player);
+      rect("#ffe69c", x - 3, y - 18, 7, 2);
+      rect("#ffe69c", x - 1, y - 16, 3, 2);
+    }
     drawRidgethreadLizard(rect, state, tick);
     drawFrostgiltJumpingSpider(rect, state, tick);
     drawFlintgreenGroundBeetle(rect, state, tick);
