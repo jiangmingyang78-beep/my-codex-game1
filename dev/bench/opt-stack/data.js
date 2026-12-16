@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380610519,
+  "lastUpdate": 1797406205077,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -857,6 +857,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2866349999999329,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "97d11cb5b130dfee4ba0d0c61c698f366c597663",
+          "message": "Complete Stage D home menu and the camp-to-east-bank first cycle (#53)\n\nIntegrate camp omens, past plans, repair receipts and future deer traversal. Verify the first cycle, restoration, save recovery and the three legacy entries.",
+          "timestamp": "2026-12-16T15:55:59+09:00",
+          "tree_id": "4ef0b01c45c20ed45a7849623bcaff0ac6629801",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/97d11cb5b130dfee4ba0d0c61c698f366c597663"
+        },
+        "date": 1797406204193,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.212890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 995.8203125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21626999999989494,
             "unit": "ms"
           }
         ]
