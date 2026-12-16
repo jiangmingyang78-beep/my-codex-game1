@@ -1,5 +1,5 @@
 import { facilities, packRules } from "../systems/survival/facilities.ts";
-import { syncPack } from "../systems/survival/packStorage.ts";
+import { roomInSyncedPack } from "../systems/survival/packStorage.ts";
 import { itemIcon } from "./itemSprites.js";
 import { paintPackMarkup } from "./paintPackMarkup.js";
 
@@ -148,25 +148,15 @@ export function createPackTransfer(deps) {
     );
     if (count <= 0) return;
     if (!intoStorage) {
-      const slots = slotsFor(survival);
-      const fits = (amount) =>
-        syncPack(
-          slots,
-          { ...to, [id]: to[id] + amount },
+      count = Math.min(
+        count,
+        roomInSyncedPack(
+          slotsFor(survival),
+          id,
           packRules.slots,
           packRules.stackSize,
-        ).length <= packRules.slots;
-      if (!fits(count)) {
-        // Adding more of the same item cannot make an overflowing layout fit.
-        let low = 0;
-        let high = count - 1;
-        while (low < high) {
-          const mid = Math.ceil((low + high) / 2);
-          if (fits(mid)) low = mid;
-          else high = mid - 1;
-        }
-        count = low;
-      }
+        ),
+      );
       if (count <= 0) {
         warn("Pack is full. Free a slot or make room in an existing stack.");
         return;

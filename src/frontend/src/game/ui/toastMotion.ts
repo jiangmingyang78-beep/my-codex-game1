@@ -42,7 +42,6 @@ export interface ToastLayoutConfig {
   feedbackOffsetY: number;
 }
 
-/** Creates a single hint's jer container, background, icon (missing silent retreat) and text node. */
 export function createToastVisual(
   scene: Phaser.Scene,
   item: ToastItem,
@@ -93,7 +92,6 @@ function snapToast(container: Phaser.GameObjects.Container): () => void {
   };
 }
 
-/** Re-routes active entries in the channel and drive field or queue transfer boxes. */
 export function layoutToastChannel(
   scene: Phaser.Scene,
   items: readonly ToastItem[],
@@ -102,23 +100,24 @@ export function layoutToastChannel(
   theme: ToastTheme,
   newlyCreatedId: number | null = null,
 ): void {
-  const active = items.filter((i) => i.state !== "out");
-  const viewW = scene.scale.width;
-  const viewH = scene.scale.height;
+  const { width: viewW, height: viewH } = scene.scale;
   let cursorY = Math.round(config.lootAnchorY);
-  const hotbarTop =
-    channel === "feedback"
-      ? document.querySelector("[data-hud-hotbar]")?.getBoundingClientRect().top
-      : undefined;
+  const isFeedback = channel === "feedback";
+  const hotbarTop = isFeedback
+    ? document.querySelector("[data-hud-hotbar]")?.getBoundingClientRect().top
+    : undefined;
   const feedbackBottom =
     hotbarTop === undefined
       ? viewH - config.feedbackOffsetY
       : Math.ceil((hotbarTop - 20) / 4) * 4;
 
-  active.forEach((item, index) => {
+  // Keep the filtered stack rank even when an active entry has no visual.
+  let index = -1;
+  for (const item of items) {
+    if (item.state === "out") continue;
+    index++;
     const container = item.container;
-    if (!container || !item.textObj) return;
-    const isFeedback = channel === "feedback";
+    if (!container || !item.textObj) continue;
     const targetX = Math.round(isFeedback ? viewW / 2 : config.lootAnchorX);
     const available = viewW - (isFeedback ? 16 : targetX + 8);
     const limit = Math.max(
@@ -175,10 +174,9 @@ export function layoutToastChannel(
         ease: "Quad.easeOut",
       });
     }
-  });
+  }
 }
 
-/** Picks up small pop-up animations when the number is in situ. */
 export function playPopFeedback(scene: Phaser.Scene, item: ToastItem): void {
   if (!item.container) return;
   scene.tweens.killTweensOf(item.container);
@@ -195,7 +193,6 @@ export function playPopFeedback(scene: Phaser.Scene, item: ToastItem): void {
   });
 }
 
-/** The small oscillation animation of the warning class when the alarm type is repeated. */
 export function playShakeFeedback(scene: Phaser.Scene, item: ToastItem): void {
   if (!item.container) return;
   scene.tweens.killTweensOf(item.container);
@@ -214,7 +211,6 @@ export function playShakeFeedback(scene: Phaser.Scene, item: ToastItem): void {
   });
 }
 
-/** The play-off booths are completed and the containers are destroyed and the clean-up queues are returned. */
 export function dismissToastVisual(
   scene: Phaser.Scene,
   item: ToastItem,

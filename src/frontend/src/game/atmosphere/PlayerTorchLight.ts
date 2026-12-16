@@ -13,6 +13,14 @@ const ambientChannel = (cold: number, night: number, mask: number): number =>
 /** Phaser surface lighting, driven by the held torch and the existing night mask. */
 export class PlayerTorchLight {
   private readonly light: Phaser.GameObjects.Light;
+  private readonly ambientTarget = {
+    night: -1,
+    block: -1,
+    red: 0,
+    green: 0,
+    blue: 0,
+    rgb: 0,
+  };
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -32,18 +40,30 @@ export class PlayerTorchLight {
     profile: ReturnType<typeof torchProfile>,
   ): void {
     const night = Math.min(1, darkness / 0.8);
-    // The nearby torch halo already cuts through the mask. Lift ambient in
-    // dim areas where the world mask would otherwise also darken the body.
-    const mask =
-      night * nightTint.maxNightAlpha * (1 - nightMaskEraseAlpha(blockLight));
-    const compensation = Math.max(0, mask - 0.15) * 0.65;
-    const r = ambientChannel(COLD_AMBIENT >> 16, night, compensation);
-    const g = ambientChannel((COLD_AMBIENT >> 8) & 255, night, compensation);
-    const b = ambientChannel(COLD_AMBIENT & 255, night, compensation);
+    const target = this.ambientTarget;
+    if (target.night !== night || target.block !== blockLight) {
+      // Lift ambient where the night mask would otherwise darken the hero.
+      const mask =
+        night * nightTint.maxNightAlpha * (1 - nightMaskEraseAlpha(blockLight));
+      const compensation = Math.max(0, mask - 0.15) * 0.65;
+      const r = ambientChannel(COLD_AMBIENT >> 16, night, compensation);
+      const g = ambientChannel((COLD_AMBIENT >> 8) & 255, night, compensation);
+      const b = ambientChannel(COLD_AMBIENT & 255, night, compensation);
+      target.night = night;
+      target.block = blockLight;
+      target.red = r / 255;
+      target.green = g / 255;
+      target.blue = b / 255;
+      target.rgb = (r << 16) | (g << 8) | b;
+    }
     const lights = this.scene.lights;
     const ambient = lights.ambientColor;
-    if (ambient.r !== r / 255 || ambient.g !== g / 255 || ambient.b !== b / 255)
-      lights.setAmbientColor((r << 16) | (g << 8) | b);
+    if (
+      ambient.r !== target.red ||
+      ambient.g !== target.green ||
+      ambient.b !== target.blue
+    )
+      lights.setAmbientColor(target.rgb);
 
     const pulse = this.reducedMotion ? 0 : Math.sin(timeSec * flicker.speedA);
     const light = this.light;

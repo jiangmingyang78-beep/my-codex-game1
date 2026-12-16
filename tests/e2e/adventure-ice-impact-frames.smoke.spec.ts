@@ -44,15 +44,37 @@ for (const reduced of [false, true]) {
       const image = [...layer.active][0].image;
       const original = image.setFrame;
       let writes = 0;
+      let frameReads = 0;
+      let updating = false;
+      let currentFrame = image.frame;
+      const stored = Object.getOwnPropertyDescriptor(image, "frame");
+      Object.defineProperty(image, "frame", {
+        configurable: true,
+        get() {
+          if (updating) frameReads++;
+          return currentFrame;
+        },
+        set(value) {
+          currentFrame = value;
+        },
+      });
       image.setFrame = function (...args: unknown[]) {
         writes++;
-        return original.apply(this, args);
+        const prior = updating;
+        updating = false;
+        try {
+          return original.apply(this, args);
+        } finally {
+          updating = prior;
+        }
       };
       try {
         const frames: number[] = [];
         for (let i = 0; i < 24; i++) {
           if (!image.visible) break;
+          updating = true;
           layer.update(0.008);
+          updating = false;
           if (image.visible) frames.push(image.frame.name);
         }
         const steadyWrites = writes;
@@ -67,9 +89,10 @@ for (const reduced of [false, true]) {
           image.x,
           image.y,
         ];
-        return { steadyWrites, frames, expired, reused, replay };
+        return { steadyWrites, frameReads, frames, expired, reused, replay };
       } finally {
         image.setFrame = original;
+        Object.defineProperty(image, "frame", { ...stored, value: currentFrame });
         layer.clear();
       }
     });
@@ -92,6 +115,7 @@ for (const reduced of [false, true]) {
             ...Array(5).fill(3),
           ],
     );
+    expect(result.frameReads).toBe(0);
     expect(result.steadyWrites).toBe(
       reduced ? 0 : process.env.EMBERWOOD_ICE_FRAME_BASELINE === "1" ? 23 : 3,
     );

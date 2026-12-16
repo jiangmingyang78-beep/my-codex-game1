@@ -29,28 +29,45 @@ export function normalizePlayerFeedback(raw: unknown): PlayerFeedback {
   };
 }
 
+function parse(raw: string | null): PlayerFeedback {
+  try {
+    return normalizePlayerFeedback(JSON.parse(raw ?? "null"));
+  } catch {
+    return defaults;
+  }
+}
+
 function read(): PlayerFeedback {
   try {
-    return normalizePlayerFeedback(
-      JSON.parse(getBrowserStorage()?.getItem(key) ?? "null"),
-    );
+    return parse(getBrowserStorage()?.getItem(key) ?? null);
   } catch {
     return defaults;
   }
 }
 
 let current = read();
+let pending: Partial<PlayerFeedback> | null = null;
 const listeners = new Set<() => void>();
 
 export const getPlayerFeedback = () => current;
 export const defaultPlayerFeedback = () => defaults;
+export const getPlayerFeedbackSavePending = () => pending !== null;
 
 export function updatePlayerFeedback(patch: Partial<PlayerFeedback>): void {
   current = normalizePlayerFeedback({ ...current, ...patch });
+  pending = { ...pending, ...patch };
   try {
-    getBrowserStorage()?.setItem(key, JSON.stringify(current));
+    const storage = getBrowserStorage();
+    if (storage) {
+      // Retry only touched fields, not the tab's potentially stale snapshot.
+      const stored = parse(storage.getItem(key));
+      const next = normalizePlayerFeedback({ ...stored, ...pending });
+      storage.setItem(key, JSON.stringify(next));
+      current = next;
+      pending = null;
+    }
   } catch {
-    // Preferences still work for this browser session.
+    // Keep local edits pending if the latest record cannot be read or written.
   }
   for (const listener of listeners) listener();
 }

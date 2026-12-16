@@ -15,7 +15,11 @@ test("The footwear HUD follows actual dash availability without changing its act
   await expect(gear).toBeVisible();
   await expect(boots).toHaveAccessibleDescription(/Low fullness: dash unavailable/);
   await boots.tap();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Low fullness" })).toBeVisible();
+  const tip = page.getByRole("tooltip").filter({ hasText: "Low fullness" });
+  await expect(tip).toBeVisible();
+  await expect(tip.getByText("Iron Snow Boots", { exact: true })).toBeVisible();
+  await expect(boots).not.toHaveAccessibleDescription(/Iron Snow Boots/);
+  await expect(buckler).not.toHaveAccessibleDescription(/Wrought-Iron Buckler/);
   await button(page, "Move left").tap({ trial: true });
   await expect(buckler).toHaveAccessibleDescription(/Ready/);
   await expect(dash).toHaveAccessibleDescription("Low fullness");

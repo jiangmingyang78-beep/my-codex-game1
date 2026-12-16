@@ -28,16 +28,20 @@ export function createShortSlashSprite(scene: Phaser.Scene, depth: number) {
       progress: number,
     ) {
       if (progress >= 1) {
-        image.setVisible(false);
+        if (image.visible) image.setVisible(false);
         return;
       }
-      image
-        .setFrame(Math.floor(progress * COUNT))
-        .setOrigin(0.5)
-        .setPosition(x, y)
-        .setRotation(facing)
-        .setScale(radius / ART_RADIUS)
-        .setVisible(true);
+      const frame = Math.floor(progress * COUNT);
+      const activeFrame = image.frame.name as string | number;
+      if (activeFrame !== frame && activeFrame !== String(frame))
+        image.setFrame(frame);
+      if (image.originX !== 0.5 || image.originY !== 0.5) image.setOrigin(0.5);
+      if (image.x !== x || image.y !== y) image.setPosition(x, y);
+      if (image.rotation !== facing) image.setRotation(facing);
+      const scale = radius / ART_RADIUS;
+      if (image.scaleX !== scale || image.scaleY !== scale)
+        image.setScale(scale);
+      if (!image.visible) image.setVisible(true);
     },
     destroy: () => image.destroy(),
   };

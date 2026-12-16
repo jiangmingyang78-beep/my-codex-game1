@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureIronpurlWeta.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = ["ironpurl-weta:settled", "ironpurl-weta:hop"] as const;
 
@@ -18,19 +18,7 @@ export function createIronpurlWeta(
   const { tiles, tileSize, heightTiles } = world;
   if (tiles[i] !== TILE.path || tiles[i + 1] !== TILE.wall) return null;
 
-  for (const [index, key] of frames.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.6) * tileSize;
   const sprite = scene.add

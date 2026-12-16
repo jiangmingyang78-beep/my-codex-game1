@@ -93,10 +93,12 @@ export class SceneRunInput {
     );
     present(output, before);
     if (eternal) return;
+    const { x, y } = state.hero;
+    if (x === before.x && y === before.y) return;
     const camp = sys.world.campfire;
     const radius = campRadiusPx(state, sys);
     if (
-      Math.hypot(state.hero.x - camp.x, state.hero.y - camp.y) <= radius &&
+      Math.hypot(x - camp.x, y - camp.y) <= radius &&
       Math.hypot(before.x - camp.x, before.y - camp.y) > radius
     )
       view.juice.emitCampEntered(camp);

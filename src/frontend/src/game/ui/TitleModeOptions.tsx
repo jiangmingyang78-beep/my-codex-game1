@@ -57,6 +57,7 @@ export function TitleModeOptions({
       >
         <PixelButton
           data-ocid="title.new_world_button"
+          aria-describedby="world-start-description"
           className="py-3 text-base"
           disabled={pending}
           onClick={() => location.assign("./?launch=new_world")}
@@ -65,6 +66,7 @@ export function TitleModeOptions({
         </PixelButton>
         <PixelButton
           data-ocid="title.continue_world_button"
+          aria-describedby="world-continue-description"
           variant="ghost"
           className="py-3 text-base disabled:opacity-50"
           disabled={pending || !resume}
@@ -84,16 +86,33 @@ export function TitleModeOptions({
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-frost underline underline-offset-4">
         <a href="./?worlds=recover">{t.recover}</a>
-        <a href="#adventure" data-ocid="title.manage_saves">
+        <a
+          href="#adventure"
+          data-ocid="title.manage_saves"
+          aria-describedby="world-unlocks"
+        >
           {pending ? t.loading : t.manage}
           {hasSave ? " •" : ""}
         </a>
-        <span className="sr-only" data-ocid="title.unlocks">
+        <span className="sr-only" data-ocid="title.unlocks" id="world-unlocks">
           {t.unlocks} {crossModeUnlockCount}/{crossModeUnlockTotal}
         </span>
       </div>
-      <p className="text-center text-xs text-muted-foreground">
-        {resume ? t.resume : t.start}
+      <p
+        id="world-start-description"
+        className={
+          resume ? "sr-only" : "text-center text-xs text-muted-foreground"
+        }
+      >
+        {t.start}
+      </p>
+      <p
+        id="world-continue-description"
+        className={
+          resume ? "text-center text-xs text-muted-foreground" : "sr-only"
+        }
+      >
+        {t.resume}
       </p>
     </>
   );

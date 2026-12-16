@@ -1,0 +1,33 @@
+{
+  "name": "Ivoryedge Mourning Cloak",
+  "stump": {
+    "x": 18,
+    "y": 9
+  },
+  "activeMinutes": [690, 765],
+  "palette": {
+    "P": "#dfc27c",
+    "D": "#473139",
+    "W": "#683e43",
+    "B": "#7694a4",
+    "A": "#2f3539"
+  },
+  "poses": [
+    [
+      ".PP.....PP.",
+      "PWWP...PWWP",
+      "PDBWPAPWBDP",
+      ".PWWDADWWP.",
+      "..PPDADPP..",
+      ".....A....."
+    ],
+    [
+      "....P.P....",
+      "...PWAWP...",
+      "...PDADP...",
+      "....BAB....",
+      ".....A.....",
+      ".....A....."
+    ]
+  ]
+}

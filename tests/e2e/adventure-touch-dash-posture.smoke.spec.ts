@@ -46,10 +46,9 @@ async function checkPostureCallout(page: Page, boots: boolean) {
 			const boot = document.querySelector(
 				'[data-hud-equipment] button[data-lookup-item="iron_boots"]',
 			);
-			const tip = document.getElementById(
-				boot?.getAttribute("aria-describedby") ?? "",
-			);
-			const state = tip?.querySelector("p:nth-child(2)")?.textContent;
+			const statusId = boot?.getAttribute("aria-describedby")
+				?.split(/\s+/).find((id) => id.endsWith("-status"));
+			const state = statusId && document.getElementById(statusId)?.textContent;
 			if (state && state !== probe.bootStates.at(-1))
 				probe.bootStates.push(state);
 			const status = document.getElementById(
@@ -124,7 +123,8 @@ async function checkPostureCallout(page: Page, boots: boolean) {
 		expect(states.slice(broken + 1).join(" ")).toMatch(/Cool [1-9]\d* s/);
 		const boot = button(page, "Iron Snow Boots");
 		await boot.focus();
-		await expect(boot).toHaveAccessibleDescription(/^Iron Snow Boots Ready /);
+		await expect(boot).toHaveAccessibleDescription(/^Ready /);
+		await expect(boot).not.toHaveAccessibleDescription(/Iron Snow Boots/);
 	}
 }
 

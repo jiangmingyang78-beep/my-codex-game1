@@ -8,6 +8,7 @@ import {
 import { Shield } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { getEquipmentIconUrl } from "../textures/equipmentIcons";
+import { QuotaLine, resupplyPickCount } from "./EternalLoadoutQuota";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import { useLoadoutKeyboard } from "./useLoadoutKeyboard";
@@ -25,10 +26,13 @@ const OptionCard = memo(
   function OptionCard({
     option,
     locked,
+    showDescription,
   }: {
     option: EternalOption;
     locked: boolean;
+    showDescription: boolean;
   }) {
+    const descriptionId = `eternal-gear-${option.id}`;
     const url = getEquipmentIconUrl(option.id);
     const tone = option.selected
       ? "border-ember bg-ember/10 text-ember"
@@ -40,6 +44,7 @@ const OptionCard = memo(
           aria-pressed={option.selected}
           data-resupply-pick
           disabled={locked}
+          aria-describedby={showDescription ? descriptionId : undefined}
           title={option.description}
           onClick={(event) => {
             commands.eternal?.toggleEquipment(option.id);
@@ -59,7 +64,7 @@ const OptionCard = memo(
             <Shield size={20} aria-hidden="true" className="shrink-0" />
           )}
           <span className="min-w-0 flex-1">
-            <span className="font-pixel block truncate text-xs font-bold">
+            <span className="font-pixel block text-xs font-bold [overflow-wrap:anywhere]">
               {option.name}
             </span>
             {locked ? (
@@ -71,11 +76,20 @@ const OptionCard = memo(
             )}
           </span>
         </button>
+        {showDescription && (
+          <p
+            id={descriptionId}
+            className="break-words px-1 py-1 text-xs text-muted-foreground"
+          >
+            {option.description}
+          </p>
+        )}
       </li>
     );
   },
   (a, b) =>
     a.locked === b.locked &&
+    a.showDescription === b.showDescription &&
     a.option.id === b.option.id &&
     a.option.name === b.option.name &&
     a.option.description === b.option.description &&
@@ -106,51 +120,6 @@ function ModeSwitch({ eternal }: { eternal: EternalHud }) {
   );
 }
 
-function resupplyPickCount(picks: number): string {
-  return `${picks} gear ${picks === 1 ? "pick" : "picks"}`;
-}
-
-function QuotaLine({ eternal }: { eternal: EternalHud }) {
-  const prep = eternal.phase === "prep";
-  if (!prep)
-    return (
-      <p className="text-xs text-frost">
-        {resupplyPickCount(eternal.pendingPicks)} available. Choose unowned
-        gear.
-      </p>
-    );
-  if (eternal.loadoutMode === "free")
-    return (
-      <div className="flex items-center justify-between gap-2 text-xs text-frost">
-        <span>Free selection: no item limit</span>
-        <span className="flex gap-1">
-          <PixelButton
-            variant="ghost"
-            preserveFocus
-            onClick={() => commands.eternal?.selectAllEquipment()}
-            className="px-2 py-0.5 text-xs"
-          >
-            Select all
-          </PixelButton>
-          <PixelButton
-            variant="ghost"
-            preserveFocus
-            onClick={() => commands.eternal?.clearEquipment()}
-            className="px-2 py-0.5 text-xs"
-          >
-            Clear
-          </PixelButton>
-        </span>
-      </div>
-    );
-  const { weaponQuota: w, gearQuota: g } = eternal;
-  return (
-    <p className="text-xs text-frost">
-      Weapon {w.used}/{w.max} · Armor / light {g.used}/{g.max}
-    </p>
-  );
-}
-
 function LoadoutPanel({
   eternal,
   onClose,
@@ -158,6 +127,7 @@ function LoadoutPanel({
   eternal: EternalHud;
   onClose: () => void;
 }) {
+  const [showDescriptions, setShowDescriptions] = useState(false);
   const prep = eternal.phase === "prep";
   const noWeaponSelected = prep && eternal.weaponQuota.used === 0;
   const keyboard = useLoadoutKeyboard(prep, onClose, eternal.pendingPicks);
@@ -165,7 +135,7 @@ function LoadoutPanel({
     <section
       {...keyboard}
       aria-label="Eternal Mode loadout"
-      aria-describedby={prep ? undefined : "resupply-combat-notice"}
+      aria-describedby={prep ? "eternal-prep-timer" : "resupply-combat-notice"}
       className="pixel-panel pointer-events-auto absolute right-2 top-16 flex max-h-[calc(100dvh-11rem)] w-[min(20rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto p-3 sm:right-3"
     >
       <h2 className="font-pixel text-sm font-bold text-ember-glow">
@@ -185,11 +155,22 @@ function LoadoutPanel({
           Starting supplies: {startingSupplies}.
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2">
+      <PixelButton
+        variant="ghost"
+        preserveFocus
+        aria-pressed={showDescriptions}
+        aria-controls="eternal-gear-options"
+        onClick={() => setShowDescriptions((visible) => !visible)}
+        className="self-start px-2 py-1 text-xs [@media(pointer:coarse)]:min-h-11"
+      >
+        Gear descriptions
+      </PixelButton>
+      <ul id="eternal-gear-options" className="grid grid-cols-2 gap-2">
         {eternal.options.map((option) => (
           <OptionCard
             key={option.id}
             option={option}
+            showDescription={showDescriptions}
             locked={!prep && option.selected}
           />
         ))}
@@ -201,8 +182,11 @@ function LoadoutPanel({
       )}
       {prep ? (
         <div className="flex items-center justify-between gap-2">
-          <span className="font-pixel text-xs tabular-nums text-warning">
-            Night begins in {eternal.prepRemainingSec}s
+          <span
+            id="eternal-prep-timer"
+            className="font-pixel text-xs tabular-nums text-warning"
+          >
+            Combat starts automatically in {eternal.prepRemainingSec}s
           </span>
           <PixelButton
             onClick={() => commands.eternal?.startCombat()}

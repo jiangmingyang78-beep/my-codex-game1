@@ -30,7 +30,7 @@ test("A full berry stack preserves both berries and reports the item only once",
   assert.deepEqual(describeInteractionFeedback(events[0], sys)?.toast, {
     kind: "warn",
     label: "Red Berries ×2 on the ground. Make room for 1 more.",
-    key: "warn:ground:berry",
+    key: "warn:ground:berry:2:1",
   });
 
   state.inventory.berry -= 1;
@@ -52,4 +52,22 @@ test("World interaction refusal never claims loot was left on the ground", () =>
     label: "Inventory full",
     key: "warn:inventory_full",
   });
+});
+
+test("Ground warnings group identical quantities, not different capacity needs", () => {
+  const sys = getTestSystems();
+  const toast = (count: number, shortfall: number) =>
+    describeInteractionFeedback(
+      makeEvent(EVT.pickupRefused, 0, 0, {
+        itemId: "berry",
+        reason: "inventory_full",
+        groundLoot: true,
+        count,
+        shortfall,
+      }),
+      sys,
+    )?.toast;
+  assert.deepEqual(toast(2, 1), toast(2, 1));
+  assert.equal(toast(2, 2)?.key, "warn:ground:berry:2:2");
+  assert.equal(toast(5, 1)?.key, "warn:ground:berry:5:1");
 });

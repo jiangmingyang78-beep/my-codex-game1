@@ -11,6 +11,7 @@ import {
 } from "../sim/waterState";
 import { center, type makeRect, rand, tileSize as size } from "./pixelArt";
 
+import { drawFrostbarTeal } from "./frostbarTeal";
 import { drawSiltcrownCrane } from "./siltcrownCrane";
 
 const { bay, chamber, habitat, nest, shore } = geography;
@@ -159,5 +160,6 @@ export function makeWaterDetails(rect: ReturnType<typeof makeRect>) {
       }
     }
     drawSiltcrownCrane(rect, state, tick);
+    drawFrostbarTeal(rect, state, tick);
   };
 }

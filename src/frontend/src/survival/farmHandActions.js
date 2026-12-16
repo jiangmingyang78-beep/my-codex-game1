@@ -39,7 +39,7 @@ export function createFarmHandActions(deps, links) {
             : "Hold to chop this tree.",
         );
       } else {
-        links.say(`${def.name}Still growing.`);
+        links.say(`${def.name} is still growing.`);
       }
       return false;
     }
@@ -75,21 +75,28 @@ export function createFarmHandActions(deps, links) {
       return true;
     }
     if (build === "gate") {
-      if (
-        survival.open[id] &&
-        [player, ...survival.animals, ...enemies.filter((e) => e.hp > 0)].some(
-          (e) => links.cellOverlaps(e, at),
-        )
-      ) {
-        links.say("The fence is blocked.", "denied");
-        return false;
+      if (survival.open[id]) {
+        const stepOut = links.cellOverlaps(player, at);
+        if (
+          stepOut ||
+          survival.animals.some((animal) => links.cellOverlaps(animal, at)) ||
+          enemies.some((enemy) => enemy.hp > 0 && links.cellOverlaps(enemy, at))
+        ) {
+          links.say(
+            stepOut
+              ? "Step out of the gate, then close it."
+              : "Wait for the creature to clear the gate, then close it.",
+            "denied",
+          );
+          return false;
+        }
       }
       actionAt("reach", at, "hand");
       survival.open[id] = !survival.open[id];
       clearRaidPaths();
       incrementObstacleVersion(cell.x, cell.y);
       links.say(
-        survival.open[id] ? "The gate is open." : "The fence is closed.",
+        survival.open[id] ? "The gate is open." : "The gate is closed.",
         "stone",
       );
       return true;

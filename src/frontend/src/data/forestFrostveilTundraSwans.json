@@ -1,0 +1,48 @@
+{
+  "name": "Frostveil Tundra Swans",
+  "cells": [
+    {
+      "x": 34,
+      "y": 14
+    },
+    {
+      "x": 34,
+      "y": 16
+    }
+  ],
+  "waterDays": [4, 5],
+  "activeMinutes": [660, 718],
+  "palette": {
+    "o": "#414f5e",
+    "d": "#8e9fad",
+    "s": "#c7d6d9",
+    "w": "#e3ebe1",
+    "h": "#f0f0d8",
+    "b": "#38444a",
+    "g": "#d5b16c"
+  },
+  "poses": [
+    [
+      "............wwo",
+      "...........whwho",
+      "...........wsobgb",
+      "..........whw",
+      ".........whws",
+      "...owwwwswhhs",
+      "..owwhhhwwwwd",
+      "..owwsswsswd",
+      "...oddddddo"
+    ],
+    [
+      "....h",
+      "...whw",
+      "...whws",
+      "...whhws",
+      "....whhws",
+      ".....wwwwso",
+      ".....wwsswsdo",
+      "......dddddsg",
+      ".........obbb"
+    ]
+  ]
+}

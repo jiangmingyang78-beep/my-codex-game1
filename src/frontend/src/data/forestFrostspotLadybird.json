@@ -1,0 +1,16 @@
+{
+  "name": "Frostspot Ladybird",
+  "cell": {
+    "x": 8,
+    "y": 6
+  },
+  "activeMinutes": [790, 872],
+  "palette": {
+    "D": "#3a2d36",
+    "C": "#94564e",
+    "H": "#b78365",
+    "S": "#e3bd90"
+  },
+  "shell": ["..DDD..", ".DHCHD.", "DHSDHCD", "DCHDSCD", ".DCHCD.", "..DDD.."],
+  "climb": [0, 0, 1, 2, 2, 1, 0, 0]
+}

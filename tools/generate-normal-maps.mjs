@@ -199,13 +199,17 @@ async function main(argv) {
       diffuse.data.some((value, i) => i % 4 === 3 && value !== 255)))
       throw new Error(`${input}: terrain presets require an opaque 16x16 PNG.`);
     const normal = laigter(input, diffuse, material);
-    const output = normalPath(input);
+    const hero = path.dirname(input) === path.dirname(fileURLToPath(LIN_SHEET));
+    const pngPath = normalPath(input);
+    const output = hero ? pngPath.replace(/\.png$/i, ".webp") : pngPath;
     const pixels = material
       ? Buffer.from(bakeTerrainBaseNormals(diffuse.data, width, height, material, normal ?? undefined))
       : normal ?? sobelNormals(diffuse, frameWidth, frameHeight);
-    await sharp(pixels, { raw: { width, height, channels: 4 } })
-      .png({ compressionLevel: 9, adaptiveFiltering: true })
-      .toFile(output);
+    const image = sharp(pixels, { raw: { width, height, channels: 4 } });
+    await (hero
+      ? image.webp({ lossless: true, effort: 6, quality: 100, exact: true })
+      : image.png({ compressionLevel: 9, adaptiveFiltering: true })
+    ).toFile(output);
     console.log(`[${normal ? "Laigter" : "Sobel"}] ${path.relative(process.cwd(), output)} (${width}x${height}${material ? `, ${material}` : ""})`);
   }
 }

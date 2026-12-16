@@ -54,7 +54,8 @@ export class DirectorAtmosphere {
   ): number {
     const directive = directorDirective(state);
     const target = active ? peakUrgency(directive) : 0;
-    this.pressure += (target - this.pressure) * (1 - Math.exp(-3 * sec));
+    if (target !== this.pressure)
+      this.pressure += (target - this.pressure) * (1 - Math.exp(-3 * sec));
     if (this.pressure < 0.0001 && !target) this.pressure = 0;
     if (this.soundWait > 0) this.soundWait -= sec;
     if (target > 0 && this.pressure > 0.035 && this.soundWait <= 0) {

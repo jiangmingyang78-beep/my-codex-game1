@@ -1,5 +1,5 @@
 import { type ForestState, freshForest } from "./state";
-import { type LegacyKind, geography } from "./waterState";
+import { type LegacyKind, geography, woodlandMatureGrowth } from "./waterState";
 
 const { habitat, shore } = geography;
 const options = {
@@ -33,6 +33,10 @@ const options = {
   { label: string; at: { x: number; y: number }; hint: string }
 >;
 
+export function woodlandLegacyDawnsNeeded(state: ForestState) {
+  return woodlandMatureGrowth - state.water.habitat.growth;
+}
+
 export function legacyOptions(state: ForestState) {
   if (state.day < geography.inheritDay || state.water.chamber.visit) return [];
   const { pools, habitat: plants } = state.water;
@@ -43,7 +47,7 @@ export function legacyOptions(state: ForestState) {
     "nursery-south": pools.south.nursery,
     "fruit-north": fruit("north"),
     "fruit-south": fruit("south"),
-    grove: plants.growth === 3,
+    grove: woodlandLegacyDawnsNeeded(state) === 0,
   };
   return (Object.keys(options) as LegacyKind[])
     .filter((id) => eligible[id])
@@ -75,7 +79,7 @@ export function startWithLegacy(
   };
   switch (option.id) {
     case "grove":
-      water.habitat.growth = 3;
+      water.habitat.growth = woodlandMatureGrowth;
       break;
     case "nursery-north":
     case "nursery-south":

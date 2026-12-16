@@ -47,7 +47,7 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
     <dialog
       ref={dialog}
       aria-labelledby="boon-offer-title"
-      aria-describedby="boon-offer-source"
+      aria-describedby="boon-offer-source boon-offer-help"
       onCancel={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
@@ -73,6 +73,9 @@ export function BoonSelectOverlay({ offer }: { offer: BoonOfferView }) {
         >
           Choose an Ember Boon
         </h2>
+        <p id="boon-offer-help" className="mt-2 text-xs text-muted-foreground">
+          Select one boon to continue. You can press 1, 2, or 3.
+        </p>
       </header>
       <div className="grid gap-3 sm:grid-cols-3">
         {offer.cards.map(({ boon, rank }, slot) => (

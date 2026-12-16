@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { sharedBuildSha } from "../scripts/ci/push-dedup/decide.mjs";
 
-const workflow = readFileSync(".github/workflows/ci-pr.yml", "utf8");
-const check = readFileSync(".github/workflows/check.yml", "utf8");
+const readWorkflow = (name) => readFileSync(`.github/workflows/${name}.yml`, "utf8").replaceAll("\r\n", "\n");
+const workflow = readWorkflow("ci-pr");
+const check = readWorkflow("check");
 
 // Evaluate the workflow's actual boolean expressions over synthetic contexts.
 // A status function disables Actions' implicit success() guard on needs.

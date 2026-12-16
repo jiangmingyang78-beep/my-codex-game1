@@ -1,0 +1,36 @@
+{
+  "name": "Emberbib Stickleback",
+  "cell": {
+    "x": 33,
+    "y": 17
+  },
+  "activeMinutes": [900, 950],
+  "waterDays": [1, 2],
+  "palette": {
+    "S": "#bcc8a6",
+    "G": "#688c79",
+    "H": "#4f7064",
+    "R": "#b46758",
+    "E": "#273334",
+    "F": "#8fa585",
+    "T": "#567a70"
+  },
+  "poses": [
+    [
+      "...S.S.S...",
+      "...GGGGH...",
+      "..GGGGGGH..",
+      "TGGGRRRHE..",
+      "..GGGRRHH..",
+      "....F......"
+    ],
+    [
+      "...S.S.S...",
+      "...GGGGH...",
+      "..GGGGGGH..",
+      "TGGGRRRHE..",
+      "..GGGRRHH..",
+      "...F......."
+    ]
+  ]
+}

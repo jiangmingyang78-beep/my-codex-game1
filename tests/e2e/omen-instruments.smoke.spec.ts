@@ -3,6 +3,18 @@ import { expect, test } from "./browser-fixture";
 test("four archived instruments render distinct pixel silhouettes over the real map", async ({
 	page,
 }, info) => {
+	await page.addInitScript(() => {
+		const points: number[][] = [];
+		Reflect.set(window, "testStarlightRing", points);
+		const fillRect = CanvasRenderingContext2D.prototype.fillRect;
+		CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) {
+			if (this.canvas.id === "game" && this.fillStyle === "#8ddac9" && w === 1 && h === 2 && x >= 211 && x <= 221 && y >= 239 && y <= 249) {
+				points.push([x, y]);
+				if (points.length > 20) points.shift();
+			}
+			return fillRect.call(this, x, y, w, h);
+		};
+	});
 	await page.goto("/survival.html?omenDebug=1");
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("52");
@@ -57,6 +69,11 @@ test("four archived instruments render distinct pixel silhouettes over the real 
 	});
 	expect(silhouettes.every((mask) => mask.includes("B"))).toBe(true);
 	expect(new Set(silhouettes).size).toBe(4);
+	const expectedRing = Array.from({ length: 20 }, (_, i) => [
+		Math.round(216 + 5 * Math.cos((i * Math.PI) / 10)),
+		Math.round(244 + 5 * Math.sin((i * Math.PI) / 10)),
+	]);
+	await expect.poll(() => page.evaluate(() => Reflect.get(window, "testStarlightRing"))).toEqual(expectedRing);
 	await page
 		.locator("#game")
 		.screenshot({ path: info.outputPath("instruments.png") });

@@ -1,0 +1,31 @@
+{
+  "name": "Mosswake River Otter",
+  "cell": {
+    "x": 34,
+    "y": 17
+  },
+  "activeMinutes": [910, 985],
+  "waterDays": [1, 2, 7],
+  "palette": {
+    "D": "#3c3436",
+    "F": "#70584a",
+    "L": "#b59b79",
+    "E": "#e3cb91"
+  },
+  "poses": [
+    [
+      "..........DDD...",
+      "......DDDDFEFD..",
+      "...DDDFLLFFFDD..",
+      "DDDFLLLLLFDDD...",
+      "..DDDDDDD......."
+    ],
+    [
+      "...........DDD..",
+      ".......DDDDFEFD.",
+      "....DDDFLLFFFDD.",
+      "DDDFLLLLLLFDDD..",
+      "..DDDDDDDD......"
+    ]
+  ]
+}

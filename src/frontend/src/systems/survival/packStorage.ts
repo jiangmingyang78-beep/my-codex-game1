@@ -33,6 +33,22 @@ export function syncPack(
   return result;
 }
 
+/** Capacity for one item type after syncPack, without moving existing stacks. */
+export function roomInSyncedPack(
+  layout: Readonly<Slots>,
+  id: string,
+  slots: number,
+  limit: number,
+): number {
+  if (layout.length > slots) return 0;
+  let room = (slots - layout.length) * limit;
+  for (const stack of layout) {
+    if (!stack) room += limit;
+    else if (stack.id === id) room += limit - stack.count;
+  }
+  return room;
+}
+
 export function splitStack(
   slots: Slots,
   source: number,

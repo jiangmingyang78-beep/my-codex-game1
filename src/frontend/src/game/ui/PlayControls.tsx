@@ -45,6 +45,12 @@ export function PlayControls() {
             : "Tap a quick slot to use an item."}
         </p>
       )}
+      {touch.enabled && (
+        <p className="pb-2 text-frost">
+          Tap Ink to reshape. To cast a gesture, hold Ink until the stroke guide
+          appears, draw on the map without lifting, then release.
+        </p>
+      )}
       <div className="mb-2 grid grid-cols-2 gap-2">
         <label className="grid gap-1">
           Touch controls
@@ -118,6 +124,10 @@ export function PlayControls() {
           </div>
         ))}
       </dl>
+      <p className="pb-2 text-muted-foreground">
+        In play or crafting, focus or point at an item. Press R for sources or U
+        for uses. Move focus and pointer off items to invert in Stage IV.
+      </p>
       {adventure && (
         <p className="pb-2 text-muted-foreground">
           Press the same torch key again to return to normal light.

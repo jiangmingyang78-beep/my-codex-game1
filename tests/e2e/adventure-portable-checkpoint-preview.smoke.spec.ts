@@ -38,9 +38,12 @@ test("A portable Adventure file shows its checkpoint before replacement but a ta
   const checkpoint = page.getByText(/^Checkpoint in this file:/);
   await select(original);
   await expect(checkpoint).toHaveText(
-    /Checkpoint in this file: Fireside Woods · Day 1.+\d:\d{2}/,
+    /Checkpoint in this file: Fireside Woods · Day 1.+\d:\d{2} · Campfire Lv\. 1/,
   );
   await expect(button(page, "Cancel")).toBeFocused();
+  await expect(button(page, "Replace Save")).toHaveAccessibleDescription(
+    /checkpoint-copy\.json Replace the current Adventure save with this file\? Checkpoint in this file: Fireside Woods.*Campfire Lv\. 1/,
+  );
   expect(await read()).toBe(existing);
   await page.keyboard.press("Escape");
   await expect(checkpoint).toHaveCount(0);
@@ -51,9 +54,20 @@ test("A portable Adventure file shows its checkpoint before replacement but a ta
   changed.state.elapsedSec += 99;
   await select(JSON.stringify(changed));
   await expect(checkpoint).toHaveCount(0);
+  await expect(button(page, "Replace Save")).toHaveAccessibleDescription(
+    "checkpoint-copy.json Replace the current Adventure save with this file?",
+  );
   await button(page, "Replace Save").click();
   await expect(
-    page.getByText(/does not contain a valid Adventure save/),
+    page.getByText(
+      /does not contain a valid Adventure save.*Choose a JSON file from Export Save in the Adventure menu/,
+    ),
   ).toBeVisible();
+  await expect(button(page, "Import Save")).toBeFocused();
+  expect(await read()).toBe(existing);
+
+  await select(original);
+  await expect(checkpoint).toBeVisible();
+  await button(page, "Cancel").click();
   expect(await read()).toBe(existing);
 });

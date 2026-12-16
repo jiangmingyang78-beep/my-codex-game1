@@ -1,0 +1,35 @@
+{
+  "name": "Emberrim Painted Turtle",
+  "cell": {
+    "x": 33,
+    "y": 6
+  },
+  "activeMinutes": [795, 860],
+  "waterDays": [3, 4],
+  "palette": {
+    "K": "#423b34",
+    "O": "#30463f",
+    "M": "#5f6a45",
+    "C": "#9d8050",
+    "R": "#b86a50",
+    "E": "#efd185"
+  },
+  "poses": [
+    [
+      "....OOOOO......",
+      "...OMMCMOO.....",
+      "..OMCMCMROEO...",
+      "OORMMCMRROOO...",
+      "..OOORROOO.....",
+      "..O...O.O......"
+    ],
+    [
+      "....OOOOO......",
+      "...OMMCMOO.....",
+      "..OMCMCMROOEEO.",
+      "OORMMCMRROOOO..",
+      "..OOORROOO.....",
+      "..O...O.O......"
+    ]
+  ]
+}

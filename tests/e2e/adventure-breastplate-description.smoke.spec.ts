@@ -43,7 +43,7 @@ test("Eternal offers the same Breastplate protection description", async ({
 });
 
 for (const equipped of [false, true]) {
-  test(`Old Mill Ash Wolf deals ${equipped ? 1 : 2} Health damage on the first hit`, async ({
+  test(`Old Mill Ash Wolf first hit leaves ${equipped ? "4.6 Health with" : "3.6 Health without"} the Breastplate`, async ({
     page,
   }) => {
     await restore(page, {
@@ -56,7 +56,7 @@ for (const equipped of [false, true]) {
     const health = page
       .locator("[data-hud-stat-label]")
       .filter({ hasText: /^Health / });
-    await expect(health).toHaveText(equipped ? "Health 5" : "Health 4", {
+    await expect(health).toHaveText(equipped ? "Health 4.6" : "Health 3.6", {
       timeout: 15_000,
     });
   });

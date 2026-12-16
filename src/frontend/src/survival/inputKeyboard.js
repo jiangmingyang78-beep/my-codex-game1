@@ -53,6 +53,8 @@ export function bindInputKeyboard(deps) {
   window.addEventListener("keydown", (event) => {
     const run = getState();
     const { mode, phase } = run;
+    if (mode === "survival" && (event.ctrlKey || event.metaKey || event.altKey))
+      return;
     if (event.target.id === "oreFilter") return;
     const key = event.key.toLowerCase();
     if (phase === "worlds" || phase === "settings") return;

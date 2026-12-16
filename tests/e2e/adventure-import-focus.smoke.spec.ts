@@ -119,3 +119,51 @@ test("Finishing a queued import does not steal focus from another title control"
 	await expect(notice(page)).toHaveText(/Adventure save imported/);
 	await expect(newGame).toBeFocused();
 });
+
+test("An unreadable Adventure file returns keyboard focus to Import Save for retry", async ({
+	page,
+}) => {
+	const json = await makeSave(page);
+	await page.evaluate(() => {
+		const read = File.prototype.text;
+		File.prototype.text = function () {
+			if (this.name !== "unreadable-adventure.json") return read.call(this);
+			return new Promise<string>((_resolve, reject) => {
+				window.addEventListener(
+					"test-release-unreadable-file",
+					() =>
+						reject(new DOMException("Test file became unreadable", "NotReadableError")),
+					{ once: true },
+				);
+			});
+		};
+	});
+
+	const trigger = button(page, "Import Save");
+	const ask = page.waitForEvent("filechooser");
+	await trigger.press("Enter");
+	await (await ask).setFiles({
+		name: "unreadable-adventure.json",
+		mimeType: "application/json",
+		buffer: Buffer.from(json),
+	});
+	await expect(trigger).toBeDisabled();
+	await page.evaluate(() => window.dispatchEvent(new Event("test-release-unreadable-file")));
+	await expect(notice(page)).toHaveText(/Could not read the save file/);
+	await expect(trigger).toBeEnabled();
+	await expect(trigger).toBeFocused();
+	await expect(button(page, "Replace Save")).toHaveCount(0);
+	expect(await readSave(page)).toBe(json);
+
+	const retry = page.waitForEvent("filechooser");
+	await page.keyboard.press("Enter");
+	await (await retry).setFiles({
+		name: "readable-adventure.json",
+		mimeType: "application/json",
+		buffer: Buffer.from(json),
+	});
+	await expect(button(page, "Cancel")).toBeFocused();
+	await page.keyboard.press("Escape");
+	await expect(trigger).toBeFocused();
+	expect(await readSave(page)).toBe(json);
+});

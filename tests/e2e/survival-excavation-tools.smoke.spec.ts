@@ -8,6 +8,41 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
   const message = page.locator("#message");
   const site = "buried_waystation@0,-2";
   const marker = page.locator(`#landmarkTarget option[value="${site}"]`);
+  await page.addInitScript(() => {
+    const saved = { cue: false, excavated: false };
+    Reflect.set(window, "testWaystationAppearance", saved);
+    const text = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      if (
+        this.canvas.id === "game" &&
+        args[0] === "E" &&
+        args[1] === 424 &&
+        args[2] === -838
+      )
+        saved.cue = true;
+      return text.apply(this, args);
+    };
+    const rect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (
+      x,
+      y,
+      width,
+      height,
+    ) {
+      if (
+        this.canvas.id === "game" &&
+        this.fillStyle === "#686265" &&
+        x >= 418 &&
+        x <= 430 &&
+        y >= -836 &&
+        y <= -822 &&
+        width === 2 &&
+        height === 2
+      )
+        saved.excavated = true;
+      return rect.call(this, x, y, width, height);
+    };
+  });
   await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("42");
@@ -44,7 +79,10 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
       };
     }, key);
 
+  const appearance = () =>
+    page.evaluate(() => Reflect.get(window, "testWaystationAppearance"));
   await enter();
+  await expect.poll(appearance).toEqual({ cue: true, excavated: false });
   await page.keyboard.press("e");
   await expect(message).toHaveText(
     "Excavation requires a Copper Pickaxe or Vajra Rod. Research Copperworking to craft the pickaxe.",
@@ -66,5 +104,6 @@ test("Buried Waystation lists both tools and accepts a carried Vajra Rod", async
   await enter();
   await page.keyboard.press("e");
   await expect(message).toHaveText("Already explored: Buried Waystation.");
+  await expect.poll(appearance).toEqual({ cue: false, excavated: true });
   expect(await read()).toEqual(after);
 });

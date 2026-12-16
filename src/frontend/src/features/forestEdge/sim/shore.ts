@@ -9,6 +9,7 @@ import {
   geography,
   shores,
   waterDay,
+  woodlandMatureGrowth,
 } from "./waterState";
 
 export { habitatActions } from "./shoreHabitat";
@@ -25,7 +26,10 @@ export function shoreDawn(
   const legacy = state.water.legacy?.kind;
   const day = state.day;
   const grazed = night.deer.some((cell) => distance(cell, habitat.north) === 0);
-  plants.growth = Math.min(3, Math.max(0, plants.growth + (grazed ? -1 : 1)));
+  plants.growth = Math.min(
+    woodlandMatureGrowth,
+    Math.max(0, plants.growth + (grazed ? -1 : 1)),
+  );
   const inheritedFruit =
     day === 2 && (legacy === "fruit-north" || legacy === "fruit-south");
   const side = inheritedFruit

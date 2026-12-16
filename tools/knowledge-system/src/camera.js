@@ -11,12 +11,16 @@ export function createCamera() {
     width: 1, height: 1,
     // Screen-space shift that keeps the focus clear of the inspector panel.
     offsetX: 0, offsetY: 0,
+    // Manual translation in CSS pixels, independent of panel layout and zoom.
+    panX: 0, panY: 0,
   };
 }
 
 export function setFocus(cam, body, zoom) {
   cam.follow = body;
   cam.goal.zoom = zoom;
+  cam.panX = 0;
+  cam.panY = 0;
 }
 
 export function stepCamera(cam) {
@@ -38,28 +42,50 @@ export function project(cam, p) {
   const depth = y1 * cp + dz * sp;
   const perspective = DEPTH / (DEPTH - Math.min(depth, DEPTH * 0.8) * 0.6);
   const s = cam.zoom * perspective * (Math.min(cam.width, cam.height) / 900);
-  return { x: cam.width / 2 + cam.offsetX + x1 * s, y: cam.height / 2 + cam.offsetY + (y1 * sp - dz * cp) * s, depth, s };
+  return {
+    x: cam.width / 2 + cam.offsetX + cam.panX + x1 * s,
+    y: cam.height / 2 + cam.offsetY + cam.panY + (y1 * sp - dz * cp) * s,
+    depth, s,
+  };
 }
 
 export function bindCameraInput(cam, canvas, onTap) {
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (drag || (e.button !== 0 && e.button !== 1)) return;
+    const pan = e.button === 1;
+    if (pan) e.preventDefault(); // Suppress browser autoscroll.
+    drag = { id: e.pointerId, pan, x: e.clientX, y: e.clientY, moved: 0 };
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!drag) return;
+    if (drag?.id !== e.pointerId) return;
+    if (!(e.buttons & (drag.pan ? 4 : 1))) {
+      drag = null;
+      return;
+    }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag.moved += Math.abs(dx) + Math.abs(dy);
     drag.x = e.clientX;
     drag.y = e.clientY;
+    if (drag.pan) {
+      cam.panX += dx;
+      cam.panY += dy;
+      return;
+    }
     cam.goal.yaw -= dx * 0.005;
     cam.goal.pitch = Math.min(1.52, Math.max(0.12, cam.goal.pitch + dy * 0.004));
   });
   canvas.addEventListener("pointerup", (e) => {
-    if (drag && drag.moved < 6) onTap(e.offsetX, e.offsetY);
+    if (drag?.id !== e.pointerId) return;
+    if (!drag.pan && e.button === 0 && drag.moved < 6) onTap(e.offsetX, e.offsetY);
     drag = null;
   });
+  const cancel = (e) => {
+    if (drag?.id === e.pointerId) drag = null;
+  };
+  canvas.addEventListener("pointercancel", cancel);
+  canvas.addEventListener("lostpointercapture", cancel);
   canvas.addEventListener(
     "wheel",
     (e) => {

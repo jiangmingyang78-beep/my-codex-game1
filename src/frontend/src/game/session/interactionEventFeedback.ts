@@ -53,7 +53,7 @@ export function describeInteractionFeedback(
             ? `${groundItem.name} ×${p.count} on the ground. Make room for ${p.shortfall} more.`
             : text(p.message) || reasonMessage(reason),
           key: groundItem
-            ? `warn:ground:${groundItem.id}`
+            ? `warn:ground:${groundItem.id}:${p.count}:${p.shortfall}`
             : reason
               ? `warn:${reason}`
               : undefined,

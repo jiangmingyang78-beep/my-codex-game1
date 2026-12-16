@@ -75,7 +75,9 @@ test("the camp well explains manual refill and the upgrade's equipped-can radius
 	expect((await read()).stock["cailiao-0005"]).toBe(0);
 	const at = await wellPoint();
 	await page.mouse.click(at.x, at.y);
-	await expect(page.locator("#message")).toHaveText("The canteen is full.");
+	await expect(page.locator("#message")).toHaveText("Watering Can refilled: 6/6.");
+	await page.mouse.click(at.x, at.y);
+	await expect(page.locator("#message")).toHaveText("Watering Can is already full: 6/6.");
 	await page.locator("#saveFarm").click();
 	expect((await read()).stock["cailiao-0005"]).toBe(6);
 

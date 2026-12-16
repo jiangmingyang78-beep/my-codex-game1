@@ -6,6 +6,7 @@ import {
 } from "./campProjectsPanel.js";
 import { createSupplyBoard } from "./campSupplyBoard.js";
 import { INTERACT_REACH, distance } from "./config.js";
+import { materialShortfall } from "./materialShortfall.js";
 import { withSaveWarning } from "./saveWarning.js";
 import { tilePoint } from "./worldMap.js";
 
@@ -51,15 +52,19 @@ export function createCampTechPanel(deps) {
   }
 
   function techProblem(tech, nearDesk, hasDesk) {
-    if (getState().survival.research.includes(tech.contentId))
-      return "Researched";
+    const { survival } = getState();
+    if (survival.research.includes(tech.contentId)) return "Researched";
     const prereq = unlockProblem(tech.requires);
     if (prereq) return prereq;
     if (!nearDesk)
       return (hasDesk ?? hasResearchDesk())
         ? "Move closer to the Research Table"
         : "Build a Research Table first";
-    return stockCanPay(tech.cost) ? "" : "Insufficient material";
+    if (stockCanPay(tech.cost)) return "";
+    return (
+      materialShortfall(tech.cost, survival.stock, deps.stockLabels) ||
+      "Insufficient material"
+    );
   }
 
   const board = createSupplyBoard(deps, saveAndRefreshTech);
@@ -113,7 +118,7 @@ export function createCampTechPanel(deps) {
     const { mode, phase } = getState();
     if (!deps.enterCampDialog(mode, phase, "tech")) return;
     $("techStatus").textContent =
-      "The fire is close to the camp, which can feed firewood, build camp installations, research technology close to the research stations and repair old facilities. —.";
+      "Build and repair at camp. Stand near a Research Table to research new technology.";
     paintTechTree();
     $("techDialog").showModal();
   }

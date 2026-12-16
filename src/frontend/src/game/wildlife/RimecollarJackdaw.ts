@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureRimecollarJackdaw.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = ["rimecollar-jackdaw:perch", "rimecollar-jackdaw:look"] as const;
 
@@ -19,19 +19,7 @@ export function createRimecollarJackdaw(
   if (tiles[beam] !== TILE.wall || tiles[beam + widthTiles] !== TILE.floor)
     return null;
 
-  for (const [i, key] of frames.entries()) {
-    if (!scene.textures.exists(key))
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[i].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
 
   const y = (ty + 0.85) * tileSize;
   const bird = scene.add

@@ -68,7 +68,8 @@ export function createRendererFrameActors(deps, links) {
     else addGearActors(actors);
     playerActor.y = player.y;
     actors.push(playerActor);
-    for (const actor of actors.sort(byActorY)) actor.draw();
+    if (actors.length > 1) actors.sort(byActorY);
+    for (const actor of actors) actor.draw();
     if (survival) survivalViews.drawPickups(drawPickup);
     drawArrows();
     links.drawEnemyThreats();

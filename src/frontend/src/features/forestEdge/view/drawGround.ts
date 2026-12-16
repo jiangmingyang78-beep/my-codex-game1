@@ -17,14 +17,22 @@ export function drawGround(canvas: HTMLCanvasElement) {
   );
   const inPath = (x: number, y: number) =>
     trail.has(y * width + x) || (y === 12 && x > 11 && x < 17);
+  const noiseWidth = 55;
+  const noiseHeight = 48;
+  const noiseColumns = Math.ceil((width * tileSize) / noiseWidth) + 1;
+  const noiseRows = Math.ceil((height * tileSize) / noiseHeight) + 1;
+  const noise = Array.from({ length: noiseRows }, (_, y) =>
+    Array.from({ length: noiseColumns }, (_, x) => rand(x, y, 11)),
+  );
   const groundNoise = (x: number, y: number) => {
-    const xx = Math.floor(x / 55);
-    const yy = Math.floor(y / 48);
-    const sx = x / 55 - xx;
-    const sy = y / 48 - yy;
-    const top = rand(xx, yy, 11) * (1 - sx) + rand(xx + 1, yy, 11) * sx;
-    const bottom =
-      rand(xx, yy + 1, 11) * (1 - sx) + rand(xx + 1, yy + 1, 11) * sx;
+    const xx = Math.floor(x / noiseWidth);
+    const yy = Math.floor(y / noiseHeight);
+    const sx = x / noiseWidth - xx;
+    const sy = y / noiseHeight - yy;
+    const row = noise[yy];
+    const next = noise[yy + 1];
+    const top = row[xx] * (1 - sx) + row[xx + 1] * sx;
+    const bottom = next[xx] * (1 - sx) + next[xx + 1] * sx;
     return top * (1 - sy) + bottom * sy;
   };
   const dots = ["#657650", "#95a365", "#ad9d64"];

@@ -1,0 +1,30 @@
+{
+  "name": "Amberstripe Brook Loach",
+  "cell": {
+    "x": 34,
+    "y": 9
+  },
+  "activeMinutes": [970, 1043],
+  "palette": {
+    "O": "#2f4651",
+    "S": "#65746c",
+    "H": "#b88d63",
+    "E": "#d7b890"
+  },
+  "poses": [
+    [
+      "..OO..........",
+      "OOOSSSOOOOOO..",
+      ".OSSHSHSSESOO.",
+      "..OOOSSSOOOO..",
+      ".....OO......."
+    ],
+    [
+      "O.............",
+      ".OO.SSSOOOOO..",
+      "..OSHSHSSESOO.",
+      "...OOSSSOOOO..",
+      ".....OO......."
+    ]
+  ]
+}

@@ -23,6 +23,10 @@ export function updateFishingButton(
   const label = busy
     ? "Finish crafting before fishing"
     : fishingPhaseLabels[phase];
+  if (shortcut !== previous) {
+    if (shortcut) button.setAttribute("aria-keyshortcuts", "E");
+    else button.removeAttribute("aria-keyshortcuts");
+  }
   button.textContent = shortcut ? `E · ${label}` : label;
   return shortcut;
 }

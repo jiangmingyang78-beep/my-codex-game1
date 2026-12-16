@@ -37,10 +37,13 @@ async function restoreAtNest(page: Page, nest: typeof hare, stocked = false) {
   }, { key, nest, stocked, berries, fish, fur });
   await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toContainText("52");
-  const clickNest = async () => {
+  const clickNest = async (hover = false) => {
     const box = await page.locator("#game").boundingBox();
     if (!box) throw new Error("Missing Survival canvas");
-    await page.mouse.click(box.x + box.width / 2, box.y + (48 * box.height) / 224);
+    const x = box.x + box.width / 2;
+    const y = box.y + (48 * box.height) / 224;
+    if (hover) await page.mouse.move(x, y);
+    else await page.mouse.click(x, y);
   };
   const save = () => page.locator("#saveFarm").click();
   const read = () => page.evaluate((key) =>
@@ -49,7 +52,19 @@ async function restoreAtNest(page: Page, nest: typeof hare, stocked = false) {
 }
 
 test("a wildlife reward stays on the ground until the player reaches it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      if (this.canvas.id === "game" && args[0] === "Grass Hare")
+        Reflect.set(window, "testGrassHareCursor", true);
+      return draw.apply(this, args);
+    };
+  });
   const { clickNest, save, read, message } = await restoreAtNest(page, hare);
+  await clickNest(true);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "testGrassHareCursor")))
+    .toBe(true);
   await clickNest();
   await expect(message).toHaveText("Grass Hare dropped Soft Fur. Move closer to pick it up.");
   expect((await read()).groundItems[hare.id].items[fur]).toBe(1);

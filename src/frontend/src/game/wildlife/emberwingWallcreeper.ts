@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureEmberwingWallcreeper.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = [
   "emberwing-wallcreeper:cling",
@@ -24,19 +24,7 @@ export function createEmberwingWallcreeper(
   )
     return null;
 
-  for (const [index, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const x = (tx + 0.5) * world.tileSize;
   const y = (ty + 0.875) * world.tileSize;
   const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");

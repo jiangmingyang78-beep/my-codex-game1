@@ -1,0 +1,15 @@
+{
+  "cell": { "x": 2, "y": 2 },
+  "fromMinute": 720,
+  "untilMinute": 810,
+  "palette": {
+    "o": "#26383c",
+    "b": "#5e7771",
+    "r": "#97a08d"
+  },
+  "frames": [
+    ["..bb.....", "obrrbboo.", ".....oo.."],
+    ["....bbo..", "..brb..bo", "obb......"],
+    ["obr......", ".bbrb....", "....bbboo"]
+  ]
+}

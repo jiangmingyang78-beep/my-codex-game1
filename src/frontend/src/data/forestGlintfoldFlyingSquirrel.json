@@ -1,0 +1,40 @@
+{
+  "name": "Glintfold Flying Squirrel",
+  "launch": {
+    "x": 27,
+    "y": 5
+  },
+  "land": {
+    "x": 25,
+    "y": 7
+  },
+  "activeMinutes": [1085, 1135],
+  "palette": {
+    "O": "#3f4349",
+    "F": "#7c7770",
+    "G": "#b0a694",
+    "C": "#c8b49a",
+    "E": "#dfc382"
+  },
+  "poses": [
+    [
+      "...OOO....",
+      "..OFEFO...",
+      "..OFFFO...",
+      "...OGFO...",
+      "...OFCFOO.",
+      "....OFFOFO",
+      ".....OOFFO",
+      ".......OO."
+    ],
+    [
+      "..OOO........",
+      "..OEFO.......",
+      "...OCCFO.....",
+      "..OFGGGFO....",
+      ".OFFFOGFFOOO.",
+      "OOOFOOFOFFFOO",
+      "...OOOOOOO..."
+    ]
+  ]
+}

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { toggleMuted } from "../audio/sfx";
 import { AdventureJournal } from "./AdventureJournal";
 import { FeedbackSettings } from "./FeedbackSettings";
+import { PauseSurvivalLink } from "./PauseSurvivalLink";
 import { PixelButton } from "./PixelButton";
 import { PlayControls, usePausedSave } from "./PlayControls";
 import { commands } from "./commands";
@@ -38,9 +39,15 @@ export function PauseMenu() {
       className="pixel-panel pointer-events-auto m-auto max-h-[calc(100dvh_-_1.5rem)] w-[calc(100%_-_1.5rem)] max-w-xs overflow-y-auto p-5 text-foreground backdrop:bg-night/60"
       onCancel={(event) => {
         event.preventDefault();
-        commands.resume();
+        const keep =
+          event.currentTarget.querySelector<HTMLButtonElement>(
+            "[data-keep-run]",
+          );
+        if (keep) keep.click();
+        else commands.resume();
       }}
       onKeyDown={(event) => {
+        if (event.key === "Escape" && event.repeat) event.preventDefault();
         if (!event.repeat) modalKeys.current.add(event.code);
         event.stopPropagation();
       }}
@@ -76,17 +83,7 @@ export function PauseMenu() {
           {muted ? "Unmute sound" : "Mute sound"}
         </PixelButton>
         {titleAction}
-        <PixelButton
-          variant="ghost"
-          className="w-full"
-          disabled={busy}
-          onClick={async () => {
-            if (eternal || (await save()))
-              window.location.assign("./survival.html");
-          }}
-        >
-          Go to Survival Mode
-        </PixelButton>
+        <PauseSurvivalLink eternal={eternal} busy={busy} save={save} />
         {pauseDetails}
         <p className="text-center text-xs text-muted-foreground">
           Press Esc to resume · Shift to dash (costs 3 fullness and grants brief

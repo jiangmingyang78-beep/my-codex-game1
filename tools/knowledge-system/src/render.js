@@ -8,7 +8,7 @@ const STARS = Array.from({ length: 420 }, (_, k) => {
   return { u, v: Math.abs(v), b: 0.25 + ((k * 7) % 10) / 14, size: k % 23 === 0 ? 1.6 : 0.8 };
 });
 
-function background(ctx, cam) {
+export function background(ctx, cam) {
   const { width: w, height: h } = cam;
   const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.75);
   g.addColorStop(0, "#0b1326");
@@ -16,8 +16,8 @@ function background(ctx, cam) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   for (const s of STARS) {
-    const x = (((s.u * w + cam.yaw * 60) % w) + w) % w;
-    const y = (((s.v * h + cam.pitch * 40) % h) + h) % h;
+    const x = (((s.u * w + cam.yaw * 60 + cam.panX) % w) + w) % w;
+    const y = (((s.v * h + cam.pitch * 40 + cam.panY) % h) + h) % h;
     ctx.fillStyle = `rgba(220,230,255,${s.b})`;
     ctx.fillRect(x, y, s.size, s.size);
   }
@@ -71,7 +71,6 @@ const short = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 /** state: { seconds, selected, hovered, matches:Set<id>, links:string[] } */
 export function drawScene(ctx, cam, system, state) {
-  background(ctx, cam);
   const sp = project(cam, system.sun.pos);
   for (const p of system.planets) {
     const on = state.selected === p || state.selected?.parent === p;

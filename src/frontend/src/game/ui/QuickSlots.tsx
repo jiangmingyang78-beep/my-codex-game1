@@ -154,6 +154,21 @@ export const QuickSlots = memo(function QuickSlots({
               ? `${slot.name}: empty`
               : `${slot.name} · Press ${slot.slot}`
           }
+          onKeyDown={(event) => {
+            if (
+              slot.count === 1 &&
+              event.key === String(slot.slot) &&
+              !event.altKey &&
+              !event.ctrlKey &&
+              !event.metaKey &&
+              !event.shiftKey
+            ) {
+              pending.current = {
+                button: event.currentTarget,
+                slot: slot.slot,
+              };
+            }
+          }}
           onBlur={(event) => {
             if (
               pending.current?.button === event.currentTarget &&

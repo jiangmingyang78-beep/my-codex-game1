@@ -190,7 +190,10 @@ export function createFarmHarvest(deps, links, rawDeps) {
     dropGroundItems(at, { [plant]: wildForageYield });
     actionAt("reach", at, "hand");
     sparks(at.x, at.y - 3, wildPlants[plant].color, 6, "wood");
-    links.say(`Pick it up${stockLabels[plant]}, Close to pick up.`, "grass");
+    links.say(
+      `${stockLabels[plant]} ×${wildForageYield} dropped nearby. Move closer to collect.`,
+      "grass",
+    );
     return true;
   }
 

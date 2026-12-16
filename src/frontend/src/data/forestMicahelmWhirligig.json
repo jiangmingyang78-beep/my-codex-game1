@@ -1,0 +1,27 @@
+{
+  "name": "Micahelm Whirligig",
+  "cell": {
+    "x": 34,
+    "y": 16
+  },
+  "waterDays": [1, 2],
+  "fromMinute": 855,
+  "untilMinute": 905,
+  "palette": {
+    "D": "#222b38",
+    "B": "#435764",
+    "H": "#b2b6a1"
+  },
+  "wake": "#63988e",
+  "body": [".DDD.", "DHBBD", ".DDD."],
+  "orbit": [
+    [0, -3],
+    [3, -2],
+    [5, 0],
+    [3, 2],
+    [0, 3],
+    [-3, 2],
+    [-5, 0],
+    [-3, -2]
+  ]
+}

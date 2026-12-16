@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRendererCursor } from "@/survival/rendererCursor.js";
 
-test("tile cursor short-circuits lower-priority lookups without changing labels", () => {
+test("tile cursor short-circuits lower-priority lookups and renders the selected label", () => {
   const calls: string[] = [];
   const labels: string[] = [];
   const record = <T>(label: string, value: T) => {
@@ -40,7 +40,7 @@ test("tile cursor short-circuits lower-priority lookups without changing labels"
   assert.deepEqual(labels, Array(24).fill("Ice Fishing"));
 
   for (const [branch, expected, lookups] of [
-    ["sapling", "FusangYoung", ["ice", "cultivated"]],
+    ["sapling", "Young Fusang", ["ice", "cultivated"]],
     ["hare", "Snow Hare", ["ice", "cultivated", "wildlife"]],
     ["berry", "Berry Bush", ["ice", "cultivated", "wildlife", "plant"]],
     ["ore", "Iron Vein", ["ice", "cultivated", "wildlife", "plant", "ore"]],

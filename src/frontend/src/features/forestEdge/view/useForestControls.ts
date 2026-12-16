@@ -27,13 +27,19 @@ export function useForestControls(
   legacy: RefObject<HTMLDialogElement | null>,
 ) {
   useEffect(() => {
+    let sprint = false;
     const held = new Set<string>();
+    let latest: string | undefined;
+    const clearHeld = () => {
+      sprint = false;
+      held.clear();
+      latest = undefined;
+    };
     const paused = () =>
       liveWorld?.frozen ||
       document.hidden ||
       dialog.current?.open ||
       legacy.current?.open;
-    let sprint = false;
     let lastMove = 0;
     let nextNightTick = 0;
     const pressed = (event: KeyboardEvent) => {
@@ -48,6 +54,7 @@ export function useForestControls(
       if (delta) {
         event.preventDefault();
         if (event.repeat) return;
+        if (!held.has(key)) latest = key;
         held.add(key);
         session.walk(delta);
         lastMove = performance.now();
@@ -68,18 +75,19 @@ export function useForestControls(
     };
     const released = (event: KeyboardEvent) => {
       if (event.key === "Shift") sprint = false;
-      held.delete(event.key.toLowerCase());
+      const key = event.key.toLowerCase();
+      if (!held.delete(key) || key !== latest) return;
+      latest = undefined;
+      for (const previous of held) latest = previous;
     };
     const stop = () => {
-      sprint = false;
-      held.clear();
+      clearHeld();
       nextNightTick = 0;
       session.flush();
     };
     const loop = window.setInterval(() => {
       if (paused()) {
-        sprint = false;
-        held.clear();
+        clearHeld();
         nextNightTick = 0;
         return;
       }
@@ -90,8 +98,7 @@ export function useForestControls(
         (running ? forestControlPollMs : forestWalkDelayMs)
       ) {
         lastMove = now;
-        const key = Array.from(held).at(-1);
-        session.walk(key ? movement.get(key) : undefined);
+        session.walk(latest ? movement.get(latest) : undefined);
       }
       if (!session.getSnapshot().state.night) nextNightTick = 0;
       else if (nextNightTick === 0) nextNightTick = now + forestNightDelayMs;

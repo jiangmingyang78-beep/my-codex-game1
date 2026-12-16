@@ -1,4 +1,5 @@
 import { moveHero } from "@/systems/movement";
+import { evaluateRegionModifiers } from "@/systems/world/regionModifiers";
 import { TILE } from "@/systems/world/worldTypes";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -112,5 +113,28 @@ test("A recovered Ember Seal unlocks a camp note that the next run can read", ()
       (note) => note.id,
     ),
     ["first_ember_seal"],
+  );
+});
+
+test("The Outpost journal follows its own lit mirror lamps and completion", () => {
+  const run = createTestRun({ systems: sys, regionId: "blackened_outpost" });
+  const title = () => buildFieldJournal(run, sys, []).location.hazard;
+  run.changesByObjectId.other_region_lamp = { lit: true };
+  assert.equal(
+    title(),
+    "0 of 3 mirror lamps lit. Light the remaining lamps to see farther.",
+  );
+  assert.equal(evaluateRegionModifiers(run, sys).lightRadiusMult, 0.7);
+  run.changesByObjectId.blackened_outpost_lamp_1 = { lit: true };
+  run.changesByObjectId.blackened_outpost_lamp_2 = { lit: true };
+  assert.equal(
+    title(),
+    "2 of 3 mirror lamps lit. Light the remaining lamp to see farther.",
+  );
+  run.changesByObjectId.blackened_outpost_lamp_3 = { lit: true };
+  assert.equal(evaluateRegionModifiers(run, sys).lightRadiusMult, 1.15);
+  assert.equal(
+    title(),
+    "3 of 3 mirror lamps lit. Your light reaches farther here.",
   );
 });

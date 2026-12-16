@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureRosepineGrosbeak.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["rosepine-grosbeak:perch", "rosepine-grosbeak:nip"] as const;
 
@@ -17,19 +17,7 @@ export function createRosepineGrosbeak(
   const { tiles, widthTiles, heightTiles, tileSize } = world;
   const tile = ty * widthTiles + tx;
   if (tiles[tile] !== TILE.tree || tiles[tile + 1] !== TILE.snow) return null;
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const groundY = (ty + 1) * tileSize - 1;
   const bird = scene.add
     .image((tx + 0.87) * tileSize, groundY - 10, poses[0])

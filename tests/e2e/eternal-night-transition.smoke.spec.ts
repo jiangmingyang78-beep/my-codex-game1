@@ -26,7 +26,8 @@ for (const automatic of [false, true]) {
 
 		const clock = page.locator("[data-hud-clock]");
 		const prep = page.getByRole("region", { name: "Eternal Mode loadout" });
-		const forecast = prep.getByText(/^Night begins in \d+s$/);
+		const timing = /^Combat starts automatically in \d+s$/;
+		const forecast = prep.getByText(timing);
 		const start = button(page, "Start fighting");
 		const notice = "Night has fallen. Survive the waves.";
 		const drawnText = () =>
@@ -34,6 +35,7 @@ for (const automatic of [false, true]) {
 				(Reflect.get(window, "eternalNightToastLines") as string[]).join(" "),
 			);
 
+		await expect(prep).toHaveAccessibleDescription(timing);
 		await forecast.scrollIntoViewIfNeeded();
 		await expect(forecast).toBeInViewport();
 		await expect(start).toBeVisible();

@@ -94,3 +94,34 @@ test("repeated axe paints share a single work-tool lookup list", () => {
   }
   assert.equal(lists.size, 1);
 });
+
+test("an unchanged Survival tool angle reuses its trig pair", ({ mock }) => {
+  const { heldWeapon } = createRenderer({}, { rect() {} });
+  const cos = mock.method(Math, "cos");
+  const sin = mock.method(Math, "sin");
+  try {
+    for (let frame = 0; frame < 24; frame++) {
+      heldWeapon(frame % 2 ? "axe" : "can", 88 + frame, 253, 1, 0);
+    }
+    assert.equal(cos.mock.callCount(), 1);
+    assert.equal(sin.mock.callCount(), 1);
+
+    for (const angle of [-0, 0, 0.3, -0.4]) {
+      heldWeapon("axe", 110, 253, -1, angle);
+    }
+    const secondRenderer = createRenderer({}, { rect() {} });
+    secondRenderer.heldWeapon("axe", 110, 253, -1, -0.4);
+    const expected = [0, -0, 0, 0.3, -0.4, -0.4];
+    assert.deepEqual(
+      cos.mock.calls.map((call) => call.arguments[0]),
+      expected,
+    );
+    assert.deepEqual(
+      sin.mock.calls.map((call) => call.arguments[0]),
+      expected,
+    );
+  } finally {
+    cos.mock.restore();
+    sin.mock.restore();
+  }
+});

@@ -70,7 +70,7 @@ export function createBundlePanel(deps, refresh) {
             const reward = [costLabel(bundle.reward), ...blueprints].join(
               " · ",
             );
-            return `<article class="bundle-card"><h4>${bundle.name}</h4><p>${done ? "Complete" : `Choose ${bundle.choose} of ${options.length} · ${submitted.length} / ${bundle.choose} donated`}</p><ul>${rows}</ul><p>Reward · ${reward}</p><button type="button" data-bundle="${bundle.id}" ${options.some(([id, count]) => canSubmit(id, count)) ? "" : "disabled"}>Donate available</button></article>`;
+            return `<article class="bundle-card"><h4>${bundle.name}</h4><p>${done ? "Complete" : `Choose ${bundle.choose} of ${options.length} · ${submitted.length} / ${bundle.choose} donated`}</p><ul>${rows}</ul><p>Reward · ${reward}</p><button type="button" data-bundle="${bundle.id}" aria-label="Donate available items to ${bundle.name}" ${options.some(([id, count]) => canSubmit(id, count)) ? "" : "disabled"}>Donate available</button></article>`;
           })
           .join("");
         const gateLabel = !open ? `Complete ${gate.name} first.` : "";

@@ -1,10 +1,12 @@
 import {
   defaultPlayerFeedback,
   getPlayerFeedback,
+  getPlayerFeedbackSavePending,
   subscribePlayerFeedback,
   updatePlayerFeedback,
 } from "@/core/playerFeedback";
-import { useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { PixelButton } from "./PixelButton";
 import { useUi } from "./store";
 
 export const usePlayerFeedback = () =>
@@ -19,14 +21,25 @@ const HERO_FLASHES = 2;
 const LARGE_HUD = 4;
 
 export function FeedbackSettings() {
+  const flashHint = useId();
   const flags = useSyncExternalStore(
     subscribePlayerFeedback,
     displayFlags,
     defaultDisplayFlags,
   );
+  const summary = useRef<HTMLElement>(null);
+  const [retried, setRetried] = useState(false);
+  const savePending = useSyncExternalStore(
+    subscribePlayerFeedback,
+    getPlayerFeedbackSavePending,
+    () => false,
+  );
   return (
     <details className="pixel-panel-flat px-3 text-xs">
-      <summary className="cursor-pointer py-2 font-bold text-frost [@media(pointer:coarse)]:min-h-11">
+      <summary
+        ref={summary}
+        className="cursor-pointer py-2 font-bold text-frost [@media(pointer:coarse)]:min-h-11"
+      >
         Display and sound
       </summary>
       <div className="space-y-2 pb-3">
@@ -38,19 +51,22 @@ export function FeedbackSettings() {
             onChange={(e) => updatePlayerFeedback({ shake: e.target.checked })}
           />
         </label>
-        <label
-          className="flex min-h-9 items-center justify-between gap-3"
-          title="Also dims storm lightning"
-        >
-          Hero flashes
-          <input
-            type="checkbox"
-            checked={Boolean(flags & HERO_FLASHES)}
-            onChange={(e) =>
-              updatePlayerFeedback({ heroFlashes: e.target.checked })
-            }
-          />
-        </label>
+        <div>
+          <label className="flex min-h-9 items-center justify-between gap-3">
+            Hero flashes
+            <input
+              type="checkbox"
+              aria-describedby={flashHint}
+              checked={Boolean(flags & HERO_FLASHES)}
+              onChange={(e) =>
+                updatePlayerFeedback({ heroFlashes: e.target.checked })
+              }
+            />
+          </label>
+          <p id={flashHint} className="text-muted-foreground">
+            Turn this off to dim storm lightning too.
+          </p>
+        </div>
         <label className="flex min-h-9 items-center justify-between gap-3">
           Larger HUD text
           <input
@@ -62,6 +78,29 @@ export function FeedbackSettings() {
           />
         </label>
         <SoundEffectsVolume />
+        <output className={savePending || retried ? "block text-frost" : ""}>
+          {savePending
+            ? "Changes apply in this tab but could not be saved on this device."
+            : retried
+              ? "Display and sound settings saved."
+              : ""}
+        </output>
+        {savePending && (
+          <PixelButton
+            variant="ghost"
+            preserveFocus
+            className="min-h-11 px-2 py-1 text-xs"
+            onClick={() => {
+              updatePlayerFeedback({});
+              if (!getPlayerFeedbackSavePending()) {
+                setRetried(true);
+                summary.current?.focus();
+              }
+            }}
+          >
+            Retry saving display and sound settings
+          </PixelButton>
+        )}
       </div>
     </details>
   );

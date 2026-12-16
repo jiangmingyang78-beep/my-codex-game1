@@ -4,6 +4,7 @@ import type { InkGestureCommand } from "../inkGestureCommand";
 import type { Check } from "../schemaChecks";
 import type {
   ActionResult,
+  Command,
   EnemyState,
   GameEvent,
   RunState,
@@ -37,6 +38,13 @@ type CommandHandler = (
   events: GameEvent[],
   damage: Damage,
 ) => void;
+/** Handles one feature-owned panel/tape command type; returns the command's `ok`. */
+export type PanelCommandHandler = (
+  state: RunState,
+  sys: Systems,
+  command: Command,
+  events: GameEvent[],
+) => boolean;
 
 export type DamageSource =
   | { kind: "strike"; enemy: EnemyState; origin: Point }
@@ -69,6 +77,8 @@ export interface SimFeatureManifest {
   readonly initState: (state: RunState, sys: Systems) => void;
   readonly actions?: readonly string[];
   readonly handleCommand?: CommandHandler;
+  /** Command types (Command["type"]) this feature owns, dispatched by applyCommand. */
+  readonly commands?: Readonly<Record<string, PanelCommandHandler>>;
   readonly tick: RuleTick;
   readonly serializeSlice: (state: RunState) => unknown;
   readonly deserializeSlice: (

@@ -38,7 +38,7 @@ export function usePausedSave(eternal: boolean) {
         <Save size={16} />{" "}
         {feedback === "saving" ? "Saving progress" : "Save progress"}
       </PixelButton>
-      <output className="block text-center text-xs empty:hidden">
+      <output className="block text-center text-xs empty:sr-only">
         {feedback === "saving" ? "" : feedback?.message}
       </output>
     </>
@@ -48,8 +48,12 @@ export function usePausedSave(eternal: boolean) {
     <>
       <PixelButton
         variant="ghost"
-        onClick={() => leave()}
-        disabled={busy}
+        preserveFocus
+        onClick={() => {
+          if (!busy) void leave();
+        }}
+        disabled={busy && !leaving}
+        aria-disabled={leaving || undefined}
         className="flex w-full items-center justify-center gap-2 py-2.5"
       >
         <House size={16} /> {leaving ? "Returning to title" : "Return to title"}

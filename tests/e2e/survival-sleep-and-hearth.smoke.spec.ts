@@ -161,10 +161,21 @@ test("The lit campfire tells the player exactly what baking lacks", async ({ pag
 
 test("A critically injured survivor can recover at the lit hearth while carrying baking supplies", async ({ page }) => {
   const { clickNearby, message, read } = await campAtNight(page, "healing");
+  const hearts = page.locator("#hearts");
+  await expect(hearts.locator(".heart")).toHaveCount(6);
+  await hearts.evaluate((node) => Reflect.set(window, "hearthHeartNodes", [...node.children]));
   await clickNearby(16);
   await expect(message).toHaveText("Life has been restored by the bonfire.");
   const healed = await read();
   expect(healed.hero.hp).toBe(6);
+  await expect(hearts).toHaveAttribute("aria-label", "6 / 6");
+  expect(await hearts.evaluate((node) => {
+    const original = Reflect.get(window, "hearthHeartNodes");
+    return [...node.children].every((heart, index) =>
+      heart === original[index] &&
+      (heart as HTMLElement).style.getPropertyValue("--fill") === "100%",
+    );
+  })).toBe(true);
   expect(healed.survival.hunger).toBeGreaterThan(65);
   expect(healed.survival.hunger).toBeLessThanOrEqual(68);
   expect(healed.survival.stock["cailiao-0006"]).toBe(2);

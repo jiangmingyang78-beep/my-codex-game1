@@ -12,6 +12,7 @@ test("Locked heroes expose the unlock condition before keyboard selection", asyn
 	const lin = roster.getByRole("button", { name: /Lin.*Unlocked/ });
 	const condition = page.locator("#hero-unlock-condition");
 	const start = page.getByRole("button", { name: "New Game", exact: true });
+	const eternal = page.locator('[data-ocid="title.eternal_button"]');
 	await expect(start).toBeEnabled();
 	await expect(lin).toHaveAccessibleDescription("");
 	await expect(gale).toHaveAccessibleDescription(/Unlock requirement: .+/);
@@ -22,6 +23,8 @@ test("Locked heroes expose the unlock condition before keyboard selection", asyn
 	await expect(gale).toBeFocused();
 	await expect(start).toBeDisabled();
 	await expect(condition).toBeVisible();
+	await expect(eternal).toBeDisabled();
+	await expect(eternal).toHaveAccessibleDescription(/Unlock requirement .+/);
 	const requirement = (await condition.innerText()).replace(
 		/^Unlock requirement · /,
 		"",
@@ -32,4 +35,6 @@ test("Locked heroes expose the unlock condition before keyboard selection", asyn
 	await lin.focus();
 	await page.keyboard.press("Space");
 	await expect(start).toBeEnabled();
+	await expect(eternal).toBeEnabled();
+	await expect(eternal).toHaveAccessibleDescription("");
 });

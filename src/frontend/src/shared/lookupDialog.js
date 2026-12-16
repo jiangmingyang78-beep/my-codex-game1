@@ -1,6 +1,9 @@
+let nextLookupHeading = 0;
+const noExtraRows = () => [];
+
 export function bindItemLookup({
   index,
-  extraRows = () => [],
+  extraRows = noExtraRows,
   name,
   allowed = () => true,
   beforeOpen = () => {},
@@ -10,16 +13,18 @@ export function bindItemLookup({
   dialog.setAttribute("aria-label", "Item lookup");
   dialog.innerHTML =
     '<header><button type="button" data-back>Back</button><button type="button" data-close aria-label="Close item lookup">×</button></header><h2></h2><div class="lookup-tabs"><button type="button" data-mode="sources">How to obtain · R</button><button type="button" data-mode="uses">Uses · U</button></div><ul></ul>';
+  const heading = dialog.querySelector("h2");
+  heading.id = `item-lookup-heading-${++nextLookupHeading}`;
+  dialog.setAttribute("aria-describedby", heading.id);
   document.body.append(dialog);
   const stack = [];
-  let hovered = null;
-  let cursorX = 0;
-  let cursorY = 0;
+  let cursorX = -1;
+  let cursorY = -1;
   let opener = null;
 
   function paint() {
     const { id, mode } = stack.at(-1);
-    dialog.querySelector("h2").textContent = name(id);
+    heading.textContent = name(id);
     dialog.querySelector("[data-back]").disabled = stack.length < 2;
     for (const tab of dialog.querySelectorAll("[data-mode]")) {
       tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
@@ -75,8 +80,12 @@ export function bindItemLookup({
     if (!button) return;
     if (button.hasAttribute("data-close")) dismiss();
     else if (button.hasAttribute("data-back") && stack.length > 1) stack.pop();
-    else if (button.dataset.mode) stack.at(-1).mode = button.dataset.mode;
-    else if (button.dataset.related)
+    else if (button.dataset.mode) {
+      const current = stack.at(-1);
+      if (extraRows === noExtraRows && current.mode === button.dataset.mode)
+        return;
+      current.mode = button.dataset.mode;
+    } else if (button.dataset.related)
       stack.push({ id: button.dataset.related, mode: stack.at(-1).mode });
     if (!dialog.open) return;
     paint();
@@ -126,7 +135,6 @@ export function bindItemLookup({
   function track(event) {
     cursorX = event.clientX;
     cursorY = event.clientY;
-    hovered = event.target.closest?.("[data-lookup-item]");
   }
   document.addEventListener("pointerover", track);
   document.addEventListener("pointermove", track);
@@ -151,16 +159,13 @@ export function bindItemLookup({
       event.target.matches?.("input,textarea,select,[contenteditable]")
     )
       return;
-    const item = hovered?.isConnected
-      ? hovered
-      : document
-          .elementFromPoint(cursorX, cursorY)
-          ?.closest("[data-lookup-item]");
     const id = dialog.open
       ? (event.target.closest?.("[data-related]")?.dataset.related ??
         stack.at(-1).id)
-      : (item?.dataset.lookupItem ??
-        event.target.closest?.("[data-lookup-item]")?.dataset.lookupItem);
+      : (event.target.closest?.("[data-lookup-item]")?.dataset.lookupItem ??
+        document
+          .elementFromPoint(cursorX, cursorY)
+          ?.closest("[data-lookup-item]")?.dataset.lookupItem);
     if (!id || (!dialog.open && !allowed())) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -168,9 +173,14 @@ export function bindItemLookup({
     if (!dialog.open) {
       open(id, mode);
     } else {
-      if (stack.at(-1).id === id) stack.at(-1).mode = mode;
-      else stack.push({ id, mode });
-      paint();
+      const current = stack.at(-1);
+      if (current.id !== id) {
+        stack.push({ id, mode });
+        paint();
+      } else if (current.mode !== mode || extraRows !== noExtraRows) {
+        current.mode = mode;
+        paint();
+      }
       dialog.querySelector('[aria-pressed="true"]').focus();
     }
   }

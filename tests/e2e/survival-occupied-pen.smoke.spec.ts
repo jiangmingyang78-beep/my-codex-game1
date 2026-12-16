@@ -51,6 +51,12 @@ test("holding on an occupied Animal Pen explains why dismantling is blocked", as
   expect(before.animals).toHaveLength(3);
 
   await page.mouse.move(x, y);
+  await page.keyboard.press("F1");
+  const details = page.getByRole("complementary", { name: "World details" });
+  await expect(details).toContainText("Animal Pen");
+  await expect(details.getByText("Hungry · Feed 1 Wheat", { exact: true })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(details).not.toBeVisible();
   await page.mouse.down();
   try {
     await expect(message).toHaveText("Cannot dismantle the Animal Pen while an animal lives there.");

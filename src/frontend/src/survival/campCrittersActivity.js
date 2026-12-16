@@ -70,6 +70,13 @@ export function createCampCrittersActivity(deps) {
   let nextCritters = [];
   let critterGiftBubble = null;
   let nextCritterCheck = 0;
+  let campX = camp.x;
+  let campY = camp.y;
+  const ring = {
+    center: point(campX, campY),
+    radius: 0,
+    bounds: critterBounds,
+  };
   let critterWork = createCampCritterWork();
 
   function paintCritterWork(nearCamp, age) {
@@ -97,7 +104,12 @@ export function createCampCrittersActivity(deps) {
 
   function updateCampCritters(dt) {
     const { survival, player, weatherMods, plantRegistry } = getState();
-    const center = point(camp.x, camp.y);
+    if (campX !== camp.x || campY !== camp.y) {
+      campX = camp.x;
+      campY = camp.y;
+      ring.center = point(campX, campY);
+    }
+    const center = ring.center;
     const nearCamp = distance(player, center) <= nearCampRadius;
     const helpers = campHelpersUnlocked(survival.campProjects);
     if (!nearCamp && !helpers) return;
@@ -107,7 +119,7 @@ export function createCampCrittersActivity(deps) {
       windHearth,
       weatherMods.lightRadiusMult,
     );
-    const ring = { center, radius, bounds: critterBounds };
+    ring.radius = radius;
     const age = survival.age;
     const seed = survival.seed ?? 0;
     if (!campCritters.length && age >= nextCritterCheck) {

@@ -60,6 +60,30 @@ test("The Eternal objective shows a live boss without losing the next wave timer
 			/^Next boss wave in \d{2}:\d{2}. In the arena: Old Mill Overseer\.$/,
 		),
 	).toBeVisible();
+	const { enumeration, stacked } = await page.evaluate((id) => {
+		const { session } = Reflect.get(window, "activeBossScene");
+		const enemies = session.state.enemiesById;
+		const values = Object.values;
+		let enumeration = 0;
+		Object.values = (object) => {
+			if (object === enemies) enumeration++;
+			return values(object);
+		};
+		try {
+			for (let i = 0; i < 24; i++) session.eternalHud();
+		} finally {
+			Object.values = values;
+		}
+		const probeId = "disposable-second-boss";
+		enemies[probeId] = { ...enemies[id], id: probeId };
+		try {
+			return { enumeration, stacked: session.eternalHud().objective };
+		} finally {
+			Reflect.deleteProperty(enemies, probeId);
+		}
+	}, spawned.id);
+	expect(stacked).toMatch(/In the arena: 2 bosses[.]$/);
+	expect(enumeration).toBe(0);
 	await page.evaluate((id) => {
 		const scene = Reflect.get(window, "activeBossScene");
 		// Change only the disposable fixture's live Health; let the same game HUD observe it.

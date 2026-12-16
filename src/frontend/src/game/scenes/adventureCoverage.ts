@@ -40,6 +40,7 @@ export class AdventureCoverage {
     this.touchButton.type = "button";
     this.touchButton.className = "touch-transparency adventure-coverage-touch";
     this.touchButton.textContent = "Coverage";
+    this.touchButton.setAttribute("aria-pressed", "false");
     this.touchButton.addEventListener("click", this.cycle);
     parent.append(this.status, this.touchButton);
     window.addEventListener("keydown", this.key);
@@ -61,6 +62,10 @@ export class AdventureCoverage {
   private readonly cycle = () => {
     if (!this.enabled || document.querySelector("dialog[open]")) return;
     this.mode = this.mode === "light" ? "off" : "light";
+    this.touchButton.setAttribute(
+      "aria-pressed",
+      String(this.mode === "light"),
+    );
     this.status.textContent =
       this.mode === "light" ? "Light coverage · H" : "Coverage off · H";
     this.status.hidden = false;

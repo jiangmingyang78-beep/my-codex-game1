@@ -40,10 +40,18 @@ function shelterOfferingPreview(run, state) {
 
 const progress = (have, max) => `${Math.floor((100 * have) / max)}%`;
 
+let thawForecastDay;
+let thawForecastStart;
+
 function shelterThawText(run) {
   const today = run.dailyClock.day;
-  let day = today;
-  while (!shelterShouldThaw(climateForDay(day).season.id, false)) day++;
+  if (today !== thawForecastDay) {
+    let day = today;
+    while (!shelterShouldThaw(climateForDay(day).season.id, false)) day++;
+    thawForecastStart = day;
+    thawForecastDay = today;
+  }
+  const day = thawForecastStart;
   if (day !== today) return `Earliest Day ${day} · Blizzards delay thaw`;
   return run.weatherMods.blizzard
     ? "Thaws when the blizzard ends"
@@ -199,14 +207,17 @@ export function survivalBuildingDetails(run, id, kind) {
     );
   if (kind === "coop") {
     const at = point(...survivalCellCoordinates(id));
-    const animals = survival.animals.filter(
-      (animal) => animal.home.x === at.x && animal.home.y === at.y,
-    );
-    for (const animal of animals)
+    for (const animal of survival.animals) {
+      if (animal.home.x !== at.x || animal.home.y !== at.y) continue;
       rows.push([
         run.contentById.get(animal.kind).name,
-        animal.ready ? "Ready to collect" : `Feed progress ${animal.feed}`,
+        animal.ready
+          ? "Ready to collect"
+          : animal.feed > 0
+            ? `Ready in ${Math.ceil(animal.feed)} s`
+            : "Hungry · Feed 1 Wheat",
       ]);
+    }
   }
   return { title: run.plans[kind].name, rows };
 }

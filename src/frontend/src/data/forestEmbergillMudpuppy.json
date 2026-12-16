@@ -1,0 +1,37 @@
+{
+  "name": "Embergill Mudpuppy",
+  "cell": {
+    "x": 24,
+    "y": 11
+  },
+  "palette": {
+    "d": "#283b39",
+    "m": "#546052",
+    "s": "#727258",
+    "b": "#988365",
+    "o": "#bf8379",
+    "i": "#d5bc83"
+  },
+  "poses": [
+    [
+      "......o.........",
+      "....oobmd.......",
+      "...dddddmoob....",
+      "..dbbsmmssmid...",
+      "dmmsmbbssmmdd...",
+      "..ddmdmdmd......",
+      "...mb..db.......",
+      "..ddd..ddd......"
+    ],
+    [
+      ".....o..........",
+      "....obomd.......",
+      "...dddddmoob....",
+      "..dbbsmmssmid...",
+      "..msmbbssmmdd...",
+      "dmddmdmdmd......",
+      "...mb..db.......",
+      "..ddd..ddd......"
+    ]
+  ]
+}

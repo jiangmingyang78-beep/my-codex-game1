@@ -1,0 +1,27 @@
+{
+  "name": "Slategorge Harlequin",
+  "cell": {
+    "x": 35,
+    "y": 8
+  },
+  "fromMinute": 980,
+  "untilMinute": 1050,
+  "palette": {
+    "o": "#23383d",
+    "b": "#46616b",
+    "w": "#d6d3ba",
+    "r": "#926554",
+    "m": "#43535a"
+  },
+  "pose": [
+    "........ooo..",
+    ".......obwoo.",
+    "......obwbmmo",
+    "......obwbo..",
+    "..ooooobboo..",
+    ".obbbwbbbwo..",
+    "obrrbwrbbwwo.",
+    ".obrrbbrbbo..",
+    "..oooooooo..."
+  ]
+}

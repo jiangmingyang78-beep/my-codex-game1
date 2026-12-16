@@ -68,7 +68,17 @@ for (const reduced of [true, false]) {
         update(0);
         const day = read();
         counts.fill(0);
-        for (let i = 0; i < 24; i++) update(0);
+        const round = Math.round;
+        let ambientRounds = 0;
+        Math.round = (value) => {
+          ambientRounds++;
+          return round(value);
+        };
+        try {
+          for (let i = 0; i < 24; i++) update(0);
+        } finally {
+          Math.round = round;
+        }
         const steady = counts.slice();
         origin.x += 16;
         update(0);
@@ -87,6 +97,7 @@ for (const reduced of [true, false]) {
         const empty = read();
         return {
           steady,
+          ambientRounds,
           values: { day, moved, night, restored, flicker, empty },
         };
       } finally {
@@ -105,7 +116,18 @@ for (const reduced of [true, false]) {
     const digest = createHash("sha256")
       .update(JSON.stringify(result.values))
       .digest("hex");
-    console.log({ reduced, digest, steady: result.steady });
+    console.log({
+      reduced,
+      digest,
+      steady: result.steady,
+      ambientRounds: result.ambientRounds,
+    });
+    expect(result.ambientRounds).toBe(
+      process.env.EMBERWOOD_PLAYER_TORCH_BASELINE === "1" ||
+        process.env.EMBERWOOD_AMBIENT_BASELINE === "1"
+        ? 72
+        : 0,
+    );
     expect(result.steady).toEqual(
       process.env.EMBERWOOD_PLAYER_TORCH_BASELINE === "1"
         ? [24, 24, 24, 24]

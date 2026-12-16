@@ -131,7 +131,7 @@ test("An empty Watering Can reads 0/6 and the ordinary well restores 6/6", async
     well.x + ((192 + 16) * well.width) / 384,
     well.y + (112 * well.height) / 224,
   );
-  await expect(page.locator("#message")).toHaveText("The canteen is full.");
+  await expect(page.locator("#message")).toHaveText("Watering Can refilled: 6/6.");
   await expect(water).toHaveAccessibleName(/Watering Can · Water 6\/6$/);
   await expect(water.locator(".slot-count")).toHaveText("6/6");
   await expect
@@ -159,4 +159,26 @@ test("Right-clicking an existing tilled plot explains how to tend it", async ({
   await page.reload();
   await expect(page.locator("#worldSeed")).toContainText("52");
   await expect.poll(plot).toMatchObject({ crop: "zuowu-0001" });
+});
+
+test("An explicit seed slot names untilled and occupied ground without spending a seed", async ({
+  page,
+}) => {
+  const { at, plot, read, message } = await freshPlot(page);
+  const seeds = page.locator("#quickSlots").getByRole("button", {
+    name: /Seeds .*\d+$/,
+  });
+  await seeds.click();
+  const stock = () => read().then((state) => state.survival.stock["cailiao-0004"]);
+  const before = await stock();
+  const canvas = (await page.locator("#game").boundingBox())!;
+  await page.mouse.click(at.x - canvas.width / 24, at.y);
+  await expect(message).toHaveText("Hoe fertile grass before sowing Seeds here.");
+  expect(await stock()).toBe(before);
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(plot).toMatchObject({ crop: "zuowu-0001" });
+  expect(await stock()).toBe(before - 1);
+  await page.mouse.click(at.x, at.y);
+  await expect(message).toHaveText("This plot is occupied. Choose an empty tilled plot.");
+  expect(await stock()).toBe(before - 1);
 });

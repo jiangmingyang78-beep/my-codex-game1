@@ -2,6 +2,7 @@ import geography from "@/data/forestWater.json";
 import type { Point } from "./state";
 
 export { geography };
+export const woodlandMatureGrowth = 3;
 export const shores = ["north", "south"] as const;
 export type Shore = (typeof shores)[number];
 export type Layer = "low" | "high";

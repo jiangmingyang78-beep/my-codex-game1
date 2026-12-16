@@ -84,10 +84,19 @@ export function createMinimapTerrain(
   let miniOrigin = null;
   let selectedOre = "";
   const paintFog = createMinimapFog(WIDTH, HEIGHT);
+  let tileFill;
+  function fillTile(color, x, y, size) {
+    if (color !== tileFill) {
+      tileFill = color;
+      miniLayerCtx.fillStyle = color;
+    }
+    miniLayerCtx.fillRect(x, y, size, size);
+  }
   function updateMiniLayer(left, top) {
     const { mode, survival } = getState();
     const well = getWell();
     if (miniOrigin?.left === left && miniOrigin.top === top) return;
+    tileFill = undefined;
     const offsetX = miniOrigin ? miniOrigin.left - left : WIDTH;
     const offsetY = miniOrigin ? miniOrigin.top - top : HEIGHT;
     const overlap = Math.abs(offsetX) < WIDTH && Math.abs(offsetY) < HEIGHT;
@@ -112,13 +121,13 @@ export function createMinimapTerrain(
         const type = terrainTile(tx, ty);
         const biome =
           type === 5 || type === COAL_VEIN ? undefined : biomeAt(tx, ty);
-        miniLayerCtx.fillStyle =
+        const color =
           type === 5
             ? miniColors[5]
             : type === COAL_VEIN
               ? "#423648"
               : (biome?.map ?? miniColors[type]);
-        miniLayerCtx.fillRect(pixelX, pixelY, 3, 3);
+        fillTile(color, pixelX, pixelY, 3);
         const ore =
           type === COAL_VEIN
             ? "coal"
@@ -127,17 +136,15 @@ export function createMinimapTerrain(
               : null;
         if (ore && selectedOre) {
           const match = ore === selectedOre;
-          miniLayerCtx.fillStyle = match ? "#fff0a8" : "#625c60";
-          miniLayerCtx.fillRect(pixelX, pixelY, 3, 3);
-          miniLayerCtx.fillStyle = match ? "#493822" : "#575559";
-          miniLayerCtx.fillRect(pixelX + 1, pixelY + 1, 1, 1);
+          fillTile(match ? "#fff0a8" : "#625c60", pixelX, pixelY, 3);
+          fillTile(match ? "#493822" : "#575559", pixelX + 1, pixelY + 1, 1);
         } else if (type === 6 || (biome && type === 0)) {
-          miniLayerCtx.fillStyle = ore
+          const spotColor = ore
             ? oreTypes[ore].color
             : type === 0
               ? "#263f35"
               : "#6b5954";
-          miniLayerCtx.fillRect(pixelX + 1, pixelY + 1, 2, 2);
+          fillTile(spotColor, pixelX + 1, pixelY + 1, 2);
         }
         if (mode === "survival" && survival) {
           const id = cellKey(tx, ty);
@@ -160,10 +167,7 @@ export function createMinimapTerrain(
                           : kind
                             ? "#a28261"
                             : null;
-          if (marker) {
-            miniLayerCtx.fillStyle = marker;
-            miniLayerCtx.fillRect(pixelX, pixelY, 3, 3);
-          }
+          if (marker) fillTile(marker, pixelX, pixelY, 3);
         }
       }
     }

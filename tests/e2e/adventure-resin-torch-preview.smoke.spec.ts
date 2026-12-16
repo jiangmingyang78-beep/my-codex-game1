@@ -8,7 +8,7 @@ test("The Resin Torch recipe explains capped fuel and possible ignition before c
     hero: { x: 264, y: 408 },
     inventory: { resin: 2, wood: 3 },
   });
-  await button(page, /^Campfire: craft(?: and upgrade)?$/i).click();
+  await button(page, "Campfire: Craft").click();
   const craft = page.getByRole("dialog", { name: "Campfire crafting" });
   await craft.getByRole("searchbox").fill("Resin Torch");
   const row = craft.getByRole("listitem").filter({

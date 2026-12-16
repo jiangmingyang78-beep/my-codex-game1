@@ -5,17 +5,7 @@ import { easeOut } from "./config.js";
 
 const { types: PT, leafFrames, glowStops, softStops } = particleData;
 
-const cached = (map, key, make) => {
-  let value = map.get(key);
-  if (!value) {
-    value = make();
-    map.set(key, value);
-  }
-  return value;
-};
-
-function particleAlpha(p) {
-  const t = p.life / p.dur;
+function particleAlpha(t) {
   const a = Math.min(1, t * 3.2) * Math.min(1, (1 - t) * 12 + 0.1);
   return a * a * (3 - 2 * a);
 }
@@ -25,32 +15,37 @@ export function createParticleRenderer({ ctx, rect }) {
   const glowCache = new Map();
   const softCache = new Map();
 
-  const colorRamp = (c0, c1) =>
-    cached(rampCache, `${c0}|${c1}`, () => {
-      const a = parseColor(c0);
-      const b = parseColor(c1);
-      return Array.from({ length: 8 }, (_, i) => {
-        const m = mixColor(a, b, i / 7);
-        return `rgb(${Math.round(m[0])},${Math.round(m[1])},${Math.round(m[2])})`;
-      });
+  const colorRamp = (c0, c1) => {
+    const key = `${c0}|${c1}`;
+    const existing = rampCache.get(key);
+    if (existing) return existing;
+    const a = parseColor(c0);
+    const b = parseColor(c1);
+    const ramp = Array.from({ length: 8 }, (_, i) => {
+      const m = mixColor(a, b, i / 7);
+      return `rgb(${Math.round(m[0])},${Math.round(m[1])},${Math.round(m[2])})`;
     });
+    rampCache.set(key, ramp);
+    return ramp;
+  };
 
-  const radialSprite = (cache, color, size, stops) =>
-    cached(cache, color, () => {
-      const sprite = document.createElement("canvas");
-      sprite.width = size;
-      sprite.height = size;
-      const g = sprite.getContext("2d");
-      const [r, gr, b] = parseColor(color).map(Math.round);
-      const h = size / 2;
-      const grad = g.createRadialGradient(h, h, 0, h, h, h);
-      for (const [o, a] of stops) {
-        grad.addColorStop(o, `rgba(${r},${gr},${b},${a})`);
-      }
-      g.fillStyle = grad;
-      g.fillRect(0, 0, size, size);
-      return sprite;
-    });
+  const radialSprite = (cache, color, size, stops) => {
+    const existing = cache.get(color);
+    if (existing) return existing;
+    const sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const g = sprite.getContext("2d");
+    const [r, gr, b] = parseColor(color).map(Math.round);
+    const h = size / 2;
+    const grad = g.createRadialGradient(h, h, 0, h, h, h);
+    for (const [o, a] of stops)
+      grad.addColorStop(o, `rgba(${r},${gr},${b},${a})`);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    cache.set(color, sprite);
+    return sprite;
+  };
 
   const glowSprite = (color) => radialSprite(glowCache, color, 32, glowStops);
   const softSprite = (color) => radialSprite(softCache, color, 24, softStops);
@@ -147,8 +142,9 @@ export function createParticleRenderer({ ctx, rect }) {
     let drawing = false;
     for (const p of particles) {
       if (!p.glow || !p.gs) continue;
-      const t = 1 - p.life / p.dur;
-      const a = particleAlpha(p);
+      const life = p.life / p.dur;
+      const t = 1 - life;
+      const a = particleAlpha(life);
       if (a <= 0.02) continue;
       if (!drawing) {
         ctx.save();
@@ -188,8 +184,9 @@ export function createParticleRenderer({ ctx, rect }) {
     }
     ctx.imageSmoothingEnabled = true;
     for (const p of particles) {
-      const t = 1 - p.life / p.dur;
-      const a = particleAlpha(p);
+      const life = p.life / p.dur;
+      const t = 1 - life;
+      const a = particleAlpha(life);
       const y = p.y - p.z;
       if (a <= 0.02) continue;
       const s = lerp(p.s0, p.s1, easeOut(t));

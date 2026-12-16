@@ -40,7 +40,8 @@ test("The Old Mill fire station distinguishes potential light from active light"
     details.locator("dt").filter({ hasText: /^Light radius when lit$/ }),
   ).toBeVisible();
   await expect(details.getByText("5 tiles", { exact: true })).toBeVisible();
-  await expect(details.getByText("2", { exact: true })).toBeVisible();
+  await expect(details.getByText("Place 1 Relay Brazier", { exact: true })).toBeVisible();
+  await expect(details.getByText("Relay Brazier ×2", { exact: true })).toBeVisible();
   await light.click();
   await expect(light).toHaveCount(0);
   await expect(details.getByText("Lit", { exact: true })).toBeVisible();
@@ -48,6 +49,8 @@ test("The Old Mill fire station distinguishes potential light from active light"
     details.locator("dt").filter({ hasText: /^Light radius$/ }),
   ).toBeVisible();
   await expect(details.getByText("Light radius when lit")).toHaveCount(0);
+  await expect(details.getByText("Place 1 Relay Brazier", { exact: true })).toHaveCount(0);
+  await expect(details.getByText("Relay Brazier ×2", { exact: true })).toHaveCount(0);
   await expect(details.getByText("5 tiles", { exact: true })).toBeVisible();
   const saved = () =>
     page.evaluate(() => {

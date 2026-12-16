@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureRimebackWolverine.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = [
   "rimeback-wolverine:watch",
@@ -20,19 +20,7 @@ export function createRimebackWolverine(
   const start = ty * world.widthTiles + tx;
   if (world.tiles[start] !== TILE.snow || world.tiles[start + 1] !== TILE.snow)
     return null;
-  for (const [i, key] of frames.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
   const x = (tx + 1) * world.tileSize;
   const y = (ty + 1) * world.tileSize - 2;
   const motion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");

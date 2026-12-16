@@ -11,25 +11,36 @@ const protectionAdvice = {
   exposed: `No Ofuda Talisman. Raise hearth fuel to at least ${yukiHearthFuel} before visiting.`,
 };
 
+// Build only when a blizzard hint needs it, and retain the original row order.
+let visitorOffsets;
+function buildVisitorOffsets() {
+  const offsets = [];
+  for (let dy = -yukiHearthRange; dy <= yukiHearthRange; dy++) {
+    for (let dx = -yukiHearthRange; dx <= yukiHearthRange; dx++) {
+      const range = Math.hypot(dx, dy);
+      if (range <= yukiHearthRange) offsets.push({ dx, dy, range });
+    }
+  }
+  return offsets;
+}
+
 function findVisitorCell(run, day) {
   const { survival, survivalCamp: camp } = run;
   let best;
   let nearest = yukiHearthRange + 1;
-  for (let dy = -yukiHearthRange; dy <= yukiHearthRange; dy++) {
-    for (let dx = -yukiHearthRange; dx <= yukiHearthRange; dx++) {
-      const range = Math.hypot(dx, dy);
-      if (range >= nearest || range > yukiHearthRange) continue;
-      const x = camp.x + dx;
-      const y = camp.y + dy;
-      if (
-        !yukiKnockAt(survival.seed ?? 0, day, x, y, range) ||
-        run.navigation.solid(x, y) ||
-        run.featureAt({ x, y })
-      )
-        continue;
-      nearest = range;
-      best = { x, y };
-    }
+  visitorOffsets ??= buildVisitorOffsets();
+  for (const { dx, dy, range } of visitorOffsets) {
+    if (range >= nearest) continue;
+    const x = camp.x + dx;
+    const y = camp.y + dy;
+    if (
+      !yukiKnockAt(survival.seed ?? 0, day, x, y, range) ||
+      run.navigation.solid(x, y) ||
+      run.featureAt({ x, y })
+    )
+      continue;
+    nearest = range;
+    best = { x, y };
   }
   return best;
 }

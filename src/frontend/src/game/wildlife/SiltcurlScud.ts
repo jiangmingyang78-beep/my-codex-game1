@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureSiltcurlScud.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = ["siltcurl-scud:open", "siltcurl-scud:curl"] as const;
 
@@ -18,19 +18,7 @@ export function createSiltcurlScud(
   if (world.tiles[i] !== TILE.ice || world.tiles[i + 1] !== TILE.ice)
     return null;
 
-  for (const [index, key] of frames.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
 
   const x = (tx + 0.55) * world.tileSize;
   const y = (ty + 0.57) * world.tileSize;

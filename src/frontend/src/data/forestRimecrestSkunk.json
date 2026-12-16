@@ -1,0 +1,34 @@
+{
+  "name": "Rimecrest Striped Skunk",
+  "cell": { "x": 21, "y": 18 },
+  "activeMinutes": [1060, 1080],
+  "palette": {
+    "D": "#252d35",
+    "M": "#38444b",
+    "W": "#d3d6c8",
+    "C": "#adb6b3",
+    "H": "#d9e5da"
+  },
+  "poses": [
+    [
+      "..............",
+      ".DDD..........",
+      "DMCCDDD.......",
+      "DDDCCDD.DD....",
+      ".DDMWCWWHDD...",
+      "....MDDMWDDD..",
+      "....DDDDMDDDD.",
+      ".....D.D..D..."
+    ],
+    [
+      "..DDD.........",
+      ".DWCD.........",
+      ".DDWC.........",
+      "..DWC...DD....",
+      "...DWCWWHDD...",
+      "....MDDMWDDD..",
+      "....DDDDMDDDD.",
+      ".....D.D..D..."
+    ]
+  ]
+}

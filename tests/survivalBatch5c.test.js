@@ -162,7 +162,7 @@ test("5C farming exposes the same keys; tilling and sowing retain effects and sa
   effects.length = 0;
   farm.actSurvival(cell, "seed");
   assert.deepEqual(effects, [
-    "Seeds are out. Seeds are available for wheat harvest.",
+    "No Seeds. Craft Seeds from Wheat in your pack, or harvest ripe wheat.",
     "denied",
   ]);
   farm.setPointerSelection(cell, "hoe");

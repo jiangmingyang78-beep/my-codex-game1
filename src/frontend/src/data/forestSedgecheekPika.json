@@ -1,0 +1,36 @@
+{
+  "name": "Sedgecheek Pika",
+  "rock": [23, 5],
+  "activeMinutes": [460, 620],
+  "palette": {
+    "o": "#3b3432",
+    "b": "#9b7b62",
+    "c": "#cead8a",
+    "e": "#e4b886",
+    "p": "#756352",
+    "h": "#c6bd66",
+    "s": "#827c42"
+  },
+  "frames": [
+    [
+      "....oo.....",
+      "...obb.oo..",
+      "...obboob..",
+      "..obbbeoc.h",
+      ".obbbbceshh",
+      "obbbbccoo.s",
+      ".obbbccp...",
+      "..oo.oo...."
+    ],
+    [
+      ".....oo....",
+      "....obb.oo.",
+      "...obboobo.",
+      "..obbbceco.",
+      ".obbbccoo..",
+      "obbbbccp...",
+      ".obbcco....",
+      "...o..oo..."
+    ]
+  ]
+}

@@ -137,6 +137,27 @@ const excavatedArt: Record<string, string[]> = {
     ".bbbbb.",
   ],
 };
+type Ink = "b" | "h" | "d";
+type Pixel = { x: number; y: number; ink: Ink };
+
+function compileSilhouettes(patterns: Record<string, string[]>) {
+  return Object.fromEntries(
+    Object.entries(patterns).map(([kind, rows]) => {
+      const pixels: Pixel[] = [];
+      for (let row = 0; row < rows.length; row++) {
+        for (let col = 0; col < rows[row].length; col++) {
+          const ink = rows[row][col];
+          if (ink === "b" || ink === "h" || ink === "d")
+            pixels.push({ x: col - 3, y: row - rows.length + 2, ink });
+        }
+      }
+      return [kind, pixels];
+    }),
+  );
+}
+
+const intactPixels = compileSilhouettes(art);
+const spentPixels = compileSilhouettes(excavatedArt);
 export function drawEncounterProp(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -154,27 +175,19 @@ export function drawEncounterProp(
     }
   }
   const silhouette = kind === "ice_chest" ? "sled" : kind;
-  const rows =
-    (spent ? excavatedArt[silhouette] : undefined) ?? art[silhouette];
-  if (!rows) return;
+  const pixels =
+    (spent ? spentPixels[silhouette] : undefined) ?? intactPixels[silhouette];
+  if (!pixels) return;
   const scale = interactive ? 2 : 1;
-  const palette: Record<string, string> = {
-    b: spent ? "#686265" : color,
-    h: spent ? "#96918d" : "#f4e3bc",
-    d: "#332e3a",
-  };
-  for (let j = 0; j < rows.length; j++)
-    for (let i = 0; i < rows[j].length; i++) {
-      const ink = palette[rows[j][i]];
-      if (!ink) continue;
-      ctx.fillStyle = ink;
-      ctx.fillRect(
-        x + (i - 3) * scale,
-        y + (j - rows.length + 2) * scale,
-        scale,
-        scale,
-      );
-    }
+  const body = spent ? "#686265" : color;
+  const highlight = spent ? "#96918d" : "#f4e3bc";
+  for (const pixel of pixels) {
+    const ink =
+      pixel.ink === "b" ? body : pixel.ink === "h" ? highlight : "#332e3a";
+    if (!ink) continue;
+    ctx.fillStyle = ink;
+    ctx.fillRect(x + pixel.x * scale, y + pixel.y * scale, scale, scale);
+  }
 }
 import iceChestClosed from "./assets/ice-chest-closed.png";
 import iceChestOpen from "./assets/ice-chest-open.png";

@@ -67,7 +67,7 @@ function rowFor(
   const item = out.type === "item" ? sys.data.items.get(out.id) : undefined;
   const description =
     out.type !== "item"
-      ? "Expand the fire ring of the camp fire and unlock the higher-level formula."
+      ? "The fire lights a larger area and supports higher-tier recipes."
       : out.count > 1
         ? `One craft makes ${itemName(sys.data, out.id)} ×${out.count}. ${item?.description ?? ""}`.trimEnd()
         : (item?.description ?? "");
@@ -89,15 +89,17 @@ function rowFor(
     unread: state.unreadRecipeIds.has(recipe.id),
     hint: [
       ...(recipe.unlockOnPickup ?? []).map(
-        (id) => `Get in${itemName(sys.data, id)}`,
+        (id) => `pick up ${itemName(sys.data, id)}`,
       ),
       ...(recipe.unlockOnCampProject ?? []).map((id) => {
         const upgrade = sys.data.recipes.get(id);
-        if (upgrade) return `Complete ${upgrade.name}`;
+        if (upgrade) return `complete “${upgrade.name}”`;
         const region = sys.data.regionList.find((r) => r.relaySocketId === id);
-        return `Light it up${region?.name ?? ""}Relay Brazier`;
+        return region
+          ? `light the Relay Brazier at ${region.name}`
+          : "light the linked Relay Brazier";
       }),
-    ].join("Or"),
+    ].join(" or "),
     description,
     category: categoryFor(sys, recipe),
     materials,

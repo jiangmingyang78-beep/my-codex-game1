@@ -8,6 +8,8 @@ export function createWetMudArt(ctx, { terrainTile, mainCampCircle }) {
   let world;
   let pair = [];
   let wetness = 0;
+  let formattedWetness = -1;
+  let shade = "";
   let lastSearch = "";
   let shelter;
 
@@ -86,7 +88,11 @@ export function createWetMudArt(ctx, { terrainTile, mainCampCircle }) {
         !exposed(tx, ty)
       )
         return;
-      ctx.fillStyle = `rgba(14, 22, 29, ${(wetness * 0.42).toFixed(3)})`;
+      if (wetness !== formattedWetness) {
+        formattedWetness = wetness;
+        shade = `rgba(14, 22, 29, ${(wetness * 0.42).toFixed(3)})`;
+      }
+      ctx.fillStyle = shade;
       ctx.fillRect(tx * SIZE, ty * SIZE, SIZE, SIZE);
     },
   };

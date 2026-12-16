@@ -15,7 +15,9 @@ export function survivalStepwellStatus(run, id) {
   const dy = run.player.y / SIZE - 0.5 - y;
   const radius = ritualRadius("baoli_stepwell");
   if (dx ** 2 + dy ** 2 > radius ** 2) return `Move within ${radius} tiles`;
-  return survivalCondition.coldCharge >= balance.thermal.chargeMax
+  const { coldCharge } = survivalCondition;
+  const { chargeMax } = balance.thermal;
+  return coldCharge >= chargeMax
     ? "Frost Crystal fully charged"
-    : "Recharging a carried Frost Crystal";
+    : `Recharging a carried Frost Crystal · ${Math.floor((coldCharge * 100) / chargeMax)}%`;
 }

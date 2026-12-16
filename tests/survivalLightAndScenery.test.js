@@ -90,7 +90,7 @@ test("same time and daylight bounds reuse interpolation, while schedule edits in
 	assert.equal(lightAt(58), shifted);
 });
 
-test("far camp decorations do not paint while nearby and Adventure scenery keep ordering", async (t) => {
+test("camp scenery and ice holes preserve visibility, draw order, and coordinates", async (t) => {
 	const original = Object.getOwnPropertyDescriptor(globalThis, "document");
 	Object.defineProperty(globalThis, "document", {
 		configurable: true,
@@ -115,16 +115,30 @@ test("far camp decorations do not paint while nearby and Adventure scenery keep 
 		"@/survival/rendererWorldScenery.js"
 	);
 	const calls = [];
+	const ice = [];
+	const positions = [];
+	const fishing = { phase: "waiting" };
+	const fishingSpots = [];
+	const iceContext = {
+		fillStyle: "",
+		fillRect(...args) {
+			ice.push([iceContext.fillStyle, ...args]);
+		},
+	};
 	let visible = false;
 	const scene = createRendererWorldScenery(
 		{
-			ctx: {},
+			ctx: iceContext,
 			camp: { x: 6, y: 16 },
 			core: { x: 8, y: 16 },
 			altars: [],
 			spawnView: () => ({}),
 			drawRaidMarker: () => calls.push("raid"),
-			getFishingState: () => ({ fishingSpots: [] }),
+			getFishingState: () => ({
+				fishing,
+				fishingSpot: fishingSpots[0],
+				fishingSpots,
+			}),
 			drawFishingSplash: () => calls.push("fishing"),
 			rainArt: {
 				updateAndDraw() {
@@ -135,7 +149,11 @@ test("far camp decorations do not paint while nearby and Adventure scenery keep 
 			drawCampProject: (id) => calls.push(id),
 		},
 		{
-			inView: (_x, _y, margin) => {
+			inView: (x, y, margin) => {
+				if (margin === undefined) {
+					positions.push([x, y]);
+					return x < 300;
+				}
 				assert.ok(margin >= 96);
 				return visible;
 			},
@@ -185,4 +203,28 @@ test("far camp decorations do not paint while nearby and Adventure scenery keep 
 	visible = false;
 	paint("adventure", null);
 	assert.deepEqual(calls, ["flame", "gate", "flame"]);
+
+	const { point } = await import("@/survival/config.js");
+	const { drawIceFishingHole } = await import("@/game/textures/iceFishingArt");
+	fishingSpots.push({ x: 4, y: 16 }, { x: 7, y: 2 }, { x: 43, y: 24 });
+	const expectedPositions = fishingSpots.map((spot) => {
+		const { x, y } = point(spot.x, spot.y);
+		return [x, y];
+	});
+	for (const phase of ["waiting", "bite"]) {
+		fishing.phase = phase;
+		for (const [i, [x, y]] of expectedPositions.slice(0, 2).entries()) {
+			drawIceFishingHole(iceContext, x, y, i === 0 ? phase : "idle", 1, false);
+		}
+		const expectedDraws = ice.splice(0);
+		for (let i = 0; i < 24; i++) paint("survival", { fuel: 20 });
+		assert.deepEqual(
+			positions.splice(0),
+			Array.from({ length: 24 }, () => expectedPositions).flat(),
+		);
+		assert.deepEqual(
+			ice.splice(0),
+			Array.from({ length: 24 }, () => expectedDraws).flat(),
+		);
+	}
 });

@@ -15,6 +15,6 @@ test("Adventure resource inspection distinguishes finite, timed, dawn and ready 
   assert.deepEqual(peek(timed, 1), ["Regrowth", "Can regrow over time"]);
   assert.deepEqual(peek(timed, 2), ["Regrowth", "Does not regrow"]);
   assert.deepEqual(resourceDetails(sys, wood, undefined, (id) => id).rows, [
-    ["Yield", "1"], ["State", "Ready to gather"],
+    ["Yield", "1"], ["State", "Ready to gather"], ["Regrowth", "Can regrow at dawn"],
   ]);
 });

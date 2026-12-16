@@ -31,16 +31,19 @@ function entranceSteps(state: ForestState, gate: Layer) {
 export function entranceForecast(state: ForestState, gate: Layer) {
   const steps = entranceSteps(state, gate);
   if (steps === null) return null;
-  let { day, minute } = state;
-  let night = !!state.night;
-  for (let step = 0; step < steps; step++) {
-    minute += balance.walkMinutes;
-    night ||= minute >= balance.dusk;
-    if (minute >= balance.dayEnd) {
-      day++;
-      minute = balance.dawn;
-    }
+  const { walkMinutes, dawn, dusk, dayEnd } = balance;
+  let day = state.day;
+  let minute = state.minute + steps * walkMinutes;
+  const crossesDawn = steps > 0 && minute >= dayEnd;
+  if (crossesDawn) {
+    // The step that crosses midnight lands at dawn; discard its overshoot.
+    const toDawn = Math.ceil((dayEnd - state.minute) / walkMinutes);
+    const afterDawn = steps - toDawn;
+    const stepsPerDay = Math.ceil((dayEnd - dawn) / walkMinutes);
+    day += 1 + Math.floor(afterDawn / stepsPerDay);
+    minute = dawn + (afterDawn % stepsPerDay) * walkMinutes;
   }
+  const night = !!state.night || crossesDawn || (steps > 0 && minute >= dusk);
   return { day, minute, night, reason: gateStatus(state, gate, day) };
 }
 

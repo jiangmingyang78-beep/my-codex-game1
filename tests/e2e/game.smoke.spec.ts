@@ -70,6 +70,42 @@ test("Crash diagnostics keep the snapshot, last 25 breadcrumbs, and full stack",
   );
 });
 
+test("Clipboard rejection keeps the full crash report keyboard-copyable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw new DOMException("Clipboard denied", "NotAllowedError");
+        },
+      },
+    });
+  });
+  await startAdventure(page);
+  await page.evaluate(() => {
+    const error = new Error("Manual report test");
+    window.dispatchEvent(new ErrorEvent("error", { error, message: error.message }));
+  });
+
+  const copy = page.getByRole("button", { name: "Copy AI diagnostics" });
+  await copy.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(
+    "Automatic copy is unavailable. Copy the report below manually.",
+  );
+  await expect(copy).toBeFocused();
+  await page.keyboard.press("Tab");
+  const report = page.getByRole("textbox", { name: "Full diagnostic report for manual copying" });
+  await expect(report).toBeFocused();
+  await expect(report).toHaveValue(/Manual report test/);
+  expect(await report.evaluate((field: HTMLTextAreaElement) =>
+    [field.selectionStart, field.selectionEnd, field.value.length],
+  )).toEqual([0, (await report.inputValue()).length, (await report.inputValue()).length]);
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Return to title" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Emberwood: Last Torch" })).toBeVisible();
+});
+
 test("Survival async diagnostics include the current world", async ({ page }) => {
   await page.goto("/survival.html");
   await page.locator("#openWorld").click();

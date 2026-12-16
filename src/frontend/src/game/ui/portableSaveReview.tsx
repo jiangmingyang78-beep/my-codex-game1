@@ -1,6 +1,7 @@
 import { getSystems } from "@/core";
 import { clockLabel, phaseLabel } from "@/core/clock";
 import { parseEnvelope, parseSnapshot } from "@/core/runArchive";
+import { useId } from "react";
 import { PixelButton } from "./PixelButton";
 
 export interface PendingImport {
@@ -19,7 +20,7 @@ export function previewAdventureImport(json: string): string | null {
   const { snapshot } = parsed;
   const { data } = systems;
   const region = data.regions.get(snapshot.regionId)?.name ?? snapshot.regionId;
-  return `${region} · ${phaseLabel(snapshot.day, snapshot.phase)} · ${clockLabel(snapshot.elapsedSec, data.balance)}`;
+  return `${region} · ${phaseLabel(snapshot.day, snapshot.phase)} · ${clockLabel(snapshot.elapsedSec, data.balance)} · Campfire Lv. ${snapshot.campLevel}`;
 }
 
 export function PortableSaveReview({
@@ -33,20 +34,33 @@ export function PortableSaveReview({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const context = useId();
+  const fileId = `${context}-file`;
+  const impactId = `${context}-impact`;
+  const checkpointId = `${context}-checkpoint`;
+  const description = pending.checkpoint
+    ? `${fileId} ${impactId} ${checkpointId}`
+    : `${fileId} ${impactId}`;
   const replacing = pending.savedAt !== null;
   return (
     <div className="pixel-panel-flat space-y-2 px-3 py-2 text-xs">
-      <p className="break-all font-bold text-frost">{pending.name}</p>
+      <p id={fileId} className="break-all font-bold text-frost">
+        {pending.name}
+      </p>
       {pending.checkpoint && (
-        <p>Checkpoint in this file: {pending.checkpoint}</p>
+        <p id={checkpointId}>Checkpoint in this file: {pending.checkpoint}</p>
       )}
-      <p>
+      <p id={impactId}>
         {replacing
           ? "Replace the current Adventure save with this file?"
           : "Import this file into the Adventure save slot?"}
       </p>
       <div className="flex flex-wrap gap-2">
-        <PixelButton onClick={onConfirm} disabled={busy}>
+        <PixelButton
+          aria-describedby={description}
+          onClick={onConfirm}
+          disabled={busy}
+        >
           {replacing ? "Replace Save" : "Confirm Import"}
         </PixelButton>
         <PixelButton

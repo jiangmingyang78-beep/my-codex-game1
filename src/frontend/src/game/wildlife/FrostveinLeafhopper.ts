@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureFrostveinLeafhopper.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const frames = [
   "frostvein-leafhopper:rest",
@@ -21,19 +21,7 @@ export function createFrostveinLeafhopper(
   const { widthTiles, heightTiles, tileSize, tiles } = world;
   const cell = ty * widthTiles + tx;
   if (tiles[cell] !== TILE.bog || tiles[cell - 1] !== TILE.path) return null;
-  for (const [i, key] of frames.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, frames, art);
 
   const x = (tx + 0.45) * tileSize;
   const y = (ty + 0.7) * tileSize;

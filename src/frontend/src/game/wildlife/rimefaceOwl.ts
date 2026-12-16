@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureRimefaceOwl.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["rimeface-owl:watch", "rimeface-owl:blink"] as const;
 
@@ -16,19 +16,7 @@ export function createRimefaceOwl(
   const [tx, ty] = art.tree;
   if (world.tiles[ty * world.widthTiles + tx] !== TILE.tree) return null;
 
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   const trunkBase = (ty + 1) * world.tileSize - 1;
   const sprite = scene.add

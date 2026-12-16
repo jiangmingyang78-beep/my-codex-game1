@@ -11,7 +11,6 @@ import {
   hearthRadiusPx,
   missingCampProjects,
 } from "../systems/survival/campProjects.ts";
-import { winterPhase } from "../systems/survival/rhythm.js";
 import { SIZE, point } from "./config.js";
 import { materialShortfall } from "./materialShortfall.js";
 
@@ -58,7 +57,7 @@ export function createCampProjectsPanel(deps) {
     deps.drawBuildBounce(`project:${id}`, campProjectPoint(id), paint);
 
   function paintCampProjects(nearDesk = nearResearchDesk()) {
-    const { survival, weatherMods, dailyClock, dayTime } = getState();
+    const { survival, weatherMods } = getState();
     const progress = survival.campProjects;
     const atFire = canReachCell(deps.getSurvivalCamp());
     const lit = survival.fuel > 0;
@@ -83,16 +82,21 @@ export function createCampProjectsPanel(deps) {
       doneProject("stakes") &&
         `Stake Trap: slows and damages enemies ${hearth.stakeInnerTiles}–${hearth.stakeOuterTiles} tiles from the campfire`,
       doneProject("stoker") &&
-        `The heart of the oven${winterPhase(dailyClock, dayTime) === "night" ? "Watch out" : "Stay the night"}, Fuel jer${hearth.autoFeedThreshold} to add firewood`,
+        `Self-Feeding Hearth: At night, adds ${stockLabels.charBlock} first, or ${stockLabels.wood}, when fuel is ${hearth.autoFeedThreshold} or less.`,
     ].filter(Boolean);
+    const fuelSpace = hearth.capacity - survival.fuel;
     const fuelBtns = Object.entries(hearth.fuelValues)
-      .map(
-        ([item, value]) =>
-          `<button data-fuel="${item}" ${!atFire || survival.stock[item] < 1 || survival.fuel >= hearth.capacity ? "disabled" : ""}> Input${stockLabels[item]} (+${value})</button>`,
-      )
+      .map(([item, value]) => {
+        const disabled = !atFire || survival.stock[item] < 1 || fuelSpace <= 0;
+        const amount =
+          fuelSpace > 0 && value > fuelSpace
+            ? `Fill to ${hearth.capacity} fuel`
+            : `+${value} fuel`;
+        return `<button data-fuel="${item}" ${disabled ? "disabled" : ""}>Add ${stockLabels[item]} (${amount})</button>`;
+      })
       .join("");
     $("hearthControls").innerHTML =
-      `<p>- The fire-dam fuel ${Math.ceil(survival.fuel)} / ${hearth.capacity}  ·  Fire consumption ${drain.toFixed(2)} / Second · Main light circle ${(radius / SIZE).toFixed(1)} tiles</p>${auras.length ? `<p>${auras.join(" · ")}</p>` : ""}${fuelBtns}`;
+      `<p>Fuel ${Math.ceil(survival.fuel)} / ${hearth.capacity} · Burn rate ${drain.toFixed(2)}/s · Light radius ${(radius / SIZE).toFixed(1)} tiles</p>${auras.length ? `<p>${auras.join(" · ")}</p>` : ""}${fuelBtns}`;
     $("campProjectList").innerHTML = Object.entries(campProjects)
       .map(([id, project]) => {
         const done = doneProject(id);

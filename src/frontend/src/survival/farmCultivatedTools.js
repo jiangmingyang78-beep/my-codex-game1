@@ -95,7 +95,7 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
     actionAt("dig", at, "hoe");
     sparks(at.x, at.y, "#9cc694", 7, "wood");
     links.say(
-      `Planted${getPlantDef(planted.plantId).name}.Water and fertilizer can accelerate growth.`,
+      `Planted ${getPlantDef(planted.plantId).name}. Water and fertilizer help it grow faster.`,
       "grass",
     );
     return true;
@@ -113,7 +113,10 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       getPlantDef(plant.plantId).solid &&
       !rawDeps.canMatureSurvivalPlant(plant)
     ) {
-      links.say("Please leave the tree seedlings in the grid.", "denied");
+      links.say(
+        "Clear the seedling's tile before fertilizing. No fertilizer used.",
+        "denied",
+      );
       return;
     }
     incrementObstacleVersion(x, y);

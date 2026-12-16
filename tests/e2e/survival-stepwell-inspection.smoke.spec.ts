@@ -51,7 +51,11 @@ test("the Baoli Stepwell explains its passive refill and summer crystal charge",
     "Cools nearby air and recharges a carried Frost Crystal.",
   );
   await expect(details).toContainText("Crystal recharge");
-  await expect(details).toContainText("Recharging a carried Frost Crystal");
+  await expect(details).toContainText(/Recharging a carried Frost Crystal · \d{1,2}%/);
+  const charge = async () =>
+    Number((await details.textContent())?.match(/Crystal · (\d+)%/)?.[1]);
+  const initialCharge = await charge();
+  await expect.poll(charge).toBeGreaterThan(initialCharge);
   await page.keyboard.press("Escape");
 
   await expect(page.locator("#thermalItems")).toContainText(

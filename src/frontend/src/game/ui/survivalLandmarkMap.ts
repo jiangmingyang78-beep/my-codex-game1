@@ -26,6 +26,7 @@ export function drawSurvivalMapMark(
   const x = (mark.x - origin.x) * 3 + 1;
   const y = (mark.y - origin.y) * 3 + 1;
   const { width, height } = ctx.canvas;
+  if (!selected && !(x >= 0 && x < width && y >= 0 && y < height)) return;
   const piece =
     mark.kind === "encounter" ? encounterById.get(mark.templateId) : null;
   const art =
@@ -35,9 +36,10 @@ export function drawSurvivalMapMark(
         ? campMark
         : landmarkKinds[mark.kind];
   if (!art) return;
-  const edge = landmarkEdge(player, { x, y }, width, height, 7);
+  const edge = selected
+    ? landmarkEdge(player, { x, y }, width, height, 7)
+    : null;
   if (edge) {
-    if (!selected) return;
     ctx.save();
     ctx.translate(Math.round(edge.x), Math.round(edge.y));
     ctx.rotate(edge.angle);

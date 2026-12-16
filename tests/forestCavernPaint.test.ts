@@ -6,7 +6,10 @@ import { freshForest } from "@/features/forestEdge/sim/state";
 import { geography } from "@/features/forestEdge/sim/waterState";
 import { makeCavern } from "@/features/forestEdge/view/cavernArt";
 import { drawChalkbandIsopod } from "@/features/forestEdge/view/chalkbandIsopod";
+import { drawEmbergillMudpuppy } from "@/features/forestEdge/view/embergillMudpuppy";
 import { drawGhostclawCrayfish } from "@/features/forestEdge/view/ghostclawCrayfish";
+import { drawOchreporeSponge } from "@/features/forestEdge/view/ochreporeSponge";
+import type { makeRect } from "@/features/forestEdge/view/pixelArt";
 
 test("cavern paints the same ordered rectangles across tides, waves and pickups", () => {
   const calls: unknown[] = [];
@@ -26,13 +29,27 @@ test("cavern paints the same ordered rectangles across tides, waves and pickups"
       const visit = { layer, at: { x, y } };
       for (const tick of [0, 0.125, 0.67, 2.375]) {
         const wildlife: unknown[] = [];
-        const drawWildlife = layer === "low" ? drawChalkbandIsopod : drawGhostclawCrayfish;
-        drawWildlife((color, x, y, width, height = 1) => {
+        const drawWildlife =
+          layer === "low" ? drawChalkbandIsopod : drawGhostclawCrayfish;
+        const record: ReturnType<typeof makeRect> = (
+          color,
+          x,
+          y,
+          width,
+          height = 1,
+        ) => {
           wildlife.push([color, Math.floor(x), Math.floor(y), width, height]);
-        }, tick);
+        };
+        drawWildlife(record, tick);
+        if (layer === "high") {
+          drawOchreporeSponge(record, tick);
+          drawEmbergillMudpuppy(record, visit.at, tick);
+        }
         calls.length = 0;
         paint(visit, chamber, gathered ? { x: x + 1, y } : null, tick);
-        const start = calls.findIndex((call) => isDeepStrictEqual(call, wildlife[0]));
+        const start = calls.findIndex((call) =>
+          isDeepStrictEqual(call, wildlife[0]),
+        );
         assert.ok(start >= 0);
         assert.deepEqual(calls.splice(start, wildlife.length), wildlife);
         frames.push(calls.slice());

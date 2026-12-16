@@ -1,17 +1,11 @@
 import art from "@/data/forestFrostgiltJumpingSpider.json";
 import type { ForestState } from "../sim/state";
-import { center, type makeRect } from "./pixelArt";
+import { center, compileIndexedPose, type makeRect } from "./pixelArt";
 
 const [rockX, rockY] = art.rock;
 const [left, base] = center({ x: rockX, y: rockY });
-const palette: Partial<Record<string, string>> = art.palette;
-const poses = art.frames.map((frame) =>
-  frame.flatMap((row, y) =>
-    Array.from(row).flatMap((key, x) => {
-      const color = palette[key];
-      return color ? [{ x: left - 6 + x, y: base - 8 + y, color }] : [];
-    }),
-  ),
+const poses = art.frames.map((rows) =>
+  compileIndexedPose(rows, art.palette, left - 6, base - 8),
 );
 
 export function drawFrostgiltJumpingSpider(

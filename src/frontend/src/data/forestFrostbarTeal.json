@@ -1,0 +1,37 @@
+{
+  "name": "Frostbar Teal",
+  "tile": [34, 13],
+  "activeMinutes": [440, 475],
+  "tideDays": [1, 2],
+  "palette": {
+    "o": "#26383b",
+    "t": "#4a655e",
+    "s": "#5b907b",
+    "e": "#c0a66d",
+    "b": "#897e6f",
+    "w": "#c5d5c5",
+    "r": "#55777d"
+  },
+  "frames": [
+    [
+      "........tt...",
+      ".......tsst..",
+      ".......tsstee",
+      "oo....ottto..",
+      "ottooootbbo..",
+      ".obbbbbwwbo..",
+      "..obbwwbbbo..",
+      "...oooooo...."
+    ],
+    [
+      "o............",
+      "oto..........",
+      "obto.........",
+      ".obwo........",
+      "..obwboo.....",
+      "...obbbboo...",
+      "....obbbss.e.",
+      "..r..ooo..rr."
+    ]
+  ]
+}

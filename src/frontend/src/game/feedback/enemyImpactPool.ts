@@ -89,8 +89,9 @@ export class EnemyImpactPool {
       s.life = Math.max(0, s.life - dt);
       s.image
         .setPosition(s.image.x + s.vx * dt, s.image.y + s.vy * dt)
-        .setAlpha(s.life / 0.23)
-        .setVisible(s.life > 0);
+        .setAlpha(s.life / 0.23);
+      const visible = s.life > 0;
+      if (s.image.visible !== visible) s.image.setVisible(visible);
       s.vy += dt * 90;
     }
     for (let i = 0; i < this.stains.length; i++) {
@@ -100,8 +101,9 @@ export class EnemyImpactPool {
       const progress = 1 - s.life / 2.4;
       s.image
         .setScale(0.4 + 1.5 * Math.sqrt(progress))
-        .setAlpha(0.18 * (1 - progress ** 2))
-        .setVisible(s.life > 0);
+        .setAlpha(0.18 * (1 - progress ** 2));
+      const visible = s.life > 0;
+      if (s.image.visible !== visible) s.image.setVisible(visible);
     }
   }
 }

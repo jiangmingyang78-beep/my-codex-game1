@@ -96,15 +96,38 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
     );
   }
 
+  let lastBearing;
+  function paintBearing(position, target) {
+    const dx = target.x - position.x;
+    const dy = target.y - position.y;
+    const { kind, templateId } = target;
+    if (
+      lastBearing?.dx !== dx ||
+      lastBearing?.dy !== dy ||
+      lastBearing?.kind !== kind ||
+      lastBearing?.templateId !== templateId
+    ) {
+      const { distance, direction } = landmarkBearing(position, target);
+      const label = distance
+        ? `${direction} · ${distance} ${distance === 1 ? "tile" : "tiles"}`
+        : `At ${targetName(target)}`;
+      lastBearing = { dx, dy, kind, templateId, label };
+    }
+    const bearing = $("landmarkBearing");
+    if (bearing.textContent !== lastBearing.label)
+      bearing.textContent = lastBearing.label;
+  }
+
+  const origin = { x: 0, y: 0 };
+  const playerDot = { x: 0, y: 0 };
   function drawLandmarks(left, top, position) {
     const { survival, player, seededWorld } = getState();
     if (survival.encounterProgress.spent.length !== paintedSpentCount)
       paintLandmarkControls();
-    const origin = { x: left, y: top };
-    const playerDot = {
-      x: (player.x / SIZE - left) * 3,
-      y: (player.y / SIZE - top) * 3,
-    };
+    origin.x = left;
+    origin.y = top;
+    playerDot.x = (player.x / SIZE - left) * 3;
+    playerDot.y = (player.y / SIZE - top) * 3;
     let target = campMapMark;
     for (const mark of drawPins(
       seededWorld,
@@ -121,12 +144,7 @@ export function createMinimapLandmarks(deps, campMapMark, drawMini) {
       drawSurvivalMapMark(mini, campMapMark, origin, playerDot, false);
     }
     drawSurvivalMapMark(mini, target, origin, playerDot, true);
-    const { distance, direction } = landmarkBearing(position, target);
-    const label = distance
-      ? `${direction} · ${distance} ${distance === 1 ? "tile" : "tiles"}`
-      : `At ${targetName(target)}`;
-    const bearing = $("landmarkBearing");
-    if (bearing.textContent !== label) bearing.textContent = label;
+    paintBearing(position, target);
   }
 
   function saveLandmarkTarget(id) {

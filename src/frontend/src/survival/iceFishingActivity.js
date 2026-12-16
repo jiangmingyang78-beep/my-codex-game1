@@ -119,8 +119,11 @@ export function createIceFishingActivity(deps) {
       : fishingSpots.find(fishingSpotInReach);
 
   function paintFishingAction() {
+    paintFishingSpot(nearIceFishingSpot());
+  }
+
+  function paintFishingSpot(spot) {
     const button = $("iceFishingAction");
-    const spot = nearIceFishingSpot();
     if (button.hidden === Boolean(spot)) button.hidden = !spot;
     if (!spot) return;
     const state = spot === fishingSpot ? fishing.phase : "idle";
@@ -197,11 +200,13 @@ export function createIceFishingActivity(deps) {
   }
 
   function updateIceFishing(dt) {
+    let reachable;
     if (fishing.phase !== "idle") {
       if (!fishingSpotInReach(fishingSpot)) {
         changeFishingSpot(null);
         setMessage("Fishing canceled: you moved out of reach.");
       } else {
+        reachable = fishingSpot;
         const wasBiting = fishing.phase === "bite";
         const { survival } = getState();
         const folklore = currentFolklore(survival.myth, survival.age);
@@ -217,7 +222,7 @@ export function createIceFishingActivity(deps) {
         }
       }
     }
-    paintFishingAction();
+    paintFishingSpot(reachable ?? nearIceFishingSpot());
   }
 
   const exchangeFishingFind = createFishingExchange(deps);

@@ -29,7 +29,11 @@ export function ForestMap({ session }: { session: ForestSession }) {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | undefined;
     let last = -1;
+    let visible = true;
+    let pendingPaint = false;
     function draw() {
+      pendingPaint = !visible;
+      if (pendingPaint) return;
       const { state, target, observing } = session.getSnapshot();
       paint(
         state,
@@ -46,7 +50,7 @@ export function ForestMap({ session }: { session: ForestSession }) {
         return;
       }
       const step = Math.floor(now / 125);
-      if (last !== step) {
+      if (last !== step || pendingPaint) {
         last = step;
         draw();
       }
@@ -59,25 +63,38 @@ export function ForestMap({ session }: { session: ForestSession }) {
     }
     function rest() {
       stopAnimating();
-      if (last === 0) return;
+      if (last === 0 && !(visible && pendingPaint)) return;
       last = 0;
       draw();
     }
     function updateMotion() {
       if (motion.matches) rest();
-      else frame ??= requestAnimationFrame(animate);
+      else if (visible) frame ??= requestAnimationFrame(animate);
+      else stopAnimating();
     }
     if (!motion.matches) draw();
     updateMotion();
     liveWorld?.painted(surface, () =>
       JSON.stringify(session.getSnapshot().state),
     );
-    const stop = session.subscribe(draw);
+    const stop = session.subscribe(() => {
+      if (!pendingPaint) draw();
+    });
     motion.addEventListener("change", updateMotion);
+    const observer = globalThis.IntersectionObserver
+      ? new IntersectionObserver((entries) => {
+          const entry = entries.at(-1);
+          if (!entry) return;
+          visible = entry.isIntersecting;
+          updateMotion();
+        })
+      : null;
+    observer?.observe(surface);
     return () => {
       stop();
       stopAnimating();
       motion.removeEventListener("change", updateMotion);
+      observer?.disconnect();
     };
   }, [session]);
 
@@ -130,7 +147,7 @@ export function ForestMap({ session }: { session: ForestSession }) {
         <button
           type="button"
           aria-disabled={!walking}
-          aria-keyshortcuts="Escape"
+          aria-keyshortcuts={walking ? "Escape" : undefined}
           onClick={() => stopForestWalk(session)}
         >
           {session.east ? deerText.stop : "Stop auto-walk"}

@@ -82,6 +82,7 @@ export class ForestSession {
     return {
       state,
       target: this.target,
+      pendingPlan: this.pendingPlan,
       running: this.running,
       observing: this.observing,
       status: this.saving ? worldText.saving : this.status,

@@ -1,26 +1,25 @@
 // Search box, simulation clock, keyboard shortcuts and the overview panel.
 import { day, fmt, h } from "./dom.js";
 import { dateFromDays, daysSinceJ2000 } from "./orbits.js";
-import { buildIndex, search } from "./search.js";
+import { search } from "./search.js";
 
 const KIND = { doc: "Doc", module: "Code", commit: "Commit", repo: "Repo" };
 
-export function bindSearch(app) {
+export function bindSearch({ state, searchIndex, openDoc, selectId }) {
   const input = document.getElementById("q");
   const list = document.getElementById("results");
-  const index = buildIndex(app.knowledge);
   let results = [];
   const choose = (r) => {
     list.hidden = true;
     input.blur();
-    if (r.entry.kind === "doc") app.openDoc(r.entry.id);
-    else app.selectId(r.entry.id);
+    if (r.entry.kind === "doc") openDoc(r.entry.id);
+    else selectId(r.entry.id);
   };
   input.addEventListener("input", () => {
-    app.state.query = input.value.trim();
-    results = search(index, app.state.query);
-    app.state.matches = new Set(results.map((r) => r.entry.id));
-    list.hidden = !app.state.query;
+    state.query = input.value.trim();
+    results = search(searchIndex, state.query);
+    state.matches = new Set(results.map((r) => r.entry.id));
+    list.hidden = !state.query;
     list.replaceChildren(
       ...(results.length
         ? results.map((r) => h("li", {}, h("button", { onclick: () => choose(r) }, h("b", { class: `k-${r.entry.kind}` }, KIND[r.entry.kind]), h("span", {}, r.entry.title), h("small", {}, r.snippet))))
@@ -83,8 +82,10 @@ export function bindKeys(app) {
       document.getElementById("q").focus();
     } else if (e.key === "Escape") {
       if (app.readerOpen) app.closeDoc();
-      else app.select(null);
-    } else if (e.key === " " && !app.readerOpen) {
+      else app.back();
+    } else if (e.key.toLowerCase() === "g" && !app.readerOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      app.showGalaxy();
+    } else if (e.key === " " && !app.readerOpen && !app.isGalaxy()) {
       e.preventDefault();
       document.getElementById("play").click();
     } else if (/^[0-9]$/.test(e.key) && !app.readerOpen) app.jump(Number(e.key));
@@ -106,7 +107,8 @@ export function overview(app) {
     h("p", {}, "Each planet is a knowledge domain and each moon a document. Orbits use real J2000 elements, so the planets sit where they are today and move as time runs."),
     h("ul", { class: "legend" }, legend.map(([sym, name, text, color]) => h("li", { style: color ? `--c:${color}` : "" }, h("i", {}, sym), h("b", {}, name), h("span", {}, text)))),
     h("section", {}, h("h3", {}, "Controls"), h("ul", { class: "keys" },
-      h("li", {}, h("kbd", {}, "Drag"), " rotate · ", h("kbd", {}, "Wheel"), " zoom · ", h("kbd", {}, "Click"), " inspect"),
+      h("li", {}, h("kbd", {}, "G"), " galaxy · ", h("kbd", {}, "Left drag"), " rotate · ", h("kbd", {}, "Middle drag"), " pan"),
+      h("li", {}, h("kbd", {}, "Wheel"), " zoom · ", h("kbd", {}, "Click"), " inspect · ", h("kbd", {}, "Overview"), " recenter"),
       h("li", {}, h("kbd", {}, "/"), " search · ", h("kbd", {}, "0–9"), " jump to Sun or planet · ", h("kbd", {}, "Space"), " pause · ", h("kbd", {}, "Esc"), " back"))),
     h("p", { class: "muted" }, `Data collected ${day(k.generatedAt)} from ${k.repo.fullName}. Run pnpm kb to refresh.`),
   ];

@@ -1,0 +1,23 @@
+{
+  "name": "Russet-Tip Pine Sawfly",
+  "pine": {
+    "x": 14,
+    "y": 9
+  },
+  "activeMinutes": [550, 625],
+  "branch": [[-7, -6], [-2, -5], [3, -6]],
+  "alertRange": 3,
+  "palette": {
+    "D": "#4a4536",
+    "G": "#7d8b53",
+    "L": "#a3a769",
+    "H": "#c48959",
+    "T": "#685840"
+  },
+  "frames": [
+    [".....", ".GLGH", "DDDDD"],
+    ["....H", ".GLGD", "DDDDD"],
+    [".....", "..LGH", "DGGDD"],
+    ["T...H", "DG.GD", ".GLG."]
+  ]
+}

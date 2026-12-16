@@ -1,0 +1,37 @@
+{
+  "name": "Berrybreast Purple Finch",
+  "cell": {
+    "x": 23,
+    "y": 9
+  },
+  "activeMinutes": [620, 680],
+  "palette": {
+    "O": "#4e3a46",
+    "R": "#ac656c",
+    "G": "#847072",
+    "C": "#d6aa94",
+    "E": "#e1bc7c"
+  },
+  "poses": [
+    [
+      "......OO...",
+      ".....OROE..",
+      "....ORRCC..",
+      "..OOORRRO..",
+      ".OGGRRCO...",
+      "OOGGCROO...",
+      "..OOGCO....",
+      "...O.O....."
+    ],
+    [
+      "........OO.",
+      ".......OROE",
+      "....ORRCC..",
+      "..OOORRRO..",
+      ".OGGRRCO...",
+      "OOGGCROO...",
+      "..OOGCO....",
+      "...O.O....."
+    ]
+  ]
+}

@@ -31,7 +31,7 @@ function failureMessage(reason: string): string {
     case "empty":
       return "There is no Adventure save to export.";
     default:
-      return "This file does not contain a valid Adventure save.";
+      return "This file does not contain a valid Adventure save. Choose a JSON file from Export Save in the Adventure menu.";
   }
 }
 
@@ -50,13 +50,12 @@ export function PortableSaveControls({
     text: string;
     warning?: boolean;
   } | null>(null);
-
   const panel = useRef<HTMLFieldSetElement>(null);
   const focusAfterReview = useRef<"continue" | "import" | null>(null);
 
   useLayoutEffect(() => {
     const fieldset = panel.current;
-    if (!fieldset) return;
+    if (!fieldset || busy) return;
     if (pending) {
       fieldset
         .querySelector<HTMLButtonElement>("[data-import-cancel]")
@@ -82,7 +81,7 @@ export function PortableSaveControls({
     (
       next ?? fieldset.querySelector<HTMLButtonElement>("[data-import-trigger]")
     )?.focus();
-  }, [pending]);
+  }, [busy, pending]);
 
   function fail(text: string) {
     setMessage({ text, warning: true });
@@ -129,7 +128,8 @@ export function PortableSaveControls({
         checkpoint: previewAdventureImport(json),
       });
     } catch {
-      fail("Could not read the save file.");
+      focusAfterReview.current = "import";
+      fail("Could not read the save file. Try selecting it again.");
     } finally {
       setBusy(false);
     }

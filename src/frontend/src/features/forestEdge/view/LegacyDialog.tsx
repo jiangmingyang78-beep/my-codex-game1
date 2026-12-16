@@ -1,5 +1,5 @@
 import { type RefObject, useRef, useState } from "react";
-import { legacyOptions } from "../sim/legacy";
+import { legacyOptions, woodlandLegacyDawnsNeeded } from "../sim/legacy";
 import type { ForestState } from "../sim/state";
 import { geography } from "../sim/waterState";
 import { saveConflict } from "./forestCheckpoint";
@@ -15,6 +15,7 @@ export function LegacyDialog({
   dialog: RefObject<HTMLDialogElement | null>;
 }) {
   const options = legacyOptions(state);
+  const woodlandDawns = woodlandLegacyDawnsNeeded(state);
   const keepCurrent = useRef<HTMLButtonElement>(null);
   const [kind, setKind] = useState("");
   const [note, setNote] = useState("");
@@ -46,6 +47,12 @@ export function LegacyDialog({
             Weave a reed nursery, grow wild fruit, or restore the North Slope
             woodland.
           </p>
+          {state.day >= geography.inheritDay && woodlandDawns > 0 && (
+            <p>
+              North Slope woodland: at least {woodlandDawns} more{" "}
+              {woodlandDawns === 1 ? "dawn" : "dawns"} without deer grazing.
+            </p>
+          )}
         </details>
       ) : null}
       <dialog

@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureAshstripeBadger.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["ashstripe-badger:sniff", "ashstripe-badger:scrape"] as const;
 
@@ -16,19 +16,7 @@ export function createAshstripeBadger(
   const [tx, ty] = art.bank;
   const { tileSize, widthTiles, heightTiles } = world;
   if (world.tiles[ty * widthTiles + tx] !== TILE.snow) return null;
-  for (const [i, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[i].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const x = (tx + 0.5) * tileSize;
   const y = (ty + 0.75) * tileSize;
   const sprite = scene.add

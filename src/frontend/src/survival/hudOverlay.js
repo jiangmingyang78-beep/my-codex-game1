@@ -1,5 +1,6 @@
 import { breadcrumb } from "../game/diagnostics/report.ts";
 import { campReturnWoodLoss, clamp } from "./config.js";
+import { withSaveWarning } from "./saveWarning.js";
 
 export function createHudOverlay(deps) {
   const {
@@ -19,21 +20,41 @@ export function createHudOverlay(deps) {
     renderAdventureQuests,
   } = deps;
 
+  let paintedMax;
+  let paintedHp;
+  const heartFill = (hp, index) => Math.round(clamp(hp - index, 0, 1) * 100);
+
+  function paintHearts(hp, max) {
+    if (hp === paintedHp && max === paintedMax) return;
+    const hearts = $("hearts");
+    hearts.setAttribute("aria-label", `${itemValue("health", hp)} / ${max}`);
+    if (max !== paintedMax) {
+      hearts.innerHTML = Array.from(
+        { length: max },
+        (_, i) =>
+          `<span class="heart" style="--fill:${heartFill(hp, i)}%" aria-hidden="true">♥<span>♥</span></span>`,
+      ).join("");
+    } else {
+      for (let i = 0; i < hearts.children.length; i++) {
+        const fill = heartFill(hp, i);
+        if (fill !== heartFill(paintedHp, i)) {
+          hearts.children[i].style.setProperty("--fill", `${fill}%`);
+        }
+      }
+    }
+    paintedMax = max;
+    paintedHp = hp;
+  }
+
   function renderHud() {
     const { player, lit } = getState();
-    const hearts = $("hearts");
-    const max = maxHealth();
-    const hp = Math.max(0, player.hp);
-    hearts.setAttribute("aria-label", `${itemValue("health", hp)} / ${max}`);
-    hearts.innerHTML = Array.from(
-      { length: max },
-      (_, i) =>
-        `<span class="heart" style="--fill:${Math.round(clamp(hp - i, 0, 1) * 100)}%" aria-hidden="true">♥<span>♥</span></span>`,
-    ).join("");
+    paintHearts(Math.max(0, player.hp), maxHealth());
     updateGearHud();
     renderAdventureQuests();
-    $("count").textContent = `${lit.size} / 3`;
-    const children = Array.from($("seals").children);
+    const count = $("count");
+    const caption = `${lit.size} / 3`;
+    if (count.textContent !== caption) count.textContent = caption;
+    const { children } = $("seals");
     for (let i = 0; i < children.length; i++) {
       children[i].classList.toggle("on", lit.has(altars[i].sealId));
     }
@@ -55,17 +76,22 @@ export function createHudOverlay(deps) {
 
   function resumeFromOverlay() {
     const { phase, keys } = getState();
+    const restorePauseFocus =
+      phase === "paused" && document.activeElement === $("primary");
     breadcrumb(`Survival view ${phase} → play`);
     setPhase("play");
     $("overlay").hidden = true;
     $("pause").disabled = false;
     $("pause").textContent = "Pause";
+    if (restorePauseFocus) $("pause").focus({ preventScroll: true });
     keys.clear();
   }
 
   function togglePause() {
     const { phase } = getState();
     if (phase === "play") {
+      const focusResume =
+        document.hasFocus() && document.activeElement === $("pause");
       breadcrumb("Survival view: play → paused");
       setPhase("paused");
       clearGameplayInput();
@@ -76,6 +102,7 @@ export function createHudOverlay(deps) {
         "Take a break. Your camp will be here when you return.",
         "Resume Survival",
       );
+      if (focusResume) $("primary").focus({ preventScroll: true });
     } else if (phase === "paused") {
       resumeFromOverlay();
     }
@@ -91,14 +118,11 @@ export function createHudOverlay(deps) {
     $("pause").disabled = true;
     if (survivalRun) {
       const wood = campReturnWoodLoss(survival.stock.wood);
-      show(
-        "SURVIVAL",
-        "The Campfire Fades",
-        `Your crops and buildings are safe. Returning costs ${wood || "no"} Wood.`,
-        "Return to camp",
-      );
+      const message = `Your crops and buildings are safe. Returning costs ${wood || "no"} Wood.`;
+      show("SURVIVAL", "The Campfire Fades", message, "Return to camp");
       $("primary").focus({ preventScroll: true });
-      writeSave();
+      if (writeSave() === false)
+        $("overlayText").textContent = withSaveWarning(message, false);
       return;
     }
     $("pause").textContent = "Pause";

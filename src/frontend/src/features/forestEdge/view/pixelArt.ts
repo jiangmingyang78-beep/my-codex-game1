@@ -20,3 +20,21 @@ export const rand = (x: number, y: number, n: number) => {
     Math.imul(n + 4, 1686049);
   return (((v ^ (v >>> 11)) >>> 0) % 997) / 997;
 };
+
+export function compileIndexedPose(
+  rows: readonly string[],
+  palette: Readonly<Partial<Record<string, string>>>,
+  left = 0,
+  top = 0,
+) {
+  const pixels: { x: number; y: number; color: string }[] = [];
+  for (let y = 0; y < rows.length; y++) {
+    let x = 0;
+    for (const mark of rows[y]) {
+      const color = palette[mark];
+      if (color) pixels.push({ x: left + x, y: top + y, color });
+      x++;
+    }
+  }
+  return pixels;
+}

@@ -46,3 +46,31 @@ test("Full chest types are distinct from every chest stack being full", () => {
   stock["item-0"] = 0;
   assert.equal(status(), undefined);
 });
+
+test("Animal Pen lists its animals in order without filtering into a new array", () => {
+  const at = { x: 72, y: 248 };
+  const animals = [
+    { home: at, kind: "hen", feed: 12, ready: false },
+    { home: { ...at, x: 88 }, kind: "not-here", feed: 0, ready: true },
+    { home: at, kind: "ewe", feed: 0, ready: true },
+  ];
+  let filteredArrays = 0;
+  const filter = animals.filter.bind(animals);
+  animals.filter = (predicate) => {
+    filteredArrays++;
+    return filter(predicate);
+  };
+  const run = {
+    plans: { coop: { name: "Animal Pen" } },
+    survival: { facilityStates: {}, animals },
+    contentById: new Map([["hen", { name: "Snow Hen" }], ["ewe", { name: "Snow Sheep" }]]),
+  };
+  for (let read = 0; read < 24; read++) {
+    assert.deepEqual(survivalBuildingDetails(run, "4,15", "coop").rows, [
+      ["Condition", "Intact"],
+      ["Snow Hen", "Ready in 12 s"],
+      ["Snow Sheep", "Ready to collect"],
+    ]);
+  }
+  assert.equal(filteredArrays, 0);
+});

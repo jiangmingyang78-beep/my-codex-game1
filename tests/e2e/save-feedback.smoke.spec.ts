@@ -25,8 +25,14 @@ test("Manual save reports a completed write in the pause menu", async ({ page })
   await button(page, "Pause").click();
   const panel = page.getByRole("region", { name: "Pause menu" });
   const before = await page.evaluate(k => localStorage.getItem(k), key);
+  const status = panel.getByRole("status");
+  await expect(status).toBeEmpty();
+  await expect(status).toHaveCSS("position", "absolute");
+  await status.evaluate((node: HTMLElement) => { node.dataset.existedBeforeSave = "true"; });
   await button(page, "Save progress").click();
-  await expect(panel.getByRole("status")).toHaveText("Progress saved.");
+  await expect(status).toHaveText("Progress saved.");
+  await expect(status).toHaveAttribute("data-existed-before-save", "true");
+  await expect(status).toHaveCSS("position", "static");
   expect(await page.evaluate(k => localStorage.getItem(k), key)).not.toBe(before);
 });
 

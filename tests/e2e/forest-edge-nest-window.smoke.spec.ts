@@ -27,6 +27,10 @@ test("An actual south-mooring flight shows when to watch and when it has ended",
   await south.click();
   await page.getByRole("button", { name: "Wait for the nest birds" }).click();
   await expect(page.locator(".forest-clock")).toContainText("Day 8 · 09:31");
+  await expect(south).toHaveAccessibleDescription(
+    /Nest birds here now · Until 12:55/,
+  );
+  await expect(north).not.toHaveAccessibleDescription(/nest birds/i);
   await page.getByRole("button", { name: "Watch where the nest birds fly" }).click();
   await expect(page.getByText(/Willow roots give you a handhold/)).toBeVisible();
   await page.evaluate((key) => {

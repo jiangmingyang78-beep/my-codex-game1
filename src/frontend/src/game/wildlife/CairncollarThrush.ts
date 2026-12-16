@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureCairncollarThrush.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["cairncollar-thrush:watch", "cairncollar-thrush:peck"] as const;
 
@@ -19,19 +19,7 @@ export function createCairncollarThrush(
   const i = ty * widthTiles + tx;
   if (tiles[i] !== TILE.snow || tiles[i - widthTiles] !== TILE.wall)
     return null;
-  for (const [index, key] of poses.entries()) {
-    if (scene.textures.exists(key)) continue;
-    registerCanvasTexture(
-      scene,
-      key,
-      gen.generate({
-        key,
-        pattern: art.frames[index].join("\n"),
-        palette: art.palette,
-        refine: false,
-      }),
-    );
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const y = (ty + 0.875) * tileSize;
   const bird = scene.add
     .image((tx + 0.5) * tileSize, y, poses[0])

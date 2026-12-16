@@ -6,6 +6,16 @@ import type { MythState } from "./mythState";
 
 const shelter = definitions.find((row) => row.kind === "shelter")!.parameters;
 const vat = definitions.find((row) => row.kind === "firebreak")!.parameters;
+const vatOffsets = (() => {
+  const offsets: [number, number][] = [];
+  const { radius } = vat;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy <= radius * radius) offsets.push([dx, dy]);
+    }
+  }
+  return offsets;
+})();
 
 export const ritualRadius = (id: string) =>
   definitions.find((row) => row.id === id)?.parameters.radius ?? 0;
@@ -128,17 +138,12 @@ export function suppressTaipingFire(
 ) {
   if (state.water <= 0 || !grid.size) return false;
   let quenched = false;
-  const radius = vat.radius;
-  for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      if (
-        dx * dx + dy * dy > radius * radius ||
-        !grid.at(x + dx, y + dy)?.burning
-      )
-        continue;
-      grid.blastGround(x + dx, y + dy, true, events);
-      quenched = true;
-    }
+  for (const [dx, dy] of vatOffsets) {
+    const tx = x + dx;
+    const ty = y + dy;
+    if (!grid.at(tx, ty)?.burning) continue;
+    grid.blastGround(tx, ty, true, events);
+    quenched = true;
   }
   if (quenched) state.water--;
   return quenched;

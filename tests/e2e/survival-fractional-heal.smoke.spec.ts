@@ -45,11 +45,33 @@ test("Field Bandage displays a compact fractional Health gain", async ({
   const read = await restoreBandage(page, 5.7);
   expect(await read()).toEqual({ hp: 5.7, count: 1 });
   await page.locator('#quickSlots [data-quick-slot="2"]').click();
+  const count = page.locator("#count");
+  const originalText = await count.evaluateHandle((node) => node.firstChild);
+  const readCopies = await page.evaluateHandle(() => {
+    const original = Array.from;
+    const children = document.getElementById("seals")!.children;
+    let copies = 0;
+    Array.from = new Proxy(original, {
+      apply(target, self, args) {
+        if (args[0] === children) copies++;
+        return Reflect.apply(target, self, args);
+      },
+    });
+    return () => {
+      Array.from = original;
+      return copies;
+    };
+  });
+
   await page.locator("#game").click({ button: "right" });
   await expect(page.locator("#message")).toHaveText(
     "Used Bandage. Health +0.3.",
   );
   expect(await read()).toEqual({ hp: 6, count: 0 });
+  expect(await readCopies.evaluate((finish) => finish())).toBe(0);
+  expect(
+    await count.evaluate((node, old) => node.firstChild === old, originalText),
+  ).toBe(true);
 });
 
 test("Pack Bandage reports a tiny positive heal instead of zero", async ({

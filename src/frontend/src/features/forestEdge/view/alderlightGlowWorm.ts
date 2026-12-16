@@ -1,18 +1,12 @@
 import art from "@/data/forestAlderlightGlowWorm.json";
 import { type ForestState, belt } from "../sim/state";
-import { center, type makeRect } from "./pixelArt";
+import { center, compileIndexedPose, type makeRect } from "./pixelArt";
 
 const [tx, ty] = art.tree;
 const tree = belt.findIndex((point) => point.x === tx && point.y === ty);
 const [x, y] = center({ x: tx, y: ty });
-const palette: Partial<Record<string, string>> = art.palette;
 const frames = art.frames.map((rows) =>
-  rows.flatMap((row, dy) =>
-    Array.from(row).flatMap((symbol, dx) => {
-      const color = palette[symbol];
-      return color ? [{ x: x + dx - 3, y: y + dy + 3, color }] : [];
-    }),
-  ),
+  compileIndexedPose(rows, art.palette, x - 3, y + 3),
 );
 
 export function drawAlderlightGlowWorm(

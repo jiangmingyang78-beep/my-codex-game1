@@ -28,20 +28,35 @@ const plotSoilArt = [false, true].map((wet) => {
 
 // Thrown item arc: gravity, damped bounces, landing cushion (returns height and squash).
 export function bounceArc(t, v0, g = 560, restitution = 0.42) {
+  return calculateBounce({ z: 0, since: -1 }, t, v0, g, restitution);
+}
+
+function calculateBounce(arc, t, v0, g = 560, restitution = 0.42) {
   let time = t;
   let v = v0;
   for (let n = 0; n < 4; n++) {
     const flight = (2 * v) / g;
-    if (time < flight)
-      return { z: v * time - 0.5 * g * time * time, since: -1 };
+    if (time < flight) {
+      arc.z = v * time - 0.5 * g * time * time;
+      arc.since = -1;
+      return arc;
+    }
     time -= flight;
     v *= restitution;
-    if (time < 0.07 && n < 3) return { z: 0, since: time };
+    if (time < 0.07 && n < 3) {
+      arc.z = 0;
+      arc.since = time;
+      return arc;
+    }
   }
-  return { z: 0, since: -1 };
+  arc.z = 0;
+  arc.since = -1;
+  return arc;
 }
 export function createRendererGroundItems(deps, links) {
   const { ctx, getState, getTerrainHelpers, getDropMotion } = deps;
+  const arc = { z: 0, since: -1 };
+  const layouts = [];
   function drawPlots() {
     const { wheatStages } = getTerrainHelpers();
     for (const [id, plot] of links.visibleSurvivalCells().plots) {
@@ -72,6 +87,15 @@ export function createRendererGroundItems(deps, links) {
       const age = motion ? survival.age - motion.age : 0;
       const items = groundPileItemKinds(pile.items);
       const itemCount = items.length;
+      let layout = layouts[itemCount];
+      if (!layout) {
+        layout = Array.from({ length: itemCount }, (_, i) => {
+          const row = Math.floor(i / 3);
+          const columns = Math.min(3, itemCount - row * 3);
+          return { dx: ((i % 3) - (columns - 1) / 2) * 8, dy: row * 8 };
+        });
+        layouts[itemCount] = layout;
+      }
       const settled = !motion || age >= DROP_TIME + 0.6;
       const slide = settled
         ? 0
@@ -96,11 +120,9 @@ export function createRendererGroundItems(deps, links) {
       const startX = moving ? motion.x - 6 : 0;
       const startY = moving ? motion.y - 9 : 0;
       for (let i = 0; i < itemCount; i++) {
-        const row = Math.floor(i / 3);
-        const columns = Math.min(3, itemCount - row * 3);
-        const dx = ((i % 3) - (columns - 1) / 2) * 8;
+        const { dx, dy } = layout[i];
         const finalX = x + dx - 6;
-        const finalY = landingY - row * 8;
+        const finalY = landingY - dy;
         let ix = finalX;
         let iy = finalY;
         let sx = 1;
@@ -108,7 +130,7 @@ export function createRendererGroundItems(deps, links) {
         if (moving) {
           ix = lerp(startX, finalX, slide) + roll * (i % 2 ? 1 : -1);
           iy = lerp(startY, finalY, slide);
-          const arc = bounceArc(Math.max(0, age), 88 + i * 6);
+          calculateBounce(arc, Math.max(0, age), 88 + i * 6);
           iy -= arc.z;
           if (arc.since >= 0) {
             const k = 1 - arc.since / 0.07;

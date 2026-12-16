@@ -1,0 +1,32 @@
+{
+  "name": "Brackenband Millipede",
+  "cell": {
+    "x": 11,
+    "y": 9
+  },
+  "activeMinutes": [515, 565],
+  "palette": {
+    "O": "#3a3031",
+    "R": "#845648",
+    "G": "#b07b5e",
+    "E": "#ddae82"
+  },
+  "poses": [
+    [
+      "..OOOO.....",
+      ".ORGGRO....",
+      "ORROOER....",
+      "OGOGGRO....",
+      ".ORRRO.....",
+      "..OOO......"
+    ],
+    [
+      "...........",
+      "...OOO.....",
+      "..OGRGOROE.",
+      "ORGROORRRO.",
+      ".OORORORO..",
+      "..O.O.O...."
+    ]
+  ]
+}

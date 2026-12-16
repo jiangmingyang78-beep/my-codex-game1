@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PNG } from "pngjs";
+import sharp from "sharp";
+import { heroSheetDimensions, isHeroSheetFile } from "../src/frontend/hero-sheet-header.mjs";
 import { createServer } from "../src/frontend/node_modules/vite/dist/node/index.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -45,12 +47,23 @@ try {
   }));
   const authored = Object.fromEntries([...coreKeys].map((name) => [name.slice(0, -5), tables.get(name)]));
   const heroSheets = new Set(readdirSync(heroSheetDir));
+  const webp = new Map(await Promise.all([...heroSheets].filter(
+    (file) => isHeroSheetFile(file) && file.endsWith(".webp"),
+  ).map(async (file) => {
+    const bytes = readFileSync(resolve(heroSheetDir, file));
+    const dimensions = heroSheetDimensions(bytes, file);
+    const { info } = await sharp(bytes).raw().toBuffer({ resolveWithObject: true });
+    if (info.width !== dimensions.width || info.height !== dimensions.height)
+      throw new Error('Hero WebP dimensions do not match its header: ' + file);
+    return [file, dimensions];
+  })));
   const { data, graph, checked } = validateDataSnapshot(
     authored,
     tables,
     (file, path) => {
-      if (!/^[\w-]+\.png$/.test(file) || !heroSheets.has(file))
-        throw new Error(`${path}: missing hero PNG ${JSON.stringify(file)}`);
+      if (!isHeroSheetFile(file) || !heroSheets.has(file))
+        throw new Error(`${path}: missing hero sheet ${JSON.stringify(file)}`);
+      if (webp.has(file)) return webp.get(file);
       try {
         const { width, height } = PNG.sync.read(
           readFileSync(resolve(heroSheetDir, file)),

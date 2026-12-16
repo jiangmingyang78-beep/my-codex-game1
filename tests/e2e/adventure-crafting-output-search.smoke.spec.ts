@@ -71,3 +71,39 @@ test("Adventure recipe search finds the name on the crafted item", async ({
   expect(inventory.berry ?? 0).toBe(0);
   expect(inventory.wood ?? 0).toBe(0);
 });
+
+test("Reset filters restores the full Adventure recipe list before results run out", async ({
+  page,
+}) => {
+  await restore(page, {
+    hero: { x: 264, y: 408 },
+    inventory: { berry: 2, wood: 1 },
+  });
+  await button(page, "Campfire: Craft").click();
+  const panel = page.getByRole("dialog", { name: "Campfire crafting" });
+  const search = panel.getByRole("searchbox");
+  const status = panel.getByRole("status");
+  const reset = panel.getByRole("button", { name: "Reset filters", exact: true });
+  await expect(status).toHaveText(/^\d+ recipes$/);
+  const defaultCount = await status.textContent();
+  await expect(reset).toHaveCount(0);
+
+  await panel.getByRole("button", { name: "Supplies", exact: true }).click();
+  await panel.getByLabel("Craftable now").check();
+  await panel.getByLabel("Show locked recipes").check();
+  await search.fill("berry cake");
+  await expect(status).toHaveText("1 recipe");
+  await expect(panel.getByRole("heading", { name: "Bake Berry Cakes" })).toBeVisible();
+  await reset.press("Enter");
+
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(panel.getByLabel("Craftable now")).not.toBeChecked();
+  await expect(panel.getByLabel("Show locked recipes")).not.toBeChecked();
+  await expect(panel.getByRole("button", { name: "All", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(status).toHaveText(defaultCount!);
+  await expect(reset).toHaveCount(0);
+});

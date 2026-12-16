@@ -46,6 +46,7 @@ test("Fishing explains the ongoing craft and becomes available after it complete
     await page.clock.runFor(180);
     await expect(page.locator("#message")).toHaveText("Crafting Bread…");
     await expect(action).toBeDisabled();
+    expect(await action.getAttribute("aria-keyshortcuts")).toBeNull();
     await expect(action).toHaveText("Finish crafting before fishing");
     await expect(action).toHaveAttribute("data-phase", "idle");
     await page.keyboard.down("e");
@@ -54,6 +55,7 @@ test("Fishing explains the ongoing craft and becomes available after it complete
     await expect(action).toHaveAttribute("data-phase", "idle");
     await page.clock.runFor(1500);
     await expect(action).toBeEnabled();
+    await expect(action).toHaveAttribute("aria-keyshortcuts", "E");
     await expect(action).toHaveText("E · Cast line");
     await action.click();
     await expect(action).toHaveAttribute("data-phase", "waiting");

@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureSootstripeShrew.json";
 import { TILE, type World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["sootstripe-shrew:crouch", "sootstripe-shrew:run"] as const;
 
@@ -24,20 +24,7 @@ export function createSootstripeShrewView(
         Math.floor(px / world.tileSize)
     ] === TILE.floor;
   if (!floorAt(x) || !floorAt(x + 11)) return null;
-  for (const [i, key] of poses.entries()) {
-    if (!scene.textures.exists(key)) {
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[i].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-    }
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const sprite = scene.add
     .image(x, y, poses[0])
     .setName(art.name)

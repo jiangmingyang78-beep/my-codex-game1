@@ -2,8 +2,9 @@ import { worldText } from "@/adapters/worldText";
 import { loadGameData } from "@/core/gameData";
 import { aggregateDifficultyContracts } from "@/systems/combat/difficultyContracts";
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HeroPicker } from "./HeroPicker";
+import { NewAdventureConfirmation } from "./NewAdventureConfirmation";
 import { PixelButton } from "./PixelButton";
 import { PortableSaveControls } from "./PortableSaveControls";
 import { SeasonsDiorama } from "./SeasonsDiorama";
@@ -16,7 +17,6 @@ import { watchTitleSave } from "./titleInfo";
 function formatBest(sec: number): string {
   return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 }
-
 export function TitleScreen({
   adventureOpen,
   setAdventureOpen,
@@ -24,6 +24,7 @@ export function TitleScreen({
   adventureOpen: boolean;
   setAdventureOpen: (open: boolean) => void;
 }) {
+  const actionList = useRef<HTMLDivElement>(null);
   const [saveReady, setSaveReady] = useState(false);
   const [confirmAt, setConfirmAt] = useState<number | null>();
   useEffect(() => watchTitleSave(() => setSaveReady(true)), []);
@@ -75,6 +76,18 @@ export function TitleScreen({
   const selected = title.heroes.find(
     ({ definition }) => definition.id === title.selectedHeroId,
   );
+  const lockedHero = selected?.unlocked === false;
+  const unlockHint = lockedHero ? "hero-unlock-condition" : undefined;
+  const confirming =
+    confirmAt !== undefined && confirmAt === title.savedAt && title.hasSave;
+  function keepCurrent() {
+    setConfirmAt(undefined);
+    actionList.current
+      ?.querySelector<HTMLButtonElement>(
+        '[data-ocid="title.new_game_button"]:enabled',
+      )
+      ?.focus();
+  }
   return (
     <TitleShell
       tagline={title.worldTagline}
@@ -83,9 +96,17 @@ export function TitleScreen({
       }
     >
       {adventureOpen ? (
-        <>
+        <div
+          className="contents"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !confirming) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) keepCurrent();
+          }}
+        >
           <HeroPicker title={title} />
-          <div className="flex flex-col gap-2">
+          <div ref={actionList} className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="font-pixel text-sm font-bold text-ember">
                 Adventure Mode
@@ -105,7 +126,7 @@ export function TitleScreen({
                 Back
               </PixelButton>
             </div>
-            <details className="pixel-panel-flat px-3 py-2 text-sm">
+            <details className="peer pixel-panel-flat px-3 py-2 text-sm">
               <summary className="cursor-pointer text-frost">
                 <span className="font-bold">Ember Contracts</span>{" "}
                 <span aria-live="polite">
@@ -114,19 +135,23 @@ export function TitleScreen({
               </summary>
               <fieldset
                 aria-label="Ember Contracts"
+                aria-describedby="adventure-contract-scope"
                 className="mt-2 grid gap-1"
               >
                 {contractOptions}
               </fieldset>
             </details>
+            <p
+              id="adventure-contract-scope"
+              className="hidden px-3 text-xs text-frost peer-open:block"
+            >
+              These choices apply to a new Adventure. Continue keeps the
+              contracts from your save.
+            </p>
             <PixelButton
               data-ocid="title.new_game_button"
-              disabled={!saveReady || selected?.unlocked === false}
-              aria-describedby={
-                selected?.unlocked === false
-                  ? "hero-unlock-condition"
-                  : undefined
-              }
+              disabled={!saveReady || lockedHero}
+              aria-describedby={unlockHint}
               onClick={() => {
                 if (title.hasSave) setConfirmAt(title.savedAt);
                 else commands.newGame(contractIds);
@@ -135,31 +160,13 @@ export function TitleScreen({
             >
               New Game
             </PixelButton>
-            {confirmAt !== undefined &&
-              confirmAt === title.savedAt &&
-              title.hasSave && (
-                <div className="pixel-panel-flat space-y-2 px-3 py-2 text-xs">
-                  <output className="block text-warning">
-                    A new run will replace your current Adventure save when it
-                    saves. Export the existing save first if you want to keep
-                    it.
-                  </output>
-                  <div className="flex flex-wrap gap-2">
-                    <PixelButton
-                      variant="ghost"
-                      onClick={() => setConfirmAt(undefined)}
-                    >
-                      Keep current save
-                    </PixelButton>
-                    <PixelButton
-                      disabled={selected?.unlocked === false}
-                      onClick={() => commands.newGame(contractIds)}
-                    >
-                      Start new run
-                    </PixelButton>
-                  </div>
-                </div>
-              )}
+            {confirming && (
+              <NewAdventureConfirmation
+                locked={lockedHero}
+                keep={keepCurrent}
+                start={() => commands.newGame(contractIds)}
+              />
+            )}
             <PixelButton
               variant="ghost"
               data-ocid="title.continue_button"
@@ -199,7 +206,8 @@ export function TitleScreen({
             )}
             <PixelButton
               data-ocid="title.eternal_button"
-              disabled={selected?.unlocked === false}
+              disabled={lockedHero}
+              aria-describedby={unlockHint}
               onClick={() => commands.newEternal()}
               className="flex flex-col items-center gap-0.5 py-2 text-base disabled:opacity-50"
             >
@@ -215,7 +223,7 @@ export function TitleScreen({
               )}
             </PixelButton>
           </div>
-        </>
+        </div>
       ) : (
         <>
           <SeasonsDiorama />

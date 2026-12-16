@@ -8,6 +8,11 @@ import {
 import { tileKey } from "../sim/terrain";
 import { tileSize as S, center, type makeRect, rand } from "./pixelArt";
 
+const fenceCenters = fencePosts.map(center);
+const plantCenters = plantKinds.map((kind) => ({
+  kind,
+  at: center(landmarks[kind]),
+}));
 const beds = [
   { x: 19, y: 14 },
   { x: 20, y: 14 },
@@ -29,10 +34,23 @@ for (const [i, { x, y }] of beds.entries()) {
   }
 }
 
+const windTiles = Array.from({ length: 13 }, (_, i) => {
+  const x = 13 + i;
+  const y = 11 + (x % 2);
+  return {
+    x,
+    y,
+    left: x * S + Math.floor(rand(x, y, 260) * 8),
+    top: y * S + 5,
+  };
+});
+
 export function makeDetails(rect: ReturnType<typeof makeRect>) {
   // ForestSession hands this painter a detached, immutable snapshot.
   let markedTracks: ForestState["tracks"] | undefined;
   let marks = 0;
+  let breezeSnapshot: ForestState | undefined;
+  const strongStreaks: boolean[] = [];
 
   function updateMarks(tracks: ForestState["tracks"]) {
     if (tracks === markedTracks) return;
@@ -68,8 +86,7 @@ export function makeDetails(rect: ReturnType<typeof makeRect>) {
       }
     }
     if (state.fence)
-      for (const cell of fencePosts) {
-        const [x, y] = center(cell);
+      for (const [x, y] of fenceCenters) {
         rect("#493a2c", x - 8, y - 4, 16, 2);
         rect("#b2945f", x - 8, y - 8, 16, 2);
         rect("#856442", x - 2, y - 9, 3, 12);
@@ -77,10 +94,11 @@ export function makeDetails(rect: ReturnType<typeof makeRect>) {
       }
   }
   function plants(state: ForestState) {
-    for (const kind of plantKinds) {
-      const at = landmarks[kind];
+    for (const {
+      kind,
+      at: [x, y],
+    } of plantCenters) {
       const item = state.plants[kind];
-      const [x, y] = center(at);
       for (let i = 0; i < 3 + item.age; i++) {
         const X = x - 7 + i * 3;
         const Y = y - 2 + (i % 3);
@@ -100,12 +118,17 @@ export function makeDetails(rect: ReturnType<typeof makeRect>) {
   }
   function windStreaks(state: ForestState, tick: number) {
     const { dx, dy } = wind(state);
-    for (let x = 13; x <= 25; x++) {
-      const y = 11 + (x % 2);
-      const X = x * S + Math.floor(rand(x, y, 260) * 8);
-      const Y = y * S + 5;
-      const strong =
-        scentAt(state, { x: x - dx * 4, y: y - dy * 4 }, { x, y }) >= 11;
+    if (state !== breezeSnapshot) {
+      for (const [i, tile] of windTiles.entries()) {
+        const { x, y } = tile;
+        strongStreaks[i] =
+          scentAt(state, { x: x - dx * 4, y: y - dy * 4 }, tile) >= 11;
+      }
+      breezeSnapshot = state;
+    }
+    for (let i = 0; i < windTiles.length; i++) {
+      const { x, left: X, top: Y } = windTiles[i];
+      const strong = strongStreaks[i];
       const sway = Math.floor(tick * (strong ? 5 : 2) + x) % 3;
       rect("#8d9a60", X, Y, 1, 3);
       rect(

@@ -1,0 +1,16 @@
+{
+  "name": "Siltshield Water Penny",
+  "cell": {
+    "x": 34,
+    "y": 10
+  },
+  "fromMinute": 560,
+  "untilMinute": 640,
+  "palette": {
+    "o": "#67634f",
+    "s": "#8d805b",
+    "r": "#b19a69",
+    "h": "#bda678"
+  },
+  "body": ["..ooo..", ".osrso.", "osrhrso", "osrhrso", ".osrso.", "..ooo.."]
+}

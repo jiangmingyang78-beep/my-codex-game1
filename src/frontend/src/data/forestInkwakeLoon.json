@@ -1,0 +1,35 @@
+{
+  "name": "Inkwake Loon",
+  "cell": { "x": 34, "y": 10 },
+  "waterDays": [4, 5],
+  "activeMinutes": [425, 476],
+  "palette": {
+    "o": "#253340",
+    "b": "#374957",
+    "s": "#67838a",
+    "w": "#d9e6dc",
+    "r": "#b65a51"
+  },
+  "poses": [
+    [
+      "...........ooo.",
+      "..........obroo",
+      "..........oob..",
+      "..ooooooo.wob..",
+      ".obwbwbwobwobb.",
+      "oobbwbwbwbooob.",
+      ".oobbbbbbbboo..",
+      "...oooooooo...."
+    ],
+    [
+      "...............",
+      "...............",
+      "...............",
+      "..ooooooo...ooo",
+      ".obwbwbwobboroo",
+      "oobbwbwbwbowobb",
+      ".oobbbbbbbboo..",
+      "...oooooooo...."
+    ]
+  ]
+}

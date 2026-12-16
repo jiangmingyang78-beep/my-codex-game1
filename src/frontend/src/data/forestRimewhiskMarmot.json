@@ -1,0 +1,38 @@
+{
+  "name": "Rimewhisk Marmot",
+  "cell": { "x": 28, "y": 18 },
+  "fromMinute": 730,
+  "untilMinute": 810,
+  "palette": {
+    "o": "#3b3335",
+    "b": "#8d694d",
+    "c": "#bc9063",
+    "s": "#e2bf9b",
+    "e": "#241f22",
+    "p": "#a87757"
+  },
+  "frames": [
+    [
+      ".............",
+      "........oo...",
+      "......oobpo..",
+      ".....obccbeo.",
+      "...oobbbcsso.",
+      ".oobbbcbcsso.",
+      "obpbbcccbooo.",
+      "ooobcccbo....",
+      "...oooooo...."
+    ],
+    [
+      ".......oo....",
+      "......obpo...",
+      ".....obcbeo..",
+      ".....obcsso..",
+      "....obccso...",
+      "...obbcso....",
+      ".oobbccpo....",
+      "opbbccbo.....",
+      "oo.ooooo....."
+    ]
+  ]
+}

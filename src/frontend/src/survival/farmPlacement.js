@@ -103,8 +103,14 @@ export function createFarmPlacement(deps, actionState, links) {
           "Kamakura needs snowy ground during winter or a blizzard, and enough fullness to dig.",
       };
     }
+    if (!buildableTiles.includes(type))
+      return {
+        problem:
+          type === 5
+            ? "Can't build on water. Choose solid ground."
+            : "Can't build on this terrain. Choose clear ground.",
+      };
     if (
-      !buildableTiles.includes(type) ||
       survival.plots[id] ||
       survival.builds[id] ||
       cultivatedAt(x, y) ||

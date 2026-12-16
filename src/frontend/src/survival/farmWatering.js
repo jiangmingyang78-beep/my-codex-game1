@@ -1,4 +1,5 @@
 import { chemistryRules } from "../core/elementAttributes";
+import ritualDefinitions from "../data/mythFacilities.json";
 import { fillTaipingVat } from "../systems/myth/ritualFacilities.ts";
 import {
   ripeCrop,
@@ -7,13 +8,21 @@ import {
 } from "../systems/survival/plantSystem.ts";
 import { WATER_CAPACITY } from "./config.js";
 
+const vatCapacity = ritualDefinitions.find(({ id }) => id === "taiping_vat")
+  .parameters.capacity;
+
 export function createFarmWatering(deps, links) {
   const { actionAt, getWell, layRaidIce, sparks, getState } = deps;
   function actWater(cell, plantRegistry, x, y, at, type, s, plot, plant) {
     const vat = getState().survival.myth.facilitiesByTile?.[`${x},${y}`];
     if (vat?.id === "taiping_vat") {
       if (!fillTaipingVat(vat, s)) {
-        links.say("The vat is full or the canteen is empty.", "denied");
+        links.say(
+          vat.water >= vatCapacity
+            ? "Taiping Fire Vat is full. No water used."
+            : "Watering Can is empty. Refill it at a water source.",
+          "denied",
+        );
         return false;
       }
       actionAt("pour", at, "can");
@@ -26,8 +35,12 @@ export function createFarmWatering(deps, links) {
       links.sameTile(cell, getWell())
     ) {
       actionAt("reach", at, "can");
+      const full = s.water >= WATER_CAPACITY;
       s.water = WATER_CAPACITY;
-      links.say("The canteen is full.", "heal");
+      links.say(
+        `Watering Can ${full ? "is already full" : "refilled"}: ${WATER_CAPACITY}/${WATER_CAPACITY}.`,
+        "heal",
+      );
       return true;
     }
     if (

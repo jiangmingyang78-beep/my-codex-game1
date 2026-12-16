@@ -1,10 +1,10 @@
 import type { RunState } from "@/core/types";
 import art from "@/data/adventureEmbertailMidge.json";
 import type { World } from "@/systems/world/worldTypes";
-import { registerCanvasTexture } from "@/vfx/proceduralTextures";
 import type Phaser from "phaser";
 import { entityDepthAt } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
+import { registerWildlifePoses } from "../world/registerWildlifePoses";
 
 const poses = ["embertail-midge:up", "embertail-midge:down"] as const;
 
@@ -16,20 +16,7 @@ export function createEmbertailMidge(
 ) {
   const relay = world.objects.get(art.relayId);
   if (relay?.kind !== "relay_socket") return null;
-  for (const [i, key] of poses.entries()) {
-    if (!scene.textures.exists(key)) {
-      registerCanvasTexture(
-        scene,
-        key,
-        gen.generate({
-          key,
-          pattern: art.frames[i].join("\n"),
-          palette: art.palette,
-          refine: false,
-        }),
-      );
-    }
-  }
+  registerWildlifePoses(scene, gen, poses, art);
   const x = relay.x + 12;
   const y = relay.y - 6;
   const sprite = scene.add

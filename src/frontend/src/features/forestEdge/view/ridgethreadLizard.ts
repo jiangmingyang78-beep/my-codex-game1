@@ -1,16 +1,10 @@
 import art from "@/data/forestRidgethreadLizard.json";
 import type { ForestState } from "../sim/state";
-import { center, type makeRect } from "./pixelArt";
+import { center, compileIndexedPose, type makeRect } from "./pixelArt";
 
-const palette: Partial<Record<string, string>> = art.palette;
 const [x, y] = center({ x: art.tile[0], y: art.tile[1] });
 const frames = art.frames.map((rows) =>
-  rows.flatMap((row, dy) =>
-    Array.from(row).flatMap((symbol, dx) => {
-      const color = palette[symbol];
-      return color ? [{ x: x + dx - 5, y: y + dy - 6, color }] : [];
-    }),
-  ),
+  compileIndexedPose(rows, art.palette, x - 5, y - 6),
 );
 
 export function drawRidgethreadLizard(
