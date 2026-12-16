@@ -1,3 +1,4 @@
+import { holdKey } from "./hold-key";
 import { launchAdventure } from "./launch";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
@@ -39,20 +40,11 @@ test("Larger HUD text includes the Adventure Ink readout and shortcuts", async (
 		"4 · Return to Ink",
 	]) {
 		const stage = ink.getByText(name, { exact: true });
-		await expect
-			.poll(
-				async () => {
-					if (await stage.isVisible()) return true;
-					await page.keyboard.press("c");
-					return stage.isVisible();
-				},
-				{ timeout: 9_000, intervals: [120] },
-			)
-			.toBe(true);
+		await expect(ink).toHaveAttribute("data-ink-shift-ready", "true");
+		await holdKey(page, "KeyC", () => expect(stage).toBeVisible({ timeout: 9_000 }));
 	}
-	await page.keyboard.press("z");
 	const seal = ink.getByText(/^Cinnabar Seal · (Inside|Outside)$/);
-	await expect(seal).toHaveCSS("font-size", "12px");
+	await holdKey(page, "KeyZ", () => expect(seal).toHaveCSS("font-size", "12px"));
 	await expect(shortcuts).toContainText("[R] Invert");
 	for (const width of [360, 320]) {
 		await page.setViewportSize({ width, height: 640 });

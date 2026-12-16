@@ -1,3 +1,8 @@
+# 草稿 #59 · HUD 按键同步
+
+基于干净的 92abe1c。[第二轮](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49873676854) 此前两例均通过，生产 1220/1221。分片 2 的 adventure-large-ink-hud 快照已到第四阶段，Z 后找不到印章。改用现有 holdKey，等待 data-ink-shift-ready 后逐次切换，印章达到原 12px 断言再松键。仅修改该测试与交接。
+本地 pnpm exec playwright test adventure-large-ink-hud --workers=1 --retries=0 --repeat-each=3 通过 3/3。七项检查、1251 单测和生产校验通过，六片及视觉计数不变。待新提交的完整门禁验收，保持草稿。
+
 # 草稿 #59 · 首轮托管验证与采样时序修复
 
 基于独立 ci/quality-efficiency 的 d7e0880，起始工作树干净。仅修改下列两项浏览器测试和交接，保留 #58。首轮 [Quality Gate](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49865823426) 生产 1219/1221，验收按预期阻断。Fast Health 6/6，Linux 和 Windows、视觉和性能通过。
