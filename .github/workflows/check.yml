@@ -86,7 +86,8 @@ jobs:
           fi
           pnpm check:bundle "$BASE_SHA"
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        # The hosted image already has Chrome's system libraries. Avoid refreshing apt sources.
+        run: pnpm exec playwright install --only-shell chromium
       - name: Headless smoke
         id: smoke
         run: pnpm test:smoke
