@@ -1,3 +1,4 @@
+import { freezeBeforeLoad } from "./fixture-clock";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood-survival-1:g6-52";
@@ -32,14 +33,13 @@ for (const route of routes) {
   test(`Ocean of Milk ${route.name} explains the route and settles once per day`, async ({
     page,
   }) => {
-    await page.clock.install();
     await page.goto("/survival.html");
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
     await page.locator("#createWorld").click();
     await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
     await page.locator("#saveFarm").click();
-    await page.goto("/env.json");
+    await freezeBeforeLoad(page);
     await page.evaluate(
       ({ slot, target }) => {
         const save = JSON.parse(localStorage.getItem(slot)!);
@@ -82,9 +82,10 @@ for (const route of routes) {
     };
     const raw = () => page.evaluate((key) => localStorage.getItem(key), slot);
     await page.goto("/survival.html");
-    await expect(page.locator("#mapCoordinates")).toHaveText(
-      `${target.x - 1}, ${target.y}`,
-    );
+    await expect.poll(async () => {
+      await page.clock.runFor(64);
+      return page.locator("#mapCoordinates").textContent();
+    }).toBe(`${target.x - 1}, ${target.y}`);
     await page.keyboard.press("1");
     const clickPool = async (checkMessage: boolean) => {
       const box = (await page.locator("#game").boundingBox())!;
@@ -110,7 +111,6 @@ for (const route of routes) {
       }
     };
     // Compare the encounter cost without measuring unrelated exposure between clicks.
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
     await page.locator("#saveFarm").evaluate((button) => button.click());
     const before = await read();
     const oldBytes = route.blocked ? await raw() : null;
