@@ -1,3 +1,4 @@
+import { freezeBeforeLoad } from "./fixture-clock";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -45,7 +46,7 @@ async function load(
     },
     { key, day, minute, x, y, rope },
   );
-  await page.reload();
+  await page.goto("/forest-edge.html");
 }
 
 test("Cavern forecast names the next opening and rolls over at midnight", async ({
@@ -114,9 +115,8 @@ for (const [startMinute, forecast, arrival] of [
     page,
   }) => {
     await start(page);
-    const clockStart = Date.UTC(2026, 11, 10, 14);
-    await page.clock.install({ time: new Date(clockStart) });
-    await page.clock.pauseAt(new Date(clockStart + 1000));
+    // Start the control and night intervals together on a frozen clock.
+    await freezeBeforeLoad(page);
     await load(page, 6, startMinute, 7, 16);
     const gate = page.getByRole("button", {
       name: "Underriver Gate",

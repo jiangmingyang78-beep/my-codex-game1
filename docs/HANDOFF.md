@@ -1,3 +1,10 @@
+# 六类浏览器回归稳定性 · Codex · ci/stabilize-six
+
+- 基于 a6d6e66。只改测试和交接。冒险会话与纹理分开等待，墨术按 HUD 就绪状态输入。洞窟与乳海在载入前冻结时钟，火盆独立访客提示，钓鱼按咬钩窗口推进并重进核对库存。
+- 测试文件行数（星号表示 ≥240）为 adventure-regression.js 299*、adventure-ink-reshape-cooldown 76、forest-cavern-opening 146、survival-brazier-heal 51、survival-fishing-feedback 217、survival-fishing-fixture 62、survival-ocean-milk-pool 166、fixture-clock 18。
+- 本地 Chromium 单 worker、零重试，开发版 16/16、生产专项 20/20 通过。首版按 60 FPS 推进火盆遇到一次 30 秒超时，改为按 32 ms 步进后保留实际回血量与存档断言。
+- 保持原生六分片、独立视觉检查和生产零重试。完整门禁见本分支 PR。当前发现 1,221 个生产用例与 2 个视觉用例，不能与旧配对样本混算。后续关注慢机时序。
+
 # Stage D cutover
 
 ## PR #52 · 接入 97d11cb

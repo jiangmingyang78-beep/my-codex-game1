@@ -1,3 +1,4 @@
+import { advanceSurvival } from "./fixture-clock";
 import { expect, test } from "./browser-fixture";
 import { atIceFishingHole, lootItems } from "./survival-fishing-fixture";
 
@@ -97,7 +98,7 @@ for (const rejected of [[1, 2], [1], [2]]) {
   test(`Fishing catch writes: recover when attempt(s) ${rejected.join(", ")} fail`, async ({
     page,
   }) => {
-    const { action, enter, key, message, stock } = await atIceFishingHole(page);
+    const { action, enter, key, message, stock } = await atIceFishingHole(page, true);
     const before = await stock();
     await action.click();
     await page.evaluate(
@@ -142,8 +143,15 @@ for (const rejected of [[1, 2], [1], [2]]) {
       { key, lootItems, before, rejected },
     );
 
-    await page.locator('#iceFishingAction[data-phase="bite"]').click({
-      timeout: 20_000,
+    // Step through the live cast in intervals shorter than the 1.2s bite window.
+    await test.step("ci:fishing-bite", async () => {
+      for (let i = 0; i < 12; i++) {
+        await advanceSurvival(page, 512);
+        if ((await action.getAttribute("data-phase")) === "bite") break;
+      }
+      await expect(action).toHaveAttribute("data-phase", "bite");
+      await action.click();
+      await advanceSurvival(page, 800);
     });
     await expect(page.locator("#pickupList li")).toContainText("×1");
     expect(
@@ -171,10 +179,13 @@ for (const rejected of [[1, 2], [1], [2]]) {
     expect(after.map((count, i) => count - before[i]).sort()).toEqual([
       0, 0, 0, 1,
     ]);
-    await page.goto("/");
-    await enter();
-    await page.locator("#saveFarm").click();
-    expect(await stock()).toEqual(after);
+    await test.step("ci:fishing-reload", async () => {
+      await page.goto("/env.json");
+      await page.clock.resume();
+      await enter();
+      await page.locator("#saveFarm").click();
+      expect(await stock()).toEqual(after);
+    });
   });
 }
 

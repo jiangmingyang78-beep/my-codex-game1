@@ -1,3 +1,4 @@
+import { freezeBeforeLoad } from "./fixture-clock";
 import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect } from "./browser-fixture";
@@ -10,7 +11,7 @@ export const lootItems = [
   "cailiao-0041",
 ];
 
-export async function atIceFishingHole(page: Page) {
+export async function atIceFishingHole(page: Page, freezeCast = false) {
   await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
@@ -25,7 +26,8 @@ export async function atIceFishingHole(page: Page) {
     if (!key) throw new Error("Missing temporary Survival save");
     return key;
   });
-  await page.goto("/");
+  if (freezeCast) await freezeBeforeLoad(page);
+  else await page.goto("/env.json");
   await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key) ?? "null");
     save.survival.iceFishingLayout = {
@@ -36,8 +38,14 @@ export async function atIceFishingHole(page: Page) {
 
   const action = page.locator("#iceFishingAction");
   const message = page.locator("#message");
-  const enter = async () => {
+  const enter = async (frozen = false) => {
     await launchSurvival(page);
+    if (frozen) {
+      await expect.poll(async () => {
+        await page.clock.runFor(64);
+        return action.getAttribute("data-phase");
+      }).toBe("idle");
+    }
     await expect(action).toHaveAttribute("data-phase", "idle");
     await expect(action).toBeVisible();
   };
@@ -49,6 +57,6 @@ export async function atIceFishingHole(page: Page) {
       },
       { key, lootItems },
     );
-  await enter();
+  await enter(freezeCast);
   return { action, message, enter, key, stock };
 }

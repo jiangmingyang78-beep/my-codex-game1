@@ -1,3 +1,4 @@
+import { holdKey } from "./hold-key";
 import { restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -21,16 +22,8 @@ test("Reshape and Invert share the existing stage IV cooldown", async ({
 		[4, "Return to Ink"],
 	] as const) {
 		const label = hud.getByText(`${stage} · ${name}`, { exact: true });
-		await expect
-			.poll(
-				async () => {
-					if (await label.isVisible()) return true;
-					await page.keyboard.press("c");
-					return label.isVisible();
-				},
-				{ timeout: 9000, intervals: [120] },
-			)
-			.toBe(true);
+		await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+		await holdKey(page, "KeyC", () => expect(label).toBeVisible({ timeout: 9000 }));
 	}
 
 	const clock = page.locator("[data-hud-clock]");
@@ -54,8 +47,9 @@ test("Reshape and Invert share the existing stage IV cooldown", async ({
 		(await notices()).filter((msg) => msg.startsWith("Reshaped"));
 	const refused = async () =>
 		(await notices()).filter((msg) => msg.startsWith("Reshape ready"));
-	await page.keyboard.press("z");
-	await expect(hud.getByText("Cinnabar Seal", { exact: true })).toBeVisible();
+	const seal = hud.getByText("Cinnabar Seal", { exact: true });
+	await expect(seal).toHaveCount(0);
+	await holdKey(page, "KeyZ", () => expect(seal).toBeVisible());
 	await page.keyboard.press("r");
 	await expect(clock).toContainText("Night 1");
 	await expect
