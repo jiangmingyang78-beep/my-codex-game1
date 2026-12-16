@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { digest, pair, score } from "../scripts/ci/balancing/paired.mjs";
+import {
+  cohort,
+  digest,
+  observeJobs,
+  pair,
+  previousCohort,
+  score,
+} from "../scripts/ci/balancing/paired.mjs";
 
 function sample() {
   const run = {
@@ -111,4 +118,36 @@ test("Require ten distinct pairs and both inclusive median thresholds", () => {
   assert(!score(rows).pass);
   for (const r of rows) r.balanced = { max: 80, sum: 421 };
   assert(!score(rows).pass);
+});
+
+test("The new main inventory keeps visual IDs and separates the old #18 batch", () => {
+  assert.equal(cohort.count, 1056);
+  assert.equal(previousCohort.count, 1048);
+  assert.equal(cohort.visual, previousCohort.visual);
+  assert.notEqual(cohort.production, previousCohort.production);
+  const [input] = sample();
+  input.run.head_sha = previousCohort.sha;
+  assert.throws(() => pair(input), /Wrong workflow/);
+});
+
+test("Failed observations are measured but cannot authorize rollout", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => {
+    const [{ run, jobs, artifacts }] = sample();
+    run.head_sha = cohort.sha;
+    run.conclusion = "failure";
+    for (const j of jobs) {
+      j.head_sha = cohort.sha;
+      if (j.name.endsWith(" native control")) {
+        j.conclusion = "failure";
+        j.completed_at = new Date(30000).toISOString();
+      }
+    }
+    const row = observeJobs(run, jobs, artifacts);
+    assert.equal(row.native.max, 20);
+    assert.equal(row.balanced.sum, 60);
+    assert.throws(() => observeJobs(run, jobs.slice(0, -2), artifacts));
+    return { ...row, id: i + 1, build: i + 1 };
+  });
+  assert.equal(score(rows).max.changePct, -50);
+  assert.equal(score(rows).pass, false);
 });

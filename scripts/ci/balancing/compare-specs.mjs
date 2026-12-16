@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { baseline, cohort, median, verify } from "./paired.mjs";
+import { baseline, previousCohort as cohort, median, verify } from "./paired.mjs";
 
 const sources = [
   ["49554113249", "0a2fbd5728e253e5a74eb1473a72c8467834038e"],

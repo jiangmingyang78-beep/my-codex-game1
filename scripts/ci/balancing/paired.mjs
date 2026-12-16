@@ -3,11 +3,18 @@ import { createHash } from "node:crypto";
 
 // Reporter v1 IDs only. Never compare these with Playwright JSON discovery IDs.
 // #112 includes every #106/#107 ID plus eight world-transition tests.
-export const cohort = {
+export const previousCohort = {
   sha: "9ede8542af5664acdb53cf3583e112cf21fe0139",
   production: "c511b1bb8e3e744e7d17e9ffa0100c8e1b1f420788cf142f453b1c7551ab6a40",
   visual: "cebb2cb58a95d8d223f2045fde8b9c9182d856f16918a0d1eed24a3ded116c9a",
   count: 1048,
+};
+// #115 has the same tree as the merged #53. Keep the old IDs for historical replay.
+export const cohort = {
+  sha: "97d11cb5b130dfee4ba0d0c61c698f366c597663",
+  production: "8f17e5620079a332ae077c3a14c1f09cb8b910ea6268fc36544f4bbd1d64d9d5",
+  visual: previousCohort.visual,
+  count: 1056,
 };
 export const baseline = "f61872f4aba07bcbdd337ab0c5ff335957c591ab59e3300525944a8a52099269";
 export const digest = (ids) =>
@@ -121,6 +128,34 @@ export function median(values) {
   return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
 }
 
+// Includes failed jobs for descriptive analysis. Never grants acceptance.
+export function observeJobs(run, jobs, artifacts) {
+  assert.equal(run.head_sha, cohort.sha);
+  assert.equal(run.run_attempt, 1);
+  assert.equal(run.head_branch, "main");
+  assert.equal(run.event, "workflow_dispatch");
+  assert.equal(run.path, ".github/workflows/ci-e2e.yml");
+  assert(["success", "failure"].includes(run.conclusion));
+  const builds = artifacts.filter((a) => a.name === "standalone-game-1" && a.workflow_run.id === run.id);
+  assert.equal(builds.length, 1);
+  const production = jobs.filter((j) => j.name.startsWith("production-"));
+  assert.equal(production.length, 12);
+  function arm(control) {
+    const selected = production.filter((j) => j.name.endsWith(" native control") === control);
+    assert.equal(selected.length, 6);
+    const times = Array.from({ length: 6 }, (_, i) => {
+      const job = selected.find((j) => j.name.startsWith("production-" + (i + 1) + " ("));
+      assert(job && job.head_sha === run.head_sha && job.run_id === run.id);
+      assert(["success", "failure"].includes(job.conclusion));
+      const elapsed = (Date.parse(job.completed_at) - Date.parse(job.started_at)) / 1000;
+      assert(elapsed > 0);
+      return elapsed;
+    });
+    return { max: Math.max(...times), sum: times.reduce((a, b) => a + b, 0) };
+  }
+  return { id: run.id, build: builds[0].id, native: arm(true), balanced: arm(false), diagnostic: true };
+}
+
 export function score(pairs) {
   const n = pairs.length;
   assert.equal(new Set(pairs.map((p) => p.id)).size, n, "Run reused");
@@ -133,5 +168,10 @@ export function score(pairs) {
   };
   const max = stats("max");
   const sum = stats("sum");
-  return { pairs: n, max, sum, pass: n >= 10 && max.changePct <= -10 && sum.changePct <= 5 };
+  return {
+    pairs: n,
+    max,
+    sum,
+    pass: !pairs.some((p) => p.diagnostic) && n >= 10 && max.changePct <= -10 && sum.changePct <= 5,
+  };
 }

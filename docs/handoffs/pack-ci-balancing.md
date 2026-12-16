@@ -1,6 +1,8 @@
 # 包 7 · 六分片长尾调查和配对验收
 
-基线为 [main 9ede854](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/9ede8542af5664acdb53cf3583e112cf21fe0139)，工作树 ci7，分支 ci/pack-7-paired-analysis。本次保留原生分片。严禁把以下三次不同 SHA 的 PR 观测当作配对结果。
+首轮历史基线为 [main 9ede854](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/9ede8542af5664acdb53cf3583e112cf21fe0139)，工作树 ci7，分支 ci/pack-7-paired-analysis。本次保留原生分片。严禁把以下三次不同 SHA 的 PR 观测当作配对结果。
+
+**最终不通过，保留原生六分片。** [新基线 10 对结果](#新基线配对结果) · [130 个作业明细](ci-pairs-19-28.csv)
 
 ## 证据和口径
 
@@ -56,7 +58,7 @@ node --test tests/ciPaired.test.js tests/ciTimeline.test.js tests/ciBalancing.te
 node scripts/ci/balancing/run-plan.mjs 6 paired
 ```
 
-本地 21 项测试通过。Node 22.23.5 真实发现清单的原生分片为 178、175、173、175、175、172，候选为 174、186、176、166、174、172。均覆盖 1048，另有独立视觉 2。候选缺失权重文件占 0.67%。以上仅为发现预检。
+首版 21 项测试通过。Node 22.23.5 真实发现清单的原生分片为 178、175、173、175、175、172，候选为 174、186、176、166、174、172。均覆盖 1048，另有独立视觉 2。候选缺失权重文件占 0.67%。以上仅为发现预检。
 
 ## 托管实验记录
 
@@ -75,12 +77,38 @@ node scripts/ci/balancing/run-plan.mjs 6 paired
 
 #18 运行中 [#53](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/53) 合入。新 main 97d11cb 与 [Quality Gate #115](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49732600277) 的 PR 头提交 2ca90c1 具有相同 Git 树 4ef0b01c45c20ed45a7849623bcaff0ac6629801。核对 #115 的 7 份计时包，1056 个生产 ID、2 个视觉 ID 均通过，原始 ID 仅保留 **1039/1040**。forest-edge.smoke.spec.ts 第 4 行从首页链接改为直达 /forest-edge.html，旧 ID b54dd2c966e294728e76-0a361a0b37beb3c88136 换成 b54dd2c966e294728e76-c71bfc122a4cdfbaa3c5。直达不能证明首页链接仍可用。
 
-原始门槛未达。非 main 的运行强制回退原生，无法在旧分支继续采集。脚本锁定旧 SHA，拒绝对变化后的 main 发起同批实验。不同 SHA 的报告不得合并统计。
+## 新基线配对结果
 
-## 执行约束
+按用户指定，将新批次锁定为 [97d11cb](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/97d11cb5b130dfee4ba0d0c61c698f366c597663) 的 1056 个生产 ID 和 2 个视觉 ID。#18 留在历史批次。#19–#28 均为 main 手动 paired、6 片、首次尝试。为锁定 SHA，在首对完成分片计划后连续提交，多个运行共享执行队列。各对内共用一个 standalone-game-1，候选使用一个 shard-plan-1，单 worker，生产零重试，视觉独立。全部 130 份 timing ZIP 通过 SHA-256 校验。每臂按 ID 排序计算摘要，全部与基线一致。
 
-- 在有 Actions 读写权限的 gh 环境运行 `node scripts/ci/balancing/run-pairs.mjs dispatch`。按顺序调用 main 的 ci-e2e.yml，每次 paired、6 片，完成并校验后才启动下一对。主线变更即停。每对复用该次唯一的 standalone-game-1 产物和一个 shard-plan-1。固定 SHA 的工作流锁定单 worker、零重试和共享 dist ID。
-- 只读复核使用 `node scripts/ci/balancing/run-pairs.mjs review RUN_ID ...`，输入完整实验批次，不得剔除失败。脚本只下载计时包，按 REST started_at 与 completed_at 计算每臂最大值、和及独立等待。每次明细和调度账本保存在 .cache/ci-pairs-加完整 SHA 的目录。
-- 遇到 pending 标记先核对 Actions，再将该标记替换为对应运行 ID，绝不自动重复触发。失败、取消、重跑、缺片、原生回退、重复 ID、覆盖不符都停止验收。先调查并记录原因，不能删除失败样本凑数。
-- 至少 10 个不同 run，每对同 SHA 同产物。两组最大值各取中位数后比较，要求降低至少 10%。两组生产工时总和各取中位数后比较，增幅至多 5%。成功也需另行决策，不自动切换。
-- 未调整报告压缩、上传、计时、失败诊断、Push 去重或 Pages。成功上传只按存储成本看待。保留 Pages 串行和打包、部署前两次 main 校验。撤回本分支不影响运行中的任何作业。
+[逐作业表](ci-pairs-19-28.csv) 记录运行、构建及作业 ID、机型、等待、作业耗时、Playwright 耗时和用例数。下表每格按原生 / 候选排列，单位为秒。作业耗时取 GitHub completed_at 减 started_at。最大等待从本次 plan 完成起算，不计入作业时间。并行排队造成最长 7066 秒等待，不能将本批工作流墙钟直接作为单个 PR 的时长预测。
+
+| 运行 | 最慢片 | 六片总工时 | 最大等待 | 结果 |
+|---|---:|---:|---:|---|
+| [#19](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49752288412) | 1842 / 1628 | 9510 / 8811 | 3 / 3 | 通过 |
+| [#20](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49752914290) | 1900 / 2025 | 8859 / 9182 | 1250 / 1145 | 通过 |
+| [#21](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49752950652) | 1778 / 1926 | 8803 / 8910 | 1527 / 1639 | 通过 |
+| [#22](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753010312) | 1935 / 2231 | 9369 / 10747 | 2856 / 2842 | 通过 |
+| [#23](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753025733) | 2072 / 1894 | 8775 / 8608 | 4129 / 4083 | 两臂失败 |
+| [#24](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753041569) | 2488 / 2029 | 10411 / 9530 | 4651 / 4535 | 原生失败 |
+| [#25](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753107934) | 1916 / 1981 | 9057 / 9447 | 4212 / 4528 | 共享开发回归失败 |
+| [#26](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753126146) | 1766 / 1963 | 8533 / 9189 | 5068 / 5202 | 候选失败 |
+| [#27](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753140178) | 2088 / 1923 | 9320 / 8778 | 6096 / 6163 | 通过 |
+| [#28](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753155733) | 2011 / 2013 | 9410 / 9514 | 6848 / 7066 | 通过 |
+
+| 口径 | 最慢片中位数 | 变化 | 总工时中位数 | 变化 |
+|---|---:|---:|---:|---:|
+| 全 10 对含失败，仅描述 | 1925.5 / 1972 | +2.41% | 9188.5 / 9185.5 | −0.03% |
+| 6 对全绿，仅作对照 | 1917.5 / 1969.5 | +2.71% | 9344.5 / 9046 | −3.19% |
+
+**不通过，不切换权重。** 每臂先算每次六片最大值与和，再各取中位数。总工时满足增幅不超过 5% 的数值要求，最慢片没有降低 10%，候选有 4 次最慢片耗时较低（#19、#23、#24、#27 中 #19 和 #27 全绿）。生产测试原生通过 10555/10560，候选通过 10558/10560，独立视觉通过 20/20。仅 6 对全绿，且候选有未解释失败。失败样本未删除，不用重跑覆盖首次记录。
+
+## 失败证据和下一步
+
+- [#23 原生 5](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753025733/job/153270032846) 的 survival-ocean-milk-pool 第 113 行按当前时间加 1000 ms 暂停。trace 中 pauseAt 调用耗时 1225.5 ms，目标已在过去。建议在加载场景前用固定时间安装并暂停时钟。
+- [#23 候选 5](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753025733/job/153270032760) 的 forest-cavern-opening 第 133 行在推进 3300 ms 后读取存档。日期、位置正确，抵达时间为第 7 天 425 分钟，预期 430。需分开记录到达帧、时钟更新与 pagehide 写盘时刻，尚不能认定只是测试抖动。
+- [#24 原生 5](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753041569/job/153270391865) 的 survival-brazier-heal 三个血量输入均在第 34 行等待 18 秒，消息栏显示访客提示，未执行后续 HP 断言。建议独立检查治疗事件和实际 HP。survival-fishing-feedback 双写失败恢复用例在最后重入读库存时耗尽 30 秒预算，首次恢复与增量断言已过。建议为重入、保存和读取分别计时。
+- [#25 共享回归](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753107934/job/153269120057) 的 adventure-regression.js 第 84 行等待 lin_tinder 英雄和贴图同时就绪，第 56 行超过 5 秒。与 [#17](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49706447111/job/153116137333) 相同。两臂生产均通过，应分别记录英雄 ID、贴图和载入耗时。
+- [#26 候选 4](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49753126146/job/153282869924) 的 adventure-ink-reshape-cooldown 第 58 行未看到 Cinnabar Seal。trace 显示最后一次 C 后约 32 ms 按 Z，HUD 已到四阶，等待 5 秒未见封印。未执行 R 和冷却断言。需核对输入消费帧与封印状态，不能据此判定冷却错误。
+
+在计时包有效期内，使用已登录的 gh 执行 `node scripts/ci/balancing/run-pairs.mjs review` 只读复核。锁定十个 run，整批含失败统计只供诊断。失败会返回非零退出码。离线可用上表和 CSV 复算。相关本地测试 23 项通过，历史逐文件 CSV 可复现。未修改玩法、测试场景、权重、工作流、上传压缩或去重，未取消 Pages 部署。
