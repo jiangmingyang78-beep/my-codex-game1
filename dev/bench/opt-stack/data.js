@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797406205077,
+  "lastUpdate": 1797419945362,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -896,6 +896,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21626999999989494,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a6d6e66c31346970a10d2fc9ef6a361741aa1509",
+          "message": "Merge pull request #52 from codex/integrate-640-main\n\nIntegrate Emberwood gameplay, wildlife, accessibility and regression coverage",
+          "timestamp": "2026-12-16T17:52:12+09:00",
+          "tree_id": "c4182c3a985f6b7bc02907e8e0af47c1be236ec4",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a6d6e66c31346970a10d2fc9ef6a361741aa1509"
+        },
+        "date": 1797419944981,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 157.3515625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1007.45703125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.23030799999992269,
             "unit": "ms"
           }
         ]
