@@ -1,3 +1,10 @@
+# CI 安装与手动诊断 · Codex · ci/quality-efficiency
+
+- 基于 PR #58 d27e4e6，未提交或推送。变更行数（* ≥240）为工作流 check 184、ci 253*、ci-e2e 268*、health-diagnostics 47，ci-check.sh 122、decide.mjs 122、ci-push-dedup.md 60，另见 AI_HANDOFF.md。
+- 原生 Ubuntu 安装锁定 Chromium shell，不再刷新 apt。手动 Fast Health 复用生产入口。保留正式门禁、Windows、游戏、测试、动态分片和部署规则。check.yml 与去重摘要同步维护。
+- 七项本地检查、1251 单测、预算、actionlint、桌面 8、移动 1、快速入口 6 均通过。1221+2 只核清单。完整矩阵及 GitHub 托管环境未跑。
+- 下一步验证托管镜像依赖与失败证据，再对照六片耗时。详见 [交接](AI_HANDOFF.md)。
+
 # 六类浏览器回归稳定性 · Codex · ci/stabilize-six
 
 - 基于 a6d6e66。只改测试和交接。冒险会话与纹理分开等待，墨术按 HUD 就绪状态输入。洞窟与乳海在载入前冻结时钟，火盆独立访客提示，钓鱼按咬钩窗口推进并重进核对库存。
