@@ -122,20 +122,13 @@ export function TitleScreen({
                 Back
               </PixelButton>
             </div>
-            <details className="pixel-panel-flat px-3 py-2 text-sm">
+            <details className="peer pixel-panel-flat px-3 py-2 text-sm">
               <summary className="cursor-pointer text-frost">
                 <span className="font-bold">Ember Contracts</span>{" "}
                 <span aria-live="polite">
                   · {heat} Heat · ×{rewardMultiplier.toFixed(2)} meta progress
                 </span>
               </summary>
-              <p
-                id="adventure-contract-scope"
-                className="mt-2 text-xs text-frost"
-              >
-                These choices apply to a new Adventure. Continue keeps the
-                contracts from your save.
-              </p>
               <fieldset
                 aria-label="Ember Contracts"
                 aria-describedby="adventure-contract-scope"
@@ -144,6 +137,13 @@ export function TitleScreen({
                 {contractOptions}
               </fieldset>
             </details>
+            <p
+              id="adventure-contract-scope"
+              className="hidden px-3 text-xs text-frost peer-open:block"
+            >
+              These choices apply to a new Adventure. Continue keeps the
+              contracts from your save.
+            </p>
             <PixelButton
               data-ocid="title.new_game_button"
               disabled={!saveReady || lockedHero}

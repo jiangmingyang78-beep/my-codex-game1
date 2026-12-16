@@ -44,5 +44,5 @@ test("Crafting the Anchor Compass displays a bearing to the Ridge Beacon", async
   await expect(compass.locator('[aria-hidden="true"]')).toHaveAttribute("style", /rotate\(.*deg\).*text-shadow/);
   await button("Pause").click();
   await page.getByText("Adventure milestones", { exact: true }).click();
-  await expect(page.getByText(/Open: Light the Ridge Beacon/)).toBeVisible();
+  await expect(page.getByText("To do: Light the Ridge Beacon", { exact: true })).toBeVisible();
 });

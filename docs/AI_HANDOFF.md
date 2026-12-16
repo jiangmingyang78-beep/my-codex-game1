@@ -1,3 +1,9 @@
+# PR #52 · 浏览器回归修复
+
+基线 `b18f378`，接手时工作区干净。主线快照要求契约面板在 390 和 720 宽度分别高 398 和 330 像素。将新增范围说明置于面板下方，通过 `peer-open:block` 随展开显示，保留 `aria-describedby`。更新营火精确按钮、鞋子状态 ID、里程碑和存档失败提示的测试。复现原始雾带后确认透明像素读回存在舍入差异，测试使用 `getContext("2d", { willReadFrequently: true })`，保留原 SHA-256 和绘制顺序断言。
+
+标准七项通过（1,230 项单测），生产检查与包体检查通过（1,536,809 字节）。`pnpm exec playwright test -c playwright.gate.config.ts` 通过 6 项。`pnpm exec playwright test survival-basin-fog-strip adventure-resin-torch-preview adventure-touch-dash-posture anchor-compass survival-world-save-failure` 通过 8 项，`pnpm exec playwright test difficulty-contracts` 通过 1 项。完整矩阵和 Linux 快照由 PR CI 验证。
+
 # PR #52 · 英雄法线资源去重
 
 基线 `453495d` 在 GitHub 生产构建中打包了两套英雄法线，达到 1,572,302 字节。经 Sharp 解码逐字节核对，五对图的 RGBA 一致。清单和生成器已使用 WebP，本次仅删除 `src/frontend/public/assets/sprites/heroes/*_n.png` 五份旧副本，替代此前保留旧 PNG 的决定。验证前无其他未提交改动。

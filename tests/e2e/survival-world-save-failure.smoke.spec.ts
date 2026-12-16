@@ -86,7 +86,9 @@ test("A failed checkpoint keeps the current world open and permits a later switc
   );
   await page.locator("#modeMenu").click();
   await page.locator("#primary").click();
-  await expect(page.locator("#overlayText")).toContainText("failed to write");
+  await expect(page.locator("#overlayText")).toHaveText(
+    "Couldn't save this camp. Keep playing Survival or try again.",
+  );
   await expect(page.locator("#overlay")).toBeVisible();
   expect(await read()).toBe(setup.before);
   await page.locator("#survivalStart").click();

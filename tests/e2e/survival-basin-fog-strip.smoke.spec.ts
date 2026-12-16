@@ -70,7 +70,8 @@ test("seed 42 riverside basin draws the same ordered fog strip", async ({
           await (await fetch(image)).blob(),
         );
         const canvas = new OffscreenCanvas(80, 12);
-        const ctx = canvas.getContext("2d")!;
+        // Keep alpha rounding stable when reading decoded pixels on GPU runners.
+        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
         ctx.drawImage(bitmap, 0, 0);
         const bytes = await crypto.subtle.digest(
           "SHA-256",
