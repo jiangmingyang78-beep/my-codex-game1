@@ -42,7 +42,8 @@ test.describe("Quality gate: entry smoke", () => {
   test("Adventure / mounts, starts and renders the game canvas", async ({ page }, info) => {
     await page.goto("/");
     await expectRootMounted(page);
-    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await page.locator('[data-ocid="title.manage_saves"]').click();
+    await page.locator('[data-ocid="title.new_game_button"]').waitFor();
     await page.getByRole("button", { name: "New Game", exact: true }).click();
     await expect(page.locator("#root canvas").first()).toBeVisible();
 

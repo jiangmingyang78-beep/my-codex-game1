@@ -43,6 +43,6 @@ test("The Survival recovery screen blocks controls behind it", async ({
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(
-    page.locator('[data-ocid="title.adventure_button"]'),
+    page.locator('[data-ocid="title.manage_saves"]'),
   ).toBeVisible();
 });

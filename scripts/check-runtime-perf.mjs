@@ -74,7 +74,7 @@ try {
   await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor();
   const title = await page.evaluate(firstScreen, steadyInk4);
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   await page.getByRole("heading", { level: 2 }).first().waitFor();
   const adventureChooser = await page.evaluate(firstScreen, steadyInk4);
 

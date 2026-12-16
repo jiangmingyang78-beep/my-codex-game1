@@ -1,65 +1,119 @@
+import { worldText as t } from "@/adapters/worldText";
+import { saveChecksum } from "@/core/rleSaveCodec";
+import { scopedSaveKey } from "@/core/saveMigration";
+import { useEffect, useState } from "react";
 import { PixelButton } from "./PixelButton";
+
+function lastWorld() {
+  try {
+    const id = localStorage.getItem(scopedSaveKey("emberwood:v6:recent"));
+    if (!id || !/^[a-f0-9]{32}$/.test(id)) return false;
+    const scope = scopedSaveKey(`emberwood:v6:release:${id}`);
+    const key = `${scope}:manifest`;
+    const { data, checksum } = JSON.parse(localStorage.getItem(key) ?? "{}");
+    if (
+      data?.version !== 6 ||
+      data.scope !== scope ||
+      checksum !== saveChecksum([key, data])
+    )
+      return false;
+    const pointer = data.shards?.[data.active];
+    if (!pointer || pointer.rev !== data.rev) return false;
+    const body = localStorage.getItem(
+      `${scope}:${data.active}:${pointer.slot}`,
+    );
+    return body !== null && saveChecksum(body) === pointer.checksum;
+  } catch {
+    return false;
+  }
+}
 
 export function TitleModeOptions({
   hasSave,
   crossModeUnlockCount,
   crossModeUnlockTotal,
-  onAdventure,
   pending = false,
 }: {
   hasSave: boolean;
   crossModeUnlockCount: number;
   crossModeUnlockTotal: number;
-  onAdventure: () => void;
   pending?: boolean;
 }) {
+  const [resume, setResume] = useState(lastWorld);
+  useEffect(() => {
+    const refresh = () => setResume(lastWorld());
+    window.addEventListener("storage", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, []);
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <PixelButton
-        data-ocid="title.adventure_button"
-        aria-labelledby="mode-adventure"
-        aria-describedby="mode-adventure-info"
-        disabled={pending}
-        onClick={onAdventure}
-        className="flex flex-col items-center justify-center gap-0.5 py-3 text-base"
+    <>
+      <div
+        data-ocid="title.actions"
+        className="mx-auto grid w-full max-w-sm grid-cols-1 gap-2"
       >
-        <span id="mode-adventure">
-          {pending ? "Loading Adventure…" : "Adventure Mode"}
-        </span>
-        <span id="mode-adventure-info" className="text-xs font-normal">
-          {hasSave
-            ? "Continue a saved game · Explore the snowy woods"
-            : "Explore the snowy woods · Light the beacon"}
-        </span>
-      </PixelButton>
-      <PixelButton
-        variant="ghost"
-        data-ocid="title.survival_button"
-        aria-labelledby="mode-survival"
-        aria-describedby="mode-survival-info"
-        onClick={() => window.location.assign("./survival.html")}
-        className="flex flex-col items-center justify-center gap-0.5 py-3 text-base"
-      >
-        <span id="mode-survival">Survival Mode</span>
-        <span
-          id="mode-survival-info"
-          className="text-xs font-normal text-frost"
+        <PixelButton
+          data-ocid="title.new_world_button"
+          aria-describedby="world-start-description"
+          className="py-3 text-base"
+          disabled={pending}
+          onClick={() => location.assign("./?launch=new_world")}
         >
-          Sandbox camp · Cross-mode unlocks {crossModeUnlockCount}/
-          {crossModeUnlockTotal}
+          {t.newGame}
+        </PixelButton>
+        <PixelButton
+          data-ocid="title.continue_world_button"
+          aria-describedby="world-continue-description"
+          variant="ghost"
+          className="py-3 text-base disabled:opacity-50"
+          disabled={pending || !resume}
+          onClick={() => location.assign("./?launch=continue")}
+        >
+          {t.resumeGame}
+        </PixelButton>
+        <PixelButton
+          data-ocid="title.eternal_button"
+          variant="ghost"
+          className="py-3 text-base"
+          disabled={pending}
+          onClick={() => location.assign("./?launch=eternal")}
+        >
+          {t.eternal}
+        </PixelButton>
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-frost underline underline-offset-4">
+        <a href="./?worlds=recover">{t.recover}</a>
+        <a
+          href="#adventure"
+          data-ocid="title.manage_saves"
+          aria-describedby="world-unlocks"
+        >
+          {pending ? t.loading : t.manage}
+          {hasSave ? " •" : ""}
+        </a>
+        <span className="sr-only" data-ocid="title.unlocks" id="world-unlocks">
+          {t.unlocks} {crossModeUnlockCount}/{crossModeUnlockTotal}
         </span>
-      </PixelButton>
-      <a
-        className="pixel-btn-ghost col-span-2 flex flex-col items-center justify-center gap-0.5 px-4 py-3 text-base"
-        href="./forest-edge.html"
-        aria-labelledby="mode-forest"
-        aria-describedby="mode-forest-info"
+      </div>
+      <p
+        id="world-start-description"
+        className={
+          resume ? "sr-only" : "text-center text-xs text-muted-foreground"
+        }
       >
-        <span id="mode-forest">Forest Edge</span>
-        <span id="mode-forest-info" className="text-xs font-normal text-frost">
-          Shape the shelterbelt · Follow the wind and wildlife
-        </span>
-      </a>
-    </div>
+        {t.start}
+      </p>
+      <p
+        id="world-continue-description"
+        className={
+          resume ? "text-center text-xs text-muted-foreground" : "sr-only"
+        }
+      >
+        {t.resume}
+      </p>
+    </>
   );
 }

@@ -6,7 +6,7 @@ test("Eternal shows the effect of an unchosen item without hovering or using an 
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const panel = page.getByRole("region", { name: "Eternal Mode loadout" });
   const toggle = panel.getByRole("button", { name: "Gear descriptions", exact: true });

@@ -39,6 +39,24 @@ export type Descent = Readonly<{
   relic?: RelicAction;
 }>;
 type Action =
+  | {
+      kind: "past.knowledge_discovered";
+      knowledgeId: "sluice";
+      visualEcho: { readonly canal: "damaged" };
+      amount?: never;
+      landmark?: never;
+    }
+  | {
+      kind: "present.landmark_built_or_repaired";
+      landmark: "canal";
+      visualEcho: { readonly canal: "restored" };
+      amount?: never;
+    }
+  | {
+      kind: "present.dais_repaired" | "present.day";
+      amount?: never;
+      landmark?: never;
+    }
   | { kind: "past.repair"; landmark: Landmark; amount?: never }
   | { kind: "present.replant"; amount: number; landmark?: never }
   | { kind: "present.fell"; amount: number; landmark?: never }

@@ -5,7 +5,8 @@ const ocid = (id: string) => '[data-ocid="' + id + '"]';
 
 async function startAdventure(page: Page) {
   await page.goto("/");
-  await page.locator(ocid("title.adventure_button")).click();
+  await page.locator(ocid("title.manage_saves")).click();
+  await page.locator('[data-ocid="title.new_game_button"]').waitFor();
   const start = page.locator(ocid("title.new_game_button"));
   await start.click();
   await expect(start).toBeHidden();
@@ -25,8 +26,7 @@ test("Returns to the title screen after reloading", async ({ page }) => {
 });
 
 test("Opens Survival and creates a world from a seed", async ({ page }) => {
-  await page.goto("/");
-  await page.locator(ocid("title.survival_button")).click();
+  await page.goto("/survival.html");
   await expect(page).toHaveURL(/\/survival\.html/);
   await expect(page.locator("#game")).toBeVisible();
   await page.locator("#openWorld").click();

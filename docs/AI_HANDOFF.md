@@ -1,3 +1,11 @@
+# PR #52 · Stage D 冲突处理
+
+起点 605a094，工作区干净。接入 main 97d11cb 后有 8 个冲突文件。保留 commands.ts 导出，移动实现沿用 `step(state: ForestState, delta: Point, asDeer = false)`。绘制缓存同时处理鹿、足迹、东岸水流和路径预览。保留营地两处绘制与三入口、存档契约。
+
+复现与验收：从首页按 Tab 遍历三个按钮，经 Heroes & saves 进入英雄与存档页。运行 `pnpm exec playwright test title-mode-labels future-deer first-cycle world-transitions` 和 `pnpm exec playwright test -c playwright.gate.config.ts`，检查鹿移动、世界切换和桌面与触屏三入口。
+
+七项顺序验证通过（单测 1,251），生产检查与体积检查通过，专项 36/36、入口 6/6。Knip 默认解析分配内存失败，临时设 KNIP_DISABLE_RAW_TRANSFER=1 后通过，保留原规则和快照。待 GitHub Linux 全矩阵验证，勿合并。
+
 # PR #52 · 主线更新与浏览器复验
 
 工作区初始干净。PR 分支 `419e42a` 与 main 新提交 `9ede854` 有 8 处路径冲突，导致 PR 检查不能启动。只在工作分支接入 main，保留 Forest Edge 的 `sprite(body, state.player, tick)`、首次绘制通知、存档状态、路径预览和离屏缓存。生存测试保留存档失败探针与主线启动方式。触屏钓鱼按咬钩首帧实际按钮位置发送触控，保留 44px 和捕获断言。

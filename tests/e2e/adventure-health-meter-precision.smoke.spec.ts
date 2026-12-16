@@ -32,7 +32,7 @@ test("A nearly full or almost empty Adventure health meter does not round to eit
     localStorage.setItem(key, JSON.stringify(saved));
   }, key);
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   await button(page, "Continue Game").click();
   const label = health.locator("[data-hud-stat-label]");
   await expect(label).toHaveText("Health <0.01");

@@ -4,35 +4,26 @@ test("Title mode choices keep simple keyboard names and separate descriptions", 
   page,
 }) => {
   await page.goto("/");
-  const adventure = page.getByRole("button", {
-    name: "Adventure Mode",
-    exact: true,
-  });
-  const survival = page.getByRole("button", {
-    name: "Survival Mode",
-    exact: true,
-  });
-  const forest = page.getByRole("link", { name: "Forest Edge", exact: true });
-  await expect(adventure).toHaveAccessibleDescription(
-    "Explore the snowy woods · Light the beacon",
+  const start = page.getByRole("button", { name: "New Game", exact: true });
+  const resume = page.getByRole("button", { name: "Continue", exact: true });
+  const eternal = page.getByRole("button", { name: "Eternal Mode", exact: true });
+  const recover = page.getByRole("link", { name: "Recover saves", exact: true });
+  const manage = page.getByRole("link", { name: "Heroes & saves", exact: true });
+  await expect(start).toHaveAccessibleDescription(
+    "Begin at camp. Repair the dais to visit the past and future.",
   );
-  await expect(survival).toHaveAccessibleDescription(
-    /Sandbox camp · Cross-mode unlocks \d+\/\d+/,
-  );
-  await expect(forest).toHaveAccessibleDescription(
-    "Shape the shelterbelt · Follow the wind and wildlife",
-  );
-  await expect(forest).toHaveAttribute("href", "./forest-edge.html");
-  await adventure.focus();
-  await page.keyboard.press("Tab");
-  await expect(survival).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(forest).toBeFocused();
+  await expect(resume).toBeDisabled();
+  await expect(resume).toHaveAccessibleDescription("Continue from the last confirmed era.");
+  await expect(manage).toHaveAccessibleDescription(/Cross-mode unlocks [0-9]+[/][0-9]+/);
+  await expect(manage).toHaveAttribute("href", "#adventure");
+  await start.focus();
+  for (const next of [eternal, recover, manage]) {
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+  }
   await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
-  await expect(adventure).toBeFocused();
+  await expect(recover).toBeFocused();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("button", { name: "New Game", exact: true }),
-  ).toBeVisible();
+  await expect(page.locator('[data-ocid="title.new_game_button"]')).toBeVisible();
 });

@@ -16,7 +16,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     await page.goto(process.env.TERRAIN_PREVIEW_URL ?? "http://127.0.0.1:4193");
-    await page.locator('[data-ocid="title.adventure_button"]').waitFor();
+    await page.locator('[data-ocid="title.manage_saves"]').waitFor();
     await page.evaluate(async () => {
       const path = "/src/core/index.ts";
       const { createRun, saveRun, getSystems } = await import(path);

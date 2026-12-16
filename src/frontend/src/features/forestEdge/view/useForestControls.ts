@@ -27,9 +27,11 @@ export function useForestControls(
   legacy: RefObject<HTMLDialogElement | null>,
 ) {
   useEffect(() => {
+    let sprint = false;
     const held = new Set<string>();
     let latest: string | undefined;
     const clearHeld = () => {
+      sprint = false;
       held.clear();
       latest = undefined;
     };
@@ -47,6 +49,7 @@ export function useForestControls(
         event.preventDefault();
         return;
       }
+      if (session.east && key === "shift") sprint = true;
       const delta = movement.get(key);
       if (delta) {
         event.preventDefault();
@@ -58,6 +61,10 @@ export function useForestControls(
         return;
       }
       if (event.repeat || (key !== "e" && key !== "f")) return;
+      if (session.east) {
+        if (key === "e") session.observe();
+        return;
+      }
       const { state } = session.getSnapshot();
       const actions = availableActions(state);
       const action =
@@ -67,6 +74,7 @@ export function useForestControls(
       if (action) session.act(action.id);
     };
     const released = (event: KeyboardEvent) => {
+      if (event.key === "Shift") sprint = false;
       const key = event.key.toLowerCase();
       if (!held.delete(key) || key !== latest) return;
       latest = undefined;
@@ -84,7 +92,11 @@ export function useForestControls(
         return;
       }
       const now = performance.now();
-      if (now - lastMove >= forestWalkDelayMs) {
+      const running = sprint || session.getSnapshot().running;
+      if (
+        now - lastMove >=
+        (running ? forestControlPollMs : forestWalkDelayMs)
+      ) {
         lastMove = now;
         session.walk(latest ? movement.get(latest) : undefined);
       }

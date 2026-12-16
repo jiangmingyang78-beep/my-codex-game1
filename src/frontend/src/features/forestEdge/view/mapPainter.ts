@@ -23,6 +23,7 @@ import { drawCopperloopInchworm } from "./copperloopInchworm";
 import { drawGround } from "./drawGround";
 import { drawNocturnalWildlife } from "./drawNocturnalWildlife";
 import { drawShallowWaterLife } from "./drawShallowWaterLife";
+import { drawEast, drawHerdTrail } from "./eastArt";
 import { drawEmberbibStickleback } from "./emberbibStickleback";
 import { drawEmberrimPaintedTurtle } from "./emberrimPaintedTurtle";
 import { drawFernshadeDaggerCaterpillar } from "./fernshadeDaggerCaterpillar";
@@ -117,7 +118,12 @@ export function makePainter(
       ...belt.map((cell, i) => ({
         y: cell.y,
         run: state.cuts[i]
-          ? () => stump(cell, state.day - state.cuts[i], state.saplings[i])
+          ? () =>
+              stump(
+                cell,
+                body === "deer" ? 0 : state.day - state.cuts[i],
+                state.saplings[i],
+              )
           : beltTrees[i],
       })),
       ...staticRocks,
@@ -133,7 +139,7 @@ export function makePainter(
       { y: landmarks.ridge.y, run: ridgePost },
       {
         y: state.player.y + 0.2,
-        run: (tick) => sprite("hero", state.player, tick),
+        run: (tick) => sprite(body, state.player, tick),
       },
       ...wildlife(state).map((a) => ({
         y: a.y + 0.1,
@@ -149,6 +155,8 @@ export function makePainter(
     state: ForestState,
     selected: Point | null,
     tick: number,
+    flowing?: boolean,
+    trail: Point[] = [],
   ) {
     const { chamber } = state.water;
     if (chamber.visit) {
@@ -175,6 +183,7 @@ export function makePainter(
       rect(color, x - 2, y + 1, 2, 2);
       rect(color, x + 2, y - 2, 1, 2);
     }
+    if (flowing !== undefined) drawEast(rect, flowing, tick);
     farm(state);
     plants(state);
     drawCinderstripeCheckeredBeetle(rect, state, tick);
@@ -195,6 +204,11 @@ export function makePainter(
     for (const prop of sortedProps) prop.run(tick);
     drawRussetTipSawflies(rect, state, tick);
     drawCopperloopInchworm(rect, state, tick);
+    if (body === "deer") {
+      const [x, y] = center(state.player);
+      rect("#ffe69c", x - 3, y - 18, 7, 2);
+      rect("#ffe69c", x - 1, y - 16, 3, 2);
+    }
     drawRidgethreadLizard(rect, state, tick);
     drawRimewhiskMarmot(rect, state, tick);
     drawOchrecapWoodpecker(rect, state, tick);
@@ -210,6 +224,7 @@ export function makePainter(
     drawFlintgreenGroundBeetle(rect, state, tick);
     drawTarnstripeGarterSnake(rect, state, tick);
     drawSedgecheekPika(rect, state, tick);
+    if (trail.length) drawHerdTrail(rect, tick, trail);
     if (night) {
       drawNocturnalWildlife(rect, state, tick);
       rect("rgba(19,32,48,.43)", 0, 0, canvas.width, canvas.height);

@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Survival describes the title destination and keeps the camp open if saving fails", async ({
@@ -47,8 +48,8 @@ test("Survival describes the title destination and keeps the camp open if saving
   );
   await title.click();
   await expect(
-    page.locator('[data-ocid="title.adventure_button"]'),
+    page.locator('[data-ocid="title.manage_saves"]'),
   ).toBeVisible();
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
 });

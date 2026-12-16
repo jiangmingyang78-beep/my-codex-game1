@@ -10,6 +10,9 @@ import { activeSite } from "../systems/omens/investigation.js";
 import { resolveGain } from "../systems/omens/traditions.js";
 import { createOmenTraditionView } from "./omenEnvironment.js";
 
+import { todaysOmen } from "./omenToday.js";
+import { omenCopy } from "./omenTodayText.js";
+
 function discProgress({ pieces, display, restored }) {
   const { head, scale, pan } = pieces;
   const found = Number(!!head) + Number(!!scale) + Number(!!pan);
@@ -31,6 +34,12 @@ export function createOmenPanel(run, ui, ctx, command) {
   const body = run.$("omenBody");
   const paintTraditions = createOmenTraditionView(body);
   const msg = run.$("omenStatus");
+  const copy = omenCopy(document.documentElement.lang);
+  const free = document.createElement("button");
+  free.id = "omenFree";
+  free.type = "button";
+  free.textContent = copy.title;
+  run.$("omenOpen").before(free);
   let tab = "today";
   function node(tag, label) {
     const el = document.createElement(tag);
@@ -52,6 +61,8 @@ export function createOmenPanel(run, ui, ctx, command) {
     const active = body.querySelector("[data-omen-focus]:focus");
     const focusKey = active?.dataset.omenFocus;
     body.replaceChildren();
+    if (tab === "free" || !run.survival.omens?.daily?.[ui.domain])
+      return copy.paint(node, todaysOmen(run));
     const { j, p, time, preview } = ctx();
     if (tab === "records") {
       paintTraditions(j, time);
@@ -202,15 +213,18 @@ export function createOmenPanel(run, ui, ctx, command) {
       tab = t;
       paint();
     };
-  const open = () => {
+  const open = (reading = false) => {
     if (run.phase !== "play" || !run.survival || run.getCraftJob()) return;
+    if (reading) tab = "free";
+    else if (tab === "free") tab = "today";
     run.clearGameplayInput();
     run.phase = "paused";
     dialog.showModal();
     msg.textContent = "";
     paint();
   };
-  run.$("omenOpen").onclick = open;
+  free.onclick = () => open(true);
+  run.$("omenOpen").onclick = () => open();
   run.$("omenClose").onclick = () => dialog.close();
   dialog.addEventListener("close", () => {
     if (run.phase === "paused") run.resumeFromOverlay();

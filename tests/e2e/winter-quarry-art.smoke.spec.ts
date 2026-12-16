@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { readFileSync } from "node:fs";
 import { adventure, button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
@@ -70,7 +71,7 @@ test("Survival builds all four copper and iron quarry frames", async ({
     });
   }, oreUrl);
   await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

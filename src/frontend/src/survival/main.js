@@ -1,4 +1,5 @@
 // @ts-check
+import "./campTravel.css";
 import { enterWorld } from "../adapters/enterWorld";
 import { liveWorld } from "../adapters/liveWorld";
 

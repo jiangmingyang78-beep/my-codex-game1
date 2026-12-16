@@ -5,6 +5,10 @@ import { expect, test } from "./browser-fixture";
 const recent = "emberwood:v6:recent";
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const camp = (page: Page) => button(page, "Past");
+async function repairDais(page: Page) {
+  await button(page, "Repair dais · 1 wood").click();
+  await camp(page).waitFor();
+}
 const back = (page: Page) => button(page, "Return to present");
 const deer = (page: Page) => button(page, "Future · Deer");
 
@@ -58,9 +62,9 @@ async function woundCamp(page: Page) {
 
 test("All legacy entries remain independent on reload", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator('[data-ocid="title.adventure_button"]')).toBeVisible();
-  await expect(page.locator('[data-ocid="title.survival_button"]')).toBeVisible();
-  await expect(page.getByRole("link", { name: /Forest Edge/ })).toBeVisible();
+  await expect(page.locator('[data-ocid="title.manage_saves"]')).toBeVisible();
+  await expect(page.locator('[data-ocid="title.actions"] button')).toHaveText(["New Game", "Continue", "Eternal Mode"]);
+  await expect(page.locator('a[href$="survival.html"], a[href$="forest-edge.html"]')).toHaveCount(0);
   await page.goto("./survival.html");
   await expect(page.locator("#worldSeed")).toHaveText(/Seeds/);
   const seed = await page.locator("#worldSeed").innerText();
@@ -76,7 +80,7 @@ test("All legacy entries remain independent on reload", async ({ page }) => {
 test("Two round trips per era keep the survivor, hero and deer independent", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   await page.evaluate(() => localStorage.setItem("emberwood-torch:meta:v1",
     JSON.stringify({ schemaVersion: 1, unlockedHeroes: ["gale_smith"] })));
   await woundCamp(page);
@@ -138,7 +142,7 @@ test("Two round trips per era keep the survivor, hero and deer independent", asy
 test("Reload during a staged handoff publishes once after a real target frame", async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   const before = await published(page);
   // Suspend in the source's preparation window. Input must be cancelled and
   // the lifecycle must not enqueue another autosave before the checkpoint.
@@ -182,7 +186,7 @@ test("Continue cancels an abandoned transfer and corruption offers recovery", as
   await page.getByRole("link", { name: "Worlds", exact: true }).click();
   await expect(button(page, "Continue world")).toBeDisabled();
   await button(page, "New world").click();
-  await camp(page).waitFor();
+  await repairDais(page);
   const original = await published(page);
   await page.reload();
   await camp(page).waitFor();
@@ -197,7 +201,7 @@ test("Continue cancels an abandoned transfer and corruption offers recovery", as
   expect((await published(page)).receipts).toEqual([]);
   expect(await page.evaluate(key => localStorage.getItem(key), original.scope + ":pending")).toBeNull();
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   const second = await published(page);
   expect(second.id).not.toBe(original.id);
   await page.goto("./env.json");
@@ -212,7 +216,7 @@ test("Continue cancels an abandoned transfer and corruption offers recovery", as
 
 test("Creation cannot adopt a supplied camp and a failed publish keeps the previous world", async ({ page }) => {
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   const first = await published(page);
   await page.addInitScript(() => {
     const write = Storage.prototype.setItem;
@@ -237,7 +241,7 @@ test("A detached first frame cannot publish the deer or consume the source", asy
     Object.defineProperty(HTMLCanvasElement.prototype, "isConnected", { get: () => false });
   });
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   const before = await published(page);
   await deer(page).click();
   await button(page, "Return to last checkpoint").waitFor();
@@ -261,7 +265,7 @@ test("Eternal intent opens the original loadout and leaves worlds alone", async 
 
 test("A mismatched transfer ID cannot publish or cancel a valid pending handoff", async ({ page }) => {
   await page.goto("./?launch=new_world");
-  await camp(page).waitFor();
+  await repairDais(page);
   await page.route(/forest-edge\.html\?.*txId=/, route => route.fulfill({
     contentType: "text/html", body: "<title>Interrupted</title>",
   }), { times: 1 });

@@ -126,7 +126,7 @@ try {
 
   const nav = await send("Page.navigate", { url: server.resolvedUrls.local[0] });
   if (nav.errorText) throw Error(server.resolvedUrls.local[0] + " " + nav.errorText);
-  await button("title.adventure_button");
+  await button("title.manage_saves");
   await button("title.new_game_button");
   await until(() => run("!!window.regressionSession && !!document.querySelector('canvas')"));
   const browserCode = await readFile(path.join(root, "tools/map-viewer/verifyKeyboard.browser.js"), "utf8");

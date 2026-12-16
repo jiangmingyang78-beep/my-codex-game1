@@ -56,7 +56,7 @@ try {
     });
     const url = baseURL + (mode === "light2d-off" ? "/?light2d=0" : "/");
     await page.goto(url);
-    await page.locator('[data-ocid="title.adventure_button"]').waitFor();
+    await page.locator('[data-ocid="title.manage_saves"]').waitFor();
     await page.evaluate(async () => {
       const corePath = "/src/core/index.ts";
       const { createRun, getSystems, saveRun } = await import(corePath);

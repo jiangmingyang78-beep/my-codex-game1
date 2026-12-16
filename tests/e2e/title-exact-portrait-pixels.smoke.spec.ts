@@ -27,7 +27,7 @@ test("All five actual title portraits keep their decoded pixels and sizes", asyn
   page,
 }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await page.locator('[data-ocid="title.manage_saves"]').click();
   const roster = page.locator('[aria-label="Choose a hero"]');
   const current = roster.locator("img");
   for (const [name, [id, sha]] of Object.entries(exact)) {
