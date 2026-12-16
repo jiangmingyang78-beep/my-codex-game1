@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797368712891,
+  "lastUpdate": 1797380610519,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -818,6 +818,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2164620000000923,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9ede8542af5664acdb53cf3583e112cf21fe0139",
+          "message": "Add launch intents, era adapters and transactional transitions (#51)\n\n* Add explicit launch intents, transactional era transfers and independent E2E launch helpers\n\n* Preserve wind envelope and output trim, retain Vite probe URLs and record pack verification",
+          "timestamp": "2026-12-15T19:00:15-05:00",
+          "tree_id": "11c6cf5b6930f190fdded042bd4eca8117a14d0f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/9ede8542af5664acdb53cf3583e112cf21fe0139"
+        },
+        "date": 1797380609888,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 157.796875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 985.0185546875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2866349999999329,
             "unit": "ms"
           }
         ]
