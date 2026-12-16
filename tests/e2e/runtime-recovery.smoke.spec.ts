@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { PNG } from "pngjs";
 import { expect, test } from "./browser-fixture";
 import { installRuntimeProbe } from "./runtime-probe";
@@ -7,7 +8,7 @@ test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile
 test("Runtime recovery: real WebGL loss, overlapping background reasons, audio and Canvas", async ({ page }) => {
   await page.addInitScript(installRuntimeProbe);
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').tap();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.new_game_button"]').tap();
   const canvas = page.locator("canvas[data-test-webgl=ready]");
   await expect(canvas).toBeVisible();
@@ -83,7 +84,7 @@ test("Runtime recovery: real WebGL loss, overlapping background reasons, audio a
     });
   });
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').tap();
+  await launchAdventure(page);
   await page.getByRole("button", { name: "Continue Game", exact: true }).tap();
   await expect(page.getByRole("button", { name: "Attack", exact: true })).toBeVisible();
   await page.evaluate(() => { window.runtimeProbe.canvas = document.querySelector("main canvas"); });

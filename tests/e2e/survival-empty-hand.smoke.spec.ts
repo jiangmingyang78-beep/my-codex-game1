@@ -1,11 +1,11 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Using an empty tile with Hand selected explains what to try", async ({
   page,
 }) => {
   test.setTimeout(50_000);
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

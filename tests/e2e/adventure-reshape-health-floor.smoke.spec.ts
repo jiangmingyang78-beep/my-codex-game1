@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function saveCheckpoint(page: Page) {
@@ -48,7 +49,7 @@ for (const [before, after] of [
     expect(cast.hp).toBe(after);
 
     await button(page, "Return to title").click();
-    await adventure(page).click();
+    await launchAdventure(page);
     await button(page, "Continue Game").click();
     await expect(ink).toContainText("1 · Faded Verdant");
     expect((await saveCheckpoint(page)).hp).toBe(after);

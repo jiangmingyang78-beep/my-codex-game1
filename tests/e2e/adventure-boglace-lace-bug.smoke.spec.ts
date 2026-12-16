@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const rest = "boglace-bug:rest";
@@ -67,7 +68,7 @@ test("Boglace bug steps on the snowy bog margin and never enters the save", asyn
   expect(raw).not.toMatch(/boglace/i);
   await button(page, "Return to title").click();
   await expect.poll(() => read(page)).toEqual([]);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => read(page)).toMatchObject([{ visible: true }]);
 });

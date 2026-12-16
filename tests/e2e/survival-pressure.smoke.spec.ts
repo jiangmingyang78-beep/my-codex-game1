@@ -1,10 +1,9 @@
+import { launchAdventure, launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Survival loads an exposed camper, recovers at the fire and shows the forecast cold wave", async ({ page }) => {
   test.setTimeout(90_000);
-  await page.goto("/");
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#saveFarm").click();
   await page.goto("/");
   await page.evaluate(() => {
@@ -19,7 +18,7 @@ test("Survival loads an exposed camper, recovers at the fire and shows the forec
     Object.assign(data.hero, { x: 88, y: 264 });
     localStorage.setItem(key, JSON.stringify(data));
   });
-  await start.click();
+  await launchSurvival(page);
   await expect(page.locator("#survivalSeason")).toHaveText("Deep winter");
   await expect(page.locator("#survivalForecast")).toContainText("Cold wave (Day 4)");
   await expect(page.locator("#weatherLabel")).toContainText(/Cold wave|Blizzard/);
@@ -43,7 +42,7 @@ test("Survival loads an exposed camper, recovers at the fire and shows the forec
 
 test("Adventure HUD shows the first raid two days ahead from the seeded simulation", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.getByRole("button", { name: "New Game", exact: true }).click();
   const condition = page.getByLabel("Survival condition");
   await expect(condition).toContainText("Mild season");

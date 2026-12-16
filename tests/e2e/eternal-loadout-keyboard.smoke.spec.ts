@@ -1,10 +1,11 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function openEternal(page: Page) {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await expect
     .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
     .toBe(true);

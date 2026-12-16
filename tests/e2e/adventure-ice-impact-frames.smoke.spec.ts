@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 for (const reduced of [false, true]) {
@@ -9,7 +10,7 @@ for (const reduced of [false, true]) {
       reducedMotion: reduced ? "reduce" : "no-preference",
     });
     await page.goto("/");
-    await adventure(page).click();
+    await launchAdventure(page);
     await expect
       .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
       .toBe(true);

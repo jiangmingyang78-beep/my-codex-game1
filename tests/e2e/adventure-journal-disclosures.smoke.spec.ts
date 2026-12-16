@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("the pause journal remembers disclosures for this Adventure, not after returning to title", async ({
@@ -46,7 +47,7 @@ test("the pause journal remembers disclosures for this Adventure, not after retu
   await expect(body).toBeVisible();
 
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await pause.click();
   await expect(notes).toBeVisible();

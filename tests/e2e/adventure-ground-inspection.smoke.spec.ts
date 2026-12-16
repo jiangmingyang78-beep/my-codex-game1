@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("F1 names a ground stack, keeps it untouched, and closes after pickup", async ({
@@ -74,7 +75,7 @@ test("F1 names a ground stack, keeps it untouched, and closes after pickup", asy
 	await expect(details).toBeHidden();
 	expect(await save()).toEqual({ ground: 2, stock: 29 });
 	await page.reload();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect(stock(29)).toBeVisible();
 	await inspect();

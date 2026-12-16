@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import { advanceEternalScene, observeEternalScene } from "./eternal-scene-fixture";
 
@@ -43,7 +44,7 @@ for (const scenario of [
         },
       );
     }
-    await adventure(page).click();
+    await launchAdventure(page);
     await observeEternalScene(page);
     await page.locator('[data-ocid="title.eternal_button"]').click();
     await button(page, "Start fighting").click();

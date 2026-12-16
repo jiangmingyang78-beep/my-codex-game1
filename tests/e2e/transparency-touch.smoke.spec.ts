@@ -1,12 +1,11 @@
+import { launchAdventure, launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test.use({ hasTouch: true, viewport: { width: 430, height: 850 } });
 
 test("Survival touch controls cover lookup, batch craft, split, deposit and coverage", async ({ page }) => {
   test.setTimeout(60_000);
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.tap();
+  await launchSurvival(page);
   await expect(page.locator("#openPack")).toBeVisible();
   await page.locator("#saveFarm").tap();
   await page.goto("/");
@@ -19,7 +18,7 @@ test("Survival touch controls cover lookup, batch craft, split, deposit and cove
     localStorage.setItem(key, JSON.stringify(save));
     return key;
   });
-  await start.tap();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
 
   for (const mode of ["light", "influence", "automation", "off", "light"]) {
@@ -93,7 +92,7 @@ test("Survival touch controls cover lookup, batch craft, split, deposit and cove
 
 test("Adventure touch toggles its coverage layer", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').tap();
+  await launchAdventure(page);
   await page.getByRole("button", { name: "New Game", exact: true }).tap();
   await expect(page.locator("[data-adventure-touch]")).toBeVisible();
   const button = page.getByRole("button", { name: "Coverage", exact: true });

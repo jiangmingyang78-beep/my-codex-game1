@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const rest = "amberbank-wagtail:rest";
@@ -67,7 +68,7 @@ test("The Amberbank Wagtail flicks its tail by the Frozen Brook and leaves no sa
   expect(raw).not.toMatch(/wagtail/i);
   await button(page, "Return to title").click();
   await expect.poll(() => read(page)).toEqual([]);
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect.poll(() => read(page)).toMatchObject([{ visible: true }]);
 });

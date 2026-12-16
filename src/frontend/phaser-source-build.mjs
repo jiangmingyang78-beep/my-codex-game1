@@ -93,6 +93,11 @@ export function phaserSourceBuild() {
     transform(code, id) {
       const path = id.replaceAll("\\", "/");
       if (!path.includes("/phaser/src/")) return;
+      // createGame uses Arcade exclusively. Phaser's CommonJS barrel would
+      // otherwise pull Matter into every Adventure start, including transfers.
+      if (path.endsWith("/phaser/src/physics/index.js")) {
+        code = replacePhaserCode(code, "Matter: require('./matter-js')", "");
+      }
       if (path.endsWith(pipelineFile)) code = streamVertexBatches(code);
       if (spriteFragmentFile.test(path)) code = addEmissionTint(code);
       return code.replace(
@@ -106,7 +111,6 @@ export function phaserSourceBuild() {
 export const productionChunks = {
   includeDependenciesRecursively: false,
   groups: [
-    { name: "phaser-matter", test: /[/\\]phaser[/\\]src[/\\]physics[/\\]matter-js[/\\]/, priority: 100 },
     { name: "phaser-render", test: /[/\\]phaser[/\\]src[/\\](renderer|textures|cameras|display)[/\\]/, priority: 90 },
     { name: "phaser-objects", test: /[/\\]phaser[/\\]src[/\\](gameobjects|tilemaps|fx)[/\\]/, priority: 90 },
     { name: "phaser-core", test: /[/\\]phaser[/\\]src[/\\]/, priority: 80 },

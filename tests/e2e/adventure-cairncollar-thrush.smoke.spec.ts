@@ -1,6 +1,7 @@
+import { launchAdventure } from "./launch";
 import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const watch = "cairncollar-thrush:watch";
@@ -104,7 +105,7 @@ test("The Cairncollar Thrush looks up and pecks at the snow on Frost Ridge", asy
   expect(saved).not.toMatch(/cairncollar|thrush/i);
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await expect(button(page, "Start fighting")).toBeVisible();
   expect(await actor(page)).toBeNull();

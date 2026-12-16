@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function settings(page: Page) {
@@ -33,7 +34,7 @@ test("Sound settings separate the saved volume from mute", async ({ page }) => {
   expect(await saved()).toEqual({ mute: "1", volume: 0.6 });
 
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await settings(page);
   await expect(slider).toHaveValue("60");

@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const mill = "old_mill_ember_seal";
@@ -68,7 +69,7 @@ for (const scenario of [
 			page.getByText("Progress saved.", { exact: true }),
 		).toBeVisible();
 		await page.reload();
-		await adventure(page).click();
+		await launchAdventure(page);
 		await button(page, "Continue Game").click();
 		await expect(objective).toContainText(scenario.next);
 	});

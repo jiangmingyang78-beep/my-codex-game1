@@ -1,4 +1,6 @@
 // @ts-check
+import { enterWorld } from "../adapters/enterWorld";
+import { liveWorld } from "../adapters/liveWorld";
 
 import {
   loadQuarryVeins,
@@ -44,61 +46,74 @@ if (import.meta.env.DEV)
     ({ installLegacyDataMirror }) => installLegacyDataMirror(),
   );
 
-const assembly =
-  /** @type {import("./survivalEntryStages").SurvivalEntryAssembly} */ ({});
-prepareSurvivalEntryData(assembly);
-// Make the original hoisted functions available before any startup side effects.
-Object.assign(assembly, createSurvivalEntryFeedback(assembly));
-Object.assign(assembly, createSurvivalEntryElements(assembly));
-Object.assign(assembly, createSurvivalEntryMovement(assembly));
-Object.assign(assembly, createSurvivalEntryPlayer(assembly));
-Object.assign(assembly, createSurvivalEntryModes(assembly));
-Object.assign(assembly, createSurvivalEntryModeChange(assembly));
-Object.assign(assembly, createSurvivalEntryTick(assembly));
-Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
-Object.assign(assembly, createSurvivalEntryFrame(assembly));
-const { loadWorldTuning } = entryImports;
-const [
-  tuning,
-  oreSheet,
-  treeSheet,
-  rockSheet,
-  structureSheet,
-  { installOmenSurvey },
-] = await Promise.all([
-  // Activities replace the placeholder after tuning has loaded.
-  loadWorldTuning(() => assembly.clearRaidPaths()),
-  loadQuarryVeins(),
-  loadTreeSheet(),
-  loadRockSheet(),
-  loadStructureSheet(),
-  import("./omenRuntime.js"),
-]);
-assembly.tuning = tuning;
-const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
-initializeSurvivalEntrySession(state);
-wireSurvivalEnvironment(state);
-wireSurvivalWorld(state, treeSheet, structureSheet);
-wireSurvivalSaveGear(state);
-wireSurvivalProjects(state);
-wireSurvivalActivities(state);
-wireSurvivalCombat(state);
-wireSurvivalEcology(state, oreSheet, rockSheet);
-wireSurvivalHud(state);
-const run = Object.assign(state, wireSurvivalFarming(state));
-wireSurvivalTransparency(run);
-wireSurvivalRenderer(run);
-const drawWorld = run.draw;
-const survey = installOmenSurvey(run);
-const updateWorld = run.update;
-run.update = (/** @type {number} */ dt) => {
-  if (run.survival) survey.sync();
-  updateWorld(dt);
-};
-run.draw = () => {
-  drawWorld();
-  survey.draw();
-};
-launchSurvivalEntry(run);
+if (
+  !new URLSearchParams(location.search).has("launch") ||
+  (await enterWorld("survival"))
+) {
+  try {
+    await bootSurvival();
+  } catch (error) {
+    if (liveWorld) liveWorld.fail(error);
+    else throw error;
+  }
+}
 
-installShowcaseShortcut(() => run.reducedMotion);
+async function bootSurvival() {
+  const assembly =
+    /** @type {import("./survivalEntryStages").SurvivalEntryAssembly} */ ({});
+  prepareSurvivalEntryData(assembly);
+  // Make the original hoisted functions available before any startup side effects.
+  Object.assign(assembly, createSurvivalEntryFeedback(assembly));
+  Object.assign(assembly, createSurvivalEntryElements(assembly));
+  Object.assign(assembly, createSurvivalEntryMovement(assembly));
+  Object.assign(assembly, createSurvivalEntryPlayer(assembly));
+  Object.assign(assembly, createSurvivalEntryModes(assembly));
+  Object.assign(assembly, createSurvivalEntryModeChange(assembly));
+  Object.assign(assembly, createSurvivalEntryTick(assembly));
+  Object.assign(assembly, createSurvivalEntryFarmTick(assembly));
+  Object.assign(assembly, createSurvivalEntryFrame(assembly));
+  const { loadWorldTuning } = entryImports;
+  const [
+    tuning,
+    oreSheet,
+    treeSheet,
+    rockSheet,
+    structureSheet,
+    { installOmenSurvey },
+  ] = await Promise.all([
+    // Activities replace the placeholder after tuning has loaded.
+    loadWorldTuning(() => assembly.clearRaidPaths()),
+    loadQuarryVeins(),
+    loadTreeSheet(),
+    loadRockSheet(),
+    loadStructureSheet(),
+    import("./omenRuntime.js"),
+  ]);
+  assembly.tuning = tuning;
+  const state = Object.assign(assembly, initializeSurvivalEntryState(assembly));
+  initializeSurvivalEntrySession(state);
+  wireSurvivalEnvironment(state);
+  wireSurvivalWorld(state, treeSheet, structureSheet);
+  wireSurvivalSaveGear(state);
+  wireSurvivalProjects(state);
+  wireSurvivalActivities(state);
+  wireSurvivalCombat(state);
+  wireSurvivalEcology(state, oreSheet, rockSheet);
+  wireSurvivalHud(state);
+  const run = Object.assign(state, wireSurvivalFarming(state));
+  wireSurvivalTransparency(run);
+  wireSurvivalRenderer(run);
+  const drawWorld = run.draw;
+  const survey = installOmenSurvey(run);
+  const updateWorld = run.update;
+  run.update = (/** @type {number} */ dt) => {
+    if (run.survival) survey.sync();
+    updateWorld(dt);
+  };
+  run.draw = () => {
+    drawWorld();
+    survey.draw();
+  };
+  launchSurvivalEntry(run);
+  installShowcaseShortcut(() => run.reducedMotion);
+}

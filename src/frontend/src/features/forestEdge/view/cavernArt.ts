@@ -37,7 +37,10 @@ const arch = Array.from({ length: 17 }, (_, i) => ({
   y: (9 - Math.round(Math.sin((i / 16) * Math.PI) * 3)) * tileSize,
 }));
 
-export function makeCavern(rect: ReturnType<typeof makeRect>) {
+export function makeCavern(
+  rect: ReturnType<typeof makeRect>,
+  body: "deer" | "hero" = "hero",
+) {
   const { sprite } = makeProps(rect);
   return (
     visit: NonNullable<ForestState["water"]["chamber"]["visit"]>,
@@ -97,6 +100,6 @@ export function makeCavern(rect: ReturnType<typeof makeRect>) {
     if (!low) drawGhostclawCrayfish(rect, tick);
     if (low) drawChalkbandIsopod(rect, tick);
     if (target) rect("#f2d99d", target.x * T + 1, target.y * T + 13, T - 2, 2);
-    sprite("hero", at, tick);
+    sprite(body, at, tick);
   };
 }

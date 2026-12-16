@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { readFileSync } from "node:fs";
 import { expect, test } from "./browser-fixture";
 
@@ -91,9 +92,7 @@ test("built camp props draw their atlas cells and fences meet both gate orientat
     },
     { tiles, atlases },
   );
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -122,7 +121,7 @@ test("built camp props draw their atlas cells and fences meet both gate orientat
     localStorage.setItem(key, JSON.stringify(save));
     return { key, hero: save.hero };
   });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   const canvas = page.locator("#game");
   const box = (await canvas.boundingBox())!;
@@ -183,8 +182,7 @@ test("built camp props draw their atlas cells and fences meet both gate orientat
     .poll(async () => (await read(tiles.verticalGate))?.edges)
     .toEqual([3, 0, 3, 0]);
   await page.locator("#saveFarm").click();
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   const saved = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)!).survival,

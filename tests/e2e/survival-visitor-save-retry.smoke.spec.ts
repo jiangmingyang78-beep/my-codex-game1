@@ -1,10 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function besideOwl(page: Page) {
-  const survival = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await survival.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -31,7 +30,7 @@ async function besideOwl(page: Page) {
     localStorage.setItem(key, JSON.stringify(file));
     return key;
   });
-  await survival.click();
+  await launchSurvival(page);
   await expect(page.locator("#visitorOffer")).toBeVisible();
   const read = () => page.evaluate((id) => localStorage.getItem(id), key);
   const offer = page.locator("#visitorOffer");

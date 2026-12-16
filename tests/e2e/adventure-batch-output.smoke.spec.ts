@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function openRecipe(page: Page, held: number) {
@@ -47,7 +48,7 @@ test("Adventure batch craft advertises stack-limited output before spending ingr
   ).toBeVisible();
   expect(await contents(page)).toMatchObject({ berry: 3, wood: 4, ration: 20 });
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(
     page.getByRole("button", { name: /Baked Berry Cake, quantity 20/ }),

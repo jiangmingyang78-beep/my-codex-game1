@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Eternal explains an empty weapon slot and starts with the basic attack", async ({
@@ -6,7 +7,7 @@ test("Eternal explains an empty weapon slot and starts with the basic attack", a
 }) => {
   test.setTimeout(55_000);
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   const panel = page.getByRole("region", { name: "Eternal Mode loadout" });
   const start = panel.getByRole("button", { name: "Start fighting" });

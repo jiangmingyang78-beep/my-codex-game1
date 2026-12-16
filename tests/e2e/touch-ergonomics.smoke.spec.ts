@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 async function settings(page: Page) {
@@ -21,7 +22,7 @@ test("The touch overlay can be enabled without a coarse pointer and persists aft
   const hotbarRect = (await page.locator("[data-hud-hotbar]").boundingBox())!;
   expect(attackRect.y + attackRect.height).toBeLessThan(hotbarRect.y);
   await page.reload();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect(button(page, "Attack")).toBeVisible();
   panel = await settings(page);

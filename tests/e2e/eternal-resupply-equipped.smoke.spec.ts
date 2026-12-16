@@ -1,11 +1,12 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Eternal resupply labels gear already equipped and updates after each pick", async ({
   page,
 }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await expect
     .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
     .toBe(true);

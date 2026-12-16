@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function freshPlot(page: Page) {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -117,7 +117,7 @@ test("An empty Watering Can reads 0/6 and the ordinary well restores 6/6", async
     state.survival.stock["cailiao-0005"] = 0;
     localStorage.setItem(key, JSON.stringify(state));
   });
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await expect(page.locator("#mapCoordinates")).toHaveText("9, 13");
   const well = await page.locator("#game").boundingBox();
   if (!well) throw new Error("Missing Survival canvas");

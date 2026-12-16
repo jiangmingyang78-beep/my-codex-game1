@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import {
 	deserializeWorld,
 	packSparse,
@@ -8,14 +9,12 @@ import { expect, test } from "./browser-fixture";
 test("Ice rye already growing on suitable shore does not use a second root", async ({
 	page,
 }) => {
-	const title = page.locator('[data-ocid="title.survival_button"]');
 	const saveButton = page.locator("#saveFarm");
 	const key = "emberwood-survival-1:g6-52";
 	const reed = "cailiao-0034";
 	const read = () =>
 		page.evaluate((slot) => JSON.parse(localStorage.getItem(slot)!), key);
-	await page.goto("/");
-	await title.click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("52");
 	await page.locator("#createWorld").click();
@@ -33,7 +32,7 @@ test("Ice rye already growing on suitable shore does not use a second root", asy
 		({ slot, data }) => localStorage.setItem(slot, JSON.stringify(data)),
 		{ slot: key, data: serializeWorld(starting, grid) },
 	);
-	await title.click();
+	await launchSurvival(page);
 	await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
 	const plantWest = async () => {
 		await page

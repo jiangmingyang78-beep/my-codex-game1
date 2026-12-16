@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const still = "milldust-silverfish:still";
@@ -88,7 +89,7 @@ test("Milldust Silverfish creeps beside the Old Mill wall at night and never ent
 	await button(page, "Return to title").click();
 	await expect.poll(() => insect(page)).toBeNull();
 
-	await adventure(page).click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.eternal_button"]').click();
 	await button(page, "Start fighting").click();
 	await expect(button(page, "Pause")).toBeVisible();

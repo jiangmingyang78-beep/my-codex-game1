@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 for (const [width, height] of [
@@ -11,7 +12,7 @@ for (const [width, height] of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await launchAdventure(page);
     await page.locator('[data-ocid="title.eternal_button"]').click();
     const prep = page.getByRole("region", { name: "Eternal Mode loadout" });
     await prep.getByRole("button", { name: "Free selection" }).click();

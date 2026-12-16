@@ -1,3 +1,4 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 type SmokeBridge = typeof import("../../src/frontend/tests/smokeBridge");
@@ -25,7 +26,7 @@ test("GameBridge supports early title input, host replacement, external destroy 
   });
   await test.step("Boot the Adventure title and Phaser loop", async () => {
     await page.goto("/");
-    await page.locator('[data-ocid="title.adventure_button"]').click();
+    await launchAdventure(page);
     await page.waitForFunction(() => window.__EMBERWOOD_TEST__?.getState().gameRunning);
   }, { timeout: 75_000 });
 

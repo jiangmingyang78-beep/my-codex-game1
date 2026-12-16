@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { type Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -8,9 +9,7 @@ const berries = "shiwu-0005";
 const fish = "shiwu-0014";
 
 async function restoreAtNest(page: Page, nest: typeof hare, stocked = false) {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -36,7 +35,7 @@ async function restoreAtNest(page: Page, nest: typeof hare, stocked = false) {
     survival.wildFeed[nest.id] = 0;
     localStorage.setItem(key, JSON.stringify(file));
   }, { key, nest, stocked, berries, fish, fur });
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toContainText("52");
   const clickNest = async () => {
     const box = await page.locator("#game").boundingBox();

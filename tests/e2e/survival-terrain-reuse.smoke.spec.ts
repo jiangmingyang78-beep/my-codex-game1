@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("Reuses the terrain overlap while walking across the seed 42 chunk seam", async ({
@@ -36,8 +37,7 @@ test("Reuses the terrain overlap while walking across the seed 42 chunk seam", a
 			}
 			return sample;
 		}, reset);
-	await page.goto("/");
-	await page.locator('[data-ocid="title.survival_button"]').click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("42");
 	await page.locator("#createWorld").click();

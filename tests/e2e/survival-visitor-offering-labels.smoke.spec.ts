@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
@@ -6,9 +7,7 @@ const berriesId = "shiwu-0004";
 const owl = "Curious Night Owl";
 
 async function besideGuest(page: Page, wood: number, berries: number) {
-  const start = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await start.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -43,7 +42,7 @@ async function besideGuest(page: Page, wood: number, berries: number) {
   );
 
   const enter = async () => {
-    await start.click();
+    await launchSurvival(page);
     await expect(page.locator("#mapCoordinates")).toHaveText("5, 16", {
       timeout: 12_000,
     });

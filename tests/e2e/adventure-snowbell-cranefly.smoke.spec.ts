@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
   type AdventureSceneImage,
-  adventure,
+
   button,
   restore,
 } from "./adventure-save-fixture";
@@ -104,7 +105,7 @@ test("Snowbell Cranefly raises its wings on the Frozen Brook bank, outside comba
   expect(save).not.toMatch(/snowbell|cranefly/i);
   await button(page, "Return to title").click();
   await expect.poll(() => actor(page)).toBeNull();
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   await expect
     .poll(() => actor(page))

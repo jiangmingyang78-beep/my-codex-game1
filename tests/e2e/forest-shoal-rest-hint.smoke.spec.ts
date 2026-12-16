@@ -5,8 +5,7 @@ const key = "emberwood:forest-edge:v1";
 test("The north shoal shows how many submerged dawns it rests after raking", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: /Forest Edge/ }).click();
+  await page.goto("./forest-edge.html");
   await expect(page.getByRole("heading", { name: "Forest Edge", exact: true })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();

@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood-survival-1:g6-52";
@@ -5,8 +6,7 @@ const slot = "emberwood-survival-1:g6-52";
 test("Survival shows why an otherwise available recipe is paused by a craft", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.locator('[data-ocid="title.survival_button"]').click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();

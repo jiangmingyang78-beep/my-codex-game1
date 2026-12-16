@@ -1,5 +1,6 @@
+import { launchAdventure } from "./launch";
 import { createHash } from "node:crypto";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("low-light edge skips idle setters and still follows viewport changes", async ({
@@ -7,7 +8,7 @@ test("low-light edge skips idle setters and still follows viewport changes", asy
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await expect
     .poll(() => page.evaluate(() => Boolean(Reflect.get(window, "Phaser"))))
     .toBe(true);

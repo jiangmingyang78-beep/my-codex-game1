@@ -1,10 +1,11 @@
+import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("the short ink stamp follows the active stage after a quick restore", async ({
 	page,
 }) => {
 	await page.goto("/");
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.new_game_button"]').click();
 	const hud = page.locator("[data-hud-ink]");
 	const stamp = hud.getByText("SHIFT 1", { exact: true });
@@ -26,7 +27,7 @@ test("reduced motion keeps the ink stamp readable without pulsing", async ({
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.new_game_button"]').click();
 	const hud = page.locator("[data-hud-ink]");
 	const stamp = hud.getByText("SHIFT 1", { exact: true });

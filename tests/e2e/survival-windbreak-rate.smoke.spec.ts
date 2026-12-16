@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 const guidance = "Windbreak: cuts only the extra fuel burn from wind by 80%.";
@@ -23,9 +24,7 @@ for (const setup of [
     await page.route("**/survival-balance.json", (route) =>
       route.fulfill({ json: { fuelConsumptionMultiplier: 1 } }),
     );
-    const play = () => page.locator('[data-ocid="title.survival_button"]');
-    await page.goto("/");
-    await play().click();
+    await launchSurvival(page);
     await page.locator("#openWorld").click();
     await page.locator("#seedInput").fill("52");
     await page.locator("#createWorld").click();
@@ -47,7 +46,7 @@ for (const setup of [
       });
       localStorage.setItem(key, JSON.stringify(file));
     }, setup);
-    await play().click();
+    await launchSurvival(page);
     await expect(page.locator("#worldSeed")).toContainText("52");
     await page.locator("#openTech").click();
     const hearth = page.locator("#hearthControls");

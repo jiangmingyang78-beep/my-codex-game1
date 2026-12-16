@@ -1,9 +1,9 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("camp donations name the exact materials spent on partial and final contributions", async ({
 	page,
 }) => {
-	const survival = page.locator('[data-ocid="title.survival_button"]');
 	const openTech = page.locator("#openTech");
 	const project = page.locator('[data-project="windHearth"]');
 	const donate = project.getByRole("button");
@@ -29,8 +29,7 @@ test("camp donations name the exact materials spent on partial and final contrib
 			};
 		}, slot);
 
-	await page.goto("/");
-	await survival.click();
+	await launchSurvival(page);
 	await page.locator("#openWorld").click();
 	await page.locator("#seedInput").fill("52");
 	await page.locator("#survivalPreset").selectOption("standard");
@@ -39,7 +38,7 @@ test("camp donations name the exact materials spent on partial and final contrib
 	await page.locator("#saveFarm").click();
 	await page.goto("/");
 	await setSupplies(2, 5);
-	await survival.click();
+	await launchSurvival(page);
 	await expect(page.locator("#worldSeed")).toContainText("52");
 
 	await openTech.click();
@@ -57,7 +56,7 @@ test("camp donations name the exact materials spent on partial and final contrib
 
 	await page.goto("/");
 	await setSupplies(9, 3);
-	await survival.click();
+	await launchSurvival(page);
 	await expect(page.locator("#worldSeed")).toContainText("52");
 	await openTech.click();
 	await donate.click();

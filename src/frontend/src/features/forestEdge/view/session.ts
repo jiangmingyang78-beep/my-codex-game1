@@ -1,3 +1,6 @@
+import { readFuture } from "@/adapters/futureAdapter";
+import { liveWorld } from "@/adapters/liveWorld";
+import { worldText } from "@/adapters/worldText";
 import { bayTrail } from "../sim/backbay";
 import { type Action, choosePlan, interact, step } from "../sim/commands";
 import { advance } from "../sim/ecology";
@@ -29,12 +32,31 @@ export class ForestSession {
   private pathIndex = 0;
   private pendingPlan: Plan | null = null;
   private dirty = false;
+  private saving?: Promise<boolean>;
   private listeners = new Set<() => void>();
   private snapshot;
   private readonly writeCheckpoint;
 
   constructor() {
-    const checkpoint = openForestCheckpoint();
+    const world = liveWorld;
+    const checkpoint = world?.raw
+      ? {
+          state: readFuture(world.raw),
+          status: saved,
+          write: (state: ForestState) => {
+            if (world.frozen) return saveConflict;
+            const task = world.save(JSON.stringify(state));
+            this.saving = task;
+            void task.then((ok) => {
+              if (this.saving !== task) return;
+              this.saving = undefined;
+              this.status = ok ? saved : worldText.error;
+              this.publish(this.snapshot.state);
+            });
+            return saved;
+          },
+        }
+      : openForestCheckpoint();
     this.writeCheckpoint = checkpoint.write;
     this.state = checkpoint.state;
     this.status = checkpoint.status;
@@ -45,7 +67,7 @@ export class ForestSession {
     return {
       state,
       target: this.target,
-      status: this.status,
+      status: this.saving ? worldText.saving : this.status,
     };
   }
 
@@ -64,9 +86,11 @@ export class ForestSession {
   }
 
   flush = () => {
+    if (liveWorld?.frozen) return;
     const previous = this.status;
     this.writeSave();
-    if (previous !== this.status) this.publish(this.snapshot.state);
+    if (this.saving || previous !== this.status)
+      this.publish(this.snapshot.state);
   };
 
   private writeSave() {

@@ -1,4 +1,5 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 const slot = "emberwood-torch:run:v1";
@@ -15,14 +16,14 @@ test("Escape cancels only the Adventure import review and keeps both checkpoints
 			slot,
 		);
 	await page.goto("/");
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "New Game").click();
 	await button(page, "Pause").click();
 	await button(page, "Save progress").click();
 	const paused = page.getByRole("region", { name: "Pause menu" });
 	await expect(paused.getByRole("status")).toHaveText("Progress saved.");
 	await button(page, "Return to title").click();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await expect(button(page, "Continue Game")).toBeEnabled();
 	const before = await slots();
 	if (!before.primary || !before.backup)

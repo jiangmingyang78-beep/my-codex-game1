@@ -1,3 +1,4 @@
+import { launchSurvival } from "./launch";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -28,9 +29,7 @@ test("Survival cold-wave advice matches how a carried stone charges at the heart
   page,
 }) => {
   test.setTimeout(130_000);
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.tap();
+  await launchSurvival(page);
   await page.locator("#openWorld").tap();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").tap();
@@ -66,7 +65,7 @@ test("Survival cold-wave advice matches how a carried stone charges at the heart
       },
       { ...source, fuel },
     );
-    await title.tap();
+    await launchSurvival(page);
     await expect(page.locator("#survivalForecast")).toContainText("Cold wave", {
       timeout: 16_000,
     });

@@ -1,9 +1,10 @@
-import { adventure, button } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("Adventure skips unchanged trail snow writes and retains the full fade", async ({ page }) => {
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await page.waitForFunction(() => Boolean(Reflect.get(window, "Phaser")));
   await page.evaluate(() => {
     const systems = Reflect.get(window, "Phaser").Scenes.Systems.prototype;

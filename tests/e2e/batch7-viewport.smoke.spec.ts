@@ -1,9 +1,10 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
 async function startAdventure(page: Page) {
   await page.goto("/");
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.getByRole("button", { name: "New Game", exact: true }).click();
   await expect(page.getByText(/^Objective:/).first()).toBeVisible();
   return page.locator("canvas[data-test-webgl=ready]").first();
@@ -58,7 +59,7 @@ test("Adventure keeps an integer viewport, falls back on small screens, and rest
       }),
     )
     .toEqual([1001, 613]);
-  await page.locator('[data-ocid="title.adventure_button"]').click();
+  await launchAdventure(page);
   await page.locator('[data-ocid="title.eternal_button"]').click();
   await expect(
     page.getByRole("region", { name: "Eternal Mode loadout" }),

@@ -20,8 +20,8 @@ async (page, origin = "http://127.0.0.1:4179/") => {
 			}
 		}
 	});
-	await page.goto(origin);
-	await page.locator('[data-ocid="title.adventure_button"]').click();
+	await page.goto(new URL("#adventure", origin).href);
+	await page.locator('[data-ocid="title.new_game_button"]').waitFor();
 	await page.evaluate(async () => {
 		const { Scenery } = await import("/src/game/world/Scenery.ts");
 		const fn = Scenery.prototype.update;

@@ -1,6 +1,7 @@
+import { launchAdventure } from "./launch";
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
-import { adventure, button } from "./adventure-save-fixture";
+import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test.use({
@@ -40,7 +41,7 @@ test("Adventure reports which checkpoint was exported and the backup imports in 
 }) => {
   test.setTimeout(75_000);
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "New Game").click();
   await button(page, "Pause").click();
   await saveProgress(page);
@@ -51,7 +52,7 @@ test("Adventure reports which checkpoint was exported and the backup imports in 
   const earlyBytes = (await readSlots(page)).backup;
   const older = JSON.parse(earlyBytes ?? "null");
   await button(page, "Return to title").click();
-  await adventure(page).click();
+  await launchAdventure(page);
   // Leaving a run may checkpoint it again. Use the actual current primary
   // and the earlier real checkpoint for a distinguishable fallback fixture.
   await page.evaluate(
@@ -100,7 +101,7 @@ test("Adventure reports which checkpoint was exported and the backup imports in 
   try {
     const fresh = await destination.newPage();
     await fresh.goto(titleUrl, { waitUntil: "domcontentloaded" });
-    await adventure(fresh).click();
+    await launchAdventure(fresh);
     const file = fresh.waitForEvent("filechooser");
     await button(fresh, "Import Save").click();
     await (await file).setFiles({

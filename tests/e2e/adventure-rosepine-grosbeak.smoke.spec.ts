@@ -1,7 +1,8 @@
+import { launchAdventure } from "./launch";
 import type { Page } from "@playwright/test";
 import {
 	type AdventureSceneImage,
-	adventure,
+
 	button,
 	restore,
 } from "./adventure-save-fixture";
@@ -103,12 +104,12 @@ test("The Rosepine Grosbeak nips a pine bud without entering saves or Eternal", 
 	).not.toMatch(/grosbeak/i);
 	await button(page, "Return to title").click();
 	await expect.poll(() => birds(page)).toHaveLength(0);
-	await adventure(page).click();
+	await launchAdventure(page);
 	await button(page, "Continue Game").click();
 	await expect.poll(() => birds(page)).toEqual(expected);
 	await button(page, "Pause").click();
 	await button(page, "Return to title").click();
-	await adventure(page).click();
+	await launchAdventure(page);
 	await page.locator('[data-ocid="title.eternal_button"]').click();
 	await button(page, "Start fighting").click();
 	await expect(button(page, "Pause")).toBeVisible({ timeout: 18_000 });

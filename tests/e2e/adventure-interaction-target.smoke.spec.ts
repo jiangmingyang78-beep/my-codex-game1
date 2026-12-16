@@ -1,4 +1,5 @@
-import { adventure, button, restore } from "./adventure-save-fixture";
+import { launchAdventure } from "./launch";
+import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
 test("A lit brass mirror lamp stops masking the nearby Ember Dust prompt and E action", async ({
@@ -37,7 +38,7 @@ test("A lit brass mirror lamp stops masking the nearby Ember Dust prompt and E a
   };
   expect(await save()).toEqual({ lamp: true, collected: true, dust: 2 });
   await page.goto("/");
-  await adventure(page).click();
+  await launchAdventure(page);
   await button(page, "Continue Game").click();
   expect(await save()).toEqual({ lamp: true, collected: true, dust: 2 });
 });

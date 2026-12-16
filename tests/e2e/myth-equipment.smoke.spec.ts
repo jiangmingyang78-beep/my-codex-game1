@@ -1,9 +1,8 @@
+import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
 test("the quickbar toggles and persists Agni's Diya", async ({ page }) => {
-  const title = page.locator('[data-ocid="title.survival_button"]');
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await page.locator("#openWorld").click();
   await page.locator("#seedInput").fill("52");
   await page.locator("#createWorld").click();
@@ -18,13 +17,12 @@ test("the quickbar toggles and persists Agni's Diya", async ({ page }) => {
     save.survival.quickbar[1] = "gongju-0009";
     localStorage.setItem(key, JSON.stringify(save));
   }, slot);
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   await page.keyboard.press("2");
   await page.locator("#game").click({ button: "right" });
   await expect(page.locator("#message")).toContainText("Agni's Diya is lit.");
-  await page.goto("/");
-  await title.click();
+  await launchSurvival(page);
   await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
   await page.locator("#saveFarm").click();
   const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).survival, slot);
