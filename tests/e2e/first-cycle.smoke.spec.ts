@@ -51,6 +51,7 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   expect(start.form).toEqual({ era: "present", kind: "survivor" });
   mark("camp");
   await click("Today's omen");
+  await expect(page.locator("#omenBody")).toBeVisible();
   await expect(page.locator("#omenBody")).toContainText("Free reading");
   await expect(page.locator("#omenBody")).toContainText(
     "Gather berries at the camp bush (5, 15)",
