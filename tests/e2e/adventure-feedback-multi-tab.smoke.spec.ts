@@ -7,7 +7,10 @@ const preferenceKey = "emberwood-torch:feedback:v1";
 async function start(page: Page) {
   await page.goto("/");
   await adventure(page).click();
-  await button(page, "New Game").click();
+  // The landing screen also has a New Game button while Adventure loads.
+  await button(page, "New Game")
+    .and(page.locator('[data-ocid="title.new_game_button"]'))
+    .click();
   await button(page, "Pause").click();
   const settings = page.locator("details").filter({
     has: page.locator("summary", { hasText: "Display and sound" }),
@@ -20,9 +23,9 @@ test("Retry merges only local changes into preferences last saved by another tab
   page,
   context,
 }) => {
-  const panelA = await start(page);
   const other = await context.newPage();
-  const panelB = await start(other);
+  // Only boot overlaps. Keep the fault, edits and retries strictly ordered.
+  const [panelA, panelB] = await Promise.all([start(page), start(other)]);
   const large = panelA.getByRole("checkbox", { name: "Larger HUD text" });
   const shake = panelA.getByRole("checkbox", { name: "Camera shake" });
   const flashes = panelB.getByRole("checkbox", { name: "Hero flashes" });

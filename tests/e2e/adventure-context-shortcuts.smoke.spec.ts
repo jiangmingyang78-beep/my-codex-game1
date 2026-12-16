@@ -1,3 +1,4 @@
+import { holdKey } from "./hold-key";
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 
@@ -22,19 +23,12 @@ test("The controls explain why R looks up an item instead of inverting", async (
     "Return to Ink",
   ]) {
     const label = hud.getByText(new RegExp(name));
-    await expect
-      .poll(
-        async () => {
-          if (await label.isVisible()) return true;
-          await page.keyboard.press("c");
-          return label.isVisible();
-        },
-        { timeout: 9000, intervals: [120] },
-      )
-      .toBe(true);
+    await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+    await holdKey(page, "KeyC", () => expect(label).toBeVisible({ timeout: 9000 }));
   }
-  await page.keyboard.press("z");
-  await expect(hud.getByText("Cinnabar Seal", { exact: true })).toBeVisible();
+  const seal = hud.getByText("Cinnabar Seal", { exact: true });
+  await expect(seal).toHaveCount(0);
+  await holdKey(page, "KeyZ", () => expect(seal).toBeVisible());
   const berries = page
     .locator("[data-hud-hotbar]")
     .locator('[data-lookup-item="berry"]');
