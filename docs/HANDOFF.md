@@ -1,9 +1,9 @@
 # CI 安装与手动诊断 · Codex · ci/quality-efficiency
 
-- 基于 PR #58 d27e4e6，未提交或推送。变更行数（* ≥240）为工作流 check 184、ci 253*、ci-e2e 268*、health-diagnostics 47，ci-check.sh 122、decide.mjs 122、ci-push-dedup.md 60，另见 AI_HANDOFF.md。
+- 基于 PR #58 d27e4e6，首版 d7e0880 已推至草稿 #59。变更行数（* ≥240）为工作流 check 184、ci 253*、ci-e2e 268*、health-diagnostics 47，ci-check.sh 122、decide.mjs 122、ci-push-dedup.md 60，另见 AI_HANDOFF.md。
 - 原生 Ubuntu 安装锁定 Chromium shell，不再刷新 apt。手动 Fast Health 复用生产入口。保留正式门禁、Windows、游戏、测试、动态分片和部署规则。check.yml 与去重摘要同步维护。
-- 七项本地检查、1251 单测、预算、actionlint、桌面 8、移动 1、快速入口 6 均通过。1221+2 只核清单。完整矩阵及 GitHub 托管环境未跑。
-- 下一步验证托管镜像依赖与失败证据，再对照六片耗时。详见 [交接](AI_HANDOFF.md)。
+- 七项本地检查、1251 单测、预算、actionlint、桌面 8、移动 1、快速入口 6 均通过。1221+2 只核清单。首轮托管 Fast Health、两平台构建、性能及视觉均通过，生产 1219/1221。
+- 修正 forest-copperloop-inchworm.smoke.spec.ts（68 行）及 survival-chunk-stream.smoke.spec.ts（82 行）采样时序，零重试专项 4/4。下一步核对新 SHA 的完整矩阵。详见 [交接](AI_HANDOFF.md)。
 
 # 六类浏览器回归稳定性 · Codex · ci/stabilize-six
 

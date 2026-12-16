@@ -1,3 +1,10 @@
+# 草稿 #59 · 首轮托管验证与采样时序修复
+
+基于独立 ci/quality-efficiency 的 d7e0880，起始工作树干净。仅修改下列两项浏览器测试和交接，保留 #58。首轮 [Quality Gate](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49865823426) 生产 1219/1221，验收按预期阻断。Fast Health 6/6，Linux 和 Windows、视觉和性能通过。
+- 分片 4 的 forest-copperloop-inchworm 只采到两种高亮。地图 125 ms 量化与 400 ms 取样可能错过姿态。用 freezeBeforeLoad 隔离前页保存，原 3200 ms 内改 16 × 200 ms，仍要求至少三种且存档不变。
+- 分片 5 的 survival-chunk-stream 在松键后读到 5,16，Trace 中保存点击时已刷新为 4,16，重载也是 4,16。按 32 ms 推进受控时钟，在松键后覆盖 120 ms 小地图周期，保存和重载均核对同一坐标与幼苗。
+- 复验 pnpm exec playwright test survival-chunk-stream forest-copperloop-inchworm --workers=1 --retries=0 --repeat-each=2 通过 4/4。七项检查和生产校验通过，单测 1251/1251，六片清单与视觉计数不变。需在修复提交上复核 1221+2 和最终验收。禁止合并与部署。
+
 # CI 安装与手动诊断 · Codex · ci/quality-efficiency
 
 从干净的 PR #58 d27e4e638a6d05889b8176002cfd5b8f46677288 建立独立本地工作树。依赖未合并的 E0，main 仍为 d0f25ab。以下变更未提交、未推送。没有新 Actions 运行或部署。

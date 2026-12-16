@@ -1,22 +1,26 @@
 import { expect, test } from "./browser-fixture";
+import { freezeBeforeLoad } from "./fixture-clock";
 
 test("Copperloop Inchworm arches along a pine twig without changing the expedition save", async ({
   page,
 }) => {
   const key = "emberwood:forest-edge:v1";
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.install();
   await page.goto("/forest-edge.html");
+  await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();
+  await freezeBeforeLoad(page);
   const map = page.locator(".forest-map canvas");
   const place = async (minute: number, x: number, y = 13) => {
+    // Let the previous map flush its save before seeding the next scene.
+    if (new URL(page.url()).pathname !== "/env.json") await page.goto("/env.json");
     await page.evaluate(({ key, minute, x, y }) => {
       const state = JSON.parse(localStorage.getItem(key)!);
       Object.assign(state, { minute, player: { x, y }, night: null });
       localStorage.setItem(key, JSON.stringify(state));
     }, { key, minute, x, y });
-    await page.reload();
+    await page.goto("/forest-edge.html");
     await expect(page.locator(".forest-clock")).toContainText(
       String(Math.floor(minute / 60)).padStart(2, "0") +
         ":" + String(minute % 60).padStart(2, "0"),
@@ -45,8 +49,10 @@ test("Copperloop Inchworm arches along a pine twig without changing the expediti
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const poses = new Set<string>();
-  for (let i = 0; i < 8; i++) {
-    await page.clock.runFor(400);
+  // The map paints every 125 ms. Sample inside each 400 ms pose as well
+  // as at its boundary, keeping the same two full cycles.
+  for (let i = 0; i < 16; i++) {
+    await page.clock.runFor(200);
     const visible = await loop();
     expect(visible.length).toBeGreaterThan(0);
     poses.add(visible.join(","));

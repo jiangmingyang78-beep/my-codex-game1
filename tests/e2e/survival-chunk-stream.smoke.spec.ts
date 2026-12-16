@@ -1,3 +1,4 @@
+import { advanceSurvival, freezeBeforeLoad } from "./fixture-clock";
 import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
@@ -16,7 +17,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 	const saveKey = "emberwood-survival-1:g6-42";
 	const seedling = ["snow_berry_bush", 4, 14, 0, 0, 2, false, 0, 0, 1, 0, 0, false];
 	await saveButton.click();
-	await page.goto("/");
+	await freezeBeforeLoad(page);
 	await page.evaluate(
 		({ key, plant }) => {
 			const save = JSON.parse(localStorage.getItem(key)!);
@@ -26,6 +27,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 		{ key: saveKey, plant: seedling },
 	);
 	await launchSurvival(page);
+	await advanceSurvival(page, 256);
 	await expect(coordinates).toHaveText("5, 16");
 
 	async function expectSavedSeedling() {
@@ -50,6 +52,7 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 			await expect
 				.poll(
 					async () => {
+						await advanceSurvival(page, 128);
 						const [x, y] = (await coordinates.innerText())
 							.split(",")
 							.map(Number);
@@ -64,11 +67,15 @@ test("Keeps a planted seedling across a chunk seam and a save reload", async ({
 	}
 	await walk("d", (x, y) => x >= 22 && y === 16);
 	await walk("a", (x, y) => x <= 5 && y === 16);
+	// Draw the minimap after keyup (120 ms cadence) before recording the save position.
+	await advanceSurvival(page, 256);
 	const returned = await coordinates.innerText();
 	await saveButton.click();
 	await expect(page.locator("#message")).toContainText("saved");
+	await expect(coordinates).toHaveText(returned);
 	await expectSavedSeedling();
 	await page.reload();
+	await advanceSurvival(page, 256);
 	await expect(coordinates).toHaveText(returned);
 	await saveButton.click();
 	await expectSavedSeedling();
