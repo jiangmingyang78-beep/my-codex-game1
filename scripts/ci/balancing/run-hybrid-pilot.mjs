@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { advance, latest, checkDeadline, verifyDelays } from "./tail-grants.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -28,7 +28,7 @@ assert(Math.abs(share - 0.10) < 0.005);
 const fixed = assign(rows.map((r) => r.file).sort(), weights, slots.map(() => ({ predicted: 1 })), 1)
   .map((b) => b.files.map((file) => rows.find((r) => r.file === file)));
 
-function run(key, batch) {
+async function run(key, batch) {
   if (!batch.length) return { actual: [], overhead: 0 };
   const start = performance.now();
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
@@ -36,10 +36,14 @@ function run(key, batch) {
   delete env.ACTIONS_RUNTIME_TOKEN;
   delete env.GITHUB_TOKEN;
   const filters = batch.map((r) => r.file.replaceAll(".", "\\.") + "$");
-  const result = spawnSync(process.execPath, [cli, "test", ...filters, "--workers=1",
+  const result = spawn(process.execPath, [cli, "test", ...filters, "--workers=1",
     "--forbid-only", "--retries=0", "--reporter=list,github,json", "--output=results/" + key],
   { env, stdio: "inherit" });
-  assert.equal(result.status, 0, "Never reissue a possibly started batch");
+  const status = await new Promise((resolve, reject) => {
+    result.once("error", reject);
+    result.once("exit", resolve);
+  });
+  assert.equal(status, 0, "Never reissue a possibly started batch");
   const report = read(key + ".json");
   const actual = ids(readSelection(report, true));
   assert.deepEqual(actual, ids(batch));
@@ -67,16 +71,19 @@ async function worker() {
     return (await client.listArtifacts()).artifacts.filter((a) => a.name.startsWith(tag))
       .sort((a, b) => a.id - b.id).map((a) => a.name.slice(tag.length));
   }
+  const events = [];
+  let fixedDone = false;
   async function lead(key, timeout) {
     let code = "";
     let changed = performance.now();
     while (code.length < tail.length) {
       const requests = await list(key + "-ready");
-      const expired = performance.now() - changed >= timeout;
+      const expired = (key === "drill" || code.length > 0 || fixedDone) && performance.now() - changed >= timeout;
       const next = advance(code, requests, tail.length, expired);
       if (next !== code) {
         console.log(key, "grant", next, "after", code, "expired", expired);
         await send(key + "-" + next);
+        events.push({ key, next, expired, fixedDone });
         code = next;
         changed = performance.now();
       } else await sleep(500);
@@ -95,7 +102,13 @@ async function worker() {
     }
   }
   if (slot === 6) await sleep(10000);
-  const first = run("fixed", fixed[slot - 1]);
+  let first;
+  async function tests() {
+    if (slot === 1) await sleep(15000);
+    first = await run("fixed", fixed[slot - 1]);
+    fixedDone = true;
+    return consume();
+  }
   const results = [];
   async function consume() {
     let code = "";
@@ -123,14 +136,14 @@ async function worker() {
     }
   }
   // The broker runs on worker 1 alongside its asynchronous Playwright children.
-  const [code] = await Promise.all([consume(), slot === 1 && sleep(6000).then(() => lead("live", 24000))]);
+  const [code] = await Promise.all([tests(), slot === 1 && sleep(6000).then(() => lead("live", 24000))]);
   // No requests for this separate round. Exercise the actual deadline and static suffix.
   if (slot === 1) await lead("drill", 1500);
   const backupCode = await receive("drill", "", performance.now() + 90000);
   assert.equal(backupCode, "123456123456");
   const assigned = drill.filter((_, i) => Number(backupCode[i]) === slot);
-  const backup = run("drill", assigned);
-  writeFileSync("proof.json", JSON.stringify({ slot, first, code, results, backupCode, backup }));
+  const backup = await run("drill", assigned);
+  writeFileSync("proof.json", JSON.stringify({ slot, events, first, code, results, backupCode, backup }));
 }
 
 function audit(proofs) {
@@ -158,7 +171,7 @@ const [mode, code, offset] = process.argv.slice(2);
 if (["execute", "stop-before"].includes(mode)) {
   assert.equal(Number(code[offset]), slot);
   if (mode === "stop-before") process.exit(86);
-  writeFileSync("completed-" + offset + ".json", JSON.stringify(run("tail-" + offset, [tail[offset]])));
+  writeFileSync("completed-" + offset + ".json", JSON.stringify(await run("tail-" + offset, [tail[offset]])));
 } else if (mode === "worker") await worker();
 else if (mode === "audit") {
   const proofs = slots.map((i) => read("evidence/hybrid-proof-" + attempt + "-" + i + "/proof.json"));
@@ -170,6 +183,13 @@ else if (mode === "audit") {
     change(copy.find((p) => p.results.length).results);
     assert.throws(() => audit(copy));
   }
+  const events = proofs[0].events;
+  assert(events.some((e) => e.key === "drill" && e.expired));
+  assert(events.every((e) => e.key !== "live" || !e.expired));
+  assert(events.some((e) => e.key === "live" && !e.fixedDone), "No concurrent grant observed");
+  const times = proofs.flatMap((p) => p.results.map((r) => r.coordination + r.overhead));
+  console.log("Combined milliseconds", times);
+  assert(times.length === 12 && times.every((t) => t >= 0 && t <= 12000));
   console.log("Verified", expected.length, share, proofs[0].code);
 } else {
   assert.equal(mode, "validate");
