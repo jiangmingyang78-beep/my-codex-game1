@@ -1,4 +1,4 @@
-// node scripts/ci/balancing/replay-offline.mjs <audited 6-shard history with cohort.json> [seconds per extra launch ...]
+// node scripts/ci/balancing/run-replay-offline.mjs <audited 6-shard history with cohort.json> [seconds per extra launch ...]
 // No workflow outputs. Durations model test bodies + recorded start offsets + extra launches.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
