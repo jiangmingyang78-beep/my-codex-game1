@@ -1,17 +1,18 @@
+// Resolve the same module instances as the scene, even during lazy loading.
+// A computed Vite import can acquire ?import and create a second prototype.
+import { toVfxEvent } from "../src/core/vfxBridge";
+import { InputController } from "../src/game/input/InputController";
+import { RunSession } from "../src/game/session/RunSession";
+import { ToastManager } from "../src/game/ui/ToastManager";
+import { EntityViews } from "../src/game/world/EntityViews";
+
 export async function installProbe() {
-  const live = (path) =>
-    performance.getEntriesByType("resource").findLast((e) => new URL(e.name).pathname === path)?.name ?? path;
-  const { RunSession } = await import(live("/src/game/session/RunSession.ts"));
-  const { EntityViews } = await import(live("/src/game/world/EntityViews.ts"));
-  const { InputController } = await import(live("/src/game/input/InputController.ts"));
-  const { toVfxEvent } = await import(live("/src/core/vfxBridge.ts"));
   const q = (window.adventureQA = {
     session: null, texture: "", events: [], effects: [],
     steps: 0,
     inputCounts: { attack: 0, interact: 0, pause: 0 },
   });
   q.messages=[];
-  const {ToastManager}=await import(live("/src/game/ui/ToastManager.ts"));
   const push=ToastManager.prototype.push;
   ToastManager.prototype.push=function(input){
     const item=push.call(this,input);
