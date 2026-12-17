@@ -1,6 +1,8 @@
-// Pilot only. One existing worker publishes one immutable ownership map per round.
+// Pilot only. Worker 1 publishes immutable prefixes of one ownership map.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { advance, latest, checkDeadline, verifyDelays } from "./tail-grants.mjs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -14,24 +16,17 @@ const slots = [1, 2, 3, 4, 5, 6];
 const slot = Number(process.env.SLOT);
 const attempt = process.env.GITHUB_RUN_ATTEMPT;
 const ids = (rows) => rows.map((r) => r.id).sort();
-const { rows, drill, drillNative } = manifest;
-assert(!manifest.full && manifest.eligible && rows.length === 36 && drill.length === 12);
-assert.equal(new Set(ids(rows.concat(drill))).size, 48);
-const total = rows.reduce((ms, r) => ms + weights[r.file], 0);
-const tail = rows.toSorted((a, b) =>
-  Math.abs(weights[a.file] - total / 30) - Math.abs(weights[b.file] - total / 30)).slice(0, 3);
-const fraction = tail.reduce((ms, r) => ms + weights[r.file], 0) / total;
-assert(Math.abs(fraction - 0.1) < 0.015);
-const fixed = assign(rows.filter((r) => !tail.includes(r)).map((r) => r.file).sort(),
-  weights, slots.map(() => ({ predicted: 1 })), 1)
+const { rows, drill, tail } = manifest;
+verifyDelays();
+assert(!manifest.full && manifest.eligible && rows.length >= 36 && rows.length <= 48);
+assert(tail.length === 12 && drill.length === 12);
+const expected = ids([...rows, ...tail, ...drill]);
+assert.equal(new Set(expected).size, expected.length);
+const cost = (rs) => rs.reduce((ms, r) => ms + weights[r.file], 0);
+const share = cost(tail) / (cost(rows) + cost(tail));
+assert(Math.abs(share - 0.10) < 0.005);
+const fixed = assign(rows.map((r) => r.file).sort(), weights, slots.map(() => ({ predicted: 1 })), 1)
   .map((b) => b.files.map((file) => rows.find((r) => r.file === file)));
-const fallback = "static";
-function owners(code) {
-  if (code === fallback) return [1, 2, 3];
-  assert(/^[1-6]{3}$/.test(code) && new Set(code).size === 3);
-  return [...code].map(Number);
-}
-const selection = (code, i) => tail.filter((_, j) => owners(code)[j] === i);
 
 function run(key, batch) {
   if (!batch.length) return { actual: [], overhead: 0 };
@@ -63,111 +58,120 @@ async function worker() {
     "trial-tools/node_modules/@actions/artifact/lib/artifact.js"));
   const prefix = "hybrid-" + attempt + "-";
   async function send(name) {
-    writeFileSync("signal.txt", name);
-    await client.uploadArtifact(prefix + name, ["signal.txt"], ".", { retentionDays: 1 });
+    const path = name + ".txt";
+    writeFileSync(path, name);
+    await client.uploadArtifact(prefix + name, [path], ".", { retentionDays: 1 });
   }
-  async function poll(key, ms, choose) {
-    const end = performance.now() + ms;
-    do {
-      const tag = prefix + key + "-";
-      const messages = (await client.listArtifacts()).artifacts.filter((a) => a.name.startsWith(tag))
-        .sort((a, b) => a.id - b.id).map((a) => a.name.slice(tag.length));
-      assert.equal(new Set(messages).size, messages.length);
-      const value = choose(messages);
-      if (value) return value;
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    } while (performance.now() < end);
+  async function list(key) {
+    const tag = prefix + key + "-";
+    return (await client.listArtifacts()).artifacts.filter((a) => a.name.startsWith(tag))
+      .sort((a, b) => a.id - b.id).map((a) => a.name.slice(tag.length));
   }
-  async function agree(key, drill) {
-    if (slot === 1) {
-      const code = await poll("ready", drill ? 1500 : 12000, (list) => {
-        assert(list.every((s) => /^[1-6]$/.test(s)));
-        // Hide registrations in the second round to force the same timeout path.
-        if (!drill && list.length >= 3) return list.slice(0, 3).join("");
-      });
-      await send(key + "-" + (code ?? fallback));
+  async function lead(key, timeout) {
+    let code = "";
+    let changed = performance.now();
+    while (code.length < tail.length) {
+      const requests = await list(key + "-ready");
+      const expired = performance.now() - changed >= timeout;
+      const next = advance(code, requests, tail.length, expired);
+      if (next !== code) {
+        console.log(key, "grant", next, "after", code, "expired", expired);
+        await send(key + "-" + next);
+        code = next;
+        changed = performance.now();
+      } else await sleep(500);
     }
-    const code = await poll(key, 90000, (list) => {
-      assert(list.length <= 1);
-      return list[0];
-    });
-    assert(code, "No decision, never switch locally");
-    owners(code);
-    return code;
   }
+  async function receive(key, prior, deadline) {
+    for (;;) {
+      checkDeadline(performance.now(), deadline);
+      const code = latest((await list(key)).filter((s) => !s.startsWith("ready-")), tail.length);
+      checkDeadline(performance.now(), deadline);
+      if (code.length > prior.length) {
+        assert(code.startsWith(prior));
+        return code;
+      }
+      await sleep(500);
+    }
+  }
+  if (slot === 6) await sleep(10000);
   const first = run("fixed", fixed[slot - 1]);
-  const start = performance.now();
-  await send("ready-" + slot);
-  const code = await agree("grant", false);
-  const coordination = performance.now() - start;
-  const assigned = selection(code, slot);
-  // A known pre-launch child exit retains the same owner. No retry after launch.
-  const injected = owners(code)[0] === slot;
-  const launch = (mode) => spawnSync(process.execPath, [process.argv[1], mode, code], {
-    stdio: "inherit",
-  }).status;
-  if (injected) assert.equal(launch("stop-before"), 86);
-  const last = { actual: [], overhead: 0 };
-  if (assigned.length) {
-    const begin = performance.now();
-    assert.equal(launch("execute"), 0, "Lost child after authorization, do not resend");
-    Object.assign(last, read("completed.json"));
-    last.overhead = performance.now() - begin - last.duration;
+  const results = [];
+  async function consume() {
+    let code = "";
+    for (;;) {
+      const start = performance.now();
+      const seq = results.length + 1;
+      const pending = () => [...code].flatMap((s, i) => Number(s) === slot ? [i] : [])[seq - 1];
+      if (pending() === undefined && code.length < tail.length) await send("live-ready-" + slot + "-" + seq);
+      while (pending() === undefined && code.length < tail.length) {
+        code = await receive("live", code, start + 90000);
+      }
+      const index = pending();
+      if (index === undefined) return code;
+      const coordination = performance.now() - start;
+      const launch = (mode) => new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [process.argv[1], mode, code, String(index)], { stdio: "inherit" });
+        child.once("error", reject);
+        child.once("exit", resolve);
+      });
+      if (index === 0) assert.equal(await launch("stop-before"), 86);
+      const begin = performance.now();
+      assert.equal(await launch("execute"), 0, "Do not reissue after launch");
+      const result = read("completed-" + index + ".json");
+      results.push({ ...result, index, coordination, overhead: performance.now() - begin - result.duration });
+    }
   }
-  const drillCode = await agree("drill", true);
-  assert.equal(drillCode, fallback);
-  const backup = run("drill", drillNative[slot - 1]);
-  const proof = { slot, code, drillCode, injected, coordination, first, last, backup };
-  writeFileSync("proof.json", JSON.stringify(proof));
-  console.log(JSON.stringify(proof));
+  // The broker runs on worker 1 alongside its asynchronous Playwright children.
+  const [code] = await Promise.all([consume(), slot === 1 && sleep(6000).then(() => lead("live", 24000))]);
+  // No requests for this separate round. Exercise the actual deadline and static suffix.
+  if (slot === 1) await lead("drill", 1500);
+  const backupCode = await receive("drill", "", performance.now() + 90000);
+  assert.equal(backupCode, "123456123456");
+  const assigned = drill.filter((_, i) => Number(backupCode[i]) === slot);
+  const backup = run("drill", assigned);
+  writeFileSync("proof.json", JSON.stringify({ slot, first, code, results, backupCode, backup }));
 }
 
 function audit(proofs) {
   assert.equal(proofs.length, 6);
-  const code = proofs[0].code;
+  const code = latest([proofs[0].code], 12);
+  assert.equal(code.length, 12);
   const all = [];
   for (const i of slots) {
     const p = proofs[i - 1];
     assert.equal(p.slot, i);
     assert.equal(p.code, code);
-    assert.equal(p.drillCode, fallback);
-    assert.equal(p.injected, owners(code)[0] === i);
+    assert.equal(p.backupCode, "123456123456");
     assert.deepEqual(p.first.actual, ids(fixed[i - 1]));
-    assert.deepEqual(p.last.actual, ids(selection(code, i)));
-    assert.deepEqual(p.backup.actual, ids(drillNative[i - 1]));
-    all.push(...p.first.actual, ...p.last.actual, ...p.backup.actual);
+    assert.deepEqual(p.backup.actual, ids(drill.filter((_, j) => j % 6 === i - 1)));
+    all.push(...p.first.actual, ...p.backup.actual);
+    for (const r of p.results) {
+      assert.equal(Number(code[r.index]), i);
+      assert.deepEqual(r.actual, ids([tail[r.index]]));
+      all.push(...r.actual);
+    }
   }
-  assert.deepEqual(all.sort(), ids(rows.concat(drill)));
+  assert.deepEqual(all.sort(), expected);
 }
-if (["execute", "stop-before"].includes(process.argv[2])) {
-  const batch = selection(process.argv[3], slot);
-  assert(batch.length === 1);
-  if (process.argv[2] === "stop-before") process.exit(86);
-  writeFileSync("completed.json", JSON.stringify(run("tail", batch)));
-} else if (process.argv[2] === "worker") await worker();
-else if (process.argv[2] === "audit") {
+const [mode, code, offset] = process.argv.slice(2);
+if (["execute", "stop-before"].includes(mode)) {
+  assert.equal(Number(code[offset]), slot);
+  if (mode === "stop-before") process.exit(86);
+  writeFileSync("completed-" + offset + ".json", JSON.stringify(run("tail-" + offset, [tail[offset]])));
+} else if (mode === "worker") await worker();
+else if (mode === "audit") {
   const proofs = slots.map((i) => read("evidence/hybrid-proof-" + attempt + "-" + i + "/proof.json"));
   audit(proofs);
-  const winner = owners(proofs[0].code)[0] - 1;
-  assert.throws(() => audit(proofs.toSpliced(winner, 1)));
-  for (const mutate of [
-    (p) => { p.last.actual = []; },
-    (p) => { p.last.actual.push(p.last.actual[0]); },
-    (p) => { p.code = "111"; },
+  for (const change of [
+    (r) => r.pop(), (r) => r.push(r[0]), (r) => { r[0].actual = []; },
   ]) {
     const copy = structuredClone(proofs);
-    mutate(copy[winner]);
+    change(copy.find((p) => p.results.length).results);
     assert.throws(() => audit(copy));
   }
-  console.log("48 unique tests verified, negative checks passed", fraction, proofs[0].code);
-  console.table(proofs.map((p) => [p.slot, p.coordination, p.last.overhead]));
-  assert.notEqual(proofs[0].code, fallback, "Fallback safe but dynamic path untested");
+  console.log("Verified", expected.length, share, proofs[0].code);
 } else {
-  assert.equal(process.argv[2], "validate");
-  for (const code of ["654", fallback]) audit(slots.map((i) => ({
-    slot: i, code, drillCode: fallback, injected: owners(code)[0] === i,
-    first: { actual: ids(fixed[i - 1]) }, last: { actual: ids(selection(code, i)) },
-    backup: { actual: ids(drillNative[i - 1]) },
-  })));
-  console.log("Planned tail share", fraction);
+  assert.equal(mode, "validate");
+  console.log("Tail share", share, "cases", expected.length);
 }

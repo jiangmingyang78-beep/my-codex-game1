@@ -10,6 +10,7 @@ permissions:
 # Explicit branch-only trial commits. No PR, schedule, or reusable gate entry point.
 env:
   SCOPE: pilot
+  HYBRID_SAMPLE: "12"
   TRIAL: scripts/ci/balancing/run-hybrid-pilot.mjs
 
 jobs:
@@ -31,6 +32,10 @@ jobs:
           cache: pnpm
       - &deps
         run: pnpm install --frozen-lockfile
+      - name: Package signaling library once
+        run: |
+          npm install --prefix "$RUNNER_TEMP/trial-tools" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
+          tar -czf signaling.tgz -C "$RUNNER_TEMP" trial-tools
       - run: pnpm build && pnpm check:production
         env:
           VITE_COMMIT_SHA: ${{ github.sha }}
@@ -42,6 +47,7 @@ jobs:
           name: inputs-${{ github.run_attempt }}
           path: |
             manifest.json
+            signaling.tgz
             src/frontend/dist/
           if-no-files-found: error
           retention-days: 1
@@ -72,8 +78,8 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: inputs-${{ github.run_attempt }}
-      - name: Install trial signaling library
-        run: npm install --prefix "$RUNNER_TEMP/trial-tools" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
+      - name: Unpack signaling library
+        run: tar -xzf signaling.tgz -C "$RUNNER_TEMP"
       - name: Run fixed portion, claim tail, exercise fallback
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
         with:

@@ -51,6 +51,17 @@ function prepare() {
     manifest.rows = sample.flatMap((a) => a.slice(0, 12)).flatMap((f) => groups.get(f));
     manifest.drill = sample.flatMap((a) => a.slice(12)).flatMap((f) => groups.get(f));
     assert.equal(new Set(ids([...manifest.rows, ...manifest.drill])).size, 48);
+    if (process.env.HYBRID_SAMPLE === "12") {
+      const used = new Set([...manifest.rows, ...manifest.drill].map((r) => r.file));
+      const extra = files.filter((f) => !used.has(f) && groups.get(f).length === 1 && data.weights[f] > 0)
+        .sort((a, b) => data.weights[a] - data.weights[b]);
+      manifest.tail = extra.slice(0, 12).map((f) => groups.get(f)[0]);
+      const cost = (rs) => rs.reduce((ms, r) => ms + data.weights[r.file], 0);
+      for (const f of extra.slice(12).filter((f) => data.weights[f] >= 8000)) {
+        if (cost(manifest.rows) >= 9 * cost(manifest.tail)) break;
+        manifest.rows.push(groups.get(f)[0]);
+      }
+    }
   }
   // Native is discovered by Playwright, including the small fallback exercise.
   for (const key of full ? ["rows"] : ["rows", "drill"]) {
