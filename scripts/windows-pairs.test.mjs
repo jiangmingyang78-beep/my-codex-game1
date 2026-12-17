@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { absoluteMonitor, comparePairs, schedule, validate } from "./lib/windows-pairs.mjs";
+import { absoluteMonitor, calibrate, classify, verifyControls, comparePairs, schedule, validate } from "./lib/windows-pairs.mjs";
 
 const ref = JSON.parse(readFileSync(new URL("./perf-baseline.json", import.meta.url), "utf8"));
 function fixture(ratios, base = 1) {
   return schedule.map((order, i) => {
     const a = base * [1, 2, 1, 2][i];
-    const p95 = { A: a, B: a * ratios[i], S: a * 1.5, L: a * 1.12, H: a * 1.20 };
+    const p95 = { N: a * (i === 1 || i === 2 ? 1.16 : 1.14), A: a, B: a * ratios[i], S: a * 1.5, L: a * 1.12, H: a * 1.20 };
     return Object.fromEntries([...order].map((key) => [key, p95[key]]));
   });
 }
@@ -54,7 +54,7 @@ test("reject workload, runtime, coverage or digest mismatches", () => {
 });
 
 test("each comparison occupies all four positions and runs on both sides of A", () => {
-  const orders = schedule.map((s) => s.replace("S", ""));
+  const orders = schedule.map((s) => s.replace(/[SN]/g, ""));
   for (const key of "ABLH") {
     assert.deepEqual(orders.map((s) => s.indexOf(key)).sort(), [0, 1, 2, 3]);
     if (key !== "A") assert.equal(orders.filter((s) => s.indexOf(key) < s.indexOf("A")).length, 2);
@@ -77,4 +77,26 @@ test("absolute breaches remain visible when common hardware speed cancels", () =
   assert.equal(trend.B.over, 4);
   assert.equal(comparePairs(rows, "B").result, "within-budget");
   assert.throws(() => absoluteMonitor(rows.slice(1), 0.47288));
+});
+
+test("measure changes per tick before ranking each distribution independently", () => {
+  const pre = [4, 1, 2, 3];
+  const post = [5, 2, 6, 4];
+  assert.deepEqual(calibrate(pre, post, 4, 6),
+    { pre: 4, post: 6, ratio: 1.5, deltaP95: 4, deltaMean: 1.75 });
+  for (const bad of [[], [1, 2, 6, 4], [5, NaN, 6, 4], [5, Infinity, 6, 4]]) {
+    assert.throws(() => calibrate(pre, bad, 4, 6));
+  }
+  assert.throws(() => calibrate(pre, post, 4, 5));
+});
+
+test("calibration cannot substitute for independent detection", () => {
+  const rows = fixture([1, 1, 1, 1]);
+  const checks = Object.fromEntries(["L", "N", "H", "S"].map((key) => [key, comparePairs(rows, key)]));
+  verifyControls(checks, checks);
+  for (const key of ["H", "N", "S"]) {
+    assert.throws(() => verifyControls(checks, { ...checks, [key]: checks.L }));
+  }
+  assert.throws(() => verifyControls({ ...checks, N: classify([1, 1.3, 1.3, 1]) }, checks));
+  assert.throws(() => classify([1, 1, 1, NaN]));
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 // Balanced positions for baseline, candidate, low and high controls.
 // The original strong control alternates ends.
-export const schedule = ["ABHLS", "SBLAH", "LHBAS", "SHALB"];
+export const schedule = ["NABHLS", "SBLAHN", "LHBASN", "NSHALB"];
 export const limit = 1.15;
 
 function median(values) {
@@ -25,7 +25,7 @@ export function validate(report, reference, runtime) {
 
 // Never pool ticks from different processes. A 2:2 split requires investigation.
 export function comparePairs(rounds, side) {
-  assert.ok(["B", "S", "L", "H"].includes(side));
+  assert.ok(["B", "S", "L", "H", "N"].includes(side));
   assert.equal(rounds.length, schedule.length);
   const ratios = Array.from(rounds, (round, i) => {
     assert.equal(Object.keys(round).join(""), schedule[i], "missing or reordered run");
@@ -34,6 +34,12 @@ export function comparePairs(rounds, side) {
     assert.ok(Number.isFinite(ratio) && ratio > 0);
     return ratio;
   });
+  return classify(ratios);
+}
+
+export function classify(ratios) {
+  assert.equal(ratios.length, schedule.length);
+  for (const value of ratios) assert.ok(Number.isFinite(value) && value > 0);
   const center = median(ratios);
   const above = ratios.filter((ratio) => ratio > limit).length;
   const mad = median(ratios.map((r) => Math.abs(r - center)));
@@ -57,4 +63,32 @@ export function absoluteMonitor(rounds, fixedMs) {
     summary[key] = { medianMs: median(values), over: values.filter((ms) => ms > fixedMs).length };
   }
   return { fixedMs, ...summary };
+}
+
+export function calibrate(before, after, ticks, reportP95) {
+  assert.equal(before.length, ticks);
+  assert.equal(after.length, ticks);
+  const delta = Array.from(before, (ms, i) => {
+    assert.ok(Number.isFinite(ms) && ms > 0 && Number.isFinite(after[i]) && after[i] > ms);
+    return after[i] - ms;
+  });
+  const p95 = (xs) => xs.toSorted((a, b) => a - b)[Math.ceil(ticks * 0.95) - 1];
+  const pre = p95(before);
+  const post = p95(after);
+  assert.equal(post, reportP95);
+  return { pre, post, ratio: post / pre, deltaP95: p95(delta),
+    deltaMean: delta.reduce((sum, ms) => sum + ms, 0) / ticks };
+}
+
+export function verifyControls(local, external) {
+  assert.ok(local.L.ratios.every((r) => r > 1 && r < limit), "low control not calibrated");
+  assert.ok(local.H.ratios.every((r) => r > limit), "high control not calibrated");
+  assert.ok(local.N.ratios.every((r) => Math.abs(r - limit) <= 0.02), "not near boundary");
+  assert.equal(local.N.above, 2, "expected a measured split");
+  for (const [key, expected] of Object.entries({
+    L: "within-budget", H: "regression", N: "inconclusive", S: "regression",
+  })) {
+    assert.equal(local[key].result, expected, "same-process " + key);
+    assert.equal(external[key].result, expected, "independent " + key);
+  }
 }
