@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797419945362,
+  "lastUpdate": 1797540584739,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -935,6 +935,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.23030799999992269,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "766bf3b0d20d5dda64c1d89491a80d082e86e5f1",
+          "message": "ci: set a 2.0 ms development budget for Adventure tick P95 (#64)\n\n* ci: set an independent 2 ms development budget for Adventure tick P95\n\n* test: include simulation budget cases in the existing unit suite",
+          "timestamp": "2026-12-17T15:23:03-05:00",
+          "tree_id": "4c1311412ccf995a65940b77ad9435878e451713",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/766bf3b0d20d5dda64c1d89491a80d082e86e5f1"
+        },
+        "date": 1797540584352,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3173828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1010.71484375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2627149999999574,
             "unit": "ms"
           }
         ]
