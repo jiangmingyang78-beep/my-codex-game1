@@ -192,7 +192,7 @@ test("A new camp with a failed first write becomes the recent world after saving
   await expect(world(page)).toHaveText("Seeds 52");
 });
 
-test("A damaged inventory cannot replace a camp and stale tabs retain other catalog entries", async ({ page, context }) => {
+test("Stale tabs retain camps registered in other catalog entries", async ({ page, context }) => {
   await seed52(page);
   const other = await context.newPage();
   // Open a different current slot so the catalog is stale but neither camp is.
@@ -206,7 +206,10 @@ test("A damaged inventory cannot replace a camp and stale tabs retain other cata
   await expect(world(page)).toHaveText("Seeds 53");
   const ids = JSON.parse((await read(page, "emberwood-worlds:g6"))!);
   expect(ids).toEqual(expect.arrayContaining(["52", "53", "54"]));
-  const bad = JSON.parse((await read(page))!);
+});
+
+test("A damaged inventory cannot replace a camp on cold start or reload", async ({ page }) => {
+  const bad = JSON.parse(await seed52(page));
   bad.survival.stock[Object.keys(bad.survival.stock)[0]] = -1;
   const raw = JSON.stringify(bad);
   await page.goto("/env.json");
