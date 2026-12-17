@@ -1,4 +1,4 @@
-name: Small hybrid pilot
+name: Hybrid browser trial
 
 on:
   push:
@@ -9,15 +9,18 @@ permissions:
 
 # Explicit branch-only trial commits. No PR, schedule, or reusable gate entry point.
 env:
-  SCOPE: pilot
+  SCOPE: >-
+    ${{ startsWith(github.event.head_commit.message, 'ci: full hybrid trial') && 'full' || 'pilot' }}
   HYBRID_SAMPLE: "12"
   TRIAL: scripts/ci/balancing/run-hybrid-pilot.mjs
 
 jobs:
   prepare:
-    if: "startsWith(github.event.head_commit.message, 'ci: small hybrid pilot')"
+    if: "startsWith(github.event.head_commit.message, 'ci: small hybrid pilot') || startsWith(github.event.head_commit.message, 'ci: full hybrid trial')"
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      slots: ${{ steps.plan.outputs.slots }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -39,7 +42,14 @@ jobs:
       - run: pnpm build && pnpm check:production
         env:
           VITE_COMMIT_SHA: ${{ github.sha }}
-      - run: |
+      - id: plan
+        shell: bash
+        run: |
+          if [[ "$SCOPE" == full ]]; then
+            echo 'slots=[1,2,3,4,5,6,7]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'slots=[1,2,3,4,5,6]' >> "$GITHUB_OUTPUT"
+          fi
           node scripts/ci/balancing/run-static-trial.mjs prepare
           node "$TRIAL" validate
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -56,17 +66,18 @@ jobs:
     needs: prepare
     runs-on: ubuntu-24.04
     name: worker-${{ matrix.slot }}
-    timeout-minutes: 12
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        slot: [1, 2, 3, 4, 5, 6]
+        slot: ${{ fromJSON(needs.prepare.outputs.slots) }}
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble
       options: --ipc=host
     env:
       SLOT: ${{ matrix.slot }}
-      E2E_TARGET: production
+      E2E_TARGET: ${{ matrix.slot == 7 && 'visual-snapshots' || 'production' }}
+      CI_SHARD: ${{ matrix.slot == 7 && 'visual-snapshots' || format('production-{0}', matrix.slot) }}
       VITE_COMMIT_SHA: ${{ github.sha }}
       PLAYWRIGHT_HTML_OPEN: never
     steps:
@@ -78,21 +89,50 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: inputs-${{ github.run_attempt }}
+      - name: Independent visual checks
+        if: matrix.slot == 7
+        run: |
+          node scripts/ci/balancing/run-static-trial.mjs before visual
+          PLAYWRIGHT_JSON_OUTPUT_NAME=results.json PLAYWRIGHT_HTML_OUTPUT_DIR=reports/visual pnpm exec playwright test --update-snapshots=none --forbid-only --workers=1 --retries=0 --reporter=list,github,html,json,./scripts/ci/playwright-timing-reporter.mjs --output=results/visual
+          node scripts/ci/balancing/run-static-trial.mjs after visual
+          cp proof/visual.json proof.json
       - name: Unpack signaling library
+        if: matrix.slot != 7
         run: tar -xzf signaling.tgz -C "$RUNNER_TEMP"
-      - name: Run fixed portion, claim tail, exercise fallback
+      - name: Run fixed portion and claim tail
+        if: matrix.slot != 7
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
         with:
           script: |
+            if (process.env.SCOPE === 'full')
+              await exec.exec("node", ["scripts/ci/balancing/run-static-trial.mjs", "sync"]);
             await exec.exec("node", [process.env.TRIAL, "worker"]);
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
           name: hybrid-proof-${{ github.run_attempt }}-${{ matrix.slot }}
-          path: |
-            proof.json
-            results/
+          path: proof.json
           if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() && env.SCOPE == 'full' }}
+        with:
+          name: measurements-${{ matrix.slot }}
+          path: |
+            timing-*.json
+            ci-timings/*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnostics-${{ matrix.slot }}
+          path: |
+            results/
+            reports/
+            fixed.json
+            tail-*.json
+            drill.json
+            results.json
+          if-no-files-found: warn
           retention-days: 7
   audit:
     needs: [prepare, browser]
