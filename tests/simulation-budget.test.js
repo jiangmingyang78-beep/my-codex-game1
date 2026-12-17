@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { checkSimulationBudget } from "./lib/simulation-budget.mjs";
+import { checkSimulationBudget } from "../scripts/lib/simulation-budget.mjs";
 
-const baseline = JSON.parse(readFileSync(new URL("./perf-baseline.json", import.meta.url), "utf8"));
+const baseline = JSON.parse(readFileSync("scripts/perf-baseline.json", "utf8"));
 const check = (changes) => checkSimulationBudget({ ...baseline, ...changes }, baseline);
 
 test("historical Windows measurement fits the development budget", () => {
