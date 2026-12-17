@@ -195,6 +195,8 @@ test("A new camp with a failed first write becomes the recent world after saving
 test("A damaged inventory cannot replace a camp and stale tabs retain other catalog entries", async ({ page, context }) => {
   await seed52(page);
   const other = await context.newPage();
+  // Open a different current slot so the catalog is stale but neither camp is.
+  await put(page, worldChoice, "55");
   await other.goto("/survival.html");
   await other.locator("#openWorld").click();
   await enterSeed(other, "54");
