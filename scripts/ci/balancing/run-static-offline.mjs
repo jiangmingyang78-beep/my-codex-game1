@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { discover } from "../../plan-browser-matrix.mjs";
 import { collect, readReports, train } from "./history.mjs";
+import { assign } from "./static-assignment.mjs";
 import { fit, withRunner } from "./normalize-offline.mjs";
 
 const [, , directory, jobsDir, sync = "10"] = process.argv;
@@ -30,19 +31,6 @@ function* extras(slots, n, start = 0) {
   for (let i = start; i <= slots.length - n; i++) {
     for (const rest of extras(slots, n - 1, i + 1)) yield [slots[i], ...rest];
   }
-}
-
-function assign(weights, slots, power) {
-  const bins = slots.map(({ predicted }) => ({ cost: predicted ** power, load: 0, files: [] }));
-  for (const file of files.toSorted((a, b) => weights[b] - weights[a])) {
-    const finish = (bin) => (bin.load + weights[file]) * bin.cost;
-    const target = bins.reduce((a, b) => finish(a) <= finish(b) ? a : b);
-    target.files.push(file);
-    target.load += weights[file];
-  }
-  assert(bins.every((bin) => bin.files.length));
-  assert.deepEqual(bins.flatMap((bin) => bin.files).sort(), files);
-  return bins;
 }
 
 // Replay other successful jobs relative to matrix start. With a common planning
@@ -100,7 +88,7 @@ for (const sample of samples) {
       const trials = [];
       for (const more of extras(slots, parts - 6)) {
         const runners = slots.concat(more);
-        const times = assign(weights, runners, power).map((bin, i) =>
+        const times = assign(files, weights, runners, power).map((bin, i) =>
           sum(bin.files.map((file) => costs.get(file))) * runners[i].observed +
           runners[i].overhead + (power ? syncMs : 0));
         trials.push({ times, wall: Math.max(visualMs, ...times), work: visualMs + sum(times) });
