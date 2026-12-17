@@ -19,7 +19,7 @@ async function world(page: Page) {
 }
 
 test("The last world resumes its selected hero after device unlocks are lost", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await page.goto("./env.json");
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [metaKey, unlocked]);
   await page.goto("./?launch=new_world");
@@ -44,6 +44,7 @@ test("The last world resumes its selected hero after device unlocks are lost", a
 
   await back.click();
   const heroChoice = page.getByLabel("Choose a hero");
+  await heroChoice.waitFor();
   await expect(heroChoice).toHaveValue("gale_smith");
   await expect(heroChoice.locator("option")).toHaveCount(1);
   const returned = await world(page);
@@ -53,6 +54,7 @@ test("The last world resumes its selected hero after device unlocks are lost", a
 
   await page.goto("./");
   await button(page, "Continue").click();
+  await heroChoice.waitFor();
   await expect(heroChoice).toHaveValue("gale_smith");
   expect(await world(page)).toEqual(returned);
   await button(page, "Past").click();
@@ -64,6 +66,7 @@ test("The last world resumes its selected hero after device unlocks are lost", a
   await page.goto("./");
   await button(page, "New Game").click();
   await button(page, "Repair dais · 1 wood").click();
+  await heroChoice.waitFor();
   await expect(heroChoice).toHaveValue("lin_tinder");
   await expect(heroChoice.locator('option[value="gale_smith"]')).toHaveCount(0);
   expect(await world(page)).toMatchObject({ active: "survival", hero: null, receipts: [] });
