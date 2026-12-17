@@ -136,6 +136,8 @@ test("F9 finds mythology assets, previews lighting or diffuse fallback, and audi
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/survival.html");
+  // The shortcut is installed after asynchronous Survival startup.
+  await expect(page.locator("#worldSeed")).toHaveText(/\S/);
   await page.keyboard.press("F9");
   const atlas = page.getByRole("dialog", { name: "Texture and Lighting Showcase" });
   await expect(atlas).toBeVisible();
