@@ -1,3 +1,9 @@
+# E0 存档安全修复 · 本地 2026-12-17
+
+[改动路径、行数和复验](handoffs/e0-save-integrity.md) · #58 33e0d09 → fix/e0-save-integrity，未推送。独立槽拒绝异常覆写，meta v1 锁内按局入账，v6 历史重访保留原英雄。
+七项通过，1264 单测、6 入口、8 冒烟、13 存储开发用例通过。生产新增 17/17、既有回归 23/23、导入及崩溃恢复 9/9，全组退出 0。
+锁定原槽字节检查、设备提交唯一入口及同世界回执约束。旧标签、无锁与 P2 触控偏好仍有风险。待授权复验完整 CI 与 Android。
+
 # CI 安装与手动诊断 · Codex · ci/quality-efficiency
 
 - 基于 PR #58 d27e4e6，首版 d7e0880 已推至草稿 #59。变更行数（* ≥240）为工作流 check 184、ci 253*、ci-e2e 268*、health-diagnostics 47，ci-check.sh 122、decide.mjs 122、ci-push-dedup.md 60，另见 AI_HANDOFF.md。
