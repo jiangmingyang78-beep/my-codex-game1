@@ -3,6 +3,7 @@ import {
   restoreDifficultyContracts,
 } from "@/systems/combat/difficultyContracts";
 import { simFeatures } from "./features/featureRegistry";
+import { metaRunCheckpoint, restoreMetaRunCheckpoint } from "./metaRunProgress";
 import { saveChecksum, saveReplacer, serializeWorld } from "./rleSaveCodec";
 import { serializeRngStreams } from "./rngStreams";
 import {
@@ -102,9 +103,12 @@ export function parseEnvelope(
 export function parseSnapshot(
   envelope: Extract<ParseEnvelope, { ok: true }>,
   systems: Systems,
+  { includeMetaProgress = true } = {},
 ): { ok: true; snapshot: RunState } | { ok: false; reason: string } {
   try {
     const snapshot = sanitizeRunState(envelope.state, systems);
+    if (includeMetaProgress)
+      restoreMetaRunCheckpoint(snapshot, envelope.state.metaRunProgress);
     restoreDifficultyContracts(
       snapshot,
       systems.data.difficultyContracts,
@@ -130,10 +134,21 @@ export function encodeRun(
   savedAt: number,
   portable = false,
   generation = playtestSaveGeneration,
+  { includeMetaProgress = true, countersOnly = false } = {},
 ): string {
   const { elements, ...dynamic } = state;
+  const progress = includeMetaProgress ? metaRunCheckpoint(state) : undefined;
+  const metaRunProgress =
+    progress &&
+    (countersOnly
+      ? { kills: progress.kills, consumables: progress.consumables }
+      : progress);
   const snapshot = serializeWorld(
-    { ...dynamic, rngStreams: serializeRngStreams(state) },
+    {
+      ...dynamic,
+      rngStreams: serializeRngStreams(state),
+      metaRunProgress,
+    },
     elements.saveLayers(),
   );
   const contracts = contractArchive(state);

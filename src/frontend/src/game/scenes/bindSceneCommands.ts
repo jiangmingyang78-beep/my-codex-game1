@@ -14,7 +14,7 @@ import {
   preserveSaveResult,
   saveBlockerAdvice,
 } from "../ui/manualSaveFeedback";
-import type { Screen } from "../ui/store";
+import { type Screen, uiStore } from "../ui/store";
 import { toast } from "../ui/toastBridge";
 
 function createEternalCommands(
@@ -88,6 +88,15 @@ export function bindSceneCommands(hooks: SceneCommandHooks): () => void {
       playSfx("ui");
       return result;
     }),
+    retryMeta: async () => {
+      const { result } = uiStore.get();
+      if (leaving || hooks.getScreen() !== "result" || !result?.metaUnsaved)
+        return false;
+      const saved = await session.retryMeta();
+      if (saved && !leaving && uiStore.get().result === result)
+        uiStore.set({ result: session.result() });
+      return saved;
+    },
     toTitle: async (discardUnsaved = false) => {
       if (leaving) return false;
       leaving = true;

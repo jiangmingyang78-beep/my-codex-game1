@@ -37,6 +37,13 @@ export function parseSurvivalFile(json: string, generation: number | null) {
     if (root.checksum !== saveChecksum([generation, payload]))
       throw new Error("The save checksum does not match.");
   }
+  const { id, payload: validated } = validateSurvivalPayload(payload);
+  deserializeWorld(validated.worldGrid);
+  return { id, payload: validated };
+}
+
+// Local checkpoints need the same structural checks without the portable file size cap.
+export function validateSurvivalPayload(payload: unknown) {
   if (
     !isRecord(payload) ||
     !isRecord(payload.survival) ||
@@ -76,6 +83,5 @@ export function parseSurvivalFile(json: string, generation: number | null) {
     )
   )
     throw new Error("The character or world data is invalid.");
-  deserializeWorld(payload.worldGrid);
   return { id: seed === null ? "classic" : String(seed), payload };
 }

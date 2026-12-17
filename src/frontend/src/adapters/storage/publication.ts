@@ -1,7 +1,8 @@
 import { saveChecksum } from "@/core/rleSaveCodec";
 import { type Journal, commitDescent, dispatch } from "@/timeline/events";
-import { id, integer } from "@/timeline/records";
-import type { DeviceProgress } from "@/timeline/types";
+import { id, integer, sameData } from "@/timeline/records";
+import type { DeviceProgress, Past } from "@/timeline/types";
+import type { Codecs, Shard } from "./codecs";
 import {
   type Intent,
   type Manifest,
@@ -26,11 +27,12 @@ export function fingerprint(intent: Intent, checksum: string) {
   ]);
 }
 
-export function plan(
+function plan(
   base: Base,
   scope: string,
   pending: Pending,
-  device: DeviceProgress,
+  device: () => DeviceProgress,
+  resumesPast: (form: Past) => boolean,
 ) {
   const { current, journal } = base;
   const { intent, pointer } = pending;
@@ -52,7 +54,7 @@ export function plan(
   if (kind === "transfer") {
     if (!current || current.active === shard || descent.txId !== txId)
       throw new Error("invalid transfer");
-    next = commitDescent(next, descent, device);
+    next = commitDescent(next, descent, device(), resumesPast);
   }
   const rev = expectedRev + 1;
   const shards = current?.shards ?? {
@@ -65,4 +67,56 @@ export function plan(
     ...(current?.transactions ?? []),
     tx,
   ]);
+}
+
+export type PublicationOptions = {
+  device: DeviceProgress | (() => DeviceProgress);
+  codecs: Codecs;
+  inspectPast?: (raw: string, form: Past) => unknown;
+};
+
+export function publicationPlan(
+  { device, codecs, inspectPast }: PublicationOptions,
+  scope: string,
+  base: () => Base,
+  payload: (current: Manifest, shard: Shard) => string,
+) {
+  function currentDevice() {
+    return typeof device === "function" ? device() : device;
+  }
+  function publishedPast(current: Manifest | null, form: Past) {
+    if (!current || !inspectPast || !current.shards.adventure) return null;
+    const arrival = current.receipts.find(
+      ({ request }) => request.route.targetForm.era === "past",
+    );
+    if (!sameData(arrival?.request.route.targetForm, form)) return null;
+    const raw = payload(current, "adventure");
+    inspectPast(raw, form);
+    return raw;
+  }
+  return {
+    planWrite(state: Base, pending: Pending, candidate: string) {
+      return plan(state, scope, pending, currentDevice, (form) => {
+        if (pending.intent.shard !== "adventure") return false;
+        const raw = publishedPast(state.current, form);
+        return raw !== null && codecs.adventure(raw) === candidate;
+      });
+    },
+    canResumePast(form: Past) {
+      try {
+        return publishedPast(base().current, form) !== null;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
+export function result(current: Manifest, txId: string, replayed: boolean) {
+  return {
+    status: "committed" as const,
+    replayed,
+    rev: current.rev,
+    receipt: current.receipts.find((r) => r.request.txId === txId),
+  };
 }

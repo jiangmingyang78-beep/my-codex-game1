@@ -59,6 +59,7 @@ export interface CraftView {
 }
 
 export interface ResultView {
+  metaUnsaved?: boolean;
   status: "won" | "dead" | "storm_lost";
   /** "Thenna" for eternity ; alkowtz it list */
   mode?: "eternal";

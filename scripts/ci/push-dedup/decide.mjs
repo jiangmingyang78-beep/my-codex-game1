@@ -114,9 +114,9 @@ export function sharedBuildSha(workflow, head) {
   const lines = workflow.replaceAll("\r\n", "\n");
   const common = "VITE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}";
   if (lines.split(common).length !== 3) return null;
-  // Pin the reviewed check.yml at e4aa0e7 except for the two build stamps.
+  // Pin the reviewed check.yml except for the two build stamps.
   // In particular, a commented-out setting or a different checkout must fail closed.
   const normalized = lines.replaceAll(common, "VITE_COMMIT_SHA: ${{ github.sha }}");
   const digest = createHash("sha256").update(normalized).digest("hex");
-  return digest === "a2d16614d3bba8d22e309ef3f10a86e87613f190f8d8d50c02cf44c45a757635" ? head : null;
+  return digest === "e075c2bd426c64390b7a47843af7d773486502f607c5854124df460f6614d45d" ? head : null;
 }

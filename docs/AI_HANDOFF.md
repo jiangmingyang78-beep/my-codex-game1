@@ -1,3 +1,46 @@
+# E0 存档安全修复 · 2026-12-17
+
+基于干净 #58 `33e0d09` 创建本地 `fix/e0-save-integrity`，未提交差异起始为空。代码 5115539，测试 73e0b43。修复异常生存槽、陈旧设备快照及合法世界失权三项阻断。未改 main、推送或部署。
+
+复现用隔离数据。种子 52 置坏后直启、自动保存和重开要保留原文。双标签结算及配额重试要保留两方进度，同局奖励一次。删除 Gale 的设备授权后继续同一世界、返回和重访，新世界必须仍锁。关键代码摘录如下。
+
+```ts
+if (!lock || !storage) return { ok: false as const };
+if (!update || meta.settledRunIds.includes(update.runId)) return result;
+return raw !== null && codecs.adventure(raw) === candidate;
+```
+
+七项退出 0，1264/1264 单测，生产、包体、黄金录像和 knip 通过。入口 6/6、smoke 8/8、开发存储 13/13。生产新增 17/17、既有回归 23/23、导入及崩溃恢复 9/9，全组退出 0。
+历史 v3/v4/v5 与线上样本通过。旧客户端、失败后关页、触控偏好及真机风险见[完整交接](handoffs/e0-save-integrity.md)。待另行授权运行完整托管门禁。
+
+# 草稿 #59 · HUD 按键同步
+
+基于干净的 92abe1c。[第二轮](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49873676854) 此前两例均通过，生产 1220/1221。分片 2 的 adventure-large-ink-hud 快照已到第四阶段，Z 后找不到印章。改用现有 holdKey，等待 data-ink-shift-ready 后逐次切换，印章达到原 12px 断言再松键。仅修改该测试与交接。
+本地 pnpm exec playwright test adventure-large-ink-hud --workers=1 --retries=0 --repeat-each=3 通过 3/3。七项检查、1251 单测和生产校验通过，六片及视觉计数不变。待新提交的完整门禁验收，保持草稿。
+
+# 草稿 #59 · 首轮托管验证与采样时序修复
+
+基于独立 ci/quality-efficiency 的 d7e0880，起始工作树干净。仅修改下列两项浏览器测试和交接，保留 #58。首轮 [Quality Gate](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49865823426) 生产 1219/1221，验收按预期阻断。Fast Health 6/6，Linux 和 Windows、视觉和性能通过。
+- 分片 4 的 forest-copperloop-inchworm 只采到两种高亮。地图 125 ms 量化与 400 ms 取样可能错过姿态。用 freezeBeforeLoad 隔离前页保存，原 3200 ms 内改 16 × 200 ms，仍要求至少三种且存档不变。
+- 分片 5 的 survival-chunk-stream 在松键后读到 5,16，Trace 中保存点击时已刷新为 4,16，重载也是 4,16。按 32 ms 推进受控时钟，在松键后覆盖 120 ms 小地图周期，保存和重载均核对同一坐标与幼苗。
+- 复验 pnpm exec playwright test survival-chunk-stream forest-copperloop-inchworm --workers=1 --retries=0 --repeat-each=2 通过 4/4。七项检查和生产校验通过，单测 1251/1251，六片清单与视觉计数不变。需在修复提交上复核 1221+2 和最终验收。禁止合并与部署。
+
+# CI 安装与手动诊断 · Codex · ci/quality-efficiency
+
+从干净的 PR #58 d27e4e638a6d05889b8176002cfd5b8f46677288 建立独立本地工作树。依赖未合并的 E0，main 仍为 d0f25ab。以下变更未提交、未推送。没有新 Actions 运行或部署。
+- 工作流行数（* ≥240）为 check.yml 184、ci.yml 253*、ci-e2e.yml 268*、health-diagnostics.yml 47。另改 tools/ci-check.sh 122、scripts/ci/push-dedup/decide.mjs 122、docs/ci-push-dedup.md 60 和两份交接。
+- 原生 Ubuntu 24.04 改用 pnpm exec playwright install --only-shell chromium。避免 apt 更新触发的[微软源 403](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49833408307/job/153547263653)。保留 Windows、生产矩阵容器、两平台 github.sha、预算、Artifact ID 验证、快照和部署规则。check.yml 与去重判定 SHA-256 必须一起审查和回退。
+- 手动 Fast Health 用 bash tools/ci-check.sh --fast，验证生产三入口、无测试钩子、桌面和触屏启动。失败返回原始命令状态，保留日志及可用的截图与跟踪 7 天。无参脚本仍跑完整诊断。正式验收始终由 Quality Gate 负责。
+- 验收环境为 Debian 13、Node 22.24.0、pnpm 10.26.1、Playwright 1.58.2。冻结安装后依次执行 pnpm typecheck、check、depcruise、validate:data、check:hygiene、test、build 均通过，单测 1251/1251。SWC、生产包、依赖和 gzip 预算、命令录像 3/3、桌面冒烟 8/8、移动限速 1/1 通过。Fast Health 本地热缓存 35.7 秒，6/6 零重试通过。
+- actionlint 1.7.12、bash -n、12 组模拟、去重测试 53/53 与篡改拒绝检查通过。node scripts/plan-browser-matrix.mjs 6 验证 1221 项生产清单无缺失或重叠，视觉独立 2 项。未执行完整 E2E、视觉更新、Windows 或托管 Ubuntu 冷启动。
+- [基线运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49852086859)入口安装 393 秒，其中系统包下载 378 秒。生产六片分别耗时 38:42、26:13、26:42、21:22、28:36、21:47。安装节约与总耗时须分开测量。
+- 下一步获授权后验证托管镜像系统库、字体与诊断失败证据，再用同 SHA 和同一构建 ID 做六片配对实验。当前不改变动态算法或任何验收阈值。
+
+# E0 · 本地 CI 集成候选 · 2026-12-16
+
+从干净的 origin/main d0f25ab 建立 e0-ci，测试提交 0685b62。仅改七个生产浏览器测试。恢复 #omenBody 可见与未伐木修渠对照，保留伐木路线。冒险双页只并发启动，C/Z 等 HUD，森林时钟在加载前冻结，窑炉按画布相对位置点击。
+七项检查通过，单测 1251/1251。单 worker 零重试，复测 18/18、三时代 6/6、入口 6/6。未推送。候选待远端矩阵、部署、Android 真机与所有者确认。详见[现场、命令与验收条件](handoffs/e0-ci-integration.md)。
+
 # PR #52 · Stage D 冲突处理
 
 起点 605a094，工作区干净。接入 main 97d11cb 后有 8 个冲突文件。保留 commands.ts 导出，移动实现沿用 `step(state: ForestState, delta: Point, asDeer = false)`。绘制缓存同时处理鹿、足迹、东岸水流和路径预览。保留营地两处绘制与三入口、存档契约。

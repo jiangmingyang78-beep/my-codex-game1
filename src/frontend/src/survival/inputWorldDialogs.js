@@ -9,6 +9,7 @@ import {
   readSurvivalComfort,
 } from "../systems/survivalTuning.ts";
 import { saveRetryHelp, withSaveWarning } from "./saveWarning.js";
+import { worldReadMessage } from "./survivalCheckpoints.js";
 
 export function bindInputWorldDialogs(deps) {
   const {
@@ -142,9 +143,16 @@ export function bindInputWorldDialogs(deps) {
     );
     presetHintAdded = true;
   });
-  $("closeWorld").addEventListener("click", () => $("worldDialog").close());
-  $("worldDialog").addEventListener("close", () => {
-    if (getState().phase === "worlds") {
+  const worldDialog = $("worldDialog");
+  $("closeWorld").addEventListener("click", () => {
+    if (!getState().survival) location.assign("./");
+    else worldDialog.close();
+  });
+  worldDialog.addEventListener("cancel", (event) => {
+    if (!getState().survival) event.preventDefault();
+  });
+  worldDialog.addEventListener("close", () => {
+    if (getState().phase === "worlds" && getState().survival) {
       setPhase("play");
       $("openWorld").focus();
     }
@@ -156,29 +164,44 @@ export function bindInputWorldDialogs(deps) {
     loadExisting = false,
   ) {
     if (getState().phase !== "worlds" || !validWorldId(id)) return;
-    const loadTarget = loadExisting && id !== getActiveWorld();
-    const saved = loadTarget ? readSave(id) : undefined;
-    if (loadTarget && !saved) {
-      $("worldFileStatus").textContent = "Could not read that saved world.";
+    const { survival } = getState();
+    const current = survival && id === getActiveWorld();
+    const status = current ? "valid" : readSave(id).status;
+    const fresh = status === "missing" || status === "retired";
+    if (status !== "valid" && (loadExisting || !fresh)) {
+      $("worldFileStatus").textContent =
+        loadExisting &&
+        (status === "damaged" || status === "missing") &&
+        survival
+          ? "Could not read that saved world."
+          : worldReadMessage(status);
       return;
     }
-    if (!writeSave(true)) {
+    if (survival && !writeSave(true)) {
       $("worldFileStatus").textContent =
         "World not switched. The current world could not be saved. Check browser storage permissions or free up space, then try again.";
       return;
     }
     $("worldDialog").close();
-    changeMode("survival", id, preset, saved);
+    changeMode("survival", id, preset);
   }
   $("loadWorld").addEventListener("click", () =>
     enterWorld($("savedWorlds").value, SURVIVAL_PRESETS.standard, true),
   );
-  $("createWorld").addEventListener("click", () =>
+  $("createWorld").addEventListener("click", () => {
+    let id;
+    try {
+      id = seedFromText(seedInput.value.trim());
+    } catch {
+      $("worldFileStatus").textContent =
+        "Could not find an unused seed. Check browser storage or enter a different seed.";
+      return;
+    }
     enterWorld(
-      seedFromText(seedInput.value.trim()),
+      id,
       SURVIVAL_PRESETS[$("survivalPreset").value] ?? SURVIVAL_PRESETS.standard,
-    ),
-  );
+    );
+  });
   seedInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();

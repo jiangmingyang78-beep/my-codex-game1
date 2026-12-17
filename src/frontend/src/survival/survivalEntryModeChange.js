@@ -32,26 +32,38 @@ export function createSurvivalEntryModeChange(run) {
       )
       .join("");
   }
-  function changeMode(
-    next,
-    worldId = run.getActiveWorld(),
-    preset = SURVIVAL_PRESETS.standard,
-    loadedSave = undefined,
-  ) {
+  function changeMode(next, worldId, preset = SURVIVAL_PRESETS.standard) {
     if (next !== run.mode) return;
+    let saved;
+    if (liveWorld) {
+      const raw = liveWorld.raw;
+      saved = raw ? run.hydrateLoadedSave(JSON.parse(raw)) : null;
+      if (raw && !saved) throw new Error("Invalid camp");
+      run.activateWorld({ id: worldId });
+    } else {
+      let target =
+        worldId === undefined ? run.initialWorld() : run.readSave(worldId);
+      if (target.status === "missing" && target.id === "classic") {
+        try {
+          target = run.readSave(run.randomWorldId());
+        } catch {
+          target = { id: target.id, status: "unreadable" };
+        }
+      }
+      const fresh =
+        target.status === "missing" ||
+        (target.status === "retired" && worldId !== undefined);
+      if (!fresh && target.status !== "valid") {
+        run.openWorldPicker(target);
+        return;
+      }
+      run.activateWorld(target);
+      saved = target.save;
+    }
     breadcrumb("Load Survival world");
     run.survivalViews.reset();
     run.resetHudState();
     run.clearNaturalHits();
-    run.setActiveWorld(worldId);
-    const saved = liveWorld
-      ? liveWorld.raw
-        ? run.hydrateLoadedSave(JSON.parse(liveWorld.raw))
-        : null
-      : (loadedSave ?? run.readSave());
-    if (liveWorld?.raw && !saved) throw new Error("Invalid camp");
-    if (!saved && run.getActiveWorld() === "classic")
-      run.setActiveWorld(run.randomWorldId());
     run.survival = saved?.survival ?? run.makeDefaultSurvival(preset);
     run.elementGrid = ElementGrid.fromLayers(
       run.survival.elements,
@@ -168,8 +180,8 @@ export function createSurvivalEntryModeChange(run) {
     }
     run.$("worldSeed").textContent = run.worldLabel(run.getActiveWorld());
     if (!liveWorld) {
-      run.registerWorld();
-      if (!fallen) run.writeSave();
+      if (fallen) run.registerWorld();
+      else run.writeSave();
     }
     run.saveTime = 0;
     run.clearSurvivalUiCache();

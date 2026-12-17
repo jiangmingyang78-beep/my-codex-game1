@@ -1,4 +1,5 @@
-import type { Command, Form, Route } from "@/timeline/types";
+import type { Command, DeviceProgress, Form, Route } from "@/timeline/types";
+import { requireUnlockedHero } from "@/timeline/validate";
 import { futureAdapter, prepareFuture } from "./futureAdapter";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
 import { type LiveWorld, installWorld } from "./liveWorld";
@@ -73,12 +74,6 @@ export async function startWorld(shard: Shard, intent: Intent) {
       current?.activeForm ?? { era: "present", kind: "survivor" };
     const initial = preview?.raw ?? raw;
     if (initial) inspect(shard, initial, form);
-    const past =
-      current?.activeForm.era === "past"
-        ? current.activeForm
-        : current?.receipts.find(
-            (r) => r.request.route.targetForm.era === "past",
-          )?.request.route.targetForm;
     mount(
       world,
       id,
@@ -86,9 +81,8 @@ export async function startWorld(shard: Shard, intent: Intent) {
       form,
       initial,
       current?.rev ?? 0,
-      past?.era === "past"
-        ? catalog.heroes.filter((h) => h.id === past.heroId)
-        : catalog.heroes,
+      catalog.travelHeroes(world, current, form),
+      catalog.device,
       preview,
     );
     return true;
@@ -110,7 +104,8 @@ function mount(
   form: Form,
   raw: string | null,
   initialRev: number,
-  heroes: Awaited<ReturnType<typeof directory>>["heroes"],
+  heroes: ReturnType<Awaited<ReturnType<typeof directory>>["travelHeroes"]>,
+  device: () => DeviceProgress,
   preview?: Preview,
 ) {
   let rev = initialRev;
@@ -183,6 +178,8 @@ function mount(
   }
   async function travel(target: Form, snapshot: () => string) {
     if (live.frozen) return;
+    if (target.era === "past")
+      requireUnlockedHero(target, device(), world.canResumePast);
     live.frozen = true;
     freezeSource();
     window.dispatchEvent(new Event("emberwood:freeze"));

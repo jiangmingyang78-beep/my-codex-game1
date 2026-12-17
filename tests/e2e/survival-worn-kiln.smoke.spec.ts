@@ -42,17 +42,21 @@ for (const unlocked of [false, true]) {
 		await expect(page.locator("#mapCoordinates")).toHaveText("5, 16");
 		const clickLocal = async (x: number, y: number) => {
 			const canvas = page.locator("#game");
-			const box = (await canvas.boundingBox())!;
-			const { width, height } = await canvas.evaluate(
+			// The dawn HUD can move the canvas between measuring and clicking.
+			const { width, height, clientWidth, clientHeight } = await canvas.evaluate(
 				(c: HTMLCanvasElement) => ({
 					width: c.width,
 					height: c.height,
+					clientWidth: c.clientWidth,
+					clientHeight: c.clientHeight,
 				}),
 			);
-			await page.mouse.click(
-				box.x + (0.5 + x / width) * box.width,
-				box.y + (0.5 + y / height) * box.height,
-			);
+			await canvas.click({
+				position: {
+					x: (0.5 + x / width) * clientWidth,
+					y: (0.5 + y / height) * clientHeight,
+				},
+			});
 		};
 		const read = () =>
 			page.evaluate(
@@ -80,6 +84,7 @@ for (const unlocked of [false, true]) {
 			stock: {},
 		});
 		await clickLocal(-16, 0);
+		await expect(page.locator("#storagePanel")).toBeVisible();
 		await expect(kilnStatus).toHaveText(
 			unlocked
 				? "Kiln Charcoal · 0% · Waiting · Need Wood ×2"

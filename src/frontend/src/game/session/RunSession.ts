@@ -2,20 +2,18 @@ import {
   type Command,
   EVT,
   type GameEvent,
-  type MetaState,
   type RunState,
   type SaveResult,
   type StepRequest,
   type StorageLike,
   type Systems,
-  applyRunEventsToMeta,
   createRun,
   getBrowserStorage,
   isHeroUnlocked,
-  loadMeta,
-  saveMeta,
 } from "@/core";
 import { clampStep } from "@/core/clock";
+import { collectMetaRunUpdate } from "@/core/metaRunProgress";
+import type { MetaLock } from "@/core/metaStorage";
 import { ReplayRunner } from "@/core/replayRunner";
 import { prepareRunPopulation } from "@/core/run";
 import { Simulation } from "@/core/simulation";
@@ -23,9 +21,9 @@ import { systemsForArena } from "@/core/systems";
 import { contractArchive } from "@/systems/combat/difficultyContracts";
 import { releasePopulation } from "@/systems/combat/spawnPopulation";
 import { buildEternalHud } from "@/systems/eternal/eternalHud";
-import type { EternalRecord } from "@/systems/eternal/eternalWorld";
 import { devFrame } from "../runtime/frameDelta";
 import { buildResultView } from "./resultView";
+import { RunMetaSession, browserMetaLock } from "./runMetaSession";
 import {
   type IRunModeAdapter,
   type StartMode,
@@ -43,6 +41,7 @@ export interface SessionOutput {
   unlockedCrossMode: string[];
   /** Result of an event-triggered autosave, excluding silent saves. */
   autosaved: Promise<SaveResult> | false;
+  metaSaved?: Promise<boolean>;
 }
 
 const AUTOSAVE_EVENTS = new Set<string>([
@@ -59,7 +58,7 @@ const AUTOSAVE_EVENTS = new Set<string>([
 /** Owns one run: the core RunState, persistence, meta notes and run statistics. */
 export class RunSession {
   readonly storage: StorageLike | null = getBrowserStorage();
-  readonly meta: MetaState;
+  private readonly device: RunMetaSession;
   /** Eternal Mode is a single-run mode: it never reads or writes the adventure save. */
   readonly eternal: boolean;
   readonly resumedFromSave: boolean;
@@ -70,14 +69,14 @@ export class RunSession {
   readonly tape?: ReplayRunner;
   enemiesDefeated: number;
   lastCause: string | null = null;
-  eternalRecord: EternalRecord | null = null;
-  #eternalRecordUnsaved = false;
+  private cleared = false;
 
   constructor(
     mode: StartMode,
     heroId?: string,
     newRunSavedAt?: number | null,
     difficultyContractIds?: readonly string[],
+    metaLock: MetaLock | undefined = browserMetaLock(),
   ) {
     this.adapter = createRunModeAdapter(mode);
     this.eternal = this.adapter.isEternal;
@@ -88,7 +87,7 @@ export class RunSession {
     );
     this.resumedFromSave = start.snapshot != null;
     this.startNotice = start.notice ?? null;
-    this.meta = loadMeta(this.storage);
+    this.device = new RunMetaSession(this.storage, metaLock);
     const selected =
       heroId && isHeroUnlocked(this.meta, heroId) ? heroId : undefined;
     const state =
@@ -98,12 +97,35 @@ export class RunSession {
     if (start.snapshot) prepareRunPopulation(state, systems);
     this.adapter.initialize?.(state, systems);
     this.simulation = new Simulation(state, systems, this.adapter.afterStep);
+    this.device.resume(state);
     if (import.meta.env.DEV)
       this.tape = ReplayRunner.record(
         this.simulation,
         300,
         this.resumedFromSave,
       );
+  }
+
+  get meta() {
+    return this.device.meta;
+  }
+
+  get eternalRecord() {
+    return this.device.record;
+  }
+
+  get metaUnsaved() {
+    return this.device.unsaved;
+  }
+
+  async retryMeta() {
+    const stored = await this.device.flush();
+    if (stored && !this.playing) this.clearSave();
+    return stored;
+  }
+
+  waitForMeta() {
+    return this.device.result;
   }
 
   get state(): Readonly<RunState> {
@@ -191,14 +213,24 @@ export class RunSession {
     return this.settle(this.simulation.state.drainEvents());
   }
 
+  private clearSave() {
+    if (this.cleared) return;
+    this.cleared = true;
+    this.adapter.clearSave?.(this.storage);
+  }
+
   /** Uses this run's own latest successful write as the next save revision. */
   async save(): Promise<SaveResult> {
-    return (
-      this.adapter.save?.(this.storage, this.state, this.sys) ?? {
-        ok: false,
-        reason: "run_ended",
-      }
-    );
+    const device = this.retryMeta();
+    if (!this.playing) await device;
+    const result = await (this.adapter.save?.(
+      this.storage,
+      this.state,
+      this.sys,
+    ) ?? ({ ok: false, reason: "run_ended" } as const));
+    return result.ok && !(await device)
+      ? { ok: false, reason: "storage_error" }
+      : result;
   }
 
   private settle(events: GameEvent[]): SessionOutput {
@@ -220,20 +252,20 @@ export class RunSession {
         silentSave = true;
       }
     }
-    const { unlockedNotes, unlockedHeroes, unlockedCrossMode, changed } =
-      applyRunEventsToMeta(this.meta, this.state, events, true);
-    const ended = events.some((e) => e.type === EVT.runEnded);
-    const result = ended
-      ? this.adapter.recordResult?.(this.meta, this.state)
-      : undefined;
-    if (result) this.eternalRecord = result.record;
-    if (changed || result?.changed)
-      if (!saveMeta(this.storage, this.meta) && result?.changed)
-        this.#eternalRecordUnsaved = true;
+    const update = collectMetaRunUpdate(this.state, events);
+    const ended = update?.bonus !== undefined;
+    const score = ended ? this.adapter.resultScore?.(this.state) : undefined;
+    const effects = update ? this.device.submit(update, score) : undefined;
+    const unlockedNotes = effects?.unlockedNotes ?? [];
+    const unlockedHeroes = effects?.unlockedHeroes ?? [];
+    const unlockedCrossMode = effects?.unlockedCrossMode ?? [];
+    const metaSaved = update ? this.device.result : undefined;
     let autosaved: SessionOutput["autosaved"] = false;
     if (ended) {
-      this.adapter.clearSave?.(this.storage);
-    } else if (wantSave || silentSave || changed) {
+      void metaSaved?.then((ok) => {
+        if (ok) this.clearSave();
+      });
+    } else if (wantSave || silentSave || effects?.changed) {
       const save = this.save();
       if (wantSave) autosaved = save;
     }
@@ -243,13 +275,16 @@ export class RunSession {
       unlockedHeroes,
       unlockedCrossMode,
       autosaved,
+      metaSaved,
     };
   }
 
   result() {
     const view = buildResultView(this);
-    if (this.#eternalRecordUnsaved)
+    if (this.device.recordUnsaved)
       view.epilogue = "New record not saved. Check browser storage.";
+    else if (!this.eternal && this.device.unsaved)
+      view.epilogue = "Device progress not saved. Check browser storage.";
     return view;
   }
 }

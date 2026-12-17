@@ -68,14 +68,14 @@ export function restoreMachine(
   fields(raw.journal, "worldId events");
   if (raw.journal.worldId !== worldId || !Array.isArray(raw.journal.events))
     throw new Error("wrong world");
-  const journal = restoreJournal(worldId, raw.journal.events, device);
+  const journal = restoreJournal(worldId, raw.journal.events);
   const base = initialMachine(journal);
   let next = base;
   if (raw.phase !== "IDLE" && raw.phase !== "ACTIVE") {
     const boundary = raw.phase === "RECOVERING" ? raw.resume : raw.phase;
     if (boundary !== "PREPARE" && boundary !== "STAGE" && boundary !== "COMMIT")
       throw new Error("invalid recovery boundary");
-    validateRequest(raw.pending, device);
+    validateRequest(raw.pending, boundary === "COMMIT" ? undefined : device);
     const pending = immutable(raw.pending);
     if (boundary === "COMMIT") {
       const last = journal.events.at(-1);
@@ -109,11 +109,11 @@ export function transition(
   }
   if (signal.type === "prepare") {
     const request = signal.request;
-    validateRequest(request, device);
     if (prior) {
       if (!sameData(request, prior.request)) throw new Error("txId conflict");
       return { state, receipt: prior };
     }
+    validateRequest(request, device);
     if ("pending" in state) throw new Error("pending descent");
     preflight(state.journal, request);
     return {

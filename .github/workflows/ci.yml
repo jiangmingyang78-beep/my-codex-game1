@@ -170,7 +170,7 @@ jobs:
           artifact-ids: ${{ needs.verify.outputs.dist }}
           merge-multiple: true
           path: src/frontend/dist
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - name: Smoke 3 entries x desktop 1280x720 + mobile landscape touch
         id: smoke
         run: pnpm test:gate

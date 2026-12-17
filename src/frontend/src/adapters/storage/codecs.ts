@@ -18,7 +18,10 @@ export const versions = {
   forest: 1,
 } as const;
 export type Shard = keyof typeof versions;
-export type Codecs = Record<Shard, (raw: string) => string>;
+export type Codecs = Record<
+  Shard,
+  (raw: string, importing?: boolean) => string
+>;
 
 // Use the same content registry and generation rules as the live modes.
 // Only the import boundary upgrades an older payload. Native cold data stays intact.
@@ -27,7 +30,7 @@ export function shardCodecs(
   codec: ReturnType<typeof createSaveCodec>,
 ): Codecs {
   return {
-    adventure(raw) {
+    adventure(raw, importing = false) {
       if (
         raw.length > MAX_IMPORT_BYTES ||
         (raw.length * 3 > MAX_IMPORT_BYTES &&
@@ -36,7 +39,11 @@ export function shardCodecs(
         throw new Error("too_large");
       const envelope = parseEnvelope(raw);
       if (!envelope.ok) throw new Error(envelope.reason);
-      const run = parseSnapshot(envelope, systems);
+      // A file cannot claim device rewards. Keep internal checkpoints during
+      // transfers, but never let an imported cursor affect transaction identity.
+      const run = parseSnapshot(envelope, systems, {
+        includeMetaProgress: !importing,
+      });
       if (!run.ok) throw new Error(run.reason);
       return encodeRun(run.snapshot, envelope.savedAt ?? 0, true);
     },

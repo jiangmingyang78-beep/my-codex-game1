@@ -42,8 +42,13 @@ async function lightLamp(page: Page) {
 		name: /Light the brass mirror lamp/,
 	});
 	await expect(light).toBeVisible();
-	await page.keyboard.press("e", { delay: 100 });
-	await expect(light).toBeHidden();
+	// Phaser samples JustDown on a game frame and clears it on keyup.
+	await page.keyboard.down("e");
+	try {
+		await expect(light).toBeHidden();
+	} finally {
+		await page.keyboard.up("e");
+	}
 }
 
 function actor(page: Page) {
