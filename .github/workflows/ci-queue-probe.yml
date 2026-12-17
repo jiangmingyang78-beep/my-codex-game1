@@ -54,6 +54,24 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  broker:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+      - *toolkit
+      - name: Grant each batch once to the next ready worker
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        env:
+          PRELAUNCH_EXIT: ${{ needs.prepare.outputs.prelaunch }}
+        with:
+          script: |
+            await exec.exec("node", ["scripts/ci/balancing/run-queue-probe.mjs", "broker"]);
+
   probe:
     needs: prepare
     runs-on: ubuntu-24.04
@@ -91,7 +109,7 @@ jobs:
           retention-days: 1
 
   audit:
-    needs: [prepare, probe]
+    needs: [prepare, broker, probe]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 4
@@ -109,4 +127,4 @@ jobs:
       - name: Require both workers and exact completion evidence
         run: |
           node scripts/ci/balancing/run-queue-probe.mjs verify
-          test "${{ needs.probe.result }}" = success
+          test "${{ needs.broker.result }}:${{ needs.probe.result }}" = success:success

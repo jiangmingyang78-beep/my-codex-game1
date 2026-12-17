@@ -43,38 +43,75 @@ function execute(i, expected) {
   return durations[0];
 }
 
+// GitHub permits identical artifact names across jobs. Only the broker grants work.
+// Every message has a single writer. A missing or ambiguous grant stops the run.
+async function channel() {
+  const { default: artifacts } = await import(join(process.env.RUNNER_TEMP, "probe-tools/node_modules/@actions/artifact/lib/artifact.js"));
+  const send = async (name, path, data) => {
+    writeFileSync(path, JSON.stringify(data));
+    await artifacts.uploadArtifact(name, [path], ".", { retentionDays: 1 });
+  };
+  const wait = async (matches) => {
+    const deadline = performance.now() + 180000;
+    while (performance.now() < deadline) {
+      const { artifacts: messages } = await artifacts.listArtifacts();
+      const found = messages.map((m) => m.name).filter(matches);
+      if (found.length) return found;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    throw new Error("Queue message timeout");
+  };
+  return { send, wait };
+}
+
+const request = (owner, seq) => "ready-" + process.env.GITHUB_RUN_ATTEMPT + "-" + owner + "-" + seq;
+const grant = (owner, seq) => prefix + "grant-" + owner + "-" + seq + "-";
+
+async function broker() {
+  assert.equal(process.env.PRELAUNCH_EXIT, "86");
+  const { send, wait } = await channel();
+  const next = new Map([["a", 0], ["b", 0]]);
+  for (let i = 0; i < files.length; i++) {
+    const ready = new Map([...next].map(([owner, seq]) => [request(owner, seq), owner]));
+    const [name] = await wait((key) => ready.has(key));
+    const owner = ready.get(name);
+    const seq = next.get(owner);
+    await send(grant(owner, seq) + i, (i ? "claim-" + i : "resume-0") + ".json", { owner, i, seq });
+    next.set(owner, seq + 1);
+  }
+  // Only the worker holding the next sequence number can consume its stop.
+  for (const [owner, seq] of next) await send(grant(owner, seq) + "stop", owner + "-stop.json", { seq });
+}
+
 async function worker(owner) {
   assert(["fault", "a", "b"].includes(owner));
-  if (owner !== "fault") assert.equal(process.env.PRELAUNCH_EXIT, "86");
-  const { default: artifacts } = await import(join(process.env.RUNNER_TEMP, "probe-tools/node_modules/@actions/artifact/lib/artifact.js"));
+  const { send, wait } = await channel();
+  if (owner === "fault") {
+    await send(prefix + "claim-0", "claim-0.json", { owner, i: 0 });
+    process.exit(86); // Never launch a test on this path.
+  }
   const expected = json("plan.json");
   const results = [];
-  let start = performance.now();
-  let conflicts = 0;
-  for (const [i, file] of files.entries()) {
-    assert.equal(expected[i].file, file);
-    // Only the supervised pre-launch exit can authorize a second claim for batch 0.
-    const name = i === 0 && owner !== "fault" ? "resume-0" : "claim-" + i;
-    const path = name + ".json";
-    writeFileSync(path, JSON.stringify({ owner, i }));
-    try {
-      await artifacts.uploadArtifact(prefix + name, [path], ".", { retentionDays: 1 });
-    } catch (error) {
-      if (owner === "fault" || !/\(409\) Conflict/.test(error.message)) throw error;
-      conflicts++;
-      continue;
+  for (let seq = 0; seq <= files.length; seq++) {
+    const start = performance.now();
+    await send(request(owner, seq), "ready.json", { owner, seq });
+    const key = grant(owner, seq);
+    const matches = await wait((name) => name.startsWith(key));
+    assert.equal(matches.length, 1);
+    const batch = matches[0].slice(key.length);
+    if (batch === "stop") {
+      writeFileSync(owner + ".json", JSON.stringify({ results, drain: performance.now() - start }));
+      return;
     }
-    if (owner === "fault") process.exit(86); // no Playwright invocation in this process
-    const claimed = performance.now();
+    const i = Number(batch);
+    assert(files[i] && expected[i].file === files[i] && !results.some((r) => r.i === i));
+    const claim = performance.now() - start;
     const body = execute(i, expected[i]);
-    const elapsed = performance.now() - start;
-    const row = { owner, i, id: expected[i].id, conflicts, claim: claimed - start, body, elapsed };
+    const row = { owner, i, seq, id: expected[i].id, claim, body, elapsed: performance.now() - start };
     console.log(JSON.stringify(row));
     results.push(row);
-    start = performance.now();
-    conflicts = 0;
   }
-  writeFileSync(owner + ".json", JSON.stringify({ results, drain: performance.now() - start, conflicts }));
+  throw new Error("Missing stop");
 }
 
 function verify() {
@@ -84,31 +121,35 @@ function verify() {
   assert.deepEqual(evidence("claim-0"), { owner: "fault", i: 0 });
   const workers = ["a", "b"].map((owner) => {
     const data = evidence(owner);
-    assert(data.results.length && data.results.every((row) => row.owner === owner));
+    assert(data.results.length && data.results.every((row, seq) => row.owner === owner && row.seq === seq));
+    assert.equal(evidence(owner + "-stop").seq, data.results.length);
     return data;
   });
   const rows = workers.flatMap((w) => w.results).sort((a, b) => a.i - b.i);
   const check = (actual) => {
     assert.deepEqual(actual.map((r) => r.i), files.map((_, i) => i));
     assert.deepEqual(actual.map((r) => r.id), expected.map((r) => r.id));
-    for (const { owner, i } of actual) assert.deepEqual(evidence(i ? "claim-" + i : "resume-0"), { owner, i });
+    for (const { owner, i, seq } of actual) {
+      assert.deepEqual(evidence(i ? "claim-" + i : "resume-0"), { owner, i, seq });
+    }
   };
   check(rows);
   assert.throws(() => check(rows.slice(1))); // missing completion after a claim
   assert.throws(() => check([...rows, rows[0]]));
-  assert.equal(readdirSync(dir).length, files.length + 3);
+  assert.equal(readdirSync(dir).length, files.length + 5);
   const timings = rows.map((r) => ({ ...r, overhead: r.elapsed - r.body }));
   console.table(timings);
-  console.log("End of queue", workers.map(({ drain, conflicts }) => ({ drain, conflicts })));
-  const lines = ["### Queue probe (ms)", "Batch | Worker | Conflicts | Claim | Test | Wall | Wall minus test",
+  console.log("End of queue", workers.map((w) => w.drain));
+  const lines = ["### Queue probe (ms)", "Batch | Worker | Sequence | Claim | Test | Wall | Wall minus test",
     "---|---|---|---|---|---|---", ...timings.map((r) =>
-      [r.i, r.owner, r.conflicts, ...[r.claim, r.body, r.elapsed, r.overhead].map(Math.round)].join(" | "))];
+      [r.i, r.owner, r.seq, ...[r.claim, r.body, r.elapsed, r.overhead].map(Math.round)].join(" | "))];
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
   assert(timings.every((r) => r.overhead <= 12000), "Batch overhead exceeded 12 seconds");
 }
 
 const [, , command, owner] = process.argv;
 if (command === "plan") plan();
+else if (command === "broker") await broker();
 else if (command === "worker") await worker(owner);
 else if (command === "verify") verify();
 else throw new Error("Unknown queue probe command");
