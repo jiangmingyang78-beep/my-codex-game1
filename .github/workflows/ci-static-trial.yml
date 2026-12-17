@@ -123,6 +123,8 @@ jobs:
           path: |
             reports/
             results/
+            decision.json
+            selected.txt
           include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
