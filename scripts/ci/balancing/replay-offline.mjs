@@ -1,4 +1,4 @@
-// node scripts/ci/balancing/replay-offline.mjs <audited 6-shard history with cohort.json>
+// node scripts/ci/balancing/replay-offline.mjs <audited 6-shard history with cohort.json> [seconds per extra launch ...]
 // No workflow outputs. Durations model test bodies + recorded start offsets + extra launches.
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -37,7 +37,9 @@ function simulate(costs, runners, overhead) {
   return { wall: Math.max(...finish), work: busy.reduce((a, b) => a + b) };
 }
 
-export function replayOffline(reports, counts) {
+export function replayOffline(reports, counts, launchCosts = [0, 20, 45]) {
+  assert(launchCosts.length && launchCosts.every((s) => Number.isFinite(s) && s >= 0),
+    "Expected nonnegative seconds per extra launch");
   const samples = collect(reports, 6, counts).map((s) => withRunner(s, reports));
   const files = [...counts.production.keys()].sort();
   const results = [];
@@ -74,7 +76,7 @@ export function replayOffline(reports, counts) {
       summarize(plan, allocation.bins, 0);
     }
     const queue = batches(files, model.normalized.weights);
-    for (const extra of [0, 20, 45]) summarize("dynamic18", queue, extra);
+    for (const extra of launchCosts) summarize("dynamic18", queue, extra);
   }
   assert(results.length, "Need a holdout after two complete eligible runs");
   return results;
@@ -86,5 +88,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const production = new Map([...groups].map(([file, rows]) => [file, rows.length]));
   const visual = discover("visual-snapshots", ["--update-snapshots=none"]).length;
   console.log("Offline estimates in minutes, production only. 720 runner orders per scenario.");
-  console.table(replayOffline(reports, { production, visual }));
+  const costs = process.argv.slice(3).map((arg) => arg.trim() ? Number(arg) : NaN);
+  console.table(replayOffline(reports, { production, visual }, costs.length ? costs : undefined));
 }
