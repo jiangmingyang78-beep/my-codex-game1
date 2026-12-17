@@ -90,8 +90,11 @@ jobs:
           MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'native' }}
         run: |
           case "$PARTS" in 6|12) ;; *) exit 1 ;; esac
-          if [[ "$MODE" != native && "$GITHUB_REF" != refs/heads/main ]]; then
-            echo 'Using native. Reviewed weights require main.' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$MODE" != native && "$GITHUB_REF" != refs/heads/main ]] &&
+             ! [[ "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+                  "$GITHUB_REF" == refs/heads/ci/balanced-sharding-speedup &&
+                  "$MODE" == balanced && "$PARTS" == 6 ]]; then
+            echo 'Using native. This ref is not enabled for the requested experiment.' >> "$GITHUB_STEP_SUMMARY"
             MODE=native
           fi
           if [[ "$MODE" == native ]]; then
