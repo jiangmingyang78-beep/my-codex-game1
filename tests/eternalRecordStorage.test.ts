@@ -15,14 +15,14 @@ function createSession(storage: StorageLike): RunSession {
 		configurable: true,
 	});
 	try {
-		return new RunSession("eternal");
+		return new RunSession("eternal", undefined, undefined, undefined, async (work) => work());
 	} finally {
 		if (old) Object.defineProperty(globalThis, "localStorage", old);
 		else Reflect.deleteProperty(globalThis, "localStorage");
 	}
 }
 
-test("only a failed write of a new Eternal best adds the storage warning", () => {
+test("only a failed write of a new Eternal best adds the storage warning", async () => {
 	for (const [block, previous, warned] of [
 		[true, 0, true],
 		[false, 0, false],
@@ -56,6 +56,7 @@ test("only a failed write of a new Eternal best adds the storage warning", () =>
 		runtime.combatElapsedSec = 12;
 		session.state.hero.hp = 0;
 		session.advance(1 / 30, {}, []);
+		await session.waitForMeta();
 		const result = session.result();
 		assert.equal(session.state.status, "dead");
 		assert.equal(result.epilogue === warning, warned);
@@ -71,4 +72,37 @@ test("only a failed write of a new Eternal best adds the storage warning", () =>
 		}
 		session.release();
 	}
+});
+
+
+test("an Eternal result can retry after a refused write and uses the newer device best", async () => {
+	const storage = createMemoryStorage();
+	const set = storage.setItem;
+	let refuse = true;
+	storage.setItem = (slot, value) => {
+		if (slot === key && refuse) throw new Error("fixture refused record storage");
+		set(slot, value);
+	};
+	const session = createSession(storage);
+	skipEternalPrep(session.state);
+	session.advance(1 / 30, {}, []);
+	const runtime = getEternalRuntime(session.state);
+	assert.ok(runtime);
+	runtime.combatElapsedSec = 12;
+	runtime.kills = 3;
+	session.state.hero.hp = 0;
+	session.advance(1 / 30, {}, []);
+	assert.equal(await session.waitForMeta(), false);
+	assert.equal(session.metaUnsaved, true);
+	assert.equal(session.result().epilogue, warning);
+	refuse = false;
+	storage.setItem(key, JSON.stringify({ schemaVersion: 1, eternalBestSec: 16, eternalBestKills: 2 }));
+	assert.equal(await session.retryMeta(), true);
+	assert.equal(session.metaUnsaved, false);
+	assert.notEqual(session.result().epilogue, warning);
+	assert.equal(session.eternalRecord?.bestSec, 16);
+	assert.equal(session.eternalRecord?.bestKills, 3);
+	assert.equal(session.eternalRecord?.improvement, "kills");
+	assert.equal(JSON.parse(storage.getItem(key)!).settledRunIds.length, 1);
+	session.release();
 });

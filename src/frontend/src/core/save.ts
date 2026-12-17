@@ -1,3 +1,5 @@
+import { loadMeta } from "./meta";
+import { capImportedMetaProgress } from "./metaRunProgress";
 import { prepareRunExport } from "./portableRunExport";
 import {
   MAX_IMPORT_BYTES,
@@ -125,6 +127,7 @@ export function importRunSave(
   if (!envelope.ok) return envelope;
   const parsed = parseSnapshot(envelope, systems);
   if (!parsed.ok) return parsed;
+  capImportedMetaProgress(parsed.snapshot, loadMeta(storage));
   return saveRun(storage, parsed.snapshot, systems, expectedSavedAt, committed);
 }
 

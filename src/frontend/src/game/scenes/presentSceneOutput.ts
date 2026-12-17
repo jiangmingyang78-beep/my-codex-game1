@@ -121,6 +121,15 @@ function handleOutput(
         toast.info("Automatically archived", "sys:autosave");
     });
   }
+  if (out.metaSaved) {
+    void out.metaSaved.then((ok) => {
+      if (!ok && session.playing)
+        toast.warn(
+          "Device progress not saved. Save again to retry.",
+          "warn:meta",
+        );
+    });
+  }
   for (const id of out.unlockedNotes)
     toast.gain(
       `Camp notebooks: ${CAMP_NOTE_TEXT[id]?.title ?? id}`,

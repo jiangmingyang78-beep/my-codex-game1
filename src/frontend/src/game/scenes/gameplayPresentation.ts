@@ -58,7 +58,10 @@ export function publishGameplayHud(
 }
 
 export function publishGameplayResult(session: RunSession): void {
-  uiStore.set({ result: session.result(), prompt: null, boonOffer: null });
+  void Promise.resolve(session.waitForMeta()).then(() => {
+    if (uiStore.get().screen === "result")
+      uiStore.set({ result: session.result(), prompt: null, boonOffer: null });
+  });
 }
 
 export function clearGameplayToasts(scene: Phaser.Scene): void {
