@@ -1,0 +1,148 @@
+name: Runner-aware browser trial
+
+on:
+  push:
+    branches: [ci/runner-aware-static]
+
+permissions:
+  contents: read
+
+# Explicit branch-only trial commits. No PR, schedule, or reusable gate entry point.
+env:
+  SCOPE: ${{ startsWith(github.event.head_commit.message, 'ci: full static trial') && 'full' || 'pilot' }}
+  TRIAL: scripts/ci/balancing/run-static-trial.mjs
+
+jobs:
+  prepare:
+    if: startsWith(github.event.head_commit.message, 'ci: pilot static trial') || startsWith(github.event.head_commit.message, 'ci: full static trial')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      slots: ${{ steps.plan.outputs.slots }}
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - &pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22
+          cache: pnpm
+      - &deps
+        run: pnpm install --frozen-lockfile
+      - run: pnpm build && pnpm check:production
+        env:
+          VITE_COMMIT_SHA: ${{ github.sha }}
+      - id: plan
+        run: |
+          node "$TRIAL" prepare
+          if [[ "$SCOPE" == full ]]; then
+            echo 'slots=[1,2,3,4,5,6,7]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'slots=[1,2,3,4,5,6]' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: inputs-${{ github.run_attempt }}
+          path: |
+            manifest.json
+            src/frontend/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  browser:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    name: ${{ matrix.slot == 7 && 'visual-snapshots' || format('production-{0}', matrix.slot) }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: ${{ fromJSON(needs.prepare.outputs.slots) }}
+    container:
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --ipc=host
+    env:
+      SLOT: ${{ matrix.slot }}
+      CI_SHARD: ${{ matrix.slot == 7 && 'visual-snapshots' || format('production-{0}', matrix.slot) }}
+      E2E_TARGET: ${{ matrix.slot == 7 && 'visual-snapshots' || 'production' }}
+      VITE_COMMIT_SHA: ${{ github.sha }}
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *deps
+      - &inputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: inputs-${{ github.run_attempt }}
+      - name: Install trial signaling library
+        if: matrix.slot != 7
+        run: npm install --prefix "$RUNNER_TEMP/trial-tools" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
+      - name: Agree on one assignment
+        if: matrix.slot != 7
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd
+        with:
+          script: |
+            await exec.exec("node", [process.env.TRIAL, "sync"]);
+      - name: Run selected tests and check exact IDs
+        shell: bash
+        run: |
+          keys=(rows)
+          if [[ "$SLOT" == 7 ]]; then keys=(visual)
+          elif [[ "$SCOPE" == pilot ]]; then keys+=(drill)
+          fi
+          for key in "${keys[@]}"; do
+            node "$TRIAL" before "$key"
+            selection=--test-list=selected.txt
+            if [[ "$key" == visual ]]; then selection=--update-snapshots=none; fi
+            export PLAYWRIGHT_HTML_OUTPUT_DIR="reports/$key"
+            PLAYWRIGHT_JSON_OUTPUT_NAME=results.json pnpm exec playwright test "$selection" --forbid-only --workers=1 --retries=0 \
+              --reporter=list,github,html,./scripts/ci/playwright-timing-reporter.mjs,json --output="results/$key"
+            node "$TRIAL" after "$key"
+            if [[ "$key" == rows && "$SCOPE" == pilot ]]; then
+              mv ci-timings/*.json ci-timings/pilot.json
+            fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: timing-${{ env.CI_SHARD }}-${{ github.run_attempt }}
+          path: ci-timings/*.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: report-${{ matrix.slot }}-${{ github.run_attempt }}
+          path: |
+            reports/
+            results/
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: proof-${{ github.run_attempt }}-${{ matrix.slot }}
+          path: proof/*.json
+          if-no-files-found: error
+  audit:
+    needs: [prepare, browser]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *deps
+      - *inputs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: proof-${{ github.run_attempt }}-*
+          path: evidence
+      - run: |
+          node "$TRIAL" audit
+          test "${{ needs.browser.result }}" = success
