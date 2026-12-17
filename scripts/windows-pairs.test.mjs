@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { comparePairs, schedule, validate } from "./lib/windows-pairs.mjs";
+import { absoluteMonitor, comparePairs, schedule, validate } from "./lib/windows-pairs.mjs";
 
 const ref = JSON.parse(readFileSync(new URL("./perf-baseline.json", import.meta.url), "utf8"));
 function fixture(ratios, base = 1) {
   return schedule.map((order, i) => {
     const a = base * [1, 2, 1, 2][i];
-    const p95 = { A: a, B: a * ratios[i], S: a * 1.5 };
+    const p95 = { A: a, B: a * ratios[i], S: a * 1.5, L: a * 1.12, H: a * 1.20 };
     return Object.fromEntries([...order].map((key) => [key, p95[key]]));
   });
 }
@@ -51,4 +51,30 @@ test("reject workload, runtime, coverage or digest mismatches", () => {
     assert.throws(() => validate({ ...ref, coverage }, ref, ref.runtime));
   }
   assert.throws(() => validate(ref, ref, { ...ref.runtime, cpu: "other" }));
+});
+
+test("each comparison occupies all four positions and runs on both sides of A", () => {
+  const orders = schedule.map((s) => s.replace("S", ""));
+  for (const key of "ABLH") {
+    assert.deepEqual(orders.map((s) => s.indexOf(key)).sort(), [0, 1, 2, 3]);
+    if (key !== "A") assert.equal(orders.filter((s) => s.indexOf(key) < s.indexOf("A")).length, 2);
+  }
+});
+
+test("noise spanning the threshold cannot produce a green vote", () => {
+  for (const ratios of [[1.08, 1.12, 1.14, 1.20], [1.1, 1.16, 1.18, 1.25]]) {
+    assert.equal(comparePairs(fixture(ratios), "B").result, "inconclusive");
+  }
+  const rows = fixture([1, 1, 1, 1]);
+  assert.equal(comparePairs(rows, "L").result, "within-budget");
+  assert.equal(comparePairs(rows, "H").result, "regression");
+});
+
+test("absolute breaches remain visible when common hardware speed cancels", () => {
+  const rows = fixture([1, 1, 1, 1], 0.5186);
+  const trend = absoluteMonitor(rows, ref.p95Ms * 1.15);
+  assert.equal(trend.A.over, 4);
+  assert.equal(trend.B.over, 4);
+  assert.equal(comparePairs(rows, "B").result, "within-budget");
+  assert.throws(() => absoluteMonitor(rows.slice(1), 0.47288));
 });

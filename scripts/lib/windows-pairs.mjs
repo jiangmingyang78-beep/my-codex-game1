@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
-// Each side runs first twice. The positive control also alternates ends.
-export const schedule = ["ABS", "SBA", "BAS", "SAB"];
+// Balanced positions for baseline, candidate, low and high controls.
+// The original strong control alternates ends.
+export const schedule = ["ABHLS", "SBLAH", "LHBAS", "SHALB"];
 export const limit = 1.15;
 
 function median(values) {
@@ -24,7 +25,7 @@ export function validate(report, reference, runtime) {
 
 // Never pool ticks from different processes. A 2:2 split requires investigation.
 export function comparePairs(rounds, side) {
-  assert.ok(side === "B" || side === "S");
+  assert.ok(["B", "S", "L", "H"].includes(side));
   assert.equal(rounds.length, schedule.length);
   const ratios = Array.from(rounds, (round, i) => {
     assert.equal(Object.keys(round).join(""), schedule[i], "missing or reordered run");
@@ -35,9 +36,25 @@ export function comparePairs(rounds, side) {
   });
   const center = median(ratios);
   const above = ratios.filter((ratio) => ratio > limit).length;
+  const mad = median(ratios.map((r) => Math.abs(r - center)));
+  const vote = above === 2 ? "inconclusive" : above > 2 ? "regression" : "within-budget";
+  // A sensitivity check, not a confidence interval. Never promote a split to a pass.
+  const uncertain = mad > 0 && Math.abs(center - limit) <= mad;
   return {
-    ratios, median: center, mad: median(ratios.map((r) => Math.abs(r - center))),
+    ratios, median: center, mad, vote,
     min: Math.min(...ratios), max: Math.max(...ratios), above, limit,
-    result: above === 2 ? "inconclusive" : above > 2 ? "regression" : "within-budget",
+    result: uncertain ? "inconclusive" : vote,
   };
+}
+
+export function absoluteMonitor(rounds, fixedMs) {
+  assert.ok(Number.isFinite(fixedMs) && fixedMs > 0);
+  assert.equal(rounds.length, schedule.length);
+  const summary = {};
+  for (const key of ["A", "B"]) {
+    const values = Array.from(rounds, (r) => r[key]);
+    assert.ok(values.every((ms) => Number.isFinite(ms) && ms > 0));
+    summary[key] = { medianMs: median(values), over: values.filter((ms) => ms > fixedMs).length };
+  }
+  return { fixedMs, ...summary };
 }
