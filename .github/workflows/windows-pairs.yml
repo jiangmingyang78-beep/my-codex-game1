@@ -1,0 +1,33 @@
+name: Windows paired simulation experiment
+
+on:
+  push:
+    branches: [ci/windows-perf-gate-stability]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Verify comparison rules
+        run: node --test scripts/windows-pairs.test.mjs
+      - name: Prepare the pinned main checkout
+        run: git worktree add --detach "$env:RUNNER_TEMP/bench-base" f3c40b10ee37d1dfc423a10d791e9b61bf5382ca
+      - name: Install candidate dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install baseline dependencies
+        run: pnpm --dir "$env:RUNNER_TEMP/bench-base" install --frozen-lockfile --prefer-offline
+      - name: Compare four interleaved pairs with positive controls
+        run: node scripts/windows-pairs.mjs "$env:RUNNER_TEMP/bench-base"
