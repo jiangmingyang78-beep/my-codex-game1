@@ -1,7 +1,6 @@
 // Experiment only. Keep every file on exactly one worker and one invocation.
 import assert from "node:assert/strict";
-import { assign } from "./static-assignment.mjs";
-import { batches } from "./run-replay-offline.mjs";
+import { assign, batches } from "./static-assignment.mjs";
 
 export function schedule(manifest, data, mode) {
   const { rows, rowsNative } = manifest;
