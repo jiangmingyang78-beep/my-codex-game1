@@ -34,6 +34,7 @@ export interface GameCommands {
   pause(): void;
   resume(): void;
   save(): Promise<boolean>;
+  retryMeta(): Promise<boolean>;
   toTitle(discardUnsaved?: boolean): Promise<boolean>;
   restart(): void;
   viewRecipe(recipeId: string): void;
@@ -64,6 +65,7 @@ function idleCommands(): GameCommands {
     pause: noop,
     resume: noop,
     save: async () => false,
+    retryMeta: async () => false,
     toTitle: async () => false,
     restart: noop,
     viewRecipe: noop,

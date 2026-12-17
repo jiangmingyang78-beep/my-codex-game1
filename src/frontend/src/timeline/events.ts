@@ -11,8 +11,9 @@ import type {
   Descent,
   DeviceProgress,
   Form,
+  Past,
 } from "./types";
-import { validateCommand, validateEvent } from "./validate";
+import { validateCommand, validateEvent, validateRequest } from "./validate";
 
 export type Settlement = Readonly<{ request: Descent; relic?: RelicReceipt }>;
 export type Progress = Readonly<{
@@ -103,7 +104,6 @@ function append(
   world: Journal,
   incoming: readonly unknown[],
   mode: "commands" | "events",
-  device?: DeviceProgress,
 ) {
   let progress = progressOf(world);
   if (!Array.isArray(incoming)) throw new Error("invalid journal");
@@ -114,7 +114,7 @@ function append(
     const seq = events.length + 1;
     let entry: CausalEvent;
     if (mode === "events") {
-      validateEvent(raw, device);
+      validateEvent(raw);
       entry = raw;
     } else {
       validateCommand(raw);
@@ -174,15 +174,17 @@ export function dispatch(world: Journal, commands: readonly Command[]) {
 export function restoreJournal(
   worldId: string,
   events: readonly unknown[],
-  device: DeviceProgress = { metaUnlocks: [], unlockedHeroes: [] },
+  _device?: DeviceProgress,
 ) {
-  return append(newWorld(worldId), events, "events", device);
+  // A committed journey records a choice already made on this world.
+  return append(newWorld(worldId), events, "events");
 }
 
 export function commitDescent(
   world: Journal,
   request: Descent,
   device: DeviceProgress,
+  resumesPast?: (form: Past) => boolean,
 ) {
   // A retry refers to the original command, even after the world clock advances.
   const prior = verifiedEvents(world).find((e) => e.commandId === request.txId);
@@ -191,6 +193,7 @@ export function commitDescent(
       throw new Error("commandId conflict");
     return world;
   }
+  validateRequest(request, device, resumesPast);
   const seq = world.events.length + 1;
   return append(
     world,
@@ -206,7 +209,6 @@ export function commitDescent(
       },
     ],
     "events",
-    device,
   );
 }
 export function expandSlots(

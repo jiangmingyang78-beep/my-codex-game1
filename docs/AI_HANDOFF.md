@@ -1,3 +1,18 @@
+# E0 存档安全修复 · 2026-12-17
+
+基于干净 #58 `33e0d09` 创建本地 `fix/e0-save-integrity`，未提交差异起始为空。代码 5115539，测试 73e0b43。修复异常生存槽、陈旧设备快照及合法世界失权三项阻断。未改 main、推送或部署。
+
+复现用隔离数据。种子 52 置坏后直启、自动保存和重开要保留原文。双标签结算及配额重试要保留两方进度，同局奖励一次。删除 Gale 的设备授权后继续同一世界、返回和重访，新世界必须仍锁。关键代码摘录如下。
+
+```ts
+if (!lock || !storage) return { ok: false as const };
+if (!update || meta.settledRunIds.includes(update.runId)) return result;
+return raw !== null && codecs.adventure(raw) === candidate;
+```
+
+七项退出 0，1264/1264 单测，生产、包体、黄金录像和 knip 通过。入口 6/6、smoke 8/8、开发存储 13/13。生产新增 17/17、既有回归 23/23、导入及崩溃恢复 9/9，全组退出 0。
+历史 v3/v4/v5 与线上样本通过。旧客户端、失败后关页、触控偏好及真机风险见[完整交接](handoffs/e0-save-integrity.md)。待另行授权运行完整托管门禁。
+
 # 草稿 #59 · HUD 按键同步
 
 基于干净的 92abe1c。[第二轮](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49873676854) 此前两例均通过，生产 1220/1221。分片 2 的 adventure-large-ink-hud 快照已到第四阶段，Z 后找不到印章。改用现有 holdKey，等待 data-ink-shift-ready 后逐次切换，印章达到原 12px 断言再松键。仅修改该测试与交接。

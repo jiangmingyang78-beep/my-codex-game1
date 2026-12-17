@@ -13,7 +13,15 @@ export function prepareRunExport(
     ? { ok: false as const, reason: result }
     : {
         ok: true as const,
-        json: encodeRun(result.snapshot, result.snapshotSavedAt, true),
+        json: encodeRun(
+          result.snapshot,
+          result.snapshotSavedAt,
+          true,
+          undefined,
+          {
+            countersOnly: true,
+          },
+        ),
         fromBackup: result.fromBackup,
       };
 }

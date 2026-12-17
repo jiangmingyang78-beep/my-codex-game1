@@ -12,7 +12,7 @@ type Present = Readonly<{
   kind: "survivor";
   heroId?: never;
 }>;
-type Past = Readonly<{ era: "past"; kind: "hero"; heroId: HeroId }>;
+export type Past = Readonly<{ era: "past"; kind: "hero"; heroId: HeroId }>;
 type Future = Readonly<{ era: "future"; kind: "deer"; heroId?: never }>;
 export type Form = Present | Past | Future;
 export type Route = Readonly<

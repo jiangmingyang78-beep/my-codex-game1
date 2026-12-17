@@ -2,8 +2,7 @@ import { saveChecksum } from "@/core/rleSaveCodec";
 import type { StorageLike } from "@/core/storage";
 import { newWorld } from "@/timeline/events";
 import { id, immutable, sameData } from "@/timeline/records";
-import type { DeviceProgress } from "@/timeline/types";
-import { type Codecs, type Shard, portable } from "./codecs";
+import { type Shard, portable } from "./codecs";
 import { freezeSource } from "./freeze";
 import { type Exclusive, type Guard, browserLock, token } from "./lock";
 import {
@@ -18,26 +17,22 @@ import {
   readShard,
   shardName,
 } from "./manifest";
-import { type Base, fingerprint, plan } from "./publication";
-interface Options {
+import {
+  type Base,
+  type PublicationOptions,
+  fingerprint,
+  publicationPlan,
+  result,
+} from "./publication";
+interface Options extends PublicationOptions {
   worldId: string;
   env: string;
-  device: DeviceProgress;
-  codecs: Codecs;
   storage?: StorageLike;
   exclusive?: Exclusive;
   freeze?: () => () => void;
 }
-function result(current: Manifest, txId: string, replayed: boolean) {
-  return {
-    status: "committed" as const,
-    replayed,
-    rev: current.rev,
-    receipt: current.receipts.find((r) => r.request.txId === txId),
-  };
-}
 export function openWorld(options: Options) {
-  const { worldId, device, codecs } = options;
+  const { worldId, codecs } = options;
   const scope = namespace(worldId, options.env);
   const storage = options.storage ?? window.localStorage;
   const key = `${scope}:manifest`;
@@ -63,13 +58,14 @@ export function openWorld(options: Options) {
     observed = raw;
     return raw === null
       ? { raw, current: null, journal: newWorld(worldId) }
-      : { raw, ...readManifest(raw, key, scope, worldId, device) };
+      : { raw, ...readManifest(raw, key, scope, worldId) };
   }
   function payload(current: Manifest, shard: Shard) {
     const pointer = current.shards[shard];
     if (!pointer) throw new Error("unvisited shard");
     return readShard(storage, scope, shard, pointer, codecs);
   }
+  const planner = publicationPlan(options, scope, base, payload);
   function check(base: Base, guard: Guard) {
     guard();
     if (stale || storage.getItem(key) !== base.raw)
@@ -111,10 +107,10 @@ export function openWorld(options: Options) {
     }
   }
   function publish(state: Base, p: Pending, guard: Guard) {
-    verified(state, p);
-    const next = plan(state, scope, p, device);
+    const candidate = verified(state, p);
+    const next = planner.planWrite(state, p, candidate);
     const raw = pack(key, next);
-    readManifest(raw, key, scope, worldId, device);
+    readManifest(raw, key, scope, worldId);
     check(state, guard);
     if (storage.getItem(log) !== pack(log, p))
       throw new Error("pending changed");
@@ -166,12 +162,10 @@ export function openWorld(options: Options) {
       const { current } = state;
       const { shard, txId, kind } = intent;
       shardName(shard);
+      const encode = () => codecs[shard](raw, kind === "import");
       const previous = current?.transactions.find((t) => t.txId === txId);
       if (previous && current) {
-        if (
-          previous.digest !==
-          fingerprint(intent, saveChecksum(codecs[shard](raw)))
-        )
+        if (previous.digest !== fingerprint(intent, saveChecksum(encode())))
           throw new Error("txId conflict");
         return result(current, txId, true);
       }
@@ -183,7 +177,7 @@ export function openWorld(options: Options) {
       const release = (options.freeze ?? freezeSource)();
       let keep = false;
       try {
-        const candidate = codecs[shard](raw);
+        const candidate = encode();
         const pointer = pointerFor(
           current?.shards[shard] ?? null,
           shard,
@@ -198,7 +192,7 @@ export function openWorld(options: Options) {
         };
         const record = pack(log, p);
         readPending(log, record);
-        plan(state, scope, p, device);
+        planner.planWrite(state, p, candidate);
         check(state, guard);
         storage.setItem(`${scope}:${shard}:${pointer.slot}`, candidate);
         verified(state, p);
@@ -255,6 +249,7 @@ export function openWorld(options: Options) {
     const raw = verified(state, p);
     if (!sameData(pendingFor(state), p) || storage.getItem(key) !== state.raw)
       throw new Error("stale preview");
+    planner.planWrite(state, p, raw);
     return {
       status: "preview" as const,
       shard: p.intent.shard,
@@ -284,6 +279,7 @@ export function openWorld(options: Options) {
     write,
     target,
     abort,
+    canResumePast: planner.canResumePast,
     exportShard(shard: Shard) {
       shardName(shard);
       const { current } = base();
