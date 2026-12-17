@@ -9,12 +9,14 @@ permissions:
 
 # Explicit branch-only trial commits. No PR, schedule, or reusable gate entry point.
 env:
-  SCOPE: ${{ startsWith(github.event.head_commit.message, 'ci: full static trial') && 'full' || 'pilot' }}
+  SCOPE: >-
+    ${{ startsWith(github.event.head_commit.message, 'ci: full static trial') && 'full' || 'pilot' }}
   TRIAL: scripts/ci/balancing/run-static-trial.mjs
 
 jobs:
   prepare:
-    if: startsWith(github.event.head_commit.message, 'ci: pilot static trial') || startsWith(github.event.head_commit.message, 'ci: full static trial')
+    if: >-
+      startsWith(github.event.head_commit.message, 'ci: pilot static trial') || startsWith(github.event.head_commit.message, 'ci: full static trial')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
