@@ -9,8 +9,8 @@ import { saveRetryHelp } from "./saveWarning.js";
 class StaleWorldImportError extends Error {}
 
 export function createWorldFiles(
-  readRaw,
-  writeRaw,
+  readCheckpoint,
+  writeCheckpoint,
   hydrateLoadedSave,
   writeSave,
   activeId,
@@ -20,9 +20,18 @@ export function createWorldFiles(
       throw new Error(
         `Could not save the active world. ${saveRetryHelp} Then retry Export World.`,
       );
-    const raw = readRaw(id);
-    if (!raw) throw new Error("There is no world to export.");
-    return exportSurvivalFile(JSON.parse(raw), playtestSaveGeneration);
+    const { raw } = readCheckpoint(id);
+    if (raw === null) throw new Error("There is no world to export.");
+    let payload;
+    try {
+      payload = JSON.parse(raw);
+      if (hydrateLoadedSave(structuredClone(payload)))
+        return exportSurvivalFile(payload, playtestSaveGeneration);
+    } catch {
+      // Preserve the original bytes when the checkpoint cannot be decoded.
+      return raw;
+    }
+    return raw;
   }
 
   function prepareWorld(json) {
@@ -36,17 +45,26 @@ export function createWorldFiles(
         throw new Error("The file is not valid JSON.");
       throw error;
     }
-    return { ...decoded, previous: readRaw(decoded.id) };
+    return { ...decoded, previous: readCheckpoint(decoded.id) };
   }
 
   function commitWorld(prepared) {
-    if (prepared.id !== activeId() && !writeSave())
+    const current = activeId();
+    if (current && prepared.id !== current && !writeSave())
       throw new Error("Could not save the active world before switching.");
-    if (readRaw(prepared.id) !== prepared.previous)
+    const actual = readCheckpoint(prepared.id);
+    if (
+      actual.key !== prepared.previous.key ||
+      actual.raw !== prepared.previous.raw
+    )
       throw new StaleWorldImportError(
         "This world changed in another tab. Select the file again.",
       );
-    writeRaw(prepared.id, JSON.stringify(prepared.payload));
+    writeCheckpoint(
+      prepared.id,
+      prepared.previous,
+      JSON.stringify(prepared.payload),
+    );
   }
   return { exportWorld, prepareWorld, commitWorld };
 }
@@ -112,7 +130,7 @@ export function bindSurvivalWorldFiles($, files, loadWorld) {
       pending = files.prepareWorld(json);
       const label =
         pending.id === "classic" ? "Old Woodland" : `Seed ${pending.id}`;
-      const replacing = pending.previous !== null;
+      const replacing = pending.previous.raw !== null;
       $("worldImportPrompt").textContent = replacing
         ? `Replace the local world (${label}) with ${file.name}? This overwrites its saved progress.`
         : `Import a new world (${label}) from ${file.name}?`;

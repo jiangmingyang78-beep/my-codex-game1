@@ -2,6 +2,7 @@ import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { deserializeWorld } from "../core/rleSaveCodec.ts";
 import {
   encounterProgressForSave,
+  isRecord,
   playtestSaveGeneration,
 } from "../core/saveMigration.ts";
 import { readSurvivalCondition } from "../core/survivalCouplingSystem.ts";
@@ -108,7 +109,19 @@ export function createSaveCodec({
 
   function hydrateLoadedSave(state) {
     const loaded = state?.survival;
-    if (!loaded?.stock || !Number.isFinite(loaded.age) || !state.hero)
+    const hero = state?.hero;
+    if (
+      !isRecord(loaded?.stock) ||
+      !Number.isFinite(loaded.age) ||
+      loaded.age < 0 ||
+      !isRecord(hero) ||
+      ![hero.x, hero.y, hero.hp, hero.dx ?? 0, hero.dy ?? 1].every(
+        Number.isFinite,
+      ) ||
+      !isRecord(loaded.builds) ||
+      !isRecord(loaded.plots) ||
+      !Array.isArray(loaded.animals)
+    )
       return null;
 
     const { version } = state;
