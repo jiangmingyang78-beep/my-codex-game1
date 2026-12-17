@@ -1,3 +1,4 @@
+import "../tools/check-constitution.mjs";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

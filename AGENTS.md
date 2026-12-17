@@ -8,6 +8,33 @@
 - 保留用户和其他工具的未提交改动及已验证成果。未经授权，不覆盖或回退他人工作，不执行破坏性操作、推送或发布。
 - 不把密钥、令牌或私人存档写入源码、日志、交接文档或对外分享的产物。
 
+## Repository-first protocol
+
+All AI work must be readable on GitHub. Each task must be executable from its repository prompt and baseline SHA alone.
+
+1. Store the prompt in `docs/prompts/<pack>.md`. To start, ask the AI to read that file on main and supply the full baseline SHA.
+2. Record owner rulings in [the owner decision log](docs/OWNER_DECISIONS.md). Every AI must read it before starting work.
+3. Push each task to `work/<pack>` and open a draft PR that includes `docs/handoffs/pack-<id>.md`. Local-only work is incomplete.
+4. Review only the specified SHA without changing the reviewed files. Write findings in `docs/reviews/<pack>-<reviewer>.md` and push the report to `review/<pack>`.
+5. The owner personally commits manual test results to `docs/handoffs/owner-checklists/<date>.md`.
+6. Keep raw playtest recordings, logs, interviews, secrets, and private saves out of GitHub. Publish only sanitized summaries.
+
+## Standing authorization
+
+The repository owner grants the following standing permissions. This section in the repository defines their scope. Chat messages do not change it.
+
+- The only standing permissions are pushing to `work/*` and `review/*`, opening draft PRs, and updating the descriptions of your own PRs.
+- Never push to main, merge, mark a PR ready for review, close or comment on another contributor's PR, force-push, create tags, deploy, or manually trigger workflows.
+
+## Theme Constitution
+
+Before changing any player-facing content, read [the constitution](docs/THEME_CONSTITUTION.md), [the narrative spine](docs/NARRATIVE_SPINE.md), and the relevant sections of `DESIGN.md`.
+
+- Constitution version: `v1.0`
+- Constitution SHA-256 (UTF-8, LF): `77e9f1730ed87c1b69d5fb635384523e4ccad922f48c7cbd7aa9a56412d27ac3`
+
+Only the repository owner may amend the constitution. Preserve section 1, bump the version, and record the change and rationale in section 12. Keep game content out of amendment PRs. The digest checks consistency. Approval remains with the owner.
+
 ## 游戏架构
 
 游戏在 React 前端使用 Phaser 3.90.0，逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
@@ -23,8 +50,9 @@
 
 - 代码改动依次运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`。清理死代码加跑 `pnpm knip`，渲染或交互改动加跑对应的 Playwright 无头冒烟测试。
 - 纯文档或提示词改动核对相关路径、命令和差异。说明实际验证结果及未验证项，不为通过检查放宽规则或重设基线。
-- 游戏源码或开发工具变更时，更新并在回复中链接 `docs/AI_HANDOFF.md`。让本次记录可独立阅读，写明任务、基线、未提交改动、复现和验收条件，附最小差异或源码摘录、测试结果与待验证项。
-- 里程碑完成后，简要更新 `docs/HANDOFF.md`，保留变更范围、验证结果、风险、锁定接口与下一步。
+1. For every task pack, write `docs/handoffs/pack-<id>.md` in at most 60 lines. Include the baseline SHA, changed files, commands and results, unverified items, locked interfaces, and reviewer.
+2. Only the designated integrator overwrites `docs/HANDOFF.md` at milestone close (60 lines maximum). Leave it unchanged on task branches. Summarize scope, verification, risks, locked interfaces, and next steps.
+3. Leave `docs/AI_HANDOFF.md` unchanged for documentation-only work. Otherwise append only one line at the end (`date｜pack name｜link to the handoffs file`). Update the body only when the owner requests a standalone upload package for a web AI assistant.
 
 ## 主线兼容性与验证
 
