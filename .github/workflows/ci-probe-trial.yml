@@ -48,6 +48,7 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.58.2-noble
       options: --ipc=host
     env:
+      BASELINE_ONLY: ${{ startsWith(github.event.head_commit.message, 'ci: measure runner probes baseline') }}
       SLOT: ${{ matrix.slot }}
       E2E_TARGET: production
       PLAYWRIGHT_HTML_OPEN: never
@@ -74,6 +75,7 @@ jobs:
           args=('(adventure-silveroar-boatman|forest-alderlight-glow-worm|survival-miniature-beacon-raid|survival-plant-buff-details)\.smoke\.spec\.ts$' --grep 'hides at 32s in blizzard|Fern grove glow-worm is nocturnal|Beacon describes|F1 shows temporary plant boosts' --workers=1 --retries=0 --forbid-only)
           order=(A B)
           if (( SLOT % 2 == 0 )); then order=(B A); fi
+          if [[ "$BASELINE_ONLY" == true ]]; then order=(A); fi
           for arm in "${order[@]}"; do
             config=playwright.config.ts
             if [[ "$arm" == B ]]; then config=clock.config.ts; fi
@@ -81,7 +83,11 @@ jobs:
               --reporter=list,github,./scripts/ci/balancing/run-phase-profile.mjs
             mv .cache/phase-profile.json "$arm.json"
           done
-          node scripts/ci/balancing/run-runner-probe.mjs check
+          if [[ "$BASELINE_ONLY" == true ]]; then
+            node -e 'const a=require("./A.json");require("node:assert")(a.length===6 && new Set(a.map(t=>t.id)).size===6 && a.every(t=>t.status==="passed" && !t.retry))'
+          else
+            node scripts/ci/balancing/run-runner-probe.mjs check
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ !cancelled() }}
         with:
