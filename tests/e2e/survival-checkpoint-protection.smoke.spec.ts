@@ -164,3 +164,30 @@ test("Retired generation four can only create a current slot by explicitly enter
   expect(JSON.parse((await read(page))!).survival.generationVersion).toBe(6);
   expect(await read(page, legacySlot)).toBe(old);
 });
+
+test("A new camp with a failed first write becomes the recent world after saving again", async ({ page }) => {
+  await page.goto("/survival.html");
+  const prior = await read(page, worldChoice);
+  await page.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Reflect.set(window, "denyNewCamp", true);
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key && Reflect.get(window, "denyNewCamp"))
+        throw new DOMException("Test checkpoint storage full", "QuotaExceededError");
+      return write.call(this, name, value);
+    };
+  }, slot);
+
+  await page.locator("#openWorld").click();
+  await enterSeed(page, "52");
+  await expect(world(page)).toHaveText("Seeds 52");
+  expect(await read(page)).toBeNull();
+  expect(await read(page, worldChoice)).toBe(prior);
+
+  await page.evaluate(() => Reflect.set(window, "denyNewCamp", false));
+  await page.locator("#saveFarm").click();
+  await expect(page.locator("#message")).toHaveText("Survival progress saved.");
+  expect(await read(page, worldChoice)).toBe("52");
+  await page.reload();
+  await expect(world(page)).toHaveText("Seeds 52");
+});

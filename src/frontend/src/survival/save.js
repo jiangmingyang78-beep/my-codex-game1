@@ -37,6 +37,7 @@ export function createSurvivalSave(deps) {
   const knownWorlds = new Set();
   let activeWorld = "classic";
   let activeCheckpoint;
+  let registered = false;
 
   function collectWorlds(key) {
     const catalog = JSON.parse(localStorage.getItem(key) || "[]");
@@ -183,6 +184,7 @@ export function createSurvivalSave(deps) {
         activeCheckpoint,
         serialized,
       );
+      if (!registered) registerWorld();
       if (report) setMessage("Survival progress saved.");
       return true;
     } catch {
@@ -210,7 +212,11 @@ export function createSurvivalSave(deps) {
     try {
       localStorage.setItem(worldCatalogKey, JSON.stringify([...knownWorlds]));
       localStorage.setItem(worldChoiceKey, activeWorld);
-    } catch {}
+      registered = true;
+    } catch {
+      // The checkpoint is safe. Retry catalog registration with the next save.
+      registered = false;
+    }
   }
 
   function openWorldPicker(blocked) {
@@ -252,6 +258,7 @@ export function createSurvivalSave(deps) {
     activateWorld: ({ id, checkpoint }) => {
       activeWorld = id;
       activeCheckpoint = checkpoint;
+      registered = false;
     },
     initialWorld,
     worldLabel,

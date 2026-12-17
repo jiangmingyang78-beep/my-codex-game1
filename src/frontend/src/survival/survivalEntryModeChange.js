@@ -179,7 +179,10 @@ export function createSurvivalEntryModeChange(run) {
       }
     }
     run.$("worldSeed").textContent = run.worldLabel(run.getActiveWorld());
-    if (!liveWorld && (fallen || run.writeSave())) run.registerWorld();
+    if (!liveWorld) {
+      if (fallen) run.registerWorld();
+      else run.writeSave();
+    }
     run.saveTime = 0;
     run.clearSurvivalUiCache();
     for (const id of [
