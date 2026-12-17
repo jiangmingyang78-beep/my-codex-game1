@@ -31,9 +31,10 @@ export function watchTitleSave(ready: () => void): () => void {
       ready();
     });
   const { runKey, runBackupKey, metaKey } = loadGameData().balance.storage;
+  const readable = storage ?? getBrowserStorage({ requireWritable: false });
   const onStorage = (event: StorageEvent) => {
     if (
-      event.storageArea === storage &&
+      event.storageArea === readable &&
       (event.key === null ||
         event.key === runKey ||
         event.key === runBackupKey ||
@@ -56,12 +57,13 @@ export function refreshTitleInfo(): void {
     const { data } = sys;
     const load = loadRun(storage, sys);
     const snapshot = load.snapshot;
-    const meta = loadMeta(storage);
+    const readable = storage ?? getBrowserStorage({ requireWritable: false });
+    const meta = loadMeta(readable);
     const notes = meta.notes.map((id) => ({
       id,
       ...(CAMP_NOTE_TEXT[id] ?? { title: id, body: "" }),
     }));
-    const unlocked = readCrossModeUnlocks(storage);
+    const unlocked = readCrossModeUnlocks(readable);
     let crossModeUnlockCount = 0;
     let crossModeUnlockTotal = 0;
     for (const rule of META_UNLOCK_DEFS) {

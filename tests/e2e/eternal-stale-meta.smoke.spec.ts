@@ -135,3 +135,23 @@ test("A failed Eternal settlement can be retried without losing the other tab's 
   expect(saved.eternalBestKills).toBe(10);
   expect(saved.eternalBestSec).toBeGreaterThanOrEqual(1);
 });
+
+test("The title reads existing device records even when the storage probe cannot write", async ({ page }) => {
+  await page.goto("/env.json");
+  const before = JSON.stringify({ schemaVersion: 1, eternalBestSec: 900, eternalBestKills: 70 });
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, before]);
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === "emberwood-torch:probe")
+        throw new DOMException("Test quota full", "QuotaExceededError");
+      return write.call(this, name, value);
+    };
+  });
+  await page.goto("/");
+  await launchAdventure(page);
+  await expect(page.locator('[data-ocid="title.eternal_button"]')).toContainText(
+    "Best survival 15:00 · Most kills 70",
+  );
+  expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe(before);
+});
