@@ -34,13 +34,16 @@ export function createMemoryStorage(
 }
 
 /** localStorage when readable and writable, otherwise null (private mode, blocked, SSR). */
-export function getBrowserStorage(): StorageLike | null {
+export function getBrowserStorage({
+  requireWritable = true,
+} = {}): StorageLike | null {
   try {
     const storage: StorageLike | undefined = Reflect.get(
       globalThis,
       "localStorage",
     );
     if (!storage) return null;
+    if (!requireWritable) return storage;
     const probe = "emberwood-torch:probe";
     storage.setItem(probe, "1");
     storage.removeItem(probe);

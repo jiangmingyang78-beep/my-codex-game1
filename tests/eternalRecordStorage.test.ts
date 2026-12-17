@@ -106,3 +106,56 @@ test("an Eternal result can retry after a refused write and uses the newer devic
 	assert.equal(JSON.parse(storage.getItem(key)!).settledRunIds.length, 1);
 	session.release();
 });
+
+
+test("a quota refusal still describes the latest Eternal best to a tab with stale results", async () => {
+	const storage = createMemoryStorage();
+	const session = createSession(storage);
+	storage.setItem(key, JSON.stringify({ schemaVersion: 1, eternalBestSec: 30, eternalBestKills: 8 }));
+	const set = storage.setItem;
+	storage.setItem = (slot, value) => {
+		if (slot === key) throw new Error("fixture refused record storage");
+		set(slot, value);
+	};
+	skipEternalPrep(session.state);
+	session.advance(1 / 30, {}, []);
+	const runtime = getEternalRuntime(session.state);
+	assert.ok(runtime);
+	runtime.combatElapsedSec = 12;
+	session.state.hero.hp = 0;
+	session.advance(1 / 30, {}, []);
+	assert.equal(await session.waitForMeta(), false);
+	assert.equal(session.metaUnsaved, true);
+	assert.equal(session.eternalRecord?.bestSec, 30);
+	assert.equal(session.eternalRecord?.bestKills, 8);
+	assert.equal(session.eternalRecord?.newRecord, false);
+	assert.notEqual(session.result().epilogue, warning);
+	session.release();
+});
+
+
+test("a full storage area is still readable and a terminal save can retry when space returns", async () => {
+	const storage = createMemoryStorage({
+		[key]: JSON.stringify({ schemaVersion: 1, eternalBestSec: 10, unlockedHeroes: ["gale_smith"] }),
+	});
+	const set = storage.setItem;
+	storage.setItem = () => { throw new Error("quota at launch"); };
+	const session = createSession(storage);
+	assert.equal(session.meta.eternalBestSec, 10);
+	assert.ok(session.meta.unlockedHeroes.includes("gale_smith"));
+	skipEternalPrep(session.state);
+	session.advance(1 / 30, {}, []);
+	const runtime = getEternalRuntime(session.state);
+	assert.ok(runtime);
+	runtime.combatElapsedSec = 20;
+	session.state.hero.hp = 0;
+	session.advance(1 / 30, {}, []);
+	assert.equal(await session.waitForMeta(), false);
+	assert.equal(session.metaUnsaved, true);
+	assert.equal(session.result().epilogue, warning);
+	storage.setItem = set;
+	assert.equal(await session.retryMeta(), true);
+	assert.equal(session.metaUnsaved, false);
+	assert.equal(JSON.parse(storage.getItem(key)!).eternalBestSec, 20);
+	session.release();
+});

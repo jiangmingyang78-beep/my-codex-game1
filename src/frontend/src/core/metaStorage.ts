@@ -24,12 +24,17 @@ export function applyMetaUpdate(meta: MetaState, update: MetaUpdate) {
   return { ...run, score, changed: run.changed || Boolean(score?.changed) };
 }
 
+type MetaEffects = ReturnType<typeof applyMetaUpdate>;
+type CommitResult =
+  | { ok: true; meta: MetaState; effects: MetaEffects }
+  | { ok: false; effects?: MetaEffects };
+
 /** The lock serializes supported writers across tabs. A single setItem commits all progress. */
 export async function commitMetaUpdate(
   storage: StorageLike | null,
   lock: MetaLock | undefined,
   update: MetaUpdate,
-) {
+): Promise<CommitResult> {
   if (!lock || !storage) return { ok: false as const };
   try {
     return await lock(() => {
@@ -41,7 +46,11 @@ export async function commitMetaUpdate(
         const next = encodeMeta(document, meta);
         if (storage.getItem(META_STORAGE_KEY) !== before)
           return { ok: false as const };
-        storage.setItem(META_STORAGE_KEY, next);
+        try {
+          storage.setItem(META_STORAGE_KEY, next);
+        } catch {
+          return { ok: false as const, effects };
+        }
       }
       return { ok: true as const, meta, effects };
     });

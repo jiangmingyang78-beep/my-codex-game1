@@ -33,15 +33,17 @@ export class RunMetaSession {
   readonly meta;
   record?: EternalRecord;
   recordUnsaved = false;
+  private readonly storage: StorageLike | null;
   private pending?: MetaUpdate;
   private inFlight?: { update: MetaUpdate; promise: Promise<boolean> };
   private latest?: Promise<boolean>;
 
   constructor(
-    private readonly storage: StorageLike | null,
+    storage: StorageLike | null,
     private readonly lock: MetaLock | undefined,
   ) {
-    this.meta = loadMeta(storage);
+    this.storage = storage ?? getBrowserStorage({ requireWritable: false });
+    this.meta = loadMeta(this.storage);
   }
 
   resume(run: Readonly<RunState>) {
@@ -90,12 +92,13 @@ export class RunMetaSession {
 
   private async commit(update: MetaUpdate) {
     const result = await commitMetaUpdate(
-      this.storage ?? getBrowserStorage(),
+      this.storage ?? getBrowserStorage({ requireWritable: false }),
       this.lock ?? browserMetaLock(),
       update,
     );
     if (!result.ok) {
-      if (update.score && this.record?.newRecord) this.recordUnsaved = true;
+      if (result.effects?.score) this.record = result.effects.score.record;
+      if (update.score) this.recordUnsaved = this.record?.newRecord ?? false;
       return false;
     }
     if (result.effects.score) {
