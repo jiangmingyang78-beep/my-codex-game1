@@ -60,7 +60,11 @@ export function publishGameplayHud(
 export function publishGameplayResult(session: RunSession): void {
   void Promise.resolve(session.waitForMeta()).then(() => {
     if (uiStore.get().screen === "result")
-      uiStore.set({ result: session.result(), prompt: null, boonOffer: null });
+      uiStore.set({
+        result: { ...session.result(), metaUnsaved: session.metaUnsaved },
+        prompt: null,
+        boonOffer: null,
+      });
   });
 }
 

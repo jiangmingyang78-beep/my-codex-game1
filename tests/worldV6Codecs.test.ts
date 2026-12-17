@@ -111,3 +111,23 @@ test("fixed in-memory storage simulation and fresh handle load are measured sepa
     );
   }
 });
+
+test("A v6 file cannot credit device rewards, even on a repeated import", async () => {
+  const world = page("external");
+  const input = JSON.parse(encodeRun(createTestRun(), 17));
+  input.state.metaRunProgress = {
+    kills: 500,
+    consumables: 23,
+    bosses: ["beacon_keeper"],
+    notes: [],
+    unlocks: ["external"],
+  };
+  const raw = JSON.stringify(input);
+  const intent = { kind: "import", shard: "adventure", txId: "file", expectedRev: 0 } as const;
+  const result = await world.write(intent, raw);
+  assert.equal(result.status, "committed");
+  assert.equal(JSON.parse(world.load().raw!).state.metaRunProgress, undefined);
+  assert.deepEqual(await world.write(intent, raw), { ...result, replayed: true });
+  assert.equal(JSON.parse(codecs.adventure(raw)).state.metaRunProgress.kills, 500);
+  assert.equal(JSON.parse(world.exportShard("adventure")).state.metaRunProgress, undefined);
+});

@@ -40,11 +40,10 @@ export function createSurvivalSave(deps) {
   let registered = false;
 
   function collectWorlds(key) {
-    const catalog = JSON.parse(localStorage.getItem(key) || "[]");
-    if (Array.isArray(catalog)) {
-      for (const id of catalog) {
-        if (validWorldId(id)) knownWorlds.add(id);
-      }
+    const catalog = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(catalog)) throw new Error("Invalid world catalog");
+    for (const id of catalog) {
+      if (validWorldId(id)) knownWorlds.add(id);
     }
   }
 
@@ -210,6 +209,7 @@ export function createSurvivalSave(deps) {
   function registerWorld() {
     knownWorlds.add(activeWorld);
     try {
+      collectWorlds(worldCatalogKey);
       localStorage.setItem(worldCatalogKey, JSON.stringify([...knownWorlds]));
       localStorage.setItem(worldChoiceKey, activeWorld);
       registered = true;

@@ -1,11 +1,15 @@
 import { FeatureResultSlots } from "@/game/features/featureSlots";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PixelButton } from "./PixelButton";
 import { commands } from "./commands";
 import { useUi } from "./store";
 
 export function ResultScreen() {
   const result = useUi((s) => s.result);
+  const [retry, setRetry] = useState<"idle" | "busy" | "failed" | "saved">(
+    "idle",
+  );
+  const busy = retry === "busy";
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (result) panel.current?.focus({ preventScroll: true });
@@ -33,6 +37,26 @@ export function ResultScreen() {
           <p className="text-center text-sm text-foreground">{result.cause}</p>
         )}
         <p className="text-center text-sm text-foreground">{result.epilogue}</p>
+        {result.metaUnsaved && (
+          <div className="grid gap-2">
+            <p role="alert" className="text-center text-sm text-warning">
+              {retry === "failed" && "Save failed. "}
+              Unsaved progress may be lost if you leave. Check storage access
+              and free space, then retry.
+            </p>
+            <PixelButton
+              preserveFocus
+              disabled={busy}
+              onClick={async () => {
+                setRetry("busy");
+                setRetry((await commands.retryMeta()) ? "saved" : "failed");
+              }}
+            >
+              {busy ? "Saving…" : "Retry saving progress"}
+            </PixelButton>
+          </div>
+        )}
+        {retry === "saved" && <output>Device progress saved.</output>}
         {result.advice && (
           <p className="text-center text-sm text-warning">
             Next run: {result.advice}
@@ -55,6 +79,7 @@ export function ResultScreen() {
         )}
         <div className="flex items-center gap-3">
           <PixelButton
+            disabled={busy}
             onClick={() => commands.restart()}
             className="flex-1 py-3"
           >
@@ -64,6 +89,7 @@ export function ResultScreen() {
           </PixelButton>
           <PixelButton
             variant="ghost"
+            disabled={busy}
             onClick={() => commands.toTitle()}
             className="flex-1 py-3"
           >

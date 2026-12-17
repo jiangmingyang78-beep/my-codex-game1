@@ -191,3 +191,28 @@ test("A new camp with a failed first write becomes the recent world after saving
   await page.reload();
   await expect(world(page)).toHaveText("Seeds 52");
 });
+
+test("A damaged inventory cannot replace a camp and stale tabs retain other catalog entries", async ({ page, context }) => {
+  await seed52(page);
+  const other = await context.newPage();
+  await other.goto("/survival.html");
+  await other.locator("#openWorld").click();
+  await enterSeed(other, "54");
+  await expect(world(other)).toHaveText("Seeds 54");
+  await page.locator("#openWorld").click();
+  await enterSeed(page, "53");
+  await expect(world(page)).toHaveText("Seeds 53");
+  const ids = JSON.parse((await read(page, "emberwood-worlds:g6"))!);
+  expect(ids).toEqual(expect.arrayContaining(["52", "53", "54"]));
+  const bad = JSON.parse((await read(page))!);
+  bad.survival.stock[Object.keys(bad.survival.stock)[0]] = -1;
+  const raw = JSON.stringify(bad);
+  await page.goto("/env.json");
+  await put(page, slot, raw);
+  await put(page, worldChoice, "52");
+  await page.goto("/survival.html");
+  await expect(recovery(page)).toBeVisible();
+  await page.reload();
+  await expect(recovery(page)).toBeVisible();
+  expect(await read(page)).toBe(raw);
+});

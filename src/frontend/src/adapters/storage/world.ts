@@ -162,12 +162,10 @@ export function openWorld(options: Options) {
       const { current } = state;
       const { shard, txId, kind } = intent;
       shardName(shard);
+      const encode = () => codecs[shard](raw, kind === "import");
       const previous = current?.transactions.find((t) => t.txId === txId);
       if (previous && current) {
-        if (
-          previous.digest !==
-          fingerprint(intent, saveChecksum(codecs[shard](raw)))
-        )
+        if (previous.digest !== fingerprint(intent, saveChecksum(encode())))
           throw new Error("txId conflict");
         return result(current, txId, true);
       }
@@ -179,7 +177,7 @@ export function openWorld(options: Options) {
       const release = (options.freeze ?? freezeSource)();
       let keep = false;
       try {
-        const candidate = codecs[shard](raw);
+        const candidate = encode();
         const pointer = pointerFor(
           current?.shards[shard] ?? null,
           shard,
