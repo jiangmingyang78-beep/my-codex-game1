@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compareHybrid } from "./hybrid-offline.mjs";
 import { estimate, decide } from "./confidence-offline.mjs";
 import { discover, planBrowserMatrix } from "../../plan-browser-matrix.mjs";
 import { collect, readReports, train } from "./history.mjs";
@@ -11,13 +12,14 @@ import { fit, withRunner } from "./normalize-offline.mjs";
 const [, , directory, jobsDir, sync = "10"] = process.argv;
 const syncMs = Number(sync) * 1000;
 assert(directory && jobsDir && sync.trim() && Number.isFinite(syncMs) && syncMs >= 0,
-  "Usage: run-static-offline.mjs history-dir jobs-dir [sync-seconds] [--confidence]");
+  "Usage: run-static-offline.mjs history-dir jobs-dir [sync-seconds] [--confidence | --hybrid]");
 const reports = readReports(directory, 6);
 const groups = Map.groupBy(discover("production"), (row) => row.file);
 const production = new Map([...groups].map(([file, rows]) => [file, rows.length]));
 const visualRows = discover("visual-snapshots", ["--update-snapshots=none"]);
 const visual = visualRows.length;
-const confidence = process.argv[5] === "--confidence";
+const hybrid = process.argv[5] === "--hybrid";
+const confidence = hybrid || process.argv[5] === "--confidence";
 const native = [];
 if (confidence) {
   planBrowserMatrix(6, (target, shard) => {
@@ -99,6 +101,10 @@ for (const sample of samples) {
   });
   if (confidence) {
     const estimates = slots.map((slot) => estimate(model, samples, slot.cpu));
+    if (hybrid) {
+      rows.push(...compareHybrid({ run, files, weights, estimates, native, model, slots, costs, visualMs, syncMs }));
+      continue;
+    }
     const guarded = decide(files, weights, estimates, native);
     const strict = decide(files, weights, estimates.map((e) => e?.kind === "direct" ? e : undefined), native);
     const score = (bins) => {
@@ -139,6 +145,7 @@ for (const sample of samples) {
 assert(rows.length, "No eligible holdout");
 if (confidence) {
   console.log("Modeled wall/work minutes including visual. Use 0 extra sync for jobs already including sync.");
+  if (hybrid) console.log("No separate dispatcher included. dedicated = runner minutes with one full-duration dispatcher.");
   console.table(rows);
 } else {
   console.log("Modeled minutes incl. job overhead and visual. Power 0 = equal, 0.5 = partial, 1 = full.");

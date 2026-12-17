@@ -6,9 +6,9 @@ import { discover } from "../../plan-browser-matrix.mjs";
 import { balance, collect, readReports, train } from "./history.mjs";
 import { fit, withRunner } from "./normalize-offline.mjs";
 
-function batches(files, weights) {
-  // Target relative loads 18:17:...:1. Pack large files first, dispatch large batches first.
-  const queue = Array.from({ length: 18 }, (_, i) => ({ files: [], ms: 0, share: 18 - i }));
+export function batches(files, weights, count = 18) {
+  // Target descending shares, default 18:17:...:1. Pack large files first, dispatch large batches first.
+  const queue = Array.from({ length: count }, (_, i) => ({ files: [], ms: 0, share: count - i }));
   for (const file of files.toSorted((a, b) => weights[b] - weights[a])) {
     const bin = queue.reduce((a, b) => a.ms / a.share <= b.ms / b.share ? a : b);
     bin.files.push(file);
