@@ -1,4 +1,5 @@
 import {
+  isRecord,
   playtestSaveGeneration,
   scopedSaveKey,
 } from "../core/saveMigration.ts";
@@ -56,6 +57,21 @@ export function createSurvivalCheckpoints(generation, version, hydrate) {
         payload.survival.seed === (id === "classic" ? null : Number(id))
       )
         return { id, status: "retired", checkpoint };
+      const hero = payload?.hero;
+      const survival = payload?.survival;
+      if (
+        !isRecord(hero) ||
+        ![hero.x, hero.y, hero.hp, hero.dx ?? 0, hero.dy ?? 1].every(
+          Number.isFinite,
+        ) ||
+        !isRecord(survival?.stock) ||
+        !Number.isFinite(survival.age) ||
+        survival.age < 0 ||
+        !isRecord(survival.builds) ||
+        !isRecord(survival.plots) ||
+        !Array.isArray(survival.animals)
+      )
+        return { id, status: "damaged", checkpoint };
       const save = hydrate(payload);
       const seed = id === "classic" ? null : Number(id);
       if (save && save.survival.seed === seed)

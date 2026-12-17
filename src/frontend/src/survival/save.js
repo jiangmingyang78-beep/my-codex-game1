@@ -266,6 +266,7 @@ export function createSurvivalSave(deps) {
     openWorldPicker,
     files: createWorldFiles(
       readCheckpoint,
+      readSave,
       writeCheckpoint,
       hydrateLoadedSave,
       writeSave,

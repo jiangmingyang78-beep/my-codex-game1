@@ -10,6 +10,7 @@ class StaleWorldImportError extends Error {}
 
 export function createWorldFiles(
   readCheckpoint,
+  readSave,
   writeCheckpoint,
   hydrateLoadedSave,
   writeSave,
@@ -20,18 +21,13 @@ export function createWorldFiles(
       throw new Error(
         `Could not save the active world. ${saveRetryHelp} Then retry Export World.`,
       );
-    const { raw } = readCheckpoint(id);
+    const { checkpoint, status } = readSave(id);
+    if (!checkpoint) throw new Error("Could not access the world save.");
+    const { raw } = checkpoint;
     if (raw === null) throw new Error("There is no world to export.");
-    let payload;
-    try {
-      payload = JSON.parse(raw);
-      if (hydrateLoadedSave(structuredClone(payload)))
-        return exportSurvivalFile(payload, playtestSaveGeneration);
-    } catch {
-      // Preserve the original bytes when the checkpoint cannot be decoded.
-      return raw;
-    }
-    return raw;
+    return status === "valid"
+      ? exportSurvivalFile(JSON.parse(raw), playtestSaveGeneration)
+      : raw;
   }
 
   function prepareWorld(json) {
