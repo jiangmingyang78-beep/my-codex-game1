@@ -1,4 +1,4 @@
-import { setEastOpening } from "@/features/forestEdge/sim/deer";
+import { eastBank, setEastOpening } from "@/features/forestEdge/sim/deer";
 import type { Journal } from "@/timeline/events";
 import {
   futureEcology,
@@ -7,8 +7,8 @@ import {
 import { visualEchoes } from "@/timeline/projections/visualEchoes";
 
 import { parseForestSave } from "@/features/forestEdge/sim/save";
-import { freshForest } from "@/features/forestEdge/sim/state";
-import { position } from "@/features/forestEdge/sim/terrain";
+import { type ForestState, freshForest } from "@/features/forestEdge/sim/state";
+import { near, position } from "@/features/forestEdge/sim/terrain";
 import type { Command, Form } from "@/timeline/types";
 
 export function readFuture(raw: string) {
@@ -51,7 +51,16 @@ export function prepareFuture(
   return JSON.stringify(state);
 }
 
-export function observeCanal(journal: Journal): Command[] {
+export function canalObserved(journal: Journal) {
+  const latest = journal.events.findLast(
+    (e) =>
+      "request" in e || (e.kind === "future.observe" && e.landmark === "canal"),
+  );
+  return latest?.kind === "future.observe";
+}
+
+export function observeCanal(journal: Journal, state: ForestState): Command[] {
+  if (!near(state, eastBank)) return [];
   const lastTrip = journal.events.findLast((e) => e.kind === "present.descent");
   if (!lastTrip || lastTrip.request.route.targetForm.era !== "future")
     return [];

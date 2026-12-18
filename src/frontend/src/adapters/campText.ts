@@ -20,6 +20,9 @@ const en = {
   fragment: "Sluice fragment",
   glass: "River glass",
   plans: "Ancient canal plans",
+  readPlans: "Read canal plans",
+  fieldNotes:
+    "Old cellar · The plans show notches for winter releases. The gate is welded shut. A newer channel leads to the mill.",
   damaged: "East bank · broken sluice",
   flowing: "East bank · water flowing",
   dry: "East bank · dry channel",
@@ -46,6 +49,9 @@ const zh: typeof en = {
   fragment: "水闸残片",
   glass: "河流琉璃",
   plans: "古代水渠图纸",
+  readPlans: "查看水渠图纸",
+  fieldNotes:
+    "旧地窖 · 图上刻痕标着冬季放水时节。闸门被焊死了。一条较新的渠沟通向磨坊。",
   damaged: "东岸 · 残闸",
   flowing: "东岸 · 水流恢复",
   dry: "东岸 · 干涸河道",

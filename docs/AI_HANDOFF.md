@@ -1,3 +1,13 @@
+# C0 · 水渠线索与东岸观察 · 2026-12-17
+
+Codex 任务 08 从干净的 022be246 开始。A（#69）与 B（本分支）分别基于 main，下列结果来自两者的本地联合版本。交接随 B 提交，无其他待提交改动。
+
+- A 修改 pastAnchorText.ts 21 行、campPanel.ts 130 行、campText.ts 63 行、past-anchor.smoke.spec.ts 69 行。新世界修降临台，无图不能回顾。在旧地窖取图、返营，查看冬季放水刻痕、焊闸与磨坊渠沟。再次返营仍可读。修渠另付木石各一。
+- B 修改 futureAdapter.ts 79 行、session.ts 298 行（≥240）、DeerView.tsx 85 行、deerText.ts 56 行。测试 forestFutureDeer 125 行、first-cycle 238 行、future-deer 52 行、present-camp 91 行。
+- 远处观察只显示鹿迹。走到东岸后主动观察，核对干渠或水流。分别在伐木前后核对林带与鹿群，刷新后同一趟保留观察，下一趟重新确认。关键约束为 `if (!near(state, eastBank)) return [];`，沿用原有旅行 ID 去重，不改生态、v6、回执或本地时钟。
+- Node 22、pnpm 10.26.1 七项工程检查通过，1268 单测。临时 Chromium 158 运行 Playwright 入口 6、上述四个生产规格 7、world-v6 与 timeline-storage 13 均通过。另用 main 新建 v6 鹿形态存档在联合版继续，远处观察返营无水渠事件，重载回执不重复。
+- 待核对两个独立 PR 的托管 CI。未做实机或无引导试玩。旧存档已有观察事件按原记录保留。
+
 # E0 存档安全修复 · 2026-12-17
 
 基于干净 #58 `33e0d09` 创建本地 `fix/e0-save-integrity`，未提交差异起始为空。代码 5115539，测试 73e0b43。修复异常生存槽、陈旧设备快照及合法世界失权三项阻断。未改 main、推送或部署。
