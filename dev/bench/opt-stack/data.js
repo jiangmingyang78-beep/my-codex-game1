@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797573432823,
+  "lastUpdate": 1797578025456,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1091,6 +1091,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3382739999999558,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b75af2204f50021635bbbfb69cdc33c2255bc5b",
+          "message": "docs: record Task 09 C1 legacy audit, N0 source alignment and owner rulings (#71)",
+          "timestamp": "2026-12-18T01:45:01-05:00",
+          "tree_id": "abd61df602f7932d32216aa6af2ef2f279eefb8c",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/4b75af2204f50021635bbbfb69cdc33c2255bc5b"
+        },
+        "date": 1797578024867,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.318359375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.3642578125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.25819699999999557,
             "unit": "ms"
           }
         ]
