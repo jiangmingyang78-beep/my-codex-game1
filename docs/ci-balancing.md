@@ -82,7 +82,7 @@ All four holdouts have 0% missing file weights.
 
 ## Manual comparison and rollback
 
-After review and merge, select **Full browser E2E → Run workflow** on main. Choose **paired**
+Only with separate authorization for a manual trial, select **Full browser E2E → Run workflow** on main. Choose **paired**
 and **6** for a same-SHA, same-build, same-count trial. Choose **balanced** for a single
 candidate or **native** for a native run. Defaults are native and 12. Non-main dispatches,
 schedules and reusable calls stay native. A fallback produces one native matrix and no pair.
@@ -102,4 +102,4 @@ Do not mix attempts or discard unexplained failures. Require at least 10 compara
 per count, a reduction of at least 10% in median maximum, at most 5% growth in median sum,
 no coverage loss and no unexplained new failures. Twelve-shard evidence cannot authorize a
 six-shard PR change. Any rollout requires a separate decision. Select **native** to roll back
-or revert this PR independently.
+for subsequent manual trials. Automatic PR and Pages plans stay native. The separate [#60 experiment](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/60) does not define main policy.

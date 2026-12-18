@@ -266,7 +266,7 @@ PR #5 was created after source commit `6dcf522` and documentation commit `5f9dff
 
 - The headless probe and golden tapes compile the production simulation through Vite's existing Rolldown. Tick latency uses the standard simulation. A separate run measures exclusive mesh, AI, collision, and ink time, and another samples V8 allocations when garbage collection is exposed.
 - The AST hygiene check reuses the installed parser. It checks explicit debug logs, empty or identity catches, and direct map/filter calls in named simulation hot functions. Machine input and critter output arrays are owned and reused by their respective schedulers.
-- The measured Windows P95 baseline is 0.4578 ms. Windows CI rejects P95 above 0.52647 ms. Compare machine and Node metadata when investigating results on a hosted runner. [AI_HANDOFF.md](AI_HANDOFF.md)
+- The X1 Windows P95 baseline was 0.4578 ms and the former cutoff was 0.52647 ms. See [current simulation evidence](ci-pages.md#adventure-simulation-evidence). Compare machine and Node metadata when investigating results on a hosted runner. [AI_HANDOFF.md](AI_HANDOFF.md)
 
 ## X2 loading and rendering
 

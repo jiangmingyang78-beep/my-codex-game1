@@ -1,5 +1,8 @@
 # 《余烬林：最后一炬》后续流程与一键式提示词 v2.3（PR #52 合并后 → 阶段 G）
 
+> **派发前先核对版本。** 本文保留历史计划、设计和任务原文。进度以固定提交、PR 与 [所有者裁决](OWNER_DECISIONS.md) 为准。D1–D6 已采纳为设计，实施须逐项核实。D7 先审兼容性，保留历史证据和 v6 回执，未经新裁决不得新增观察事件。E0、Android 实测和发布许可分别取证。
+> [#73](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/73) 已集成 F0-A。先核对 [#74](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/74) 的 F0-B 归属，禁止按下方 F0 旧稿重复开工。
+>
 > 核心主题（不可变）：**“过去留下痕迹，现在作出选择，未来给予回响。”** / “过去不可遗忘，现在可以改变，未来尚未注定。”
 > 审核基线：[PR #52](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/52) 已于 2026-12-16 08:52:12 UTC 合并，合并后 `main` 为 `a6d6e66c`。主线 [Pages 工作流 #57](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49757648538) 显示成功：12 个生产分片共 1,221 项通过，另有 2 个视觉用例，总耗时 2h27m。工作流成功不等于部署步骤已执行，E0 仍须核对 deploy 作业与 page_url。
 > 取代：v2.2 与 v2.2.1。v2.3 = v2.2.1 全文 + 2026-12-16 审查补丁（存量合规、叙事脊柱、宪章条款修订、试玩判定、包顺序与层次、提示词精简）。
@@ -71,28 +74,13 @@
 
 **顺序与例外**：E0 核验通过再开 C0；C0 与 E0 不并改同一文件。宪章尚未批准时，E0 依原设计复核，C0 用本稿 C1–C9 对照拟议宪章；两者均标明依据，不能补签历史审批。E1、L1、L2 和其余并行包先分配唯一写入人，约定共享清单与注册表的合入次序；各自通过后，还要在同一整合版本复测。
 
-**公共约束只写一处（v2.3）**：C0 把以下内容写进 `AGENTS.md`，之后每条提示词只写“读 AGENTS.md”，不再重复粘贴——先读 `AGENTS.md`、`docs/HANDOFF.md` 和 `docs/AI_HANDOFF.md` 最新 1–2 节；C0 获批后必读宪章。确认基准 SHA、差异与授权范围，保护已有改动和存档。独立工作区，不用 stash，不读 `survival.html` 源码，不改 `.github/workflows/check.yml`、存储键、LaunchIntent、回执语义或既有阈值。不得弱化断言、改图换绿或擅自上传数据、触发远端任务、提交、合并、打标、部署；所有外部操作另行授权。
-
-**交接规则（v2.3，与 `AGENTS.md` 统一）**：每包写 `docs/handoffs/pack-<id>.md`（≤60 行，格式按 `docs/HANDOFF_PROTOCOL.md`），列明输入/输出 SHA、文件、命令、结果、未证项与复核人；`docs/AI_HANDOFF.md` 只追加一行索引指向该文件；里程碑完成后由主控更新 `docs/HANDOFF.md`。`AI_HANDOFF.md` 已约 487 KB，另立小任务按月归档历史。
+现行公共约束见 [AGENTS.md](../AGENTS.md)，交接见[协议](HANDOFF_PROTOCOL.md)。
 
 ---
 
 ## 三、一键式提示词
 
-### 提示词模板（v2.3 新增；新写的包按此格式，≤15 行，关键禁令放首尾）
-
-```text
-【包名｜一句话目标】
-读：AGENTS.md（含宪章引用）→ 本包输入：<文件列表>
-做：
-1. …（不超过 5 条）
-不做：<本包特有的 ≤3 条>
-验收：<命令> → <预期结果>
-交接：docs/handoffs/pack-<id>.md（≤60 行），AI_HANDOFF.md 追加一行索引
-红线：不弱化断言、不改存档键与回执语义、不提交/推送/发布/触发远端任务，除非另行授权。
-```
-
-下列 v2.2.1 原有提示词（E1、L1、L2、E2、V1、F0、V2、F1、F2、V3、G2 鸟）保留原文，只做必要修订；C0 后其中重复的公共约束可删去，以 `AGENTS.md` 为准。
+新包统一使用[英文任务模板](prompts/README.md)。下列旧稿中的启动、阶段、权限和交接说明仅供追溯。审查 R 的适用范围与独立性按[宪章第 9 节](THEME_CONSTITUTION.md)执行。
 
 ### 第 1 步 · E0：核验 PR #52 合并后的主线部署（Codex）
 

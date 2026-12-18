@@ -362,6 +362,10 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 
 ## X1 performance checks
 
+X-series measurements and outstanding reruns below describe their original revisions.
+Use the [current simulation checks](ci-pages.md#adventure-simulation-evidence) for new candidates.
+Physical device checks require separate evidence.
+
 - [x] Run the 3,600-tick Adventure workload with dense combat, all ink stages, both reshape routes, and a blizzard. Verify the P95 gate accepts normal execution and rejects the intentionally slowed control run.
 - [x] Run the AST hygiene fixtures, Knip, static data and dependency budgets, all three golden tapes, ink tests, the full unit suite, and the production gzip budgets.
 - [x] Verify all three production entry points, the Vite browser-error forwarding, and pixel equality after lossless normal-map recompression.
