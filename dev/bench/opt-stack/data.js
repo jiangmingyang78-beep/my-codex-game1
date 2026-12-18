@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797613127069,
+  "lastUpdate": 1797632656336,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1247,6 +1247,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3490120000001298,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c70e2720900dabf163953bde4f9a87db5ecbc5de",
+          "message": "Merge pull request #74 from jiangmingyang78-beep/work/f0-b\n\nF0-B: Discover nested content and validate schema and echo references",
+          "timestamp": "2026-12-18T16:57:41-05:00",
+          "tree_id": "26f4fd99d1d723cafc8bea00ff9e9b7419203408",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c70e2720900dabf163953bde4f9a87db5ecbc5de"
+        },
+        "date": 1797632655509,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3798828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.494140625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2886869999999817,
             "unit": "ms"
           }
         ]
