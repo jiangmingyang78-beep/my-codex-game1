@@ -12,6 +12,20 @@ AI summary of explicit owner instructions dated 2026-12-17. Formal adoption of p
 
 GitHub-first grants no permission to write remotely, merge, release or deploy.
 
+### Task 09
+
+Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1–D6 按建议采纳，D7 先审查兼容方案，暂不新增事件类型。” This is a transcription and summary, not a signature or implementation grant. See the [C1 audit](audits/CONSTITUTION_LEGACY_AUDIT.md) and [N0 findings](audits/N0_SOURCE_ALIGNMENT.md) at baseline `0d5ad4e0be7b0c632a5872ba8d22917b5c020d26`.
+
+| ID | Decision and scope | Status and duration |
+| --- | --- | --- |
+| D1 | Retain the two designated seals. Align the star ring at the existing eastern beacon before relighting it as the ending's understanding step. Preserve prior wins. | Adopted design until revised. Not implemented at baseline. |
+| D2 | Keep the Beacon Core as optional historical evidence. Do not require defeating the Keeper or obtaining the core for victory. | Adopted until revised. |
+| D3 | Reinterpret all seven legacy animal encounters through ecological causes and echoes. Preserve combat and drops. | Adopted until revised. |
+| D4 | Retain Gale and Corvus device-level unlock rules and all existing unlocks. | Adopted until revised. |
+| D5 | Retain the legacy Forest Edge wolf pressure and keep deer form noncombat. | Adopted until revised. |
+| D6 | Preserve the Ice Gorge seal as a historical item. It cannot replace either designated seal. | Adopted until revised. |
+| D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | Hold until compatibility review and a further owner decision. |
+
 ## Pending owner confirmation
 
 - **Governance.** The owner requested three handoff levels on 2026-12-17. The [protocol](HANDOFF_PROTOCOL.md) and [agent rules](../AGENTS.md) implement them on the candidate. Formal adoption and any continuing grants require verifiable owner confirmation.
