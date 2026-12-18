@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797560944462,
+  "lastUpdate": 1797573432823,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1052,6 +1052,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21519899999998415,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "35f4318d5477dc277dca0c14dde6f4fe3a8e4c6a",
+          "message": "game: require an intentional east-bank observation in deer form (#70)\n\n* Record canal observations only on a deliberate look at the east bank\n\n* Record joint canal and deer verification",
+          "timestamp": "2026-12-18T00:32:42-05:00",
+          "tree_id": "163a043eb0c92b410aab5e1d9971c34b4bfc7e66",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/35f4318d5477dc277dca0c14dde6f4fe3a8e4c6a"
+        },
+        "date": 1797573432289,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3173828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.3642578125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3382739999999558,
             "unit": "ms"
           }
         ]
