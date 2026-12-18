@@ -505,12 +505,28 @@ aside {
   white-space: nowrap;
 }
 @container (max-width: 700px) {
+  /* Keep the health column and touch targets stationary while HUD text changes. */
   .statusbar {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 6.5em;
     grid-template-areas: "location vitals" "message message";
   }
   .status-info {
     row-gap: 2px;
+    height: 5.5em;
+    align-content: safe center;
+    overflow: auto;
+  }
+  .vitals {
+    flex-direction: column;
+    width: 100%;
+  }
+  .vitals .hearts {
+    justify-content: center;
+  }
+  #message {
+    height: 3lh;
+    align-content: safe center;
+    overflow: auto;
   }
 }
 @media (max-width: 500px) {

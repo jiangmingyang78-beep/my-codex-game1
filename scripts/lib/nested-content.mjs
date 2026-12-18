@@ -1,0 +1,142 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { relative, resolve, sep } from "node:path";
+import { createReferenceGraph } from "@/core/schema/crossRefGraph";
+import {
+  DataIssue, DataValidationError, checkData, list, number, oneOf, record, string,
+} from "@/core/schemaChecks";
+import { echoView } from "@/timeline/projections/visualEchoes";
+
+const domains = ["abilities", "forms", "landmarks", "traceGraph"];
+
+// Keep the inventory independent of parsing and schema dispatch. A read failure
+// or an omitted table must never turn a discovered file into an absent domain.
+export function readDataDirectory(root) {
+  const entries = readdirSync(root, { withFileTypes: true });
+  const names = entries.filter(e => e.name.endsWith(".json")).map(e => e.name);
+  const directories = new Map();
+  for (const domain of domains) {
+    const entry = entries.find(e => e.name === domain);
+    if (!entry) {
+      directories.set(domain, null);
+      continue;
+    }
+    if (!entry.isDirectory()) throw new DataIssue(domain, "expected a directory");
+    const files = readdirSync(resolve(root, domain), {
+      recursive: true, withFileTypes: true,
+    });
+    const paths = [];
+    for (const file of files) {
+      const path = relative(root, resolve(file.parentPath, file.name)).split(sep).join("/");
+      if (file.isSymbolicLink()) throw new DataIssue(path, "cannot verify symbolic link");
+      if (file.isFile() && file.name.endsWith(".json")) paths.push(path);
+    }
+    directories.set(domain, paths.sort());
+    names.push(...paths);
+  }
+
+  const tables = new Map();
+  const errors = [];
+  for (const path of names.sort()) {
+    try {
+      tables.set(path, JSON.parse(readFileSync(resolve(root, path), "utf8")));
+    } catch (error) {
+      errors.push(new DataIssue(path, error.message));
+    }
+  }
+  return { directories, tables, errors };
+}
+
+// Constitution C5 and roadmap F0 specify shared metadata only. Do not close
+// the payload to domain-specific fields or require an undocumented ID.
+const era = oneOf("past", "present", "future");
+function metadata(value, path, report) {
+  const row = record(value, path);
+  const check = (field, rule) =>
+    checkData(() => rule(row[field], path + "." + field, report), report);
+  check("era", era);
+  check("eraQuestion", string);
+  check("crossEraEcho", Array.isArray(row.crossEraEcho) ? list(string, 1) : string);
+  if (Object.hasOwn(row, "id")) check("id", typeof row.id === "number" ? number() : string);
+}
+
+export function validateContent(snapshot, echoes = echoView({})) {
+  const { directories, tables } = snapshot;
+  const errors = [...snapshot.errors];
+  const report = issue => errors.push(issue);
+  const warnings = [];
+  const files = new Map();
+  const status = new Map();
+  const datasets = Object.create(null);
+  const graph = createReferenceGraph(datasets);
+  const checks = [];
+  for (const domain of domains) {
+    const paths = directories.get(domain);
+    if (paths === undefined) {
+      report(new DataIssue(domain, "directory omitted from inventory"));
+      status.set(domain, "FAIL");
+      continue;
+    }
+    if (paths === null) {
+      status.set(domain, "NOT_INTEGRATED");
+      warnings.push(new DataIssue(domain, "NOT_INTEGRATED"));
+      continue;
+    }
+    if (!paths.length) report(new DataIssue(domain, "no JSON files"));
+    for (const path of paths) {
+      if (!tables.has(path)) {
+        if (!errors.some(issue => issue.path === path))
+          report(new DataIssue(path, "missing discovered table"));
+        files.set(path, { parsed: false, schema: "NOT_RUN" });
+        continue;
+      }
+      const value = tables.get(path);
+      const before = errors.length;
+      const many = Array.isArray(value);
+      const rule = many ? list(metadata, 1) : metadata;
+      checkData(() => rule(value, path, report), report);
+      const valid = before === errors.length;
+      files.set(path, { parsed: true, value, schema: valid ? "PASS" : "FAIL" });
+      if (!valid) continue;
+      const name = path.slice(0, -5);
+      const prefix = many ? "[]." : "";
+      datasets[name] = value;
+      graph.index(domain, name, [prefix + "id"]);
+      checks.push([name, prefix + "crossEraEcho"]);
+    }
+  }
+
+  // Only the projection defines echo keys. An empty index is intentional:
+  // the startup graph otherwise skips references to absent optional domains.
+  const targets = new Map();
+  for (const id of Object.keys(echoes ?? {})) {
+    targets.set(id, { id, domain: "echo", path: "timeline/projections/visualEchoes.ts." + id });
+  }
+  if (checks.length && !targets.size)
+    report(new DataIssue("timeline/projections/visualEchoes.ts", "missing echo definitions"));
+  graph.indexes.set("echo", targets);
+  for (const [name, selector] of checks) {
+    graph.link(name, "echo", selector);
+    graph.link(name, "echo", selector + ".[]");
+  }
+  errors.push(...graph.duplicates, ...graph.dangling);
+  for (const path of tables.keys()) {
+    if (path.includes("/") && !files.has(path))
+      report(new DataIssue(path, "table omitted from schema validation"));
+  }
+  for (const domain of domains) {
+    if (status.has(domain)) continue;
+    const failed = errors.some(e => e.path === domain || e.path.startsWith(domain + "/"));
+    status.set(domain, failed ? "FAIL" : "PASS");
+  }
+  return { status, files, definitions: graph.indexes, references: graph.edges, errors, warnings };
+}
+
+export function checkedTables(root) {
+  const snapshot = readDataDirectory(root);
+  const result = validateContent(snapshot);
+  for (const [domain, state] of result.status)
+    console.log(`[validate:data] ${domain}/ ${state}`);
+  if (result.errors.length) throw new DataValidationError(result.errors, {});
+  // Auxiliary table names are top-level only. Never alias a nested basename.
+  return new Map([...snapshot.tables].filter(([name]) => !name.includes("/")));
+}

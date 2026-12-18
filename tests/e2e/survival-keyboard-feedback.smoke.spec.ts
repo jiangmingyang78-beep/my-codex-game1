@@ -145,3 +145,63 @@ test("Using the last active provision leaves the next usable provision focused",
   await page.keyboard.press("Enter");
   await expect(page.locator("#packStatus")).toHaveText(/^Used Bandage/);
 });
+
+test("Compact HUD scroll keys leave gameplay idle and a new log starts at the top", async ({ page }) => {
+  await startSurvival(page);
+  const coordinates = page.locator("#mapCoordinates");
+  await expect(coordinates).toHaveText(/^\d+, \d+$/);
+  const original = await coordinates.innerText();
+  // Keep both regions overflowing across ordinary HUD repaints and save feedback.
+  await page.addStyleTag({
+    content: `.status-info::after, #message::after {
+      content: "${"A cold wind crosses the meadow. ".repeat(24)}";
+      display: block; flex: 0 0 100%; line-height: 20px;
+    }`,
+  });
+  for (const width of [360, 430]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const selector of [".status-info", "#message"]) {
+      const region = page.locator(selector);
+      await expect(region).toHaveAttribute("tabindex", "0");
+      await region.focus();
+      await expect(region).toBeFocused();
+      await region.evaluate((node) => {
+        delete node.dataset.consumed;
+        node.scrollTop = 0;
+        if (node.dataset.watchKeys) return;
+        node.dataset.watchKeys = "true";
+        window.addEventListener("keydown", (event) => {
+          if (event.target === node) node.dataset.consumed = String(event.defaultPrevented);
+        });
+      });
+      await page.keyboard.down("ArrowDown");
+      try {
+        await expect(region).toHaveAttribute("data-consumed", "false");
+        await expect.poll(() => region.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+        await expect(coordinates).toHaveText(original);
+      } finally {
+        await page.keyboard.up("ArrowDown");
+      }
+      await region.evaluate(node => { delete node.dataset.consumed; });
+      await page.keyboard.press("Space");
+      await expect(region).toHaveAttribute("data-consumed", "false");
+      await page.keyboard.press("End");
+      await expect.poll(() => region.evaluate(node =>
+        node.scrollHeight - node.clientHeight - node.scrollTop,
+      )).toBeLessThanOrEqual(1);
+      await expect(coordinates).toHaveText(original);
+    }
+  }
+  const log = page.locator("#message");
+  const before = await log.textContent();
+  await page.locator("#saveFarm").click();
+  await expect(log).not.toHaveText(before!);
+  await expect.poll(() => log.evaluate(node => node.scrollTop)).toBe(0);
+  await page.locator("#game").focus();
+  await page.keyboard.down("ArrowRight");
+  try {
+    await expect(coordinates).not.toHaveText(original);
+  } finally {
+    await page.keyboard.up("ArrowRight");
+  }
+});
