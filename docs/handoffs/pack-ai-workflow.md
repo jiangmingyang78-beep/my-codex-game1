@@ -3,7 +3,7 @@
 Repository jiangmingyang78-beep/my-codex-game1 · work/ai-workflow → main
 Original baseSha `ec83c5f5936fa98c4e4a4008089a83bef46a5b0e`
 Task [ai-workflow](../prompts/ai-workflow.md) is included in this draft.
-See the draft PR for headSha, testedSha and Actions links after publication. Independent review pending.
+See the draft PR for headSha, testedSha and Actions links after publication. Review feedback on 32ecc32 addressed. Independent re-review pending.
 
 ## Resulting line counts (* ≥240)
 
@@ -19,7 +19,7 @@ See the draft PR for headSha, testedSha and Actions links after publication. Ind
 - `docs/PERFORMANCE_OPTIMIZATION_INTEGRATION_PLAN.md` 388*
 - `docs/ci-balancing.md` 105
 - `docs/ci-pages.md` 128
-- `docs/handoffs/pack-ai-workflow.md` 40
+- `docs/handoffs/pack-ai-workflow.md` 42
 - `docs/prompts/README.md` 45
 - `docs/prompts/ai-workflow.md` 19
 
@@ -30,9 +30,11 @@ See the draft PR for headSha, testedSha and Actions links after publication. Ind
 - #60 and #63 remain experiments. #64 changed Windows budget semantics and #68 retired the separate relative alert. See [CI evidence](../ci-pages.md).
 - #73 integrated F0-A. #74 owns F0-B. No related branch, test or workflow edits here.
 - Scratch checks on Git blob verified inputs passed: git diff --check, git apply --check, apply and compare, node tools/check-constitution.mjs, changed link paths, script names and PR fields.
-- Walkthroughs only: bootstrap from explicit assignment, resume pinned draft, two readers share a base with disjoint writes, head drift invalidates affected review, docs skip indexes, CI failure blocks acceptance, read-only returns a patch.
+- Walkthroughs only: bootstrap from explicit assignment, resume pinned draft, two readers inspect the same pin without writes, head drift invalidates affected review, docs skip indexes, CI failure blocks acceptance, implementation without write access returns a patch. Research returns evidence and review returns findings.
 - Pre-publication checks cover documentation only. No merge, deployment, device testing or owner acceptance in this pack.
 - Locked: charter and pins, owner log and D1–D7, architecture, startup, save compatibility, gate definitions, thresholds, historical evidence and both shared handoffs.
+
+- Review follow-up on 32ecc32bad6cf1c92a8adba362a2060d265fa319 aligned role outputs, pack paths and prompt R with charter sections 0 and 9.
 
 ## Baseline only
 

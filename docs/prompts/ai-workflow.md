@@ -11,7 +11,7 @@ Cover initial and resumed dispatch, optional roles, review, evidence reuse, perf
 Include this prompt and docs/handoffs/pack-ai-workflow.md. Preserve owner decisions, charter pins,
 historical tasks and measurements, milestone and web indexes, code, assets, tests, budgets and CI.
 Keep F0-B separate. Use GitHub reads and automatic checks only. This task grants no write access.
-Return an applicable patch if read-only. With explicit permission use only this task's draft.
+If implementing without write access, return an applicable patch. With explicit permission use only this task's draft.
 Pause only conflicting writes or steps lacking required evidence or access. Never merge or deploy.
 
 Verify paths, links, commands, diff, template and charter fields. Walk through first dispatch,

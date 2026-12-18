@@ -5,7 +5,7 @@
 ## 协作与证据
 
 - 以 GitHub 为准。先读 [所有者裁决](docs/OWNER_DECISIONS.md)、[里程碑摘要](docs/HANDOFF.md)、[交接协议](docs/HANDOFF_PROTOCOL.md) 和[任务入口](docs/prompts/README.md)。核对裁决范围、有效期、main 最近三次提交、同名分支、相关 PR、Git 状态与差异。历史交接、附件旧任务和未合并试验仅作线索。区分设计采纳、实现、验证与批准。
-- 主责锁定 main 完整 baseSha，从该版本分支，按任务入口派发。网页之间通过固定版本、任务包和证据链接共享事实，不依赖另一会话或用户电脑。只读时交付基于已读原文的可应用补丁，注明缺口。
+- 主责锁定 main 完整 baseSha，从该版本分支，按任务入口派发。网页之间通过固定版本、任务包和证据链接共享事实，不依赖另一会话或用户电脑。实施任务缺少写权限时，基于已读原文交付可应用补丁并注明缺口。只读研究交付调查证据与局限，独立审查交付针对指定 headSha 的审查结论与依据。后两者无需生成补丁。
 - 不猜需求、原因、测量、效果或授权。技术选型或争议先核对实际代码、官方文档、问题单、失败案例与数据。证据不足就换检索方法、语言或版本，必要时复现。结合项目约束采用有证据的成熟做法，自行解决普通技术细节。遇质疑复查，纠错追到源头，不把个案变成长期规则。确有外部阻断只暂停受影响步骤。
 - 保护未提交改动、已验证成果和私人存档。未经授权不得破坏、覆盖、回退或发布。密钥、令牌、私人存档不得进入代码、日志、交接或分享物。外部检索不得泄露私有代码或日志。原始录像、日志、访谈不入库，只共享脱敏摘要。
 
@@ -19,13 +19,13 @@ Require separate explicit authorization to push to main, merge, mark ready, clos
 
 ## Integration
 
-The lead owns integration and assigns disjoint files in separate branches or worktrees. Only the designated integrator edits shared files. Collaborators return diffs and evidence without pushing, merging or deploying. Recheck main, candidate and ownership before and after publication. On drift recompute the diff and affected checks. Pause only conflicting writes. The lead reviews the combined diff and verifies all required checks before integration.
+The lead owns integration and assigns disjoint files in separate branches or worktrees. Only the designated integrator edits shared files. Implementation contributors return diffs and evidence without pushing, merging or deploying. Recheck main, candidate and ownership before and after publication. On drift recompute the diff and affected checks. Pause only conflicting writes. The lead reviews the combined diff and verifies all required checks before integration.
 
 Only the authorized lead publishes work on `work/<pack>` through a draft PR to main with the English task and pack handoff. Review the specified full headSha read-only. Recheck changes and affected conclusions on every update. Self-review cannot count as independent review. With separate permission the lead records findings at `docs/reviews/<pack>-<reviewer>.md` on `review/<pack>`. Only the owner commits actual manual results to `docs/handoffs/owner-checklists/<date>.md`.
 
 ## Theme Constitution
 
-Before changing any player-facing content, read [the constitution](docs/THEME_CONSTITUTION.md), [the narrative spine](docs/NARRATIVE_SPINE.md), and the relevant sections of `DESIGN.md`.
+Before changing any player-facing content, read [the constitution](docs/THEME_CONSTITUTION.md), [the narrative spine](docs/NARRATIVE_SPINE.md), and the relevant sections of `DESIGN.md`. For these changes, another model or the owner runs prompt R before merge under sections 0 and 9 of the constitution.
 
 - Constitution version: `v1.0`
 - Constitution SHA-256 (UTF-8, LF): `77e9f1730ed87c1b69d5fb635384523e4ccad922f48c7cbd7aa9a56412d27ac3`
