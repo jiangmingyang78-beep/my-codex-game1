@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797594925035,
+  "lastUpdate": 1797602858121,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1169,6 +1169,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.20390000000020336,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ec83c5f5936fa98c4e4a4008089a83bef46a5b0e",
+          "message": "Merge pull request #73 from jiangmingyang78-beep/work/f0-a-golden-content-flags\n\nF0-A: Pin canal and herd golden tests and isolate future content flags",
+          "timestamp": "2026-12-18T08:40:54-05:00",
+          "tree_id": "0df1b285aac342b568e1caeff6dc0239e600910c",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/ec83c5f5936fa98c4e4a4008089a83bef46a5b0e"
+        },
+        "date": 1797602857149,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3173828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.365234375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2070489999999836,
             "unit": "ms"
           }
         ]
