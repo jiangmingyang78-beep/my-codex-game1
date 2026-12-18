@@ -90,7 +90,7 @@ type CharacterSheetData = {
 2. 生产版 Playwright 进种子 `52`。沿用 `tests/e2e/survival-structure-art.smoke.spec.ts` 的 Canvas 探针，在图集裁图时标记小画布，之后确认主角源帧和至少一只敌人的源帧真的被 `#game` 绘制。移动四向并捕获同一摄像机参考下的脚底、手部和工具，核对减少动态效果时的帧选择。
 3. 建立确定性的夜袭或遭遇夹具。可以从正常游戏存出的有效测试档恢复活跃夜袭的 `survival.raiders`，按既有字段放置一只扑击类和一只远程类，随后观察预警、动画、受击和存档重载。十个 ID 各做一次可见样本检查，敌人的出现坐标或相位通过测试数据布置。
 4. 验证图集加载失败时的旧角色路径、普通 Canvas、`/survival.html?renderer=canvas` 强制回退，以及 WebGL 可用时的 Light2D。确认 Adventure 和 Eternal 的外观保持原样。检查建造、采集和读档仍可操作。
-5. 实施后依次运行 `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`、`pnpm build`，再运行相关生产版无头冒烟。按项目约定更新 `docs/AI_HANDOFF.md` 和 `docs/HANDOFF.md`，记录实测结果。
+5. 按 [AGENTS.md](../AGENTS.md) 核齐代码及渲染检查，保留相关生产版无头冒烟。按[交接协议](HANDOFF_PROTOCOL.md)记录实测结果。
 
 本方案已经核验基线的渲染和资源接线源码，以及上游 36 张候选 PNG 的尺寸和透明边界。成品重着色、动作对齐和运行时验收留待实施阶段。
 

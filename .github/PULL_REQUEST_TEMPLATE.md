@@ -26,12 +26,13 @@ Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-ga
 
 ## Test target
 
-Fill in manually. Record the commit actually checked out by the test job.
+Repeat per run or job when targets differ. Use checkout evidence and record unknown values as pending.
 
 - headSha —
 - baseSha —
 - testedSha —
 - Run URL —
+- Attempt, environment, scope and uncommitted changes —
 
 ## Layers affected
 
@@ -40,16 +41,20 @@ Fill in manually. Record the commit actually checked out by the test job.
 - [ ] Rendering, VFX, or UI
 - [ ] Build, tooling, or documentation
 
-## Local checks
+## Verification
 
-- [ ] `pnpm typecheck` and `pnpm check`
-- [ ] `pnpm depcruise:budget` and `pnpm knip`
-- [ ] `pnpm test`
-- [ ] `pnpm build` and `pnpm check:production`
-- [ ] `pnpm test:smoke`
-- [ ] Wrote `docs/handoffs/pack-<id>.md` (at most 60 lines).
-- [ ] Left `docs/HANDOFF.md` to the sole integrator at milestone close (at most 60 lines).
-- [ ] Skipped `docs/AI_HANDOFF.md` for docs-only work. Otherwise appended one index line or prepared a standalone web AI package at the owner's request.
+Use [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/AGENTS.md) at the applicable revision. Give one row per check. Specify Actions job, local command or inspection and the matching target above. Record passed, failed, skipped, not run, running or cancelled. Explain exclusions and gaps.
+
+| Scope | Check | Source and target | Result and evidence |
+| --- | --- | --- | --- |
+| Docs or prompts | Paths, links, commands, diff, template, machine fields | | |
+| Code | typecheck, check, depcruise, validate:data, check:hygiene, test, build | | |
+| Applicable gates | depcruise:budget, knip, golden tapes, Windows simulation, production and bundle checks | | |
+| Browser | Desktop and mobile smoke, test:gate, production shards, visual, development and targeted regressions | | |
+
+- Pack handoff link and index status under the [protocol](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/HANDOFF_PROTOCOL.md) —
+- Independent reviewer, reviewed SHA and gaps —
+- Merge, deployment, device results and owner acceptance (separate evidence) —
 
 ## Manual playtest
 
