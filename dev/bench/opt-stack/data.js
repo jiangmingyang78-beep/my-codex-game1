@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797540584739,
+  "lastUpdate": 1797556125798,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -974,6 +974,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2627149999999574,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "022be246414be8258cb2d34277f096e68843f541",
+          "message": "ci: retain the 2.0 ms Adventure budget without relative performance alerts (#68)",
+          "timestamp": "2026-12-17T19:41:29-05:00",
+          "tree_id": "bdf3f54ef93b8ac5fa75357afe26d7d056993d94",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/022be246414be8258cb2d34277f096e68843f541"
+        },
+        "date": 1797556125078,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3203125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1010.72265625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2036790000000792,
             "unit": "ms"
           }
         ]
