@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797556125798,
+  "lastUpdate": 1797560944462,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1013,6 +1013,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2036790000000792,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "951957dd9a1a39fec9aa904d2db154b2a70b43d9",
+          "message": "game: let players reread the old cellar’s canal plans at camp (#69)",
+          "timestamp": "2026-12-17T21:02:11-05:00",
+          "tree_id": "470812431f3749d45ac7fab6476edad88ad023ca",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/951957dd9a1a39fec9aa904d2db154b2a70b43d9"
+        },
+        "date": 1797560943865,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.318359375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.0263671875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21519899999998415,
             "unit": "ms"
           }
         ]
