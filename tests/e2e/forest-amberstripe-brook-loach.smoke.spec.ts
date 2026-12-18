@@ -1,20 +1,20 @@
 import { expect, test } from "./browser-fixture";
+import { freezeBeforeLoad } from "./fixture-clock";
 
 const slot = "emberwood:forest-edge:v1";
 test("Amberstripe Brook Loach glides along the stream bank and rests in reduced motion", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.clock.install();
   await page.goto("/forest-edge.html");
   const map = page.locator(".forest-map canvas");
   await expect(map).toBeVisible();
   await page.keyboard.press("ArrowLeft");
-  await page.clock.runFor(1100);
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();
+  await freezeBeforeLoad(page);
 
   async function visit(minute: number, player = { x: 7, y: 16 }) {
-    await page.goto("/env.json");
+    if (new URL(page.url()).pathname !== "/env.json") await page.goto("/env.json");
     const bytes = await page.evaluate(
       ({ slot, minute, player }) => {
         const state = JSON.parse(localStorage.getItem(slot)!);
@@ -48,6 +48,9 @@ test("Amberstripe Brook Loach glides along the stream bank and rests in reduced 
     bytes,
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Read inside each 125 ms map step, after rAF has painted the new pose.
+  const offset = await page.evaluate(() => Math.floor(performance.now()) % 125);
+  await page.clock.runFor((125 + 62 - offset) % 125);
   const seen = new Set<number>();
   for (let i = 0; i < 24; i++) {
     await page.clock.runFor(125);
