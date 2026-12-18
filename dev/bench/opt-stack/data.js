@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797602858121,
+  "lastUpdate": 1797613127069,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1208,6 +1208,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2070489999999836,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7e0dc14c5599d0ad6743e4973baf5f4b62c14814",
+          "message": "Merge pull request #75 from jiangmingyang78-beep/work/ai-workflow\n\ndocs: align AI task dispatch, verification and handoffs",
+          "timestamp": "2026-12-18T11:33:01-05:00",
+          "tree_id": "aa4a8159688058b84c8df32a115598ee5e0a66d1",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/7e0dc14c5599d0ad6743e4973baf5f4b62c14814"
+        },
+        "date": 1797613126549,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3193359375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.3681640625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3490120000001298,
             "unit": "ms"
           }
         ]
