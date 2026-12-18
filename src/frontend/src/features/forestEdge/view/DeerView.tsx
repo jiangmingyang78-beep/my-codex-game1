@@ -1,5 +1,8 @@
+import { canalObserved } from "@/adapters/futureAdapter";
+import { liveWorld } from "@/adapters/liveWorld";
 import { eastBank, eastOpen } from "../sim/deer";
 import { landmarks } from "../sim/state";
+import { near } from "../sim/terrain";
 import { ForestMap } from "./ForestMap";
 import { deerText as t } from "./deerText";
 import type { ForestSession } from "./session";
@@ -7,6 +10,7 @@ import { timeOfDay } from "./timeOfDay";
 
 export function DeerView({ session }: { session: ForestSession }) {
   const { state, status, observing, running } = session.getSnapshot();
+  const observedBank = liveWorld && canalObserved(liveWorld.journal);
   const { flowing, presentDay } = session.east!;
   return (
     <main className="forest" style={{ paddingBottom: "5rem" }}>
@@ -54,9 +58,19 @@ export function DeerView({ session }: { session: ForestSession }) {
         </section>
         <aside className="forest-panel">
           <h2>{t.river}</h2>
-          <p>{flowing ? t.flow : t.dry}</p>
+          <p aria-live="polite">
+            {observedBank
+              ? flowing
+                ? t.flow
+                : t.dry
+              : near(state, eastBank)
+                ? t.look
+                : t.travel}
+          </p>
           <h2>{t.route}</h2>
-          <p>{eastOpen(state) ? t.gap : t.intact}</p>
+          <p aria-live="polite">
+            {observing ? (eastOpen(state) ? t.gap : t.intact) : t.track}
+          </p>
           <button type="button" onClick={() => session.rest()}>
             {state.night ? t.sleep : t.dusk}
           </button>

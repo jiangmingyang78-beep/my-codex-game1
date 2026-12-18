@@ -13,6 +13,7 @@ test("The deer crosses the forest, traces the herd and sleeps on its own clock",
   await deer.click();
   await back.waitFor();
   await expect(page.getByText("Position 7, 16")).toBeVisible();
+  await expect(page.getByText(/old canal is dry|western meadow/)).toHaveCount(0);
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Position 6, 16")).toBeVisible();
   await button("Run").click();
@@ -21,6 +22,8 @@ test("The deer crosses the forest, traces the herd and sleeps on its own clock",
   await expect(page.getByText("Position 18, 8")).toBeVisible();
   await button("East bank").click();
   await expect(page.getByText("Position 31, 10")).toBeVisible();
+  await expect(page.getByText(/At the bank/)).toBeVisible();
+  await expect(page.getByText(/old canal is dry/)).toHaveCount(0);
   await page.keyboard.press("e");
   await expect(button("Observe")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/old canal is dry/)).toBeVisible();
@@ -36,11 +39,14 @@ test("The deer crosses the forest, traces the herd and sleeps on its own clock",
   await back.waitFor();
   await expect(page.getByText(/Local day 2/)).toBeVisible();
   await expect(page.getByText("Position 31, 10")).toBeVisible();
+  await expect(page.getByText(/old canal is dry/)).toBeVisible();
   await back.click();
   await deer.waitFor();
   await deer.click();
   await back.waitFor();
   await expect(page.getByText(/Local day 2/)).toBeVisible();
   await expect(page.getByText("Position 31, 10")).toBeVisible();
+  await expect(page.getByText(/old canal is dry|western meadow/)).toHaveCount(0);
+  await button("Observe").click();
   await expect(page.getByText(/western meadow/)).toBeVisible();
 });

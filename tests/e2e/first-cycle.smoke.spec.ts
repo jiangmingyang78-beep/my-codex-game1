@@ -117,10 +117,8 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   }
   mark("logging");
   await click("Future · Deer");
-  await expect(page.getByText(/Water flows through/)).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(page.getByText(/herd crosses the gap/)).toBeVisible();
+  await page.getByRole("button", { name: "Observe", exact: true }).waitFor();
+  await expect(page.getByText(/Water flows through|herd crosses the gap/)).toHaveCount(0);
   await click("Run");
   await click("East bank");
   await expect(page.getByText("Position 31, 10")).toBeVisible({
@@ -128,6 +126,10 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   });
   mark("eastBank");
   await click("Observe");
+  await expect(page.getByText(/Water flows through/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText(/herd crosses the gap/)).toBeVisible();
   await verifyBank(page, info, true);
   mark("observed");
   await click("Return to present");

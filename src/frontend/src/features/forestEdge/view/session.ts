@@ -5,6 +5,7 @@ import {
 } from "@/adapters/futureAdapter";
 import { liveWorld } from "@/adapters/liveWorld";
 import { worldText } from "@/adapters/worldText";
+import type { Command } from "@/timeline/types";
 import { bayTrail } from "../sim/backbay";
 import { type Action, choosePlan, interact, step } from "../sim/commands";
 import { deerPath } from "../sim/deer";
@@ -22,10 +23,9 @@ import {
 } from "../sim/state";
 import { homeTrail, near, position, route, walkingRoute } from "../sim/terrain";
 import { deerText } from "./deerText";
-import { floodedCrossingNotice } from "./walkNotice";
-
 import { openForestCheckpoint, saveConflict, saved } from "./forestCheckpoint";
 import { loggingRoute } from "./loggingArrival";
+import { floodedCrossingNotice } from "./walkNotice";
 
 const noRoute =
   "No route reaches that tile. Try going around along the field path.";
@@ -36,6 +36,7 @@ export class ForestSession {
       ? eastProjection(liveWorld.journal, liveWorld.presentDay)
       : null;
   private observing = false;
+  private recording = false;
   private running = false;
   private state;
   private status;
@@ -55,14 +56,13 @@ export class ForestSession {
       ? {
           state: readFuture(world.raw),
           status: saved,
-          write: (state: ForestState) => {
+          write: (state: ForestState, commands?: Command[]) => {
             if (world.frozen) return saveConflict;
-            const commands = this.observing
-              ? observeCanal(world.journal)
-              : undefined;
             const task = world.save(JSON.stringify(state), commands);
+            if (commands) this.recording = true;
             this.saving = task;
             void task.then((ok) => {
+              if (commands) this.recording = false;
               if (this.saving !== task) return;
               this.saving = undefined;
               this.status = ok ? saved : worldText.error;
@@ -93,9 +93,7 @@ export class ForestSession {
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
+    return () => void this.listeners.delete(listener);
   };
 
   private publish(detachedState?: ForestState) {
@@ -111,9 +109,9 @@ export class ForestSession {
       this.publish(this.snapshot.state);
   };
 
-  private writeSave() {
-    if (!this.dirty) return;
-    this.status = this.writeCheckpoint(this.state);
+  private writeSave(commands?: Command[]) {
+    if (!this.dirty && !commands) return;
+    this.status = this.writeCheckpoint(this.state, commands);
     if (this.status === saved) this.dirty = false;
   }
 
@@ -162,9 +160,12 @@ export class ForestSession {
   }
 
   observe() {
-    this.observing = !this.observing;
-    if (this.observing) this.commit(true);
-    else this.publish(this.snapshot.state);
+    // Walking with the trail overlay on must never record the canal.
+    if (!liveWorld || this.recording) return;
+    const commands = observeCanal(liveWorld.journal, this.state);
+    this.observing = commands.length > 0 || !this.observing;
+    if (commands.length) this.writeSave(commands);
+    this.publish(this.snapshot.state);
   }
 
   rest() {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eastProjection, futureAdapter, observeCanal, prepareFuture, readFuture } from "@/adapters/futureAdapter";
+import { canalObserved, eastProjection, futureAdapter, observeCanal, prepareFuture, readFuture } from "@/adapters/futureAdapter";
 import { deerPath, eastBank, eastOpen, herdRoute } from "@/features/forestEdge/sim/deer";
 import { advance } from "@/features/forestEdge/sim/ecology";
 import { balance, belt, plans } from "@/features/forestEdge/sim/state";
@@ -87,12 +87,22 @@ test("Late felling interrupts an already active patrol without a new dawn", () =
 test("Observation is bound to the current trip and survives repeated clicks", () => {
   const future = { era: "future", kind: "deer" } as const;
   const away = commitDescent(base, { txId: "future", route: { activeForm: camp, targetForm: future } }, device);
-  const command = observeCanal(away);
+  const state = readFuture(futureAdapter.create());
+  assert.equal(canalObserved(away), false);
+  assert.deepEqual(observeCanal(away, state), []);
+  state.player = { ...eastBank };
+  const command = observeCanal(away, state);
   assert.equal(command[0].kind, "future.observe");
   assert.equal(command[0].landmark, "canal");
   const seen = dispatch(away, [...command, ...command]);
   assert.equal(seen.events.length, away.events.length + 1);
-  assert.deepEqual(observeCanal(seen), []);
+  assert.deepEqual(observeCanal(seen, state), []);
+  assert.equal(canalObserved(seen), true);
+  const home = commitDescent(seen, { txId: "return", route: { activeForm: future, targetForm: camp } }, device);
+  assert.equal(canalObserved(home), false);
+  const next = commitDescent(home, { txId: "again", route: { activeForm: camp, targetForm: future } }, device);
+  assert.equal(canalObserved(next), false);
+  assert.equal(observeCanal(next, state).length, 1);
   assert.deepEqual(sample(seen), sample(away));
 });
 
