@@ -6,7 +6,11 @@ import { createServer } from "../src/frontend/node_modules/vite/dist/node/index.
 const root = fileURLToPath(new URL("../", import.meta.url));
 export async function runUnitTests(requested = []) {
   const files = requested.length
-    ? requested
+    ? [...new Set(
+        [...requested, "tests/nestedContent.test.js"].map((file) =>
+          relative(root, resolve(root, file.replaceAll("\\", "/"))),
+        ),
+      )]
     : (
         await readdir(resolve(root, "tests"), {
           recursive: true,
