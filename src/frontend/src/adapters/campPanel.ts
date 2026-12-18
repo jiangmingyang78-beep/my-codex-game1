@@ -118,6 +118,11 @@ export function campPanel(
       }),
     ).disabled = !heroes.length;
     action(targets, t.future, () => depart({ era: "future", kind: "deer" }));
+    if (progress.plans) {
+      action(targets, c.readPlans, () => {
+        feedback.textContent = c.fieldNotes;
+      });
+    }
     if (progress.canal) targets.append(c.flowing);
     else action(targets, c.works, () => void build("canal"));
   }
