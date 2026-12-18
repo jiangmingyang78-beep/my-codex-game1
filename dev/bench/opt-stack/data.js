@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797578025456,
+  "lastUpdate": 1797594925035,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1130,6 +1130,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.25819699999999557,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e275fb7da30a48c97cbc317bc2dcf5aa75b50f53",
+          "message": "Merge pull request #72 from jiangmingyang78-beep/work/ci-loach-frame-stability\n\ntest(forest-edge): stabilize Amberstripe Brook Loach frame sampling",
+          "timestamp": "2026-12-18T06:29:55-05:00",
+          "tree_id": "5c057cc8d69f622f97361759cc1aa70e831a53c1",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/e275fb7da30a48c97cbc317bc2dcf5aa75b50f53"
+        },
+        "date": 1797594924252,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.318359375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.3662109375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.20390000000020336,
             "unit": "ms"
           }
         ]
