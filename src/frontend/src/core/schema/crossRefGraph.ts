@@ -90,10 +90,9 @@ const idOf = (value: unknown) =>
     ? String(value)
     : undefined;
 
-/** Resolves all declared ID edges in deterministic file, rule, and authored-row order. */
-export function validateCrossReferences(
+/** Shared two-pass index for a single snapshot. Keep each consumer's rules separate. */
+export function createReferenceGraph(
   datasets: Readonly<Record<string, unknown>>,
-  authored = datasets,
 ) {
   const tables = new Set<string>();
   const indexes = new Map<string, Map<string, ReferenceNode>>();
@@ -140,43 +139,6 @@ export function validateCrossReferences(
     }
   }
 
-  for (const [domain, file, ...paths] of [
-    ...coreDefinitions,
-    ...auxiliaryDefinitions,
-  ])
-    index(domain, file, paths);
-  index("contentKeys", "survivalCatalog", ["*.[].2"], true);
-
-  for (const [domain, ids, source] of [
-    ["specialHandlers", ADVENTURE_SPECIAL_IDS, "combatConstants.ts"],
-    ["layoutSpawns", Object.keys(WORLD_LAYOUT.spawns), "worldLayout.ts"],
-    [
-      "layoutRenewable",
-      Object.keys(WORLD_LAYOUT.renewableWoodTiles),
-      "worldLayout.ts",
-    ],
-    ["baseRock", ["coal", "stone"], "survivalRockArt"],
-  ] as const)
-    indexes.set(
-      domain,
-      new Map(ids.map((id) => [id, { domain, id, path: `${source}.${id}` }])),
-    );
-
-  const resourceIds = WORLD_LAYOUT.regions.flatMap(({ nodes }) =>
-    (nodes ?? []).flatMap(({ idPrefix, count }) =>
-      Array.from({ length: count }, (_, i) => `${idPrefix}_${i + 1}`),
-    ),
-  );
-  indexes.set(
-    "layoutNodes",
-    new Map(
-      resourceIds.map((id) => [
-        id,
-        { domain: "layoutNodes", id, path: `worldLayout.ts.${id}` },
-      ]),
-    ),
-  );
-
   function link(
     name: string,
     targets: string,
@@ -215,6 +177,64 @@ export function validateCrossReferences(
       edges.push({ from: match.path, id, to });
     }
   }
+
+  return {
+    index,
+    link,
+    indexes,
+    tables,
+    duplicates,
+    dangling,
+    edges,
+    reachable,
+  };
+}
+
+/** Resolves all declared ID edges in deterministic file, rule, and authored-row order. */
+export function validateCrossReferences(
+  datasets: Readonly<Record<string, unknown>>,
+  authored = datasets,
+) {
+  const graph = createReferenceGraph(datasets);
+  const { index, link, indexes } = graph;
+  const { tables, duplicates, dangling, edges, reachable } = graph;
+
+  for (const [domain, file, ...paths] of [
+    ...coreDefinitions,
+    ...auxiliaryDefinitions,
+  ])
+    index(domain, file, paths);
+  index("contentKeys", "survivalCatalog", ["*.[].2"], true);
+
+  for (const [domain, ids, source] of [
+    ["specialHandlers", ADVENTURE_SPECIAL_IDS, "combatConstants.ts"],
+    ["layoutSpawns", Object.keys(WORLD_LAYOUT.spawns), "worldLayout.ts"],
+    [
+      "layoutRenewable",
+      Object.keys(WORLD_LAYOUT.renewableWoodTiles),
+      "worldLayout.ts",
+    ],
+    ["baseRock", ["coal", "stone"], "survivalRockArt"],
+  ] as const)
+    indexes.set(
+      domain,
+      new Map(ids.map((id) => [id, { domain, id, path: `${source}.${id}` }])),
+    );
+
+  const resourceIds = WORLD_LAYOUT.regions.flatMap(({ nodes }) =>
+    (nodes ?? []).flatMap(({ idPrefix, count }) =>
+      Array.from({ length: count }, (_, i) => `${idPrefix}_${i + 1}`),
+    ),
+  );
+  indexes.set(
+    "layoutNodes",
+    new Map(
+      resourceIds.map((id) => [
+        id,
+        { domain: "layoutNodes", id, path: `worldLayout.ts.${id}` },
+      ]),
+    ),
+  );
 
   for (const [file, refs] of Object.entries({
     ...coreReferences,
