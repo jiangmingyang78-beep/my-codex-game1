@@ -6827,3 +6827,4 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 - `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（1,050/1,050）、`pnpm fix`（无修改）、`pnpm build` 和离线 `pnpm kb:build` 通过。星图专项单测 8/8。
 - Playwright 无头 Chrome 对开发页和构建产物验证黑洞放大、复位、平移后点击太阳系、旋转、缩放、搜索阅读、键盘返回和水星链接。1440×900 与 390×844 视口通过，未捕获页面异常。
 - 尚未验证 Firefox、WebKit 和实体触屏。银河为示意图，未模拟天体的真实尺度或黑洞光线追迹。
+2026-12-18｜ci-loach-frame-stability｜[pack file](handoffs/pack-ci-loach-frame-stability.md)
