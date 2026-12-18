@@ -38,3 +38,19 @@ F0-A verified by Pages run 50307219458. No local checkout.
 - Compact frames reserve health width and scrollable status and log space. Preserve full text, normal click handling, phase/dialog guards, saves, input sequence and F0-B discovery.
 - Local Playwright 1.58.2 on the production artifact with CSS override, one worker, zero retries. New regression failed on original CSS. Both transparency-touch and myth-weather specs passed together (7/7) after the fix.
 - [Draft and hosted evidence](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/74) record final head, actual test checkouts and outcomes. Physical devices unverified. Web index remains pending after the previously blocked full rewrite.
+
+## PR #74 minimal follow-up from a252bdf022a963531747443008f1228433b44967
+
+- Base remains 7e0dc14c5599d0ad6743e4973baf5f4b62c14814. Keep full discovery and include nestedContent exactly once in filtered runs.
+- Focused HUD regions own arrows and Space. Reset the log only when its message changes. Keep all gameplay keys on the canvas.
+- Node 24 isolated probe with stubbed DOM and Vite loader: log ArrowDown/Space cancellations 2 → 0, attacks 1 → 0. Canvas stayed 2/1. Selection, deduplication and log reset passed.
+- The CLI regression launches filtered runs. Browser checks cover both widths, real scrolling, save feedback, canvas control and weather-only geometry during touch.
+- Follow-up files and line counts
+  - tests/run-unit-tests.mjs (47)
+  - tests/unitSelection.test.js (16)
+  - src/frontend/survival.html (188)
+  - src/frontend/src/survival/inputKeyboard.js (166)
+  - src/frontend/src/survival/hudOverlay.js (154)
+  - tests/e2e/survival-keyboard-feedback.smoke.spec.ts (207)
+  - tests/e2e/transparency-touch.smoke.spec.ts (153)
+- This pack is 56 lines. See PR #74 for automatic runs and tested SHAs. Independent prompt R, physical devices and owner acceptance remain pending.

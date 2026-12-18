@@ -61,8 +61,10 @@ export function createHudOverlay(deps) {
   }
 
   function setMessage(message) {
-    if ($("message").textContent !== message)
-      $("message").textContent = message;
+    const log = $("message");
+    if (log.textContent === message) return;
+    log.textContent = message;
+    log.scrollTop = 0;
   }
 
   function show(eyebrow, title, text, button) {

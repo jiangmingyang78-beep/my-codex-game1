@@ -123,14 +123,29 @@ test("Survival keeps touch targets stable across in-gesture HUD updates", async 
         const canvas = document.querySelector("#game")!;
         node.addEventListener("touchstart", () => {
           const top = canvas.getBoundingClientRect().top;
-          document.querySelector("#weatherLabel")!.textContent = labels.weather;
+          const weather = document.querySelector("#weatherLabel")!;
+          if (labels.weather === "Fox Wedding Sunshower") {
+            weather.textContent = "Cold, Clear Breeze";
+            const rect = () => {
+              const { x, y, width, height } = node.getBoundingClientRect();
+              return [x, y, width, height, canvas.getBoundingClientRect().top];
+            };
+            const before = rect();
+            weather.textContent = labels.weather;
+            node.dataset.weatherStable = String(rect().every((v, i) => v === before[i]));
+          } else {
+            weather.textContent = labels.weather;
+          }
           document.querySelector("#zone")!.textContent = labels.zone;
           document.querySelector("#message")!.textContent = labels.message;
           node.dataset.testShift = String(canvas.getBoundingClientRect().top - top);
         }, { once: true, passive: true });
+        delete node.dataset.weatherStable;
         delete node.dataset.testShift;
       }, { weather, zone, message });
       await button.tap();
+      if (mode === "automation")
+        await expect(button).toHaveAttribute("data-weather-stable", "true");
       await expect(button).toHaveAttribute("data-test-shift", "0");
       await expect(status).toHaveAttribute("data-mode", mode);
     }

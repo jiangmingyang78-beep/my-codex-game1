@@ -58,6 +58,13 @@ export function bindInputKeyboard(deps) {
     if (event.target.id === "oreFilter") return;
     const key = event.key.toLowerCase();
     if (phase === "worlds" || phase === "settings") return;
+    if (
+      phase === "play" &&
+      (key.startsWith("arrow") || key === " ") &&
+      event.target.closest?.(".status-info, #message")
+    ) {
+      return;
+    }
     const nativeSelectOwnsKey =
       (event.target.tagName === "SELECT" ||
         event.target.tagName === "OPTION") &&
