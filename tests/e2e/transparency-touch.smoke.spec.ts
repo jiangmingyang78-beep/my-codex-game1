@@ -101,3 +101,38 @@ test("Adventure touch toggles its coverage layer", async ({ page }) => {
   await button.tap();
   await expect(page.locator(".coverage-status")).toHaveText("Coverage off · H");
 });
+
+test("Survival keeps touch targets stable across in-gesture HUD updates", async ({ page }) => {
+  await launchSurvival(page);
+  const button = page.locator("#cycleCoverage");
+  const status = page.locator("#coverageStatus");
+  await expect(page.locator("#mapCoordinates")).toHaveText(/^\d+, \d+$/);
+  await expect(page.locator("#weatherLabel")).toBeVisible();
+
+  // Change only displayed text during a real tap. The browser must deliver the
+  // click to Coverage even if a weather tick lands between press and release.
+  for (const width of [430, 360]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const [mode, weather, zone, message] of [
+      ["light", "Cold, Clear Breeze", "The meadow", "Dawn"],
+      ["influence", "Cold, Clear Breeze", "The meadow", "Back at camp."],
+      ["automation", "Fox Wedding Sunshower", "The meadow", "Fox Wedding Sunshower"],
+      ["off", "Cold, Clear Breeze", "Campfire Camp", "A cold wind crosses the meadow. ".repeat(9)],
+    ]) {
+      await button.evaluate((node, labels) => {
+        const canvas = document.querySelector("#game")!;
+        node.addEventListener("touchstart", () => {
+          const top = canvas.getBoundingClientRect().top;
+          document.querySelector("#weatherLabel")!.textContent = labels.weather;
+          document.querySelector("#zone")!.textContent = labels.zone;
+          document.querySelector("#message")!.textContent = labels.message;
+          node.dataset.testShift = String(canvas.getBoundingClientRect().top - top);
+        }, { once: true, passive: true });
+        delete node.dataset.testShift;
+      }, { weather, zone, message });
+      await button.tap();
+      await expect(button).toHaveAttribute("data-test-shift", "0");
+      await expect(status).toHaveAttribute("data-mode", mode);
+    }
+  }
+});
