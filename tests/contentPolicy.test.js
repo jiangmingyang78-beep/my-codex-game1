@@ -130,3 +130,104 @@ test("F0-C legacy registry is empty and missing or reached expiries fail closed"
   assert.equal(checkExceptions([{ ...entry, expiresAt: "F0-C" }], reached).length, 1);
   assert.deepEqual(checkExceptions([{ ...entry, expiresAt: "F1" }], reached), []);
 });
+
+// Require the exact failing field, so an unrelated error cannot satisfy a regression.
+function onlyIssue(payload, rule, suffix, path = file) {
+  const result = inspect(payload, undefined, path);
+  assert.equal(result.files.get(path).schema, "PASS");
+  assert.equal(result.status.get(path.split("/")[0]), "FAIL");
+  assert.deepEqual(result.errors.map(e => [e.detail.split(":")[0], e.path]), [[rule, path + suffix]]);
+}
+
+test("F0-C B1 checks mandatory witnesses in both predicate spellings", () => {
+  const completion = witness => ({ completion: { all: ["kill", witness] } });
+  for (const flags of [
+    { optional: true }, { required: false }, { enabled: false }, { disabled: true },
+    { value: false }, { equals: false }, { value: 0 }, { negated: true }, { op: "not" },
+  ]) {
+    onlyIssue(completion({ repair: { id: "bridge", ...flags } }), "C2", ".completion");
+    onlyIssue(completion({ type: "repair", target: "bridge", ...flags }), "C2", ".completion");
+  }
+  onlyIssue(completion({ repair: { id: "bridge", not: { type: "repair" } } }), "C2", ".completion");
+  onlyIssue(completion({ repair: { id: "bridge", type: "kill" } }), "C2", ".completion");
+  onlyIssue(completion({ type: "repair", kind: "kill" }), "C2", ".completion");
+  onlyIssue(completion({ op: "or", rules: ["learn",
+    { understand: { target: "ruins", optional: true } }] }), "C2", ".completion");
+  accepts(completion({ repair: { id: "bridge" } }));
+  accepts(completion({ type: "repair", target: "bridge" }));
+  accepts(completion({ any: [{ repair: { id: "bridge" } }, "understand"] }));
+});
+
+const canalEvent = { event: "present.landmark_built_or_repaired", landmark: "canal" };
+test("F0-C B2 binds each canal event to its own landmark", () => {
+  for (const cause of [canalEvent, { trigger: canalEvent }, { when: canalEvent },
+    { trigger: { kind: canalEvent.event, landmark: "canal" } }]) {
+    accepts({ ...cause, crossEraEcho: "canal" });
+    for (const crossEraEcho of ["grove", ["canal", "grove"]])
+      onlyIssue({ ...cause, crossEraEcho }, "Echo", ".crossEraEcho");
+  }
+  onlyIssue({ landmark: "other", trigger: canalEvent, crossEraEcho: "grove" }, "Echo", ".crossEraEcho");
+  accepts({ event: "present.fell", crossEraEcho: "grove" });
+  accepts({ rules: [{ when: canalEvent, echo: "canal" }, { event: "present.fell", echo: "grove" }] });
+});
+
+test("F0-C B2 reports cross-domain collisions in both discovery orders", t => {
+  const root = mkdtempSync(join(tmpdir(), "emberwood-echo-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const paths = ["landmarks", "traceGraph"].map(domain => {
+    mkdirSync(join(root, domain));
+    return domain + "/row.json";
+  });
+  const repair = { ...base, when: canalEvent, crossEraEcho: "grove" };
+  const fell = { ...base, event: "present.fell", crossEraEcho: "grove" };
+  for (const rows of [[repair, fell], [fell, repair]]) {
+    rows.forEach((row, i) => writeFileSync(join(root, paths[i]), JSON.stringify(row)));
+    const result = validateContent(readDataDirectory(root));
+    const collision = result.errors.filter(e => e.detail.startsWith("Echo: felling and canal repair share"));
+    assert.deepEqual(collision.map(e => e.path), [paths[1] + ".crossEraEcho"]);
+    assert.ok(collision[0].detail.endsWith(paths[0] + ".crossEraEcho"));
+    assert.equal(result.status.get("traceGraph"), "FAIL");
+  }
+});
+
+test("F0-C I1/I2 separates layout alignment from structured score writes", () => {
+  accepts({ layout: { alignment: "center" }, notes: "alignment" });
+  onlyIssue({ layout: { alignment: 0 } }, "C1", ".layout.alignment");
+  onlyIssue({ kind: "counter", id: "alignment" }, "C1", ".id");
+  for (const field of ["player.stats.karma.points", "player.stats.moralityScore",
+    "player.stats.virtue.level", "player/stats/ＫＡＲＭＡ/points"])
+    onlyIssue({ action: "increment", field }, "C1", ".field");
+  for (const field of ["player.stats.basin.points", "player.stats.missing", "player.stats.single"])
+    accepts({ action: "increment", field });
+});
+
+test("F0-C I3 limits degradation effects to the matching branch", () => {
+  const decline = { state: "degraded" };
+  const not = { op: "not", children: [decline] };
+  for (const when of [not, { not: decline }, { ...decline, equals: false }, { degraded: false }])
+    accepts({ ...future, rules: [{ when, then: "forcedFail" }] });
+  accepts({ ...future, when: "degraded", then: "thinCanopy", else: { instantDeath: true } });
+  onlyIssue({ ...future, when: decline, then: "forcedFail" }, "C6", ".then");
+  onlyIssue({ ...future, when: not, else: "forcedFail" }, "C6", ".else");
+  onlyIssue({ ...future, when: { op: "not", children: [not] }, then: "instantDeath" }, "C6", ".then");
+  onlyIssue({ ...future, when: decline, then: { when: "combat", else: { instantDeath: true } } },
+    "C6", ".then.else.instantDeath");
+});
+
+test("F0-C I4 separates species references from animal definitions", () => {
+  accepts({ kind: "observation", species: "deer" });
+  onlyIssue({ species: "wolf" }, "C7", ".ecologyRole");
+  accepts({ observation: { species: "deer" }, when: { species: "wolf" } });
+  onlyIssue({ animals: [{ species: "wolf" }] }, "C7", ".animals[0].ecologyRole");
+  onlyIssue({ species: "deer" }, "C7", ".ecologyRole", "forms/scout.json");
+  onlyIssue({ ...future, species: "deer", ecologyRole: "Dispersal", inputs: ["attack"] },
+    "C7", ".inputs[0]", "forms/scout.json");
+  accepts({ era: "past", type: "wolf", ecologyRole: "Predator", attackDamage: 2 });
+});
+
+test("F0-C I5 only explicit causes reserve echoes", () => {
+  accepts({ id: "logging", crossEraEcho: "canal" });
+  accepts({ id: "repairCanal", crossEraEcho: "grove", target: "logging" });
+  onlyIssue({ action: "logging" }, "Echo", ".crossEraEcho");
+  onlyIssue({ event: "present.fell" }, "Echo", ".crossEraEcho");
+});

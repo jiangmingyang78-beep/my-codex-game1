@@ -11,13 +11,24 @@ const tags = words(`
   variable target state status effect outcome result cause source operation attribute
   property alias variablename
 `);
+const scoreSuffix = "(?:score|points?|meter|level|value|rating|rank|count|total|progress|xp)";
 const score = new RegExp("^(?:player|hidden|global|total)?" +
   "(?:karma|morality|moral|goodness|good|evil|alignment|virtue|sin|ethics|ecology|ecological|repair|restoration)" +
-  "(?:score|points?|meter|level|value|rating|rank|count|total|progress|xp)?$");
+  scoreSuffix + "?$");
 const neutral = words("good moral ecology ecological repair restoration");
 const moral = key => !neutral.has(key) && (score.test(key) || /^(?:道德分|善恶值|生态分|修复值)$/.test(key));
 const scoreKinds = words("score counter stat metric meter increment addpoints setstat addstat");
 const writes = words("add increment set update modify grant change");
+const layoutValues = words("center left right start end top bottom justify stretch baseline");
+const scoreProperty = new RegExp("^" + scoreSuffix + "$");
+function scorePath(value) {
+  if (!text(value)) return false;
+  const parts = value.normalize("NFKC").split(/[./]/).map(token);
+  const leaf = parts.at(-1);
+  return moral(token(value)) || moral(leaf) ||
+    (parts.length > 1 && scoreProperty.test(leaf) && moral(parts.at(-2) + leaf));
+}
+
 const completion = words(`
   completion completewhen endwhen endingrule winrule victoryrule completioncondition
   completionconditions completeif wincondition winconditions winwhen victorycondition
@@ -46,25 +57,37 @@ const triggers = words("condition conditions when if trigger on state");
 const types = node => Object.entries(node)
   .filter(([key]) => tags.has(token(key))).map(([, value]) => token(value)).filter(Boolean);
 
+const predicateNames = node => Object.entries(node)
+  .filter(([key]) => predicates.has(token(key))).map(([, v]) => token(v));
+function negates(node, names) {
+  return node.negated || node.not === true || node.value === false || node.equals === false ||
+    names.some(x => negative.has(x) || disabled.has(x));
+}
+function compulsory(node, names) {
+  return !negates(node, names) && node.required !== false && node.optional !== true &&
+    node.enabled !== false && node.disabled !== true && node.value !== 0 && node.equals !== 0 &&
+    !record(node.not) && !Array.isArray(node.not) &&
+    !(names.some(x => combat.has(x)) && names.some(x => positive.has(x)));
+}
+
 // A conjunction needs one compulsory witness. Every alternative needs its own.
 // Unknown or negated predicates cannot prove a positive repair/understanding.
 function requiresWitness(node) {
   if (Array.isArray(node)) return node.some(requiresWitness);
   if (!record(node)) return positive.has(token(node));
-  const names = Object.entries(node)
-    .filter(([key]) => predicates.has(token(key))).map(([, v]) => token(v));
-  if (names.some(x => negative.has(x) || disabled.has(x)) ||
-      node.negated || node.not === true || node.required === false || node.optional === true ||
-      node.value === false || node.equals === false || node.enabled === false)
-    return false;
+  const names = predicateNames(node);
+  if (!compulsory(node, names)) return false;
   const alternatives = names.some(x => any.has(x));
   if (names.some(x => positive.has(x)) && !alternatives &&
       !names.some(x => combat.has(x)) && !Object.keys(node).some(k => any.has(token(k)))) return true;
   return Object.entries(node).some(([field, value]) => {
     const key = token(field);
-    if (positive.has(key)) return value === true || text(value) && !disabled.has(token(value)) ||
-      (record(value) && value.value !== false && value.required !== false && value.enabled !== false &&
-       (text(value.id) || text(value.target) || value.value === true));
+    if (positive.has(key)) {
+      if (!record(value)) return value === true || (text(value) && !disabled.has(token(value)));
+      const inner = predicateNames(value);
+      return compulsory(value, inner) && !inner.some(x => combat.has(x) || any.has(x)) &&
+        (text(value.id) || text(value.target) || value.value === true);
+    }
     if (any.has(key) || (alternatives && conditions.has(key)))
       return Array.isArray(value) && value.length > 0 && value.every(requiresWitness);
     return (all.has(key) || conditions.has(key)) && requiresWitness(value);
@@ -80,6 +103,7 @@ const terminal = words(`
   forcefailure forcedloss gameover
 `);
 const animals = words("animal animals wildlife animalform");
+const animalReferences = words("observation reference filter");
 const animalKinds = words("bird wolf deer animal wildlife animalform");
 const attacks = words(`
   attackinputs damageoutput damagedone attack attacks attackinput canattack attackdamage
@@ -100,16 +124,37 @@ const copy = words(`
 `);
 const evaluation = /\b(?:good\s+job|bad\s+choice|you\s+should|greedy|foolish|wise|guilty|because|therefore)\b|做得好|你应该|罪|拯救者|破坏者|所以|因此/iu;
 
-function hasDecline(node) {
-  if (Array.isArray(node)) return node.some(hasDecline);
-  if (!record(node)) return degraded.has(token(node));
-  if (node.negated || node.value === false || node.equals === false) return false;
-  return types(node).some(name => degraded.has(name)) ||
-    Object.entries(node).some(([k, v]) => {
-      const key = token(k);
-      return degraded.has(key) ? active(v) :
-        (triggers.has(key) || conditions.has(key) || all.has(key) || any.has(key) || key === "value") && hasDecline(v);
-    });
+// Resolve each event against its own payload. Record IDs and references are not actions.
+const causeFields = words("action event kind type trigger when cause operation");
+function collectCauses(node, causes) {
+  for (const [field, value] of Object.entries(node)) {
+    const key = token(field);
+    if (!causeFields.has(key)) continue;
+    if (record(value)) {
+      collectCauses(value, causes);
+      continue;
+    }
+    const name = token(value);
+    if (felling.has(name)) causes.add("fell");
+    if (canal.has(name) || (["presentlandmarkbuiltorrepaired", "repair"].includes(name) &&
+        token(node.landmark ?? node.target) === "canal")) causes.add("repair");
+  }
+}
+
+// Follow explicit negation through condition groups. A negated trigger's
+// alternative branch may still be the one that runs during degradation.
+function hasDecline(node, inverted = false) {
+  if (Array.isArray(node)) return node.some(child => hasDecline(child, inverted));
+  if (!record(node)) return !inverted && degraded.has(token(node));
+  const flip = inverted !== Boolean(negates(node, predicateNames(node)));
+  if (!flip && types(node).some(name => degraded.has(name))) return true;
+  return Object.entries(node).some(([k, v]) => {
+    const key = token(k);
+    if (degraded.has(key)) return flip ? v === false : active(v);
+    if (negative.has(key)) return hasDecline(v, !flip);
+    return (triggers.has(key) || conditions.has(key) || all.has(key) || any.has(key) || key === "value") &&
+      hasDecline(v, flip);
+  });
 }
 
 // §8: the legacy audit approved zero class-C exceptions. New records never
@@ -170,38 +215,42 @@ export function lintContent(files, previous = () => undefined) {
         Object.keys(value).some(k => all.has(token(k)) || any.has(token(k)) || combat.has(token(k)))) &&
         !requiresWitness(value)) fail(path, "C2: unsafe completion alternative");
     const era = value.era ?? ctx.era;
-    const animal = ctx.animal || value.isAnimal === true || (ctx.form && animalKinds.has(token(value.id))) ||
-      [value.type, value.kind, value.category, value.entityType, value.species].some(x => animalKinds.has(token(x)));
     const form = ctx.form || names.some(x => x === "form" || x === "animalform");
+    const speciesDefinition = form || (ctx.root &&
+      ![value.kind, value.type].some(x => animalReferences.has(token(x))));
+    const animal = ctx.animal || value.isAnimal === true || (form && animalKinds.has(token(value.id))) ||
+      (speciesDefinition && animalKinds.has(token(value.species))) ||
+      [value.type, value.kind, value.category, value.entityType].some(x => animalKinds.has(token(x)));
     if (animal && !declared(value.ecologyRole))
       fail(path + ".ecologyRole", "C7: declare an ecological role");
     if (era === "future" && (ctx.root || value.era === "future") && !declared(value.humanTrace))
       fail(path + ".humanTrace", "C9: describe an observable human trace");
 
-    const decline = ctx.decline || names.some(x => degraded.has(x)) || value.degraded === true ||
-      Object.entries(value).some(([k, v]) => triggers.has(token(k)) && hasDecline(v));
+    const triggerFields = Object.entries(value).filter(([k]) => triggers.has(token(k)));
+    const inverted = Boolean(negates(value, predicateNames(value)));
+    const decline = ctx.decline || (!inverted && (names.some(x => degraded.has(x)) || value.degraded === true)) ||
+      triggerFields.some(([, v]) => hasDecline(v, inverted));
     const noncombat = ctx.noncombat || (era === "future" && (form || animal));
     const causes = new Set(ctx.causes);
-    for (const name of [...names, token(value.id), token(value.trigger?.event), token(value.when?.event)]) {
-      if (felling.has(name)) causes.add("fell");
-      if (canal.has(name) || (["presentlandmarkbuiltorrepaired", "repair"].includes(name) &&
-          token(value.landmark ?? value.target) === "canal"))
-        causes.add("repair");
-    }
+    collectCauses(value, causes);
+    const writing = names.some(x => scoreKinds.has(x) || writes.has(x));
     for (const [field, child] of Object.entries(value)) {
       const key = token(field);
       const at = path + "." + field;
       const id = token(child);
-      const leaf = typeof child === "string" ? token(child.split(/[./]/).at(-1)) : "";
-      const semantic = tags.has(key) || scoreKinds.has(key) || (names.some(x => scoreKinds.has(x) || writes.has(x)) &&
-        (key === "name" || key === "id" || key === "key"));
-      if (moral(key) || (key === "good" && typeof child === "number") ||
-          (semantic && (moral(id) || moral(leaf) || id === "good" && scoreKinds.has(key))))
+      const semantic = tags.has(key) || scoreKinds.has(key) ||
+        (writing && (key === "name" || key === "id" || key === "key"));
+      const layout = ctx.layout && key === "alignment" && layoutValues.has(id) && !writing;
+      if ((!layout && moral(key)) || (key === "good" && typeof child === "number") ||
+          (semantic && (scorePath(child) || id === "good" && scoreKinds.has(key))))
         fail(at, "C1: evaluative score");
       if ((completion.has(key) || (goal && conditions.has(key) && !names.some(x => any.has(x)))) &&
           !requiresWitness(child)) fail(at, "C2: completion path lacks understanding or repair");
 
-      const badState = decline || degraded.has(key);
+      // Invert only this rule for else. An enclosing degradation still applies.
+      const badState = key === "else"
+        ? ctx.decline || triggerFields.some(([, v]) => hasDecline(v, !inverted))
+        : decline || degraded.has(key);
       if (badState && terminal.has(key) && active(child))
         fail(at, "C6: degradation cannot cause death or forced failure");
       if (noncombat && attacks.has(key) && active(child))
@@ -216,8 +265,8 @@ export function lintContent(files, previous = () => undefined) {
         for (const cause of nestedCauses) register(cause, child, at);
       }
       visit(child, at, {
-        era, decline: badState, noncombat, causes: nestedCauses,
-        effect: effectFields.has(key) || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
+        layout: key === "layout", era, decline: badState, noncombat, causes: nestedCauses,
+        effect: effectFields.has(key) || key === "else" || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
         goal: goals.has(key), animal: animals.has(key), form: key === "form",
         copy: copy.has(key) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)),
       }, prior?.[field]);
