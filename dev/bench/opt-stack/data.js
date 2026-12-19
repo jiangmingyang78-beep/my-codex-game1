@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797664514862,
+  "lastUpdate": 1797668832305,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1325,6 +1325,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.23028099999999085,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e5db02744f5a5fecda8b96819fa7b9f56dd28533",
+          "message": "Merge pull request #77 from jiangmingyang78-beep/work/f0-c\n\nF0-C: Enforce theme constraints in recursive content validation",
+          "timestamp": "2026-12-19T03:03:27-05:00",
+          "tree_id": "9452facaef6eeb6b7978d53c7d89af407538967f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/e5db02744f5a5fecda8b96819fa7b9f56dd28533"
+        },
+        "date": 1797668831943,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.37890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.5107421875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21884799999997995,
             "unit": "ms"
           }
         ]
