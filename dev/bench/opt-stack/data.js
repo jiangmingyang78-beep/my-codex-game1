@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797668832305,
+  "lastUpdate": 1797673838256,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1364,6 +1364,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21884799999997995,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "632e15d6a8d7252db32d23ed4dbd3999f31b4020",
+          "message": "Merge pull request #78 from jiangmingyang78-beep/work/ai-rules-v2\n\nClarify Emberwood engineering decisions, CI evidence and independent review",
+          "timestamp": "2026-12-19T04:25:02-05:00",
+          "tree_id": "e559527de31c6928e5666f74214361289d562140",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/632e15d6a8d7252db32d23ed4dbd3999f31b4020"
+        },
+        "date": 1797673837298,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.37890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.5078125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2126220000000103,
             "unit": "ms"
           }
         ]
