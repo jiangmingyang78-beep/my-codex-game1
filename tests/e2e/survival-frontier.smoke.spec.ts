@@ -1,7 +1,7 @@
 import { launchSurvival } from "./launch";
 import { expect, test } from "./browser-fixture";
 
-test("Released generation-three worlds keep their generation and progress on reload", async ({ page }) => {
+test("A synthetic generation-three world retains its progress and original slot on reload", async ({ page }) => {
   test.setTimeout(60_000);
   const oldKey = "emberwood-survival-1-52";
   const currentKey = "emberwood-survival-1:g6-52";
@@ -16,14 +16,14 @@ test("Released generation-three worlds keep their generation and progress on rel
     const checkpoint = JSON.parse(localStorage.getItem(currentKey)!);
     checkpoint.survival.generationVersion = 3;
     checkpoint.survival.stock["cailiao-0001"] = 37;
-    const release = JSON.stringify(checkpoint);
-    localStorage.setItem(oldKey, release);
+    const fixture = JSON.stringify(checkpoint);
+    localStorage.setItem(oldKey, fixture);
     localStorage.setItem("emberwood-worlds", '["52"]');
     localStorage.setItem("emberwood-world-choice", "52");
     localStorage.removeItem(currentKey);
     localStorage.removeItem("emberwood-worlds:g6");
     localStorage.removeItem("emberwood-world-choice:g6");
-    return release;
+    return fixture;
   }, { oldKey, currentKey });
 
   for (let attempt = 0; attempt < 2; attempt++) {

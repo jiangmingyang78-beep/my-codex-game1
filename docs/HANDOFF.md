@@ -1,16 +1,23 @@
-# P0 · 生存模式随机数隔离
+**Codex C0 任务 08 · 2026-12-17**　[水渠与鹿观察联合验收、文件行数和复现](AI_HANDOFF.md) · A #69 与 B 独立提交。七项通过，1268 单测、26 浏览器用例及 main v6 续玩通过。沿用旅行回执和生态投影。待核对远端 CI、实机体验。
+# E0 存档安全修复 · 本地 2026-12-17
 
-Codex 在本地 main a6d6e66 上建立 codex/survival-rng-isolation。P0 独立提交到工作分支，保留原有三份未跟踪设计文档。详见 [AI 交接](AI_HANDOFF.md)。
+[改动路径、行数和复验](handoffs/e0-save-integrity.md) · #58 33e0d09 → fix/e0-save-integrity，未推送。独立槽拒绝异常覆写，meta v1 锁内按局入账，v6 历史重访保留原英雄。
+七项通过，1264 单测、6 入口、8 冒烟、13 存储开发用例通过。生产新增 17/17、既有回归 23/23、导入及崩溃恢复 9/9，全组退出 0。
+锁定原槽字节检查、设备提交唯一入口及同世界回执约束。旧标签、无锁与 P2 触控偏好仍有风险。待授权复验完整 CI 与 Android。
 
-- 源码相对 src/frontend/src/，星号表示至少 240 行。systems/survival/plantSystem.ts 239。
-- survival/ 下 farmCoordinates.js 203、farmCultivatedTools.js 238、newSurvivalWorld.js 79、save.js 269*、saveCodec.js 209、survivalRunContext.d.ts 147。
-- tests/ 下新增 fixtures/survivalFarm.js 121、survivalPlantRng.test.js 198，复用夹具后 survivalBatch5c.test.js 152。交接文件为 docs/AI_HANDOFF.md 和 docs/HANDOFF.md。
-- 种子 1–100 的成熟松树末击对照中，插入三片落叶导致的掉落差异从仅发射器 96/100、完整粒子 91/100 均降为 0/100。连续操作、固定掉落、挖掘、连收、新旧档和世界切换已验证。
-- 锁定 survival.plantLoot.rng、域名 survival/plantLoot 和两个公开 RNG 注入参数。世界创建或恢复时分配游标，固定掉落不推进。v8 载荷、v6 分片、地图与回放协议不变。缺失或非法游标按种子初始化，经典档取 0，无法恢复旧全局序列。
-- 七项检查通过，单测 1,257/1,257，Knip、生产入口与体积检查通过。 浏览器专项 25/25，三入口 Chromium 桌面及横屏触控模拟 6/6。
-- 未跑远端 CI 或真机。后续新增采收入口须传当前世界游标，避免沿用公开函数的 Math.random 默认值。战斗反馈未动。
+# CI 安装与手动诊断 · Codex · ci/quality-efficiency
 
-## 历史交接
+- 基于 PR #58 d27e4e6，首版 d7e0880 已推至草稿 #59。变更行数（* ≥240）为工作流 check 184、ci 253*、ci-e2e 268*、health-diagnostics 47，ci-check.sh 122、decide.mjs 122、ci-push-dedup.md 60，另见 AI_HANDOFF.md。
+- 原生 Ubuntu 安装锁定 Chromium shell，不再刷新 apt。手动 Fast Health 复用生产入口。保留正式门禁、Windows、游戏、测试、动态分片和部署规则。check.yml 与去重摘要同步维护。
+- 七项本地检查、1251 单测、预算、actionlint、桌面 8、移动 1、快速入口 6 均通过。1221+2 只核清单。首轮托管 Fast Health、两平台构建、性能及视觉均通过，生产 1219/1221。
+- 修正 forest-copperloop-inchworm.smoke.spec.ts（68 行）及 survival-chunk-stream.smoke.spec.ts（82 行）采样时序，零重试专项 4/4。第二轮 1220/1221，修复 adventure-large-ink-hud.smoke.spec.ts（71 行）按键时序，零重试 3/3。下一步复核完整矩阵。详见 [交接](AI_HANDOFF.md)。
+
+# 六类浏览器回归稳定性 · Codex · ci/stabilize-six
+
+- 基于 a6d6e66。只改测试和交接。冒险会话与纹理分开等待，墨术按 HUD 就绪状态输入。洞窟与乳海在载入前冻结时钟，火盆独立访客提示，钓鱼按咬钩窗口推进并重进核对库存。
+- 测试文件行数（星号表示 ≥240）为 adventure-regression.js 299*、adventure-ink-reshape-cooldown 76、forest-cavern-opening 146、survival-brazier-heal 51、survival-fishing-feedback 217、survival-fishing-fixture 62、survival-ocean-milk-pool 166、fixture-clock 18。
+- 本地 Chromium 单 worker、零重试，开发版 16/16、生产专项 20/20 通过。首版按 60 FPS 推进火盆遇到一次 30 秒超时，改为按 32 ms 步进后保留实际回血量与存档断言。
+- 保持原生六分片、独立视觉检查和生产零重试。完整门禁见本分支 PR。当前发现 1,221 个生产用例与 2 个视觉用例，不能与旧配对样本混算。后续关注慢机时序。
 
 # Stage D cutover
 

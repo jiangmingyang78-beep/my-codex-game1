@@ -209,7 +209,7 @@ jobs:
         run: |
           node tests/run-ldtk-test.mjs
           node tools/balance-report.mjs --summary
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - name: Run development Adventure regression once
         id: adventure
         env:

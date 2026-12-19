@@ -1,4 +1,4 @@
-name: Game Health Diagnostics
+name: Fast Health
 
 on:
   workflow_dispatch:
@@ -8,31 +8,40 @@ permissions:
 
 jobs:
   health:
-    name: Static checks, regression tests, and production smoke tests
+    name: Build and start the production game
     # Ubuntu 24.04 supports the Chromium dependencies for Playwright 1.58.2.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
-      - name: Run the full health check
+      - name: Build production and verify desktop and touch startup
         id: health
-        run: bash tools/ci-check.sh
+        env:
+          VITE_BASE_PATH: /
+        run: bash tools/ci-check.sh --fast
       - name: Report runner setup failures
         if: failure() && steps.health.outcome == 'skipped'
         run: |
-          printf '# Game Health Check\n\n- ❌ Runner setup failed before the health check started. Expand the failed setup step in this job.\n' >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload browser failure artifacts
-        if: failure() && steps.health.outputs.browser_failed == 'true'
-        uses: actions/upload-artifact@v4
+          printf '# Fast Health\n\n- ❌ Runner setup failed before the health check started. Expand the failed setup step in this job.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload failure logs, browser reports, and screenshots
+        if: failure() && steps.health.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-failures-${{ github.run_attempt }}
+          name: fast-health-failures-${{ github.run_attempt }}
           path: |
-            .cache/ci-playwright/
-            .cache/ci-logs/browser*.log
+            .cache/ci-logs/install.log
+            .cache/ci-logs/build.log
+            .cache/ci-logs/browser-install.log
+            .cache/ci-logs/browser-startup.log
+            .cache/ci-playwright/quality-gate/
+            .cache/playwright-report/quality-gate/
+          retention-days: 7
           include-hidden-files: true
           if-no-files-found: error

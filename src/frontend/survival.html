@@ -12,8 +12,8 @@
 <div class="layout">
 <section class="frame" aria-label="Game view">
 <div class="statusbar">
-<div class="status-info"><span id="zone" class="zone">Campfire Camp</span><span class="clock-group"><canvas id="winterDial" width="28" height="28" aria-hidden="true"></canvas><span id="dayClock">Dawn 06:00</span><span id="raidForecast" hidden title="Raid warning and camp defense progress"><span id="forecastFlame" class="forecast-flame" aria-hidden="true"></span><span id="forecastText"></span></span></span><span id="gameMode" class="mode-label">Survival</span><span id="survivalInkPolarity" hidden></span><span id="weatherLabel" class="weather-label" hidden>Cold, Clear Breeze</span><span id="beaconStatus" hidden title="The next night raid will be suppressed">Within the watch beacon's protection</span></div>
-<p id="message" role="status" aria-label="Journey log" aria-live="polite">Leave from camp. Rest near the campfire to recover health.</p>
+<div class="status-info" role="group" aria-label="World status" tabindex="0"><span id="zone" class="zone">Campfire Camp</span><span class="clock-group"><canvas id="winterDial" width="28" height="28" aria-hidden="true"></canvas><span id="dayClock">Dawn 06:00</span><span id="raidForecast" hidden title="Raid warning and camp defense progress"><span id="forecastFlame" class="forecast-flame" aria-hidden="true"></span><span id="forecastText"></span></span></span><span id="gameMode" class="mode-label">Survival</span><span id="survivalInkPolarity" hidden></span><span id="weatherLabel" class="weather-label" hidden>Cold, Clear Breeze</span><span id="beaconStatus" hidden title="The next night raid will be suppressed">Within the watch beacon's protection</span></div>
+<p id="message" tabindex="0" role="status" aria-label="Journey log" aria-live="polite">Leave from camp. Rest near the campfire to recover health.</p>
 <div class="vitals"><span>Health</span><span id="hearts" class="hearts"></span></div>
 </div>
 <div class="scene"><canvas id="game" width="384" height="224" tabindex="-1" aria-label="Emberwood game map"></canvas>

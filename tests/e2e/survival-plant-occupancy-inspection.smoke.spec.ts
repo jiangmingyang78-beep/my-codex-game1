@@ -86,7 +86,11 @@ test("A blocked seedling explains how to fertilize without wasting compost", asy
 
   await page.keyboard.down("a");
   try {
-    await expect(coords).toHaveText("4, 16");
+    // Entering column 4 can still leave the player overlapping the seedling.
+    await page.waitForFunction(() => {
+      const label = document.querySelector("#mapCoordinates")?.textContent;
+      return label && Number.parseInt(label, 10) <= 3;
+    });
   } finally {
     await page.keyboard.up("a");
   }

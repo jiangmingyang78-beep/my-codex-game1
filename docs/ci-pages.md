@@ -1,4 +1,37 @@
-# Pages candidates on main
+# Actions evidence and Pages candidates
+
+## Reading a candidate run
+
+Match the event, attempt, checkout log and command to [AGENTS.md](../AGENTS.md).
+Check the candidate's [scripts](../package.json) and [workflow definitions](../.github/workflows).
+`pnpm check:all` runs only typecheck, check, test and build.
+
+| Entry | Coverage and limits |
+| --- | --- |
+| Quality Gate (`ci.yml`) | PR including drafts, merge group checks requested or reusable call. Verify runs even on a documentation PR. After a successful shared build, check optimization and SwiftShader entry/touch smoke (`pnpm test:gate`) independently of browser selection. See Pages freshness conditions below. |
+| Shared verification (`check.yml`) | Linux checks SWC, types, check, data, hygiene, dependency budget against the selected base, Knip (Bash pipefail), golden tapes, units, build, production, bundle and desktop/mobile smoke. Windows checks SWC, types, plain `pnpm depcruise`, simulation, build, production and desktop smoke. Both jobs matter. Linux `pnpm depcruise:budget` checks errors and the warning ratchet via [its own script](../scripts/check-depcruise-budget.mjs). Track both commands separately. |
+| Browser (`ci-e2e.yml`) | Only a PR below 3,000 changed files with an explicit negative `changes` filter skips plan and browser. Inspect the actual path list in `ci.yml`. Native production uses six PR shards or twelve otherwise, plus separate visuals. Verify discovery, one worker, zero retries, every job and `visual-and-e2e`. PRs skip the development Adventure job. Other events require it, including LDtk and balance checks. Standalone schedules run separately. Manual balancing trials do not set the default. |
+| Accept verified build | Check required job outcomes, artifact IDs, plan and browser verification or the expected PR skips. Failure or unexpected skips block acceptance. Check `verified` and `superseded` before claiming a usable build. |
+| Game Health Check (`ci-pr.yml`) | On PRs health skips. Same-repo non-Dependabot PRs can run a dependency job with source-dependent steps. Non-main pushes use [deduplication rules](ci-push-dedup.md) and shared verification, manual dispatch calls verification. A green PR health badge alone proves no build. |
+| Diagnostics | Manual `health-diagnostics.yml` calls [ci-check.sh](../tools/ci-check.sh) with `--fast` for production build, entry validation and startup. Full mode adds static, unit, LDtk, balance and development/production browser checks but omits dependency and hygiene gates. Neither covers the complete gate. |
+
+For example, [PR #73 verification](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50298912053/job/155147642921) checked out a merge candidate distinct from the branch head. [Health](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50298912074) skipped the health job. Neither result transfers automatically to a later candidate.
+
+## Adventure simulation evidence
+
+Windows runs `node --expose-gc scripts/bench-sim.mjs --check --no-profile`.
+The [runner](../scripts/bench-sim.mjs) calls [checkSimulationBudget](../scripts/lib/simulation-budget.mjs).
+Read the temporary limit there. Tick P95 must be finite, positive and at or below the limit.
+The [historical reference](../scripts/perf-baseline.json) supplies a valid reference value and matching
+scenario, seed, warmup, tick count and coverage including digest. See [boundary tests](../tests/simulation-budget.test.js).
+
+[An earlier Windows run](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50127680257/job/154566516211)
+measured 0.5186 ms against the former 0.4112 × 1.15 limit.
+[#64](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/64) removed that machine-relative calculation.
+Separately, [#68](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/68) disabled percentage alerts and blocking in
+[optimization](../.github/workflows/opt-stack-gate.yml). Paired measurements, metric validity checks, artifacts and bundle checks remain.
+Compare compatible runner, runtime and workload data for trends. Passing this simulation says nothing conclusive about full frame time or device acceptance.
+Use existing measurements before considering more runs. The Windows pairing experiment in #63 is outside this gate.
 
 ## Original dependency graph and locks
 

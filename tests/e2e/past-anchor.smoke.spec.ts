@@ -25,6 +25,9 @@ test("The old cellar records one blueprint, even on refresh and a second visit",
   const repair = page.getByRole("button", { name: /Repair dais/ });
   await repair.or(past).first().waitFor();
   if (await repair.isVisible()) await repair.click();
+  const plans = page.getByRole("button", { name: "Read canal plans" });
+  await past.waitFor();
+  await expect(plans).toHaveCount(0);
   await past.click();
   await back.waitFor();
   const before = await publication(page);
@@ -37,18 +40,26 @@ test("The old cellar records one blueprint, even on refresh and a second visit",
     knowledgeId: "sluice", commandId: "past.lin_old_cellar.sluice", visualEcho: { canal: "damaged" },
   }]);
   const hint = page.locator("[data-past-anchor]");
+  await expect(hint).toContainText("Winter release marks");
   await page.reload();
   await back.waitFor();
   await expect(hint).toContainText("Blueprint collected", { timeout: 30_000 });
   await page.keyboard.press("e");
   await back.click();
   await past.waitFor();
+  await plans.click();
+  const notes = page.locator("[data-world-menu] output");
+  await expect(notes).toContainText("notches for winter releases");
+  await expect(notes).toContainText("gate is welded shut");
+  await expect(notes).toContainText("channel leads to the mill");
   await past.click();
   await back.waitFor();
   await expect(hint).toContainText("Blueprint collected", { timeout: 30_000 });
   await page.keyboard.press("e");
   await back.click();
   await past.waitFor();
+  await plans.click();
+  await expect(notes).toContainText("channel leads to the mill");
   const returned = await publication(page);
   expect(returned.discovery).toEqual(after.discovery);
   expect(returned.inventory).toEqual(before.inventory);

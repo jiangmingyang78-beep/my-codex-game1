@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import {
+  checkedTables, readDataDirectory, validateContent,
+} from "../scripts/lib/nested-content.mjs";
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "emberwood-content-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  function write(path, value) {
+    const file = join(root, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value));
+  }
+  return { root, write };
+}
+
+const row = {
+  id: "shared", era: "future", humanTrace: "A maintained path",
+  eraQuestion: "这些选择留下了怎样的世界？", crossEraEcho: "canal",
+};
+
+// Mandatory even with selective testing. These paths are intentionally
+// independent of the registry and are created after module initialization.
+const paths = [
+  "abilities/a/b/c/d/e/shared.json",
+  "forms/a/shared.json",
+  "landmarks/a/b/shared.json",
+  "traceGraph/a/b/c/shared.json",
+];
+
+test("F0-B discovers every registered tree and resolves later echo definitions", t => {
+  const { root, write } = fixture(t);
+  write("shared.json", { legacy: true });
+  for (const path of [...paths].reverse()) write(path, row);
+  write("forms/z/shared.json", [{ ...row, id: "second", crossEraEcho: ["grove", "canal"] }]);
+  const snapshot = readDataDirectory(root);
+  const result = validateContent(snapshot);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual([...result.status.values()], Array(4).fill("PASS"));
+  assert.deepEqual([...result.files.keys()].sort(), [...paths, "forms/z/shared.json"].sort());
+  assert.deepEqual(snapshot.directories.get("forms"), ["forms/a/shared.json", "forms/z/shared.json"]);
+  assert.equal(result.references.length, 6);
+  for (const path of paths) {
+    const domain = path.split("/")[0];
+    assert.equal(result.definitions.get(domain).get("shared").path, path + ".id");
+    assert.equal(result.files.get(path).schema, "PASS");
+    assert.strictEqual(result.files.get(path).value, snapshot.tables.get(path));
+    const edge = result.references.find(e => e.from === path + ".crossEraEcho");
+    assert.equal(edge.to[0].domain, "echo");
+    assert.equal(edge.to[0].id, "canal");
+  }
+  assert.deepEqual([...checkedTables(root)], [["shared.json", { legacy: true }]]);
+});
+
+test("F0-B distinguishes absent, empty and omitted inputs", t => {
+  const { root, write } = fixture(t);
+  write("forms/notes.txt", "not data");
+  write(paths[0], row);
+  const snapshot = readDataDirectory(root);
+  snapshot.tables.delete(paths[0]);
+  const result = validateContent(snapshot);
+  assert.equal(result.status.get("landmarks"), "NOT_INTEGRATED");
+  assert.equal(result.status.get("traceGraph"), "NOT_INTEGRATED");
+  assert.equal(result.status.get("forms"), "FAIL");
+  assert.equal(result.status.get("abilities"), "FAIL");
+  assert.deepEqual(result.errors.map(e => e.path).sort(), [paths[0], "forms"]);
+  assert.throws(() => checkedTables(root), /forms: no JSON files/);
+  const omitted = readDataDirectory(root);
+  omitted.directories.set("abilities", []);
+  assert.ok(validateContent(omitted).errors.some(e => e.path === paths[0]));
+});
+
+test("F0-B routes a deep fault in each directory through the CLI checks", t => {
+  const { root, write } = fixture(t);
+  write(paths[0], { ...row, era: "unknown" });
+  write(paths[1], { ...row, eraQuestion: undefined });
+  write(paths[2], { ...row, crossEraEcho: [] });
+  write(paths[3], "{");
+  assert.throws(() => checkedTables(root), error => {
+    assert.deepEqual(error.issues.map(e => e.path).sort(), [
+      paths[0] + ".era", paths[1] + ".eraQuestion", paths[2] + ".crossEraEcho", paths[3],
+    ]);
+    return true;
+  });
+});
+
+test("F0-B rejects duplicate definitions across files and dangling or absent echo targets", t => {
+  const { root, write } = fixture(t);
+  write(paths[2], row);
+  const other = "landmarks/z/shared.json";
+  write(other, [{ ...row, crossEraEcho: ["canal", "shared"] }]);
+  const snapshot = readDataDirectory(root);
+  const result = validateContent(snapshot);
+  assert.equal(result.status.get("landmarks"), "FAIL");
+  assert.deepEqual(result.errors.map(e => e.path), [
+    other + "[0].id", other + "[0].crossEraEcho[1]",
+  ]);
+  assert.ok(result.errors[0].detail.includes(paths[2] + ".id"));
+  const absent = validateContent(snapshot, null);
+  assert.ok(absent.errors.some(e => e.detail === "missing echo definitions"));
+  assert.ok(absent.errors.some(e => e.path === paths[2] + ".crossEraEcho"));
+  assert.ok(absent.references.every(e => e.to.length === 0));
+});

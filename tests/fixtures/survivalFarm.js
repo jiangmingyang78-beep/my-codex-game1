@@ -89,33 +89,32 @@ export function farm(seed) {
   return { run, plant, drops, act: (tool) => actions.actSurvival(cell, tool) };
 }
 
-export function saveApi(run) {
+export function saveApi(t, run, slots = {}) {
   const storage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   Object.defineProperty(globalThis, "localStorage", {
     configurable: true,
-    value: createMemoryStorage(),
+    value: createMemoryStorage(slots),
   });
-  try {
-    return createSurvivalSave({
-      ...defaults,
-      mode: "survival",
-      contentById: new Map(
-        ["gate", "coop", "fence"].map((key) => [key, { group: "build", key }]),
-      ),
-      contentId: (_, key) => key,
-      stockLabels: {},
-      getState: () => ({
-        ...run,
-        enemies: [],
-        fishing: { rngState: 17 },
-        weatherState: { rngState: 25 },
-        elementGrid: { saveLayers: () => ({}) },
-        survivalViews: { stockForSave: (stock) => stock },
-        critterWork: {},
-      }),
-    });
-  } finally {
+  t.after(() => {
     if (storage) Object.defineProperty(globalThis, "localStorage", storage);
     else Reflect.deleteProperty(globalThis, "localStorage");
-  }
+  });
+  return createSurvivalSave({
+    ...defaults,
+    mode: "survival",
+    contentById: new Map(
+      ["gate", "coop", "fence"].map((key) => [key, { group: "build", key }]),
+    ),
+    contentId: (_, key) => key,
+    stockLabels: {},
+    getState: () => ({
+      ...run,
+      enemies: [],
+      fishing: { rngState: 17 },
+      weatherState: { rngState: 25 },
+      elementGrid: { saveLayers: () => ({}) },
+      survivalViews: { stockForSave: (stock) => stock },
+      critterWork: {},
+    }),
+  });
 }

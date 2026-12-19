@@ -2,7 +2,6 @@ import { liveWorld } from "@/adapters/liveWorld";
 import { readPast } from "@/adapters/pastAdapter";
 import {
   type GameEvent,
-  type MetaState,
   type RunConfig,
   type RunState,
   type SaveResult,
@@ -13,17 +12,14 @@ import {
   loadRun,
   saveRun,
 } from "@/core";
+import type { MetaUpdate } from "@/core/metaStorage";
 import { encodeRun } from "@/core/runArchive";
 import {
   initEternalRun,
   stepEternalDirector,
 } from "@/systems/eternal/eternalDirector";
 import { getEternalRuntime } from "@/systems/eternal/eternalRuntime";
-import {
-  type EternalRecord,
-  createEternalSystems,
-  recordEternalBest,
-} from "@/systems/eternal/eternalWorld";
+import { createEternalSystems } from "@/systems/eternal/eternalWorld";
 import { withRunSaveLock } from "./runSaveLock";
 
 export type StartMode = "new" | "continue" | "eternal";
@@ -47,10 +43,7 @@ export interface IRunModeAdapter {
     sec: number,
     events: GameEvent[],
   ): void;
-  recordResult?(
-    meta: MetaState,
-    state: RunState,
-  ): { record: EternalRecord; changed: boolean } | undefined;
+  resultScore?(state: RunState): MetaUpdate["score"];
   clearSave?(storage: StorageLike | null): void;
   /** Only modes with a run save implement this operation. */
   save?(
@@ -68,10 +61,10 @@ const eternalModeAdapter: IRunModeAdapter = {
   },
   initialize: initEternalRun,
   afterStep: stepEternalDirector,
-  recordResult(meta, state) {
+  resultScore(state) {
     const runtime = getEternalRuntime(state);
     if (!runtime) return;
-    return recordEternalBest(meta, runtime.combatElapsedSec, runtime.kills);
+    return { survivedSec: runtime.combatElapsedSec, kills: runtime.kills };
   },
 };
 

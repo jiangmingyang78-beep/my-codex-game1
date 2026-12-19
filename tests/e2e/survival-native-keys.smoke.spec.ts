@@ -38,21 +38,29 @@ test("Space on the Save button writes a real Survival checkpoint", async ({
 }) => {
 	await openSurvival(page);
 	const slot = "emberwood-survival-1:g6-52";
-	const before = await page.evaluate((key) => {
-		const bytes = localStorage.getItem(key);
-		localStorage.removeItem(key);
-		return bytes;
-	}, slot);
+	const readSlot = () => page.evaluate((key) => localStorage.getItem(key), slot);
+	const before = await readSlot();
 	expect(before).not.toBeNull();
+	// Keep the original checkpoint intact so the stale-tab guard stays active.
+	await page.keyboard.down("a");
+	try {
+		await page.waitForFunction(() => {
+			const label = document.querySelector("#mapCoordinates")?.textContent;
+			return label && Number.parseInt(label, 10) < 5;
+		});
+	} finally {
+		await page.keyboard.up("a");
+	}
 	await page.locator("#saveFarm").focus();
 	await page.keyboard.press("Space");
 	await expect(page.locator("#message")).toHaveText(
 		"Survival progress saved.",
 		{ timeout: 2500 },
 	);
-	expect(
-		await page.evaluate((key) => localStorage.getItem(key), slot),
-	).not.toBeNull();
+	const after = await readSlot();
+	expect(after).not.toBeNull();
+	expect(after).not.toBe(before);
+	expect(JSON.parse(after!).hero.x).toBeLessThan(JSON.parse(before!).hero.x);
 });
 
 test("Typeahead chooses The ferry from the focused map selector without opening Technology", async ({

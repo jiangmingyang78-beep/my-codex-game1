@@ -157,3 +157,60 @@ test("direct descent retries keep the original sequence even after day advanceme
   assert.throws(()=>commitDescent(later,{...request,relic:{...acquire,itemId:"other"}},device),/commandId conflict/);
   assert.throws(()=>commitDescent(later,{...request,txId:"x"},device),/commandId conflict/);
 });
+
+test("a rejected batch cannot consume an event ID or alter settled travel and relic evidence",()=>{
+  const world=commitDescent(newWorld("w"),request,device);
+  const saved=json(world.events);
+  const relic={action:acquire,slot:0,itemId:"bud"};
+  const expected={
+    activeForm:future,
+    receipts:[{request,relic}],
+    relics:{
+      capacity:1,slots:{0:{instanceId:"i",itemId:"bud",stage:"acquired"}},
+      receipts:[relic],
+    },
+  };
+  const observation={...command,kind:"future.observe",presentDay:2,parentEventId:"e:1"} as const;
+  const next={...observation,commandId:"next"};
+  const verify=()=>{
+    assert.deepEqual(world.events,saved);
+    assert.deepEqual(progressOf(world),expected);
+    assert.deepEqual(knowledgeGraph(world,{water:true,seeds:false})[0].history,[]);
+    assert.deepEqual(visualEchoes(world),{});
+    assert.equal(commitDescent(world,json(request),device),world);
+    const retry=dispatch(world,[observation,observation]);
+    assert.deepEqual(retry.events,[...saved,{...observation,eventId:"e:2",seq:2}]);
+    assert.deepEqual(progressOf(retry),expected);
+    assert.equal(dispatch(retry,[observation]),retry);
+  };
+  verify();
+  for(const [invalid,reason] of [
+    [{...next,worldId:"other"},/wrong world/],
+    [{...next,commandId:"tx"},/commandId conflict/],
+    [{...observation,landmark:"grove"},/commandId conflict/],
+    [{...next,parentEventId:"e:3"},/missing parentEventId/],
+    [{...next,presentDay:1},/day regression/],
+    [{worldId:"w",commandId:"next",kind:"present.fell",zone:"valley",amount:0,presentDay:2},/integer out of range/],
+  ] as const){
+    assert.throws(()=>dispatch(world,[observation,invalid]),reason);
+    verify();
+  }
+
+  // Recovery can also stage a new settlement before encountering a broken tail.
+  const home={
+    worldId:"w",commandId:"home",kind:"future.descent",seq:2,eventId:"e:2",presentDay:2,
+    request:{txId:"home",route:back,relic:{kind:"consume",txId:"home",instanceId:"i"}},
+  };
+  const batch=[...saved,home,{...observation,seq:4,eventId:"e:4"}];
+  const before=json(batch);
+  assert.throws(()=>restoreJournal("w",batch,device),/invalid sequence/);
+  assert.deepEqual(batch,before);
+  verify();
+  const recovered=restoreJournal("w",[...saved,home,home],device);
+  assert.deepEqual(recovered.events,[...saved,home]);
+  assert.deepEqual(progressOf(recovered).receipts,[
+    {request,relic},{request:home.request,relic:{action:home.request.relic,slot:0,itemId:"bud"}},
+  ]);
+  assert.deepEqual(progressOf(recovered).relics.slots,{});
+  verify();
+});

@@ -51,6 +51,7 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   expect(start.form).toEqual({ era: "present", kind: "survivor" });
   mark("camp");
   await click("Today's omen");
+  await expect(page.locator("#omenBody")).toBeVisible();
   await expect(page.locator("#omenBody")).toContainText("Free reading");
   await expect(page.locator("#omenBody")).toContainText(
     "Gather berries at the camp bush (5, 15)",
@@ -116,10 +117,8 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   }
   mark("logging");
   await click("Future · Deer");
-  await expect(page.getByText(/Water flows through/)).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(page.getByText(/herd crosses the gap/)).toBeVisible();
+  await page.getByRole("button", { name: "Observe", exact: true }).waitFor();
+  await expect(page.getByText(/Water flows through|herd crosses the gap/)).toHaveCount(0);
   await click("Run");
   await click("East bank");
   await expect(page.getByText("Position 31, 10")).toBeVisible({
@@ -127,6 +126,10 @@ test("Home to a restored east bank and back within 15 minutes", async ({
   });
   mark("eastBank");
   await click("Observe");
+  await expect(page.getByText(/Water flows through/)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText(/herd crosses the gap/)).toBeVisible();
   await verifyBank(page, info, true);
   mark("observed");
   await click("Return to present");

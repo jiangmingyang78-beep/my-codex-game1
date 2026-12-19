@@ -14,6 +14,10 @@ import { seedFromText as parseSeedFromText } from "../systems/survival/survivalN
 import { serializeWeather } from "../systems/survival/weatherSystem.ts";
 import { createSaveCodec } from "./saveCodec.js";
 import { saveRetryHelp } from "./saveWarning.js";
+import {
+  createSurvivalCheckpoints,
+  worldReadMessage,
+} from "./survivalCheckpoints.js";
 import { createWorldFiles } from "./survivalWorldFiles.js";
 import { packTerrainChanges } from "./worldGridPersistence.js";
 
@@ -23,52 +27,70 @@ export function createSurvivalSave(deps) {
   const { $, mode, getState, setPhase, setMessage, clearGameplayInput } = deps;
   const SAVE_VERSION = 8;
   const generation = `g${CURRENT_SURVIVAL_GENERATION}`;
-  const saveKey = scopedSaveKey(`emberwood-survival-1:${generation}`);
   const worldCatalogKey = scopedSaveKey(`emberwood-worlds:${generation}`);
   const worldChoiceKey = scopedSaveKey(`emberwood-world-choice:${generation}`);
-  const worldSlot = (id) => (id === "classic" ? saveKey : `${saveKey}-${id}`);
-  const releaseSlot = (id) =>
-    id === "classic" ? "emberwood-survival-1" : `emberwood-survival-1-${id}`;
   const validWorldId = (id) =>
     id === "classic" ||
     (typeof id === "string" &&
       /^\d{1,10}$/.test(id) &&
       Number(id) < worldIdLimit);
-  const worldBackups = new Map();
   const knownWorlds = new Set();
   let activeWorld = "classic";
+  let activeCheckpoint;
+  let registered = false;
 
   function collectWorlds(key) {
-    const catalog = JSON.parse(localStorage.getItem(key) || "[]");
-    if (Array.isArray(catalog)) {
-      for (const id of catalog) {
-        if (validWorldId(id)) knownWorlds.add(id);
-      }
+    const catalog = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(catalog)) throw new Error("Invalid world catalog");
+    for (const id of catalog) {
+      if (validWorldId(id)) knownWorlds.add(id);
     }
   }
-
-  if (!liveWorld)
-    try {
-      collectWorlds(worldCatalogKey);
-      const previous = localStorage.getItem(worldChoiceKey);
-      if (validWorldId(previous)) activeWorld = previous;
-    } catch {
-      activeWorld = "classic";
-    }
 
   const { hydrateLoadedSave, ...codec } = createSaveCodec({
     ...deps,
     SAVE_VERSION,
   });
+  const { readCheckpoint, readSave, writeCheckpoint } =
+    createSurvivalCheckpoints(
+      CURRENT_SURVIVAL_GENERATION,
+      SAVE_VERSION,
+      hydrateLoadedSave,
+    );
 
-  if (!liveWorld && playtestSaveGeneration === null) {
+  function initialWorld() {
+    let id = "classic";
     try {
-      collectWorlds("emberwood-worlds");
-      const previous = localStorage.getItem("emberwood-world-choice");
-      if (!readSave() && validWorldId(previous) && readSave(previous))
-        activeWorld = previous;
-    } catch (error) {
-      console.warn("Could not read the Survival release catalog.", error);
+      const choice = localStorage.getItem(worldChoiceKey);
+      if (validWorldId(choice)) id = choice;
+      const selected = readSave(id);
+      if (
+        choice !== null ||
+        selected.status !== "missing" ||
+        playtestSaveGeneration !== null
+      )
+        return selected;
+      const legacy = localStorage.getItem("emberwood-world-choice");
+      if (validWorldId(legacy)) {
+        const previous = readSave(legacy);
+        if (previous.status !== "missing" && previous.status !== "retired")
+          return previous;
+      }
+      return selected;
+    } catch {
+      return { id, status: "unreadable" };
+    }
+  }
+
+  if (!liveWorld) {
+    const catalogs = [worldCatalogKey];
+    if (playtestSaveGeneration === null) catalogs.push("emberwood-worlds");
+    for (const key of catalogs) {
+      try {
+        collectWorlds(key);
+      } catch (error) {
+        console.warn("Could not read the Survival world catalog.", error);
+      }
     }
   }
 
@@ -145,7 +167,7 @@ export function createSurvivalSave(deps) {
     );
   }
   function writeSave(report = false) {
-    if (sourceFrozen()) return false;
+    if (sourceFrozen() || (!liveWorld && !activeCheckpoint)) return false;
     try {
       const serialized = serializeSave();
       if (liveWorld) {
@@ -156,8 +178,12 @@ export function createSurvivalSave(deps) {
         });
         return true;
       }
-      worldBackups.set(activeWorld, serialized);
-      localStorage.setItem(worldSlot(activeWorld), serialized);
+      activeCheckpoint = writeCheckpoint(
+        activeWorld,
+        activeCheckpoint,
+        serialized,
+      );
+      if (!registered) registerWorld();
       if (report) setMessage("Survival progress saved.");
       return true;
     } catch {
@@ -167,33 +193,13 @@ export function createSurvivalSave(deps) {
     }
   }
 
-  function readRaw(id) {
-    return (
-      localStorage.getItem(worldSlot(id)) ??
-      (playtestSaveGeneration === null
-        ? localStorage.getItem(releaseSlot(id))
-        : null)
-    );
-  }
-
-  function replaceRaw(id, raw) {
-    localStorage.setItem(worldSlot(id), raw);
-    worldBackups.set(id, raw);
-  }
-
-  function readSave(id = activeWorld) {
-    try {
-      return hydrateLoadedSave(JSON.parse(worldBackups.get(id) ?? readRaw(id)));
-    } catch {}
-    return null;
-  }
-
   function randomWorldId() {
-    let id;
-    do {
-      id = String(crypto.getRandomValues(new Uint32Array(1))[0]);
-    } while (knownWorlds.has(id));
-    return id;
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const id = String(crypto.getRandomValues(new Uint32Array(1))[0]);
+      if (!liveWorld && knownWorlds.has(id)) continue;
+      if (liveWorld || readCheckpoint(id).raw === null) return id;
+    }
+    throw new Error("Could not select an unused world seed.");
   }
 
   const seedFromText = (text) => parseSeedFromText(text, randomWorldId);
@@ -203,51 +209,58 @@ export function createSurvivalSave(deps) {
   function registerWorld() {
     knownWorlds.add(activeWorld);
     try {
+      collectWorlds(worldCatalogKey);
       localStorage.setItem(worldCatalogKey, JSON.stringify([...knownWorlds]));
       localStorage.setItem(worldChoiceKey, activeWorld);
-    } catch {}
-  }
-
-  function hasSavedWorld(id) {
-    try {
-      if (worldBackups.has(id) || localStorage.getItem(worldSlot(id)) !== null)
-        return true;
-      // An old catalog can still list a generation the loader rejects.
-      return playtestSaveGeneration === null && readSave(id) !== null;
+      registered = true;
     } catch {
-      return false;
+      // The checkpoint is safe. Retry catalog registration with the next save.
+      registered = false;
     }
   }
 
-  function openWorldPicker() {
+  function openWorldPicker(blocked) {
     if (liveWorld) {
       location.assign("./?worlds");
       return;
     }
     const { phase, craftJob } = getState();
-    if (mode !== "survival" || phase !== "play" || craftJob) return;
+    if (!blocked && (mode !== "survival" || phase !== "play" || craftJob))
+      return;
     setPhase("worlds");
     clearGameplayInput();
-    const options = [];
-    for (const id of new Set([...knownWorlds, "classic"])) {
-      if (hasSavedWorld(id))
-        options.push(`<option value="${id}">${worldLabel(id)}</option>`);
-    }
+    const ids = new Set([...knownWorlds, "classic"]);
+    if (blocked) ids.add(blocked.id);
     const savedWorlds = $("savedWorlds");
-    savedWorlds.innerHTML = options.join("");
-    savedWorlds.value = activeWorld;
+    savedWorlds.replaceChildren();
+    for (const id of ids) {
+      const status = readSave(id).status;
+      if (id === blocked?.id || (status !== "missing" && status !== "retired"))
+        savedWorlds.add(new Option(worldLabel(id), id));
+    }
+    savedWorlds.value = blocked?.id ?? activeWorld;
     $("seedInput").value = "";
     $("survivalPreset").value = "standard";
+    $("closeWorld").textContent = blocked ? "Main menu" : "Return to game";
     $("worldDialog").showModal();
+    if (blocked) {
+      const status = $("worldFileStatus");
+      status.textContent = worldReadMessage(blocked.status);
+      status.tabIndex = -1;
+      status.focus();
+    }
   }
 
   return {
     SAVE_VERSION,
     validWorldId,
     getActiveWorld: () => activeWorld,
-    setActiveWorld: (id) => {
+    activateWorld: ({ id, checkpoint }) => {
       activeWorld = id;
+      activeCheckpoint = checkpoint;
+      registered = false;
     },
+    initialWorld,
     worldLabel,
     randomWorldId,
     seedFromText,
@@ -259,11 +272,12 @@ export function createSurvivalSave(deps) {
     registerWorld,
     openWorldPicker,
     files: createWorldFiles(
-      readRaw,
-      replaceRaw,
+      readCheckpoint,
+      readSave,
+      writeCheckpoint,
       hydrateLoadedSave,
       writeSave,
-      () => activeWorld,
+      () => (activeCheckpoint ? activeWorld : null),
     ),
   };
 }

@@ -4,12 +4,13 @@ import { Session } from "node:inspector/promises";
 import { cpus } from "node:os";
 import { phaseProfiler } from "./lib/bench-profile.mjs";
 import { loadNodeBundle } from "./lib/node-bundle.mjs";
+import { checkSimulationBudget } from "./lib/simulation-budget.mjs";
 
 const input = "scripts/lib/bench-scenario.ts";
 const baselineUrl = new URL("./perf-baseline.json", import.meta.url);
 const args = process.argv.slice(2);
 const check = args.includes("--check");
-// The ratcheted CI gate retains its original workload and digest.
+// The development CI gate retains its original workload and digest.
 const chemistry = !check && !args.includes("--legacy");
 const scenarioId = chemistry ? "adventure-dense-ink-blizzard-director-v3" : "adventure-dense-ink-blizzard-v1";
 
@@ -106,16 +107,13 @@ if (!args.includes("--no-profile")) {
 
 if (check) {
   const baseline = JSON.parse(readFileSync(baselineUrl, "utf8"));
-  assert.equal(baseline.scenario, scenarioId);
-  assert.equal(baseline.ticks, tickCount);
-  assert.equal(baseline.seed, seed);
-  assert.equal(evidence.digest, baseline.coverage.digest);
-  assert.ok(Number.isFinite(baseline.p95Ms) && baseline.p95Ms > 0);
-  const limitMs = baseline.p95Ms * 1.15;
-  const passed = metrics.p95Ms <= limitMs;
-  report.budget = { baselineMs: baseline.p95Ms, limitMs, passed };
-  if (!passed) {
-    console.error(`[bench:sim] p95 ${metrics.p95Ms.toFixed(6)} ms exceeded ${limitMs.toFixed(6)} ms`);
+  report.runtime.commitSha = process.env.GITHUB_SHA;
+  report.runtime.runnerOS = process.env.RUNNER_OS;
+  report.runtime.image = process.env.ImageOS;
+  report.runtime.imageVersion = process.env.ImageVersion;
+  report.budget = checkSimulationBudget(report, baseline);
+  if (!report.budget.passed) {
+    console.error(`[bench:sim] invalid or over-budget P95: ${metrics.p95Ms} ms (limit ${report.budget.limitMs} ms)`);
     process.exitCode = 1;
   }
 }

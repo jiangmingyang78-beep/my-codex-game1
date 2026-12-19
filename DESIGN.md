@@ -69,7 +69,7 @@ Tight 4px-grid HUD (gap-2/3, p-2/3) so the world stays visible; overlays use roo
 
 - Dark only; all UI text ≥ 0.7 lightness difference vs panel; HUD font ≥ 12px, status labels always paired with icon + number
 - Radius 0 everywhere; no gradients except ember button and night panel; no raw hex in components (canvas drawing may use literals)
-- Game text is Simplified Chinese; HUD must stay readable at 1280×720 and not occlude the center of the viewport
+- Use English as the default source for game text and provide Simplified Chinese through the i18n language mapping; HUD must stay readable at 1280×720 and not occlude the center of the viewport
 
 ## Signature Detail
 

@@ -3,7 +3,7 @@ import { scopedSaveKey } from "@/core/saveMigration";
 import type { StorageLike } from "@/core/storage";
 import { type Journal, progressOf, restoreJournal } from "@/timeline/events";
 import { fields, id, integer, sameData } from "@/timeline/records";
-import type { Command, Descent, DeviceProgress } from "@/timeline/types";
+import type { Command, Descent } from "@/timeline/types";
 import { type Codecs, type Shard, versions } from "./codecs";
 
 export type Pointer = {
@@ -104,7 +104,6 @@ export function readManifest(
   key: string,
   scope: string,
   world: string,
-  device: DeviceProgress,
 ) {
   const data = unpack(key, raw);
   fields(
@@ -136,7 +135,7 @@ export function readManifest(
     seen.add(entry.txId);
     last = entry.rev;
   }
-  const journal = restoreJournal(world, data.events, device);
+  const journal = restoreJournal(world, data.events);
   const current = manifest(
     scope,
     data.rev,

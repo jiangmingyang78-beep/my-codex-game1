@@ -5,6 +5,7 @@ import type {
   Descent,
   DeviceProgress,
   Form,
+  Past,
   Route,
 } from "./types";
 
@@ -12,59 +13,68 @@ import { fields, id, integer, keys, record } from "./records";
 import { validateRelicAction } from "./relics";
 export { fields, id, integer } from "./records";
 
-function validateForm(
-  value: unknown,
-  device: DeviceProgress,
-): asserts value is Form {
+function validateForm(value: unknown): asserts value is Form {
   record(value);
   keys(value, value.era === "past" ? "era kind heroId" : "era kind");
   if (value.era === "future" && value.kind === "deer") return;
   if (value.era === "present" && value.kind === "survivor") return;
   if (value.era === "past" && value.kind === "hero") {
-    const hero = heroes.heroes.find((h) => h.id === value.heroId);
-    if (
-      hero &&
-      (hero.unlock.type === "default" ||
-        device.unlockedHeroes.some((h) => h === hero.id))
-    )
-      return;
-    throw new Error("unknown or locked hero");
+    if (heroes.heroes.some((hero) => hero.id === value.heroId)) return;
+    throw new Error("unknown hero");
   }
   throw new Error("invalid form");
 }
 
+export function requireUnlockedHero(
+  form: Form,
+  device: DeviceProgress,
+  resumesPast?: (form: Past) => boolean,
+) {
+  if (form.era !== "past") return;
+  const hero = heroes.heroes.find(({ id }) => id === form.heroId);
+  if (
+    !hero ||
+    (hero.unlock.type !== "default" &&
+      !device.unlockedHeroes.includes(form.heroId) &&
+      !resumesPast?.(form))
+  )
+    throw new Error("unknown or locked hero");
+}
+
 export function validateRoute(
   value: unknown,
-  device: DeviceProgress,
+  device?: DeviceProgress,
 ): asserts value is Route {
   fields(value, "activeForm targetForm");
-  validateForm(value.activeForm, device);
-  validateForm(value.targetForm, device);
+  validateForm(value.activeForm);
+  validateForm(value.targetForm);
   if (
     (value.activeForm.era === "present") ===
     (value.targetForm.era === "present")
   )
     throw new Error("invalid route");
+  if (device) {
+    requireUnlockedHero(value.activeForm, device);
+    requireUnlockedHero(value.targetForm, device);
+  }
 }
 
 export function validateRequest(
   value: unknown,
-  device: DeviceProgress,
+  device?: DeviceProgress,
+  resumesPast?: (form: Past) => boolean,
 ): asserts value is Descent {
   fields(value, "txId route relic");
   id(value.txId);
-  validateRoute(value.route, device);
+  validateRoute(value.route);
+  if (device) requireUnlockedHero(value.route.targetForm, device, resumesPast);
   if ("relic" in value) {
     validateRelicAction(value.relic);
     if (value.relic.txId !== value.txId) throw new Error("txId mismatch");
   }
 }
 
-function action(
-  value: Record<string, unknown>,
-  event: boolean,
-  device?: DeviceProgress,
-) {
+function action(value: Record<string, unknown>, event: boolean) {
   id(value.worldId);
   id(value.commandId);
   integer(value.presentDay);
@@ -80,8 +90,7 @@ function action(
     value.kind.endsWith(".descent")
   ) {
     keys(value, `${base} request`);
-    if (!device) throw new Error("device required");
-    validateRequest(value.request, device);
+    validateRequest(value.request);
     if (
       value.kind !== `${value.request.route.activeForm.era}.descent` ||
       value.request.txId !== value.commandId
@@ -135,12 +144,9 @@ export function validateCommand(value: unknown): asserts value is Command {
   record(value);
   action(value, false);
 }
-export function validateEvent(
-  value: unknown,
-  device?: DeviceProgress,
-): asserts value is CausalEvent {
+export function validateEvent(value: unknown): asserts value is CausalEvent {
   record(value);
   integer(value.seq);
   if (value.eventId !== `e:${value.seq}`) throw new Error("invalid eventId");
-  action(value, true, device);
+  action(value, true);
 }

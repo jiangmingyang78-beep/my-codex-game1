@@ -134,9 +134,9 @@ test("hand chains adjacent plants once, leaving fixed wheat and wild yields off 
   assert.equal(run.survival.plantLoot.rng, advance(initial, 1));
 });
 
-test("a saved cursor resumes mid-tree even when reusing the farm actions across worlds", () => {
+test("a saved cursor resumes mid-tree even when reusing the farm actions across worlds", (t) => {
   const { run, plant, act, drops } = farm(42);
-  const api = saveApi(run);
+  const api = saveApi(t, run);
   plant("snow_berry_bush");
   act("chopPlant");
   plant("frost_pine").hp = 2;
@@ -167,8 +167,8 @@ test("a saved cursor resumes mid-tree even when reusing the farm actions across 
   assert.equal(run.survival.weather.rngState, 25);
 });
 
-test("pre-cursor saves derive a stable stream, valid uint32 boundaries survive", () => {
-  const api = saveApi(farm(0).run);
+test("pre-cursor saves derive a stable stream, valid uint32 boundaries survive", (t) => {
+  const api = saveApi(t, farm(0).run);
   const raw = JSON.parse(api.serializeSave());
   assert.equal(raw.version, 8);
   delete raw.survival.plantLoot;
@@ -189,10 +189,36 @@ test("pre-cursor saves derive a stable stream, valid uint32 boundaries survive",
   assert.equal(classic.survival.age, 20);
 });
 
-test("blank seed allocation never reads the visual random source", (t) => {
-  const api = saveApi(farm(1).run);
+test("blank seed allocation skips catalogued and occupied slots without visual draws", (t) => {
+  const api = saveApi(t, farm(1).run, {
+    "emberwood-worlds:g6": '["51"]',
+    "emberwood-survival-1:g6-52": "damaged",
+    "emberwood-survival-1-53": "legacy",
+  });
+  let candidate = 51;
+  const draws = t.mock.method(crypto, "getRandomValues", (values) =>
+    values.fill(candidate++),
+  );
   const visual = t.mock.method(Math, "random", createRng(7));
   assert.equal(api.seedFromText("42"), "42");
-  assert.ok(api.validWorldId(api.seedFromText("")));
+  assert.equal(draws.mock.callCount(), 0);
+  const id = api.seedFromText("");
+  assert.ok(api.validWorldId(id));
+  assert.equal(id, "54");
+  assert.equal(draws.mock.callCount(), 4);
   assert.equal(visual.mock.callCount(), 0);
+});
+
+test("32 occupied world IDs stop allocation and preserve the original bytes", (t) => {
+  const slot = "emberwood-survival-1:g6-52";
+  const api = saveApi(t, farm(1).run, { [slot]: "occupied" });
+  const draws = t.mock.method(crypto, "getRandomValues", (values) =>
+    values.fill(52),
+  );
+  assert.throws(
+    () => api.randomWorldId(),
+    /Could not select an unused world seed/,
+  );
+  assert.equal(draws.mock.callCount(), 32);
+  assert.equal(localStorage.getItem(slot), "occupied");
 });

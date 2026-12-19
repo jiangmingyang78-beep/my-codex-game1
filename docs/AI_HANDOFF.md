@@ -1,36 +1,55 @@
-# P0 · 生存模式植物掉落与视觉随机数隔离
+# C0 · 水渠线索与东岸观察 · 2026-12-17
 
-**任务与基线**  从本地 main 的 a6d6e66 建立 codex/survival-rng-isolation。接手时本地落后 origin/main 两次提交，最近三次为 a6d6e66、3209292、97d11cb。无已跟踪差异。原有未跟踪的 docs/EMBERWOOD_ROADMAP_v2.3.md、docs/NARRATIVE_SPINE.md、docs/THEME_CONSTITUTION.md 未动。P0 变更独立提交到工作分支。
+Codex 任务 08 从干净的 022be246 开始。A（#69）与 B（本分支）分别基于 main，下列结果来自两者的本地联合版本。交接随 B 提交，无其他待提交改动。
 
-**本次变更**  以下源码路径相对 src/frontend/src/。systems/survival/plantSystem.ts 提供游标读取函数，内部 harvestPlantAt 必须接收 RNG。survival/ 下的 newSurvivalWorld.js、saveCodec.js、survivalRunContext.d.ts 确定状态所有权，farmCultivatedTools.js、farmCoordinates.js 接入掉落流，save.js 隔离空白种子的世界编号。tests/survivalPlantRng.test.js 新增 6 项测试，tests/fixtures/survivalFarm.js 复用 tests/survivalBatch5c.test.js 的 Canvas 初始化。更新本记录和 docs/HANDOFF.md。
+- A 修改 pastAnchorText.ts 21 行、campPanel.ts 130 行、campText.ts 63 行、past-anchor.smoke.spec.ts 69 行。新世界修降临台，无图不能回顾。在旧地窖取图、返营，查看冬季放水刻痕、焊闸与磨坊渠沟。再次返营仍可读。修渠另付木石各一。
+- B 修改 futureAdapter.ts 79 行、session.ts 298 行（≥240）、DeerView.tsx 85 行、deerText.ts 56 行。测试 forestFutureDeer 125 行、first-cycle 238 行、future-deer 52 行、present-camp 91 行。
+- 远处观察只显示鹿迹。走到东岸后主动观察，核对干渠或水流。分别在伐木前后核对林带与鹿群，刷新后同一趟保留观察，下一趟重新确认。关键约束为 `if (!near(state, eastBank)) return [];`，沿用原有旅行 ID 去重，不改生态、v6、回执或本地时钟。
+- Node 22、pnpm 10.26.1 七项工程检查通过，1268 单测。临时 Chromium 158 运行 Playwright 入口 6、上述四个生产规格 7、world-v6 与 timeline-storage 13 均通过。另用 main 新建 v6 鹿形态存档在联合版继续，远处观察返营无水渠事件，重载回执不重复。
+- 待核对两个独立 PR 的托管 CI。未做实机或无引导试玩。旧存档已有观察事件按原记录保留。
 
-**复现与验收**  在仓库根用 Node 22 运行 `node tests/run-unit-tests.mjs tests/survivalPlantRng.test.js`。复核旧行为可在 a6d6e66 的独立副本仅加入两个新增测试文件，将测试文件临时截到首项末尾后运行同一命令。对每个种子 1–100 创建独立世界，生成 stage 2、剩余 1 HP 的 frost_pine。仅在测试中用 createRng(seed) 控制 Math.random，并在 finally 恢复。比较直接执行 actSurvival(cell, "chopPlant") 与先执行 leafBurst(50, 50, 3) 后的地面掉落。两种粒子路径均应为 0 组差异，跨种子应有变化。
+# E0 存档安全修复 · 2026-12-17
 
-| 插入的视觉操作 | 修复前掉落不同 | 修复后掉落不同 |
-| --- | ---: | ---: |
-| createParticleEmitters，spawn 为空操作 | 96/100 | 0/100 |
-| createSurvivalParticles，实际创建粒子 | 91/100 | 0/100 |
+基于干净 #58 `33e0d09` 创建本地 `fix/e0-save-integrity`，未提交差异起始为空。代码 5115539，测试 73e0b43。修复异常生存槽、陈旧设备快照及合法世界失权三项阻断。未改 main、推送或部署。
 
-完整路径每片叶子还会抽取 seed 和 rot。两个入口原先都遗漏 RNG，导致 rollDrops 与粒子共同读取 Math.random。现有 hand 经 interactWithHand，gather 经 harvestPlant，二者汇入 harvestCrops → harvestCropChain → harvestPlantAt。砍树、清桩和挖掘经 actChopPlant → chopPlantAt。rollDrops 仍按原表先判概率，再按需取数量。固定麦收、野采、松树桩和幼树返种不耗随机数。
-
-**存档与锁定接口**  initializeSurvivalEntrySession 创建运行环境，changeMode 选择已恢复的 survival 或 makeDefaultSurvival。每次操作取当前世界，不能把游标缓存到页面或工厂。serializeSave 的 dynamic 和 convertSurvivalSave 的展开保留 survival.plantLoot.rng。v6 世界分片、生存载荷 v8、存储键、地图代次和试玩代次均不变。缺失或非法游标从种子派生，经典无种子档取 0，合法 uint32 包括 0 原样续接。旧版全局序列从未存档，无法复原。随机世界编号用 crypto.getRandomValues 抽取 uint32 并沿用查重，显式种子和生成规则不变。天气、冰钓、冒险、林缘、设备解锁与回放保持原协议。
-
-**关键源码摘录**
+复现用隔离数据。种子 52 置坏后直启、自动保存和重开要保留原文。双标签结算及配额重试要保留两方进度，同局奖励一次。删除 Gale 的设备授权后继续同一世界、返回和重访，新世界必须仍锁。关键代码摘录如下。
 
 ```ts
-const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
-data.plantLoot = readPlantLoot(seed, data.plantLoot);
+if (!lock || !storage) return { ok: false as const };
+if (!update || meta.settledRunIds.includes(update.runId)) return result;
+return raw !== null && codecs.adventure(raw) === candidate;
 ```
 
-两个生产入口都将 `() => drawIsolatedStream(survival.plantLoot)` 传入原有 RNG 参数。流名固定为 `survival/plantLoot`，不修改 core/rngStreams.ts 的冒险域列表。公开底层函数继续兼容省略 RNG 的旧调用，新增玩法入口必须显式注入。
+七项退出 0，1264/1264 单测，生产、包体、黄金录像和 knip 通过。入口 6/6、smoke 8/8、开发存储 13/13。生产新增 17/17、既有回归 23/23、导入及崩溃恢复 9/9，全组退出 0。
+历史 v3/v4/v5 与线上样本通过。旧客户端、失败后关页、触控偏好及真机风险见[完整交接](handoffs/e0-save-integrity.md)。待另行授权运行完整托管门禁。
 
-**验证**  Node 22.23.5、pnpm 10.26.1。按顺序执行 typecheck、check、depcruise、validate:data、check:hygiene、test、build，最终全部通过。1,257 项单测全过，含 3 条黄金回放、设备进度、分片迁移与 6 项新增测试。依赖检查无新增违规，原有 37 项按既有配置忽略。SWC 使用本机账户缓存，Pages 离线测试需在当前进程 PATH 加入 Git Bash 和 .cache/integration-tools 下的 jq。Knip 使用 KNIP_DISABLE_RAW_TRANSFER=1 通过，保留 6 条配置提示。check:production 和 check:bundle 通过。
+# 草稿 #59 · HUD 按键同步
 
-- `pnpm exec playwright test survival-tree-feedback survival-crop-pickup-flight survival-farming-first-steps survival-seed-preview survival-action-save-retry world-transitions` 通过 25/25，覆盖掉落回执、麦收、种植、种子预览、保存重试、设备英雄解锁与跨模式往返。
-- `pnpm exec playwright test -c playwright.gate.config.ts` 通过 6/6，覆盖桌面和横屏触控模拟的三个入口。
-- 未跑远端 CI 全矩阵或实体触屏。保留旧版 adventureGear.js 的宝箱逻辑，combatInteract.js 在生存分支提前返回。未改动战斗反馈。下阶段新增掉落调用时复用当前世界游标，避免从视觉回调抽取玩法随机数。
+基于干净的 92abe1c。[第二轮](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49873676854) 此前两例均通过，生产 1220/1221。分片 2 的 adventure-large-ink-hud 快照已到第四阶段，Z 后找不到印章。改用现有 holdKey，等待 data-ink-shift-ready 后逐次切换，印章达到原 12px 断言再松键。仅修改该测试与交接。
+本地 pnpm exec playwright test adventure-large-ink-hud --workers=1 --retries=0 --repeat-each=3 通过 3/3。七项检查、1251 单测和生产校验通过，六片及视觉计数不变。待新提交的完整门禁验收，保持草稿。
 
----
+# 草稿 #59 · 首轮托管验证与采样时序修复
+
+基于独立 ci/quality-efficiency 的 d7e0880，起始工作树干净。仅修改下列两项浏览器测试和交接，保留 #58。首轮 [Quality Gate](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49865823426) 生产 1219/1221，验收按预期阻断。Fast Health 6/6，Linux 和 Windows、视觉和性能通过。
+- 分片 4 的 forest-copperloop-inchworm 只采到两种高亮。地图 125 ms 量化与 400 ms 取样可能错过姿态。用 freezeBeforeLoad 隔离前页保存，原 3200 ms 内改 16 × 200 ms，仍要求至少三种且存档不变。
+- 分片 5 的 survival-chunk-stream 在松键后读到 5,16，Trace 中保存点击时已刷新为 4,16，重载也是 4,16。按 32 ms 推进受控时钟，在松键后覆盖 120 ms 小地图周期，保存和重载均核对同一坐标与幼苗。
+- 复验 pnpm exec playwright test survival-chunk-stream forest-copperloop-inchworm --workers=1 --retries=0 --repeat-each=2 通过 4/4。七项检查和生产校验通过，单测 1251/1251，六片清单与视觉计数不变。需在修复提交上复核 1221+2 和最终验收。禁止合并与部署。
+
+# CI 安装与手动诊断 · Codex · ci/quality-efficiency
+
+从干净的 PR #58 d27e4e638a6d05889b8176002cfd5b8f46677288 建立独立本地工作树。依赖未合并的 E0，main 仍为 d0f25ab。以下变更未提交、未推送。没有新 Actions 运行或部署。
+- 工作流行数（* ≥240）为 check.yml 184、ci.yml 253*、ci-e2e.yml 268*、health-diagnostics.yml 47。另改 tools/ci-check.sh 122、scripts/ci/push-dedup/decide.mjs 122、docs/ci-push-dedup.md 60 和两份交接。
+- 原生 Ubuntu 24.04 改用 pnpm exec playwright install --only-shell chromium。避免 apt 更新触发的[微软源 403](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49833408307/job/153547263653)。保留 Windows、生产矩阵容器、两平台 github.sha、预算、Artifact ID 验证、快照和部署规则。check.yml 与去重判定 SHA-256 必须一起审查和回退。
+- 手动 Fast Health 用 bash tools/ci-check.sh --fast，验证生产三入口、无测试钩子、桌面和触屏启动。失败返回原始命令状态，保留日志及可用的截图与跟踪 7 天。无参脚本仍跑完整诊断。正式验收始终由 Quality Gate 负责。
+- 验收环境为 Debian 13、Node 22.24.0、pnpm 10.26.1、Playwright 1.58.2。冻结安装后依次执行 pnpm typecheck、check、depcruise、validate:data、check:hygiene、test、build 均通过，单测 1251/1251。SWC、生产包、依赖和 gzip 预算、命令录像 3/3、桌面冒烟 8/8、移动限速 1/1 通过。Fast Health 本地热缓存 35.7 秒，6/6 零重试通过。
+- actionlint 1.7.12、bash -n、12 组模拟、去重测试 53/53 与篡改拒绝检查通过。node scripts/plan-browser-matrix.mjs 6 验证 1221 项生产清单无缺失或重叠，视觉独立 2 项。未执行完整 E2E、视觉更新、Windows 或托管 Ubuntu 冷启动。
+- [基线运行](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/49852086859)入口安装 393 秒，其中系统包下载 378 秒。生产六片分别耗时 38:42、26:13、26:42、21:22、28:36、21:47。安装节约与总耗时须分开测量。
+- 下一步获授权后验证托管镜像系统库、字体与诊断失败证据，再用同 SHA 和同一构建 ID 做六片配对实验。当前不改变动态算法或任何验收阈值。
+
+# E0 · 本地 CI 集成候选 · 2026-12-16
+
+从干净的 origin/main d0f25ab 建立 e0-ci，测试提交 0685b62。仅改七个生产浏览器测试。恢复 #omenBody 可见与未伐木修渠对照，保留伐木路线。冒险双页只并发启动，C/Z 等 HUD，森林时钟在加载前冻结，窑炉按画布相对位置点击。
+七项检查通过，单测 1251/1251。单 worker 零重试，复测 18/18、三时代 6/6、入口 6/6。未推送。候选待远端矩阵、部署、Android 真机与所有者确认。详见[现场、命令与验收条件](handoffs/e0-ci-integration.md)。
 
 # PR #52 · Stage D 冲突处理
 
@@ -6808,3 +6827,8 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 - `pnpm typecheck`、`pnpm check`、`pnpm depcruise`、`pnpm validate:data`、`pnpm check:hygiene`、`pnpm test`（1,050/1,050）、`pnpm fix`（无修改）、`pnpm build` 和离线 `pnpm kb:build` 通过。星图专项单测 8/8。
 - Playwright 无头 Chrome 对开发页和构建产物验证黑洞放大、复位、平移后点击太阳系、旋转、缩放、搜索阅读、键盘返回和水星链接。1440×900 与 390×844 视口通过，未捕获页面异常。
 - 尚未验证 Firefox、WebKit 和实体触屏。银河为示意图，未模拟天体的真实尺度或黑洞光线追迹。
+2026-12-18｜ci-loach-frame-stability｜[pack file](handoffs/pack-ci-loach-frame-stability.md)
+2026-12-19｜d7-observation-compat｜[pack file](handoffs/pack-d7-observation-compat.md)
+2026-12-19｜f0-d｜[pack file](handoffs/pack-f0-d.md)
+2026-12-19｜playtest-scope｜[pack file](handoffs/pack-playtest-scope.md)
+2026-12-19｜p0-rng｜[pack file](handoffs/pack-p0-rng.md)

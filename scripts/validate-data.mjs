@@ -1,3 +1,4 @@
+import { previousContent } from "./lib/previous-content.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,24 +28,19 @@ const server = await createServer({
 
 try {
   const [
+    { checkedTables },
     { schemas },
     { validateDataSnapshot },
     { resolveSurvivalTuning },
   ] = await Promise.all([
+    server.ssrLoadModule("/scripts/lib/nested-content.mjs"),
     server.ssrLoadModule("/src/frontend/src/core/dataSchemas.ts"),
     server.ssrLoadModule("/src/frontend/src/core/schema/dataSnapshot.ts"),
     server.ssrLoadModule("/src/frontend/src/systems/survivalOverrides.js"),
   ]);
 
   const coreKeys = new Set(Object.keys(schemas).map((k) => `${k}.json`));
-  const names = readdirSync(dataDir).filter((name) => name.endsWith(".json")).sort();
-  const tables = new Map(names.map((name) => {
-    try {
-      return [name, JSON.parse(readFileSync(resolve(dataDir, name), "utf8"))];
-    } catch (error) {
-      throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  }));
+  const tables = checkedTables(dataDir, previousContent(root));
   const authored = Object.fromEntries([...coreKeys].map((name) => [name.slice(0, -5), tables.get(name)]));
   const heroSheets = new Set(readdirSync(heroSheetDir));
   const webp = new Map(await Promise.all([...heroSheets].filter(

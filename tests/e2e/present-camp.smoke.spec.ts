@@ -60,7 +60,24 @@ test("One paid repair per landmark, one token and a replayable receipt per retur
   await receipt.waitFor();
   await expect(camp.getByRole("button",{name:repair})).toHaveCount(0);
   expect(await published(page)).toEqual(repaired);
+  // This trip repairs the canal without opening a gap in the shelterbelt.
+  expect(repaired.events).not.toContain("present.fell");
   await click("Future · Deer");
+  await page.getByRole("button", { name: back, exact: true }).waitFor();
+  await click("Observe");
+  await expect(page.getByText(/shelterbelt is intact/)).toBeVisible();
+  await expect(page.getByText(/Water flows through/)).toHaveCount(0);
+  await click("Run");
+  await click("East bank");
+  await expect(page.getByText("Position 31, 10")).toBeVisible();
+  await expect(page.getByText(/At the bank/)).toBeVisible();
+  // A checkpoint with the overlay active must not count as observing the bank.
+  await click("Wait for dusk");
+  await expect(page.getByText(/Progress saved|World saved/)).toBeVisible();
+  expect((await published(page)).events).not.toContain("future.observe");
+  await click("Observe");
+  await expect(page.getByText(/Water flows through the repaired canal/)).toBeVisible();
+  await expect(page.getByText(/shelterbelt is intact/)).toBeVisible();
   await click(back);
   await receipt.waitFor();
   await expect(receipt).toContainText("Sluice fragment → River glass");

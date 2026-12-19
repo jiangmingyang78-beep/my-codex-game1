@@ -10,6 +10,8 @@ I have a deep love for video games—they have given me the courage to face life
 
 ## Versions
 
+All versions listed below and the GitHub Pages site are development builds. Emberwood has no formal release yet. Only the latest effective version is maintained. Progress from older playtests may not carry over. See the [save policy](docs/OWNER_DECISIONS.md#development-builds-and-saves).
+
 - **First version (v1.9.0)** · *Emberwood: Pixel Adventure* ships as a single HTML file. [Release](https://github.com/jiangmingyang78-beep/my-codex-game1/releases/tag/v1.9.0) · [Source branch](https://github.com/jiangmingyang78-beep/my-codex-game1/tree/v1) · [Play on Caffeine](https://emberwood-visual-effects-m6k.caffeine.xyz/)
 - **Second version (v2.0.0)** · *Emberwood: Last Torch* uses Phaser 3.90.0 and Vite and is developed on `main`. This MVP covers the snowy woods and the Old Mill and saves progress in the browser’s `localStorage`. [Release](https://github.com/jiangmingyang78-beep/my-codex-game1/releases/tag/v2.0.0)
 - **Third version (v3.0.0)** · [Release](https://github.com/jiangmingyang78-beep/my-codex-game1/releases/tag/v3.0.0)
@@ -54,21 +56,11 @@ Open the [title screen](http://127.0.0.1:5173/) or go straight to [Survival Mode
 
 Use WASD or the arrow keys to move, E to interact, Space to attack, and Esc to pause.
 
-### Verify a local change
+### Verify a change
 
-Run the standard checks from the repository root, in order. For a quick check while editing game data, run `pnpm validate:data` on its own.
-
-```sh
-pnpm typecheck
-pnpm check
-pnpm depcruise
-pnpm validate:data
-pnpm check:hygiene
-pnpm test
-pnpm build
-```
-
-The production build is written to `src/frontend/dist/`. After removing unused code, also run `pnpm knip`. For rendering or input changes, run the relevant Playwright smoke tests with `pnpm test:smoke`.
+Start with [AGENTS.md](AGENTS.md) for documentation checks, code gates and conditional tests.
+Use the [task guide](docs/prompts/README.md) to start or resume work and the [CI guide](docs/ci-pages.md) to check actual coverage.
+While editing game data, run `pnpm validate:data` for fast feedback. The production build goes to `src/frontend/dist/`.
 
 ## Survival Mode and data validation
 

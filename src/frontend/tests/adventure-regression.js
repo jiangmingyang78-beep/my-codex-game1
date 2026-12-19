@@ -12,7 +12,7 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   const key = async (name) => {
     const action = { Space: "attack", e: "interact", Escape: "pause" }[name];
     if (action === "interact") {
-      // When the fighting stops, one-time interactive sides are avoided from being consumed by frames that skip logic steps. —.
+      // Wait for a simulation step before sending the one-shot interaction.
       const beforeStep = await page.evaluate(() => window.adventureQA.steps);
       await page.waitForFunction((step) => window.adventureQA.steps > step, beforeStep);
     }
@@ -44,7 +44,6 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
   };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  // Observe the Vite modules used by the scene, including hot-reload URLs.
   const installProbe = () => probe("installProbe");
   const toast=(fragment)=>page.waitForFunction(text=>window.adventureQA.messages.some(label=>label.includes(text)),fragment);
   const resetProbe = () =>
@@ -52,11 +51,11 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
       window.adventureQA.session = null;
       window.adventureQA.texture = "";
     });
-  const waitRun = (id) =>
-    page.waitForFunction(
-      (id) => window.adventureQA.session?.state.heroId === id && ["hero:"+id,"hero_sheet:"+id].includes(window.adventureQA.texture),
-      id,
-    );
+  const waitRun = async (id) => {
+    await page.waitForFunction((id) => window.adventureQA.session?.state.heroId === id, id, { timeout: 20000 });
+    await page.waitForFunction((id) => ["hero:" + id, "hero_sheet:" + id].includes(window.adventureQA.texture) &&
+      window.adventureQA.session?.state.heroId === id, id);
+  };
   const toTitle = async () => {
     await key("Escape");
     await button("Return to title").click();
@@ -65,8 +64,6 @@ async (page, baseURL = "http://127.0.0.1:4179/") => {
     await resetProbe();
   };
   const teleport = (target) => probe("teleport", target);
-  // Keep the live Vite module URLs available to the probes after lazy loading.
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
   await page.goto(baseURL);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.getByRole("heading", { name: "Emberwood: Last Torch" }).waitFor({ timeout: 30000 });
