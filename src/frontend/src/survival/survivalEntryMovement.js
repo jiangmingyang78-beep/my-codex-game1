@@ -1,18 +1,21 @@
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
 import { chemistrySpeed } from "../core/chemistryStatus";
 import { temperatureComfort } from "../core/survivalCouplingSystem.ts";
+import { chillSpeed } from "../systems/buffs.ts";
 import { carriesMythItem } from "../systems/myth/mythEquipment.ts";
 import { hasXirang } from "../systems/myth/ritualFacilities.ts";
 import { passage } from "../systems/omens/observations.js";
 import { omenTravelMultiplier } from "../systems/omens/traditions.js";
 import { winterMovementMultiplier } from "../systems/survival.ts";
+import { isPlantSolidAt } from "../systems/survival/plantSystem.ts";
 import { winterPhase } from "../systems/survival/rhythm.js";
-import { FIRST_FRONTIER_BIOME } from "../systems/survival/survivalBiomes.ts";
+import {
+  FIRST_FRONTIER_BIOME,
+  solidSurvivalTerrain as solidTerrain,
+} from "../systems/survival/survivalBiomes.ts";
+import { MAX_HP, SIZE, point } from "./config.js";
 import { sacredTerrainSpeed } from "./mythTreeRuntime.js";
-import { entryImports } from "./survivalEntryImports.js";
-
-const { chillSpeed, isPlantSolidAt, solidTerrain, MAX_HP, SIZE, point } =
-  entryImports;
+import { resetSurvivalImpact } from "./survivalImpact.js";
 
 export function createSurvivalEntryMovement(run) {
   function healingDrop(at) {
@@ -48,15 +51,10 @@ export function createSurvivalEntryMovement(run) {
     run.defeated = 0;
     run.flash = 0;
     run.dayTime = 0;
-    run.hitStop = 0;
-    run.trauma = 0;
-    run.impulseX = 0;
-    run.impulseY = 0;
+    resetSurvivalImpact(run);
     run.attackBuffer = 0;
     run.interactionBuffered = false;
     run.footTravel = 0;
-    run.impactRings = [];
-    run.fireClock = 0;
     run.updateTime();
     run.renderHud();
   }

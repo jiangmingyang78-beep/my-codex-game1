@@ -10,6 +10,7 @@ for (const [material, upgraded, expected] of [
 ] as const) {
   test(`Only the last copper hit plays the metal tail (${material}, upgraded=${upgraded})`, () => {
     const world = [[6]];
+    const feedback: unknown[][] = [];
     const cues: string[] = [];
     const loot: Record<string, number>[] = [];
     const noop = () => {};
@@ -23,9 +24,12 @@ for (const [material, upgraded, expected] of [
         invalidateEdge: noop,
         groundTile: () => 1,
         setMessage: noop,
-        sound: (cue: string) => cues.push(cue),
-        sparks: noop,
-        impact: noop,
+        sound: (cue: string) => {
+          cues.push(cue);
+          feedback.push(["sound", cue]);
+        },
+        sparks: (...args: unknown[]) => feedback.push(["sparks", ...args]),
+        impact: (...args: unknown[]) => feedback.push(["impact", ...args]),
         actionAt: noop,
         rockMaterial: () => material,
         oreTypes: { copper: { name: "Copper" }, iron: { name: "Iron" } },
@@ -49,6 +53,21 @@ for (const [material, upgraded, expected] of [
       });
     }
     assert.deepEqual(cues, expected);
+    assert.deepEqual(
+      feedback,
+      expected.flatMap((cue, i) => [
+        [
+          "sparks",
+          8,
+          6,
+          "#aabbcc",
+          i === expected.length - 1 ? 15 : 8,
+          "stone",
+        ],
+        ["sound", cue],
+        ["impact", "strike", 8, 8, 0, 0],
+      ]),
+    );
     assert.deepEqual(loot, [
       { stone: 2, ...(material === "stone" ? {} : { [material]: 1 }) },
     ]);

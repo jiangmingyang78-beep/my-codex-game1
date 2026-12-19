@@ -1,8 +1,7 @@
 import { applyEnemyHit } from "../shared/monsterCatalog.js";
 import { survivalEnemyLoot } from "../systems/survival/frontierEcology.ts";
 import { distance } from "./config.js";
-
-const strikeKinds = ["", "strike", "finisher", "boss"];
+import { createStrikeFeedback } from "./survivalHitFeedback.js";
 
 export function createCombatStrikes(deps) {
   const {
@@ -11,13 +10,13 @@ export function createCombatStrikes(deps) {
     getState,
     clearAt,
     move,
-    sound,
-    impact,
     sparks,
     rect,
     setMessage,
     loadout,
   } = deps;
+
+  const strikeFeedback = createStrikeFeedback(deps);
 
   function attackable(enemy) {
     const { lit } = getState();
@@ -171,20 +170,6 @@ export function createCombatStrikes(deps) {
       sparks(enemy.x, enemy.y - 4, "#ff8a4c", 8, "ember", dx, dy);
     }
     return { power: enemy.hp > 0 ? 1 : 2, x: enemy.x, y: enemy.y };
-  }
-
-  function strikeFeedback(result, dx, dy) {
-    const { player } = getState();
-    if (result.power === 0) {
-      sound("block", (result.x - player.x) / 48);
-      setMessage(
-        "Shields are blocking the front. Go around the back, or wait until it hits the back.",
-      );
-      return;
-    }
-    const kind = strikeKinds[result.power];
-    impact(kind, result.x, result.y, dx, dy);
-    sound(kind === "strike" ? "hit" : kind, (result.x - player.x) / 48);
   }
 
   function arrowTarget(enemies, arrow) {

@@ -1,6 +1,5 @@
 import { version } from "../../package.json";
 import { loadDataFiles } from "../core/gameData.ts";
-import { toVfxEvent } from "../core/vfxBridge.ts";
 import { createWeatherRenderer } from "../game/atmosphere/weatherRenderer.ts";
 import { SurvivalWind } from "../game/audio/survivalWind.ts";
 import { loadWorldTuning } from "../game/dev/worldTuningHotReload.ts";
@@ -12,7 +11,6 @@ import { ElementMarks } from "../game/world/ElementMarks.ts";
 import { SurvivalEntityViews } from "../game/world/SurvivalEntityViews.ts";
 import { readCrossModeUnlocks } from "../shared/metaUnlocks.js";
 import { createSurvivalSeedEnemy } from "../shared/monsterCatalog.js";
-import { chillSpeed, tickExposure } from "../systems/buffs.ts";
 import { insideFireCircle } from "../systems/campCircle.ts";
 import {
   MobPool,
@@ -62,11 +60,7 @@ import {
 } from "../systems/survival/weatherSystem.ts";
 import { survivalRates } from "../systems/survivalOverrides.js";
 import { SURVIVAL_PRESETS } from "../systems/survivalTuning.ts";
-import {
-  ElementGrid,
-  elementalRules,
-  neighbors,
-} from "../systems/world/elementGrid.ts";
+import { ElementGrid } from "../systems/world/elementGrid.ts";
 import { LightGrid } from "../systems/world/lightGrid.ts";
 import { WorldContext } from "../systems/world/worldContext.ts";
 import { supportsSnowFootprint } from "../systems/world/worldTypes.ts";
@@ -76,7 +70,6 @@ import { createCampActivities } from "./campActivities.js";
 import { createCampTechAndCraft } from "./campTechAndCraft.js";
 import { createSurvivalCombat } from "./combat.js";
 import {
-  MAX_HP,
   SIZE,
   WATER_CAPACITY,
   clamp,
@@ -101,7 +94,6 @@ import { createWorldMap } from "./worldMap.js";
 export const entryImports = {
   version,
   loadDataFiles,
-  toVfxEvent,
   SurvivalWind,
   breadcrumb,
   JuiceBus,
@@ -111,8 +103,6 @@ export const entryImports = {
   SurvivalEntityViews,
   readCrossModeUnlocks,
   createSurvivalSeedEnemy,
-  chillSpeed,
-  tickExposure,
   insideFireCircle,
   MobPool,
   shouldDespawn,
@@ -154,8 +144,6 @@ export const entryImports = {
   SURVIVAL_PRESETS,
   loadWorldTuning,
   ElementGrid,
-  elementalRules,
-  neighbors,
   LightGrid,
   WorldContext,
   supportsSnowFootprint,
@@ -164,7 +152,6 @@ export const entryImports = {
   createCampActivities,
   createCampTechAndCraft,
   createSurvivalCombat,
-  MAX_HP,
   SIZE,
   WATER_CAPACITY,
   clamp,

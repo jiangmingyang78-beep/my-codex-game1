@@ -1,6 +1,7 @@
 import { ObjectPool } from "../systems/combat/projectilePool.ts";
 import { SIZE, distance } from "./config.js";
 import { survivalEnemyInkPolarity, survivalInkAbsorb } from "./inkCombat.js";
+import { createHurtFeedback } from "./survivalHitFeedback.js";
 
 export function createCombatThreats(deps) {
   const {
@@ -33,6 +34,8 @@ export function createCombatThreats(deps) {
     12,
   );
 
+  const hurtFeedback = createHurtFeedback(deps);
+
   function hurtFromEnemy(source, damage, polarity) {
     const run = getState();
     const { phase, player } = run;
@@ -47,10 +50,7 @@ export function createCombatThreats(deps) {
     const final = ink ? survivalInkAbsorb(run, ink, guarded) : guarded;
     player.hp = Math.max(0, player.hp - final);
     player.hurt = 1.05;
-    deps.setFlash(0.27);
-    deps.renderHud();
-    sound("hurt");
-    deps.impact("hurt", player.x, player.y, -dx / d, -dy / d);
+    hurtFeedback(player, -dx / d, -dy / d);
     move(player, (dx / d) * 14, (dy / d) * 14, 4);
     sparks(player.x, player.y, "#ff8581", 8);
     if (player.hp === 0) deps.finish(false);

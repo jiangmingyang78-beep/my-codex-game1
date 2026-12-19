@@ -1,4 +1,6 @@
 import type { GameEvent, RunState, Systems } from "@/core/types";
+import { featureVisual } from "@/game/features/viewFeatureRegistry";
+import { VISUAL } from "@/game/features/visualAttributes";
 import Phaser from "phaser";
 import { CombatCamera } from "./CombatCamera";
 import { CombatHudMarkers } from "./CombatHudMarkers";
@@ -45,6 +47,7 @@ export class CombatFeelController {
       scene,
       options.reducedMotion ?? false,
       options.shakeEnabled ?? true,
+      (state) => featureVisual(state, VISUAL.cameraMatte) > 0,
     );
     this.floatingText = new FloatingCombatText(scene);
     this.markers = new CombatHudMarkers(scene);

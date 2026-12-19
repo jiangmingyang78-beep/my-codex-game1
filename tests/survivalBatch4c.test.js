@@ -242,3 +242,39 @@ test("bow release is separate from wall, shield and exposed-target feedback", ()
     assert.equal(gear.arrows.length, 0);
   }
 });
+
+test("melee presents only the first strongest kill, with distinct shield and hurt ordering", () => {
+  const calls = [];
+  const deps = makeBaseDeps({
+    sound: (...args) => calls.push(["sound", ...args]),
+    impact: (...args) => calls.push(["impact", ...args]),
+    setMessage: () => calls.push(["message"]),
+    setFlash: (amount) => calls.push(["flash", amount]),
+    renderHud: () => calls.push(["hud"]),
+  });
+  const state = deps.getState();
+  state.survival.rngState = 44;
+  state.enemies = [2, 1, 1].map((hp, i) => ({ x: 110 + i, y: 100, hp }));
+  const combat = createSurvivalCombat(deps);
+  combat.attack();
+  assert.deepEqual(
+    state.enemies.map((e) => e.hp),
+    [1, 0, 0],
+  );
+  assert.equal(state.survival.rngState, 44);
+  assert.deepEqual(calls.splice(0), [
+    ["sound", "swing"],
+    ["impact", "finisher", 111, 100, 1, 0],
+    ["sound", "finisher", 11 / 48],
+  ]);
+  combat.strikeFeedback({ power: 0, x: 76, y: 100 }, 1, 0);
+  assert.deepEqual(calls.splice(0), [["sound", "block", -0.5], ["message"]]);
+  combat.hurtFromEnemy({ x: 90, y: 100 }, 1);
+  assert.equal(state.player.hp, 9);
+  assert.deepEqual(calls, [
+    ["flash", 0.27],
+    ["hud"],
+    ["sound", "hurt"],
+    ["impact", "hurt", 100, 100, -1, -0],
+  ]);
+});

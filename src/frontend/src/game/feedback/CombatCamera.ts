@@ -1,7 +1,5 @@
 import { allowCameraShake, getPlayerFeedback } from "@/core/playerFeedback";
 import type { RunState, Systems } from "@/core/types";
-import { featureVisual } from "@/game/features/viewFeatureRegistry";
-import { VISUAL } from "@/game/features/visualAttributes";
 import type Phaser from "phaser";
 import { CameraComposition } from "../world/cameraComposition";
 import { CameraZoomPulse } from "../world/cameraRig";
@@ -16,6 +14,7 @@ export class CombatCamera {
     private readonly scene: Phaser.Scene,
     private readonly reducedMotion: boolean,
     private readonly shakeEnabled: boolean,
+    private readonly hasCameraMatte: (state: RunState) => boolean,
   ) {
     this.pulse = new CameraZoomPulse(scene.cameras.main);
   }
@@ -54,7 +53,7 @@ export class CombatCamera {
       sys,
       this.scene.game.loop.delta,
     );
-    this.pulse.setInkStageFour(featureVisual(state, VISUAL.cameraMatte) > 0);
+    this.pulse.setInkStageFour(this.hasCameraMatte(state));
   }
 
   update(dt: number): void {

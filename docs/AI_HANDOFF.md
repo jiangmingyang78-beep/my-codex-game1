@@ -6835,3 +6835,4 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 2026-12-19｜p2-combat-executors｜[pack file](handoffs/pack-p2-combat-executors.md)
 2026-12-19｜p3-ink-feedback｜[pack file](handoffs/pack-p3-ink-feedback.md)
 2026-12-19｜p1-feedback-channels｜[pack file](handoffs/pack-p1-feedback-channels.md)
+2026-12-19｜p2-camera-survival｜[pack file](handoffs/pack-p2-camera-survival.md)

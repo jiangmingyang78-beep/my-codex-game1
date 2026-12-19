@@ -9,6 +9,7 @@ import { modifier } from "../systems/omens/almanac.js";
 import { inOriginalMap } from "../systems/survival/survivalBiomes.ts";
 import { HARVEST_INTERVAL, TILL_INTERVAL, hash } from "./config.js";
 import { createFarmWatering } from "./farmWatering.js";
+import { createHarvestFeedback } from "./survivalHitFeedback.js";
 import { terrainHarvestWork } from "./terrainHarvestWork.js";
 
 export function createFarmTerrainTools(deps, actionState, links) {
@@ -24,19 +25,17 @@ export function createFarmTerrainTools(deps, actionState, links) {
     invalidateEdge,
     groundTile,
     setMessage,
-    sound,
     sparks,
-    impact,
     actionAt,
     rockMaterial,
     oreTypes,
-    rockArt,
     harvestResource,
     dropGroundItems,
     miningPulse,
     getState,
     heldQuickItem,
   } = deps;
+  const harvestFeedback = createHarvestFeedback(deps);
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
     if (!resource) {
@@ -73,24 +72,7 @@ export function createFarmTerrainTools(deps, actionState, links) {
           (isPick ? modifier(survival, "LeyLine") : 1));
     actionAt("chop", at, work.tool);
     const completed = hits === need;
-    const chips = material
-      ? rockArt.chipColor(completed ? material : "stone")
-      : "#d4a776";
-    sparks(
-      at.x,
-      at.y - 2,
-      chips,
-      completed ? 15 : 8,
-      material ? "stone" : "wood",
-    );
-    const cue =
-      type === 0
-        ? "hit"
-        : completed && material === "copper"
-          ? "copperBreak"
-          : "stone";
-    sound(cue);
-    impact("strike", at.x, at.y, 0, 0);
+    harvestFeedback(at, type, material, completed);
     if (hits < need) {
       actionState.naturalHits.set(id, hits);
       setMessage(`${ore ? ore.name : resource.action} ${hits} / ${need}`);
