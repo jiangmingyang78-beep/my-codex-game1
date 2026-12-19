@@ -120,6 +120,12 @@ export class InkAudioEngine {
     });
   }
 
+  playRewrite(stage: InkStage, flip: boolean): void {
+    if (flip) this.playYinYang();
+    else this.playBrushSweep();
+    this.playDecreeVacuumAndChime(stage, true);
+  }
+
   playDecreeVacuumAndChime(stage: InkStage, reshape = false): void {
     this.syncStage(stage);
     withSoundEffect((ctx, output) => {

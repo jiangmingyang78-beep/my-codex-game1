@@ -4,12 +4,12 @@ import type Phaser from "phaser";
 import type { CombatFeelController } from "../../../../game/feedback/CombatFeelController";
 import { InkBeatState } from "./inkBeatState";
 import { INK_GESTURE_FX_SEC, drawInkGestureMark } from "./inkBrushSweep";
+import { InkDecreeSequence } from "./inkDecreeSequence";
 import { InkMiracleState, type reshapeMiracle } from "./inkMiracleState";
-import { INK_CHIME_PRELUDE_SEC } from "./inkPhysicalSynth";
 
 /** Align the first flash and camera hit with the scheduled bronze strike. */
 export class InkDecreeVfx extends InkBeatState {
-  private strike?: Phaser.Time.TimerEvent;
+  private readonly sequence: InkDecreeSequence;
   readonly miracle = new InkMiracleState();
   private mark?: NonNullable<ReturnType<typeof inkGestureVisual>>;
   private markSec = 0;
@@ -48,10 +48,11 @@ export class InkDecreeVfx extends InkBeatState {
   }
 
   constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly combat: CombatFeelController,
+    scene: Phaser.Scene,
+    combat: Pick<CombatFeelController, "triggerImpact">,
   ) {
     super();
+    this.sequence = new InkDecreeSequence(scene.time, combat, this);
     this.graphic = scene.add.graphics().setDepth(RENDER_DEPTH.iceImpact + 0.1);
   }
 
@@ -62,46 +63,16 @@ export class InkDecreeVfx extends InkBeatState {
     kind: "stage" | "reshape" | "rift",
     manifestation?: ReturnType<typeof reshapeMiracle>,
   ): void {
-    this.clearStrike();
-    const reshape = kind === "reshape";
-    const strike = () => {
-      this.strike = undefined;
-      this.combat.triggerImpact(
-        50,
-        {
-          durationMs: reshape ? 180 : 150,
-          intensity: reshape ? 0.0075 : 0.006,
-        },
-        reshape ? 0.045 : 0.04,
-        true,
-      );
-      this.triggerDecree(x, y, flashMs);
-      const burst = kind === "rift" ? "rift" : manifestation;
-      if (burst) this.miracle.burst(burst, x, y);
-    };
-    if (kind === "rift") {
-      strike();
-      return;
-    }
-    this.prepareDecree(x, y);
-    this.strike = this.scene.time.delayedCall(
-      INK_CHIME_PRELUDE_SEC * 1000,
-      strike,
-    );
+    this.sequence.start(x, y, flashMs, kind, manifestation);
   }
 
   triggerRevert(x: number, y: number): void {
-    this.clearStrike();
+    this.sequence.cancel();
     super.triggerRevert(x, y);
   }
 
   destroy(): void {
-    this.clearStrike();
+    this.sequence.cancel();
     this.graphic.destroy();
-  }
-
-  private clearStrike(): void {
-    this.strike?.remove(false);
-    this.strike = undefined;
   }
 }

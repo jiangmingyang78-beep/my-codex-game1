@@ -177,3 +177,121 @@ test("Space taps survive a skipped frame without replaying after a reset", async
     flushed: false,
   });
 });
+
+test("ink feedback order across flip, resonance, delayed strike and defeat", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openRun(page);
+  const report = await page.evaluate(async () => {
+    const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
+    scene.game.loop.stop();
+    const path = "/src/features/ink/sim/inkCues.ts";
+    const { INK_CUE, inkCue } = await import(path);
+    const { state, sys } = Reflect.get(scene, "session");
+    const { features, combatFeel } = Reflect.get(scene, "view");
+    const fx = Reflect.get(window, "inkViewFixture").vfx;
+    const ink = Reflect.get(window, "inkFixture");
+    ink.stage = ink.prevStage = 4;
+    const trace: unknown[] = [];
+    const watch = (owner: object, method: string) => {
+      const original = Reflect.get(owner, method);
+      Reflect.set(owner, method, (...args: unknown[]) => {
+        trace.push([method, ...args]);
+        return Reflect.apply(original, owner, args);
+      });
+    };
+    for (const method of ["playYinYang", "playBrushSweep", "playDecreeVacuumAndChime",
+      "playResonance", "playDefeat", "playColorBacklash"]) watch(fx.audio, method);
+    watch(fx.fluid, "burstReshape");
+    watch(fx.beats, "prepareDecree");
+    watch(fx.beats, "triggerDecree");
+    watch(fx.beats, "triggerRevert");
+    watch(combatFeel, "triggerImpact");
+    const batch: unknown[] = [];
+    const defeat = { type: "enemy.defeated", x: 10, y: 20, payload: {} };
+    inkCue(batch, INK_CUE.flip, 10, 20, { inverted: true, modifiedCells: 2 });
+    batch.push(defeat, defeat);
+    inkCue(batch, INK_CUE.absorb, 10, 20, { perfect: true });
+    inkCue(batch, INK_CUE.polarityBreak, 10, 20, {});
+    inkCue(batch, INK_CUE.triChain, 10, 20, { burst: true });
+    inkCue(batch, INK_CUE.perfectInvert, 10, 20, {});
+    features.present(batch);
+    const synchronous = trace.splice(0);
+    scene.time.preUpdate();
+    scene.time.update(scene.time.now + 150, 150);
+    const strike = trace.splice(0);
+    fx.update(state, sys, 0, 1);
+    const invert = fx.postFx.inputs.invertFlash;
+    fx.update(state, sys, 0, 1);
+    const next = fx.postFx.inputs.invertFlash;
+    const revert: unknown[] = [];
+    inkCue(revert, INK_CUE.tier, 30, 40, { revert: true, stage: 0 });
+    features.present(revert);
+    return { synchronous, strike, invert, next, trace };
+  });
+  expect(report.synchronous).toEqual([
+    ["prepareDecree", 10, 20],
+    ["burstReshape", 10, 20],
+    ["playYinYang"],
+    ["playDecreeVacuumAndChime", 4, true],
+    ["triggerImpact", 42, { durationMs: 75, intensity: 0.003 }, 0],
+    ["playResonance", "break", 0],
+    ["playResonance", "chain", 3],
+    ["playResonance", "invert"],
+    ["playDefeat"],
+  ]);
+  expect(report.strike).toEqual([
+    ["triggerImpact", 50, { durationMs: 180, intensity: 0.0075 }, 0.045, true],
+    ["triggerDecree", 10, 20, 50],
+  ]);
+  expect([report.invert, report.next]).toEqual([-1, 1]);
+  expect(report.trace).toEqual([
+    ["triggerRevert", 30, 40],
+    ["triggerImpact", 35, { durationMs: 140, intensity: 0.005 }, 0.015],
+    ["playColorBacklash"],
+  ]);
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`silent Canvas ink impact and single invert flash (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, "AudioContext");
+      Reflect.deleteProperty(window, "webkitAudioContext");
+      HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+        apply(method, canvas, args) {
+          return /webgl/.test(args[0]) ? null : Reflect.apply(method, canvas, args);
+        },
+      });
+    });
+    await openRun(page);
+    const report = await page.evaluate(() => {
+      const scene = window.__EMBERWOOD_TEST__!.getAdventureScene!()!;
+      scene.game.loop.stop();
+      const { features, combatFeel } = Reflect.get(scene, "view");
+      const { state, sys } = Reflect.get(scene, "session");
+      const fx = Reflect.get(window, "inkViewFixture").vfx;
+      Reflect.get(window, "inkFixture").stage = 4;
+      const flashes: unknown[][] = [];
+      Reflect.set(scene.cameras.main, "flash", (...args: unknown[]) => flashes.push(args));
+      features.present([
+        { type: "ink.rift_harvested", cues: ["Cue.Ink.RiftHarvest"], x: 10, y: 20, payload: {} },
+        { type: "ink.cue.perfect_invert", x: 10, y: 20, payload: {} },
+      ]);
+      fx.update(state, sys, 0, 0);
+      fx.update(state, sys, 0, 0);
+      const frozen = combatFeel.consumeStepDt(16);
+      scene.events.emit("update", 0, 49);
+      const last = combatFeel.consumeStepDt(16);
+      scene.events.emit("update", 0, 1);
+      return {
+        flashes, frozen, last, next: combatFeel.consumeStepDt(16),
+        canvas: !("gl" in scene.game.renderer) && !fx.postFx,
+        silent: !("AudioContext" in window) && !("webkitAudioContext" in window),
+      };
+    });
+    expect(report).toEqual({
+      flashes: reducedMotion === "reduce" ? [] : [[16, 236, 232, 219, true]],
+      frozen: 0, last: 0, next: 16, canvas: true, silent: true,
+    });
+  });
+}

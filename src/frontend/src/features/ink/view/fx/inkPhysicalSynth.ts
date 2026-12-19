@@ -1,5 +1,6 @@
+export { INK_CHIME_PRELUDE_SEC } from "./inkFeedbackTiming";
+
 const STRING_RATE = 24_000;
-export const INK_CHIME_PRELUDE_SEC = 0.15;
 
 const strings = {
   seal: {
