@@ -8,7 +8,7 @@
 
 ## Contract
 
-- Each world owns survival.plantLoot.rng. Derive it once with makeRngStream(seed ?? 0, "survival/plantLoot") if absent or invalid. Preserve any uint32 including zero. An old global Math.random sequence cannot be reconstructed.
+- Each world owns survival.plantLoot.rng. [R1](pack-p0-rng-r1.md) supersedes the original fallback. New worlds derive the stream once. Current saves require a valid uint32, including zero. The file counts and checks below describe the pre-R1 integration.
 - Both actChopPlant and harvestCrops inject `() => drawIsolatedStream(survival.plantLoot)` into the existing chopPlantAt and harvestCropChain parameters. The latter forwards it to harvestPlantAt. Keep fixed yields free of draws and preserve stream order on continue.
 - Against the integration base the only save.js change is `const id = String(crypto.getRandomValues(new Uint32Array(1))[0]);`. Retain the 32-attempt limit, catalogue checks, current and legacy occupied-slot checks, recovery UI, stale-write guard and live-world path. Explicit seed parsing, map generation, v8 payload, v6 shards, device progression and replay contracts stay unchanged.
 - The old unit fixture released memory storage before readCheckpoint. It now keeps storage through test cleanup. The browser collision test targets only a one-word Uint32Array and delegates other Web Crypto requests. All original recovery and byte-preservation assertions remain.

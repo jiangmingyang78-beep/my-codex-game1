@@ -76,6 +76,28 @@ for (const { kind, key, bytes, feedback } of [
   });
 }
 
+test("Survival preserves missing and invalid plant cursors through recovery and exit", async ({ page }) => {
+  const saved = JSON.parse(await seed52(page));
+  expect(saved.survival.plantLoot.rng).toEqual(expect.any(Number));
+  await page.goto("/");
+  for (const plantLoot of [undefined, { rng: -1 }]) {
+    const bytes = JSON.stringify({
+      ...saved,
+      survival: { ...saved.survival, plantLoot },
+    });
+    await put(page, slot, bytes);
+    await page.goto("/survival.html?seed=52");
+    await expect(recovery(page)).toBeVisible();
+    await expect(page.locator("#worldFileStatus")).toContainText("Could not read");
+    await page.locator("#loadWorld").click();
+    await expect(world(page)).toBeEmpty();
+    expect(await read(page)).toBe(bytes);
+    await page.getByRole("button", { name: "Main menu", exact: true }).click();
+    await expect(page.locator('[data-ocid="title.actions"]')).toBeVisible();
+    expect(await read(page)).toBe(bytes);
+  }
+});
+
 test("A Survival checkpoint read failure can be retried without writing the existing slot", async ({ page }) => {
   const checkpoint = await seed52(page);
   await page.goto("/");

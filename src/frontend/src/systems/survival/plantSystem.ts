@@ -88,15 +88,13 @@ export function fertilizePlantAt(
   return plant;
 }
 
-// Older saves have no cursor. Always give the hydrated world its own copy.
-export function readPlantLoot(seed: number | null, raw?: unknown) {
+export function createPlantLoot(seed: number | null) {
+  return { rng: makeRngStream(seed ?? 0, "survival/plantLoot") };
+}
+
+export function readPlantLoot(raw: unknown) {
   const rng = isRecord(raw) ? raw.rng : undefined;
-  return {
-    rng:
-      typeof rng === "number" && rng === rng >>> 0
-        ? rng
-        : makeRngStream(seed ?? 0, "survival/plantLoot"),
-  };
+  return typeof rng === "number" && rng === rng >>> 0 ? { rng } : null;
 }
 
 function rollDrops(

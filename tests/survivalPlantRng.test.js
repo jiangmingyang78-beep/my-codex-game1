@@ -167,18 +167,22 @@ test("a saved cursor resumes mid-tree even when reusing the farm actions across 
   assert.equal(run.survival.weather.rngState, 25);
 });
 
-test("pre-cursor saves derive a stable stream, valid uint32 boundaries survive", (t) => {
+test("new worlds derive a stream but current saves require a uint32 cursor", (t) => {
   const api = saveApi(t, farm(0).run);
   const raw = JSON.parse(api.serializeSave());
   assert.equal(raw.version, 8);
-  delete raw.survival.plantLoot;
   const initial = makeRngStream(0, "survival/plantLoot");
-  const read = () =>
-    api.hydrateLoadedSave(structuredClone(raw)).survival.plantLoot.rng;
-  assert.equal(read(), initial);
-  for (const rng of [-1, 2 ** 32, 1.2, "1", null, 0, 0xffffffff]) {
+  const read = () => api.hydrateLoadedSave(structuredClone(raw));
+  assert.equal(read().survival.plantLoot.rng, initial);
+  for (const rng of [0, 0xffffffff]) {
     raw.survival.plantLoot = { rng };
-    assert.equal(read(), rng === 0 || rng === 0xffffffff ? rng : initial);
+    assert.equal(read().survival.plantLoot.rng, rng);
+  }
+  delete raw.survival.plantLoot;
+  assert.equal(read(), null);
+  for (const rng of [-1, 2 ** 32, 1.2, "1", null, false, NaN, Infinity]) {
+    raw.survival.plantLoot = { rng };
+    assert.equal(read(), null);
   }
   const classic = api.hydrateLoadedSave({
     version: 1,
