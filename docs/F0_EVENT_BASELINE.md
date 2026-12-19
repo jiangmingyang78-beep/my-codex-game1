@@ -45,7 +45,7 @@ The v6 rejection test uses a fresh save transaction so its valid fell and confli
 
 ## Evidence matrix
 
-J = journal, M = v6 publication and cold read with opaque bodies, D = [current D7 tests](../tests/canalObservationHistory.test.ts), F = [new fixtures](../tests/eventBaseline.test.ts). Trip column is proposed conservative graph interpretation. No row proves a deer sighting, rendered water or position from events alone.
+J = journal, M = v6 publication and cold read with opaque bodies, D = [current D7 tests](../tests/canalObservationHistory.test.ts), F = [new fixtures](../tests/eventBaseline.test.ts). The [D7 decision](OWNER_DECISIONS.md#f0-d-observations-and-parents) separates the four evidence questions. The trip column proposes how to apply that distinction. No row proves a deer sighting, rendered water or position from events alone.
 
 | Record | A · recovery and historical meaning | B · attribution | C · strongest observation evidence |
 |---|---|---|---|
@@ -60,9 +60,25 @@ J = journal, M = v6 publication and cold read with opaque bodies, D = [current D
 | Repair later / revisit | D observations 5 and 9, same day. Prefix flow false then true. Old card unchanged | Distinct departure IDs | Derived world states only |
 | Save and replay | F four M histories, cold reads, retries and doubled J streams preserve settlements | Recheck each prefix | No added evidence |
 
-[Roadmap item 5](EMBERWOOD_ROADMAP_v2.3.md#L292) requires rejection of wrong parents. Existing validation checks only existence. The current reader accepts the synthetic plans parent in F. Its positive card characterizes a gap. It cannot establish a valid graph edge or satisfy atomic rejection. Define allowed parents by family before changing validation. [D7](OWNER_DECISIONS.md#task-09) still leaves graph attribution and new signals undecided.
+[Roadmap item 5](EMBERWOOD_ROADMAP_v2.3.md#L292) requires rejection of wrong parents. Existing validation checks only existence. The current reader accepts the synthetic plans parent in F. Its positive card characterizes a gap. It cannot establish a valid graph edge or satisfy atomic rejection. The owner approved specifying relationships first. Exact validation rules remain undecided.
 
-F1 can prepare rules and test cases without proving old playtest compatibility. Production work still needs the applicable F0-min requirements including wrong-parent handling, N0 alignment and implementation authority. Respect the D7 hold for affected claims and Prompt R for player-facing changes. No graph or validator change is approved here.
+F1 can prepare rules and test cases without proving old playtest compatibility. Production work still needs the applicable F0-min requirements including wrong-parent handling, N0 alignment and implementation authority. Apply the D7 evidence limits and Prompt R for player-facing changes. No graph or validator change is approved here.
+
+## Parent relationships by family
+
+Proposal for review under the [owner decision](OWNER_DECISIONS.md#f0-d-observations-and-parents). The [reader](../src/frontend/src/timeline/validate.ts#L76-L152) accepts an optional earlier parent on actions. The live action writers above omit it. A prerequisite or travel interval can be checked from the journal without adding a stored reference.
+
+| Family | Candidate relation to verify | Counterexample or limit |
+|---|---|---|
+| past.knowledge_discovered | The present departure into the active past visit can locate the discovery. | A previous visit cannot locate this one. Departure alone cannot prove inspection. |
+| present.landmark_built_or_repaired | The earlier sluice discovery is the required knowledge source for canal repair. | A generic past.repair or a departure cannot substitute for discovery. |
+| future.observe | For the east bank, match the unique present departure into this future visit, world, valley, day and observe:txId. Use the return as the exclusive upper bound when closed. | Exclude a plans reference, another visit, stale ID or ambiguous candidates from trip attribution. A matching trip still cannot establish sight. |
+| past.repair | No direct parent established by a current gameplay writer. | A landmark match alone cannot prove a cause. |
+| present.fell / present.replant | No mandatory source event established. | Shared zone or adjacency cannot identify a specific tree or causal predecessor. |
+| present.dais_repaired / present.day | No direct parent established for payment or a clock checkpoint. | Date order alone cannot establish causality. |
+| present.descent / past.descent / future.descent / present.expand | The existing schema forbids parentEventId. Check routes and active form for travel, capacity progression for expansion. | A valid earlier ID cannot make the extra field legal. |
+
+Before enforcement, decide separately which supplied references must match the candidate relations and how to treat generic actions with no established relation. The [long journal](../tests/timeline.test.ts#L165-L170) links an observation to a generic repair. Restricting every observation to a departure would change this currently readable case. Keep the [replay conflict tests](../tests/eventBaseline.test.ts#L198-L255) independent of that first-delivery decision.
 
 ## Engineering choice and next contract
 

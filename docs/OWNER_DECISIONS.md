@@ -44,7 +44,16 @@ Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1�
 | D4 | Retain Gale and Corvus device-level unlock rules and all existing unlocks. | Adopted until revised. |
 | D5 | Retain the legacy Forest Edge wolf pressure and keep deer form noncombat. | Adopted until revised. |
 | D6 | Preserve the Ice Gorge seal as a historical item. It cannot replace either designated seal. | Adopted until revised. |
-| D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | [Updated save scope](#development-builds-and-saves). Current-world evidence and v6 receipts remain protected. Observation policy still awaits owner decision. |
+| D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | [Updated save scope](#development-builds-and-saves). [F0-D follow-up](#f0-d-observations-and-parents) adopts the evidence distinction. No new signal approved. |
+
+### F0-D observations and parents
+
+Effective 2026-12-19 until revised. The owner replied “允许1，2” to the two recommendations following the parent replay fix in [draft #80](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/80). The scope of that confirmation is recorded below.
+
+1. D7. Preserve original observations, settlements and v6 receipt meanings within the current world. Separate recorded actions, trip attribution, reconstructed world state and actual sightings. Reconstruct state only from the verified history through the relevant event sequence. Later repairs cannot upgrade earlier evidence. A matching observation command alone cannot establish proximity, deliberate inspection, visible flow or deer sightings. Leave unsupported facts unknown.
+2. Semantic parents. Specify candidate relationships by event family first, then decide the formal validation rules. The [family analysis](F0_EVENT_BASELINE.md#parent-relationships-by-family) is a proposal for that second step. Current structural checks and replay identity remain in force. The roadmap's wrong-parent rejection requirement remains open.
+
+This follow-up authorizes neither a new event or save format nor changes to production validation or F1 implementation. The current-build support scope above still applies.
 
 ## Pending owner confirmation
 

@@ -45,3 +45,11 @@ Owner scope covers tests, fixtures, contract documentation and handoff. No chang
 - In a disposable copy replacing the parent in timeline/events.ts payload equality with undefined failed exactly the three new cases. Restored copy passed 75/75.
 - Item 4 documents the current boundary. Item 5 covers changed-parent retries. First-delivery semantic parents and D7 graph claims still await owner decisions.
 - F1 evidence design can continue. No production approval. See the draft for the new head, full checks and automatic runs. Independent re-review pending.
+
+## 2026-12-19 · Owner follow-up after parent replay tests
+
+Continues from 413e0546e7dcdcd27d3a16d6a5778733b159971f. Earlier pending-decision statements above describe their respective revisions.
+- [Owner record](../OWNER_DECISIONS.md#f0-d-observations-and-parents) adopts the D7 evidence distinction and the order of work for semantic parents.
+- [Family analysis](../F0_EVENT_BASELINE.md#parent-relationships-by-family) proposes relations and counterexamples. Formal validation and item 5 acceptance remain open.
+- Documentation only. No changes to tests, runtime, storage, roadmap acceptance, F1 or CI. Check links, hygiene and the focused suite. See the draft for results.
+- docs/OWNER_DECISIONS.md (69), docs/F0_EVENT_BASELINE.md (90), docs/handoffs/pack-f0-d.md (55). Independent review pending.
