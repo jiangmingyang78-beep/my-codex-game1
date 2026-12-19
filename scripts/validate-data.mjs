@@ -1,3 +1,4 @@
+import { previousContent } from "./lib/previous-content.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -39,7 +40,7 @@ try {
   ]);
 
   const coreKeys = new Set(Object.keys(schemas).map((k) => `${k}.json`));
-  const tables = checkedTables(dataDir);
+  const tables = checkedTables(dataDir, previousContent(root));
   const authored = Object.fromEntries([...coreKeys].map((name) => [name.slice(0, -5), tables.get(name)]));
   const heroSheets = new Set(readdirSync(heroSheetDir));
   const webp = new Map(await Promise.all([...heroSheets].filter(
