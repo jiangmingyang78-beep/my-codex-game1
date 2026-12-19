@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797632656336,
+  "lastUpdate": 1797664514862,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1286,6 +1286,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2886869999999817,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c5a2858e931ce91b5466e7a32f64a62467a017c8",
+          "message": "Merge pull request #76 from jiangmingyang78-beep/work/ai-rules\n\nUnify AI collaboration rules and scope verification to tested revisions",
+          "timestamp": "2026-12-19T01:50:57-05:00",
+          "tree_id": "31fa3cd8eaefc5cbff80e8e9d9334f10a68bc661",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/c5a2858e931ce91b5466e7a32f64a62467a017c8"
+        },
+        "date": 1797664514172,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.4990234375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.23028099999999085,
             "unit": "ms"
           }
         ]
