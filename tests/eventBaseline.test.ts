@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { campReceipt } from "@/adapters/campActions";
+import { eastProjection, futureAdapter, prepareFuture, readFuture } from "@/adapters/futureAdapter";
+import { openWorld } from "@/adapters/storage/world";
+import type { Intent } from "@/adapters/storage/manifest";
+import { herdRoute } from "@/features/forestEdge/sim/deer";
+import { commitDescent, dispatch, progressOf, restoreJournal, type Journal } from "@/timeline/events";
+import { futureEcology, initialEcology } from "@/timeline/projections/futureEcology";
+import { visualEchoes } from "@/timeline/projections/visualEchoes";
+import type { Command, Descent } from "@/timeline/types";
+
+const worldId = "fork";
+const day = { worldId, presentDay: 1 };
+const valley = { ...day, zone: "valley" } as const;
+const camp = { era: "present", kind: "survivor" } as const;
+const past = { era: "past", kind: "hero", heroId: "lin_tinder" } as const;
+const deer = { era: "future", kind: "deer" } as const;
+const device = { unlockedHeroes: [], metaUnlocks: [] };
+const outbound = { txId: "out", route: { activeForm: camp, targetForm: past } };
+const back = { txId: "back", route: { activeForm: past, targetForm: camp } };
+const east = { txId: "east", route: { activeForm: camp, targetForm: deer } };
+const home = { txId: "home", route: { activeForm: deer, targetForm: camp } };
+const plans = { ...valley, kind: "past.knowledge_discovered", commandId: "past.lin_old_cellar.sluice",
+  knowledgeId: "sluice", visualEcho: { canal: "damaged" } } as const;
+const repair = { ...valley, kind: "present.landmark_built_or_repaired", commandId: "east:canal",
+  landmark: "canal", visualEcho: { canal: "restored" } } as const;
+const fell = { ...valley, kind: "present.fell", commandId: "tree", amount: 1 } as const;
+const look = { ...valley, kind: "future.observe", commandId: "observe:east", landmark: "canal" } as const;
+const travel = (kind: string, request: Descent) => ({ ...day, kind, commandId: request.txId, request });
+const prefix = [travel("present.descent", outbound), plans, travel("past.descent", back)];
+const depart = travel("present.descent", east);
+const arrive = travel("future.descent", home);
+function stream(entries: readonly object[]) {
+  return entries.map((entry, i) => ({ ...entry, seq: i + 1, eventId: "e:" + (i + 1) }));
+}
+function card(j: Journal) {
+  return campReceipt({ events: j.events, receipts: progressOf(j).receipts });
+}
+
+// Exercise publication, confirmation and cold reads. Shard bodies are opaque test strings.
+function memoryWorld() {
+  const disk = new Map<string, string>();
+  const identity = (raw: string) => raw;
+  const page = () => openWorld({
+    worldId, device, env: "release",
+    codecs: { survival: identity, adventure: identity, forest: identity },
+    exclusive: async (work) => work(() => {}),
+    freeze: () => () => {},
+    storage: {
+      getItem: key => disk.get(key) ?? null,
+      setItem: (key, value) => { disk.set(key, value); },
+      removeItem: key => { disk.delete(key); },
+    },
+  });
+  return { disk, page };
+}
+
+async function publish(actions: Command[], observations: Command[], { page } = memoryWorld()) {
+  await page().write({ kind: "create", shard: "survival", txId: "start", expectedRev: 0 }, "start");
+  async function move(expectedRev: number, shard: Intent["shard"], descent: Descent, commands: Command[]) {
+    const { txId } = descent;
+    const intent = { kind: "transfer", expectedRev, txId, shard, descent, commands } as const;
+    const staged = await page().write(intent, txId);
+    assert.equal(staged.status, "staged");
+    const view = page().target(txId, staged.ticket, expectedRev);
+    assert.equal(view.status, "preview");
+    await view.confirm(true);
+    return intent;
+  }
+  await move(1, "adventure", outbound, []);
+  await move(2, "survival", back, [plans]);
+  const first = await move(3, "forest", east, actions);
+  await move(4, "survival", home, observations);
+  const saved = page().load();
+  assert.equal(saved.current?.version, 6);
+  assert.equal(saved.raw, "home");
+  const retry = await page().write(first, "east");
+  assert.equal(retry.status, "committed");
+  assert.equal(retry.replayed, true);
+  assert.deepEqual(retry.receipt, { request: east });
+  assert.deepEqual(page().load().current, saved.current);
+  return saved.journal;
+}
+
+for (const [name, actions, flowing, open, cover, traces] of [
+  ["control", [], false, false, 50, 0],
+  ["canal", [repair], true, false, 50, 0],
+  ["logging", [fell], false, true, 49, 1],
+  ["both", [repair, fell], true, true, 49, 1],
+] as const) {
+  test("F0-D v6 golden " + name, async () => {
+    const j = await publish([...actions], [look]);
+    const expected = stream([...prefix, ...actions, depart, look, arrive]);
+    assert.deepEqual(j.events, expected);
+    assert.deepEqual(progressOf(j).receipts, [outbound, back, east, home].map(request => ({ request })));
+    assert.equal(commitDescent(j, east, device), j);
+    assert.equal(dispatch(j, [...actions, look]), j);
+    const replay = restoreJournal(worldId, [...expected, ...expected]);
+    assert.deepEqual(replay.events, expected);
+    assert.deepEqual(progressOf(replay), progressOf(j));
+    for (const history of [j, replay]) {
+      assert.deepEqual(visualEchoes(history), {
+        canal: flowing ? "restored" : "damaged", ...(open ? { grove: "damaged" } : {}),
+      });
+      assert.deepEqual(eastProjection(history, 1), { presentDay: 1, appliedEventSeq: expected.length, flowing, open });
+      const ecology = futureEcology(initialEcology(worldId), history, 1);
+      assert.deepEqual(ecology.zones.valley, { cover, traces });
+      assert.deepEqual(ecology.zones.ridge, { cover: 50, traces: 0 });
+      const state = readFuture(prepareFuture(futureAdapter.create(), history, 1));
+      assert.equal(herdRoute(state).some(p => p.x === 22 && p.y === 9), open);
+      assert.equal(card(history)?.restored, flowing);
+      assert.equal(card(history)?.observation, true);
+      const before = restoreJournal(worldId, history.events.slice(0, 3));
+      assert.deepEqual(visualEchoes(before), { canal: "damaged" });
+      assert.deepEqual(eastProjection(before, 1), { presentDay: 1, appliedEventSeq: 3, open: false, flowing: false });
+    }
+  });
+}
+
+// Characterize current synthetic inputs. Reader acceptance does not authorize a graph edge.
+test("F0-D readable v6 cards do not authenticate observation provenance", async () => {
+  for (const observations of [
+    [{ ...look, zone: "ridge" }],
+    [{ ...look, parentEventId: "e:2" }],
+    [{ ...look, commandId: "observe:out" }],
+    [look, { ...look, commandId: "other" }],
+  ] satisfies Command[][]) {
+    const j = await publish([], observations);
+    assert.deepEqual(j.events, stream([...prefix, depart, ...observations, arrive]));
+    assert.equal(card(j)?.observation, true);
+    assert.equal(progressOf(j).receipts.length, 4);
+  }
+});
+
+test("F0-D a stale trip ID in a second window still sets the current card", () => {
+  const again = { ...east, txId: "again" };
+  const j = restoreJournal(worldId, stream([depart, arrive, travel("present.descent", again), look,
+    travel("future.descent", { ...home, txId: "second" })]));
+  assert.equal(card(j)?.txId, "second");
+  assert.equal(card(j)?.observation, true);
+  assert.equal(card(restoreJournal(worldId, j.events.slice(0, 2)))?.observation, false);
+});
+
+test("F0-D generic past.repair actions affect echoes and traces independently of camp credit", () => {
+  const old = { ...valley, kind: "past.repair", commandId: "old", landmark: "canal" };
+  const j = restoreJournal(worldId, stream([old, depart, look, arrive]));
+  assert.equal(eastProjection(j, 1).flowing, true);
+  assert.equal(card(j)?.restored, false);
+  const grove = dispatch(j, [fell, { ...valley, kind: "past.repair", commandId: "nursery", landmark: "grove" }]);
+  assert.deepEqual(visualEchoes(grove), { canal: "restored", grove: "restored" });
+  assert.deepEqual(futureEcology(initialEcology(worldId), grove, 1).zones.valley, { cover: 49, traces: 3 });
+  assert.equal(eastProjection(grove, 1).open, true);
+});
+
+test("F0-D reject corrupt first deliveries and conflicting replay without consuming the tail", () => {
+  const good = stream([...prefix, depart, look, arrive]);
+  const seen = good[4];
+  const original = restoreJournal(worldId, good);
+  const snapshot = structuredClone(progressOf(original));
+  const away = good.slice(0, 4);
+  for (const [batch, reason] of [
+    [[...away, { ...look, eventId: "e:5" }], /integer out of range/],
+    [[...away, good[5], seen], /invalid sequence/],
+    [[...away, { ...seen, seq: 6, eventId: "e:6" }], /invalid sequence/],
+    [[...good, { ...seen, commandId: "other" }], /invalid sequence/],
+    [[...good, { ...seen, landmark: "grove" }], /commandId conflict/],
+    [[...good, { ...seen, seq: 7, eventId: "e:7" }], /conflicting event identity/],
+    [[...good, { ...seen, eventId: "e:7" }], /invalid eventId/],
+    [[...away, { ...seen, worldId: "other" }], /wrong world/],
+    [[...away, { ...seen, parentEventId: "e:5" }], /missing parentEventId/],
+    [[...away, { ...seen, parentEventId: "e:6" }, good[5]], /missing parentEventId/],
+    [[...away, { ...seen, presentDay: 2 }, good[5]], /day regression/],
+  ] as const) assert.throws(() => restoreJournal(worldId, batch), reason);
+  for (const [bad, reason] of [
+    [{ ...fell, worldId: "other", commandId: "bad" }, /wrong world/],
+    [{ ...fell, parentEventId: "e:99", commandId: "bad" }, /missing parentEventId/],
+    [{ ...fell, amount: 2 }, /commandId conflict/],
+    [{ ...look, landmark: "grove" }, /commandId conflict/],
+  ] satisfies [Command, RegExp][]) {
+    assert.throws(() => dispatch(original, [fell, bad]), reason);
+    assert.deepEqual(original.events, good);
+    assert.deepEqual(progressOf(original), snapshot);
+    assert.deepEqual(dispatch(original, [fell]).events.at(-1), { ...fell, seq: 7, eventId: "e:7" });
+  }
+});
+
+test("F0-D equal world, date and cursor cannot identify a history", () => {
+  const a = restoreJournal(worldId, stream([...prefix, fell]));
+  const b = restoreJournal(worldId, stream([...prefix, repair]));
+  for (const j of [a, b, a]) {
+    assert.deepEqual(eastProjection(j, 1), {
+      presentDay: 1, appliedEventSeq: 4, open: j === a, flowing: j === b,
+    });
+  }
+});
+
+// Both references exist. Only the replay identity is under test here.
+const linked = { ...look, parentEventId: "e:4" };
+const changedParents = [
+  [look, linked],
+  [linked, { ...look, parentEventId: "e:2" }],
+  [linked, look],
+] as const;
+
+test("F0-D dispatch rejects added, replaced or removed parents after a valid command", () => {
+  for (const [first, changed] of changedParents) {
+    const events = stream([...prefix, depart, first, arrive]);
+    const original = restoreJournal(worldId, events);
+    const progress = structuredClone(progressOf(original));
+    const view = eastProjection(original, 1);
+    assert.equal(dispatch(original, [{ ...first, timestamp: 42 }]), original);
+    assert.throws(() => dispatch(original, [fell, changed]), /commandId conflict/);
+    assert.deepEqual(original.events, events);
+    assert.deepEqual(progressOf(original), progress);
+    assert.deepEqual(eastProjection(original, 1), view);
+    assert.deepEqual(dispatch(original, [fell]).events.at(-1), { ...fell, seq: 7, eventId: "e:7" });
+  }
+});
+
+test("F0-D restore compares the parent on replay of the same event identity", () => {
+  for (const [first, changed] of changedParents) {
+    const events = stream([...prefix, depart, first, arrive]);
+    const same = { ...first, seq: 5, eventId: "e:5", timestamp: 42 };
+    const conflict = { ...changed, seq: 5, eventId: "e:5" };
+    const replay = restoreJournal(worldId, [...events, same]);
+    assert.deepEqual(replay.events, events);
+    assert.equal(progressOf(replay).receipts.length, 4);
+    assert.throws(() => restoreJournal(worldId, [...events, conflict]), /commandId conflict/);
+  }
+});
+
+test("F0-D v6 rejects changed parent after a valid prefix and reopens the published state", async () => {
+  const store = memoryWorld();
+  const { page, disk } = store;
+  await publish([], [look], store);
+  const before = page().load();
+  const published = new Map(disk);
+  const save = { kind: "autosave", shard: "survival", expectedRev: 5, txId: "next" } as const;
+  await assert.rejects(page().write({ ...save, commands: [fell, linked] }, "next"), /commandId conflict/);
+  assert.deepEqual(disk, published);
+  const cold = page().load();
+  assert.equal(cold.pending, null);
+  assert.equal(cold.raw, "home");
+  assert.deepEqual(cold.current, before.current);
+  assert.deepEqual(card(cold.journal), card(before.journal));
+  assert.deepEqual(eastProjection(cold.journal, 1), eastProjection(before.journal, 1));
+  // The rejected save consumed neither the transaction nor the next event ID.
+  await page().write({ ...save, commands: [fell] }, "next");
+  const after = page().load();
+  assert.equal(after.current?.rev, 6);
+  assert.equal(after.current?.cursor, 7);
+  assert.deepEqual(after.journal.events, [...before.journal.events, { ...fell, seq: 7, eventId: "e:7" }]);
+  assert.deepEqual(progressOf(after.journal), progressOf(before.journal));
+});

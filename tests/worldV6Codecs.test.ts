@@ -36,7 +36,7 @@ const page = (worldId: string) =>
     device: { metaUnlocks: [], unlockedHeroes: [] },
     exclusive: async (work) => work(() => {}),
   });
-test("v6 imports official saves through native migrations, validates again and exports portable files", async () => {
+test("v6 validates synthetic migration inputs and round-trips current portable files", async () => {
   const adventure = JSON.parse(encodeRun(createTestRun(), 17));
   adventure.schemaVersion = adventure.state.schemaVersion = 3;
   const survival = {
@@ -67,6 +67,17 @@ test("v6 imports official saves through native migrations, validates again and e
       assert.equal(payload.version, 8);
       assert.equal(payload.survival.age, 20);
     } else assert.equal(JSON.parse(file).version, 1);
+    // Check the current export in a fresh world without relying on a previous version's writer.
+    const target = "roundtrip-" + shard;
+    const imported = await page(target).write({ ...intent, txId: "current" }, file);
+    assert.equal(imported.status, "committed");
+    const reopened = page(target);
+    const copy = reopened.load();
+    assert.equal(copy.current?.active, shard);
+    assert.equal(copy.current?.shards[shard]?.payloadVersion, version);
+    assert.deepEqual(JSON.parse(copy.raw!), JSON.parse(saved.raw!));
+    assert.deepEqual(JSON.parse(reopened.exportShard(shard)), JSON.parse(file));
+    assert.deepEqual(page(shard).load().current, saved.current);
     await assert.rejects(p.write({ ...intent, txId: "bad", expectedRev: 1 }, "{}"));
     assert.equal(page(shard).load().raw, saved.raw);
   }

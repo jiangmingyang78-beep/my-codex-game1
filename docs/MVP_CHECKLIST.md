@@ -60,7 +60,7 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 | 手持木材 → 蓝图选择 Storage Chest → 右键建造 | 徒手点击箱子打开储物区。Shift 点击一个背包堆叠先存入对应物品，再点 Stack matching items。只有箱里已有的同类物品入箱，超出容量的数量仍在背包。点击箱中的物品可取回。 |
 | 悬停世界实体 → `F1` | 作物显示当前倍率、进度和剩余时间估算。敌人显示当前掉落表，Survival 使用固定保底掉落，Adventure 显示受区域影响的概率。设施显示耐久或状态，加工设备可显示进度与等待原因。再次按 F1 或按 Esc 关闭。 |
 | 手持材料并选择功能蓝图；按 `G` | 悬停世界格时看到放置预览。Survival 依次切换光照、影响与关闭，影响层的图例对应灌溉、驱怪、防御与加工设施操作范围。Adventure 用 `H` 在光照和关闭之间切换，持有中继套件时可预览未点亮的基座。 |
-| 保存、刷新、继续 | 在旧存档载入后建设设施。验证箱内物品、加工进度和整理布局保留。对比范围重叠处，颜色混合且透明度加深。 |
+| 保存、刷新、继续 | 用当前版本新建游戏、建设设施并保存。刷新后用同版继续，验证箱内物品、加工进度和整理布局保留。对比范围重叠处，颜色混合且透明度加深。 |
 
 ## 0. Setup
 
@@ -99,6 +99,8 @@ Use this checklist for browser automation or manual playtesting. The game runs c
 - [ ] **Death or storm.** At zero health, check The Fire Goes Out and the cause of death. After 75 in-game minutes without lighting the beacon, check The Storm Arrives. The summary offers restart and return to title. Death clears the run save but keeps camp notes.
 
 ## 3. Saves and recovery
+
+Use saves created by the build under test. Earlier checked results below document past runs. See the [development save policy](OWNER_DECISIONS.md#development-builds-and-saves).
 
 - [ ] Run saves and camp notes use separate run and meta keys.
 - [ ] Corrupt the primary save JSON. With no usable backup, Continue Game is disabled and the title reports that a new run started. With a valid backup, it reports recovery and allows continuing.

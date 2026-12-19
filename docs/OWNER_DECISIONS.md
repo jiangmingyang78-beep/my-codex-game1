@@ -8,6 +8,16 @@ The owner's 2026-12-19 [ai-rules-v2 assignment](prompts/ai-rules-v2.md) and acco
 
 A failed search does not justify inventing a mechanism. Do not introduce unproven original techniques as adaptation, optimization, refactoring or rebuilding. Explain the case for innovation research separately and obtain explicit owner authorization before starting it. This record grants no implementation or migration authority.
 
+### Development builds and saves
+
+Effective 2026-12-19 until revised. The owner confirmed that all Emberwood versions to date, including GitHub Pages deployments, are development tests. The game has had no formal release. Tags, GitHub Releases and production-mode builds do not establish a support commitment.
+
+Maintain only the latest effective version. Check current main and applicable changes before implementation and keep explicitly assigned review revisions pinned. Older playtest saves need no backward compatibility, migration or cross-build acceptance testing. Existing readers may still accept older inputs. That behavior alone creates no continuing obligation.
+
+Protect current save/reload, recovery, deterministic replay and original receipt meanings within a world. Preserve prior wins and device unlocks under D1/D4. This decision grants no permission to erase or overwrite existing data. For incompatible changes, plan safe isolation or rejection, including on Pages. Observe [Constitution §§8 and 10](THEME_CONSTITUTION.md) for existing content and refer any conflict to the owner before implementation.
+
+This narrows the [earlier D7 scope](#task-09) only for cross-build saves. New observation events, graph inferences, semantic parent validation, E0 acceptance and release remain separate decisions.
+
 ## Confirmed decisions
 
 AI summary of explicit owner instructions dated 2026-12-17. Formal adoption of project rules remains pending. The table retains the original durations for traceability.
@@ -34,7 +44,16 @@ Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1�
 | D4 | Retain Gale and Corvus device-level unlock rules and all existing unlocks. | Adopted until revised. |
 | D5 | Retain the legacy Forest Edge wolf pressure and keep deer form noncombat. | Adopted until revised. |
 | D6 | Preserve the Ice Gorge seal as a historical item. It cannot replace either designated seal. | Adopted until revised. |
-| D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | Hold until compatibility review and a further owner decision. |
+| D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | [Updated save scope](#development-builds-and-saves). [F0-D follow-up](#f0-d-observations-and-parents) adopts the evidence distinction. No new signal approved. |
+
+### F0-D observations and parents
+
+Effective 2026-12-19 until revised. The owner replied “允许1，2” to the two recommendations following the parent replay fix in [draft #80](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/80). The scope of that confirmation is recorded below.
+
+1. D7. Preserve original observations, settlements and v6 receipt meanings within the current world. Separate recorded actions, trip attribution, reconstructed world state and actual sightings. Reconstruct state only from the verified history through the relevant event sequence. Later repairs cannot upgrade earlier evidence. A matching observation command alone cannot establish proximity, deliberate inspection, visible flow or deer sightings. Leave unsupported facts unknown.
+2. Semantic parents. Specify candidate relationships by event family first, then decide the formal validation rules. The [family analysis](F0_EVENT_BASELINE.md#parent-relationships-by-family) is a proposal for that second step. Current structural checks and replay identity remain in force. The roadmap's wrong-parent rejection requirement remains open.
+
+This follow-up authorizes neither a new event or save format nor changes to production validation or F1 implementation. The current-build support scope above still applies.
 
 ## Pending owner confirmation
 

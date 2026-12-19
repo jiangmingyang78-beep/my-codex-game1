@@ -99,28 +99,30 @@ test("Two same-day observations retain distinct prefixes and deduplicated identi
   assert.deepEqual(progressOf(replay).receipts, progressOf(both).receipts);
 });
 
-test("A pre-70 overlay away from the bank and a current bank action leave identical evidence", () => {
+test("Day-three observation requires the bank and preserves the trip identity through replay", () => {
   const home = dispatch(newWorld("marsh"), [{
     worldId: "marsh", zone: "valley", presentDay: 3, kind: "present.day", commandId: "camp.day.3",
   }]);
   const away = commitDescent(home, {
     txId: "crossing", route: { activeForm: camp, targetForm: deer },
   }, device);
-  // Pinned writer at 951957dd (see D7 handoff). Opening the overlay saved this even at spawn.
-  const oldRecord = {
+  // Independent current-format fixture. Proximity is checked at input and absent from the record.
+  const expected = {
     kind: "future.observe", landmark: "canal", zone: "valley", worldId: "marsh",
     commandId: "observe:crossing", presentDay: 3, seq: 3, eventId: "e:3",
   };
-  const old = restoreJournal("marsh", [...away.events, oldRecord]);
+  const restored = restoreJournal("marsh", [...away.events, expected]);
   const state = readFuture(futureAdapter.create());
   assert.deepEqual(observeCanal(away, state), []);
   state.player = { ...eastBank };
   const current = dispatch(away, observeCanal(away, state));
-  assert.deepEqual(current.events.at(-1), oldRecord);
-  assert.deepEqual(reload(current).events, old.events);
+  assert.deepEqual(current.events.at(-1), expected);
+  assert.deepEqual(reload(current).events, restored.events);
 
   const back = { txId: "home", route: { activeForm: deer, targetForm: camp } };
-  const previous = receipt(commitDescent(old, back, device));
+  const previous = receipt(commitDescent(restored, back, device));
+  assert.equal(previous?.txId, "home");
+  assert.equal(previous?.restored, false);
   assert.equal(previous?.observation, true);
   assert.deepEqual(receipt(commitDescent(current, back, device)), previous);
 });
