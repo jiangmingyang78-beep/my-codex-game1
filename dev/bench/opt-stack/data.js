@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797704202272,
+  "lastUpdate": 1797715026274,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1442,6 +1442,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.38547399999993104,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8a7f0ab771b103a1d9239e131daab23ae5666ced",
+          "message": "Merge pull request #80 from jiangmingyang78-beep/work/f0-d\n\ntest: verify F0-D histories and align playtest save scope with the owner decision",
+          "timestamp": "2026-12-19T15:51:23-05:00",
+          "tree_id": "665bb0a26a2be6121472fc229090221a5344a292",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/8a7f0ab771b103a1d9239e131daab23ae5666ced"
+        },
+        "date": 1797715025497,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.37890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.51953125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22269200000005185,
             "unit": "ms"
           }
         ]
