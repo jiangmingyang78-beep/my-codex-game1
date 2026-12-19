@@ -114,6 +114,7 @@ for (const [name, actions, flowing, open, cover, traces] of [
   });
 }
 
+// Characterize current synthetic inputs. Reader acceptance does not authorize a graph edge.
 test("F0-D readable v6 cards do not authenticate observation provenance", async () => {
   for (const observations of [
     [{ ...look, zone: "ridge" }],
@@ -128,7 +129,7 @@ test("F0-D readable v6 cards do not authenticate observation provenance", async 
   }
 });
 
-test("F0-D a stale trip ID in a second window still sets the legacy card", () => {
+test("F0-D a stale trip ID in a second window still sets the current card", () => {
   const again = { ...east, txId: "again" };
   const j = restoreJournal(worldId, stream([depart, arrive, travel("present.descent", again), look,
     travel("future.descent", { ...home, txId: "second" })]));
@@ -137,7 +138,7 @@ test("F0-D a stale trip ID in a second window still sets the legacy card", () =>
   assert.equal(card(restoreJournal(worldId, j.events.slice(0, 2)))?.observation, false);
 });
 
-test("F0-D legacy repairs affect echoes and traces independently of camp credit", () => {
+test("F0-D generic past.repair actions affect echoes and traces independently of camp credit", () => {
   const old = { ...valley, kind: "past.repair", commandId: "old", landmark: "canal" };
   const j = restoreJournal(worldId, stream([old, depart, look, arrive]));
   assert.equal(eastProjection(j, 1).flowing, true);

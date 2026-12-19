@@ -1,6 +1,6 @@
 # 《余烬林：最后一炬》后续流程与一键式提示词 v2.3（PR #52 合并后 → 阶段 G）
 
-> **派发前先核对版本。** 本文保留历史计划、设计和任务原文。进度以固定提交、PR 与 [所有者裁决](OWNER_DECISIONS.md) 为准。D1–D6 已采纳为设计，实施须逐项核实。D7 先审兼容性，保留历史证据和 v6 回执，未经新裁决不得新增观察事件。E0、Android 实测和发布许可分别取证。
+> **派发前先核对版本。** 本文保留历史计划、设计和任务原文。进度以固定提交、PR 与 [所有者裁决](OWNER_DECISIONS.md) 为准。D1–D6 已采纳为设计，实施须逐项核实。按[开发版本裁决](OWNER_DECISIONS.md#development-builds-and-saves)，仅维护最新有效版本，含 Pages 的所有既有构建均为试玩。旧版试玩存档兼容不作为准入条件。D7 保留当前世界的历史证据和 v6 回执，未经新裁决不得新增观察事件。E0、Android 实测和发布许可分别取证。
 > [#73](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/73) 已集成 F0-A。先核对 [#74](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/74) 的 F0-B 归属，禁止按下方 F0 旧稿重复开工。
 >
 > 核心主题（不可变）：**“过去留下痕迹，现在作出选择，未来给予回响。”** / “过去不可遗忘，现在可以改变，未来尚未注定。”
@@ -285,10 +285,10 @@
 【一键任务｜F0：内容扩展工程门禁】
 范围分两批（v2.3）：F0-min = 第 1、2、3、4、5 项，在 F1 前完成；第 6、7 项（视觉门禁、AI 素材规则）在 F2/F3 美术入库前完成，可与 F1 并行。
 先读 docs/THEME_CONSTITUTION.md、AGENTS.md、DESIGN.md v1、src/frontend/src/timeline/ 契约。交接写 docs/handoffs/pack-f0-gates.md。
-1. 特性开关 flags.ts（提案）：graph、ancientTree、lighthouse、bird、wolf、mechWeapon 全部默认关闭；注明 owner、移除阶段与过期检查。设备级调试不得改变世界规则。需要世界级持久化时，先单独审查 v6 清单、版本与旧档读取契约；未获批不写新字段，只用隔离夹具。禁止同一 worldId 运行中因设备切换改变开关。
+1. 特性开关 flags.ts（提案）：graph、ancientTree、lighthouse、bird、wolf、mechWeapon 全部默认关闭；注明 owner、移除阶段与过期检查。设备级调试不得改变世界规则。需要世界级持久化时，先单独审查 v6 清单、当前版本恢复与不兼容数据隔离；未获批不写新字段，只用隔离夹具。禁止同一 worldId 运行中因设备切换改变开关。
 2. 内容 schema：landmarks/*.json、traceGraph/*.json、forms/*.json、abilities/*.json，在构建期校验（校验器不进运行包，实际数据计入包体），现有 scripts/validate-data.mjs 只扫描 data/ 顶层；显式登记四个嵌套目录，分别用故障夹具证明会命中，覆盖空集／漏扫、重复 ID 和悬空回响。必填 era、eraQuestion、crossEraEcho（须指向存在的回响键）。
 3. 内核 lint：结构化校验新增内容和规则树，按完整语义字段识别 karma、morality、virtue 等累计分，不能用 sin 之类的子串全库匹配。仅击杀过关、动物缺 ecologyRole、退化即死或强制失败、采伐与修渠共用回响键、未来内容缺 C9 人类痕迹声明则拦截；C1 审计登记的存量例外按批注列入白名单并带到期阶段。评价词只标记新增玩家文案供人工复核；加入误报、嵌套条件、绕过别名和合法反例。
-4. 契约基线：past.knowledge_discovered 现有分支绑定 sluice / damaged；修渠走 present.landmark_built_or_repaired，landmark 为 canal，投影为 visualEcho.canal = restored。不得假设已有 hydrologyDelta、通用生态增量或通用时代推导函数。新增地标按独立版本提案，先列前置知识、事件身份、时代与有效负载、开关、投影、回执、恢复和旧档拒绝或兼容边界。原 canal / grove 行为逐项回归。
+4. 契约基线：past.knowledge_discovered 现有分支绑定 sluice / damaged；修渠走 present.landmark_built_or_repaired，landmark 为 canal，投影为 visualEcho.canal = restored。不得假设已有 hydrologyDelta、通用生态增量或通用时代推导函数。新增地标按独立版本提案，先列前置知识、事件身份、时代与有效负载、开关、投影、回执、同版恢复和不兼容输入的安全处理。原 canal / grove 行为逐项回归。
 5. 在 tests/forestFutureDeer.test.ts 现有四组对照之上，补会暴露差异的固定事件流与投影 golden：未干预 / 仅修渠 / 仅采伐 / 两者。核对保存恢复、请求重复与非法前缀。已收事件以相同 seq、eventId、commandId 和规范载荷重投时无副作用，复用回执。首次事件缺序或乱序、不同身份占同一序号、错世界、日期倒退、缺父或错父、同 ID 异载荷均整批拒绝且保留原日志；禁止排序或静默丢弃来掩盖错误。
 6. 视觉门禁：art-manifest.json 登记 id、era、state、palette_id、来源、授权、法线图与体积。检查原色纹理非透明像素，独列余烬光白名单、法线、遮罩与 LUT。OKLCH ΔL ≥0.15、色盲模拟、固定种子及环境下三时代 × e∈{0,0.5,1} 截图；不把截图哈希当所有设备的绝对门槛。差异先查根因。现有 /approve-snapshots 仅覆盖 opt-stack 的指定快照路径，并会向同仓开放 PR 分支推送。只有所有者另行批准后才由有权维护者操作，核对工作流记录的 head、提交与重跑；新增截图若不在覆盖范围，单列差异并另行审批入库。标签不能代替批准，默认不触发。
 7. AI 生成素材只能作为草稿；入库前必须重绘为色板内的硬边像素，并在 manifest 登记来源与授权。
@@ -315,7 +315,7 @@
 前置（v2.3）：N0 叙事脊柱已由所有者签署；每个节点在数据中声明所挂的揭示 ID，挂不上的节点不进首批。
 先读 docs/THEME_CONSTITUTION.md、AGENTS.md、DESIGN.md v1、F0 交接。内核：图谱只陈述玩家亲眼所见，不判定、不灌输结论。交接写 docs/handoffs/pack-f1-graph.md。
 1. 数据模型：借鉴社区文档的 Entry/Fact 组织方式（rumor→clue，explore→observed），新增 actionable。拟议 TraceFactRule {id, entryId, ruleKey?: LegacyOmenRuleKey, kind: clue|observed|actionable, revealWhen, availableWhen?, derivedFrom, textKey}。
-2. timeline/projections/ 纯函数 projectTraceGraph(rules, events, conds)，无 DOM。observed 必须有真实观察或该动作的直接事件及 evidenceSeq，并只用截至当时的事件前缀求证。现有 future.observe 只携带 canal、区域、日期、命令标识等，不证明具体水态或鹿群。先看干渠→修渠→未再看，旧记录不能自动变成“已见水”。缺证据则保持未知，新增契约走 F0。actionable 每次重算，不进存档，不生成完成事件。
+2. timeline/projections/ 纯函数 projectTraceGraph(rules, events, conds)，无 DOM。observed 必须有真实观察或该动作的直接事件及 evidenceSeq，并只用截至当时的事件前缀求证。现有 future.observe 只携带 canal、区域、日期、命令标识等，不证明具体水态或鹿群。先看干渠→修渠→未再看，同一世界的早期记录不能自动变成“已见水”。缺证据则保持未知，新增契约走 F0。actionable 每次重算，不进存档，不生成完成事件。
 3. 首批 8 个节点（7 个水渠相关节点、1 个采伐对照）：aq.clue.dry_channel / aq.clue.leyline_reading / aq.obs.blueprint / aq.obs.past_flow / aq.act.can_repair / aq.obs.repaired / aq.obs.future_east_bank / aq.obs.deer_path（独立对照，不连到修渠）。观察文本只写所见、所闻与记录，不宣告因果。
 4. 提示三级：此处尚有未见之处（只标位置）→ 相关时代或古仪键名 → 条件满足时的可行动提示。
 5. 内容 lint：死节点、不可达、环、评判词、observed 缺 revealWhen 或证据、把 actionable 当作证据均需核查。每条完整叙事链覆盖三时代；独立采伐对照不得为凑三时代硬接到修渠。
@@ -363,7 +363,7 @@
 【G1｜狼形态（flag: wolf）：从过去的灰狼到未来的狼】
 读：AGENTS.md、宪章（C7、C9）、N0、C1 审计中的狼条目、features/forestEdge/sim/ecology.ts、Forest Edge 夜间狼逻辑、pack-d-4-future.md。交接写 docs/handoffs/pack-g1-wolf.md。
 0. 叙事：过去的灰狼因灰烬与饥饿而具敌意（沿用存量 ash_wolf，不改战斗数值）；未来的狼是生态调节者。两者在图谱中各有一个只陈述痕迹的观察节点，挂到 N0 揭示。
-1. 契约与形态：定义数据驱动 FormDef {id, physicsLayer: ground|air, colliders, senses, camera, palette, audioBus, observableVars} 与手写形态状态机 deer | wolf | transitioning，供 G2 鸟复用；wolf 作为新增契约逐项审查类型、启动校验、事务、恢复、渲染分支与旧档拒绝/兼容。
+1. 契约与形态：定义数据驱动 FormDef {id, physicsLayer: ground|air, colliders, senses, camera, palette, audioBus, observableVars} 与手写形态状态机 deer | wolf | transitioning，供 G2 鸟复用；wolf 作为新增契约逐项审查类型、启动校验、事务、恢复、渲染分支、同版重载与异常输入隔离。
 2. 狼只读“谁来过、多久前、往哪去”：嗅觉模式下视野半径缩小、背景去饱和；鹿、人、狼三层气味，每物种一种颜色并辅以纹理，越旧越淡；足迹热力图（访问次数取 log1p，含零访问）；领地边界为狼气味的等值线。
 3. 数据：每物种一个 Float32Array 网格；只在表现层按可证据化的经过记录派生，离散 tick 衰减，每 N tick 一次 3×3 扩散；用低分辨率 Canvas 层渲染（Forest Edge 为 React + Canvas）。“几日前”只读跨时代结算值，本地昼夜只负责短期气味淡出，表现网格不反向写入长期生态。
 4. 生态：每个有效 presentDay 仅结算一次，按日重放；离散捕食与被捕食模型（K 由林冠决定，狼上限由领地覆盖决定，取整、夹上下限、保底残存种群）；结果只驱动路径、领地、数量等可见表现，不显示数字。
@@ -387,7 +387,7 @@
 【一键任务｜G2：鸟形态（flag: bird）】
 先读 docs/THEME_CONSTITUTION.md、DESIGN.md v1、pack-d-4-future.md、G1 狼交接与 FormDef。交接写 docs/handoffs/pack-g2-bird.md。
 0. B41（084628dd）已查明为 Adventure 装饰鸟 Frostbark Nuthatch，与本包无关；如本地另有未来鸟分支，先报告 SHA 与测试结果再决定是否复用。
-1. 当前未来形态 kind 为 deer，转场经 present 往返。先核对真实的类型、启动校验、事务、恢复与渲染分支；bird 作为新增契约逐项审查，不以改一处类型代替旧档与非法输入测试。
+1. 当前未来形态 kind 为 deer，转场经 present 往返。先核对真实的类型、启动校验、事务、恢复与渲染分支；bird 作为新增契约逐项审查，不以改一处类型代替同版恢复与非法输入测试。
 2. 复用 G1 定义的 FormDef 与形态状态机，新增 bird.perched | bird.low | bird.high；降临与归返仍走四步事务。
 3. 鸟只读宏观格局：林冠斑块、水系走向（修渠变量的宏观形态）、栖木、风；不显示气味与足迹；无攻击输入。
 4. Forest Edge 现用 React 与手绘 Canvas，按现有地图坐标处理：飞行层不受树和地形阻挡，仍受世界边界限制；只在有效栖木范围吸附。high 用 600 ms 过渡到 0.5 倍，perched 回到 1.0，减弱动效时省去移动过渡；地面阴影帮助定位。仅真实观察入账，不直接套用 Phaser 碰撞或相机 API。
