@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { eastProjection } from "@/adapters/futureAdapter";
 import { dispatch, progressOf, restoreJournal, type Journal } from "@/timeline/events";
 import { futureEcology, initialEcology } from "@/timeline/projections/futureEcology";
 import { knowledgeGraph } from "@/timeline/projections/knowledgeGraph";
@@ -154,5 +155,46 @@ test("F0-E travel in each era and slot expansion reject the parent field", () =>
   ] as const) {
     assert.equal(history(...before, action).events.length, 2);
     assert.throws(() => history(...before, { ...action, parentEventId: "e:1" }), /unexpected field/);
+  }
+});
+
+// Reuse e:5 after return. The day and zone alternatives are legal on their own.
+const replayEvents = (first: Command) =>
+  [past, plans, back, future, first, home].map((entry, i) => event(entry, i + 1));
+const linked = { ...look, parentEventId: "e:4" };
+const replayConflicts = [
+  [look, linked],
+  [linked, { ...look, parentEventId: "e:2" }],
+  [linked, look],
+  [look, { ...look, zone: "ridge" }],
+  [look, { ...look, presentDay: 2 }],
+  [linked, { ...linked, zone: "ridge" }],
+  [linked, { ...linked, presentDay: 2 }],
+] as const;
+
+test("F0-E dispatch rejects parent, zone or day conflicts after a valid command", () => {
+  for (const [first, changed] of replayConflicts) {
+    const events = replayEvents(first);
+    const original = restoreJournal(worldId, events);
+    const progress = structuredClone(progressOf(original));
+    const view = eastProjection(original, 1);
+    assert.equal(dispatch(original, [{ ...first, timestamp: 42 }]), original);
+    assert.throws(() => dispatch(original, [cut, changed]), /commandId conflict/);
+    assert.deepEqual(original.events, events);
+    assert.deepEqual(progressOf(original), progress);
+    assert.deepEqual(eastProjection(original, 1), view);
+    assert.deepEqual(dispatch(original, [cut]).events.at(-1), { ...cut, seq: 7, eventId: "e:7" });
+  }
+});
+
+test("F0-E restore compares parent, zone and day on replay of the same event identity", () => {
+  for (const [first, changed] of replayConflicts) {
+    const events = replayEvents(first);
+    const same = { ...first, seq: 5, eventId: "e:5", timestamp: 42 };
+    const conflict = { ...changed, seq: 5, eventId: "e:5" };
+    const replay = restoreJournal(worldId, [...events, same]);
+    assert.deepEqual(replay.events, events);
+    assert.equal(progressOf(replay).receipts.length, 4);
+    assert.throws(() => restoreJournal(worldId, [...events, conflict]), /commandId conflict/);
   }
 });

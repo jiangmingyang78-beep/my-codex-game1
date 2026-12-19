@@ -33,3 +33,23 @@ Run the same unit runner with semanticParents, eventBaseline, timeline and timel
 
 The v6 tests use in-memory storage and opaque shard bodies. The four prior goldens still cover the unlinked path. Neither a valid link nor an observation proves a sighting. No old-build corpus or real device certification.
 Item 5 semantic rejection implemented for review. Independent review and owner acceptance pending. No F0-min sign-off, F1 implementation, merge, deployment or release.
+
+## 2026-12-19 · Independent review follow-up I1–I3
+
+The independent review of [#81](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/81) at 9040db1b674014a3335ffd5ba6354aef74f3cac0 requested stronger regression coverage.
+Original delivery and CI evidence above apply to that head. This follow-up changes only the two tests and this pack.
+- tests/semanticParents.test.ts (200) now owns both journal replay cases. I1 checks zone and day separately with and
+  without a parent, retaining add/replace/remove, timestamp retries, projection, progress and next-ID checks.
+- tests/eventBaseline.test.ts (300) covers I2 with three independently repacked manifests plus the wrong-parent case.
+  Require the specific error on cold read and create, no writes or removals, original bytes restored by the fixture,
+  and successful replay of the earlier east transfer with its receipt. Opaque in-memory shards only.
+- I3 captures rev 4 before the first invalid return. Check both invalid batches against that baseline and observe every
+  storage mutation, then confirm the corrected return at the same revision and transaction ID.
+- docs/handoffs/pack-f0-e.md (55). Existing F0-E index entry retained. No runtime, decisions, save, gate or F1 changes.
+- Isolated Linux Node 24.24.0 TS/SSR loader, reviewed head plus test edits. Both files 25/25. Expanded run 86/86 before,
+  89/89 after and again after probes. Includes 27 non-property cases extracted from timeline, timelineRecovery and worldV6.
+  Three fast-check cases excluded locally. Standard runner: node tests/run-unit-tests.mjs tests/semanticParents.test.ts tests/eventBaseline.test.ts
+- Disposable single mutations: omit zone or day from replay equality (2 failures each), omit parent (3), remove
+  reconstruction equality (3), defer transfer planning with commands until after inactive slot write (1, survival:A).
+- See the draft for new head and automatic checks. This is lead verification. Independent re-review, confirmation
+  of the A–C decision source and owner acceptance remain separate. No merge, deployment, manual run or rerun.
