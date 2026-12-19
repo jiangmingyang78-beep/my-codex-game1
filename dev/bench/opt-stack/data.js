@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797673838256,
+  "lastUpdate": 1797704202272,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1403,6 +1403,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2126220000000103,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0a6b46f3cfb75ec2f6770f3c7a87aa62e2353ab3",
+          "message": "Merge pull request #79 from jiangmingyang78-beep/work/d7-observation-compat\n\nD7: verify canal observation history across repair, return and replay",
+          "timestamp": "2026-12-19T12:50:04-05:00",
+          "tree_id": "522f28800dba51065d4298f56339084f711878a2",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/0a6b46f3cfb75ec2f6770f3c7a87aa62e2353ab3"
+        },
+        "date": 1797704201503,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.37890625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.5126953125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.38547399999993104,
             "unit": "ms"
           }
         ]
