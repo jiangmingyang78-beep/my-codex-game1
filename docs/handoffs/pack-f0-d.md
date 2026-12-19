@@ -33,3 +33,15 @@ F1–F9 below denote file-order test numbers in eventBaseline only. D1–D5 deno
 - Publication retry selects first receipt → F1–5.
 - Reuse prior ecology across histories → F1–4,7,9 and D1,2.
 All eight failed. Restored source matched original recursively. No mutation in candidate.
+
+## 2026-12-19 · Parent replay follow-up
+
+[Draft #80](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/80) continued from c3a3343661a645e595bf6d55f7786f7c0f3d6f76 after the [playtest scope update](pack-playtest-scope.md). The original results above describe the first candidate only.
+Owner scope covers tests, fixtures, contract documentation and handoff. No changes to runtime, storage, event contracts, decisions or gates.
+- tests/eventBaseline.test.ts (255) checks exact rejection reasons and self-reference. Three new tests cover dispatch, restore and same-build v6 recovery.
+- docs/F0_EVENT_BASELINE.md (74) distinguishes parent identity from meaning, fixture scope, codec reads, card wording and snapshot provenance.
+- docs/handoffs/pack-f0-d.md (47) records this follow-up in the existing indexed task.
+- Linux Node 22.24.0 / pnpm 10.26.1. Run the 11-file focused command above with nestedContent. All 75 passed. A separate strict tsc run including the test passed.
+- In a disposable copy replacing the parent in timeline/events.ts payload equality with undefined failed exactly the three new cases. Restored copy passed 75/75.
+- Item 4 documents the current boundary. Item 5 covers changed-parent retries. First-delivery semantic parents and D7 graph claims still await owner decisions.
+- F1 evidence design can continue. No production approval. See the draft for the new head, full checks and automatic runs. Independent re-review pending.

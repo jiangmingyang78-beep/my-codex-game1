@@ -39,7 +39,7 @@ function card(j: Journal) {
 }
 
 // Exercise publication, confirmation and cold reads. Shard bodies are opaque test strings.
-async function publish(actions: Command[], observations: Command[]) {
+function memoryWorld() {
   const disk = new Map<string, string>();
   const identity = (raw: string) => raw;
   const page = () => openWorld({
@@ -53,6 +53,10 @@ async function publish(actions: Command[], observations: Command[]) {
       removeItem: key => { disk.delete(key); },
     },
   });
+  return { disk, page };
+}
+
+async function publish(actions: Command[], observations: Command[], { page } = memoryWorld()) {
   await page().write({ kind: "create", shard: "survival", txId: "start", expectedRev: 0 }, "start");
   async function move(expectedRev: number, shard: Intent["shard"], descent: Descent, commands: Command[]) {
     const { txId } = descent;
@@ -154,25 +158,27 @@ test("F0-D reject corrupt first deliveries and conflicting replay without consum
   const seen = good[4];
   const original = restoreJournal(worldId, good);
   const snapshot = structuredClone(progressOf(original));
-  for (const batch of [
-    [...good.slice(0, 4), { ...look, eventId: "e:5" }],
-    [...good.slice(0, 4), good[5], seen],
-    [...good.slice(0, 4), { ...seen, seq: 6, eventId: "e:6" }],
-    [...good, { ...seen, commandId: "other" }],
-    [...good, { ...seen, landmark: "grove" }],
-    [...good, { ...seen, seq: 7, eventId: "e:7" }],
-    [...good, { ...seen, eventId: "e:7" }],
-    [...good.slice(0, 4), { ...seen, worldId: "other" }],
-    [...good.slice(0, 4), { ...seen, parentEventId: "e:6" }, good[5]],
-    [...good.slice(0, 4), { ...seen, presentDay: 2 }, good[5]],
-  ]) assert.throws(() => restoreJournal(worldId, batch));
-  for (const bad of [
-    { ...fell, worldId: "other", commandId: "bad" },
-    { ...fell, parentEventId: "e:99", commandId: "bad" },
-    { ...fell, amount: 2 },
-    { ...look, landmark: "grove" },
-  ] satisfies Command[]) {
-    assert.throws(() => dispatch(original, [fell, bad]));
+  const away = good.slice(0, 4);
+  for (const [batch, reason] of [
+    [[...away, { ...look, eventId: "e:5" }], /integer out of range/],
+    [[...away, good[5], seen], /invalid sequence/],
+    [[...away, { ...seen, seq: 6, eventId: "e:6" }], /invalid sequence/],
+    [[...good, { ...seen, commandId: "other" }], /invalid sequence/],
+    [[...good, { ...seen, landmark: "grove" }], /commandId conflict/],
+    [[...good, { ...seen, seq: 7, eventId: "e:7" }], /conflicting event identity/],
+    [[...good, { ...seen, eventId: "e:7" }], /invalid eventId/],
+    [[...away, { ...seen, worldId: "other" }], /wrong world/],
+    [[...away, { ...seen, parentEventId: "e:5" }], /missing parentEventId/],
+    [[...away, { ...seen, parentEventId: "e:6" }, good[5]], /missing parentEventId/],
+    [[...away, { ...seen, presentDay: 2 }, good[5]], /day regression/],
+  ] as const) assert.throws(() => restoreJournal(worldId, batch), reason);
+  for (const [bad, reason] of [
+    [{ ...fell, worldId: "other", commandId: "bad" }, /wrong world/],
+    [{ ...fell, parentEventId: "e:99", commandId: "bad" }, /missing parentEventId/],
+    [{ ...fell, amount: 2 }, /commandId conflict/],
+    [{ ...look, landmark: "grove" }, /commandId conflict/],
+  ] satisfies [Command, RegExp][]) {
+    assert.throws(() => dispatch(original, [fell, bad]), reason);
     assert.deepEqual(original.events, good);
     assert.deepEqual(progressOf(original), snapshot);
     assert.deepEqual(dispatch(original, [fell]).events.at(-1), { ...fell, seq: 7, eventId: "e:7" });
@@ -187,4 +193,63 @@ test("F0-D equal world, date and cursor cannot identify a history", () => {
       presentDay: 1, appliedEventSeq: 4, open: j === a, flowing: j === b,
     });
   }
+});
+
+// Both references exist. Only the replay identity is under test here.
+const linked = { ...look, parentEventId: "e:4" };
+const changedParents = [
+  [look, linked],
+  [linked, { ...look, parentEventId: "e:2" }],
+  [linked, look],
+] as const;
+
+test("F0-D dispatch rejects added, replaced or removed parents after a valid command", () => {
+  for (const [first, changed] of changedParents) {
+    const events = stream([...prefix, depart, first, arrive]);
+    const original = restoreJournal(worldId, events);
+    const progress = structuredClone(progressOf(original));
+    const view = eastProjection(original, 1);
+    assert.equal(dispatch(original, [{ ...first, timestamp: 42 }]), original);
+    assert.throws(() => dispatch(original, [fell, changed]), /commandId conflict/);
+    assert.deepEqual(original.events, events);
+    assert.deepEqual(progressOf(original), progress);
+    assert.deepEqual(eastProjection(original, 1), view);
+    assert.deepEqual(dispatch(original, [fell]).events.at(-1), { ...fell, seq: 7, eventId: "e:7" });
+  }
+});
+
+test("F0-D restore compares the parent on replay of the same event identity", () => {
+  for (const [first, changed] of changedParents) {
+    const events = stream([...prefix, depart, first, arrive]);
+    const same = { ...first, seq: 5, eventId: "e:5", timestamp: 42 };
+    const conflict = { ...changed, seq: 5, eventId: "e:5" };
+    const replay = restoreJournal(worldId, [...events, same]);
+    assert.deepEqual(replay.events, events);
+    assert.equal(progressOf(replay).receipts.length, 4);
+    assert.throws(() => restoreJournal(worldId, [...events, conflict]), /commandId conflict/);
+  }
+});
+
+test("F0-D v6 rejects changed parent after a valid prefix and reopens the published state", async () => {
+  const store = memoryWorld();
+  const { page, disk } = store;
+  await publish([], [look], store);
+  const before = page().load();
+  const published = new Map(disk);
+  const save = { kind: "autosave", shard: "survival", expectedRev: 5, txId: "next" } as const;
+  await assert.rejects(page().write({ ...save, commands: [fell, linked] }, "next"), /commandId conflict/);
+  assert.deepEqual(disk, published);
+  const cold = page().load();
+  assert.equal(cold.pending, null);
+  assert.equal(cold.raw, "home");
+  assert.deepEqual(cold.current, before.current);
+  assert.deepEqual(card(cold.journal), card(before.journal));
+  assert.deepEqual(eastProjection(cold.journal, 1), eastProjection(before.journal, 1));
+  // The rejected save consumed neither the transaction nor the next event ID.
+  await page().write({ ...save, commands: [fell] }, "next");
+  const after = page().load();
+  assert.equal(after.current?.rev, 6);
+  assert.equal(after.current?.cursor, 7);
+  assert.deepEqual(after.journal.events, [...before.journal.events, { ...fell, seq: 7, eventId: "e:7" }]);
+  assert.deepEqual(progressOf(after.journal), progressOf(before.journal));
 });
