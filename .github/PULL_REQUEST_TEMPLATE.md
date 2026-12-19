@@ -4,7 +4,7 @@ Describe the player or developer problem, the intended behavior, and how to repr
 
 ## Theme declaration
 
-Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/THEME_CONSTITUTION.md) for player-facing changes. Explain any non-applicable items, including the C5 exemption for engineering or support features.
+For docs only, mark this section and manual playtest N/A with a reason. Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/THEME_CONSTITUTION.md) for player-facing changes. Explain any non-applicable items, including the C5 exemption for engineering or support features.
 
 - Pillar served (Trace, Choice, Echo) —
 - Era and the question it asks —
@@ -26,11 +26,11 @@ Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-ga
 
 ## Test target
 
-Repeat per run or job when targets differ. Use checkout evidence and record unknown values as pending.
+Give each distinct full SHA once. Refer to its field name when shared. Split differing targets and mark unknowns.
 
 - headSha —
 - baseSha —
-- testedSha —
+- testedSha — cite checkout log or artifact source
 - Run URL —
 - Attempt, environment, scope and uncommitted changes —
 
@@ -43,7 +43,7 @@ Repeat per run or job when targets differ. Use checkout evidence and record unkn
 
 ## Verification
 
-Use [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/AGENTS.md) at the applicable revision. Give one row per check. Specify Actions job, local command or inspection and the matching target above. Record passed, failed, skipped, not run, running or cancelled. Explain exclusions and gaps.
+Use [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/AGENTS.md) at the applicable revision. Group matching checks by target and outcome. Link the job, command or inspection. Explain skips and gaps.
 
 | Scope | Check | Source and target | Result and evidence |
 | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Use [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main
 
 ## Manual playtest
 
-Mark applicable items and record the result or reason for skipping.
+Record actual results or gaps.
 
 - [ ] Movement, dash, collision, and camera feel
 - [ ] Attack timing, enemy tells, hit feedback, and riposte window

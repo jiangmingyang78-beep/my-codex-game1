@@ -1,16 +1,14 @@
 # Task prompts
 
-Use one short lowercase hyphenated ID throughout. Replace placeholders with full Git commit IDs and real paths. [AGENTS.md](../../AGENTS.md) governs authority, integration and verification. Follow the [handoff protocol](../HANDOFF_PROTOCOL.md).
+Use [AGENTS.md](../../AGENTS.md) for authority and integration and the [handoff protocol](../HANDOFF_PROTOCOL.md#evidence) for evidence. Use one lowercase hyphenated ID for `docs/prompts/<id>.md`, `work/<id>`, `review/<id>` and `docs/handoffs/pack-<id>.md`.
 
 ## Start
 
-> In jiangmingyang78-beep/my-codex-game1 read AGENTS.md and docs/prompts/<id>.md at <taskSha>. Use original baseSha <baseSha>. Verify scope and current refs before work.
+> In jiangmingyang78-beep/my-codex-game1 read AGENTS.md and `docs/prompts/<id>.md` at taskSha. Confirm the assignment, original baseSha and relevant current refs.
 
-Use the same ID for `docs/prompts/<id>.md`, `work/<id>`, `review/<id>` and `docs/handoffs/pack-<id>.md`. Read pinned files through GitHub by SHA, including linked rules at the relevant revision. Check current main for newer decisions or restrictions. A moving branch name cannot identify a review target.
-
-- Existing task on main — use its pinned revision. Compare the prompt's baseline with the assignment.
-- First dispatch — if absent, use the owner's explicit current assignment. The authorized lead includes the English prompt and handoff in the same draft as the work. Share the candidate SHA as taskSha, retaining the original baseSha. No preliminary main write or merge is needed. For implementation without write access, return an applicable patch based on verified source and list gaps.
-- Existing draft — verify owner, scope, base and current head before resuming. Read the task and pack at that head, inspect the delta from the original baseline and reconcile any changes since dispatch. Reuse the draft.
+- Existing task on main — use its pinned revision and check current decisions.
+- First dispatch — follow the owner's assignment. Include the English task and pack in the same draft. Share its head as taskSha and keep the original base. No preliminary main write.
+- Existing draft — reuse it. Check owner, scope, base and head. Read the pinned task and pack. Trace only changes that could affect the next decision. Expand if evidence conflicts or is missing.
 
 ## English task template
 
@@ -27,11 +25,13 @@ External blockers and affected steps:
 Choose only the roles needed. Apply the constitution's independent review requirements where applicable.
 
 - Lead — share one baseline and file assignments, integrate returned diffs and verify the combined candidate.
-- Implementation contributor — return only the assigned diff, evidence and gaps.
+- Implementation contributor — return the assigned diff, evidence and gaps without pushing, merging or deploying. Without write access, supply an applicable patch from verified source.
 - Researcher — read only. Return sources, counterexamples and applicability.
-- Reviewer — inspect the specified headSha read-only. Return findings citing paths, lines and runs. For player-facing changes, another model or the owner runs prompt R before merge in the [roadmap](../EMBERWOOD_ROADMAP_v2.3.md) under sections 0 and 9 of the [constitution](../THEME_CONSTITUTION.md).
+- Reviewer — inspect the specified headSha read-only. Return findings citing paths, lines and runs. For player-facing changes follow [Prompt R](../EMBERWOOD_ROADMAP_v2.3.md) under [constitution](../THEME_CONSTITUTION.md) §§0 and 9.
 
 ## Resume or transfer
+
+Use real paths and full SHAs once, then refer to their names. Check the scope of existing grants in the receiving session.
 
 ~~~text
 Repository: jiangmingyang78-beep/my-codex-game1
@@ -39,7 +39,7 @@ Task: docs/prompts/<id>.md @ <taskSha>
 Original baseSha: <baseSha>
 Draft and review headSha: <URL> @ <headSha>
 Role, allowed scope, exclusions and locks: <details>
-Handoff: docs/handoffs/pack-<id>.md @ <candidateSha>
-Verified: <run URL, testedSha, scope and result>
+Handoff: docs/handoffs/pack-<id>.md @ <headSha or other pinned revision>
+Verified: <evidence link, testedSha, environment, scope and result>
 Gaps, concurrent owners and next action: <details>
 ~~~
