@@ -6,9 +6,17 @@ The lead includes the pack with the draft under [AGENTS.md](../AGENTS.md). Link 
 
 ### Evidence
 
-- Within a record, write each distinct full commit SHA once. Reference it by name elsewhere (e.g. testedSha = headSha only when verified). Distinguish the original base, candidate, merge checkout and build source when different.
-- Tie each result to the actual tested revision, environment and scope using checkout logs or artifact provenance. Include the command or run URL and attempt, local changes and gaps. Mark unknowns explicitly. A branch name or run label cannot prove the target.
-- Group checks sharing evidence. Separate passed, failed, skipped, not run, running and cancelled outcomes. Never count an earlier run as a pass for a new version. Keep automation, merge, deployment, device tests and owner acceptance distinct.
+- Write each distinct full SHA once per record, then refer to its field name. Keep original baseSha and candidate headSha. Identify current integration base, synthetic merge, actual checkout (testedSha), workflow revision including reusable calls, build source and deployed revision as applicable. State equivalence only when verified.
+- Group by target, environment and scope. Record local command and uncommitted changes or event, run URL, attempt, jobs and checkout logs. Trace artifacts to producing jobs and inputs. For partial reruns keep each contributing attempt. Distinguish passed, failed, skipped (why), not run, running, cancelled and unknown. List gaps.
+- Map each applicable requirement to local, automatic CI or other traceable evidence. Check changes to inputs, dependencies, baseline, environment and commands before reuse. Preserve execution dependencies such as build before artifact consumption. Reuse unaffected coverage with its rationale and original target. Fill gaps without relabelling an earlier run as a new pass.
+- Follow the [CI checklist](ci-pages.md) through conditions, commands, failure propagation, shards and aggregation. Account separately for Linux and Windows, plain `pnpm depcruise` and `pnpm depcruise:budget` with its comparison base. A green badge, branch, PR description or previous success alone proves no coverage.
+- Report design adoption, implementation, automated results, independent review, merge, deployment, device testing and owner acceptance separately.
+
+### Independent review
+
+Record the actual reviewed SHA, scope, findings, conclusion, evidence links and gaps in Markdown. On re-review link the original report at its immutable revision where available. Check the delta and invalidated assumptions, mark each earlier finding resolved, unresolved or unverified with evidence, and record new findings. A changed candidate inherits no approval.
+
+Protect sensitive information from the start. Only a separately authorized lead may archive a publishable report after checking destination visibility, existing files and prior revisions. Use `review/<id>` and `docs/reviews/<id>-<reviewer>.md`. Preserve earlier reports in history and link their pinned commits. Keep a sensitive original private and intact. Only archive an explicitly authorized, labelled redaction with conclusions unchanged. Return the full archive commit SHA and permanent file link. Archiving neither modifies the candidate nor grants owner approval or merge authority.
 
 ## 2. Routine Milestone Handoff (`docs/HANDOFF.md`, overwrite ≤ 60 lines)
 Leave this file unchanged on task branches. At milestone close, only the designated integrator overwrites it after verification.
