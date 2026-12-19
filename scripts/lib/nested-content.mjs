@@ -1,3 +1,4 @@
+import { lintContent } from "./content-policy.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { createReferenceGraph } from "@/core/schema/crossRefGraph";
@@ -59,7 +60,7 @@ function metadata(value, path, report) {
   if (Object.hasOwn(row, "id")) check("id", typeof row.id === "number" ? number() : string);
 }
 
-export function validateContent(snapshot, echoes = echoView({})) {
+export function validateContent(snapshot, echoes = echoView({}), previous) {
   const { directories, tables } = snapshot;
   const errors = [...snapshot.errors];
   const report = issue => errors.push(issue);
@@ -118,6 +119,9 @@ export function validateContent(snapshot, echoes = echoView({})) {
     graph.link(name, "echo", selector);
     graph.link(name, "echo", selector + ".[]");
   }
+  const policy = lintContent(files, previous);
+  for (const issue of policy.errors) report(new DataIssue(issue.path, issue.detail));
+  for (const issue of policy.warnings) warnings.push(new DataIssue(issue.path, issue.detail));
   errors.push(...graph.duplicates, ...graph.dangling);
   for (const path of tables.keys()) {
     if (path.includes("/") && !files.has(path))
@@ -131,9 +135,12 @@ export function validateContent(snapshot, echoes = echoView({})) {
   return { status, files, definitions: graph.indexes, references: graph.edges, errors, warnings };
 }
 
-export function checkedTables(root) {
+export function checkedTables(root, previous) {
   const snapshot = readDataDirectory(root);
-  const result = validateContent(snapshot);
+  const result = validateContent(snapshot, undefined, previous);
+  for (const warning of result.warnings) {
+    if (warning.detail !== "NOT_INTEGRATED") console.warn("[validate:data]", warning.message);
+  }
   for (const [domain, state] of result.status)
     console.log(`[validate:data] ${domain}/ ${state}`);
   if (result.errors.length) throw new DataValidationError(result.errors, {});

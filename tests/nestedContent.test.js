@@ -19,7 +19,7 @@ function fixture(t) {
 }
 
 const row = {
-  id: "shared", era: "future",
+  id: "shared", era: "future", humanTrace: "A maintained path",
   eraQuestion: "这些选择留下了怎样的世界？", crossEraEcho: "canal",
 };
 
