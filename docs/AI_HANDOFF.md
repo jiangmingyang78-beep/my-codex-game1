@@ -6829,3 +6829,4 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 - 尚未验证 Firefox、WebKit 和实体触屏。银河为示意图，未模拟天体的真实尺度或黑洞光线追迹。
 2026-12-18｜ci-loach-frame-stability｜[pack file](handoffs/pack-ci-loach-frame-stability.md)
 2026-12-19｜d7-observation-compat｜[pack file](handoffs/pack-d7-observation-compat.md)
+2026-12-19｜f0-d｜[pack file](handoffs/pack-f0-d.md)
