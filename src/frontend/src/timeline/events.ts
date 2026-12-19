@@ -100,6 +100,36 @@ function payload(event: Command | CausalEvent) {
   ];
 }
 
+function hasValidParent(
+  action: Command,
+  parent: CausalEvent,
+  progress: Progress,
+) {
+  if (action.kind === "present.landmark_built_or_repaired") {
+    // The only validated discovery is the valley sluice blueprint.
+    return parent.kind === "past.knowledge_discovered";
+  }
+
+  // Only transfers change form. The last settlement identifies the exact
+  // open trip even across visits to the same hero or deer on the same day.
+  if (
+    parent.kind !== "present.descent" ||
+    parent.commandId !== progress.receipts.at(-1)?.request.txId
+  )
+    return false;
+  if (action.kind === "past.knowledge_discovered")
+    return progress.activeForm.era === "past";
+  if (action.kind !== "future.observe" || progress.activeForm.era !== "future")
+    return false;
+  if (!action.commandId.startsWith("observe:")) return true;
+  return (
+    action.commandId === `observe:${parent.request.txId}` &&
+    action.presentDay === parent.presentDay &&
+    action.zone === "valley" &&
+    action.landmark === "canal"
+  );
+}
+
 function append(
   world: Journal,
   incoming: readonly unknown[],
@@ -109,7 +139,7 @@ function append(
   if (!Array.isArray(incoming)) throw new Error("invalid journal");
   const events = [...world.events];
   const seen = new Map(events.map((e) => [e.commandId, e]));
-  const ids = new Set(events.map((e) => e.eventId));
+  const byId = new Map(events.map((e) => [e.eventId, e]));
   for (const raw of incoming) {
     const seq = events.length + 1;
     let entry: CausalEvent;
@@ -132,12 +162,12 @@ function append(
     if (entry.seq !== seq) throw new Error("invalid sequence");
     if (entry.presentDay < (events.at(-1)?.presentDay ?? 1))
       throw new Error("day regression");
-    if (
-      "parentEventId" in entry &&
-      entry.parentEventId &&
-      !ids.has(entry.parentEventId)
-    )
-      throw new Error("missing parentEventId");
+    if ("parentEventId" in entry && entry.parentEventId) {
+      const parent = byId.get(entry.parentEventId);
+      if (!parent) throw new Error("missing parentEventId");
+      if (!hasValidParent(entry, parent, progress))
+        throw new Error("invalid parentEventId");
+    }
     if (
       "visualEcho" in entry ||
       entry.kind === "present.dais_repaired" ||
@@ -157,7 +187,7 @@ function append(
     const event = immutable(entry);
     progress = advance(progress, event);
     events.push(event);
-    ids.add(event.eventId);
+    byId.set(event.eventId, event);
     seen.set(event.commandId, event);
   }
   if (events.length === world.events.length) return world;

@@ -1,5 +1,7 @@
 # F0-D · Event and evidence baseline
 
+[F0-E](OWNER_DECISIONS.md#f0-e-semantic-parents) updates [parent validation](#parent-relationships-by-family) for first deliveries and recovery. The D7 limits on what observations prove still apply.
+
 See the [original F0-D pack](handoffs/pack-f0-d.md) and [scope update](handoffs/pack-playtest-scope.md). The [owner decision](OWNER_DECISIONS.md#development-builds-and-saves) limits maintenance to the latest effective build. History here means events within a world. Earlier builds provide provenance without a save compatibility requirement.
 
 ## Reading the matrix
@@ -7,8 +9,8 @@ See the [original F0-D pack](handoffs/pack-f0-d.md) and [scope update](handoffs/
 [Types](../src/frontend/src/timeline/types.ts), [validation](../src/frontend/src/timeline/validate.ts), [append and recovery](../src/frontend/src/timeline/events.ts) and [record checks](../src/frontend/src/timeline/records.ts) apply to every row.
 
 - One world, positive nondecreasing presentDay (camp clock), commandId, kind. IDs start alphanumeric, then alphanumeric or . _ : - up to 96 characters total. First deliveries take the next contiguous seq from 1 and eventId = e:seq. Identity is local to this history. There is no event schema tag or generic era inference.
-- Action rows require zone (V = valley, R = ridge). Optional timestamp is a nonnegative integer outside dedup equality. Optional parentEventId must name an earlier event in this journal. No check of causal meaning. Extra fields fail. Transfers and expansion accept none of those three fields.
-- Same command compares kind/day and request, capacity or zone/parent/amount-or-landmark. Strict validation fixes the omitted sluice/echo constants. Replayed events must also match seq and canonical ID. Identical retries reuse progress. Conflicts, bad order, regressions and unknown parents abort the batch before publishing a new immutable journal. No sorting. Restore starts empty, dispatch preserves its input.
+- Action rows require zone (V = valley, R = ridge). Optional timestamp is a nonnegative integer outside dedup equality. Only discovery, canal construction and observation allow an optional parentEventId. A supplied parent must satisfy the family rules below. Extra fields fail. Transfers and expansion accept none of those three fields.
+- Same command compares kind/day and request, capacity or zone/parent/amount-or-landmark. Strict validation fixes the omitted sluice/echo constants. Replayed events must also match seq and canonical ID. Identical retries reuse progress. Conflicts, bad order, regressions, missing references and invalid parent relationships abort the batch before publishing a new immutable journal. No sorting. Restore starts empty, dispatch preserves its input.
 - All rows persist as events under v6 as described below. Only transfers issue Settlement. Other actions supply evidence for derived views. Version labels identify confirmed repository history, without certifying every past save. [#49](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/49) established generic actions, expansion and travel, [#50](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/50) v6, [#53](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/53) the sluice cycle. These families still exist in the current reader.
 
 | Family and source | Live preconditions, ID and required body | Reader, effects and limits on graph evidence |
@@ -19,7 +21,7 @@ See the [original F0-D pack](handoffs/pack-f0-d.md) and [scope update](handoffs/
 | present.fell / present.replant · campActions / generic | Live fell uses fell:x:y:cursor, V, amount 1. Both accept caller ID, V/R, integer amount 1–100. No live replant producer found | No era or knowledge check. Grove echo damaged/restored globally, regional cover minus/plus amount clamped to 0–100, one trace. No canal effect or exact animal path evidence. |
 | present.dais_repaired / present.day · campActions / [worldActions](../src/frontend/src/adapters/worldActions.ts) | Ready dais costs one wood, camp:dais. Advancing camp checkpoint stamps commands and appends camp.day.N. Both V, no extra body | Present form. Dais once, day repeatable with fresh ID. Neither required by generic travel validation. No independent expedition clock advance. |
 | present.descent / past.descent / future.descent · [coordinator](../src/frontend/src/adapters/transitionCoordinator.ts), worldActions | commandId = request.txId, kind by origin, last recorded day or 1. request.route activeForm → targetForm between survivor and hero or deer via camp, optional matching relic action | Match active origin, legal forms and known hero. Live past unlock or approved resume checked on commit, historical restore avoids current device gating. Advances form and issues request plus optional relic receipt. Retry by identical request reuses settlement even after later days. Departure and return bound a window. |
-| future.observe · [session](../src/frontend/src/features/forestEdge/view/session.ts), [futureAdapter](../src/frontend/src/adapters/futureAdapter.ts) | #53 to pre-#70 overlay, now explicit near-bank action. Latest present departure targets future, observe:departureTxId unused, departure day, V, landmark canal, no parent | Generic #49 accepts V/R and canal/grove with caller ID even without trip. No knowledge gate. canalObserved examines last travel or canal observation. The helper alone can find a stale departure after return. No independent persisted observation receipt. |
+| future.observe · [session](../src/frontend/src/features/forestEdge/view/session.ts), [futureAdapter](../src/frontend/src/adapters/futureAdapter.ts) | #53 to pre-#70 overlay, now explicit near-bank action. Latest present departure targets future, observe:departureTxId unused, departure day, V, landmark canal, no parent | Without a parent the generic reader still accepts V/R and canal/grove with caller ID even without a trip. No knowledge gate. canalObserved examines last travel or canal observation. The helper alone can find a stale departure after return. No independent persisted observation receipt. |
 | present.expand · expandSlots | Caller ID, capacity 2 or 3, last day or 1 | Present, exactly +1 capacity. No observation or standalone settlement. Retry must match capacity. |
 
 [Knowledge](../src/frontend/src/timeline/projections/knowledgeGraph.ts) groups history by landmark or blueprint. First discovery or old repair completes it. Water/seeds condition availability cannot authorize camp construction.
@@ -28,7 +30,7 @@ For historical state rebuild the verified prefix through the relevant seq, then 
 
 ## Replay identity and fixture scope
 
-[Journal equality](../src/frontend/src/timeline/events.ts#L90-L140) includes the optional parent. Adding, removing or replacing it on the same command conflicts even when both references exist. Changing only a valid timestamp reuses the original event. A first delivery with an earlier parent passes the structural check regardless of meaning. Self and forward references fail. These checks leave the semantic parent decision open.
+[Journal equality](../src/frontend/src/timeline/events.ts) includes the parent. Adding, removing or replacing it on the same command conflicts even when both references exist. Changing only a valid timestamp reuses the original event. Check replay identity before first-delivery parent semantics. An identical observation can replay after its trip ends, even during another visit. A new observation cannot reference the closed trip.
 
 The four [goldens](../tests/eventBaseline.test.ts) share plans, travel and observation. Control omits repair and felling. The generic tree ID and commands batched into transfers exercise the journal and publication boundary. Live [camp travel](../src/frontend/src/adapters/campPanel.ts#L99-L110) requires the dais and readiness. The [coordinator](../src/frontend/src/adapters/transitionCoordinator.ts#L180-L216) saves the source first, prepares and inspects the target, and requests automatic relic handling. The fixtures skip those steps, resource payment and position checks. They use identity codecs, a memory map, simulated locking and a simulated first frame.
 
@@ -41,7 +43,7 @@ The four [goldens](../tests/eventBaseline.test.ts) share plans, travel and obser
 
 A synthetic past.repair(canal) followed by a future trip with an observation can yield flowing = true while restored = false. The panel then selects the [dry channel wording](../src/frontend/src/adapters/campText.ts#L26-L28). This records a difference between camp credit and the projected echo. Reachability through current gameplay remains unverified.
 
-The v6 rejection test uses a fresh save transaction so its valid fell and conflicting observation reach dispatch. It checks unchanged disk entries, a cold read of the prior manifest and a successful corrected retry at the same revision and next event ID. The save fingerprint is separate from journal command equality.
+The [v6 replay rejection test](../tests/eventBaseline.test.ts) uses a fresh save transaction so its valid fell and conflicting observation reach dispatch. It checks unchanged disk entries, a cold read of the prior manifest and a successful corrected retry at the same revision and next event ID. The save fingerprint is separate from journal command equality.
 
 ## Evidence matrix
 
@@ -50,39 +52,44 @@ J = journal, M = v6 publication and cold read with opaque bodies, D = [current D
 | Record | A · recovery and historical meaning | B · attribution | C · strongest observation evidence |
 |---|---|---|---|
 | [Pre-70 adapter](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/951957dd9a1a39fec9aa904d2db154b2a70b43d9/src/frontend/src/adapters/futureAdapter.ts#L54-L70) off-bank overlay / current near-bank action | [Earlier comparison](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/0a6b46f3cfb75ec2f6770f3c7a87aa62e2353ab3/tests/canalObservationHistory.test.ts#L102-L126) used a pinned fixture. D now checks current input and replay. F covers canonical M. No version marker | Unique matching window can identify trip | Recorded command only. Live proximity is known only with independent input evidence |
-| No departure | D synthetic J retains, no return card | None | Unscoped record |
+| No departure, parent omitted | D synthetic J retains, no return card | None | Unscoped record |
 | Earlier trip only / return without looking | D J, later card false | Earlier only | No new observation |
-| Stale ID inside second trip / unrelated command | F J stale, M wrong ID, card true | Conflicting window and ID, unknown | Preserve raw event |
+| Stale ID inside second trip / unrelated command, parent omitted | F J stale, M wrong ID, card true | Conflicting window and ID, unknown | Preserve raw event |
 | Same trip twice | Exact replay dedups J. F M distinct IDs survive and card true | Multiple candidates ambiguous | No extra visit inferred |
 | Wrong world / missing referenced parent | D and F J reject, M reconstruction cannot succeed | None | None |
-| Ridge / unrelated plans parent e:2 | F M accepts independently, card true | Region mismatch or inconsistent cause, withhold | Preserve card without east-bank inference |
+| Ridge with parent omitted | F M accepts, card true | Region mismatch | Preserve card without east-bank inference |
+| Observation citing the plans at e:2 | F0-E rejects the reference during dispatch and reconstruction | None | No new card or settlement |
 | Optional parent absent | D and F normal J/M | Check world, route, window, V, day, unique canonical ID | Command only |
 | Repair later / revisit | D observations 5 and 9, same day. Prefix flow false then true. Old card unchanged | Distinct departure IDs | Derived world states only |
 | Save and replay | F four M histories, cold reads, retries and doubled J streams preserve settlements | Recheck each prefix | No added evidence |
 
-[Roadmap item 5](EMBERWOOD_ROADMAP_v2.3.md#L292) requires rejection of wrong parents. Existing validation checks only existence. The current reader accepts the synthetic plans parent in F. Its positive card characterizes a gap. It cannot establish a valid graph edge or satisfy atomic rejection. The owner approved specifying relationships first. Exact validation rules remain undecided.
+[Roadmap item 5](EMBERWOOD_ROADMAP_v2.3.md#L292) requires atomic rejection of wrong parents. The [F0-D reader](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/8a7f0ab771b103a1d9239e131daab23ae5666ced/src/frontend/src/timeline/events.ts#L135-L140) checked only existence. It could accept an observation citing plans and yield a positive card. F0-E closes that case. A card alone still cannot establish a graph edge.
 
-F1 can prepare rules and test cases without proving old playtest compatibility. Production work still needs the applicable F0-min requirements including wrong-parent handling, N0 alignment and implementation authority. Apply the D7 evidence limits and Prompt R for player-facing changes. No graph or validator change is approved here.
+F1 can prepare rules and test cases without proving old playtest compatibility. Production work still needs F0-min acceptance, N0 alignment and separate implementation authority. Apply D7 evidence limits and Prompt R for player-facing changes.
 
 ## Parent relationships by family
 
-Proposal for review under the [owner decision](OWNER_DECISIONS.md#f0-d-observations-and-parents). The [reader](../src/frontend/src/timeline/validate.ts#L76-L152) accepts an optional earlier parent on actions. The live action writers above omit it. A prerequisite or travel interval can be checked from the journal without adding a stored reference.
+The [F0-E decision](OWNER_DECISIONS.md#f0-e-semantic-parents) applies to both commands and restored events. The [field validator](../src/frontend/src/timeline/validate.ts) and [journal](../src/frontend/src/timeline/events.ts) enforce the rules together. Current gameplay writers omit parents. Omission leaves all other preconditions in force.
 
-| Family | Candidate relation to verify | Counterexample or limit |
+| Child family | Rule for an explicit parentEventId | Boundary |
 |---|---|---|
-| past.knowledge_discovered | The present departure into the active past visit can locate the discovery. | A previous visit cannot locate this one. Departure alone cannot prove inspection. |
-| present.landmark_built_or_repaired | The earlier sluice discovery is the required knowledge source for canal repair. | A generic past.repair or a departure cannot substitute for discovery. |
-| future.observe | For the east bank, match the unique present departure into this future visit, world, valley, day and observe:txId. Use the return as the exclusive upper bound when closed. | Exclude a plans reference, another visit, stale ID or ambiguous candidates from trip attribution. A matching trip still cannot establish sight. |
-| past.repair | No direct parent established by a current gameplay writer. | A landmark match alone cannot prove a cause. |
-| present.fell / present.replant | No mandatory source event established. | Shared zone or adjacency cannot identify a specific tree or causal predecessor. |
-| present.dais_repaired / present.day | No direct parent established for payment or a clock checkpoint. | Date order alone cannot establish causality. |
-| present.descent / past.descent / future.descent / present.expand | The existing schema forbids parentEventId. Check routes and active form for travel, capacity progression for expansion. | A valid earlier ID cannot make the extra field legal. |
+| past.knowledge_discovered | Optional. Only the present.descent into the active past visit with the same hero. | A previous visit fails even for the same hero. |
+| present.landmark_built_or_repaired | Optional. Only the earlier past.knowledge_discovered for sluice, valley and damaged canal. | Discovery can be days earlier. A generic repair or return cannot substitute. The plans are required even if the field is absent. |
+| future.observe | Optional. Only the present.descent into the active future deer visit. If the commandId starts with `observe:`, require exactly `observe:<departure txId>`, the departure's presentDay, valley and canal. | A generic ID with a parent still requires this visit but permits a later day, ridge or grove under the ordinary payload rules. Without a parent the prefix adds no new restrictions. |
+| past.repair | Forbidden. | A matching landmark does not prove a cause. |
+| present.fell / present.replant | Forbidden for both. | A shared zone does not identify a tree. |
+| present.dais_repaired / present.day | Forbidden for both. | No payment or clock predecessor is defined. |
+| present.descent / past.descent / future.descent / present.expand | Already forbidden by the schema. | Route, form and capacity checks still apply. |
 
-Before enforcement, decide separately which supplied references must match the candidate relations and how to treat generic actions with no established relation. The [long journal](../tests/timeline.test.ts#L165-L170) links an observation to a generic repair. Restricting every observation to a departure would change this currently readable case. Keep the [replay conflict tests](../tests/eventBaseline.test.ts#L198-L255) independent of that first-delivery decision.
+Resolve references only against the verified prefix of the same world and history, including earlier accepted entries in this batch. Missing, self and forward references fail. An intervening action need not end a visit. A return closes it. Neither an earlier trip nor a later trip with the same destination can supply the current parent.
+
+A wrong parent aborts the batch before publication. Reject affected v6 manifests on reconstruction even when the checksum is valid. Leave stored bytes intact. Do not sort inputs, skip events, clear a reference, infer a replacement or overwrite the world. The current-build policy does not promise to reopen every earlier playtest.
+
+See [family cases](../tests/semanticParents.test.ts), [v6 publication and replay](../tests/eventBaseline.test.ts), [long-history and checkpoint tests](../tests/timeline.test.ts) and [recovery and relic tests](../tests/timelineRecovery.test.ts). The old observation-to-repair link is a negative case. The 8,192-event checkpoint comparison still exercises the full history and its 1,024-event tail.
 
 ## Engineering choice and next contract
 
-Keep the existing reader and fixed-prefix tests. They exercise both publication and replay with no production migration. A local read-only attribution function could centralize ambiguous cases after approval, at the cost of new rules and negative tests. Replacing the journal would require validating current identities, receipts, recovery and rollback. It cannot recover missing perception evidence. No measured performance benefit supports that cost.
+Use the same validation path for dispatch and recovery. The fixed-prefix tests cover publication and replay without a save migration. A local read-only attribution function could centralize ambiguous cases after approval, at the cost of new rules and negative tests. Replacing the journal would require validating current identities, receipts, recovery and rollback. It cannot recover missing perception evidence. No measured performance benefit supports that cost.
 A future landmark proposal must specify version discrimination, knowledge and era gates, feature switch and disabled reads, world/region/time, unique IDs and canonical comparison including new fields, parent semantics, projection order, settlement retry, same-build recovery, safe isolation or rejection and rollback. Test mixed inputs where they can still enter the reader. No hydrologyDelta, generic ecology delta or universal era resolver is assumed.
 
 - [Azure event versioning](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) and [Temporal replay](https://docs.temporal.io/develop/typescript/testing-suite) support preserving history and checking deterministic reads. [Replay mismatch report](https://github.com/temporalio/sdk-typescript/issues/1790) motivates checking identities as well as end state.

@@ -16,7 +16,7 @@ Maintain only the latest effective version. Check current main and applicable ch
 
 Protect current save/reload, recovery, deterministic replay and original receipt meanings within a world. Preserve prior wins and device unlocks under D1/D4. This decision grants no permission to erase or overwrite existing data. For incompatible changes, plan safe isolation or rejection, including on Pages. Observe [Constitution §§8 and 10](THEME_CONSTITUTION.md) for existing content and refer any conflict to the owner before implementation.
 
-This narrows the [earlier D7 scope](#task-09) only for cross-build saves. New observation events, graph inferences, semantic parent validation, E0 acceptance and release remain separate decisions.
+This narrows the [earlier D7 scope](#task-09) only for cross-build saves. See [F0-E](#f0-e-semantic-parents) for parent validation. New observation events, graph inferences, E0 acceptance and release remain separate decisions.
 
 ## Confirmed decisions
 
@@ -51,9 +51,17 @@ Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1�
 Effective 2026-12-19 until revised. The owner replied “允许1，2” to the two recommendations following the parent replay fix in [draft #80](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/80). The scope of that confirmation is recorded below.
 
 1. D7. Preserve original observations, settlements and v6 receipt meanings within the current world. Separate recorded actions, trip attribution, reconstructed world state and actual sightings. Reconstruct state only from the verified history through the relevant event sequence. Later repairs cannot upgrade earlier evidence. A matching observation command alone cannot establish proximity, deliberate inspection, visible flow or deer sightings. Leave unsupported facts unknown.
-2. Semantic parents. Specify candidate relationships by event family first, then decide the formal validation rules. The [family analysis](F0_EVENT_BASELINE.md#parent-relationships-by-family) is a proposal for that second step. Current structural checks and replay identity remain in force. The roadmap's wrong-parent rejection requirement remains open.
+2. Semantic parents. F0-D called for candidate relationships by event family before deciding the formal rules. The [original proposal](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/8a7f0ab771b103a1d9239e131daab23ae5666ced/docs/F0_EVENT_BASELINE.md#parent-relationships-by-family) preceded the [F0-E decision](#f0-e-semantic-parents).
 
 This follow-up authorizes neither a new event or save format nor changes to production validation or F1 implementation. The current-build support scope above still applies.
+
+### F0-E semantic parents
+
+Effective 2026-12-19. After #80 merged, the owner approved A, B and C for F0-E. A and B apply until revised. C applies only to this task.
+
+- **A — Family rules.** Adopt the [parent table](F0_EVENT_BASELINE.md#parent-relationships-by-family). Discovery and observation may reference their respective current departures. Canal construction may reference the earlier sluice discovery. An observation with a parent and an `observe:` command must also match the departure transaction and day, valley and canal. The other nine families forbid a parent. D7 evidence limits remain in force.
+- **B — Atomic rejection and data protection.** Apply the rules to first deliveries during command dispatch, journal restore and v6 reconstruction. Honor identical retries before checking the current trip. Reject the entire invalid batch. Preserve original data and any previously recoverable state. Do not sort, drop, clear, rewrite or overwrite invalid history. The [current-build policy](#development-builds-and-saves) still applies.
+- **C — Implementation scope.** Authorized timeline validation, tests, fixtures, contract documentation and handoff, an isolated branch, commits, push, draft PR and observation of automatic CI. Keep event types, save format and quality gates unchanged. No F1 implementation, merge, deployment, release, force push, direct main write or manual CI runs or reruns. Approval of these rules does not establish acceptance of the implementation.
 
 ## Pending owner confirmation
 

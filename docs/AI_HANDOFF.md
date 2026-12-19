@@ -6831,3 +6831,4 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 2026-12-19｜d7-observation-compat｜[pack file](handoffs/pack-d7-observation-compat.md)
 2026-12-19｜f0-d｜[pack file](handoffs/pack-f0-d.md)
 2026-12-19｜playtest-scope｜[pack file](handoffs/pack-playtest-scope.md)
+2026-12-19｜f0-e｜[pack file](handoffs/pack-f0-e.md)

@@ -3,7 +3,7 @@ import test from "node:test";
 import { campReceipt } from "@/adapters/campActions";
 import { eastProjection, futureAdapter, prepareFuture, readFuture } from "@/adapters/futureAdapter";
 import { openWorld } from "@/adapters/storage/world";
-import type { Intent } from "@/adapters/storage/manifest";
+import { type Intent, namespace, pack } from "@/adapters/storage/manifest";
 import { herdRoute } from "@/features/forestEdge/sim/deer";
 import { commitDescent, dispatch, progressOf, restoreJournal, type Journal } from "@/timeline/events";
 import { futureEcology, initialEcology } from "@/timeline/projections/futureEcology";
@@ -122,7 +122,6 @@ for (const [name, actions, flowing, open, cover, traces] of [
 test("F0-D readable v6 cards do not authenticate observation provenance", async () => {
   for (const observations of [
     [{ ...look, zone: "ridge" }],
-    [{ ...look, parentEventId: "e:2" }],
     [{ ...look, commandId: "observe:out" }],
     [look, { ...look, commandId: "other" }],
   ] satisfies Command[][]) {
@@ -252,4 +251,45 @@ test("F0-D v6 rejects changed parent after a valid prefix and reopens the publis
   assert.equal(after.current?.cursor, 7);
   assert.deepEqual(after.journal.events, [...before.journal.events, { ...fell, seq: 7, eventId: "e:7" }]);
   assert.deepEqual(progressOf(after.journal), progressOf(before.journal));
+});
+
+test("F0-E wrong parent rejects the transfer before publication and permits a corrected return", async () => {
+  const store = memoryWorld();
+  const { disk, page } = store;
+  const wrong = { ...look, parentEventId: "e:2" };
+  await assert.rejects(publish([], [wrong], store), /invalid parentEventId/);
+  const before = page().load();
+  assert.deepEqual(before.journal.events, stream([...prefix, depart]));
+  assert.equal(before.current?.rev, 4);
+  assert.equal(before.raw, "east");
+  assert.equal(before.pending, null);
+  const snapshot = new Map(disk);
+  const intent = { kind: "transfer", shard: "survival", expectedRev: 4, txId: "home", descent: home } as const;
+  await assert.rejects(page().write({ ...intent, commands: [fell, wrong] }, "home"), /invalid parentEventId/);
+  assert.deepEqual(disk, snapshot);
+  assert.deepEqual(page().load().current, before.current);
+  const staged = await page().write({ ...intent, commands: [linked] }, "home");
+  assert.equal(staged.status, "staged");
+  const view = page().target("home", staged.ticket, 4);
+  assert.equal(view.status, "preview");
+  await view.confirm(true);
+  const cold = page().load();
+  assert.deepEqual(cold.journal.events, stream([...prefix, depart, linked, arrive]));
+  assert.deepEqual(cold.current?.receipts, [outbound, back, east, home].map(request => ({ request })));
+  assert.equal(card(cold.journal)?.observation, true);
+});
+
+test("F0-E a checksummed v6 world with a wrong parent cannot be loaded or overwritten", async () => {
+  const store = memoryWorld();
+  await publish([], [linked], store);
+  const { page, disk } = store;
+  const key = namespace(worldId, "release") + ":manifest";
+  const current = page().load().current;
+  assert.ok(current);
+  const events = stream([...prefix, depart, { ...look, parentEventId: "e:2" }, arrive]);
+  disk.set(key, pack(key, { ...current, events }));
+  const original = new Map(disk);
+  assert.throws(() => page().load(), /invalid parentEventId/);
+  await assert.rejects(page().write({ kind: "create", shard: "survival", expectedRev: 0, txId: "new" }, "new"), /invalid parentEventId/);
+  assert.deepEqual(disk, original);
 });
