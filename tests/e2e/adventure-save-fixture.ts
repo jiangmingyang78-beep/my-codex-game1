@@ -28,6 +28,10 @@ export async function restore(page: Page, fixture: Fixture, resume = true) {
   await page.goto("/");
   await launchAdventure(page);
   await button(page, "New Game").click();
+  await restoreFromActiveRun(page, fixture, resume);
+}
+
+export async function restoreFromActiveRun(page: Page, fixture: Fixture, resume = true) {
   await button(page, "Pause").click();
   await button(page, "Save progress").click();
   await expect

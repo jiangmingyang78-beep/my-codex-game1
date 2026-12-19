@@ -1,3 +1,4 @@
+import { restoreFromActiveRun } from "./adventure-save-fixture";
 import { launchAdventure } from "./launch";
 import { expect, test } from "./browser-fixture";
 import { holdKey } from "./hold-key";
@@ -18,6 +19,16 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
 
   const inkHud = page.locator("[data-hud-ink]");
+  await expect(inkHud).toContainText("0 · Natural");
+
+  // Keep stage IV drain from ending the run while Playwright observes the HUD.
+  // adventure-ink-defeat.smoke.spec.ts covers lethal drain and backlash separately.
+  await restoreFromActiveRun(page, {
+    elapsed: 24,
+    weather: "clear",
+    hero: { hp: 6, light: 100, invulnerableSec: 25 },
+  });
+  await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
   await expect(inkHud).toContainText("0 · Natural");
 
   await test.step("Shift one stage per keydown", async () => {
@@ -49,6 +60,7 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
     await holdKey(page, "KeyX", () => expect(inkHud).toContainText("HP Cap -"));
     if (before) {
       const after = await readHud();
+      expect(after?.hp).toBeGreaterThan(0);
       expect(after?.ink?.scarCount).toBeGreaterThan(0);
       expect(after?.phase).not.toBe(before.phase);
       expect(after?.maxHp).toBeLessThan(before.maxHp);
@@ -58,6 +70,7 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
     await holdKey(page, "KeyV", async () => {
       await expect(inkHud).toContainText("0 · Natural");
       await expect(inkHud).toContainText("Backlash");
+      await expect(page.getByRole("region", { name: "Run results" })).toBeHidden();
     });
   });
 });

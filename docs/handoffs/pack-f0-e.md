@@ -53,3 +53,8 @@ Original delivery and CI evidence above apply to that head. This follow-up chang
   reconstruction equality (3), defer transfer planning with commands until after inactive slot write (1, survival:A).
 - See the draft for new head and automatic checks. This is lead verification. Independent re-review, confirmation
   of the A–C decision source and owner acceptance remain separate. No merge, deployment, manual run or rerun.
+
+## 2026-12-19 · Windows ink hotkeys follow-up
+- At `59c790e2969fad3d178e31f5ac310200be2eda29`, [push Windows](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50546756758/job/155966597263) ended in ink drain after X at 1 HP. [Same-tree PR Windows](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50546760796/job/155966567908) passed. Exact V consumption tick unknown.
+- tests/e2e/ink-hotkeys.smoke.spec.ts (76) retains new-game checks, then uses the reshape cooldown fixture's protected start. tests/e2e/adventure-save-fixture.ts (77) shares the active-run import path. Preserve lethal drain/backlash tests, runtime, timeouts and gates.
+- Static comparison only for this revision (pack 60 lines). Check Windows and Linux smoke plus production hotkeys, reshape cooldown and both defeat cases on [#81](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/81). Stop at automatic CI trigger. Independent review pending.
