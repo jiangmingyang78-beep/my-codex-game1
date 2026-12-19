@@ -38,11 +38,11 @@ canal observation. This review does not approve a new event or implement F1.
   A new versioned signal could capture richer facts only for future visits, with a separate owner
   decision, identity, replay, migration and rollback review. A silent payload extension fails today.
 - Reference: [bounded event reads](https://github.com/commanded/eventstore/blob/master/guides/Usage.md).
-  Only the historical replay principle transfers. No new dependency or performance claim.
+  See also [event versioning](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing). No new dependency.
 
 ## Changes and validation
 
-- tests/canalObservationHistory.test.ts (124), docs/prompts/d7-observation-compat.md (10)
+- tests/canalObservationHistory.test.ts (124), docs/prompts/d7-observation-compat.md (11)
 - docs/handoffs/pack-d7-observation-compat.md (52), docs/AI_HANDOFF.md (6831, +1 only)
 - Local Windows Node 22.23.5, 31 base blobs verified by Git object hashes plus the new test.
   Node test runner with temporary TS transform and alias/JSON resolution, no production changes.
