@@ -11,6 +11,7 @@ const deer = { era: "future", kind: "deer" } as const;
 const device = { unlockedHeroes: [], metaUnlocks: [] };
 const base = { worldId: "bank", zone: "valley", presentDay: 1 } as const;
 
+// Minimal journal fixture. The fixed sequences below omit the dais and automatic relic settlement.
 function withPlan() {
   const away = commitDescent(newWorld(base.worldId), {
     txId: "past", route: { activeForm: camp, targetForm: past },
@@ -37,6 +38,12 @@ function visit(home: Journal, txId: string, look: boolean) {
   state.player = { ...eastBank };
   const commands = look ? observeCanal(away, state) : [];
   assert.equal(commands.length, look ? 1 : 0);
+  if (look) {
+    assert.deepEqual(commands, [{
+      kind: "future.observe", landmark: "canal", zone: "valley",
+      worldId: home.worldId, commandId: "observe:" + txId, presentDay: 1,
+    }]);
+  }
   const seen = dispatch(away, commands);
   assert.equal(dispatch(seen, commands), seen);
   return commitDescent(seen, {
@@ -92,7 +99,33 @@ test("Two same-day observations retain distinct prefixes and deduplicated identi
   assert.deepEqual(progressOf(replay).receipts, progressOf(both).receipts);
 });
 
-test("A legacy canal observation without a trip cannot become a later trip receipt", () => {
+test("A pre-70 overlay away from the bank and a current bank action leave identical evidence", () => {
+  const home = dispatch(newWorld("marsh"), [{
+    worldId: "marsh", zone: "valley", presentDay: 3, kind: "present.day", commandId: "camp.day.3",
+  }]);
+  const away = commitDescent(home, {
+    txId: "crossing", route: { activeForm: camp, targetForm: deer },
+  }, device);
+  // Pinned writer at 951957dd (see D7 handoff). Opening the overlay saved this even at spawn.
+  const oldRecord = {
+    kind: "future.observe", landmark: "canal", zone: "valley", worldId: "marsh",
+    commandId: "observe:crossing", presentDay: 3, seq: 3, eventId: "e:3",
+  };
+  const old = restoreJournal("marsh", [...away.events, oldRecord]);
+  const state = readFuture(futureAdapter.create());
+  assert.deepEqual(observeCanal(away, state), []);
+  state.player = { ...eastBank };
+  const current = dispatch(away, observeCanal(away, state));
+  assert.deepEqual(current.events.at(-1), oldRecord);
+  assert.deepEqual(reload(current).events, old.events);
+
+  const back = { txId: "home", route: { activeForm: deer, targetForm: camp } };
+  const previous = receipt(commitDescent(old, back, device));
+  assert.equal(previous?.observation, true);
+  assert.deepEqual(receipt(commitDescent(current, back, device)), previous);
+});
+
+test("A synthetic canal observation without a trip cannot become a later trip receipt", () => {
   const old = dispatch(newWorld(base.worldId), [{
     ...base, kind: "future.observe", commandId: "legacy", landmark: "canal",
   }]);
@@ -104,21 +137,30 @@ test("A legacy canal observation without a trip cannot become a later trip recei
 });
 
 test("Recovery rejects conflicting, foreign, out-of-order or extended observation records", () => {
-  const home = visit(withPlan(), "visit", true);
-  const events = JSON.parse(JSON.stringify(home.events));
-  const observation = events[4];
+  const plan = withPlan();
+  checkRecovery(visit(plan, "visit", true));
+  checkRecovery(visit(visit(plan, "earlier", true), "visit", true));
+});
+
+function checkRecovery(home: Journal) {
+  const events: Journal["events"] = JSON.parse(JSON.stringify(home.events));
+  const matches = events.filter(e => e.kind === "future.observe" && e.commandId === "observe:visit");
+  assert.equal(matches.length, 1);
+  const [observation] = matches;
+  assert.ok(observation);
+  const gap = observation.seq + 1;
   assert.equal(observation.kind, "future.observe");
   for (const [patch, reason] of [
     [{ worldId: "other" }, /wrong world/],
-    [{ seq: 6, eventId: "e:6" }, /invalid sequence/],
+    [{ seq: gap, eventId: "e:" + gap }, /invalid sequence/],
     [{ parentEventId: "e:99" }, /missing parentEventId/],
     [{ flowing: true }, /unexpected field/],
   ] as const) {
-    const records = events.map((e: unknown, i: number) => i === 4 ? { ...observation, ...patch } : e);
+    const records = events.map(e => e === observation ? { ...observation, ...patch } : e);
     assert.throws(() => restoreJournal(home.worldId, records), reason);
   }
   const conflict = { ...observation, landmark: "grove" };
   assert.throws(() => restoreJournal(home.worldId, [...events, conflict]), /commandId conflict/);
   assert.deepEqual(home.events, events);
   assert.deepEqual(receipt(reload(home)), receipt(home));
-});
+}
