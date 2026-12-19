@@ -2,9 +2,13 @@
 
 ## 1. Task pack (`docs/handoffs/pack-<id>.md`, at most 60 lines)
 
-The lead includes one handoff with the task diff. Use [AGENTS.md](../AGENTS.md) for permissions and verification. Separate current scope, full baseSha, changed paths and line counts, locked interfaces, actual commands and results, gaps and reviewer (pending if unknown) from dated background. Check current refs and decisions before carrying any old item forward.
+The lead includes the pack with the draft under [AGENTS.md](../AGENTS.md). Link the task and record scope, baseSha, changed paths and line counts, locks, actual checks, gaps and reviewer (pending if unknown). Keep dated history distinct. Put later commit IDs and results in the authorized PR and delivery, without a self-referential commit.
 
-For each run record baseSha, headSha, actual checked-out testedSha from logs, run URL and attempt, environment, coverage, outcome and gaps. Identify dirty changes. Mark missing values pending. Never infer checkout from job names or branch head. Distinguish passed, failed, skipped, not run, running and cancelled. Report automation, merge, deployment, device testing and owner acceptance separately. Put later SHAs and results in the authorized PR description and delivery report to avoid self-referential commits.
+### Evidence
+
+- Within a record, write each distinct full commit SHA once. Reference it by name elsewhere (e.g. testedSha = headSha only when verified). Distinguish the original base, candidate, merge checkout and build source when different.
+- Tie each result to the actual tested revision, environment and scope using checkout logs or artifact provenance. Include the command or run URL and attempt, local changes and gaps. Mark unknowns explicitly. A branch name or run label cannot prove the target.
+- Group checks sharing evidence. Separate passed, failed, skipped, not run, running and cancelled outcomes. Never count an earlier run as a pass for a new version. Keep automation, merge, deployment, device tests and owner acceptance distinct.
 
 ## 2. Routine Milestone Handoff (`docs/HANDOFF.md`, overwrite ≤ 60 lines)
 Leave this file unchanged on task branches. At milestone close, only the designated integrator overwrites it after verification.
