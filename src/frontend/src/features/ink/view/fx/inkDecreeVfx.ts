@@ -9,7 +9,7 @@ import { InkMiracleState, type reshapeMiracle } from "./inkMiracleState";
 
 /** Align the first flash and camera hit with the scheduled bronze strike. */
 export class InkDecreeVfx extends InkBeatState {
-  private readonly sequence: InkDecreeSequence;
+  readonly sequence: InkDecreeSequence;
   readonly miracle = new InkMiracleState();
   private mark?: NonNullable<ReturnType<typeof inkGestureVisual>>;
   private markSec = 0;

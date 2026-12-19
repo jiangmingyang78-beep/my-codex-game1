@@ -1,5 +1,6 @@
 import { runningAudioMix, withSoundEffect } from "@/audio/audioRuntime";
-import { playProceduralCue } from "@/audio/proceduralSounds";
+import { brushCutoff, playProceduralCue } from "@/audio/proceduralSounds";
+import type { InkGesture } from "@/core/inkGestureCommand";
 import { INK_STAGES, type InkStage } from "@/features/ink/sim/inkAbilityConfig";
 import { triggerGlobalWindVacuum } from "../../../../game/audio/survivalWind";
 import {
@@ -7,6 +8,14 @@ import {
   playInkChime,
   playInkString,
 } from "./inkPhysicalSynth";
+
+export function playInkBrush(speed: number): void {
+  withSoundEffect((context, output) =>
+    playProceduralCue(context, output, "inkBrush", {
+      cutoff: brushCutoff(speed),
+    }),
+  );
+}
 
 const windLevel = (stage: InkStage) => (stage === 4 ? 0.08 : 0.025 * stage);
 
@@ -118,6 +127,11 @@ export class InkAudioEngine {
         gain: kind === "reshape" ? 1 : 0.8,
       });
     });
+  }
+
+  playGesture(gesture: InkGesture): void {
+    if (gesture === "slash") this.playBrushSweep("slash");
+    else if (gesture === "seal") this.playSealStamp(true);
   }
 
   playRewrite(stage: InkStage, flip: boolean): void {

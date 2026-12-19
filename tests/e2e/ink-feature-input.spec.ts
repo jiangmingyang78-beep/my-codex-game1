@@ -1,4 +1,5 @@
 import { expect, test } from "./browser-fixture";
+import { verifyInkChannels } from "./ink-feedback-channels";
 import { openRun } from "./ink-render-fixture";
 
 test("registered ink bindings dispatch C/V/X/R/Z and retain the E interaction", async ({ page }) => {
@@ -295,3 +296,5 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
   });
 }
+
+test("ink channels preserve consecutive strikes, brush flush and disposal", verifyInkChannels);

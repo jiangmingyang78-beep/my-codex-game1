@@ -1,6 +1,17 @@
-import { playSfx } from "../audio/sfx";
+import { type SfxName, playSfx } from "../audio/sfx";
 import { MAX_HARVEST_PITCH_INDEX } from "../audio/zzfxPresets";
 import { createHarvestCombo } from "./harvestCombo";
+
+export const burstSounds = {
+  riposte: "riposteClang",
+  ice: "iceShatter",
+  scorched: "torchFlare",
+  camp: "campChord",
+  harvest: "harvestPop",
+  bite: "fishingSplash",
+  catch: "fishingCatch",
+  build: "buildBounce",
+} as const satisfies Record<string, SfxName>;
 
 /** One pitch sequence per feedback stream. Device state stays in audioRuntime. */
 export class FeedbackAudio {
@@ -17,7 +28,11 @@ export class FeedbackAudio {
     }
   }
 
-  harvest(timeMs: number): void {
-    this.play("harvestPop", this.combo.next(timeMs));
+  harvest(timeMs?: number, material?: unknown): void {
+    if (material === "wood") this.play("materialWood");
+    this.play(
+      burstSounds.harvest,
+      this.combo.next(timeMs ?? performance.now()),
+    );
   }
 }

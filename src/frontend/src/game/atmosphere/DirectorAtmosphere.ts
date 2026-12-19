@@ -5,7 +5,7 @@ import {
 import type { RunState } from "@/core/types";
 import { DIRECTOR_CUES, directorVisual } from "@/core/vfxBridge";
 import type Phaser from "phaser";
-import { playProceduralSfx } from "../audio/sfx";
+import { AtmosphereAudio } from "../audio/atmosphereAudio";
 import type { FeatureViews } from "../features/viewFeatureRegistry";
 import { RENDER_DEPTH } from "../renderDepth";
 import { ATMOSPHERE_PRESETS } from "./atmospherePresets";
@@ -22,7 +22,7 @@ export class DirectorAtmosphere {
   }));
   private next = 0;
   private pressure = 0;
-  private soundWait = 0;
+  private readonly audio = new AtmosphereAudio();
   private wasVisible = false;
 
   constructor(scene: Phaser.Scene, views: FeatureViews) {
@@ -38,10 +38,7 @@ export class DirectorAtmosphere {
         arc.angle = mark.angle;
         arc.intensity = mark.intensity;
         arc.color = twig ? rules.frostColor : rules.paperColor;
-        playProceduralSfx(twig ? "twigSnap" : "darkFootstep", {
-          gain: 0.38 + 0.62 * mark.intensity,
-          pan: Math.cos(mark.angle) * 0.75,
-        });
+        this.audio.direction(mark);
       });
   }
 
@@ -57,12 +54,7 @@ export class DirectorAtmosphere {
     if (target !== this.pressure)
       this.pressure += (target - this.pressure) * (1 - Math.exp(-3 * sec));
     if (this.pressure < 0.0001 && !target) this.pressure = 0;
-    if (this.soundWait > 0) this.soundWait -= sec;
-    if (target > 0 && this.pressure > 0.035 && this.soundWait <= 0) {
-      playProceduralSfx("pressureHeart", { gain: this.pressure * 0.8 });
-      playProceduralSfx("pressurePine", { gain: this.pressure * 0.55 });
-      this.soundWait = rules.pulseIntervalSec;
-    }
+    this.audio.update(sec, target, this.pressure);
     this.draw(state, radius, sec);
     return (
       this.pressure *

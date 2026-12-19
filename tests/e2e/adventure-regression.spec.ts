@@ -228,3 +228,55 @@ test("combat camera and flash execute independently and release the fitted zoom"
   expect(report.quietPeak).toBeCloseTo(1.06);
   expect([report.fitted, report.recovered, report.reset]).toEqual(Array(3).fill(report.base));
 });
+
+test("scenery orders terrain, particles and chemistry audio independently", async ({ page }) => {
+  await openCombatScene(page);
+  const trace = await page.evaluate(async () => {
+    const scene = Reflect.get(window, "timingScene");
+    scene.game.loop.stop();
+    const path = "/src/audio/audioRuntime.ts";
+    const audio = await import(path);
+    audio.unlockAudioContext();
+    await audio.lifecycleAudioContext()?.resume();
+    const context: AudioContext = audio.runningAudioContext();
+    // Cross the 40 ms voice budget between events to isolate batch deduplication.
+    let now = context.currentTime;
+    Object.defineProperty(context, "currentTime", { get: () => now });
+    const scenery = scene.view.scenery;
+    const log: unknown[] = [];
+    scenery.view.terrain.apply = (event: { x: number }) => { now += 0.1; log.push(event.x); };
+    scenery.view.terrain.flush = () => log.push("flush");
+    scenery.fx.emit = ({ type, payload }: { type: string; payload: { color: string; count: number } }) =>
+      log.push([type, payload.color, payload.count ?? null]);
+    const source = context.createBufferSource.bind(context);
+    context.createBufferSource = () => {
+      log.push("sound");
+      return source();
+    };
+    const event = (type: string, x: number) => ({ type, x, y: 20, payload: { stage: 4 } });
+    scenery.holdTerrain();
+    scenery.emit([
+      ...[1, 2, 3, 4, 5].map(x => event("element.cue.steam_burst", x)),
+      event("element.cue.shatter", 6),
+      event("element.cue.flash_freeze", 7),
+    ]);
+    log.push("held");
+    scenery.flushTerrain();
+    audio.setAudioMuted(true);
+    scenery.emit([event("element.cue.steam_burst", 8)]);
+    audio.setAudioMuted(false);
+    context.createOscillator = () => {
+      log.push("device failure");
+      throw new Error("unavailable oscillator");
+    };
+    scenery.emit([event("element.cue.crystal_form", 9), event("element.cue.steam_burst", 10)]);
+    return log;
+  });
+  const steam = ["element.steam", "#f5f1df", 4];
+  expect(trace).toEqual([
+    1, steam, "sound", 2, steam, 3, steam, 4, steam, 5,
+    6, ["combat.hit", "#91cbf0", null], "sound", 7, ["combat.hit", "#b6edff", null],
+    "held", "flush", 8, steam, "flush",
+    9, ["camp.ember", "#62cbd3", 5], "device failure", 10, steam, "sound", "flush",
+  ]);
+});

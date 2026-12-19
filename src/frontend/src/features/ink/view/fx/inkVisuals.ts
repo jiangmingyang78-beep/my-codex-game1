@@ -1,18 +1,14 @@
-import type { RunState, Systems } from "@/core/types";
+import type { GameEvent, RunState, Systems } from "@/core/types";
 import type { InkStage } from "@/features/ink/sim/inkAbilityConfig";
 import type { InkWorldState } from "@/features/ink/sim/inkPolarity";
 import type Phaser from "phaser";
-import type { CombatFeelController } from "../../../../game/feedback/CombatFeelController";
 import type { InkWorldPostFX } from "../lighting/InkWorldPostFX";
 import { setInkPostFxActive } from "../lighting/inkPostFxLifecycle";
-import { inkTuning } from "../lighting/inkTuning";
-import { InkBrushSweep } from "./inkBrushSweep";
 import type { InkCameraMotion } from "./inkCameraMotion";
 import { InkCombatVfx } from "./inkCombatVfx";
-import { InkDecreeVfx } from "./inkDecreeVfx";
+import type { InkDecreeVfx } from "./inkDecreeVfx";
 import { InkFluidBridge } from "./inkFluidBridge";
 import { writeInkFrameInputs } from "./inkFrameInputs";
-import type { reshapeMiracle } from "./inkMiracleState";
 import { InkOverlay } from "./inkOverlay";
 import { InkParticles } from "./inkParticles";
 
@@ -31,19 +27,17 @@ export class InkVisuals {
   private perfectInvertFrame = false;
   readonly resonanceVfx: InkCombatVfx;
   private chromaSplitSec = 0;
-  private readonly brushSweep = new InkBrushSweep();
   private riftPulseSec = 0;
   private letterboxBoostSec = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
-    combatFeel: Pick<CombatFeelController, "triggerImpact">,
+    createBeats: () => InkDecreeVfx,
     private readonly motion: InkCameraMotion,
-    private readonly onPeakFlush: () => void,
     private readonly reducedMotion: boolean,
   ) {
     this.resonanceVfx = new InkCombatVfx(scene, reducedMotion);
-    this.beats = new InkDecreeVfx(scene, combatFeel);
+    this.beats = createBeats();
     this.preferCross =
       reducedMotion ||
       !scene.game.device.os.desktop ||
@@ -59,7 +53,6 @@ export class InkVisuals {
   }
 
   stage(x: number, y: number, hero: RunState["hero"], stage: InkStage): void {
-    this.beats.start(x, y, inkTuning.impactFlashMs, "stage");
     this.fluid.burstStage(x, y);
     this.particles.absorb(hero.x, hero.y, stage);
   }
@@ -69,48 +62,36 @@ export class InkVisuals {
     this.chromaSplitSec = 0.25;
   }
 
-  reshape(
-    x: number,
-    y: number,
-    miracle: ReturnType<typeof reshapeMiracle>,
-  ): void {
-    this.beats.start(
-      x,
-      y,
-      inkTuning.impactFlashMs * (50 / 48),
-      "reshape",
-      miracle,
-    );
+  reshape(x: number, y: number): void {
     this.fluid.burstReshape(x, y);
     this.invertFlashSec = 0.12;
-    this.brushSweep.start();
     this.letterboxBoostSec = 0.65;
   }
 
+  drawScars(payload: GameEvent["payload"], tileSize: number): void {
+    const scars = payload.scarTiles as { tx: number; ty: number }[] | undefined;
+    if (scars?.length) this.overlay.drawScarTiles(scars, tileSize);
+  }
+
+  gesture(visual: Parameters<InkDecreeVfx["gesture"]>[0]): void {
+    this.beats.gesture(visual);
+    if (visual.gesture === "seal") this.fluid.markRadianceDirty();
+  }
+
   rift(x: number, y: number): void {
-    this.beats.start(x, y, inkTuning.impactFlashMs * 0.875, "rift");
     this.fluid.burstRift(x, y);
     this.riftPulseSec = 0.45;
   }
 
-  chainBurst(x: number, y: number): void {
-    // A revert would cancel the pending reshape strike.
-    if (!this.brushSweep.active) this.beats.triggerRevert(x, y);
+  emitDeathSmoke(x: number, y: number): boolean {
+    return this.postFx !== null && this.fluid.burstDefeat(x, y);
   }
 
   perfectInvert(): void {
     this.perfectInvertFrame = !this.reducedMotion;
   }
 
-  update(
-    state: RunState,
-    sys: Systems,
-    ink: InkWorldState,
-    dash: boolean,
-    sec: number,
-    timeSec: number,
-    lantern: Readonly<{ x: number; y: number }>,
-  ): void {
+  advance(stage: InkStage, sec: number): void {
     this.resonanceVfx.update(sec);
     this.beats.advance(sec, this.reducedMotion);
     this.beats.drawGesture(sec, this.reducedMotion);
@@ -120,18 +101,20 @@ export class InkVisuals {
     this.riftPulseSec = decay(this.riftPulseSec, sec);
     this.letterboxBoostSec = decay(this.letterboxBoostSec, sec);
 
-    this.motion.advanceMatte(
-      ink.stage === 4 || this.letterboxBoostSec > 0,
-      sec,
-    );
-    this.brushSweep.update(sec, this.overlay, this.onPeakFlush);
-    const radius = this.overlay.update(
-      state,
-      sys,
-      ink,
-      timeSec,
-      this.brushSweep.active,
-    );
+    this.motion.advanceMatte(stage === 4 || this.letterboxBoostSec > 0, sec);
+  }
+
+  update(
+    state: RunState,
+    sys: Systems,
+    ink: InkWorldState,
+    dash: boolean,
+    brushing: boolean,
+    sec: number,
+    timeSec: number,
+    lantern: Readonly<{ x: number; y: number }>,
+  ): void {
+    const radius = this.overlay.update(state, sys, ink, timeSec, brushing);
     this.particles.update(state, ink.stage, sec);
     const fps = this.scene.game.loop.actualFps;
     const tier = this.fluid.updateQuality(fps, state, sys, sec);
@@ -184,7 +167,7 @@ export class InkVisuals {
       u,
       ink,
       radius,
-      dash || this.brushSweep.active,
+      dash || brushing,
       timeSec,
       this.reducedMotion ? +(ink.stage === 4) : this.motion.letterbox,
     );

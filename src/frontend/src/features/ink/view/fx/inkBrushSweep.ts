@@ -39,7 +39,7 @@ export class InkBrushSweep {
 
   update(
     sec: number,
-    overlay: { brush(progress: number): void },
+    overlay: { brush(progress: number): void } | undefined,
     flush: () => void,
   ): void {
     if (!this.active) return;
@@ -49,7 +49,7 @@ export class InkBrushSweep {
       this.flushPending = false;
       flush();
     }
-    overlay.brush(progress);
+    overlay?.brush(progress);
   }
 }
 

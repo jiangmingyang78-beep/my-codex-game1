@@ -4,7 +4,7 @@ import type { VfxEvent } from "@/core/vfxBridge";
 import { RIPOSTE_BURST } from "@/systems/combat/riposteElements";
 import type { SfxName, playSfx } from "../audio/sfx";
 import type { CombatFeelController } from "./CombatFeelController";
-import { FeedbackAudio } from "./FeedbackAudio";
+import { FeedbackAudio, burstSounds } from "./FeedbackAudio";
 import { FeedbackParticles } from "./FeedbackParticles";
 import { COMBAT_FEEL_PRESETS } from "./combatFeelPresets";
 import type { Point } from "./springTween";
@@ -23,7 +23,7 @@ export class JuiceBus {
   }
 
   emitRiposteBurst(at?: Point): void {
-    this.audio.play("riposteClang");
+    this.audio.play(burstSounds.riposte);
     this.feel?.triggerImpact(65, COMBAT_FEEL_PRESETS.shake.kill, 0.035);
     this.particles.guard(at);
   }
@@ -33,7 +33,7 @@ export class JuiceBus {
     elements: readonly unknown[],
   ): void {
     const { hitstopMs, zoomAmount } = RIPOSTE_BURST;
-    this.audio.play("riposteClang");
+    this.audio.play(burstSounds.riposte);
     this.feel?.triggerImpact(
       hitstopMs,
       COMBAT_FEEL_PRESETS.shake.kill,
@@ -41,11 +41,11 @@ export class JuiceBus {
       true,
     );
     if (elements.includes("ice")) {
-      this.audio.play("iceShatter");
+      this.audio.play(burstSounds.ice);
       this.particles.ice(at);
     }
     if (elements.includes("scorched")) {
-      this.audio.play("torchFlare");
+      this.audio.play(burstSounds.scorched);
       this.particles.scorched(at);
     }
     if (elements.includes("water")) this.particles.steam(at);
@@ -58,27 +58,27 @@ export class JuiceBus {
   }
 
   emitCampEntered(at: Point): void {
-    this.audio.play("campChord");
+    this.audio.play(burstSounds.camp);
     this.particles.camp(at);
   }
 
   emitHarvestPickup(comboIndex: number, at: Point): void {
-    this.audio.play("harvestPop", comboIndex);
+    this.audio.play(burstSounds.harvest, comboIndex);
     this.particles.harvest(at, 2);
   }
 
   emitFishingBite(at: Point): void {
-    this.audio.play("fishingSplash");
+    this.audio.play(burstSounds.bite);
     this.particles.fishingBite(at);
   }
 
   emitFishingCatch(at: Point): void {
-    this.audio.play("fishingCatch");
+    this.audio.play(burstSounds.catch);
     this.particles.fishingCatch(at);
   }
 
   emitBuildCompleted(at: Point): void {
-    this.audio.play("buildBounce");
+    this.audio.play(burstSounds.build);
     this.particles.build(at);
   }
 
@@ -124,10 +124,9 @@ export class JuiceBus {
     } else if (event.type === EVT.boonSelected) {
       if (name) this.audio.play(name);
       this.particles.boon(at);
-    } else if (name === "gather") {
-      if (event.payload.material === "wood") this.audio.play("materialWood");
-      this.emitHarvestChain();
-    } else if (event.type === EVT.itemPicked && name === "pickup")
+    } else if (name === "gather")
+      this.audio.harvest(undefined, event.payload.material);
+    else if (event.type === EVT.itemPicked && name === "pickup")
       this.emitHarvestChain(at);
     else if (name) this.audio.play(name);
   }
