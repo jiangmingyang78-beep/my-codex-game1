@@ -89,28 +89,31 @@ export function emitToast(t: FeedbackToast): void {
   }
 }
 
-/** Distribute rule events as two-channel light hints and program-based sound effects. */
+/** First pass. Keep toasts in event order and finish bursts before scenery. */
 export function presentEvents(
   events: readonly GameEvent[],
   sys: Systems,
   juice: JuiceBus,
 ): void {
-  let played = false;
-  const guardBreaks: GameEvent[] = [];
+  let hitScheduled = false;
+  const guardBreaks: { event: GameEvent; sound: Feedback["sfx"] }[] = [];
   for (const e of events) {
     const fb =
       describePressureFeedback(e, sys) ??
       describeCombatFeedback(e, sys) ??
       describeInteractionFeedback(e, sys) ??
       describe(e, sys);
-    if (!fb) continue;
-    if (fb.toast) emitToast(fb.toast);
-    if (fb.sfx && !(played && fb.sfx === "hit")) {
-      if (fb.sfx === "guard_break") guardBreaks.push(e);
-      else juice.playEventSound(fb.sfx, e);
-      played = played || fb.sfx === "hit";
+    if (fb?.toast) emitToast(fb.toast);
+    if (e.type === EVT.bossStaggered) {
+      guardBreaks.push({ event: e, sound: fb?.sfx });
+      continue;
     }
+    if (fb?.sfx === "hit") {
+      if (hitScheduled) continue;
+      hitScheduled = true;
+    }
+    juice.dispatchEvent(e, fb?.sfx);
   }
-  // A guard break takes precedence over the weaker parry impact from the same tick.
-  for (const event of guardBreaks) juice.playEventSound("guard_break", event);
+  // The last immediate zoom wins over weaker impacts from the same output.
+  for (const { event, sound } of guardBreaks) juice.dispatchEvent(event, sound);
 }
