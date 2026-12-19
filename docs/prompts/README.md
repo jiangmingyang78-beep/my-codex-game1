@@ -4,20 +4,22 @@ Use [AGENTS.md](../../AGENTS.md) for authority and integration and the [handoff 
 
 ## Start
 
-> In jiangmingyang78-beep/my-codex-game1 read AGENTS.md and `docs/prompts/<id>.md` at taskSha. Confirm the assignment, original baseSha and relevant current refs.
+> In jiangmingyang78-beep/my-codex-game1 read AGENTS.md and `docs/prompts/<id>.md` at taskSha. Confirm the assignment, original baseSha and relevant current refs. Verify that the applicable instructions actually loaded. Read missing sources directly.
 
 - Existing task on main — use its pinned revision and check current decisions.
 - First dispatch — follow the owner's assignment. Include the English task and pack in the same draft. Share its head as taskSha and keep the original base. No preliminary main write.
-- Existing draft — reuse it. Check owner, scope, base and head. Read the pinned task and pack. Trace only changes that could affect the next decision. Expand if evidence conflicts or is missing.
+- Existing draft — reuse it. Check owner, scope, base and head. Read the pinned task and pack. Revalidate earlier evidence against current sources. Investigate changes, contrary evidence and gaps under AGENTS.md before judging impact.
 
 ## English task template
+
+Link shared rules instead of copying them. Include only task-specific details and necessary version or evidence links.
 
 ~~~text
 Objective and acceptance evidence:
 Allowed files and required inputs at baseSha:
-Locked interfaces and exclusions:
+Role, explicit task grants, locked interfaces and exclusions:
 Specific checks and expected results:
-External blockers and affected steps:
+Deliverables, external blockers and affected steps:
 ~~~
 
 ## Optional role instructions
@@ -27,7 +29,7 @@ Choose only the roles needed. Apply the constitution's independent review requir
 - Lead — share one baseline and file assignments, integrate returned diffs and verify the combined candidate.
 - Implementation contributor — return the assigned diff, evidence and gaps without pushing, merging or deploying. Without write access, supply an applicable patch from verified source.
 - Researcher — read only. Return sources, counterexamples and applicability.
-- Reviewer — inspect the specified headSha read-only. Return findings citing paths, lines and runs. For player-facing changes follow [Prompt R](../EMBERWOOD_ROADMAP_v2.3.md) under [constitution](../THEME_CONSTITUTION.md) §§0 and 9.
+- Reviewer — inspect the specified headSha read-only. Bind the [report and re-review](../HANDOFF_PROTOCOL.md#independent-review) to the actual reviewed revision. Cite paths, lines and runs. For player-facing changes follow [Prompt R](../EMBERWOOD_ROADMAP_v2.3.md) under [constitution](../THEME_CONSTITUTION.md) §§0 and 9.
 
 ## Resume or transfer
 
@@ -41,5 +43,6 @@ Draft and review headSha: <URL> @ <headSha>
 Role, allowed scope, exclusions and locks: <details>
 Handoff: docs/handoffs/pack-<id>.md @ <headSha or other pinned revision>
 Verified: <evidence link, testedSha, environment, scope and result>
+Prior report and reviewed SHA if applicable: <permanent link and revision>
 Gaps, concurrent owners and next action: <details>
 ~~~
