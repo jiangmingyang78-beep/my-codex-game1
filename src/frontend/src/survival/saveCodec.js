@@ -19,6 +19,7 @@ import {
   landmarkId,
   normalizeLandmarks,
 } from "../systems/survival/landmarks.ts";
+import { readPlantLoot } from "../systems/survival/plantSystem.ts";
 import { readPeacefulVisit } from "../systems/survival/raidSpawn.ts";
 import { readSupplyLedger } from "../systems/survival/supplyRoutes.ts";
 import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.ts";
@@ -143,6 +144,7 @@ export function createSaveCodec({
       }
     }
     const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
+    data.plantLoot = readPlantLoot(seed, data.plantLoot);
     data.myth = readMythState(data.myth);
     state.survival = data;
     const layers = deserializeWorld(state.worldGrid);

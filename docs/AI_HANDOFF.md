@@ -1,3 +1,37 @@
+# P0 · 生存模式植物掉落与视觉随机数隔离
+
+**任务与基线**  从本地 main 的 a6d6e66 建立 codex/survival-rng-isolation。接手时本地落后 origin/main 两次提交，最近三次为 a6d6e66、3209292、97d11cb。无已跟踪差异。原有未跟踪的 docs/EMBERWOOD_ROADMAP_v2.3.md、docs/NARRATIVE_SPINE.md、docs/THEME_CONSTITUTION.md 未动。P0 变更独立提交到工作分支。
+
+**本次变更**  以下源码路径相对 src/frontend/src/。systems/survival/plantSystem.ts 提供游标读取函数，内部 harvestPlantAt 必须接收 RNG。survival/ 下的 newSurvivalWorld.js、saveCodec.js、survivalRunContext.d.ts 确定状态所有权，farmCultivatedTools.js、farmCoordinates.js 接入掉落流，save.js 隔离空白种子的世界编号。tests/survivalPlantRng.test.js 新增 6 项测试，tests/fixtures/survivalFarm.js 复用 tests/survivalBatch5c.test.js 的 Canvas 初始化。更新本记录和 docs/HANDOFF.md。
+
+**复现与验收**  在仓库根用 Node 22 运行 `node tests/run-unit-tests.mjs tests/survivalPlantRng.test.js`。复核旧行为可在 a6d6e66 的独立副本仅加入两个新增测试文件，将测试文件临时截到首项末尾后运行同一命令。对每个种子 1–100 创建独立世界，生成 stage 2、剩余 1 HP 的 frost_pine。仅在测试中用 createRng(seed) 控制 Math.random，并在 finally 恢复。比较直接执行 actSurvival(cell, "chopPlant") 与先执行 leafBurst(50, 50, 3) 后的地面掉落。两种粒子路径均应为 0 组差异，跨种子应有变化。
+
+| 插入的视觉操作 | 修复前掉落不同 | 修复后掉落不同 |
+| --- | ---: | ---: |
+| createParticleEmitters，spawn 为空操作 | 96/100 | 0/100 |
+| createSurvivalParticles，实际创建粒子 | 91/100 | 0/100 |
+
+完整路径每片叶子还会抽取 seed 和 rot。两个入口原先都遗漏 RNG，导致 rollDrops 与粒子共同读取 Math.random。现有 hand 经 interactWithHand，gather 经 harvestPlant，二者汇入 harvestCrops → harvestCropChain → harvestPlantAt。砍树、清桩和挖掘经 actChopPlant → chopPlantAt。rollDrops 仍按原表先判概率，再按需取数量。固定麦收、野采、松树桩和幼树返种不耗随机数。
+
+**存档与锁定接口**  initializeSurvivalEntrySession 创建运行环境，changeMode 选择已恢复的 survival 或 makeDefaultSurvival。每次操作取当前世界，不能把游标缓存到页面或工厂。serializeSave 的 dynamic 和 convertSurvivalSave 的展开保留 survival.plantLoot.rng。v6 世界分片、生存载荷 v8、存储键、地图代次和试玩代次均不变。缺失或非法游标从种子派生，经典无种子档取 0，合法 uint32 包括 0 原样续接。旧版全局序列从未存档，无法复原。随机世界编号用 crypto.getRandomValues 抽取 uint32 并沿用查重，显式种子和生成规则不变。天气、冰钓、冒险、林缘、设备解锁与回放保持原协议。
+
+**关键源码摘录**
+
+```ts
+const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
+data.plantLoot = readPlantLoot(seed, data.plantLoot);
+```
+
+两个生产入口都将 `() => drawIsolatedStream(survival.plantLoot)` 传入原有 RNG 参数。流名固定为 `survival/plantLoot`，不修改 core/rngStreams.ts 的冒险域列表。公开底层函数继续兼容省略 RNG 的旧调用，新增玩法入口必须显式注入。
+
+**验证**  Node 22.23.5、pnpm 10.26.1。按顺序执行 typecheck、check、depcruise、validate:data、check:hygiene、test、build，最终全部通过。1,257 项单测全过，含 3 条黄金回放、设备进度、分片迁移与 6 项新增测试。依赖检查无新增违规，原有 37 项按既有配置忽略。SWC 使用本机账户缓存，Pages 离线测试需在当前进程 PATH 加入 Git Bash 和 .cache/integration-tools 下的 jq。Knip 使用 KNIP_DISABLE_RAW_TRANSFER=1 通过，保留 6 条配置提示。check:production 和 check:bundle 通过。
+
+- `pnpm exec playwright test survival-tree-feedback survival-crop-pickup-flight survival-farming-first-steps survival-seed-preview survival-action-save-retry world-transitions` 通过 25/25，覆盖掉落回执、麦收、种植、种子预览、保存重试、设备英雄解锁与跨模式往返。
+- `pnpm exec playwright test -c playwright.gate.config.ts` 通过 6/6，覆盖桌面和横屏触控模拟的三个入口。
+- 未跑远端 CI 全矩阵或实体触屏。保留旧版 adventureGear.js 的宝箱逻辑，combatInteract.js 在生存分支提前返回。未改动战斗反馈。下阶段新增掉落调用时复用当前世界游标，避免从视觉回调抽取玩法随机数。
+
+---
+
 # PR #52 · Stage D 冲突处理
 
 起点 605a094，工作区干净。接入 main 97d11cb 后有 8 个冲突文件。保留 commands.ts 导出，移动实现沿用 `step(state: ForestState, delta: Point, asDeer = false)`。绘制缓存同时处理鹿、足迹、东岸水流和路径预览。保留营地两处绘制与三入口、存档契约。

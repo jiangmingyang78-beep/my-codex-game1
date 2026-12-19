@@ -5,6 +5,7 @@ import { readMythState } from "../systems/myth/mythState.ts";
 import { readWinterNeeds } from "../systems/survival.ts";
 import { readCampfireStoryState } from "../systems/survival/campfireEvents.ts";
 import { CAMP_LANDMARK } from "../systems/survival/landmarks.ts";
+import { readPlantLoot } from "../systems/survival/plantSystem.ts";
 import { readPeacefulVisit } from "../systems/survival/raidSpawn.ts";
 import { readSupplyLedger } from "../systems/survival/supplyRoutes.ts";
 import {
@@ -41,6 +42,7 @@ export function createSurvivalWorldInitializer({
       : initialStock;
     return {
       seed,
+      plantLoot: readPlantLoot(seed),
       generationVersion: CURRENT_SURVIVAL_GENERATION,
       myth: readMythState(),
       encounterProgress: encounterProgressForSave(null),

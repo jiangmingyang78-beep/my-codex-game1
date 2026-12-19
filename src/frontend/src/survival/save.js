@@ -191,7 +191,7 @@ export function createSurvivalSave(deps) {
   function randomWorldId() {
     let id;
     do {
-      id = String(Math.floor(Math.random() * worldIdLimit));
+      id = String(crypto.getRandomValues(new Uint32Array(1))[0]);
     } while (knownWorlds.has(id));
     return id;
   }

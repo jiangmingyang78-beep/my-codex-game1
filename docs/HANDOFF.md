@@ -1,3 +1,17 @@
+# P0 · 生存模式随机数隔离
+
+Codex 在本地 main a6d6e66 上建立 codex/survival-rng-isolation。P0 独立提交到工作分支，保留原有三份未跟踪设计文档。详见 [AI 交接](AI_HANDOFF.md)。
+
+- 源码相对 src/frontend/src/，星号表示至少 240 行。systems/survival/plantSystem.ts 239。
+- survival/ 下 farmCoordinates.js 203、farmCultivatedTools.js 238、newSurvivalWorld.js 79、save.js 269*、saveCodec.js 209、survivalRunContext.d.ts 147。
+- tests/ 下新增 fixtures/survivalFarm.js 121、survivalPlantRng.test.js 198，复用夹具后 survivalBatch5c.test.js 152。交接文件为 docs/AI_HANDOFF.md 和 docs/HANDOFF.md。
+- 种子 1–100 的成熟松树末击对照中，插入三片落叶导致的掉落差异从仅发射器 96/100、完整粒子 91/100 均降为 0/100。连续操作、固定掉落、挖掘、连收、新旧档和世界切换已验证。
+- 锁定 survival.plantLoot.rng、域名 survival/plantLoot 和两个公开 RNG 注入参数。世界创建或恢复时分配游标，固定掉落不推进。v8 载荷、v6 分片、地图与回放协议不变。缺失或非法游标按种子初始化，经典档取 0，无法恢复旧全局序列。
+- 七项检查通过，单测 1,257/1,257，Knip、生产入口与体积检查通过。 浏览器专项 25/25，三入口 Chromium 桌面及横屏触控模拟 6/6。
+- 未跑远端 CI 或真机。后续新增采收入口须传当前世界游标，避免沿用公开函数的 Math.random 默认值。战斗反馈未动。
+
+## 历史交接
+
 # Stage D cutover
 
 ## PR #52 · 接入 97d11cb
