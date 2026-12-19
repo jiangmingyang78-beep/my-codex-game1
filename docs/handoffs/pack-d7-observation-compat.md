@@ -1,0 +1,52 @@
+# D7 · Canal observation compatibility
+
+[Task](../prompts/d7-observation-compat.md) · work/d7-observation-compat → main · reviewer pending
+baseSha `632e15d6a8d7252db32d23ed4dbd3999f31b4020` · [owner hold](../OWNER_DECISIONS.md#task-09) · [N0 evidence](../audits/N0_SOURCE_ALIGNMENT.md)
+
+## Recommendation for the owner
+
+Keep v6 unchanged. For any later graph, separate a recorded visit from the world state at that
+visit. Show only facts with sufficient evidence. Leave individual sightings unknown when the
+record cannot prove them. Do not infer a herd sighting, coordinates or a water reading from a
+canal observation. This review does not approve a new event or implement F1.
+
+## Existing contract and reproduced cases
+
+- [Input](../../src/frontend/src/adapters/futureAdapter.ts#L62-L79) requires the east bank, a future
+  trip and one command per departure. [The event](../../src/frontend/src/timeline/types.ts#L35-L74)
+  does not persist proximity, a water value or a herd path.
+- [Travel receipt](../../src/frontend/src/adapters/campActions.ts#L113-L139) uses the last return and its
+  preceding trip. Restored describes repair before return. Observation describes a canal event.
+  Neither flag alone proves the player saw flowing water. Preserve both historical meanings.
+- In the [test](../../tests/canalObservationHistory.test.ts), departure 4, observation 5 and return 6
+  precede repair 7. The old receipt stays observed and unrepaired. Current flow is true.
+  Returning without looking produces no second observation. A real revisit at 9 has a new ID.
+  Replaying through each observation yields false then true, despite the identical camp day.
+- Use the validated same-world prefix through the specific seq for historical state. Never
+  backfill it from today's projection. [Echoes](../../src/frontend/src/timeline/projections/visualEchoes.ts)
+  can also come from legacy past.repair. A restored echo alone is not a camp repair receipt.
+- [Validation](../../src/frontend/src/timeline/validate.ts#L101-L151) rejects extra water fields.
+  [Recovery](../../src/frontend/src/timeline/events.ts#L119-L156) checks IDs, sequence, world and parent
+  existence. It does not certify trip provenance. With the dry fixture, substituting e:2 (plans)
+  as the observation parent, a legacy command ID or ridge as zone separately still restored and
+  yielded observation=true in local probes. These are synthetic histories, not live player traces.
+- Require a matching future trip, valley, canonical observation identity and consistent parent
+  evidence before attaching trip-specific inferences. Treat ambiguous records as unknown without
+  deleting them or invalidating old saves. Do not use command identity as proof of visual perception.
+- [v6 reader](../../src/frontend/src/adapters/storage/manifest.ts#L102-L152) rebuilds the journal and
+  compares receipts and transaction IDs. Avoid rewriting its schema or synthesizing old observations.
+  A new versioned signal could capture richer facts only for future visits, with a separate owner
+  decision, identity, replay, migration and rollback review. A silent payload extension fails today.
+- Reference: [bounded event reads](https://github.com/commanded/eventstore/blob/master/guides/Usage.md).
+  Only the historical replay principle transfers. No new dependency or performance claim.
+
+## Changes and validation
+
+- tests/canalObservationHistory.test.ts (124), docs/prompts/d7-observation-compat.md (10)
+- docs/handoffs/pack-d7-observation-compat.md (52), docs/AI_HANDOFF.md (6831, +1 only)
+- Local Windows Node 22.23.5, 31 base blobs verified by Git object hashes plus the new test.
+  Node test runner with temporary TS transform and alias/JSON resolution, no production changes.
+  Four new tests and nine forestFutureDeer tests passed, including all four repair/felling histories.
+  Journal JSON and receipts exercised. No full manifest round trip, browser or device claim here.
+- Standard reproduction: node tests/run-unit-tests.mjs tests/canalObservationHistory.test.ts tests/forestFutureDeer.test.ts
+  (also includes nestedContent via the normal runner). Hosted evidence belongs in the PR.
