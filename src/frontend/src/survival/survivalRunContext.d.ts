@@ -50,6 +50,7 @@ export interface SurvivalRunContext extends SurvivalWiredApis {
   lighting: Imports["dayStages"][number];
   survival: {
     seed: number;
+    plantLoot: { rng: number };
     age: number;
     myth: import("../systems/myth/mythState").MythState;
     raid?: { stage: string };

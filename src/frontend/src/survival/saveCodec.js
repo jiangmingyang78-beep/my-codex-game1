@@ -19,6 +19,10 @@ import {
   landmarkId,
   normalizeLandmarks,
 } from "../systems/survival/landmarks.ts";
+import {
+  createPlantLoot,
+  readPlantLoot,
+} from "../systems/survival/plantSystem.ts";
 import { readPeacefulVisit } from "../systems/survival/raidSpawn.ts";
 import { readSupplyLedger } from "../systems/survival/supplyRoutes.ts";
 import { CURRENT_SURVIVAL_GENERATION } from "../systems/survival/survivalBiomes.ts";
@@ -128,6 +132,13 @@ export function createSaveCodec({
       return null;
     }
 
+    // Only the existing pre-v8 migration can initialize a missing cursor.
+    const plantLoot =
+      version < SAVE_VERSION && loaded.plantLoot === undefined
+        ? createPlantLoot(seed)
+        : readPlantLoot(loaded.plantLoot);
+    if (!plantLoot) return null;
+
     loaded.seed = seed;
     loaded.generationVersion = generation;
     // Version 1 recorded elapsed time when each stage lasted half as long.
@@ -143,6 +154,7 @@ export function createSaveCodec({
       }
     }
     const data = version >= 6 ? convertSurvivalSave(loaded, false) : loaded;
+    data.plantLoot = plantLoot;
     data.myth = readMythState(data.myth);
     state.survival = data;
     const layers = deserializeWorld(state.worldGrid);
