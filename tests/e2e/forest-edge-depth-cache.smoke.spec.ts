@@ -5,6 +5,14 @@ test("Forest Edge rebuilds prop depth only for a changed game snapshot", async (
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
+    // Keep the map and its offscreen layers on readback-friendly 2D surfaces.
+    const prototype = HTMLCanvasElement.prototype;
+    prototype.getContext = new Proxy(prototype.getContext, {
+      apply(target, canvas, args) {
+        if (args[0] === "2d") args[1] = { ...args[1], willReadFrequently: true };
+        return Reflect.apply(target, canvas, args);
+      },
+    });
     const probe = {
       depthSorts: 0,
       frames: 0,
