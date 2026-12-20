@@ -30,7 +30,7 @@ for (const file of [
   const source = new URL("../src/frontend/src/data/" + file + ".json", import.meta.url);
   const data = JSON.parse(readFileSync(source, "utf8"));
   for (const [key, value] of Object.entries(data)) {
-    if (key === "title" || typeof value !== "object") continue;
+    if (key === "title" || typeof value?.en !== "string" || typeof value.zh !== "string") continue;
     markers.add(value.en);
     markers.add(value.zh);
   }
