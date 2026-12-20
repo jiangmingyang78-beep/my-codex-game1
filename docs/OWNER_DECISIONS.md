@@ -57,11 +57,13 @@ This follow-up authorizes neither a new event or save format nor changes to prod
 
 ### F0-E semantic parents
 
-Effective 2026-12-19. After #80 merged, the owner approved A, B and C for F0-E. A and B apply until revised. C applies only to this task.
+Effective from the owner's confirmation on 2026-12-20 following the final review of [PR #81](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/81) at [`57738d997284ea64b9609ea588189b39c5d57642`](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/57738d997284ea64b9609ea588189b39c5d57642). The owner stated “确认采纳报告中的 A、B、C 三项裁决，自本次确认起生效，不追溯此前授权。” A and B apply until revised. C is limited to this candidate.
 
-- **A — Family rules.** Adopt the [parent table](F0_EVENT_BASELINE.md#parent-relationships-by-family). Discovery and observation may reference their respective current departures. Canal construction may reference the earlier sluice discovery. An observation with a parent and an `observe:` command must also match the departure transaction and day, valley and canal. The other nine families forbid a parent. D7 evidence limits remain in force.
+The [earlier entry](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/57738d997284ea64b9609ea588189b39c5d57642/docs/OWNER_DECISIONS.md#L58-L64) attributed approval to 2026-12-19. The original source for that attribution remains unverified. This concerns the timing and scope of prior authorization and does not establish any defect in A–C. The present confirmation has no retroactive effect.
+
+- **A — Family rules.** Adopt the [parent table](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/57738d997284ea64b9609ea588189b39c5d57642/docs/F0_EVENT_BASELINE.md#parent-relationships-by-family). Discovery and observation may reference their respective current departures. Canal construction may reference the earlier sluice discovery. An observation with a parent and an `observe:` command must also match the departure transaction and day, valley and canal. The other nine families forbid a parent. An absent parent does not authenticate a sighting. D7 evidence limits remain in force.
 - **B — Atomic rejection and data protection.** Apply the rules to first deliveries during command dispatch, journal restore and v6 reconstruction. Honor identical retries before checking the current trip. Reject the entire invalid batch. Preserve original data and any previously recoverable state. Do not sort, drop, clear, rewrite or overwrite invalid history. The [current-build policy](#development-builds-and-saves) still applies.
-- **C — Implementation scope.** Authorized timeline validation, tests, fixtures, contract documentation and handoff, an isolated branch, commits, push, draft PR and observation of automatic CI. Keep event types, save format and quality gates unchanged. No F1 implementation, merge, deployment, release, force push, direct main write or manual CI runs or reruns. Approval of these rules does not establish acceptance of the implementation.
+- **C — Review scope.** Include the candidate’s existing timeline validation, tests, fixtures, contract documentation and handoff in the scope for acceptance review. Event types, save format and quality gates remain unchanged. This decision does not sign off F0-min, approve a merge or authorize F1 implementation.
 
 ## Pending owner confirmation
 
