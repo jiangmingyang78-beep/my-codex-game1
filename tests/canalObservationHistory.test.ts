@@ -3,6 +3,7 @@ import test from "node:test";
 import { campReceipt } from "@/adapters/campActions";
 import { eastProjection, futureAdapter, observeCanal, readFuture } from "@/adapters/futureAdapter";
 import { eastBank } from "@/features/forestEdge/sim/deer";
+import { traceGraph } from "@/timeline/projections/traceGraph";
 import { commitDescent, dispatch, type Journal, newWorld, progressOf, restoreJournal } from "@/timeline/events";
 
 const camp = { era: "present", kind: "survivor" } as const;
@@ -61,6 +62,40 @@ function reload(world: Journal) {
   assert.deepEqual(copy.events, world.events);
   return copy;
 }
+
+test("Trace graph keeps four camp snapshots neutral and binds water to the observed trip", () => {
+  const start = newWorld(base.worldId);
+  const plans = withPlan();
+  const fixed = repair(plans);
+  const seen = visit(fixed, "east", true);
+  const felled = dispatch(start, [{ ...base, commandId: "tree", kind: "present.fell", amount: 1 }]);
+  const dry = visit(plans, "dry", true);
+  const cases = [
+    [start, ["未发现", "未发现", "未发现"]],
+    [plans, ["已亲见", "传闻", "未发现"]],
+    [fixed, ["已亲见", "已亲见", "传闻"]],
+    [seen, ["已亲见", "已亲见", "已亲见"]],
+    [felled, ["未发现", "已亲见", "未发现"]],
+    [visit(fixed, "away", false), ["已亲见", "已亲见", "传闻"]],
+    [repair(dry), ["已亲见", "已亲见", "已亲见"]],
+  ] as const;
+  for (const [world, expected] of cases) {
+    const snapshot = JSON.stringify(world.events);
+    const nodes = traceGraph(world);
+    assert.deepEqual(nodes.map(n => n.label.zh), expected);
+    assert.deepEqual(traceGraph(reload(world)), nodes);
+    assert.equal(JSON.stringify(world.events), snapshot);
+    assert.doesNotMatch(JSON.stringify(nodes),
+      /\b(good|bad|right|wrong|correct|incorrect|pollution|save|rescue|because|therefore|should)\b|好|坏|正确|错误|污染|拯救|因此|所以|应该/i);
+  }
+  assert.match(traceGraph(seen)[2].notes[1].en, /flowing/);
+  assert.match(traceGraph(repair(dry))[2].notes[1].en, /dry/);
+  assert.match(traceGraph(felled)[1].notes[0].en, /tree cutting/);
+  for (const change of [{ zone: "ridge" }, { commandId: "observe:other" }]) {
+    const altered = seen.events.map(e => e.kind === "future.observe" ? { ...e, ...change } : e);
+    assert.equal(traceGraph(restoreJournal(seen.worldId, altered))[2].status, "rumor");
+  }
+});
 
 test("A later repair changes the east bank but cannot rewrite a dry trip receipt", () => {
   const dry = visit(withPlan(), "first", true);

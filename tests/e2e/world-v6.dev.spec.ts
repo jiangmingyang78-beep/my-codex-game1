@@ -1,6 +1,46 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./browser-fixture";
 
+test("Camp trace graph is absent by default and read-only in the enabled fixture", async ({ page }) => {
+  const graph = page.getByRole("button", { name: "Trace graph", exact: true });
+  await page.goto("./?launch=new_world");
+  await page.getByText("Four Signs Dais", { exact: true }).waitFor();
+  await expect(graph).toHaveCount(0);
+  // Only this Playwright page receives the enabled Vite module. No client override.
+  await page.route("**/core/features/flags.ts*", async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    expect(source).toContain("const graph = false");
+    await route.fulfill({ response, body: source.replace("const graph = false", "const graph = true") });
+  });
+  await page.reload();
+  await graph.waitFor();
+  const history = () => page.evaluate(async () => {
+    const { recent, worldKey } = await import("/src/adapters/worldMenu.ts");
+    const id = localStorage.getItem(recent);
+    if (!id) throw new Error("Missing camp world");
+    const raw = localStorage.getItem(worldKey(id) + ":manifest");
+    if (!raw) throw new Error("Missing camp manifest");
+    return JSON.parse(raw).data.events;
+  });
+  const before = await history();
+  await page.setViewportSize({ width: 740, height: 360 });
+  await graph.click();
+  const panel = page.getByRole("dialog", { name: "Trace graph" });
+  await expect(panel.getByText("Undiscovered")).toHaveCount(3);
+  const future = panel.getByRole("button", { name: /Future.*Undiscovered/ });
+  await future.click();
+  await expect(future).toHaveAttribute("aria-pressed", "true");
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expect(panel.getByText("No entry yet.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await graph.click();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await history()).toEqual(before);
+});
+
 async function start(page: Page, fallback = false) {
   await page.route("**/storage-v6", (r) =>
     r.fulfill({ contentType: "text/html", body: "<!doctype html><title>V6</title>" }),

@@ -1,8 +1,10 @@
 // Only gate additions. Never gate knowledge, blueprints, history, the eastern
 // beacon, night wolves, deer noncombat, existing equipment or combat.
 // Each entry lists its owning workstream, purpose and planned removal gate.
+// Keep the disabled panel out of production chunks, including lazy chunks.
+export const graph = false; // F1 provenance team: graph UI. Remove at F1 acceptance.
 const defaults = Object.freeze({
-  graph: false, // F1 provenance team: graph UI. Remove at F1 acceptance.
+  graph,
   ancientTree: false, // F2 ecology team: ancient tree. Remove at F2 acceptance.
   lighthouse: false, // F3 ending team: star alignment. Remove at F3 acceptance.
   bird: false, // G2 fauna team: bird encounters. Remove at G2 acceptance.

@@ -1,0 +1,15 @@
+{
+  "id": "cellar",
+  "era": "past",
+  "eraQuestion": "What led to the disaster?",
+  "crossEraEcho": "canal",
+  "revealId": "B2",
+  "title": {
+    "en": "Old cellar",
+    "zh": "旧地窖"
+  },
+  "plans": {
+    "en": "Notches on the canal plans mark winter releases. The gate is welded shut.",
+    "zh": "水渠图纸上的刻痕标着冬季放水时节。闸门被焊死了。"
+  }
+}
