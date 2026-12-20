@@ -24,6 +24,7 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
   // Keep stage IV drain from ending the run while Playwright observes the HUD.
   // adventure-ink-defeat.smoke.spec.ts covers lethal drain and backlash separately.
   await restoreFromActiveRun(page, {
+    importControls: "keyboard",
     elapsed: 24,
     weather: "clear",
     hero: { hp: 6, light: 100, invulnerableSec: 25 },

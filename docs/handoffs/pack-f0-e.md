@@ -4,7 +4,6 @@
 [Owner decisions A–C](../OWNER_DECISIONS.md#f0-e-semantic-parents) · [Family rules](../F0_EVENT_BASELINE.md#parent-relationships-by-family) · [Prior pack](pack-f0-d.md)
 
 ## Delivery
-
 - src/frontend/src/timeline/events.ts (271) resolves parents against the verified prefix after retry comparison. The last settlement and active form identify the open trip. Validated discoveries currently identify only the valley sluice.
 - tests/semanticParents.test.ts (158) covers all 12 families, explicit and omitted parents, identical retries across visits and invalid tails.
 - tests/eventBaseline.test.ts (295) moves the unrelated plans parent from readable input to v6 rejection. It checks stored bytes, cold reads, corrected return and refusal to overwrite a checksummed invalid world.
@@ -13,7 +12,6 @@
 - No writer, public type, v6 format, graph, player content, workflow or gate change. A wrong parent blocks recovery even with a valid checksum. Preserve the source for investigation. No repair or migration.
 
 ## Local evidence
-
 Linux, Node 22.24.0, pnpm 10.26.1, base plus candidate changes before commit. Standard unit runner automatically includes nestedContent.
 - Focused 85/85 via node tests/run-unit-tests.mjs with tests/{semanticParents,eventBaseline,canalObservationHistory,forestFutureDeer,timelineRecovery,worldV6,worldV6Codecs,worldHistoricalAuthorization,timeline,eraCommands,presentCamp,goldenTapes}.test.ts.
 - Supplemental strict tsc including all four changed tests passed in a disposable copy. Full pnpm test discovered all ten new cases and passed 1324/1324.
@@ -22,7 +20,6 @@ Linux, Node 22.24.0, pnpm 10.26.1, base plus candidate changes before commit. St
 - See the draft for final hygiene, head, integration candidate, automatic checks and scope. No manual Actions.
 
 ## Disposable failure probes
-
 Run the same unit runner with semanticParents, eventBaseline, timeline and timelineRecovery. Base production plus final tests failed 11 of 44. Candidate passed 44/44 before and after single mutations to events.ts. All 15 mutations triggered assertion failures.
 - Accept any existing ID (11 failures), superseded visit (2), closed trip (2), arbitrary blueprint (1) or parents on the five independent actions (3).
 - Drop the observation ID check (2), day (1), zone (1), landmark (1), family (1) or era (1).
@@ -30,12 +27,10 @@ Run the same unit runner with semanticParents, eventBaseline, timeline and timel
 - Restored source matched the candidate. No probes in the branch.
 
 ## Limits
-
 The v6 tests use in-memory storage and opaque shard bodies. The four prior goldens still cover the unlinked path. Neither a valid link nor an observation proves a sighting. No old-build corpus or real device certification.
 Item 5 semantic rejection implemented for review. Independent review and owner acceptance pending. No F0-min sign-off, F1 implementation, merge, deployment or release.
 
 ## 2026-12-19 · Independent review follow-up I1–I3
-
 The independent review of [#81](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/81) at 9040db1b674014a3335ffd5ba6354aef74f3cac0 requested stronger regression coverage.
 Original delivery and CI evidence above apply to that head. This follow-up changes only the two tests and this pack.
 - tests/semanticParents.test.ts (200) now owns both journal replay cases. I1 checks zone and day separately with and without a parent, retaining add/replace/remove, timestamp retries, projection, progress and next-ID checks.
@@ -58,3 +53,8 @@ Original delivery and CI evidence above apply to that head. This follow-up chang
 - Node 24.24.0 isolated TS (local module extension adapted) passed 6/6. Seven disposable faults caught: plain only, no generation/build checks separately, first match, stale revision, unchanged primary, backup accepted. Mock Page flows passed for smoke and production.
 - Standard runner: `node tests/run-unit-tests.mjs tests/adventurePrimary.test.ts`. Pending automatic Linux/Windows smoke and production browser verification including hotkeys, cooldown and lethal controls. Stop at trigger. Independent review and owner acceptance pending.
 - Pack now 60 lines. Existing F0-E index retained. No PR state change, manual run or rerun.
+
+## 2026-12-19 · W3-A · Keyboard setup for ink hotkeys
+- At `64e059456617146164ec53ec4c6e7d3e5c906de8`, [push Windows](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50556009045/job/155995528209) passed in 33.1 s for this case. [PR Windows](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50556014333/job/155995474758) exceeded 60 s before the first ink key after successful import. Production matrix skipped.
+- tests/e2e/ink-hotkeys.smoke.spec.ts (77) alone opts in. tests/e2e/adventure-save-fixture.ts (99) checks visibility and enablement before targeted Enter for Import Save, Replace Save and Continue Game. Default clicks, F selection, chooser, real import, assertions, runtime, storage protections and gates retained.
+- Node 24.24.0 isolated TS with adapted imports: 6/6 primary tests, 8 mock flows (two builds, two input paths, resume on/off), 6 negative button checks and spec syntax passed. Pack 60 lines. Browser timing and stability unverified. Check automatic Windows/Linux smoke and production controls later. Stop at trigger. Independent review pending.

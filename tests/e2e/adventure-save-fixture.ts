@@ -12,6 +12,7 @@ export const adventure = (page: Page) =>
   page.locator('[data-ocid="title.manage_saves"]');
 
 type Fixture = {
+  importControls?: "pointer" | "keyboard";
   elapsed?: number;
   weather?: string;
   camp?: number;
@@ -74,14 +75,25 @@ export async function restoreFromActiveRun(page: Page, fixture: Fixture, resume 
   );
   await button(page, "Return to title").click();
   await launchAdventure(page);
-  const chooser = page.waitForEvent("filechooser");
-  await button(page, "Import Save").click();
-  await (await chooser).setFiles({
+  async function activate(name: "Import Save" | "Replace Save" | "Continue Game") {
+    const target = button(page, name);
+    if (fixture.importControls !== "keyboard") return target.click();
+    // Import review focuses Cancel. Send Enter to the named button only.
+    await expect(target).toBeVisible();
+    await expect(target).toBeEnabled();
+    await target.press("Enter");
+  }
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    activate("Import Save"),
+  ]);
+  await chooser.setFiles({
     name: "survival-fixture.json",
     mimeType: "application/json",
     buffer: Buffer.from(json),
   });
-  await button(page, "Replace Save").click();
+  await activate("Replace Save");
   await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
-  if (resume) await button(page, "Continue Game").click();
+  if (resume) await activate("Continue Game");
 }
