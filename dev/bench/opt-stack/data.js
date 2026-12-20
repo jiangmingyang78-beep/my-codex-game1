@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797773271819,
+  "lastUpdate": 1797798499706,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1637,6 +1637,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.34633899999994355,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "66a861a1bacc3ba6852301766de8a5d501a33cfb",
+          "message": "Merge pull request #93 from jiangmingyang78-beep/fix/windows-headless-smoke\n\nStabilize Windows ink hotkey smoke during title-screen save import",
+          "timestamp": "2026-12-20T15:05:41-05:00",
+          "tree_id": "3278741466bf3fd7406f39daa5b863acf9410e31",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/66a861a1bacc3ba6852301766de8a5d501a33cfb"
+        },
+        "date": 1797798499196,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.4033203125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1012.4423828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2251579999999649,
             "unit": "ms"
           }
         ]
