@@ -1,0 +1,25 @@
+{
+  "id": "ancientTree",
+  "mode": "recoverable",
+  "era": "future",
+  "eraQuestion": "What remains among the roots in the valley?",
+  "crossEraEcho": "grove",
+  "revealId": "B5",
+  "humanTrace": "Hand-laid stones encircle the roots.",
+  "title": {
+    "en": "Root Veins",
+    "zh": "根脉"
+  },
+  "baseline": {
+    "en": "Roots thread through a hand-laid stone ring. Narrow growth rings recur at even intervals.",
+    "zh": "树根穿过人工垒砌的护根石圈。年轮中每隔相近的距离就有一道窄环。"
+  },
+  "halfDry": {
+    "en": "Half the crown stands bare above the hand-laid stone ring around the roots.",
+    "zh": "人工垒砌的护根石圈上方，半边树冠只剩枝条。"
+  },
+  "seedlings": {
+    "en": "Seedlings line the hand-laid stone ring around the roots.",
+    "zh": "新苗沿着人工垒砌的护根石圈长了一圈。"
+  }
+}

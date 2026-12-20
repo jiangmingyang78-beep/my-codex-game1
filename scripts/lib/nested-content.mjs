@@ -163,13 +163,33 @@ function checkTraceGraph(snapshot, report) {
   }
 }
 
-export function checkedTables(root, previous, { requireTraceGraph = false } = {}) {
+function checkAncientTree(snapshot, report) {
+  const path = "landmarks/ancientTree.json";
+  checkData(() => {
+    const row = record(snapshot.tables.get(path), path);
+    for (const [key, expected] of Object.entries({
+      id: "ancientTree", mode: "recoverable", era: "future", crossEraEcho: "grove", revealId: "B5",
+    })) oneOf(expected)(row[key], path + "." + key, report);
+    for (const key of ["title", "baseline", "halfDry", "seedlings"]) {
+      const text = record(row[key], path + "." + key);
+      for (const lang of ["en", "zh"]) string(text[lang], `${path}.${key}.${lang}`, report);
+    }
+  }, report);
+}
+
+export function checkedTables(root, previous, { requireTraceGraph = false, requireAncientTree = false } = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
   if (requireTraceGraph) {
     checkTraceGraph(snapshot, issue => {
       result.errors.push(issue);
       result.status.set("traceGraph", "FAIL");
+    });
+  }
+  if (requireAncientTree) {
+    checkAncientTree(snapshot, issue => {
+      result.errors.push(issue);
+      result.status.set("landmarks", "FAIL");
     });
   }
   for (const warning of result.warnings) {
