@@ -43,6 +43,19 @@ function readPrimaries(page: Page) {
   }, adventurePrimary.source);
 }
 
+async function pauseTitleLoop(page: Page) {
+  await page.waitForFunction(() =>
+    window.__EMBERWOOD_TEST__?.getAdventureScene?.()?.game.scene.isActive("Title"),
+  );
+  return page.evaluateHandle(() => {
+    const game = window.__EMBERWOOD_TEST__?.getAdventureScene?.()?.game;
+    if (!game?.scene.isActive("Title") || !game.loop.running)
+      throw new Error("Expected a running title scene before save import");
+    game.loop.sleep();
+    return game.loop;
+  });
+}
+
 export async function restoreFromActiveRun(page: Page, fixture: Fixture, resume = true) {
   await button(page, "Pause").click();
   const before = await readPrimaries(page);
@@ -83,16 +96,26 @@ export async function restoreFromActiveRun(page: Page, fixture: Fixture, resume 
     await target.press("Enter");
   }
 
-  const [chooser] = await Promise.all([
-    page.waitForEvent("filechooser"),
-    activate("Import Save"),
-  ]);
-  await chooser.setFiles({
-    name: "survival-fixture.json",
-    mimeType: "application/json",
-    buffer: Buffer.from(json),
-  });
-  await activate("Replace Save");
-  await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
-  if (resume) await activate("Continue Game");
+  // React handles import without Phaser. Stop rendering the camp only while
+  // Title is active, then wake Phaser to consume the pending Continue request.
+  const titleLoop = fixture.importControls === "keyboard" && process.env.E2E_TARGET === "smoke"
+    ? await pauseTitleLoop(page)
+    : null;
+  try {
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      activate("Import Save"),
+    ]);
+    await chooser.setFiles({
+      name: "survival-fixture.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(json),
+    });
+    await activate("Replace Save");
+    await expect(page.getByRole("status")).toHaveText(/Adventure save imported/);
+    if (resume) await activate("Continue Game");
+  } finally {
+    await titleLoop?.evaluate(loop => loop.wake());
+    await titleLoop?.dispose();
+  }
 }
