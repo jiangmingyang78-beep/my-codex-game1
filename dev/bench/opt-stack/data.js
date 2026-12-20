@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797761148079,
+  "lastUpdate": 1797765798787,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1520,6 +1520,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.35225199999990764,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "523fc07910ba420ccc17153d7fcc4d6d7103abb3",
+          "message": "Merge pull request #82 from jiangmingyang78-beep/codex/survival-rng-isolation\n\nP0: Isolate Survival plant loot randomness from visual effects",
+          "timestamp": "2026-12-20T05:56:34-05:00",
+          "tree_id": "7f5ceb4db55e6af3ed6f21d050307095c4b22ee5",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/523fc07910ba420ccc17153d7fcc4d6d7103abb3"
+        },
+        "date": 1797765798260,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.380859375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.923828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.27367900000001555,
             "unit": "ms"
           }
         ]
