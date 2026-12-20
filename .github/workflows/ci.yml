@@ -37,7 +37,7 @@ jobs:
       pull-requests: read
     outputs:
       # The pull request files API returns at most 3,000 files. Only skip on an explicit negative.
-      browser: ${{ steps.filter.outputs.browser != 'false' }}
+      browser: ${{ steps.filter.outputs.browser != 'false' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         if: github.event_name == 'pull_request' && github.event.pull_request.changed_files < 3000
@@ -56,7 +56,7 @@ jobs:
               - '.github/workflows/**'
       - name: Report browser selection
         env:
-          SELECTED: ${{ steps.filter.outputs.browser != 'false' }}
+          SELECTED: ${{ steps.filter.outputs.browser != 'false' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
         run: echo "Browser checks required = $SELECTED" >> "$GITHUB_STEP_SUMMARY"
 
   # These two optional jobs never run for PRs, merge groups, dispatches or reruns.
