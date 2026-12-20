@@ -16,3 +16,44 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
   }
 }
 console.log("All three production entry points exist and the test hooks are absent.");
+
+// Check disabled slices in lazy chunks too. Short place names are shared with camp.
+const markers = new Set([
+  "trace-graph-title", "Trace graph", "痕迹图谱", "traceGraphPanel", "data/traceGraph/",
+  "AncientTreeCard", "ancientTree.json", "Root Veins", "护根石圈",
+  "LighthouseCard", "lighthouse.json", "Eastern beacon inscriptions", "东端灯塔刻痕",
+]);
+for (const file of [
+  "traceGraph/cellar", "traceGraph/camp", "traceGraph/bank",
+  "landmarks/ancientTree", "landmarks/lighthouse",
+]) {
+  const source = new URL("../src/frontend/src/data/" + file + ".json", import.meta.url);
+  const data = JSON.parse(readFileSync(source, "utf8"));
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "title" || typeof value !== "object") continue;
+    markers.add(value.en);
+    markers.add(value.zh);
+  }
+}
+
+let files = 0;
+let chunks = 0;
+for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !/\.(?:html|[cm]?js|css|json|map|svg|txt|webmanifest)$/i.test(entry.name)) continue;
+  const path = join(entry.parentPath, entry.name);
+  const raw = readFileSync(path, "utf8");
+  const decoded = raw.replace(/\\(?:u\{([\da-f]{1,6})\}|u([\da-f]{4})|x([\da-f]{2}))/gi,
+    (match, point, unit, byte) => {
+      const n = Number.parseInt(point ?? unit ?? byte, 16);
+      return n <= 0x10ffff ? String.fromCodePoint(n) : match;
+    });
+  files++;
+  if (/\.[cm]?js$/i.test(entry.name)) chunks++;
+  for (const marker of markers) {
+    if (path.includes(marker) || raw.includes(marker) || decoded.includes(marker)) {
+      throw new Error("Disabled slice leaked into " + path + ": " + marker);
+    }
+  }
+}
+if (!chunks) throw new Error("No production JS chunks scanned");
+console.log("Disabled F1/F2/F3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks);

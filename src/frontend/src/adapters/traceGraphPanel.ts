@@ -82,9 +82,10 @@ export function showTraceGraph(bar: HTMLElement, journal: Journal) {
     button.onclick = () => select(index);
     if (index) {
       const line = document.createElement("div");
-      const linked =
-        node.status === "witnessed" && nodes[index - 1].status === "witnessed";
-      line.style.cssText = `margin-left:20px;border-left:2px ${linked ? "solid" : "dashed"} var(--edge);height:12px`;
+      // Adjacent records share a timeline, not necessarily a cause.
+      line.setAttribute("aria-hidden", "true");
+      line.style.cssText =
+        "margin-left:20px;border-left:2px dashed var(--edge);height:12px";
       list.append(line);
     }
     list.append(button);
