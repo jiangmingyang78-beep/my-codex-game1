@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797715026274,
+  "lastUpdate": 1797761148079,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1481,6 +1481,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22269200000005185,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1ffdcedb7bf5ce3d8c1765f02159fce1b8d9ad25",
+          "message": "Merge pull request #81 from jiangmingyang78-beep/work/f0-e\n\nF0-E: validate explicit event parents on first delivery and recovery",
+          "timestamp": "2026-12-20T04:39:23-05:00",
+          "tree_id": "7e1952f31696701dbb5b38d09dc2110aeee0892f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/1ffdcedb7bf5ce3d8c1765f02159fce1b8d9ad25"
+        },
+        "date": 1797761147398,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3798828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.6298828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.35225199999990764,
             "unit": "ms"
           }
         ]
