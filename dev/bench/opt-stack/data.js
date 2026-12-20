@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797769009834,
+  "lastUpdate": 1797773271819,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1598,6 +1598,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21459500000003118,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "db481e0c27901dc4a5944bc3098cf7ba9e263419",
+          "message": "Merge pull request #85 from jiangmingyang78-beep/work/p1-combat-feedback\n\nrefactor: separate combat, ink, audio, VFX, camera and survival feedback execution",
+          "timestamp": "2026-12-20T07:48:35-05:00",
+          "tree_id": "51b3fb95d99ddb105ff563c6a5c22f13485db568",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/db481e0c27901dc4a5944bc3098cf7ba9e263419"
+        },
+        "date": 1797773270971,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.4150390625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1012.74609375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.34633899999994355,
             "unit": "ms"
           }
         ]
