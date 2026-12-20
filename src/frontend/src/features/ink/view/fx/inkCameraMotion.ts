@@ -1,6 +1,9 @@
 import type { CombatFeelController } from "@/game/feedback/CombatFeelController";
 import { COMBAT_FEEL_PRESETS } from "@/game/feedback/combatFeelPresets";
+import type Phaser from "phaser";
 import type { InkPostFxInputs } from "../lighting/inkPostFxInputs";
+
+type ImpactTarget = Pick<CombatFeelController, "triggerImpact">;
 
 /** Shared motion inputs for the ink field, line boil, paper streaks and frame mattes. */
 export class InkCameraMotion {
@@ -10,7 +13,27 @@ export class InkCameraMotion {
   private dx = 0;
   private dy = 0;
 
-  polarityBreak(combat: CombatFeelController): void {
+  static decreeImpact(combat: ImpactTarget, reshape: boolean): void {
+    combat.triggerImpact(
+      50,
+      {
+        durationMs: reshape ? 180 : 150,
+        intensity: reshape ? 0.0075 : 0.006,
+      },
+      reshape ? 0.045 : 0.04,
+      true,
+    );
+  }
+
+  colorRevert(combat: ImpactTarget): void {
+    combat.triggerImpact(35, { durationMs: 140, intensity: 0.005 }, 0.015);
+  }
+
+  flashInvert(scene: Phaser.Scene): void {
+    scene.cameras.main.flash(16, 236, 232, 219, true);
+  }
+
+  polarityBreak(combat: ImpactTarget): void {
     const { breakHitstopMs, breakShake } = COMBAT_FEEL_PRESETS.inkPolarity;
     combat.triggerImpact(breakHitstopMs, breakShake, 0);
   }

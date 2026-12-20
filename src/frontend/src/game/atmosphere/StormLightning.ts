@@ -1,7 +1,7 @@
 import { getPlayerFeedback } from "@/core/playerFeedback";
 import type { DayPhase } from "@/core/types";
 import type Phaser from "phaser";
-import { playSfx } from "../audio/sfx";
+import { AtmosphereAudio } from "../audio/atmosphereAudio";
 import { RENDER_DEPTH } from "../renderDepth";
 
 const FLASH_SEC = 0.16;
@@ -64,6 +64,7 @@ export class StormLightning {
   constructor(
     scene: Phaser.Scene,
     private readonly reducedMotion: boolean,
+    private readonly onStrike = AtmosphereAudio.thunder,
   ) {
     this.camera = scene.cameras.main;
     this.graphics = scene.add
@@ -89,7 +90,7 @@ export class StormLightning {
         this.side *= -1;
         this.struckAt = elapsed;
         this.nextStrike = elapsed + 14 + Math.random() * 8;
-        playSfx("distantThunder");
+        this.onStrike();
       }
     }
 

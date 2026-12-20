@@ -3,6 +3,7 @@ import { directorDirective } from "../core/tensionDirector";
 import { createAmbientBudget } from "../systems/survival/frontierEcology.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 import { SIZE } from "./config.js";
+import { consumeSurvivalHitStop } from "./survivalImpact.js";
 
 const monotonicTime = () => performance.now();
 
@@ -43,9 +44,8 @@ export function createSurvivalEntryFrame(run) {
         run.dayTime = (run.dayTime + dt) % run.DAY_SECONDS;
         run.updateTime();
       }
-      const frozen = run.hitStop;
-      run.hitStop = Math.max(0, frozen - dt);
-      if (dt > frozen) run.update((dt - frozen) * inkRate);
+      const remaining = consumeSurvivalHitStop(run, dt);
+      if (remaining > 0) run.update(remaining * inkRate);
     } else if (run.phase === "pack") {
       if (run.getCraftJob() && run.$("packDialog").open) run.advanceCraft(dt);
     } else if (

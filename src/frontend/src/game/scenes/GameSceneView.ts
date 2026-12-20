@@ -1,7 +1,7 @@
-import { brushCutoff } from "@/audio/proceduralSounds";
 import { EVT } from "@/core/events";
 import type { GameEvent } from "@/core/types";
 import { getInkState } from "@/features/ink/sim/inkPolarity";
+import { playInkBrush } from "@/features/ink/view/fx/inkAudio";
 import { InkGestureInput } from "@/features/ink/view/input/inkGestureInput";
 import { darknessAt } from "@/systems/world/runLight";
 import Phaser from "phaser";
@@ -10,7 +10,6 @@ import type { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import { DirectorAtmosphere } from "../atmosphere/DirectorAtmosphere";
 import type { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import type { TorchStancePulse } from "../atmosphere/TorchStancePulse";
-import { playProceduralSfx } from "../audio/sfx";
 import { HUD_REFRESH_SEC, REGISTRY } from "../config";
 import { SnowTorchStudy, StrikePoseStudy } from "../dev/SnowTorchStudy";
 import { FeatureViews, featureVisual } from "../features/viewFeatureRegistry";
@@ -135,8 +134,7 @@ export class GameSceneView {
     this.keys = new InputController(scene);
     this.inkGesture = new InkGestureInput({
       canvas: scene.game.canvas,
-      brushSound: (speed) =>
-        playProceduralSfx("inkBrush", { cutoff: brushCutoff(speed) }),
+      brushSound: playInkBrush,
       canUse: canDrawInk,
       ready: () => getInkState(state).reshapeCooldownSec <= 0,
       tileSize: sys.world.tileSize,

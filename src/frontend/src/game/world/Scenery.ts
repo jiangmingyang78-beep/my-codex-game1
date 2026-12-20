@@ -2,9 +2,7 @@ import {
   type GameEvent,
   type RunState,
   type Systems,
-  chemistryVisual,
   particleBudget,
-  toVfxEvent,
 } from "@/core";
 import { EVT } from "@/core/events";
 import { createRng } from "@/core/rng";
@@ -14,9 +12,9 @@ import type { LightGrid } from "@/systems/world/lightGrid";
 import { syncRunLight } from "@/systems/world/runLight";
 import { createEffects } from "@/vfx/particles";
 import type Phaser from "phaser";
-import { playSfx } from "../audio/sfx";
 import { renderMetrics } from "../dev/renderMetrics";
 import { installSnowGpuTimer } from "../dev/snowGpuTimer";
+import { presentWorldFeedback } from "../feedback/worldFeedback";
 import { RENDER_DEPTH } from "../renderDepth";
 import type { TextureGenerator } from "../textures/registerTextures";
 import type { createAdventureWildlife } from "./AdventureWildlife";
@@ -185,19 +183,7 @@ export class Scenery {
 
   /** Forwards gather, hit and camp events to the vfx adapter. */
   emit(events: readonly GameEvent[]): void {
-    let steam = 0;
-    const played = new Set<string>();
-    for (const event of events) {
-      this.view.terrain.apply(event);
-      const vfx = toVfxEvent(event);
-      if (vfx?.type === "element.steam" && ++steam > 4) continue;
-      if (vfx) this.fx.emit(vfx);
-      const voice = chemistryVisual(event)?.sound;
-      if (voice && !played.has(voice)) {
-        played.add(voice);
-        playSfx(voice);
-      }
-    }
+    presentWorldFeedback(events, this.view.terrain, this.fx.emit);
     if (!this.deferTerrainFlush) this.view.terrain.flush();
   }
 

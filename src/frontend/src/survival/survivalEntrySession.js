@@ -1,6 +1,8 @@
 import { createFishingSplash } from "../game/textures/fishingSplash.ts";
 import { bindMiningHaptics } from "./miningHaptics.js";
 import { entryImports } from "./survivalEntryImports.js";
+import { resetSurvivalImpact } from "./survivalImpact.js";
+import { emitSurvivalParticle } from "./survivalImpactVfx.js";
 
 const {
   SurvivalWind,
@@ -32,23 +34,13 @@ export function initializeSurvivalEntrySession(run) {
 
   run.lighting = dayStages[0];
 
-  run.hitStop = 0;
-
-  run.trauma = 0;
-
-  run.impulseX = 0;
-
-  run.impulseY = 0;
-
+  resetSurvivalImpact(run);
   run.attackBuffer = 0;
 
   run.interactionBuffered = false;
 
   run.footTravel = 0;
 
-  run.impactRings = [];
-
-  run.fireClock = 0;
   run.miningPulse = bindMiningHaptics(run.$("miningHaptics"));
 
   run.autoAttackKey = "emberwood-auto-attack";
@@ -106,21 +98,7 @@ export function initializeSurvivalEntrySession(run) {
 
   run.survivalJuice = new JuiceBus(
     undefined,
-    ({ type, x, y, payload }) => {
-      if (
-        payload.kind === "fishing_bite" &&
-        run.fishingSplash.trigger(x, y, run.tick)
-      )
-        return;
-      const ember = type === "camp.ember";
-      run.sparks(
-        x,
-        y - 3,
-        payload.color ?? "#bfdfab",
-        payload.count ?? 3,
-        ember ? "ember" : payload.material === "water" ? "water" : "wood",
-      );
-    },
+    (event) => emitSurvivalParticle(run, event),
     run.playFeedback,
   );
 

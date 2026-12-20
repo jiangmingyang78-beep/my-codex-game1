@@ -122,3 +122,62 @@ test("5D renderer locks its API, ordered canvas operations, animation action and
   assert.notEqual(second, renderer.visibleSurvivalCells());
   assert.deepEqual(renderer.bounceArc(0, 50), { z: 0, since: -1 });
 });
+
+test("survival camera follows once before painting and resets without changing the viewport object", () => {
+  const camera = { x: 0, y: 0 };
+  const player = { x: 192, y: 112 };
+  const state = {
+    mode: "survival",
+    camera,
+    player,
+    tick: 0,
+    frameDt: 0.02,
+    shakeEnabled: true,
+    reducedMotion: false,
+    trauma: 1,
+    impulseX: -3,
+    impulseY: 2,
+  };
+  const painted = new Error("first world transform");
+  const calls = [];
+  const renderer = rendererModule.createSurvivalRenderer({
+    ctx: {
+      fillRect() {},
+      save() {},
+      translate(x, y) {
+        calls.push([x, y]);
+        throw painted;
+      },
+    },
+    altars: [],
+    getState: () => state,
+    getTerrainHelpers: () => ({}),
+    unloadDistantChunks: () => calls.push([camera.x, camera.y]),
+  });
+  function draw(x, y) {
+    const before = [camera.x, camera.y];
+    assert.throws(renderer.draw, (error) => error === painted);
+    assert.equal(state.camera, camera);
+    assert.deepEqual(camera, { x, y });
+    assert.deepEqual(calls.splice(0), [before, [-x, -y]]);
+  }
+  draw(-3, 7);
+  state.shakeEnabled = false;
+  player.x += 110;
+  draw(20, 0);
+  state.shakeEnabled = true;
+  state.reducedMotion = true;
+  player.y += 111;
+  draw(110, 111);
+  player.x += 50;
+  renderer.resetCamera();
+  draw(160, 111);
+  player.x = -1e6;
+  player.y = 1e6;
+  draw(-32768, 32768 - 224);
+  state.mode = "adventure";
+  draw(0, 288);
+  state.reducedMotion = false;
+  state.tick = 0.1;
+  draw(-4, 288);
+});
