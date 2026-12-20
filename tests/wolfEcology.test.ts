@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createCampActions } from "@/adapters/campActions";
+import { manifest } from "@/adapters/storage/manifest";
 import { futureAdapter, prepareFuture, readFuture } from "@/adapters/futureAdapter";
 import { advance } from "@/features/forestEdge/sim/ecology";
 import { balance } from "@/features/forestEdge/sim/state";
@@ -8,7 +10,7 @@ import { canTransitionForm } from "@/timeline/formDef";
 import wolf from "@/data/forms/wolf.json";
 import { commitDescent, dispatch, newWorld, restoreJournal, type Journal } from "@/timeline/events";
 import { futureEcology, initialEcology } from "@/timeline/projections/futureEcology";
-import { wolfEcology } from "@/timeline/projections/wolfEcology";
+import { wolfEcology, wolfForm } from "@/timeline/projections/wolfEcology";
 
 const world = newWorld("cedar");
 const seed = initialEcology(world.worldId);
@@ -18,6 +20,10 @@ const fell = { ...valley, commandId: "cut", kind: "present.fell", amount: 20 } a
 
 test("wolf defaults off and the future form has no attack, damage or drops", () => {
   assert.equal(wolfEcology(createWorldContent(world)(world), seed), null);
+  assert.equal(wolfForm.id, "wolf");
+  assert.equal(wolfForm.physicsLayer, "ground");
+  assert.deepEqual(wolfForm.senses, ["scent"]);
+  assert.deepEqual(new Set(wolfForm.observableVars), new Set(Object.keys(wolfEcology(flags, seed) ?? {})));
   assert.deepEqual(wolf.combat, { attackKey: false, damage: false, drops: false });
 });
 
@@ -85,4 +91,39 @@ test("bare ground retains both populations", () => {
   const rebound = wolfEcology(flags, [bare, replanted]);
   assert.equal(rebound?.deerDensity, 3 / 24);
   assert.deepEqual(wolfEcology(flags, [bare, replanted, replanted]), rebound);
+});
+
+function matureDays(journal: Journal) {
+  const mature = { ...seed, zones: { ...seed.zones, valley: { cover: 100, traces: 0 } } };
+  const days = [1, 2, 3].map(day => futureEcology(mature, journal, day));
+  return days.map((_, index) => {
+    const view = wolfEcology(flags, days.slice(0, index + 1));
+    assert.ok(view);
+    return view;
+  });
+}
+
+test("mature canopy supports daily recruitment and pack adjustment", () => {
+  const days = matureDays(world);
+  assert.deepEqual(days.map(day => day.territoryCover), [100, 100, 100]);
+  assert.deepEqual(days.map(day => [day.deerDensity, day.wolfDensity]),
+    [[13 / 24, 3 / 6], [16 / 24, 4 / 6], [19 / 24, 4 / 6]]);
+});
+
+test("one camp cut contracts mature territory until the next present day", () => {
+  let journal = world;
+  const shards = { adventure: null, survival: null, forest: null };
+  const actions = createCampActions({
+    phase: "play", canReachCell: () => true, stockCanPay: () => false,
+    stockPay: () => assert.fail("unexpected payment"), serializeSave: () => "{}",
+  }, {
+    worldId: world.worldId, presentDay: 1, frozen: false, fail: assert.fail,
+    current: manifest(world.worldId, 1, "survival", shards, world, []),
+    async save(_raw, commands = []) {
+      journal = dispatch(world, commands);
+      return true;
+    },
+  });
+  actions.fell(-3, 14);
+  assert.deepEqual(matureDays(journal).map(day => day.territoryCover), [99, 100, 100]);
 });

@@ -20,10 +20,11 @@ baseSha `66a861a1bacc3ba6852301766de8a5d501a33cfb` (main).
 
 ## Paths and lines
 - src/frontend/src/timeline/formDef.ts 19, src/frontend/src/data/forms/wolf.json 37
-- src/frontend/src/timeline/projections/wolfEcology.ts 69, tests/wolfEcology.test.ts 88
+- src/frontend/src/timeline/projections/wolfEcology.ts 69, tests/wolfEcology.test.ts 129
 - scripts/lib/nested-content.mjs 264, scripts/validate-data.mjs 96
-- docs/AI_HANDOFF.md (+1), this pack 29
+- docs/AI_HANDOFF.md (+1), this pack 30
 
+- scripts/lib/content-policy.mjs 282, tests/contentPolicy.test.js 251
 ## Evidence
-- Targeted runner 10/10 including the four histories, local dawn, replay and recovery.
+- Targeted runner 28/28 including C4, wolfForm, four histories, three daily populations and one camp cut.
 - See draft for final checks and disabled build. Independent Prompt R and playtesting pending.
