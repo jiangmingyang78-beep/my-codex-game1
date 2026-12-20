@@ -40,7 +40,7 @@ try {
   ]);
 
   const coreKeys = new Set(Object.keys(schemas).map((k) => `${k}.json`));
-  const tables = checkedTables(dataDir, previousContent(root));
+  const tables = checkedTables(dataDir, previousContent(root), { requireTraceGraph: true });
   const authored = Object.fromEntries([...coreKeys].map((name) => [name.slice(0, -5), tables.get(name)]));
   const heroSheets = new Set(readdirSync(heroSheetDir));
   const webp = new Map(await Promise.all([...heroSheets].filter(

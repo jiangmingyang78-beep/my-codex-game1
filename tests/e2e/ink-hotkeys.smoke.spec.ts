@@ -6,6 +6,8 @@ import { holdKey } from "./hold-key";
 // Keep the action log and the failure screenshot without packaging the
 // renderer's DOM snapshots and resources at Chromium context teardown.
 test.use({
+  // Bound SwiftShader's pixel workload during save import and HUD input.
+  viewport: { width: 800, height: 500 },
   trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
 });
 

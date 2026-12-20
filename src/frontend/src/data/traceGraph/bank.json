@@ -1,0 +1,28 @@
+{
+  "id": "bank",
+  "era": "future",
+  "eraQuestion": "What traces remain along the water?",
+  "crossEraEcho": "canal",
+  "revealId": "B3",
+  "title": {
+    "en": "East bank",
+    "zh": "东岸"
+  },
+  "rumor": {
+    "en": "The camp record mentions the east bank of the canal.",
+    "zh": "营地记录提到了水渠东岸。"
+  },
+  "visit": {
+    "en": "Canal observation recorded in deer form. Deer tracks: unconfirmed.",
+    "zh": "鹿形态出行中记下了一次水渠观察。鹿迹未确认。"
+  },
+  "wet": {
+    "en": "Channel at the time: flowing.",
+    "zh": "当时的渠况：有水流。"
+  },
+  "dry": {
+    "en": "Channel at the time: dry.",
+    "zh": "当时的渠况：干涸。"
+  },
+  "humanTrace": "The canal on the east bank."
+}

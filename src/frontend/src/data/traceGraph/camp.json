@@ -1,0 +1,23 @@
+{
+  "id": "camp",
+  "era": "present",
+  "eraQuestion": "How do people live through the storm?",
+  "crossEraEcho": ["canal", "grove"],
+  "revealId": "B3",
+  "title": {
+    "en": "Camp",
+    "zh": "营地"
+  },
+  "rumor": {
+    "en": "The plans show a channel leading to the mill.",
+    "zh": "图纸上有一条通往磨坊的渠沟。"
+  },
+  "repair": {
+    "en": "The camp ledger records a canal repair.",
+    "zh": "营地记有一次水渠修缮。"
+  },
+  "fell": {
+    "en": "The camp ledger records tree cutting in the valley.",
+    "zh": "营地记有谷地林木采伐。"
+  }
+}

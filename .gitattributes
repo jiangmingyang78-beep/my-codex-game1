@@ -1,0 +1,6 @@
+# Keep F1 additions in LF on Windows checkouts too.
+/.gitattributes text eol=lf
+/docs/handoffs/pack-f1-graph.md text eol=lf
+/src/frontend/src/adapters/traceGraphPanel.ts text eol=lf
+/src/frontend/src/data/traceGraph/*.json text eol=lf
+/src/frontend/src/timeline/projections/traceGraph.ts text eol=lf

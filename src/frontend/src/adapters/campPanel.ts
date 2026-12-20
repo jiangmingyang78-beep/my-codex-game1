@@ -1,8 +1,10 @@
+import { graph } from "@/core/features/flags";
 import type { Form } from "@/timeline/types";
 import { campActions, campProgress, campReceipt } from "./campActions";
 import { campText as c } from "./campText";
 import { liveWorld } from "./liveWorld";
 import type { Manifest } from "./storage/manifest";
+import { showTraceGraph, traceGraphTitle } from "./traceGraphPanel";
 import { worldText as t } from "./worldText";
 
 function tokenName(id?: string) {
@@ -85,6 +87,8 @@ export function campPanel(
     "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center";
   bar.append(title, slot, targets, feedback);
   showCard(bar, world.current);
+  if (graph)
+    action(bar, traceGraphTitle(), () => showTraceGraph(bar, world.journal));
 
   function refresh() {
     if (!world?.current || !camp) return;

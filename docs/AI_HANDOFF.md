@@ -7,3 +7,4 @@
 - **Active focus**: E 轮无引导真人试玩（旧地窖取图 → 营地修渠 → 鹿形态东岸观察）
 - **Paused**: 新增 F0 规则/兼容层扩展与纯 docs/rules PR
 - **Known pending**: Android 真机 E0 签字（`evidence-missing`）
+2026-12-20｜f1-graph｜[pack file](handoffs/pack-f1-graph.md)
