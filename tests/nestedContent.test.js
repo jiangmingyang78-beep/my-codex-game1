@@ -23,6 +23,26 @@ const row = {
   eraQuestion: "这些选择留下了怎样的世界？", crossEraEcho: "canal",
 };
 
+test("Game data requires trace nodes and bilingual fields consumed by the camp panel", t => {
+  const { root, write } = fixture(t);
+  const check = () => checkedTables(root, undefined, { requireTraceGraph: true });
+  const text = { en: "Channel", zh: "水渠" };
+  const common = { ...row, title: text, revealId: "B3" };
+  const camp = { ...common, id: "camp", rumor: text, repair: text, fell: text };
+  write("traceGraph/camp.json", camp);
+  write("traceGraph/cellar.json", { ...common, id: "cellar", revealId: "B2", plans: text });
+  assert.throws(check, /traceGraph\/bank\.json/);
+  write("traceGraph/bank.json", { ...common, id: "bank", rumor: text, visit: text, wet: text, dry: text });
+  assert.equal(check().size, 0);
+  for (const [patch, field] of [
+    [{ id: "other" }, "id"], [{ revealId: "" }, "revealId"], [{ title: { zh: "水渠" } }, "title.en"],
+    [{ repair: undefined }, "repair"], [{ fell: { en: "Felling", zh: " " } }, "fell.zh"],
+  ]) {
+    write("traceGraph/camp.json", { ...camp, ...patch });
+    assert.throws(check, error => error.issues.some(issue => issue.path === "traceGraph/camp.json." + field));
+  }
+});
+
 // Mandatory even with selective testing. These paths are intentionally
 // independent of the registry and are created after module initialization.
 const paths = [

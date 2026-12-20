@@ -27,3 +27,10 @@ Windows, Node 22.23.5, pnpm 10.26.1, working tree on baseSha before commit.
 - The page fixture enables only its own Vite module. It checks off/on, keyboard dismissal, narrow width and unchanged history.
 - Production present-camp.smoke.spec.ts passed. playwright.gate.config.ts passed 6/6 desktop and emulated touch.
 - Pending automatic CI. No full E2E, hardware playtest, owner acceptance, merge or deployment.
+
+## PR #86 follow-up on 57a0529
+- [Windows failure](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/50629111002/job/156223636524) reached KeyC at 56 s after a slow import. Keep 60 s and all assertions. Check button readiness concurrently and use 800×500 for ink input.
+- tests/e2e/{adventure-save-fixture.ts 98, ink-hotkeys.smoke.spec.ts 79, world-v6.dev.spec.ts 246}. Camp dialog 108 lines in adapters/traceGraphPanel.ts.
+- scripts/{validate-data.mjs 96, lib/nested-content.mjs 183}, tests/nestedContent.test.js 127. Require node files, IDs, reveals and localized text. .gitattributes 6 limits LF rules to additions.
+- Local Windows checks passed on the updated source. Targeted node --test 36/36 via the Vite loader, pnpm test 1379/1379, pnpm check on LF checkout, typecheck, data, hygiene, dependency checks and build budgets.
+- Headless 8/8, gate 6/6 and enabled fixture passed. Separate 740×360 probe covered all three statuses, both connector styles, backdrop and two list items. No full-e2e request.

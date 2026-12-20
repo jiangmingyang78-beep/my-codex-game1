@@ -135,9 +135,43 @@ export function validateContent(snapshot, echoes = echoView({}), previous) {
   return { status, files, definitions: graph.indexes, references: graph.edges, errors, warnings };
 }
 
-export function checkedTables(root, previous) {
+// The game imports these three files directly. Generic F0 content fixtures
+// exercise the shared metadata contract without shipping a complete graph.
+function checkTraceGraph(snapshot, report) {
+  const required = new Map([
+    ["cellar", ["plans"]],
+    ["camp", ["rumor", "repair", "fell"]],
+    ["bank", ["rumor", "visit", "wet", "dry"]],
+  ]);
+  for (const id of required.keys()) {
+    const path = `traceGraph/${id}.json`;
+    if (!snapshot.tables.has(path)) report(new DataIssue(path, "missing trace node"));
+  }
+  for (const path of snapshot.directories.get("traceGraph") ?? []) {
+    if (!snapshot.tables.has(path)) continue;
+    checkData(() => {
+      const row = record(snapshot.tables.get(path), path);
+      const id = path.slice("traceGraph/".length, -5);
+      if (required.has(id)) oneOf(id)(row.id, path + ".id", report);
+      else string(row.id, path + ".id", report);
+      string(row.revealId, path + ".revealId", report);
+      for (const key of ["title", ...(required.get(id) ?? [])]) {
+        const text = record(row[key], path + "." + key);
+        for (const lang of ["en", "zh"]) string(text[lang], `${path}.${key}.${lang}`, report);
+      }
+    }, report);
+  }
+}
+
+export function checkedTables(root, previous, { requireTraceGraph = false } = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
+  if (requireTraceGraph) {
+    checkTraceGraph(snapshot, issue => {
+      result.errors.push(issue);
+      result.status.set("traceGraph", "FAIL");
+    });
+  }
   for (const warning of result.warnings) {
     if (warning.detail !== "NOT_INTEGRATED") console.warn("[validate:data]", warning.message);
   }

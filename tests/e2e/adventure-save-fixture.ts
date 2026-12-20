@@ -79,8 +79,7 @@ export async function restoreFromActiveRun(page: Page, fixture: Fixture, resume 
     const target = button(page, name);
     if (fixture.importControls !== "keyboard") return target.click();
     // Import review focuses Cancel. Send Enter to the named button only.
-    await expect(target).toBeVisible();
-    await expect(target).toBeEnabled();
+    await Promise.all([expect(target).toBeVisible(), expect(target).toBeEnabled()]);
     await target.press("Enter");
   }
 
