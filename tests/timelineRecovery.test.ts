@@ -128,7 +128,8 @@ test("reject mismatched IDs on restore and keep the next canonical ID available"
     const actions=Array.from({length:n},(_,i)=>({...command,commandId:"c"+i}));
     const original=dispatch(newWorld("w"),actions);
     const restored=restoreJournal("w",json(original.events));
-    const continued=dispatch(restored,[{...command,parentEventId:"e:"+n}]);
+    assert.throws(()=>dispatch(restored,[{...command,parentEventId:"e:"+n}]),/invalid parentEventId/);
+    const continued=dispatch(restored,[command]);
     assert.equal(continued.events.at(-1)?.eventId,"e:"+(n+1));
   }),{seed:20261216,numRuns:50});
 });
@@ -188,6 +189,7 @@ test("a rejected batch cannot consume an event ID or alter settled travel and re
     [{...next,worldId:"other"},/wrong world/],
     [{...next,commandId:"tx"},/commandId conflict/],
     [{...observation,landmark:"grove"},/commandId conflict/],
+    [{...next,parentEventId:"e:2"},/invalid parentEventId/],
     [{...next,parentEventId:"e:3"},/missing parentEventId/],
     [{...next,presentDay:1},/day regression/],
     [{worldId:"w",commandId:"next",kind:"present.fell",zone:"valley",amount:0,presentDay:2},/integer out of range/],
@@ -205,6 +207,12 @@ test("a rejected batch cannot consume an event ID or alter settled travel and re
   const before=json(batch);
   assert.throws(()=>restoreJournal("w",batch,device),/invalid sequence/);
   assert.deepEqual(batch,before);
+  verify();
+  // A valid consume followed by a reference to the closed trip must also roll back.
+  const closed=[...saved,home,{...observation,seq:3,eventId:"e:3"}];
+  const snapshot=json(closed);
+  assert.throws(()=>restoreJournal("w",closed,device),/invalid parentEventId/);
+  assert.deepEqual(closed,snapshot);
   verify();
   const recovered=restoreJournal("w",[...saved,home,home],device);
   assert.deepEqual(recovered.events,[...saved,home]);

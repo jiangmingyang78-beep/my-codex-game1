@@ -23,7 +23,8 @@ const soil=initialEcology("w");
 const acquire={kind:"acquire",instanceId:"i",itemId:"bud",slot:0,txId:"tx1"} as const;
 
 test("two actions same day and zone survive retries and timestamp changes",()=>{
-  const second={...plant,commandId:"plant-2",parentEventId:"e:1"};
+  const second={...plant,commandId:"plant-2"};
+  assert.throws(()=>dispatch(world,[plant,{...second,parentEventId:"e:1"}]),/invalid parentEventId/);
   const journal=dispatch(world,[plant,second,{...plant,timestamp:200}]);
   assert.deepEqual(journal.events.map(e=>e.seq),[1,2]);
   assert.deepEqual(futureEcology(soil,journal,1).zones.valley,{cover:58,traces:2});
@@ -157,7 +158,9 @@ test("checkpoint law holds across arbitrary same-day splits and duplicate delive
     const {events}=complete;
     const cut=k%a.length;
     const checkpoint=futureEcology(soil,dispatch(world,batch.slice(0,cut)),events[cut].presentDay);
-    const day=events.at(-1).presentDay;
+    const last=events.at(-1);
+    assert.ok(last);
+    const day=last.presentDay;
     assert.deepEqual(futureEcology(checkpoint,complete,day),futureEcology(soil,complete,day));
   }),{seed:20261215,numRuns:100});
 });
@@ -165,7 +168,10 @@ test("checkpoint law holds across arbitrary same-day splits and duplicate delive
 test("fixed long save full vs serialized checkpoint and tail",t=>{
   const fixed=commands(Array.from({length:8192},(_,i)=>(i*17)%41-20));
   fixed[0]={...base,kind:"past.repair",landmark:"canal"};
-  fixed[7168]={...base,presentDay:897,commandId:"watch",kind:"future.observe",landmark:"canal",parentEventId:"e:1"};
+  fixed[7168]={...base,presentDay:897,commandId:"watch",kind:"future.observe",landmark:"canal"};
+  // Keep the original cross-family reference as a rejected tail at the checkpoint.
+  const invalid={...fixed[7168],parentEventId:"e:1"};
+  assert.throws(()=>dispatch(world,[...fixed.slice(0,7168),invalid]),/invalid parentEventId/);
   const complete=dispatch(world,fixed);
   const {events}=complete;
   const prefix=JSON.parse(JSON.stringify(dispatch(world,fixed.slice(0,7168))));
