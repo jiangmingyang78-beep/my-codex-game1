@@ -49,8 +49,6 @@ const zh: typeof en = {
   location: "坐标",
   blocked: "鹿无法到达此处。",
 };
-export const deerText = globalThis.document?.documentElement.lang.startsWith(
-  "zh",
-)
-  ? zh
-  : en;
+export const deerLanguage =
+  globalThis.document?.documentElement.lang.startsWith("zh") ? "zh" : "en";
+export const deerText = deerLanguage === "zh" ? zh : en;

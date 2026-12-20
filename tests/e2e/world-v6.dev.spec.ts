@@ -244,3 +244,52 @@ test("revoked fallback lease after candidate write never reaches publication", a
   await start(page, true);
   expect(await page.evaluate(() => (window as any).v6.p.load().raw)).toBe("source");
 });
+
+test("Root Veins follows valley cover only in the enabled deer view", async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const deer = button("Future · Deer");
+  const back = button("Return to present");
+  const card = page.locator("aside section[data-variant]");
+  await page.goto("./?launch=new_world");
+  const repair = button("Repair dais · 1 wood");
+  await repair.or(deer).first().waitFor();
+  if (await repair.isVisible()) await repair.click();
+  await deer.click();
+  await back.waitFor();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByText("Root Veins")).toHaveCount(0);
+
+  await page.route("**/core/features/flags.ts*", async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    expect(source).toContain("const ancientTree = false");
+    await route.fulfill({ response, body: source.replace("const ancientTree = false", "const ancientTree = true") });
+  });
+  await page.reload();
+  await page.setViewportSize({ width: 740, height: 360 });
+  for (const [variant, detail, amount] of [
+    ["baseline", "Narrow growth rings", 0],
+    ["halfDry", "Half the crown", -4],
+    ["seedlings", "Seedlings", 5],
+  ] as const) {
+    if (amount) {
+      await back.click();
+      await deer.waitFor();
+      await page.evaluate(async amount => {
+        const { liveWorld: world } = await import("/src/adapters/liveWorld.ts");
+        if (!world?.raw || !await world.save(world.raw, [{
+          worldId: world.worldId, presentDay: world.presentDay, zone: "valley",
+          commandId: "fixture:" + amount, amount: Math.abs(amount),
+          kind: amount < 0 ? "present.fell" : "present.replant",
+        }])) throw new Error("Camp fixture save failed");
+      }, amount);
+      await deer.click();
+    }
+    await expect(card).toHaveAttribute("data-variant", variant);
+    await expect(card.getByRole("heading", { name: "Root Veins" })).toBeVisible();
+    await expect(card).toContainText(detail);
+    await expect(card).toContainText("hand-laid stone ring");
+    await expect(card.locator("svg [stroke-dasharray]")).toBeVisible();
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});

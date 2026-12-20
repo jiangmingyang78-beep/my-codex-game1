@@ -1,8 +1,10 @@
 import { canalObserved } from "@/adapters/futureAdapter";
 import { liveWorld } from "@/adapters/liveWorld";
+import { ancientTree } from "@/core/features/flags";
 import { eastBank, eastOpen } from "../sim/deer";
 import { landmarks } from "../sim/state";
 import { near } from "../sim/terrain";
+import { AncientTreeCard } from "./AncientTreeCard";
 import { ForestMap } from "./ForestMap";
 import { deerText as t } from "./deerText";
 import type { ForestSession } from "./session";
@@ -12,6 +14,12 @@ export function DeerView({ session }: { session: ForestSession }) {
   const { state, status, observing, running } = session.getSnapshot();
   const observedBank = liveWorld && canalObserved(liveWorld.journal);
   const { flowing, presentDay } = session.east!;
+  let tree = null;
+  if (ancientTree && liveWorld) {
+    tree = (
+      <AncientTreeCard journal={liveWorld.journal} presentDay={presentDay} />
+    );
+  }
   return (
     <main className="forest" style={{ paddingBottom: "5rem" }}>
       <header className="forest-heading">
@@ -78,6 +86,7 @@ export function DeerView({ session }: { session: ForestSession }) {
           <output className="forest-log">
             {state.last === t.blocked ? t.blocked : status}
           </output>
+          {tree}
         </aside>
       </div>
     </main>
