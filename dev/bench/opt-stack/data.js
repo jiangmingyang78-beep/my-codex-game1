@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797765798787,
+  "lastUpdate": 1797769009834,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1559,6 +1559,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.27367900000001555,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ffae9724abe9ac40a01f50cb898cb9b69f89fc8b",
+          "message": "Merge pull request #83 from jiangmingyang78-beep/ci/skip-full-e2e-on-default-pr\n\nci: skip full 6-shard E2E on default PRs (use full-e2e label)",
+          "timestamp": "2026-12-20T06:50:49-05:00",
+          "tree_id": "71594f867d624cdc4ced8f14c673254e9c6dbda6",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/ffae9724abe9ac40a01f50cb898cb9b69f89fc8b"
+        },
+        "date": 1797769009483,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3798828125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1011.91015625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21459500000003118,
             "unit": "ms"
           }
         ]
