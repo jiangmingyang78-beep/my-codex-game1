@@ -11,3 +11,4 @@
 2026-12-20｜f2a-ancient-tree｜[pack file](handoffs/pack-f2a-ancient-tree.md)
 2026-12-20｜f2b-ancient-tree-view｜[pack file](handoffs/pack-f2b-ancient-tree-view.md)
 2026-12-20｜f3a-lighthouse｜[pack file](handoffs/pack-f3a-lighthouse.md)
+2026-12-20｜f3b-lighthouse-view｜[pack file](handoffs/pack-f3b-lighthouse-view.md)

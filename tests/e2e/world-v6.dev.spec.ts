@@ -293,3 +293,51 @@ test("Root Veins follows valley cover only in the enabled deer view", async ({ p
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
 });
+
+test("Eastern beacon retains both carvings as its light fades", async ({ page }) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const deer = button("Future · Deer");
+  const back = button("Return to present");
+  const card = page.locator('aside [data-beacon="final_beacon"]');
+  await page.goto("./?launch=new_world");
+  const repair = button("Repair dais · 1 wood");
+  await repair.or(deer).first().waitFor();
+  if (await repair.isVisible()) await repair.click();
+  await deer.click();
+  await back.waitFor();
+  await expect(card).toHaveCount(0);
+
+  await page.route("**/core/features/flags.ts*", async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    expect(source).toContain("const lighthouse = false");
+    await route.fulfill({ response, body: source.replace("const lighthouse = false", "const lighthouse = true") });
+  });
+  await page.reload();
+  for (const light of ["steady", "dimmed"]) {
+    if (light === "dimmed") {
+      await back.click();
+      await deer.waitFor();
+      await page.evaluate(async () => {
+        const { liveWorld: world } = await import("/src/adapters/liveWorld.ts");
+        if (!world?.raw || !await world.save(world.raw, [{
+          worldId: world.worldId, presentDay: world.presentDay, zone: "valley",
+          commandId: "fixture:beacon", amount: 4, kind: "present.fell",
+        }])) throw new Error("Camp fixture save failed");
+      });
+      await deer.click();
+    }
+    const lamp = card.locator(`svg [data-light="${light}"]`);
+    await expect(lamp).toBeVisible();
+    const opacity = await lamp.evaluate(el => Number(getComputedStyle(el).opacity));
+    expect(opacity).toBeGreaterThan(0);
+    if (light === "dimmed") expect(opacity).toBeLessThan(1);
+    else expect(opacity).toBe(1);
+    await expect(card).toContainText("Fresh mortar");
+    await expect(card).toContainText("Two layers of carving");
+    const layers = card.locator("svg [data-layer]");
+    await expect(layers).toHaveCount(2);
+    await expect(layers.first()).toHaveAttribute("data-layer", "observatory");
+    await expect(layers.last()).toHaveAttribute("data-layer", "fireWatch");
+  }
+});
