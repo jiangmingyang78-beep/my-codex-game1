@@ -3,9 +3,10 @@
 // Each entry lists its owning workstream, purpose and planned removal gate.
 // Keep the disabled panel out of production chunks, including lazy chunks.
 export const graph = false; // F1 provenance team: graph UI. Remove at F1 acceptance.
+export const ancientTree = false; // F2 ecology team: ancient tree. Remove at F2 acceptance.
 const defaults = Object.freeze({
   graph,
-  ancientTree: false, // F2 ecology team: ancient tree. Remove at F2 acceptance.
+  ancientTree,
   lighthouse: false, // F3 ending team: star alignment. Remove at F3 acceptance.
   bird: false, // G2 fauna team: bird encounters. Remove at G2 acceptance.
   wolf: false, // G1 fauna team: new wolf encounters. Remove at G1 acceptance.
