@@ -8,3 +8,4 @@
 - **Paused**: 新增 F0 规则/兼容层扩展与纯 docs/rules PR
 - **Known pending**: Android 真机 E0 签字（`evidence-missing`）
 2026-12-20｜f1-graph｜[pack file](handoffs/pack-f1-graph.md)
+2026-12-20｜f2a-ancient-tree｜[pack file](handoffs/pack-f2a-ancient-tree.md)
