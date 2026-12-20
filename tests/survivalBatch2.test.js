@@ -107,6 +107,7 @@ test("saveCodec normalizes quickbar, round-trips save IDs, and accepts only curr
   );
   const sample = {
     seed: "abc",
+    plantLoot: { rng: 0 },
     encounterProgress: null,
     stock: { wood: 5, stone: 2 },
     builds: { "1,2": "fence" },

@@ -1,5 +1,6 @@
 import { campActions } from "../adapters/campActions";
 import { bundleMilestones } from "../core/bundleMilestoneSystem.ts";
+import { drawIsolatedStream } from "../core/rngStreams.ts";
 import {
   invalidateSacredTrees,
   recordSacredLogging,
@@ -153,7 +154,9 @@ export function createFarmCultivatedTools(deps, actionState, links, rawDeps) {
       return false;
     }
     incrementObstacleVersion(x, y);
-    const result = chopPlantAt(plantRegistry, x, y);
+    const result = chopPlantAt(plantRegistry, x, y, () =>
+      drawIsolatedStream(survival.plantLoot),
+    );
     if (!result) {
       links.say("This category has no vegetation to clear.", "denied");
       return;

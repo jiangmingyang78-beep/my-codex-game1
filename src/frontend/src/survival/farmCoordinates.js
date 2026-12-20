@@ -1,3 +1,4 @@
+import { drawIsolatedStream } from "../core/rngStreams.ts";
 import { harvestCropChain } from "../systems/survival/plantSystem.ts";
 import { survivalCellKey as cellKey } from "../systems/survival/survivalBiomes.ts";
 import {
@@ -145,6 +146,7 @@ export function createFarmHarvest(deps, links, rawDeps) {
       cell.x,
       cell.y,
       (x, y) => survival.plots[cellKey(x, y)],
+      () => drawIsolatedStream(survival.plantLoot),
     );
     const pickedCount = picked.length;
     if (!pickedCount) return false;

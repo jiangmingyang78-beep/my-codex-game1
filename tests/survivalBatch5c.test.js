@@ -1,30 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SIZE } from "@/survival/config.js";
-
-const oldDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
-Object.defineProperty(globalThis, "document", {
-  configurable: true,
-  value: {
-    createElement: () => ({
-      toDataURL: () => "data:image/png;base64,",
-      getContext: () => ({
-        fillRect() {},
-        putImageData() {},
-        getImageData: (_x, _y, w, h) => ({
-          data: new Uint8ClampedArray(w * h * 4),
-        }),
-      }),
-    }),
-  },
-});
-let farmModule;
-try {
-  farmModule = await import("@/survival/farmingAndActions.js");
-} finally {
-  if (oldDocument) Object.defineProperty(globalThis, "document", oldDocument);
-  else Reflect.deleteProperty(globalThis, "document");
-}
+import { farmModule } from "./fixtures/survivalFarm.js";
 
 test("5C farming exposes the same keys; tilling and sowing retain effects and save order", () => {
   const effects = [];

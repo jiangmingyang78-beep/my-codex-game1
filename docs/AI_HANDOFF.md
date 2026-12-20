@@ -6832,3 +6832,5 @@ return { matrix: [a, b, c, d, x, y], point, home, center: { x, y }, radius };
 2026-12-19｜f0-d｜[pack file](handoffs/pack-f0-d.md)
 2026-12-19｜playtest-scope｜[pack file](handoffs/pack-playtest-scope.md)
 2026-12-19｜f0-e｜[pack file](handoffs/pack-f0-e.md)
+2026-12-19｜p0-rng｜[pack file](handoffs/pack-p0-rng.md)
+2026-12-19｜p0-rng-r1｜[pack file](handoffs/pack-p0-rng-r1.md)

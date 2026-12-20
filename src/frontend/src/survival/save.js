@@ -195,7 +195,7 @@ export function createSurvivalSave(deps) {
 
   function randomWorldId() {
     for (let attempt = 0; attempt < 32; attempt++) {
-      const id = String(Math.floor(Math.random() * worldIdLimit));
+      const id = String(crypto.getRandomValues(new Uint32Array(1))[0]);
       if (!liveWorld && knownWorlds.has(id)) continue;
       if (liveWorld || readCheckpoint(id).raw === null) return id;
     }

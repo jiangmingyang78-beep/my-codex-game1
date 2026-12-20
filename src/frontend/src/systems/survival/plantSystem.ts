@@ -1,3 +1,5 @@
+import { makeRngStream } from "@/core/rngStreams";
+import { isRecord } from "@/core/saveMigration";
 import config from "@/data/survivalConfig.json";
 import { tileNeighborhood } from "../world/elementGrid";
 import { advanceStages } from "./plantGrowth";
@@ -86,6 +88,15 @@ export function fertilizePlantAt(
   return plant;
 }
 
+export function createPlantLoot(seed: number | null) {
+  return { rng: makeRngStream(seed ?? 0, "survival/plantLoot") };
+}
+
+export function readPlantLoot(raw: unknown) {
+  const rng = isRecord(raw) ? raw.rng : undefined;
+  return typeof rng === "number" && rng === rng >>> 0 ? { rng } : null;
+}
+
 function rollDrops(
   entries: PlantDef["drops"],
   rng: () => number,
@@ -140,7 +151,7 @@ function harvestPlantAt(
   registry: PlantRegistry,
   tx: number,
   ty: number,
-  rng = Math.random,
+  rng: () => number,
 ) {
   const plant = registry.get(tileKey(tx, ty));
   if (!plant || plant.stage !== 2 || plant.stump) return null;
