@@ -1,11 +1,12 @@
 import { canalObserved } from "@/adapters/futureAdapter";
 import { liveWorld } from "@/adapters/liveWorld";
-import { ancientTree } from "@/core/features/flags";
+import { ancientTree, lighthouse } from "@/core/features/flags";
 import { eastBank, eastOpen } from "../sim/deer";
 import { landmarks } from "../sim/state";
 import { near } from "../sim/terrain";
 import { AncientTreeCard } from "./AncientTreeCard";
 import { ForestMap } from "./ForestMap";
+import { LighthouseCard } from "./LighthouseCard";
 import { deerText as t } from "./deerText";
 import type { ForestSession } from "./session";
 import { timeOfDay } from "./timeOfDay";
@@ -87,6 +88,12 @@ export function DeerView({ session }: { session: ForestSession }) {
             {state.last === t.blocked ? t.blocked : status}
           </output>
           {tree}
+          {lighthouse && liveWorld && (
+            <LighthouseCard
+              journal={liveWorld.journal}
+              presentDay={presentDay}
+            />
+          )}
         </aside>
       </div>
     </main>
