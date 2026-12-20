@@ -1,0 +1,39 @@
+{
+  "id": "lighthouse",
+  "beaconId": "final_beacon",
+  "mode": "permanent",
+  "era": "future",
+  "eraQuestion": "What marks remain on the eastern beacon?",
+  "crossEraEcho": "grove",
+  "revealId": "B4",
+  "relatedRevealId": "F1",
+  "humanTrace": "Fresh mortar fills the joints at the foot of the tower.",
+  "title": {
+    "en": "Eastern beacon inscriptions",
+    "zh": "东端灯塔刻痕"
+  },
+  "observatory": {
+    "en": "A ring of stars is carved into the old observatory platform beneath the tower. Chisel marks remain where the armillary sphere's base was cut away.",
+    "zh": "塔下古观天台的石面刻着一圈星纹。浑天仪底座被凿去的地方留着凿痕。"
+  },
+  "fireWatch": {
+    "en": "The tower wall bears the names of those who followed the Fire Watch beacon through the blizzard and reached shelter alive.",
+    "zh": "塔壁刻着火巡年代循着灯火走出风雪、活着抵达避难处的人们的名字。"
+  },
+  "foundation": {
+    "en": "Fresh mortar fills the joints at the foot of the tower.",
+    "zh": "塔基的石缝间填着新补的灰浆。"
+  },
+  "bothLayers": {
+    "en": "Two layers of carving show through the moss: a ring of stars and rows of names.",
+    "zh": "苔藓下露出两层刻痕，一圈星纹，一行行人名。"
+  },
+  "steady": {
+    "en": "A steady light shines at the top of the tower.",
+    "zh": "塔顶的灯光平稳地亮着。"
+  },
+  "dimmed": {
+    "en": "The light at the top of the tower is fainter, still visible through the mist.",
+    "zh": "塔顶的灯光淡了些，雾中仍看得见。"
+  }
+}

@@ -177,7 +177,27 @@ function checkAncientTree(snapshot, report) {
   }, report);
 }
 
-export function checkedTables(root, previous, { requireTraceGraph = false, requireAncientTree = false } = {}) {
+function checkLighthouse(snapshot, report) {
+  const path = "landmarks/lighthouse.json";
+  checkData(() => {
+    const row = record(snapshot.tables.get(path), path);
+    const regions = record(snapshot.tables.get("regions.json"), "regions.json");
+    const objects = record(regions.worldObjects, "regions.json.worldObjects");
+    string(objects.finalBeaconId, "regions.json.worldObjects.finalBeaconId", report);
+    for (const [key, expected] of Object.entries({
+      id: "lighthouse", beaconId: objects.finalBeaconId, mode: "permanent",
+      era: "future", crossEraEcho: "grove", revealId: "B4", relatedRevealId: "F1",
+    })) oneOf(expected)(row[key], path + "." + key, report);
+    for (const key of ["title", "observatory", "fireWatch", "foundation", "bothLayers", "steady", "dimmed"]) {
+      const text = record(row[key], path + "." + key);
+      for (const lang of ["en", "zh"]) string(text[lang], `${path}.${key}.${lang}`, report);
+    }
+  }, report);
+}
+
+export function checkedTables(root, previous, {
+  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false,
+} = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
   if (requireTraceGraph) {
@@ -188,6 +208,12 @@ export function checkedTables(root, previous, { requireTraceGraph = false, requi
   }
   if (requireAncientTree) {
     checkAncientTree(snapshot, issue => {
+      result.errors.push(issue);
+      result.status.set("landmarks", "FAIL");
+    });
+  }
+  if (requireLighthouse) {
+    checkLighthouse(snapshot, issue => {
       result.errors.push(issue);
       result.status.set("landmarks", "FAIL");
     });
