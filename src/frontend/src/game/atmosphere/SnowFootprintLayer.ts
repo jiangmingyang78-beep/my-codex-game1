@@ -5,6 +5,19 @@ import { supportsSnowFootprint } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { ATMOSPHERE_PRESETS } from "./atmospherePresets";
 
+export type WaterPixelQuery = (x: number, y: number) => boolean;
+
+function submerged(
+  isWaterPixel: WaterPixelQuery,
+  x: number,
+  y: number,
+): boolean {
+  for (let dy = 0; dy < 2; dy++)
+    for (let dx = 0; dx < 3; dx++)
+      if (!isWaterPixel(x + dx, y + dy)) return false;
+  return true;
+}
+
 interface FootprintOptions {
   reducedMotion?: boolean;
   snowTileIds?: ReadonlySet<number>;
@@ -50,6 +63,11 @@ export class SnowFootprintLayer {
   }
 
   sync(state: RunState, sys: Systems, dtSec: number): void {
+    this.sample(state, sys, dtSec);
+    this.draw();
+  }
+
+  sample(state: RunState, sys: Systems, dtSec: number): void {
     if (this.destroyed) return;
     const { hero } = state;
     const { world } = sys;
@@ -82,14 +100,21 @@ export class SnowFootprintLayer {
     this.wasDashing = dashing;
     this.previousX = hero.x;
     this.previousY = hero.y;
+  }
 
+  draw(isWaterPixel?: WaterPixelQuery): void {
+    if (this.destroyed) return;
     this.graphics.clear();
     for (let i = 0; i < maxCount; i++) {
       const mark = this.footprints[(this.writeIndex + i) % maxCount];
       const age = this.nowSec - mark.bornAt;
       if (age >= lifetime) continue;
       const covered = Math.floor((this.snowSec - mark.snowAt) / FILL_PIXEL_SEC);
-      if (covered >= 6) continue;
+      if (
+        covered >= 6 ||
+        (isWaterPixel && submerged(isWaterPixel, mark.x, mark.y))
+      )
+        continue;
       const strength = Math.min(1, (lifetime - age) / fadeSec);
       this.graphics.fillStyle(color, this.opacity * strength);
       if (covered === 0) this.graphics.fillRect(mark.x, mark.y, 3, 2);

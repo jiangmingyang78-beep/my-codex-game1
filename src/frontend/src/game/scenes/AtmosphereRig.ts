@@ -7,7 +7,10 @@ import Phaser from "phaser";
 import { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
 import { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import { PlayerTorchLight } from "../atmosphere/PlayerTorchLight";
-import { SnowFootprintLayer } from "../atmosphere/SnowFootprintLayer";
+import {
+  SnowFootprintLayer,
+  type WaterPixelQuery,
+} from "../atmosphere/SnowFootprintLayer";
 import { StormLightning } from "../atmosphere/StormLightning";
 import { TorchStancePulse } from "../atmosphere/TorchStancePulse";
 import { TorchlightAtmosphereLayer } from "../atmosphere/TorchlightAtmosphereLayer";
@@ -82,8 +85,12 @@ export class AtmosphereRig {
     return this.torchlight.sync(state, sys, sec, timeSec);
   }
 
-  syncFootprints(state: RunState, sys: Systems, sec: number): void {
-    this.snowFootprints.sync(state, sys, sec);
+  sampleFootprints(state: RunState, sys: Systems, sec: number): void {
+    this.snowFootprints.sample(state, sys, sec);
+  }
+
+  drawFootprints(isWaterPixel: WaterPixelQuery): void {
+    this.snowFootprints.draw(isWaterPixel);
   }
 
   updateStancePulse(sec: number): void {

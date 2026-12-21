@@ -197,7 +197,7 @@ export class GameSceneView {
       screen === "playing" && this.session.playing ? this.entities.hero : null,
       deltaMs,
     );
-    this.atmosphere.syncFootprints(state, sys, sec);
+    this.atmosphere.sampleFootprints(state, sys, sec);
     this.combat.syncTelegraphs(state, sys, timeSec);
     this.atmosphere.updateStancePulse(sec);
     this.combat.updateIceImpacts(sec);
@@ -218,6 +218,7 @@ export class GameSceneView {
     const target = this.combat.syncHudOverlays(state, sys, timeSec);
     this.scenery.update(state, sec, darkness, visibleLight);
     this.features.render(sec, timeSec, deltaMs, this.entities.torchOrigin);
+    this.atmosphere.drawFootprints(this.scenery.isWaterPixel);
     this.atmosphere.syncPlayerTorch(
       state,
       sys,
