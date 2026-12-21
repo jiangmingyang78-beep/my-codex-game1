@@ -35,6 +35,19 @@ export function createFarmTerrainTools(deps, actionState, links) {
     getState,
     heldQuickItem,
   } = deps;
+  const report = links.say;
+  function say(message, cue) {
+    const work = actionState.heldWork;
+    if (work && cue === "denied") {
+      work.press.toolDenial = message;
+      if (work.previous === message) {
+        setMessage(message);
+        return;
+      }
+    }
+    report(message, cue);
+  }
+
   const harvestFeedback = createHarvestFeedback(deps);
   function actAxe(survival, tick, x, y, id, at, type, s) {
     const resource = harvestResource(type);
@@ -156,5 +169,5 @@ export function createFarmTerrainTools(deps, actionState, links) {
 
   const actWater = createFarmWatering(deps, links);
 
-  return { actAxe, actHoe, actSeed, actWater };
+  return { say, actAxe, actHoe, actSeed, actWater };
 }

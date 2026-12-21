@@ -81,16 +81,17 @@ const cues = {
   wetSnowLeft: [["wetSnowLeft", 0, 1, 0.23]],
   wetSnowRight: [["wetSnowRight", 0, 1, 0.23]],
   frost: [["frost", 0, 1, 0.62]],
+  // Reserve each distinct voice before repeats. Delays still set playback order.
   heal: [
     ["bell", 0, 1, 0.76],
-    ["bell", 0.095, 1.5, 0.65],
     ["chime", 0.16, 1.3, 0.5],
+    ["bell", 0.095, 1.5, 0.65],
   ],
   seal: [
     ["bell", 0, 1, 0.98],
+    ["chime", 0.29, 1.32, 0.6],
     ["bell", 0.095, 1.26, 0.78],
     ["bell", 0.2, 1.5, 0.7],
-    ["chime", 0.29, 1.32, 0.6],
   ],
   gate: [
     ["gate", 0, 1, 0.96],
@@ -202,9 +203,14 @@ export function createSurvivalAudio({ clamp, isMuted }) {
       : Object.hasOwn(wetSnowClips, name) && !clips.has(name)
         ? "grass"
         : name;
-    for (const [clip, delay, rate, volume] of cues[cue] ?? []) {
-      const voice = reserveVoice(audio, `${cue}/${clip}`);
-      if (!voice) continue;
+    const notes = cues[cue] ?? [];
+    for (const [clip, delay, rate, volume] of notes) {
+      const lead = delay === 0 && notes.length > 1;
+      const voice = reserveVoice(audio, `${cue}/${clip}/${delay}`);
+      if (!voice) {
+        if (lead) return;
+        continue;
+      }
       try {
         let buffer = clips.get(clip);
         if (buffer === undefined) {
@@ -244,6 +250,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
         src.start(now + delay);
       } catch {
         voice.release();
+        if (lead) return;
       }
     }
     if (copperBreak) playZzfx(audio, audioMix, name);

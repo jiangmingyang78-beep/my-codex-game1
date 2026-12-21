@@ -42,7 +42,7 @@ export function createHarvestFeedback({ rockArt, sparks, sound, impact }) {
     );
     const cue =
       type === 0
-        ? "hit"
+        ? "wood"
         : completed && material === "copper"
           ? "copperBreak"
           : "stone";
