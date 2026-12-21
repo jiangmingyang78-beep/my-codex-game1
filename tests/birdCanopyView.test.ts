@@ -46,9 +46,23 @@ test("all continuity values select the projected route and retain both human tra
       }
       assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
       assert.ok(html.includes(canopyText[lang].perched));
+      const english = lang === "en";
+      assert.match(html, english ? /eastern beacon/ : /东端灯塔/);
+      assert.match(html, english ? /stone ring/ : /石圈/);
+      if (cover === 0) {
+        assert.match(html, english ? /flock flies straight from the ridge to the valley/ : /鸟群从山脊直飞山谷/);
+        assert.doesNotMatch(html, /treetops|树冠/);
+      } else {
+        assert.ok(html.includes(canopyText[lang].future));
+      }
       assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), /\d|cover|canopyContinuity/i);
     }
   }
+});
+
+test("the branch and both perches use the frost border token", () => {
+  const html = renderToStaticMarkup(createElement(BirdCanopyCard, { snapshot: sample(0), flags }));
+  assert.equal(html.match(/fill="oklch\(var\(--border\)\)"/g)?.length, 1 + perches.length);
 });
 
 test("every integer point on or inside each perch radius snaps only when perched", () => {

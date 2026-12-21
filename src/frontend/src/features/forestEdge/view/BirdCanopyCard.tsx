@@ -69,11 +69,11 @@ export function BirdCanopyCard({
         ))}
         <path
           d="M18 101V76h4v10l20-9V64h4v16L22 90v11z"
-          fill="oklch(0.55 0.06 245)"
+          fill="oklch(var(--border))"
         />
         {perches.map(({ x, y }) => (
           <rect
-            fill="oklch(0.55 0.06 245)"
+            fill="oklch(var(--border))"
             key={x}
             x={x - 12}
             y={y}
@@ -105,7 +105,7 @@ export function BirdCanopyCard({
         {t[posture]} · {scene.route.map((stop) => t[stop]).join(" → ")}
       </p>
       <p>{t.past}</p>
-      <p>{t.future}</p>
+      <p>{scene.crowns.length > 0 ? t.future : t.openValley}</p>
       <p>{t.wind}</p>
     </section>
   );
