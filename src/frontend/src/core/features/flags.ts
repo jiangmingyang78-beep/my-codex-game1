@@ -5,13 +5,14 @@
 export const graph = false; // F1 provenance team: graph UI. Remove at F1 acceptance.
 export const ancientTree = false; // F2 ecology team: ancient tree. Remove at F2 acceptance.
 export const lighthouse = false; // F3 ending team: beacon view. Remove at F3 acceptance.
+export const mechWeapon = false; // G3 gear team. Remove at G3 acceptance.
 const defaults = Object.freeze({
   graph,
   ancientTree,
   lighthouse,
   bird: false, // G2 fauna team: bird encounters. Remove at G2 acceptance.
   wolf: false, // G1 fauna team: new wolf encounters. Remove at G1 acceptance.
-  mechWeapon: false, // G3 gear team: new mechanisms. Remove at G3 acceptance.
+  mechWeapon,
 });
 
 type ContentKey = keyof typeof defaults;

@@ -1,4 +1,6 @@
 import { liveWorld } from "@/adapters/liveWorld";
+import { mechWeapon } from "@/core/features/flags";
+import { createWorldContent } from "@/core/features/flags";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { herdRoute } from "../sim/deer";
 import { height, width } from "../sim/state";
@@ -42,6 +44,24 @@ export function ForestMap({ session }: { session: ForestSession }) {
         session.east?.flowing,
         observing ? trail : undefined,
       );
+      if (
+        mechWeapon &&
+        state.night &&
+        liveWorld &&
+        liveWorld.mechanisms?.nightPath(
+          createWorldContent(liveWorld)(liveWorld.journal),
+          liveWorld.journal,
+          true,
+        )
+      ) {
+        const ctx = surface?.getContext("2d");
+        if (!ctx) return;
+        ctx.save();
+        ctx.fillStyle = "#ffe1a1";
+        for (const p of trail)
+          ctx.fillRect(p.x * tileSize + 6, p.y * tileSize + 4, 4, 2);
+        ctx.restore();
+      }
     }
     function animate(now: number) {
       frame = undefined;

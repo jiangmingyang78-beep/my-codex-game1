@@ -20,6 +20,8 @@ console.log("All three production entry points exist and the test hooks are abse
 // Check disabled slices in lazy chunks too. Short place names are shared with camp.
 const markers = new Set([
   "mechWeapons.json", "canalHook", "woodBell", "emberWick",
+  "Canal hook · Pull stone", "Ember wick · Light", "Wood bell · Root ring",
+  "data-migration-path", "Confirm beacon wick", "顺古道 · 木材", "听木铃 · 护根石圈",
   "pullSiltStone", "followOldChannel", "Lighthouse.Wick.Lit", "migrationLightPath",
   "trace-graph-title", "Trace graph", "痕迹图谱", "traceGraphPanel", "data/traceGraph/",
   "AncientTreeCard", "ancientTree.json", "Root Veins", "护根石圈",

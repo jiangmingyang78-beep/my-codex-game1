@@ -1,6 +1,7 @@
 import { saveChecksum } from "@/core/rleSaveCodec";
 import { scopedSaveKey } from "@/core/saveMigration";
 import type { StorageLike } from "@/core/storage";
+import { isAnchorAction } from "@/timeline/anchorHistory";
 import { type Journal, progressOf, restoreJournal } from "@/timeline/events";
 import { fields, id, integer, sameData } from "@/timeline/records";
 import type { Command, Descent } from "@/timeline/types";
@@ -146,6 +147,7 @@ export function readManifest(
   );
   if (
     last !== data.rev ||
+    journal.events.some((e) => isAnchorAction(e) && !seen.has(e.commandId)) ||
     current.receipts.some((r) => !seen.has(r.request.txId)) ||
     !sameData(data, current)
   )

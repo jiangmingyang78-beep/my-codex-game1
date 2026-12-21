@@ -29,10 +29,14 @@ export const futureAdapter = {
 
 // A mature shelterbelt starts at the cover cap. Replay only on entry, from a
 // fixed seed, never from the previous visit or the local expedition clock.
-export function eastProjection(journal: Journal, presentDay: number) {
+export function eastHabitat(journal: Journal, presentDay: number) {
   const seed = initialEcology(journal.worldId);
   const zones = { ...seed.zones, valley: { cover: 100, traces: 0 } };
-  const ecology = futureEcology({ ...seed, zones }, journal, presentDay);
+  return futureEcology({ ...seed, zones }, journal, presentDay);
+}
+
+export function eastProjection(journal: Journal, presentDay: number) {
+  const ecology = eastHabitat(journal, presentDay);
   return {
     presentDay: ecology.presentDay,
     appliedEventSeq: ecology.appliedEventSeq,

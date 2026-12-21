@@ -1,8 +1,9 @@
+import { mechWeapon } from "@/core/features/flags";
 import type { Command, DeviceProgress, Form, Route } from "@/timeline/types";
 import { requireUnlockedHero } from "@/timeline/validate";
 import { futureAdapter, prepareFuture } from "./futureAdapter";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
-import { type LiveWorld, installWorld } from "./liveWorld";
+import { type LiveWorld, installWorld, loadMechanisms } from "./liveWorld";
 import { pastAdapter } from "./pastAdapter";
 import type { Shard } from "./storage/codecs";
 import { freezeSource } from "./storage/freeze";
@@ -83,6 +84,7 @@ export async function startWorld(shard: Shard, intent: Intent) {
       current?.rev ?? 0,
       catalog.travelHeroes(world, current, form),
       catalog.device,
+      await loadMechanisms(),
       preview,
     );
     return true;
@@ -106,6 +108,7 @@ function mount(
   initialRev: number,
   heroes: ReturnType<Awaited<ReturnType<typeof directory>>["travelHeroes"]>,
   device: () => DeviceProgress,
+  mechanisms: LiveWorld["mechanisms"],
   preview?: Preview,
 ) {
   let rev = initialRev;
@@ -125,7 +128,10 @@ function mount(
     const result = await world.write(
       {
         kind: rev ? "autosave" : "create",
-        txId: token(),
+        txId:
+          mechWeapon && commands[0]?.commandId.startsWith("mech:")
+            ? commands[0].commandId
+            : token(),
         expectedRev: rev,
         shard,
         commands,
@@ -205,13 +211,14 @@ function mount(
     else if (form.era !== "present" && target.era === "present")
       route = { activeForm: form, targetForm: target };
     else throw new Error("invalid route");
+    const descent = descentFor(current, route, txId);
     const result = await world.write(
       {
         kind: "transfer",
         shard: next,
         txId,
         expectedRev: rev,
-        descent: descentFor(current, route, txId),
+        descent: mechanisms?.wickReturn(live.journal, descent) ?? descent,
       },
       candidate,
     );
@@ -229,6 +236,8 @@ function mount(
   }
   const loaded = world.load();
   const live: LiveWorld = {
+    mechanisms,
+    readForest: () => world.exportShard("forest"),
     worldId: id,
     current: loaded.current,
     journal: loaded.journal,

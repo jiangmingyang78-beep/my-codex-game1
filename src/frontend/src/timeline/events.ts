@@ -1,3 +1,4 @@
+import { checkAnchorHistory } from "./anchorHistory";
 import { id, immutable, sameData } from "./records";
 import {
   type RelicLedger,
@@ -162,7 +163,8 @@ function append(
     if (entry.seq !== seq) throw new Error("invalid sequence");
     if (entry.presentDay < (events.at(-1)?.presentDay ?? 1))
       throw new Error("day regression");
-    if ("parentEventId" in entry && entry.parentEventId) {
+    const anchor = checkAnchorHistory(entry, events, progress);
+    if (!anchor && "parentEventId" in entry && entry.parentEventId) {
       const parent = byId.get(entry.parentEventId);
       if (!parent) throw new Error("missing parentEventId");
       if (!hasValidParent(entry, parent, progress))

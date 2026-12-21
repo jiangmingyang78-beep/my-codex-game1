@@ -6,12 +6,15 @@ import data from "@/data/abilities/mechWeapons.json";
 import { type Journal, progressOf, verifiedEvents } from "@/timeline/events";
 import { fields, id, immutable, sameData } from "@/timeline/records";
 
-const definitions: unknown = data;
-checkMechWeapons(definitions, "abilities/mechWeapons.json");
-const weapons = immutable(definitions);
+function definitions(value: unknown) {
+  checkMechWeapons(value, "abilities/mechWeapons.json");
+  return immutable(value);
+}
+let weapons: readonly MechWeapon[] | undefined;
 
 export function mechWeapon(flags: ContentFlags, key: MechWeapon["id"]) {
   if (!flags.mechWeapon) return null;
+  weapons ??= definitions(data);
   return weapons.find((weapon) => weapon.id === key) ?? null;
 }
 

@@ -38,7 +38,18 @@ export type Descent = Readonly<{
   route: Route;
   relic?: RelicAction;
 }>;
+export type AnchorAction =
+  | "past.silt_cleared"
+  | "past.wick_lit"
+  | "present.route_started"
+  | "present.wick_confirmed";
 type Action =
+  | {
+      kind: AnchorAction;
+      parentEventId: string;
+      amount?: never;
+      landmark?: never;
+    }
   | {
       kind: "past.knowledge_discovered";
       knowledgeId: "sluice";
