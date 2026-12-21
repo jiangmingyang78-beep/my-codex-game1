@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797844499987,
+  "lastUpdate": 1797846167578,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1715,6 +1715,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2872420000001057,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8f08e0ed40b9f7bcc971f9a0398ae15e8adce128",
+          "message": "Merge pull request #99 from jiangmingyang78-beep/feat/g3a-mech-weapons-data\n\nG3-A/B: Connect default-off mechanism weapons to camp and beacon transactions",
+          "timestamp": "2026-12-21T04:18:10-05:00",
+          "tree_id": "dd9de7ded67a03a0a7431ed6a88d554ef03165aa",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/8f08e0ed40b9f7bcc971f9a0398ae15e8adce128"
+        },
+        "date": 1797846166921,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.4033203125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1013.3896484375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21150999999997566,
             "unit": "ms"
           }
         ]
