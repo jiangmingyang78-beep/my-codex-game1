@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { bindInputKeyboard } from "@/survival/inputKeyboard.js";
 
-test("D-pad accepts only button zero and releases each source independently", (t) => {
+test("Survival touch input accepts only button zero and releases each source independently", (t) => {
   const captures = [];
   const buttons = ["arrowup", " ", "e"].map((key) =>
     Object.assign(new EventTarget(), {
@@ -35,8 +35,10 @@ test("D-pad accepts only button zero and releases each source independently", (t
       pointerId, button,
     }));
   const [up, attack, interact] = buttons;
-  for (const button of [1, 2, 5])
-    assert.ok(pointer(up, "pointerdown", 1, button));
+  for (const element of buttons) {
+    for (const button of [1, 2, 5])
+      assert.ok(pointer(element, "pointerdown", 1, button));
+  }
   assert.equal(keys.size, 0);
   assert.deepEqual(captures, []);
   pointer(up, "pointerdown", 2);
