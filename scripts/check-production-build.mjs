@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,6 +52,10 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
       const n = Number.parseInt(point ?? unit ?? byte, 16);
       return n <= 0x10ffff ? String.fromCodePoint(n) : match;
     });
+  // Readers compare event kinds. Only the writer constructs this event,
+  // independently of how the command ID is spelled or concatenated.
+  if (/\bkind\s*:\s*["'`]present\.expand["'`]\s*,\s*capacity\b/.test(decoded))
+    throw new Error("G3 expansion writer leaked into " + path);
   files++;
   if (/\.[cm]?js$/i.test(entry.name)) chunks++;
   for (const marker of markers) {
@@ -61,3 +66,10 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
 }
 if (!chunks) throw new Error("No production JS chunks scanned");
 console.log("Disabled F1/F2/F3/G3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks);
+
+// Exercise the real staging, target, replay and cold-read paths under PROD.
+execFileSync(process.execPath, ["tests/run-unit-tests.mjs", "tests/mechTransfer.test.js"], {
+  cwd: new URL("../", import.meta.url),
+  env: { ...process.env, NODE_ENV: "production" },
+  stdio: "inherit",
+});

@@ -1,4 +1,5 @@
 import { graph, mechWeapon } from "@/core/features/flags";
+import { wickItem } from "@/timeline/anchorHistory";
 import type { Form } from "@/timeline/types";
 import { campActions, campProgress, campReceipt } from "./campActions";
 import { campText as c } from "./campText";
@@ -9,8 +10,7 @@ import { worldText as t } from "./worldText";
 
 function tokenName(id?: string) {
   if (!id) return c.empty;
-  if (mechWeapon && liveWorld?.mechanisms?.wickLabel(id))
-    return liveWorld.mechanisms.wickLabel(id);
+  if (id === wickItem) return c.wick;
   if (id === "sluice_fragment") return c.fragment;
   if (id === "river_glass") return c.glass;
   return id;
@@ -79,10 +79,9 @@ export function campPanel(
   title.title = c.sockets;
   title.textContent = c.title;
   const slot = document.createElement("span");
-  const token = world.current.relics.slots[0];
-  slot.textContent = `${c.slot} ${token ? 1 : 0}/1 · ${tokenName(token?.itemId)}`;
-  if (mechWeapon && world.mechanisms)
-    slot.textContent = world.mechanisms.socketLabel(world.current, tokenName);
+  const { slots, capacity } = world.current.relics;
+  const held = Object.values(slots).map((item) => tokenName(item.itemId));
+  slot.textContent = `${c.slot} ${held.length}/${capacity} · ${held.join(" · ") || c.empty}`;
   slot.style.color = "#9fdbd3";
   const feedback = document.createElement("output");
   feedback.style.color = "#ffdf98";
@@ -132,11 +131,17 @@ export function campPanel(
       });
     }
     if (progress.canal) targets.append(c.flowing);
-    else if (
-      !mechWeapon ||
-      !world.current.events.some((e) => e.kind === "present.route_started")
-    )
-      action(targets, c.works, () => void build("canal"));
+    else {
+      const started = world.current.events.some(
+        (e) => e.kind === "present.route_started",
+      );
+      if (!started || !mechWeapon || !world.mechanisms)
+        action(
+          targets,
+          started ? c.finish : c.works,
+          () => void build("canal"),
+        );
+    }
     if (mechWeapon)
       world.mechanisms?.mechanismButtons(
         world,

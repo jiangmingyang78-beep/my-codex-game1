@@ -7,7 +7,6 @@ import { encodeRun } from "@/core/runArchive";
 import { pastCommand, pastTool } from "@/systems/combat/weaponActions";
 import type Phaser from "phaser";
 import type { RunSession } from "../session/RunSession";
-import { toast } from "../ui/toastBridge";
 
 function channelTrace(scene: Phaser.Scene, x: number, y: number) {
   const trace = scene.add
@@ -62,6 +61,9 @@ export function mechanismView(
   const flags = createWorldContent(live)(live.journal);
   const zh = document.documentElement.lang.startsWith("zh");
   const button = document.createElement("button");
+  // A static status avoids reward styling and motion even during reduced motion.
+  const status = document.createElement("span");
+  status.setAttribute("role", "status");
   button.type = "button";
   button.style.cssText =
     "background:#20313a;color:#b8ecff;font:inherit;padding:6px";
@@ -97,16 +99,14 @@ export function mechanismView(
       const hook = command.kind === "past.silt_cleared";
       const relay = sys.world.objects.get("old_mill_relay");
       if (hook && relay) channelTrace(scene, relay.x, relay.y);
-      toast.gain(
-        hook
-          ? zh
-            ? "淤石下露出旧渠线。"
-            : "A channel runs beneath the stone."
-          : zh
-            ? "灯芯亮起。归返营地确认。"
-            : "The wick is lit. Confirm at camp.",
-        command.commandId,
-      );
+      status.textContent = hook
+        ? zh
+          ? "淤石下露出旧渠线。"
+          : "A channel runs beneath the stone."
+        : zh
+          ? "灯芯亮起。归返营地确认。"
+          : "The wick is lit. Confirm at camp.";
+      button.before(status);
     } catch (error) {
       live.fail(error);
     } finally {
@@ -118,6 +118,7 @@ export function mechanismView(
     update,
     destroy() {
       disposed = true;
+      status.remove();
       button.remove();
     },
   };

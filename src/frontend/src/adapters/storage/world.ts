@@ -187,7 +187,7 @@ export function openWorld(options: Options) {
         const p = {
           intent,
           pointer,
-          ticket: token(),
+          ticket: planner.ticket(intent, token()),
           source: saveChecksum(state.raw),
         };
         const record = pack(log, p);

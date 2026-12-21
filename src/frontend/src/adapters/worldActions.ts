@@ -1,3 +1,8 @@
+import {
+  returningWithWick,
+  wickInstance,
+  wickItem,
+} from "@/timeline/anchorHistory";
 import type { Command, Descent, Route } from "@/timeline/types";
 import type { LiveWorld } from "./liveWorld";
 import type { Manifest } from "./storage/manifest";
@@ -30,6 +35,22 @@ export function descentFor(
   const request = { txId, route };
   const instanceId = "old_cellar.sluice";
   const { relics, events } = current;
+  if (route.activeForm.era === "past" && returningWithWick(events)) {
+    const slot = ([0, 1, 2] as const).find(
+      (i) => i < relics.capacity && !relics.slots[i],
+    );
+    if (slot === undefined) throw new Error("occupied slot");
+    return {
+      ...request,
+      relic: {
+        kind: "acquire",
+        txId,
+        slot,
+        instanceId: wickInstance,
+        itemId: wickItem,
+      },
+    };
+  }
   if (
     route.activeForm.era === "past" &&
     !relics.slots[0] &&

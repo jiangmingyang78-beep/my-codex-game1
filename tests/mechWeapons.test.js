@@ -10,7 +10,9 @@ import { createContentFixture, createWorldContent } from "@/core/features/flags"
 import { checkMechWeapons, weaponVerb } from "@/core/schema/mechWeapons";
 import data from "@/data/abilities/mechWeapons.json";
 import { cappedMultiplier, mechWeapon, migrationPath, previewIntents } from "@/systems/combat/mechWeapons";
-import { commitDescent, newWorld, progressOf, restoreJournal } from "@/timeline/events";
+import { descentFor } from "@/adapters/worldActions";
+import { campChoice } from "@/adapters/campMechanisms";
+import { commitDescent, dispatch, expandSlots, newWorld, progressOf, restoreJournal } from "@/timeline/events";
 import { visualEchoes } from "@/timeline/projections/visualEchoes";
 
 const home = newWorld("valley");
@@ -120,7 +122,9 @@ test("listen reads only, and only a confirmed wick reveals a future night path",
   assert.equal(migrationPath(on, future, true, null), null);
   assert.equal(migrationPath(on, home, true, token.tag), null);
   assert.equal(migrationPath(on, future, false, token.tag), null);
-  assert.equal(migrationPath(on, future, true, token.tag), "migrationLightPath");
+  assert.equal(migrationPath(on, future, true, token.tag), null);
+  assert.equal(migrationPath(on, future, true), null);
+  assert.throws(() => migrationPath(on, { ...future, events: [{ kind: "present.wick_confirmed" }] }, true), /unverified/);
   assert.equal(random.mock.callCount(), 0);
   assert.deepEqual([snapshot(home), snapshot(future)], before);
 });
@@ -141,4 +145,27 @@ test("production data requires all three weapons and matching landmark reference
   write("landmarks/lighthouse.json", lighthouse);
   write("abilities/mechWeapons.json", data.map(row => ({ ...row, tags: ["Weather.Override"] })));
   assert.throws(check, /tags/);
+});
+
+test("a legacy wick_tag in another instance neither confirms nor collides with the lit wick", () => {
+  const base = { worldId: home.worldId, presentDay: 1, zone: "valley" };
+  const plans = dispatch(past, [{ ...base, kind: "past.knowledge_discovered", commandId: "plans",
+    knowledgeId: "sluice", visualEcho: { canal: "damaged" } }]);
+  const route = { activeForm: hero, targetForm: present };
+  const legacy = commitDescent(plans, { txId: "old", route,
+    relic: { kind: "acquire", txId: "old", slot: 0, instanceId: "old.wick", itemId: "wick_tag" } }, device);
+  const state = w => ({ ...progressOf(w), events: w.events });
+  const confirm = w => campChoice(state(w), w.worldId, 1, "confirm", "check");
+  assert.equal(confirm(legacy), null);
+  const second = commitDescent(expandSlots(legacy, "expand", 2), { ...trip, txId: "again" }, device);
+  const lit = dispatch(second, [{ ...base, kind: "past.wick_lit", commandId: "mech:lit:0",
+    parentEventId: second.events.at(-1).eventId }]);
+  const back = commitDescent(lit, descentFor(state(lit), route, "return"), device);
+  const { slots, receipts } = progressOf(back).relics;
+  assert.equal(slots[0].instanceId, "old.wick");
+  assert.equal(slots[1].instanceId, "beacon.wick");
+  assert.equal(receipts.length, 2);
+  const { command } = confirm(back);
+  assert.equal(command.parentEventId, back.events.at(-1).eventId);
+  assert.equal(confirm(dispatch(back, [command])), null);
 });

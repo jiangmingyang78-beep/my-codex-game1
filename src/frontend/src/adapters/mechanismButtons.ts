@@ -1,25 +1,14 @@
 import { createWorldContent } from "@/core/features/flags";
-import { wickItem } from "@/timeline/anchorHistory";
 import type { createCampActions } from "./campActions";
 import { type Choice, campChoice, opportunities } from "./campMechanisms";
 import { campText } from "./campText";
 import type { LiveWorld } from "./liveWorld";
 import { token } from "./storage/lock";
-import type { Manifest } from "./storage/manifest";
 import { listen } from "./woodBell";
 
 function text(en: string, zh: string) {
   return document.documentElement.lang.startsWith("zh") ? zh : en;
 }
-export function wickLabel(id: string) {
-  return id === wickItem ? text("Ember wick", "余烬灯芯") : "";
-}
-export function socketLabel(current: Manifest, name: (id?: string) => string) {
-  const { slots, capacity } = current.relics;
-  const held = Object.values(slots).map((item) => name(item.itemId));
-  return `${campText.slot} ${held.length}/${capacity} · ${held.join(" · ") || campText.empty}`;
-}
-
 export function mechanismButtons(
   live: LiveWorld,
   camp: ReturnType<typeof createCampActions>,
@@ -95,69 +84,93 @@ export function mechanismButtons(
         bell.setAttribute("aria-expanded", "false");
         return;
       }
-      const sites = listen(
-        createWorldContent(live)(live.journal),
-        live.journal,
-        live.presentDay,
-        live.current?.shards.forest ? live.readForest?.() : undefined,
-      );
-      if (!sites) return;
-      preview.replaceChildren();
-      const rings = document.createElementNS(
+      renderPreview();
+    },
+  );
+  function basis() {
+    return {
+      day: live.presentDay,
+      cursor: live.current?.cursor,
+      forest: live.current?.shards.forest ? live.readForest?.() : undefined,
+    };
+  }
+  function renderPreview() {
+    // Cover is projected deterministically from the journal cursor and day.
+    const shown = basis();
+    const sites = listen(
+      createWorldContent(live)(live.journal),
+      live.journal,
+      shown.day,
+      shown.forest,
+    );
+    if (!sites) return;
+    preview.replaceChildren();
+    const rings = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    rings.setAttribute("width", "42");
+    rings.setAttribute("viewBox", "0 0 42 42");
+    rings.setAttribute("aria-hidden", "true");
+    // Survival loads its own stylesheet. Fall back to the DESIGN token values.
+    const accent = "oklch(var(--accent, 0.82 0.07 230))";
+    for (const [index, color] of [
+      accent,
+      "oklch(var(--foreground, 0.93 0.02 85))",
+      "oklch(var(--border, 0.46 0.06 245))",
+    ].entries()) {
+      const ring = document.createElementNS(rings.namespaceURI, "circle");
+      ring.setAttribute("cx", "21");
+      ring.setAttribute("cy", "21");
+      ring.setAttribute("r", String(6 + index * 6));
+      ring.setAttribute("stroke", color);
+      ring.setAttribute("fill", "none");
+      rings.append(ring);
+    }
+    preview.append(
+      rings,
+      text("Replant once today · herd paths", "今日补种一处 · 鹿群路径"),
+    );
+    for (const site of sites) {
+      const label =
+        site.zone === "valley" ? text("Valley", "谷地") : text("Ridge", "山脊");
+      const path = site.open
+        ? text("east gap", "东侧林隙")
+        : text("west meadow", "西侧草地");
+      const row = document.createElement("div");
+      const trace = document.createElementNS(
         "http://www.w3.org/2000/svg",
         "svg",
       );
-      rings.setAttribute("width", "42");
-      rings.setAttribute("viewBox", "0 0 42 42");
-      rings.setAttribute("aria-hidden", "true");
-      for (const [index, color] of [
-        "#96cced",
-        "#e9ae78",
-        "#94cbb8",
-      ].entries()) {
-        const ring = document.createElementNS(rings.namespaceURI, "circle");
-        ring.setAttribute("cx", "21");
-        ring.setAttribute("cy", "21");
-        ring.setAttribute("r", String(6 + index * 6));
-        ring.setAttribute("stroke", color);
-        ring.setAttribute("fill", "none");
-        rings.append(ring);
-      }
-      preview.append(
-        rings,
-        text("Replant once today · herd paths", "今日补种一处 · 鹿群路径"),
+      trace.setAttribute("viewBox", "0 0 38 24");
+      trace.setAttribute("width", "76");
+      trace.setAttribute("aria-hidden", "true");
+      const line = document.createElementNS(trace.namespaceURI, "polyline");
+      line.setAttribute(
+        "points",
+        site.path.map((p) => `${p.x},${p.y}`).join(" "),
       );
-      for (const site of sites) {
-        const label =
-          site.zone === "valley"
-            ? text("Valley", "谷地")
-            : text("Ridge", "山脊");
-        const path = site.open
-          ? text("east gap", "东侧林隙")
-          : text("west meadow", "西侧草地");
-        const row = document.createElement("div");
-        const trace = document.createElementNS(
-          "http://www.w3.org/2000/svg",
-          "svg",
-        );
-        trace.setAttribute("viewBox", "0 0 38 24");
-        trace.setAttribute("width", "76");
-        trace.setAttribute("aria-hidden", "true");
-        const line = document.createElementNS(trace.namespaceURI, "polyline");
-        line.setAttribute(
-          "points",
-          site.path.map((p) => `${p.x},${p.y}`).join(" "),
-        );
-        line.setAttribute("stroke", "#a1caca");
-        line.setAttribute("fill", "none");
-        trace.append(line);
-        row.append(trace);
-        action(row, `${label} · ${path}`, () => void choose(site.zone));
-        preview.append(row);
-      }
-      targets.append(preview);
-      bell.setAttribute("aria-expanded", "true");
-    },
-  );
+      line.setAttribute("stroke", accent);
+      line.setAttribute("fill", "none");
+      trace.append(line);
+      row.append(trace);
+      action(row, `${label} · ${path}`, () => {
+        const now = basis();
+        if (
+          now.day !== shown.day ||
+          now.cursor !== shown.cursor ||
+          now.forest !== shown.forest
+        ) {
+          renderPreview();
+          feedback.textContent = text(
+            "Paths refreshed. Choose again.",
+            "路径已更新，请重新选择。",
+          );
+          return;
+        }
+        void choose(site.zone);
+      });
+      preview.append(row);
+    }
+    targets.append(preview);
+    bell.setAttribute("aria-expanded", "true");
+  }
   bell.setAttribute("aria-expanded", "false");
 }
