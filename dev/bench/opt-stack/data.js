@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797846167578,
+  "lastUpdate": 1797863212942,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1754,6 +1754,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21150999999997566,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "450ccd58ea4e48fa419bf95afdca3d0db803c927",
+          "message": "Merge pull request #100 from jiangmingyang78-beep/fix/g3-prompt-r-findings\n\nRecover G3 trips and paid canal work with mechanisms disabled (R-03 decision pending)",
+          "timestamp": "2026-12-21T09:00:49-05:00",
+          "tree_id": "5493bba5a3945ca368e8cf409efa64974296fdae",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/450ccd58ea4e48fa419bf95afdca3d0db803c927"
+        },
+        "date": 1797863212563,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.40234375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1013.587890625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2855170000000271,
             "unit": "ms"
           }
         ]
