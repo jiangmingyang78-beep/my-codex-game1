@@ -3,6 +3,13 @@ import { button } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
 import { holdKey } from "./hold-key";
 
+// On Windows, tracing the live WebGL page can block even after the locator
+// resolves. Keep the action trace and the separate failure screenshot.
+if (process.platform === "win32" && process.env.E2E_TARGET === "smoke" &&
+    !["firefox", "webkit"].includes(process.env.E2E_BROWSER ?? "")) {
+  test.use({ trace: { mode: "retain-on-failure", screenshots: false, snapshots: false } });
+}
+
 test("DEV tape export, import and seek reproduce the displayed live tick", async ({ page }) => {
   test.setTimeout(135_000);
   const ink = page.locator("[data-hud-ink]");

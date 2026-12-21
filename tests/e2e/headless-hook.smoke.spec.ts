@@ -6,6 +6,13 @@ import { expect, test } from "./browser-fixture";
 const SCREENSHOT_PATH = ".cache/smoke-regression/headless-smoke.png";
 const ocid = (id: string) => `[data-ocid="${id}"]`;
 
+// On Windows, tracing the live WebGL page can block even after the locator
+// resolves. Keep the action trace and the separate failure screenshot.
+if (process.platform === "win32" && process.env.E2E_TARGET === "smoke" &&
+    !["firefox", "webkit"].includes(process.env.E2E_BROWSER ?? "")) {
+  test.use({ trace: { mode: "retain-on-failure", screenshots: false, snapshots: false } });
+}
+
 test("Headless smoke: launches Adventure, injects input, verifies state/FPS and zero console errors", async ({
   page,
 }) => {
