@@ -195,24 +195,25 @@ function checkLighthouse(snapshot, report) {
   }, report);
 }
 
-function checkWolf(snapshot, report) {
-  const path = "forms/wolf.json";
+function checkForm(snapshot, report, id, layer, pastSpecies) {
+  const path = `forms/${id}.json`;
   const disabled = (value, key) => {
-    if (value !== false) throw new DataIssue(key, "expected false for noncombat wolf");
+    if (value !== false) throw new DataIssue(key, "expected false for noncombat " + id);
   };
   const trace = shape(fields("en zh", string));
   checkData(() => {
     const row = record(snapshot.tables.get(path), path);
     oneOf("future")(row.era, path + ".era");
     oneOf("grove")(row.crossEraEcho, path + ".crossEraEcho");
-    oneOf("ash_wolf")(row.pastSpecies, path + ".pastSpecies");
+    oneOf(pastSpecies)(row.pastSpecies, path + ".pastSpecies");
     shape({
-      id: oneOf("wolf"), physicsLayer: oneOf("ground"), ecologyRole: string,
+      id: oneOf(id), physicsLayer: oneOf(layer), ecologyRole: string,
       ...fields("camera palette audioBus", string),
       ...fields("colliders senses observableVars", list(string, 1)),
     })(row.form, path + ".form", report);
     shape(fields("attackKey damage drops", disabled))(row.combat, path + ".combat", report);
     shape({ past: trace, future: trace })(row.traces, path + ".traces", report);
+    if (id !== "wolf") return;
     const ecology = record(row.ecology, path + ".ecology");
     for (const species of ["Deer", "Wolves"]) {
       count(ecology["min" + species], path + ".ecology.min" + species);
@@ -225,7 +226,7 @@ function checkWolf(snapshot, report) {
 }
 
 export function checkedTables(root, previous, {
-  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false, requireWolf = false,
+  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false, requireWolf = false, requireBird = false,
 } = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
@@ -247,12 +248,12 @@ export function checkedTables(root, previous, {
       result.status.set("landmarks", "FAIL");
     });
   }
-  if (requireWolf) {
-    checkWolf(snapshot, issue => {
-      result.errors.push(issue);
-      result.status.set("forms", "FAIL");
-    });
-  }
+  const reportForm = issue => {
+    result.errors.push(issue);
+    result.status.set("forms", "FAIL");
+  };
+  if (requireWolf) checkForm(snapshot, reportForm, "wolf", "ground", "ash_wolf");
+  if (requireBird) checkForm(snapshot, reportForm, "bird", "air", "frost_crow");
   for (const warning of result.warnings) {
     if (warning.detail !== "NOT_INTEGRATED") console.warn("[validate:data]", warning.message);
   }

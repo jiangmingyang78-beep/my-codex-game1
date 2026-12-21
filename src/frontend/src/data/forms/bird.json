@@ -1,0 +1,29 @@
+{
+  "era": "future",
+  "eraQuestion": "Where do migrating flocks cross the valley canopy?",
+  "crossEraEcho": "grove",
+  "humanTrace": "The eastern beacon and the ring of hand-laid stones are visible from above.",
+  "pastSpecies": "frost_crow",
+  "form": {
+    "id": "bird",
+    "ecologyRole": "Migrating birds carry seeds between groves.",
+    "physicsLayer": "air",
+    "colliders": ["canopy"],
+    "senses": ["windDirection", "sight"],
+    "camera": "aerial",
+    "palette": "forest",
+    "audioBus": "wildlife",
+    "observableVars": ["canopyContinuity", "migrationPath", "visibleLandmarks"]
+  },
+  "combat": { "attackKey": false, "damage": false, "drops": false },
+  "traces": {
+    "past": {
+      "en": "Frost crows circle the fire station. The tips of their flight feathers are singed.",
+      "zh": "霜鸦在火站上空盘旋，飞羽末端留着焦痕。"
+    },
+    "future": {
+      "en": "Grass bends with the wind. From above, the outlines of the treetops lie beneath the migrating flock. The eastern beacon and a stone ring around the roots are visible in the distance.",
+      "zh": "草叶顺风倾斜。从高处俯瞰，迁徙的鸟群掠过树冠的轮廓。远处可见东端灯塔和围着树根的石圈。"
+    }
+  }
+}
