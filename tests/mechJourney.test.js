@@ -17,7 +17,6 @@ import { migrationPath as nightPath } from "@/systems/combat/mechWeapons";
 import { pastCommand } from "@/systems/combat/weaponActions";
 import { commitDescent, dispatch, expandSlots, newWorld, restoreJournal } from "@/timeline/events";
 import { visualEchoes } from "@/timeline/projections/visualEchoes";
-
 const home = { era: "present", kind: "survivor" };
 const past = { era: "past", kind: "hero", heroId: "lin_tinder" };
 const future = { era: "future", kind: "deer" };
@@ -89,7 +88,6 @@ test("hook requires the active trip, plans and range. The old route charges once
   await camp.publish("canal", finish.command, finish.cost);
   assert.equal(visualEchoes(restoreJournal("bank", journal.events)).canal, "restored");
   assert.equal(job(journal, 3, "route"), null);
-
   // Reload the same paid project without the optional mechanism UI.
   journal = restoreJournal("bank", started.events);
   const fallback = createCampActions(run, live);
@@ -121,7 +119,6 @@ test("bell previews both actual herd routes without advancing the journal or dra
   assert.equal(JSON.stringify(world), before);
   assert.equal(rng.mock.callCount(), 0);
 });
-
 async function fixture() {
   const map = new Map();
   let fail = "";
@@ -172,7 +169,6 @@ async function fixture() {
   const light = await save("adventure", wick.commandId, [wick]);
   return { page, stage, save, map, light, fault: key => { fail = key; } };
 }
-
 for (const fault of [":survival:A", ":pending", "ticket", "damage", "frame", ":manifest", "lost"]) {
   test("wick transfer preserves the published source or one receipt after " + fault, async () => {
     const f = await fixture();
@@ -254,11 +250,15 @@ test("cold reads reject missing transaction identity and retain original bytes",
 
 test("a full socket cannot light the wick. A prior arbitrary relic is no confirmation", () => {
   const beacon = at("final_beacon");
-  const occupied = commitDescent(found, {
+  const acquire = instanceId => commitDescent(found, {
     ...trip(past, home, "legacy"),
-    relic: { txId:"legacy", kind:"acquire", slot:0, itemId:"wick_tag", instanceId:"beacon.wick" },
+    relic: { txId:"legacy", kind:"acquire", slot:0, itemId:"wick_tag", instanceId },
   }, device);
-  const legacy = restoreJournal("bank", JSON.parse(JSON.stringify(occupied.events)));
+  const other = commitDescent(expandSlots(acquire("old.wick"), "space", 2), trip(home, past, "visit"), device);
+  const lit = dispatch(other, [pastCommand(on, other, beacon, sys, "ignite")]);
+  const back = commitDescent(lit, descentFor(current(lit), trip(past, home, "ret").route, "ret"), device);
+  assert.deepEqual(Object.values(current(back).relics.slots).map(s => s.instanceId), ["old.wick", "beacon.wick"]);
+  const legacy = restoreJournal("bank", JSON.parse(JSON.stringify(acquire("beacon.wick").events)));
   assert.equal(job(legacy, 1, "confirm"), null);
   assert.throws(() => dispatch(legacy, [{ ...common, kind:"present.wick_confirmed",
     parentEventId: legacy.events.at(-1).eventId, commandId:"mech:forged:0" }]), /receipt/);

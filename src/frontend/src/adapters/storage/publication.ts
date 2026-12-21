@@ -18,6 +18,9 @@ import {
   shardName,
 } from "./manifest";
 
+// The existing, checksummed ticket travels with the candidate. Untagged
+// tickets (including older ones) never opt in on the destination page.
+const expansion = "g3-expand.";
 export type Base = {
   current: Manifest | null;
   journal: Journal;
@@ -72,9 +75,11 @@ function plan(
   if (kind === "transfer") {
     if (!current || current.active === shard || descent.txId !== txId)
       throw new Error("invalid transfer");
+    if (!import.meta.env.DEV && pending.ticket.startsWith(expansion))
+      throw new Error("development transfer requires restart");
     if (
       import.meta.env.DEV &&
-      flags?.mechWeapon &&
+      pending.ticket.startsWith(expansion) &&
       descent.route.targetForm.era === "past" &&
       current.relics.capacity === 1 &&
       current.relics.slots[0] &&
@@ -123,6 +128,14 @@ export function publicationPlan(
     return raw;
   }
   return {
+    ticket(intent: Intent, nonce: string) {
+      return import.meta.env.DEV &&
+        flags?.mechWeapon &&
+        intent.kind === "transfer" &&
+        intent.descent.route.targetForm.era === "past"
+        ? expansion + nonce
+        : nonce;
+    },
     planWrite(state: Base, pending: Pending, candidate: string) {
       return plan(state, scope, pending, currentDevice, flags, (form) => {
         if (pending.intent.shard !== "adventure") return false;
