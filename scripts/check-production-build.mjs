@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { checkProductionModules } from "./production-modules.mjs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../src/frontend/dist/", import.meta.url));
@@ -42,7 +43,7 @@ for (const file of [
 }
 
 let files = 0;
-let chunks = 0;
+const chunks = [];
 for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true })) {
   if (!entry.isFile() || !/\.(?:html|[cm]?js|css|json|map|svg|txt|webmanifest)$/i.test(entry.name)) continue;
   const path = join(entry.parentPath, entry.name);
@@ -57,15 +58,16 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
   if (/\bkind\s*:\s*["'`]present\.expand["'`]\s*,\s*capacity\b/.test(decoded))
     throw new Error("G3 expansion writer leaked into " + path);
   files++;
-  if (/\.[cm]?js$/i.test(entry.name)) chunks++;
+  if (/\.[cm]?js$/i.test(entry.name)) chunks.push(relative(dist, path).replaceAll("\\", "/"));
   for (const marker of markers) {
     if (path.includes(marker) || raw.includes(marker) || decoded.includes(marker)) {
       throw new Error("Disabled slice leaked into " + path + ": " + marker);
     }
   }
 }
-if (!chunks) throw new Error("No production JS chunks scanned");
-console.log("Disabled F1/F2/F3/G3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks);
+if (!chunks.length) throw new Error("No production JS chunks scanned");
+console.log("Disabled F1/F2/F3/G3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks.length);
+checkProductionModules(dist, chunks);
 
 // Exercise the real staging, target, replay and cold-read paths under PROD.
 execFileSync(process.execPath, ["tests/run-unit-tests.mjs", "tests/mechTransfer.test.js"], {

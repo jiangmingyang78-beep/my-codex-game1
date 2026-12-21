@@ -236,6 +236,7 @@ function mount(
   const loaded = world.load();
   const live: LiveWorld = {
     mechanisms,
+    pendingWrites: () => queue,
     readForest: () => world.exportShard("forest"),
     worldId: id,
     current: loaded.current,
