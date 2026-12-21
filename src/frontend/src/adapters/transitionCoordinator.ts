@@ -211,14 +211,13 @@ function mount(
     else if (form.era !== "present" && target.era === "present")
       route = { activeForm: form, targetForm: target };
     else throw new Error("invalid route");
-    const descent = descentFor(current, route, txId);
     const result = await world.write(
       {
         kind: "transfer",
         shard: next,
         txId,
         expectedRev: rev,
-        descent: mechanisms?.wickReturn(live.journal, descent) ?? descent,
+        descent: descentFor(current, route, txId),
       },
       candidate,
     );

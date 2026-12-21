@@ -17,6 +17,18 @@ export function isAnchorAction<T extends { kind: unknown }>(
   );
 }
 
+// Only a light published during the open trip obliges its return.
+export function returningWithWick(history: readonly CausalEvent[]) {
+  const departure = history.findLast((e) => "request" in e);
+  return (
+    departure?.kind === "present.descent" &&
+    history.some(
+      (e) =>
+        e.kind === "past.wick_lit" && e.parentEventId === departure.eventId,
+    )
+  );
+}
+
 export function checkAnchorHistory(
   event: CausalEvent,
   history: readonly CausalEvent[],
@@ -33,13 +45,7 @@ export function checkAnchorHistory(
   if ("request" in event) {
     if (!has("past.wick_lit")) return false;
     const relic = event.request.relic;
-    const departure = history.findLast((e) => "request" in e);
-    const lit =
-      kind === "past.descent" &&
-      history.some(
-        (e) =>
-          e.kind === "past.wick_lit" && e.parentEventId === departure?.eventId,
-      );
+    const lit = kind === "past.descent" && returningWithWick(history);
     if (
       lit &&
       (relic?.kind !== "acquire" ||

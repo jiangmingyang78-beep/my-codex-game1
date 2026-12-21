@@ -55,5 +55,12 @@ export function installWorld(world: LiveWorld) {
 // G3-B playtests use Vite development builds. Keep the optional import
 // out of the production graph even when split across multiple entry points.
 export async function loadMechanisms() {
-  if (import.meta.env.DEV && mechWeapon) return import("./mechanisms");
+  if (import.meta.env.DEV && mechWeapon) {
+    try {
+      return await import("./mechanisms");
+    } catch (error) {
+      // A missing playtest chunk must not prevent recovery of a published trip.
+      console.warn("Optional mechanisms unavailable", error);
+    }
+  }
 }

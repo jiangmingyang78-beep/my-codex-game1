@@ -73,6 +73,7 @@ function plan(
     if (!current || current.active === shard || descent.txId !== txId)
       throw new Error("invalid transfer");
     if (
+      import.meta.env.DEV &&
       flags?.mechWeapon &&
       descent.route.targetForm.era === "past" &&
       current.relics.capacity === 1 &&

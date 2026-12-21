@@ -18,18 +18,16 @@ export function mechWeapon(flags: ContentFlags, key: MechWeapon["id"]) {
   return weapons.find((weapon) => weapon.id === key) ?? null;
 }
 
-// The caller supplies confirmed evidence, never a pending proposal.
 export function migrationPath(
   flags: ContentFlags,
   world: Journal,
   night: boolean,
-  confirmedTag: string | null,
 ) {
   const wick = mechWeapon(flags, "emberWick");
   return wick?.id === "emberWick" &&
     night &&
     progressOf(world).activeForm.era === "future" &&
-    confirmedTag === wick.token.tag
+    verifiedEvents(world).some((e) => e.kind === "present.wick_confirmed")
     ? wick.futureNightView
     : null;
 }

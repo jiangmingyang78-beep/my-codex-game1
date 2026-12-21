@@ -50,11 +50,10 @@ export function createCampActions(run: Camp, live: Session) {
     const progress = campProgress(live.current);
     if (progress[project]) return "done";
     if (project === "canal" && !progress.plans) return "missingPlan";
-    if (
+    const work =
       project === "canal" &&
-      live.current.events.some((e) => e.kind === "present.route_started")
-    )
-      return "done";
+      live.current.events.find((e) => e.kind === "present.route_started");
+    if (work && live.presentDay <= work.presentDay) return "waiting";
     const base = {
       commandId: ids[project],
       worldId: live.worldId,
@@ -70,7 +69,7 @@ export function createCampActions(run: Camp, live: Session) {
             landmark: "canal",
             visualEcho: { canal: "restored" },
           };
-    return publish(project, command, costs[project]);
+    return publish(project, command, work ? {} : costs[project]);
   }
   async function publish(
     project: Project,

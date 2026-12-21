@@ -51,6 +51,9 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
       const n = Number.parseInt(point ?? unit ?? byte, 16);
       return n <= 0x10ffff ? String.fromCodePoint(n) : match;
     });
+  // Keep v6 history readers. The optional expansion emits a socket: command ID.
+  // Unquoted socket: also occurs in unrelated object literals.
+  if (/["'`]socket:/.test(decoded)) throw new Error("G3 auto-expansion leaked into " + path);
   files++;
   if (/\.[cm]?js$/i.test(entry.name)) chunks++;
   for (const marker of markers) {

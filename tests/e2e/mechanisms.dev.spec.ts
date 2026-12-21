@@ -1,7 +1,16 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 import { collectPastBlueprint } from "./past-anchor";
 
-test("the mill, root ring and eastern beacon share one camp history", async ({page}) => {
+test("the mill, root ring and eastern beacon share one camp history", async ({ page }) => {
+  await journey(page, false);
+});
+
+test("disabled reload returns the lit wick and retains unfinished work", async ({ page }) => {
+  await journey(page, true);
+});
+
+async function journey(page: Page, recover: boolean) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const back = button("Return to present");
   const bell = button("Wood bell · Root ring");
@@ -67,6 +76,24 @@ test("the mill, root ring and eastern beacon share one camp history", async ({pa
   const wick = button("Ember wick · Light");
   await wick.click({timeout: 10000});
   await expect(wick).toHaveCount(0);
+  if (recover) {
+    await page.unroute("**/core/features/flags.ts*");
+    await page.reload();
+    await page.locator("[data-past-anchor]").waitFor();
+    expect(await events()).toContain("past.wick_lit");
+    await back.click();
+    await button("Finish channel · next day").click();
+    await expect(page.locator("[data-world-menu] output")).toContainText("next camp day");
+    await expect(bell).toHaveCount(0);
+    await expect(button("Confirm beacon wick")).toHaveCount(0);
+    expect(await events()).not.toContain("present.landmark_built_or_repaired");
+    const receipts = await page.evaluate(async () => {
+      const { liveWorld } = await import("/src/adapters/liveWorld.ts");
+      return liveWorld.current.relics.receipts.filter(r => r.itemId === "wick_tag");
+    });
+    expect(receipts).toHaveLength(1);
+    return;
+  }
   await back.click();
   const confirm = button("Confirm beacon wick");
   await confirm.click();
@@ -79,4 +106,4 @@ test("the mill, root ring and eastern beacon share one camp history", async ({pa
   await page.reload();
   await expect(path).toBeVisible({ timeout: 15000 });
   expect((await events()).filter(k => k === "present.wick_confirmed")).toHaveLength(1);
-});
+}

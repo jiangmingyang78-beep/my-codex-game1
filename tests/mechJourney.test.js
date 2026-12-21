@@ -13,8 +13,9 @@ import { getSystems } from "@/core/systems";
 import { herdRoute } from "@/features/forestEdge/sim/deer";
 import { advance } from "@/features/forestEdge/sim/ecology";
 import { balance } from "@/features/forestEdge/sim/state";
-import { nightPath, pastCommand, wickReturn } from "@/systems/combat/weaponActions";
-import { commitDescent, dispatch, newWorld, restoreJournal } from "@/timeline/events";
+import { migrationPath as nightPath } from "@/systems/combat/mechWeapons";
+import { pastCommand } from "@/systems/combat/weaponActions";
+import { commitDescent, dispatch, expandSlots, newWorld, restoreJournal } from "@/timeline/events";
 import { visualEchoes } from "@/timeline/projections/visualEchoes";
 
 const home = { era: "present", kind: "survivor" };
@@ -78,8 +79,9 @@ test("hook requires the active trip, plans and range. The old route charges once
   fail = false;
   await camp.publish("canal", start.command, start.cost);
   assert.equal(stock.wood, 0);
-  assert.equal(await camp.repair("canal"), "done");
+  assert.equal(await camp.repair("canal"), "waiting");
   assert.equal(job(journal, 1, "finish"), null);
+  const started = journal;
   const finish = job(journal, 2, "finish");
   assert.throws(() => dispatch(journal, [{ ...finish.command, presentDay: 1 }]), /construction/);
   assert.equal(visualEchoes(journal).canal, "damaged");
@@ -87,6 +89,19 @@ test("hook requires the active trip, plans and range. The old route charges once
   await camp.publish("canal", finish.command, finish.cost);
   assert.equal(visualEchoes(restoreJournal("bank", journal.events)).canal, "restored");
   assert.equal(job(journal, 3, "route"), null);
+
+  // Reload the same paid project without the optional mechanism UI.
+  journal = restoreJournal("bank", started.events);
+  const fallback = createCampActions(run, live);
+  live.presentDay = 1;
+  assert.equal(await fallback.repair("canal"), "waiting");
+  assert.equal(visualEchoes(journal).canal, "damaged");
+  live.presentDay = 2;
+  assert.equal(await fallback.repair("canal"), "canal");
+  assert.equal(await fallback.repair("canal"), "done");
+  assert.deepEqual(stock, { wood: 0, stone: 0 });
+  assert.equal(journal.events.filter(e => e.kind === "present.landmark_built_or_repaired").length, 1);
+  assert.equal(visualEchoes(journal).canal, "restored");
 });
 
 test("bell previews both actual herd routes without advancing the journal or drawing randomness", t => {
@@ -111,7 +126,7 @@ async function fixture() {
   const map = new Map();
   let fail = "";
   const identity = x => x;
-  const page = () => openWorld({ worldId: "bank", env: "test", device, flags: on,
+  const page = (flags = on) => openWorld({ worldId: "bank", env: "test", device, flags,
     codecs: { adventure: identity, survival: identity, forest: identity },
     exclusive: work => Promise.resolve().then(() => work(() => {})), freeze: () => () => {},
     storage: {
@@ -131,15 +146,15 @@ async function fixture() {
     await p.write(request, txId);
     return request;
   };
-  async function stage(activeForm, targetForm, txId) {
-    const source = page();
-    const { current, journal } = source.load();
+  async function stage(activeForm, targetForm, txId, flags = on) {
+    const source = page(flags);
+    const { current } = source.load();
     const request = descentFor(current, { activeForm, targetForm }, txId);
     const shard = targetForm === home ? "survival" : "adventure";
-    const intent = { kind: "transfer", shard, expectedRev: current.rev, txId, descent: wickReturn(journal, request) };
+    const intent = { kind: "transfer", shard, expectedRev: current.rev, txId, descent: request };
     const tx = await source.write(intent, txId);
     assert.equal(tx.status, "staged");
-    return { tx, view: () => page().target(txId, tx.ticket, tx.expectedRev), intent };
+    return { tx, view: () => page(flags).target(txId, tx.ticket, tx.expectedRev), intent };
   }
   await save("survival", "new");
   await (await stage(home, past, "first")).view().confirm(true);
@@ -152,8 +167,10 @@ async function fixture() {
   assert.equal(current.relics.capacity, 2);
   assert.equal(current.relics.slots[0].itemId, "sluice_fragment");
   const wick = pastCommand(on, journal, at("final_beacon"), sys, "light");
-  await save("adventure", wick.commandId, [wick]);
-  return { page, stage, save, map, fault: key => { fail = key; } };
+  await assert.rejects(page(off).write({ kind: "autosave", shard: "adventure", txId: wick.commandId,
+    expectedRev: current.rev, commands: [wick] }, wick.commandId), /invalid anchor transaction/);
+  const light = await save("adventure", wick.commandId, [wick]);
+  return { page, stage, save, map, light, fault: key => { fail = key; } };
 }
 
 for (const fault of [":survival:A", ":pending", "ticket", "damage", "frame", ":manifest", "lost"]) {
@@ -245,8 +262,38 @@ test("a full socket cannot light the wick. A prior arbitrary relic is no confirm
   assert.equal(job(legacy, 1, "confirm"), null);
   assert.throws(() => dispatch(legacy, [{ ...common, kind:"present.wick_confirmed",
     parentEventId: legacy.events.at(-1).eventId, commandId:"mech:forged:0" }]), /receipt/);
+  const expanded = commitDescent(expandSlots(legacy, "expand", 2), trip(home,past,"expanded"), device);
+  assert.equal(pastCommand(on, expanded, beacon, sys, "reserved"), null);
+  assert.equal(descentFor(current(expanded), trip(past, home, "ret").route, "ret").relic, undefined);
   const second = commitDescent(legacy, trip(home,past,"second"), device);
   assert.equal(pastCommand(on, second, beacon, sys, "light"), null);
   assert.throws(() => dispatch(second, [{ ...common, kind:"past.wick_lit",
     parentEventId: second.events.at(-1).eventId, commandId:"mech:light:0" }]), /slot unavailable/);
+});
+
+test("disabled cold return settles one published wick and rejects new anchor writes", async () => {
+  const f = await fixture();
+  const { view, intent } = await f.stage(past, home, "return", off);
+  assert.equal(f.page(off).load().current.relics.slots[1], undefined);
+  await view().confirm(true);
+  assert.equal((await f.page(off).write(intent, "return")).replayed, true);
+  const { current } = f.page(off).load();
+  assert.equal(current.activeForm.era, "present");
+  assert.equal(current.relics.receipts.filter(r => r.itemId === "wick_tag").length, 1);
+  assert.equal(current.relics.slots[1].instanceId, "beacon.wick");
+});
+
+test("the original publication rejects a same-ID type swap on retry and after confirmation", async () => {
+  const f = await fixture();
+  const swapped = { ...f.light.commands[0], kind: "past.silt_cleared" };
+  await assert.rejects(f.page().write({ ...f.light, commands: [swapped] }, f.light.txId), /txId conflict/);
+  await (await f.stage(past, home, "return")).view().confirm(true);
+  const confirm = job(f.page().load().journal, 1, "confirm").command;
+  await f.save("survival", confirm.commandId, [confirm]);
+  const key = [...f.map.keys()].find(k => k.endsWith(":manifest"));
+  const { data } = JSON.parse(f.map.get(key));
+  data.events.find(e => e.commandId === swapped.commandId).kind = swapped.kind;
+  f.map.set(key, pack(key, data));
+  // The later confirmation proves the mismatch. v6 lacks earlier overwritten shard checksums.
+  assert.throws(() => f.page().load(), /missing wick receipt/);
 });

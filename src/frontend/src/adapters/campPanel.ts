@@ -132,11 +132,17 @@ export function campPanel(
       });
     }
     if (progress.canal) targets.append(c.flowing);
-    else if (
-      !mechWeapon ||
-      !world.current.events.some((e) => e.kind === "present.route_started")
-    )
-      action(targets, c.works, () => void build("canal"));
+    else {
+      const started = world.current.events.some(
+        (e) => e.kind === "present.route_started",
+      );
+      if (!started || !mechWeapon || !world.mechanisms)
+        action(
+          targets,
+          started ? c.finish : c.works,
+          () => void build("canal"),
+        );
+    }
     if (mechWeapon)
       world.mechanisms?.mechanismButtons(
         world,

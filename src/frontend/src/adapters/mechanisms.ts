@@ -1,3 +1,3 @@
 export { mechanismView } from "@/game/world/MechanismView";
-export { wickReturn, nightPath } from "@/systems/combat/weaponActions";
+export { migrationPath as nightPath } from "@/systems/combat/mechWeapons";
 export { mechanismButtons, socketLabel, wickLabel } from "./mechanismButtons";
