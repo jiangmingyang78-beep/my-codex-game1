@@ -1,0 +1,32 @@
+[
+  {
+    "id": "canalHook",
+    "verb": "mend",
+    "anchor": "canal",
+    "era": "past",
+    "eraQuestion": "Where did the channel run before the mill?",
+    "crossEraEcho": "canal",
+    "action": "pullSiltStone",
+    "route": { "id": "followOldChannel", "materials": "less", "extraDays": 1 }
+  },
+  {
+    "id": "woodBell",
+    "verb": "listen",
+    "anchor": "ancientTree",
+    "era": "present",
+    "eraQuestion": "Where might deer pass after replanting?",
+    "crossEraEcho": "grove",
+    "preview": "deerPaths"
+  },
+  {
+    "id": "emberWick",
+    "verb": "illuminate",
+    "anchor": "lighthouse",
+    "beaconId": "final_beacon",
+    "era": "past",
+    "eraQuestion": "Which paths did the beacon light?",
+    "crossEraEcho": "grove",
+    "token": { "tag": "Lighthouse.Wick.Lit", "slots": 1 },
+    "futureNightView": "migrationLightPath"
+  }
+]

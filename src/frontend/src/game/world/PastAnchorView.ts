@@ -13,6 +13,7 @@ export function pastAnchorView(scene: Phaser.Scene, session: RunSession) {
   const cellar = sys.world.objects.get(cellarId);
   if (!cellar || liveWorld?.form.era !== "past" || session.eternal) return;
   const world: LiveWorld = liveWorld;
+  const tools = world.mechanisms?.mechanismView(scene, session, world);
   const hint = document.createElement("span");
   hint.dataset.pastAnchor = "";
   const mark = scene.add
@@ -31,6 +32,7 @@ export function pastAnchorView(scene: Phaser.Scene, session: RunSession) {
   let pending = false;
   let collected = false;
   function update(target?: string) {
+    tools?.update();
     if (world.frozen || collected || !world.current) return;
     if (!hint.isConnected)
       document.querySelector("[data-world-menu]")?.prepend(hint);
@@ -91,6 +93,7 @@ export function pastAnchorView(scene: Phaser.Scene, session: RunSession) {
     update,
     present,
     destroy() {
+      tools?.destroy();
       hint.remove();
       mark.destroy();
     },

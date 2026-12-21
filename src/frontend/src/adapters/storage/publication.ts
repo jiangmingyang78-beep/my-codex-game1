@@ -1,5 +1,12 @@
+import type { ContentFlags } from "@/core/features/flags";
 import { saveChecksum } from "@/core/rleSaveCodec";
-import { type Journal, commitDescent, dispatch } from "@/timeline/events";
+import { isAnchorAction } from "@/timeline/anchorHistory";
+import {
+  type Journal,
+  commitDescent,
+  dispatch,
+  expandSlots,
+} from "@/timeline/events";
 import { id, integer, sameData } from "@/timeline/records";
 import type { DeviceProgress, Past } from "@/timeline/types";
 import type { Codecs, Shard } from "./codecs";
@@ -32,6 +39,7 @@ function plan(
   scope: string,
   pending: Pending,
   device: () => DeviceProgress,
+  flags: ContentFlags | undefined,
   resumesPast: (form: Past) => boolean,
 ) {
   const { current, journal } = base;
@@ -50,10 +58,28 @@ function plan(
     throw new Error("inactive shard");
   if (kind === "import" && current && current.active !== shard)
     throw new Error("use transfer");
+  for (const command of intent.commands ?? []) {
+    if (isAnchorAction(command)) {
+      if (
+        !flags?.mechWeapon ||
+        kind !== "autosave" ||
+        command.commandId !== txId
+      )
+        throw new Error("invalid anchor transaction");
+    }
+  }
   let next = dispatch(journal, intent.commands ?? []);
   if (kind === "transfer") {
     if (!current || current.active === shard || descent.txId !== txId)
       throw new Error("invalid transfer");
+    if (
+      flags?.mechWeapon &&
+      descent.route.targetForm.era === "past" &&
+      current.relics.capacity === 1 &&
+      current.relics.slots[0] &&
+      current.events.some((e) => e.kind === "past.knowledge_discovered")
+    )
+      next = expandSlots(next, `socket:${txId}`, 2);
     next = commitDescent(next, descent, device(), resumesPast);
   }
   const rev = expectedRev + 1;
@@ -70,13 +96,14 @@ function plan(
 }
 
 export type PublicationOptions = {
+  flags?: ContentFlags;
   device: DeviceProgress | (() => DeviceProgress);
   codecs: Codecs;
   inspectPast?: (raw: string, form: Past) => unknown;
 };
 
 export function publicationPlan(
-  { device, codecs, inspectPast }: PublicationOptions,
+  { flags, device, codecs, inspectPast }: PublicationOptions,
   scope: string,
   base: () => Base,
   payload: (current: Manifest, shard: Shard) => string,
@@ -96,7 +123,7 @@ export function publicationPlan(
   }
   return {
     planWrite(state: Base, pending: Pending, candidate: string) {
-      return plan(state, scope, pending, currentDevice, (form) => {
+      return plan(state, scope, pending, currentDevice, flags, (form) => {
         if (pending.intent.shard !== "adventure") return false;
         const raw = publishedPast(state.current, form);
         return raw !== null && codecs.adventure(raw) === candidate;

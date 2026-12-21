@@ -1,13 +1,18 @@
 import { canalObserved } from "@/adapters/futureAdapter";
 import { liveWorld } from "@/adapters/liveWorld";
-import { ancientTree, lighthouse } from "@/core/features/flags";
+import {
+  ancientTree,
+  createWorldContent,
+  lighthouse,
+  mechWeapon,
+} from "@/core/features/flags";
 import { eastBank, eastOpen } from "../sim/deer";
 import { landmarks } from "../sim/state";
 import { near } from "../sim/terrain";
 import { AncientTreeCard } from "./AncientTreeCard";
 import { ForestMap } from "./ForestMap";
 import { LighthouseCard } from "./LighthouseCard";
-import { deerText as t } from "./deerText";
+import { deerLanguage, deerText as t } from "./deerText";
 import type { ForestSession } from "./session";
 import { timeOfDay } from "./timeOfDay";
 
@@ -87,6 +92,19 @@ export function DeerView({ session }: { session: ForestSession }) {
           <output className="forest-log">
             {state.last === t.blocked ? t.blocked : status}
           </output>
+          {mechWeapon &&
+            liveWorld &&
+            liveWorld.mechanisms?.nightPath(
+              createWorldContent(liveWorld)(liveWorld.journal),
+              liveWorld.journal,
+              Boolean(state.night),
+            ) && (
+              <p data-migration-path="">
+                {deerLanguage === "zh"
+                  ? "东塔灯光照出鹿群经过的小径。"
+                  : "Light from the eastern beacon traces the herd’s path."}
+              </p>
+            )}
           {tree}
           {lighthouse && liveWorld && (
             <LighthouseCard

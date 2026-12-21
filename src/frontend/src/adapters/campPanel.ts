@@ -1,4 +1,4 @@
-import { graph } from "@/core/features/flags";
+import { graph, mechWeapon } from "@/core/features/flags";
 import type { Form } from "@/timeline/types";
 import { campActions, campProgress, campReceipt } from "./campActions";
 import { campText as c } from "./campText";
@@ -9,6 +9,8 @@ import { worldText as t } from "./worldText";
 
 function tokenName(id?: string) {
   if (!id) return c.empty;
+  if (mechWeapon && liveWorld?.mechanisms?.wickLabel(id))
+    return liveWorld.mechanisms.wickLabel(id);
   if (id === "sluice_fragment") return c.fragment;
   if (id === "river_glass") return c.glass;
   return id;
@@ -79,6 +81,8 @@ export function campPanel(
   const slot = document.createElement("span");
   const token = world.current.relics.slots[0];
   slot.textContent = `${c.slot} ${token ? 1 : 0}/1 · ${tokenName(token?.itemId)}`;
+  if (mechWeapon && world.mechanisms)
+    slot.textContent = world.mechanisms.socketLabel(world.current, tokenName);
   slot.style.color = "#9fdbd3";
   const feedback = document.createElement("output");
   feedback.style.color = "#ffdf98";
@@ -128,7 +132,20 @@ export function campPanel(
       });
     }
     if (progress.canal) targets.append(c.flowing);
-    else action(targets, c.works, () => void build("canal"));
+    else if (
+      !mechWeapon ||
+      !world.current.events.some((e) => e.kind === "present.route_started")
+    )
+      action(targets, c.works, () => void build("canal"));
+    if (mechWeapon)
+      world.mechanisms?.mechanismButtons(
+        world,
+        camp,
+        targets,
+        action,
+        feedback,
+        refresh,
+      );
   }
   refresh();
 }

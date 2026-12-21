@@ -1,4 +1,5 @@
 import { registerDefaultFeatures } from "@/core/features/defaultFeatures";
+import { createWorldContent } from "@/core/features/flags";
 import { loadMeta } from "@/core/meta";
 import { getSystems } from "@/core/systems";
 import type { DeviceProgress, Form, Past } from "@/timeline/types";
@@ -47,6 +48,7 @@ export async function directory() {
     worldKey(worldId);
     return openWorld({
       worldId,
+      flags: createWorldContent({ worldId })({ worldId }),
       env: environment,
       device,
       codecs,

@@ -50,8 +50,11 @@ export function createCampActions(run: Camp, live: Session) {
     const progress = campProgress(live.current);
     if (progress[project]) return "done";
     if (project === "canal" && !progress.plans) return "missingPlan";
-    const cost = costs[project];
-    if (!run.stockCanPay(cost)) return "shortfall";
+    if (
+      project === "canal" &&
+      live.current.events.some((e) => e.kind === "present.route_started")
+    )
+      return "done";
     const base = {
       commandId: ids[project],
       worldId: live.worldId,
@@ -67,17 +70,28 @@ export function createCampActions(run: Camp, live: Session) {
             landmark: "canal",
             visualEcho: { canal: "restored" },
           };
+    return publish(project, command, costs[project]);
+  }
+  async function publish(
+    project: Project,
+    command: Command,
+    cost: Record<string, number>,
+  ) {
+    if (!ready(project)) return "approach" as const;
+    if (!run.stockCanPay(cost)) return "shortfall" as const;
     busy = true;
     let committed = false;
-    run.stockPay(cost);
+    let paid = false;
     try {
+      run.stockPay(cost);
+      paid = true;
       committed = await live.save(run.serializeSave(), [command]);
-      return committed ? project : "failed";
+      return committed ? project : ("failed" as const);
     } catch (error) {
       live.fail(error);
-      return "failed";
+      return "failed" as const;
     } finally {
-      if (!committed)
+      if (paid && !committed)
         run.stockPay(
           Object.fromEntries(Object.entries(cost).map(([key, n]) => [key, -n])),
         );
@@ -101,7 +115,7 @@ export function createCampActions(run: Camp, live: Session) {
       live.fail(error);
     }
   }
-  return { ready, repair, fell };
+  return { ready, repair, fell, publish };
 }
 
 export let campActions: ReturnType<typeof createCampActions> | undefined;

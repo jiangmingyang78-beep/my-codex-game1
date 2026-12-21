@@ -104,6 +104,16 @@ function action(value: Record<string, unknown>, event: boolean) {
   if ("parentEventId" in value) id(value.parentEventId);
   if ("timestamp" in value) integer(value.timestamp, 0);
   switch (value.kind) {
+    case "past.silt_cleared":
+    case "past.wick_lit":
+    case "present.route_started":
+    case "present.wick_confirmed":
+      id(value.parentEventId);
+      if (!/^mech:[a-zA-Z0-9][a-zA-Z0-9._:-]*:0$/.test(value.commandId))
+        throw new Error("invalid intent identity");
+      keys(value, `${common.replace(" timestamp", "")} kind`);
+      if (value.zone !== "valley") throw new Error("invalid anchor");
+      break;
     case "present.dais_repaired":
     case "present.day":
       keys(value, `${common} kind`);
