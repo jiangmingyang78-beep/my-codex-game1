@@ -36,7 +36,7 @@ export function createElementPresenter(run) {
       run.elementMarks.apply(event);
       const gesture = inkGestureVisual(event);
       if (gesture) {
-        run.inkGestureMark = { gesture, begin: run.clock };
+        run.inkGestureMark = { gesture, age: 0 };
         run.sound(gestureSounds[gesture.gesture]);
       }
 

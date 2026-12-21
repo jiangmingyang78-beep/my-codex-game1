@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { installWorld, liveWorld } from "@/adapters/liveWorld";
+import { INK_GESTURE_FX_SEC } from "@/features/ink/view/fx/inkBrushSweep";
 import { PT } from "@/survival/particles.js";
+import { createRendererFrame } from "@/survival/rendererFrame.js";
+import { createSurvivalEntryFrame } from "@/survival/survivalEntryFrame.js";
 import { createSurvivalEntryElements } from "@/survival/survivalEntryFeedback.js";
 
 const cue = (type, x = 10, payload = {}) => ({ type, x, y: 20, payload });
 
 function fixture() {
   const log = [];
+  let current;
   const run = {
     clock: 25,
     elementMarks: { apply: (event) => log.push(["mark", event]) },
+    get inkGestureMark() {
+      return current;
+    },
     set inkGestureMark(mark) {
+      current = mark;
       log.push(["gesture", mark]);
     },
     sound: (name) => log.push(["sound", name]),
@@ -45,7 +55,7 @@ test("survival records each valid gesture before sounding it, including repeats"
     log,
     events.flatMap((event, i) => [
       ["mark", event],
-      ["gesture", { gesture: { x: 10, y: 20, ...event.payload }, begin: 42 }],
+      ["gesture", { gesture: { x: 10, y: 20, ...event.payload }, age: 0 }],
       ["sound", actions[i][1]],
     ]),
   );
@@ -147,4 +157,126 @@ test("steam at capacity still marks the tile and plays the first chemical sound"
     ["mark", burst],
     ["sound", "chemistrySteam"],
   ]);
+});
+
+const noop = () => {};
+
+function markedFrame(t) {
+  const raf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = noop;
+  t.after(() => {
+    if (raf) globalThis.requestAnimationFrame = raf;
+    else Reflect.deleteProperty(globalThis, "requestAnimationFrame");
+  });
+  const { run, presentElements } = fixture();
+  const cast = () => presentElements([
+    cue("Cue.Ink.Gesture", 10, { gesture: "slash", endX: 30, endY: 25, radius: 8 }),
+  ]);
+  Object.assign(run, {
+    last: 1000, tick: 0, mode: "survival", phase: "play", hitStop: 0,
+    effects: noop, update: noop, draw: noop, getCraftJob: noop,
+    survivalViews: { step: noop }, survivalWind: { sync: noop },
+    getContext: noop, getMix: noop, inkGestureFrame: () => 0.25,
+  });
+  cast();
+  return { run, cast, ...createSurvivalEntryFrame(run) };
+}
+
+test("ink ages once through hit stop and expires in the pack at 660 ms or later", (t) => {
+  const { run, frame, cast } = markedFrame(t);
+  assert.equal(INK_GESTURE_FX_SEC, 0.66);
+  run.hitStop = 0.05;
+  run.update = () => assert.fail("hit stop should consume the update");
+  frame(1020);
+  assert.equal(run.inkGestureMark.age, 0.02);
+  run.phase = "pack";
+  for (let now = 1040; now <= 1640; now += 20) frame(now);
+  frame(1659);
+  assert.ok(Math.abs(run.inkGestureMark.age - 0.659) < 1e-12);
+  // Isolate exact equality from accumulated floating-point rounding.
+  run.inkGestureMark.age = 0.659;
+  frame(1660);
+  assert.equal(run.inkGestureMark, undefined);
+  cast();
+  run.inkGestureMark.age = 0.65;
+  frame(1680);
+  assert.equal(run.inkGestureMark, undefined);
+});
+
+test("suspension and world freeze discard elapsed time, and a recast starts at zero", (t) => {
+  const { run, frame, cast } = markedFrame(t);
+  const previous = liveWorld;
+  const win = globalThis.window;
+  globalThis.window = { addEventListener: noop };
+  t.after(() => {
+    installWorld(previous);
+    if (win) globalThis.window = win;
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  const world = { frozen: false };
+  installWorld(world);
+  frame(1020);
+  run.runtimeSuspended = true;
+  frame(2000);
+  run.runtimeSuspended = false;
+  frame(3000);
+  assert.equal(run.inkGestureMark.age, 0.02);
+  world.frozen = true;
+  frame(4000);
+  world.frozen = false;
+  frame(5000);
+  assert.equal(run.inkGestureMark.age, 0.02);
+  const old = run.inkGestureMark;
+  run.inkGestureFrame = () => {
+    cast();
+    return 1;
+  };
+  frame(5020);
+  assert.equal(old.age, 0.04);
+  assert.equal(run.inkGestureMark.age, 0);
+});
+
+test("redraws respect ink age and stop at expiry even with reduced motion", (t) => {
+  const { run } = markedFrame(t);
+  const strokes = [];
+  const ctx = {
+    save: noop, restore: noop, translate: noop, beginPath: noop,
+    moveTo: noop, lineTo: noop, stroke() { strokes.push(this.globalAlpha); },
+  };
+  run.player = { x: 200, y: 120 };
+  run.camera = {};
+  const { draw } = createRendererFrame(
+    {
+      ctx, getState: () => run, getTerrainHelpers: () => ({}),
+      unloadDistantChunks: noop, applyLighting: noop, drawParticles: noop, postProcess: noop,
+    },
+    { camSX: null },
+    {
+      rect: noop, tiles: noop, drawWorldScenery: noop, drawFrameActors: noop,
+      drawImpactRings: noop, drawScreenEffects: noop,
+    },
+  );
+  for (const reduced of [false, true]) {
+    run.reducedMotion = reduced;
+    for (const age of [0, 0.33, 0.659, 0.66, 0.7]) {
+      run.inkGestureMark.age = age;
+      for (const clock of [900, 0]) {
+        run.clock = clock;
+        strokes.length = 0;
+        draw();
+        assert.equal(run.inkGestureMark.age, age);
+        if (age >= 0.66) assert.equal(strokes.length, 0);
+        else assert.equal(strokes[0], reduced ? 0.73 : 1 - age / 0.66);
+      }
+    }
+  }
+  run.inkGestureMark = undefined;
+  strokes.length = 0;
+  draw();
+  assert.equal(strokes.length, 0);
+});
+
+test("world activation clears the previous gesture before play resumes", () => {
+  const source = readFileSync("src/frontend/src/survival/survivalEntryModeChange.js", "utf8");
+  assert.match(source, /run\.activateWorld\([\s\S]*run\.inkGestureMark = undefined;/);
 });

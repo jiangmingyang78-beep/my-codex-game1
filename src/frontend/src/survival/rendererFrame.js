@@ -89,11 +89,11 @@ export function createRendererFrame(deps, actionState, links) {
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
     const mark = state.inkGestureMark;
-    if (mark && clock - mark.begin < INK_GESTURE_FX_SEC)
+    if (mark && mark.age < INK_GESTURE_FX_SEC)
       drawCanvasInkGesture(
         ctx,
         mark.gesture,
-        reducedMotion ? 0.27 : (clock - mark.begin) / INK_GESTURE_FX_SEC,
+        reducedMotion ? 0.27 : mark.age / INK_GESTURE_FX_SEC,
       );
     if (survival) {
       const ink = survivalInkState(state);
