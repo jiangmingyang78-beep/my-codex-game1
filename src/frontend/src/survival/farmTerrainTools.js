@@ -35,12 +35,21 @@ export function createFarmTerrainTools(deps, actionState, links) {
     getState,
     heldQuickItem,
   } = deps;
+  const report = links.say;
+  function say(message, cue) {
+    const work = actionState.heldWork;
+    if (work && cue === "denied") {
+      work.press.toolDenial = message;
+      if (work.previous === message) {
+        setMessage(message);
+        return;
+      }
+    }
+    report(message, cue);
+  }
+
   const harvestFeedback = createHarvestFeedback(deps);
   function actAxe(survival, tick, x, y, id, at, type, s) {
-    const press = actionState.pointerPress;
-    const held = press?.held && press.cell === id;
-    const previous = held && press.frostDenial;
-    if (held) press.frostDenial = null;
     const resource = harvestResource(type);
     if (!resource) {
       links.say(
@@ -59,13 +68,6 @@ export function createFarmTerrainTools(deps, actionState, links) {
         material === "frostOre"
           ? `${name}: carry a ${stockLabels.copperPick} or hold a ${stockLabels.vajra_rod}.`
           : `${name} needs a stronger tool.`;
-      if (held && material === "frostOre") {
-        press.frostDenial = message;
-        if (previous === message) {
-          setMessage(message);
-          return;
-        }
-      }
       links.say(message, "denied");
       return;
     }
@@ -167,5 +169,5 @@ export function createFarmTerrainTools(deps, actionState, links) {
 
   const actWater = createFarmWatering(deps, links);
 
-  return { actAxe, actHoe, actSeed, actWater };
+  return { say, actAxe, actHoe, actSeed, actWater };
 }

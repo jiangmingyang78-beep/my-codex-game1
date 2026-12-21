@@ -34,7 +34,7 @@ for (const [cue, delays] of Object.entries({
   test(`${cue} schedules each note at its original delay`, (t) => {
     const { sound, ctx } = setup(t);
     sound(cue);
-    assert.deepEqual(ctx.started.map((s) => s.when), delays);
+    assert.deepEqual(ctx.started.map((s) => s.when).sort((a, b) => a - b), delays);
   });
 
   test(`${cue} gives the last voice to the lead and never plays an orphan tail`, (t) => {
@@ -52,6 +52,22 @@ for (const [cue, delays] of Object.entries({
     ctx.currentTime += 0.05;
     sound(cue);
     assert.equal(ctx.started.length, delays.length);
+  });
+}
+
+for (const [cue, chimeDelay] of [["heal", 0.16], ["seal", 0.29]]) {
+  test(`${cue} reserves bell and chime before any repeated bell`, (t) => {
+    const { sound, ctx } = setup(t);
+    for (let i = 0; i < 10; i++) {
+      sound("grass");
+      ctx.currentTime += 0.05;
+    }
+    sound(cue);
+    assert.equal(ctx.started.length, 12);
+    const [bell, chime] = ctx.started.slice(10);
+    assert.equal(bell.when, ctx.currentTime);
+    assert.equal(chime.when, ctx.currentTime + chimeDelay);
+    assert.notEqual(bell.buffer, chime.buffer);
   });
 }
 

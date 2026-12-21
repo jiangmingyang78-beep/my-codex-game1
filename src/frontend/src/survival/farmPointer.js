@@ -164,12 +164,12 @@ export function createFarmPointer(deps, actionState, links) {
   function holdTerrain(press, cell, id) {
     const { tick } = getState();
     if (!links.canReachCell(cell)) {
-      press.frostDenial = null;
+      press.toolDenial = null;
       return;
     }
     const action = heldTerrainAction(press, cell, id);
-    if (action !== "axe") press.frostDenial = null;
     if (!action || (press.terrainAction && press.terrainAction !== action)) {
+      press.toolDenial = null;
       return;
     }
     // Keep the action on this cell through the gesture even when it changes the tile.
@@ -188,7 +188,14 @@ export function createFarmPointer(deps, actionState, links) {
       if (press.workedCell) return;
       if (action !== "chopPlant") press.workedCell = true;
     }
-    links.actSurvival(cell, action);
+    // Only synchronous feedback from this held action can reuse its denial.
+    actionState.heldWork = { previous: press.toolDenial, press };
+    press.toolDenial = null;
+    try {
+      links.actSurvival(cell, action);
+    } finally {
+      actionState.heldWork = null;
+    }
   }
 
   function holdPointer() {
@@ -197,7 +204,7 @@ export function createFarmPointer(deps, actionState, links) {
     if (tick - press.start < HOLD_DELAY) return;
     press.held = true;
     const at = links.canvasWorldPoint(press.position.x, press.position.y);
-    if (!at || mode === "adventure") press.frostDenial = null;
+    if (!at || mode === "adventure") press.toolDenial = null;
     if (!at) return;
     if (mode === "adventure") {
       attackToward(pointedEnemy(at) ?? at);
@@ -207,7 +214,7 @@ export function createFarmPointer(deps, actionState, links) {
     const id = cellKey(cell.x, cell.y);
     if (id !== press.cell) {
       press.cell = id;
-      press.frostDenial = null;
+      press.toolDenial = null;
       press.terrainAction = null;
       press.workedCell = false;
       if (press.aim !== press.position) press.enemy = null;
@@ -219,7 +226,7 @@ export function createFarmPointer(deps, actionState, links) {
         press.aim = press.position;
       }
       if (press.enemy) {
-        press.frostDenial = null;
+        press.toolDenial = null;
         if (enemies.includes(press.enemy) && attackable(press.enemy)) {
           attackToward(press.enemy);
         }
