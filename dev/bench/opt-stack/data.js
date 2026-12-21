@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797798499706,
+  "lastUpdate": 1797844499987,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1676,6 +1676,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2251579999999649,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "647a5e30fe1d0771e0c136fd60447f241ddaf9ed",
+          "message": "Merge pull request #97 from jiangmingyang78-beep/feat/g2a-bird-data\n\nG2-A: Add noncombat bird data and aerial canopy observations",
+          "timestamp": "2026-12-21T03:40:35-05:00",
+          "tree_id": "dbf50e7d6a8d3a777408d68e0cff2187b44c31ba",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/647a5e30fe1d0771e0c136fd60447f241ddaf9ed"
+        },
+        "date": 1797844499358,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.404296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1012.4365234375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2872420000001057,
             "unit": "ms"
           }
         ]
