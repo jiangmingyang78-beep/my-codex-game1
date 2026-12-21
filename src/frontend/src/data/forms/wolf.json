@@ -1,0 +1,37 @@
+{
+  "era": "future",
+  "eraQuestion": "Where do wolves range under the valley canopy?",
+  "crossEraEcho": "grove",
+  "humanTrace": "Fresh boot prints cross the forest path.",
+  "pastSpecies": "ash_wolf",
+  "form": {
+    "id": "wolf",
+    "ecologyRole": "Wolves regulate deer numbers and grazing patterns.",
+    "physicsLayer": "ground",
+    "colliders": ["trees", "rocks", "water", "fence"],
+    "senses": ["scent"],
+    "camera": "follow",
+    "palette": "forest",
+    "audioBus": "wildlife",
+    "observableVars": ["path", "territoryCover", "deerDensity", "wolfDensity"]
+  },
+  "combat": { "attackKey": false, "damage": false, "drops": false },
+  "ecology": {
+    "initialDeer": 12,
+    "initialWolves": 4,
+    "minDeer": 2,
+    "minWolves": 1,
+    "maxDeer": 24,
+    "maxWolves": 6
+  },
+  "traces": {
+    "past": {
+      "en": "Ash clings to the wolves' coats. Hungry, they edge toward the campfire.",
+      "zh": "灰烬粘在灰狼的毛上。饥饿的狼群一步步靠近营火。"
+    },
+    "future": {
+      "en": "Under the canopy, deer tracks fan out where wolf prints cross fresh boot prints.",
+      "zh": "林冠下，狼爪印与新鲜的靴印交错，鹿蹄印从这里向四周散开。"
+    }
+  }
+}

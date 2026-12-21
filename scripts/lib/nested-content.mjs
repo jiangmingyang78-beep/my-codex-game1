@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { createReferenceGraph } from "@/core/schema/crossRefGraph";
 import {
-  DataIssue, DataValidationError, checkData, list, number, oneOf, record, string,
+  DataIssue, DataValidationError, checkData, count, fields, list, number, oneOf, record, shape, string,
 } from "@/core/schemaChecks";
 import { echoView } from "@/timeline/projections/visualEchoes";
 
@@ -195,8 +195,37 @@ function checkLighthouse(snapshot, report) {
   }, report);
 }
 
+function checkWolf(snapshot, report) {
+  const path = "forms/wolf.json";
+  const disabled = (value, key) => {
+    if (value !== false) throw new DataIssue(key, "expected false for noncombat wolf");
+  };
+  const trace = shape(fields("en zh", string));
+  checkData(() => {
+    const row = record(snapshot.tables.get(path), path);
+    oneOf("future")(row.era, path + ".era");
+    oneOf("grove")(row.crossEraEcho, path + ".crossEraEcho");
+    oneOf("ash_wolf")(row.pastSpecies, path + ".pastSpecies");
+    shape({
+      id: oneOf("wolf"), physicsLayer: oneOf("ground"), ecologyRole: string,
+      ...fields("camera palette audioBus", string),
+      ...fields("colliders senses observableVars", list(string, 1)),
+    })(row.form, path + ".form", report);
+    shape(fields("attackKey damage drops", disabled))(row.combat, path + ".combat", report);
+    shape({ past: trace, future: trace })(row.traces, path + ".traces", report);
+    const ecology = record(row.ecology, path + ".ecology");
+    for (const species of ["Deer", "Wolves"]) {
+      count(ecology["min" + species], path + ".ecology.min" + species);
+      count(ecology["max" + species], path + ".ecology.max" + species);
+      number(ecology["min" + species], ecology["max" + species], true)(
+        ecology["initial" + species], path + ".ecology.initial" + species,
+      );
+    }
+  }, report);
+}
+
 export function checkedTables(root, previous, {
-  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false,
+  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false, requireWolf = false,
 } = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
@@ -216,6 +245,12 @@ export function checkedTables(root, previous, {
     checkLighthouse(snapshot, issue => {
       result.errors.push(issue);
       result.status.set("landmarks", "FAIL");
+    });
+  }
+  if (requireWolf) {
+    checkWolf(snapshot, issue => {
+      result.errors.push(issue);
+      result.status.set("forms", "FAIL");
     });
   }
   for (const warning of result.warnings) {

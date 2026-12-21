@@ -104,6 +104,24 @@ test("F0-C C4 only flags changed player copy for human review", () => {
   assert.throws(() => comparisonRef({ before: "--help" }));
 });
 
+test("G1-A C4 warns only on new or changed wolf trace translations", () => {
+  const path = "forms/wolf.json";
+  const wolf = { ...future, traces: {
+    past: { en: "Good job", zh: "做得好" },
+    future: { en: "Bad choice", zh: "你应该" },
+  }, notes: { en: "Good job" } };
+  function warnings(prior) {
+    const result = inspect(wolf, prior, path);
+    assert.deepEqual(result.errors, []);
+    return result.warnings.filter(x => x.detail.startsWith("C4")).map(x => x.path);
+  }
+  assert.deepEqual(warnings(), ["past.en", "past.zh", "future.en", "future.zh"]
+    .map(key => path + ".traces." + key));
+  assert.deepEqual(warnings({ traces: { ...wolf.traces, future: { en: "Bad choice", zh: "鹿蹄印" } } }),
+    [path + ".traces.future.zh"]);
+  assert.deepEqual(warnings(wolf), []);
+});
+
 test("F0-C CLI rejects cross-file cause collisions and reports both relative paths", t => {
   const root = mkdtempSync(join(tmpdir(), "emberwood-policy-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

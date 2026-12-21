@@ -12,4 +12,5 @@
 2026-12-20｜f2b-ancient-tree-view｜[pack file](handoffs/pack-f2b-ancient-tree-view.md)
 2026-12-20｜f3a-lighthouse｜[pack file](handoffs/pack-f3a-lighthouse.md)
 2026-12-20｜f3b-lighthouse-view｜[pack file](handoffs/pack-f3b-lighthouse-view.md)
+2026-12-20｜g1a-wolf｜[pack file](handoffs/pack-g1a-wolf.md)
 2026-12-20｜prompt-r-traces｜[pack file](handoffs/pack-prompt-r-traces.md)
