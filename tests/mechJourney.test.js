@@ -40,7 +40,6 @@ function at(id) {
 }
 const current = journal => manifest("bank", 1, "survival", {}, journal, []);
 const job = (world, day, action) => campChoice(current(world), "bank", day, action, action);
-
 test("hook requires the active trip, plans and range. The old route charges once and waits a camp day", async () => {
   const mill = at("old_mill_relay");
   assert.equal(pastCommand(on, away, mill, sys, "first"), null);
@@ -101,7 +100,6 @@ test("hook requires the active trip, plans and range. The old route charges once
   assert.equal(journal.events.filter(e => e.kind === "present.landmark_built_or_repaired").length, 1);
   assert.equal(visualEchoes(journal).canal, "restored");
 });
-
 test("bell previews both actual herd routes without advancing the journal or drawing randomness", t => {
   const world = dispatch(returned, [{ ...common, commandId: "cut", kind: "present.fell", amount: 1 }]);
   const before = JSON.stringify(world);
@@ -207,7 +205,6 @@ for (const fault of [":survival:A", ":pending", "ticket", "damage", "frame", ":m
     assert.deepEqual(f.page().load().current, published.current);
   });
 }
-
 test("future nights require present confirmation and survive sleep, cold replay and re-entry", async () => {
   const f = await fixture();
   await (await f.stage(past, home, "return")).view().confirm(true);
@@ -236,7 +233,6 @@ test("future nights require present confirmation and survive sleep, cold replay 
   assert.equal(nightPath(on, next, true), "migrationLightPath");
   assert.deepEqual(herdRoute(readFuture(prepareFuture(JSON.stringify(state), next, 1))), route);
 });
-
 test("cold reads reject missing transaction identity and retain original bytes", async () => {
   const f = await fixture();
   const key = [...f.map.keys()].find(k => k.endsWith(":manifest"));
@@ -247,7 +243,6 @@ test("cold reads reject missing transaction identity and retain original bytes",
   assert.throws(() => f.page().load(), /inconsistent manifest/);
   assert.equal(f.map.get(key), invalid);
 });
-
 test("a full socket cannot light the wick. A prior arbitrary relic is no confirmation", () => {
   const beacon = at("final_beacon");
   const acquire = instanceId => commitDescent(found, {
@@ -270,7 +265,6 @@ test("a full socket cannot light the wick. A prior arbitrary relic is no confirm
   assert.throws(() => dispatch(second, [{ ...common, kind:"past.wick_lit",
     parentEventId: second.events.at(-1).eventId, commandId:"mech:light:0" }]), /slot unavailable/);
 });
-
 test("disabled cold return settles one published wick and rejects new anchor writes", async () => {
   const f = await fixture();
   const { view, intent } = await f.stage(past, home, "return", off);
@@ -282,18 +276,25 @@ test("disabled cold return settles one published wick and rejects new anchor wri
   assert.equal(current.relics.receipts.filter(r => r.itemId === "wick_tag").length, 1);
   assert.equal(current.relics.slots[1].instanceId, "beacon.wick");
 });
-
 test("the original publication rejects a same-ID type swap on retry and after confirmation", async () => {
   const f = await fixture();
   const swapped = { ...f.light.commands[0], kind: "past.silt_cleared" };
   await assert.rejects(f.page().write({ ...f.light, commands: [swapped] }, f.light.txId), /txId conflict/);
-  await (await f.stage(past, home, "return")).view().confirm(true);
-  const confirm = job(f.page().load().journal, 1, "confirm").command;
-  await f.save("survival", confirm.commandId, [confirm]);
   const key = [...f.map.keys()].find(k => k.endsWith(":manifest"));
+  const original = f.map.get(key);
+  const { data: isolated } = JSON.parse(original);
+  assert.equal(isolated.events.at(-1).kind, "past.wick_lit");
+  isolated.events.at(-1).kind = swapped.kind;
+  assert.doesNotThrow(() => restoreJournal("bank", isolated.events));
+  f.map.set(key, pack(key, isolated));
+  assert.throws(() => f.page().load(), /batch chain/);
+  f.map.set(key, original);
+  await (await f.stage(past, home, "return")).view().confirm(true);
+  const { command } = job(f.page().load().journal, 1, "confirm");
+  await f.save("survival", command.commandId, [command]);
   const { data } = JSON.parse(f.map.get(key));
   data.events.find(e => e.commandId === swapped.commandId).kind = swapped.kind;
   f.map.set(key, pack(key, data));
-  // The later confirmation proves the mismatch. v6 lacks earlier overwritten shard checksums.
-  assert.throws(() => f.page().load(), /missing wick receipt/);
+  assert.throws(() => f.page().load(), /batch chain/);
+  assert.throws(() => restoreJournal("bank", data.events), /missing wick receipt/);
 });

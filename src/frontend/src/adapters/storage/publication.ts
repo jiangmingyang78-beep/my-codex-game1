@@ -10,6 +10,7 @@ import {
 import { id, integer, sameData } from "@/timeline/records";
 import type { DeviceProgress, Past } from "@/timeline/types";
 import type { Codecs, Shard } from "./codecs";
+import { seal } from "./ledger";
 import {
   type Intent,
   type Manifest,
@@ -27,26 +28,15 @@ export type Base = {
   raw: string | null;
 };
 
-export function fingerprint(intent: Intent, checksum: string) {
-  return saveChecksum([
-    intent.kind,
-    intent.shard,
-    intent.commands ?? [],
-    intent.descent,
-    checksum,
-  ]);
-}
-
 function plan(
   base: Base,
-  scope: string,
   pending: Pending,
   device: () => DeviceProgress,
   flags: ContentFlags | undefined,
   resumesPast: (form: Past) => boolean,
 ) {
   const { current, journal } = base;
-  const { intent, pointer } = pending;
+  const { intent } = pending;
   const { expectedRev, kind, txId, shard, descent } = intent;
   id(txId);
   integer(expectedRev, 0);
@@ -88,17 +78,39 @@ function plan(
       next = expandSlots(next, `socket:${txId}`, 2);
     next = commitDescent(next, descent, device(), resumesPast);
   }
-  const rev = expectedRev + 1;
+  return next;
+}
+
+export function publication(
+  scope: string,
+  current: Manifest | null,
+  pending: Pending,
+  next: Journal,
+) {
+  const { intent, pointer } = pending;
+  const { shard } = intent;
+  const rev = intent.expectedRev + 1;
   const shards = current?.shards ?? {
     adventure: null,
     survival: null,
     forest: null,
   };
-  const tx = { txId, digest: fingerprint(intent, pointer.checksum), rev };
-  return manifest(scope, rev, shard, { ...shards, [shard]: pointer }, next, [
-    ...(current?.transactions ?? []),
-    tx,
-  ]);
+  const { transactions, ledger } = seal(
+    scope,
+    current,
+    intent,
+    pointer.checksum,
+    next.events,
+  );
+  return manifest(
+    scope,
+    rev,
+    shard,
+    { ...shards, [shard]: pointer },
+    next,
+    transactions,
+    ledger,
+  );
 }
 
 export type PublicationOptions = {
@@ -110,7 +122,6 @@ export type PublicationOptions = {
 
 export function publicationPlan(
   { flags, device, codecs, inspectPast }: PublicationOptions,
-  scope: string,
   base: () => Base,
   payload: (current: Manifest, shard: Shard) => string,
 ) {
@@ -137,7 +148,7 @@ export function publicationPlan(
         : nonce;
     },
     planWrite(state: Base, pending: Pending, candidate: string) {
-      return plan(state, scope, pending, currentDevice, flags, (form) => {
+      return plan(state, pending, currentDevice, flags, (form) => {
         if (pending.intent.shard !== "adventure") return false;
         const raw = publishedPast(state.current, form);
         return raw !== null && codecs.adventure(raw) === candidate;

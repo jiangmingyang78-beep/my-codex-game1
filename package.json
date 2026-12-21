@@ -16,6 +16,7 @@
     "subset:font": "node scripts/subset-font.mjs",
     "check:runtime-perf": "node scripts/check-runtime-perf.mjs",
     "test": "node tests/run-unit-tests.mjs",
+    "test:dst": "node scripts/replay-dst.mjs",
     "check:tapes": "node scripts/check-golden-tapes.mjs",
     "test:simulation": "node scripts/smoke-simulation.mjs",
     "bench:sim": "node --expose-gc scripts/bench-sim.mjs",

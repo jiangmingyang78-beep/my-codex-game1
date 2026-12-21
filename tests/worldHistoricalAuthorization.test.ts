@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { type Intent, pack } from "@/adapters/storage/manifest";
 import { openWorld } from "@/adapters/storage/world";
+import { restoreJournal } from "@/timeline/events";
 import type { DeviceProgress, Route } from "@/timeline/types";
 
 const present = { era: "present", kind: "survivor" } as const;
@@ -73,7 +74,10 @@ test("Committed history survives lost hero unlocks while new choices require per
   await world.write(start, "camp");
   const staged = await world.write(request, "gale_smith:hero");
   assert.equal(staged.status, "staged");
-  const confirmed = await world.target(staged.txId, staged.ticket, 1).confirm(true);
+  const stagedView = world.target(staged.txId, staged.ticket, 1);
+  assert.equal(stagedView.status, "preview");
+  const confirmed = await stagedView.confirm(true);
+  assert.ok("status" in confirmed);
   assert.equal(confirmed.status, "committed");
 
   lose();
@@ -103,7 +107,9 @@ test("Committed history survives lost hero unlocks while new choices require per
   }, "gale_smith:hero with plans");
   const returning = await resumed.write(transfer(toPresent, 3, "return"), "camp");
   assert.equal(returning.status, "staged");
-  await resumed.target(returning.txId, returning.ticket, 3).confirm(true);
+  const returningView = resumed.target(returning.txId, returning.ticket, 3);
+  assert.equal(returningView.status, "preview");
+  await returningView.confirm(true);
 
   const campWorld = open();
   const camp = campWorld.load();
@@ -126,7 +132,9 @@ test("Committed history survives lost hero unlocks while new choices require per
 
   const resumedTrip = await campWorld.write(next, "gale_smith:hero with plans");
   assert.equal(resumedTrip.status, "staged");
-  await campWorld.target(resumedTrip.txId, resumedTrip.ticket, 4).confirm(true);
+  const resumedTripView = campWorld.target(resumedTrip.txId, resumedTrip.ticket, 4);
+  assert.equal(resumedTripView.status, "preview");
+  await resumedTripView.confirm(true);
   assert.equal(campWorld.load().raw, "gale_smith:hero with plans");
 
   restore();
@@ -158,13 +166,16 @@ test("Restoring committed history still rejects an unknown hero with a valid che
   await world.write(start, "camp");
   const staged = await world.write(transfer(toPast, 1, "depart"), "gale_smith:hero");
   assert.equal(staged.status, "staged");
-  await world.target(staged.txId, staged.ticket, 1).confirm(true);
+  const stagedView = world.target(staged.txId, staged.ticket, 1);
+  assert.equal(stagedView.status, "preview");
+  await stagedView.confirm(true);
 
   lose();
   const { data } = JSON.parse(values.get(key)!);
   data.events[0].request.route.targetForm.heroId = "unknown";
   const damaged = pack(key, data);
   values.set(key, damaged);
-  assert.throws(() => open().load(), /unknown hero/);
+  assert.throws(() => open().load(), /batch chain/);
+  assert.throws(() => restoreJournal(id, data.events), /unknown hero/);
   assert.equal(values.get(key), damaged);
 });
