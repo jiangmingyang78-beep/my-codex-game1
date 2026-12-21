@@ -163,8 +163,12 @@ export function createFarmPointer(deps, actionState, links) {
 
   function holdTerrain(press, cell, id) {
     const { tick } = getState();
-    if (!links.canReachCell(cell)) return;
+    if (!links.canReachCell(cell)) {
+      press.frostDenial = null;
+      return;
+    }
     const action = heldTerrainAction(press, cell, id);
+    if (action !== "axe") press.frostDenial = null;
     if (!action || (press.terrainAction && press.terrainAction !== action)) {
       return;
     }
@@ -193,6 +197,7 @@ export function createFarmPointer(deps, actionState, links) {
     if (tick - press.start < HOLD_DELAY) return;
     press.held = true;
     const at = links.canvasWorldPoint(press.position.x, press.position.y);
+    if (!at || mode === "adventure") press.frostDenial = null;
     if (!at) return;
     if (mode === "adventure") {
       attackToward(pointedEnemy(at) ?? at);
@@ -202,6 +207,7 @@ export function createFarmPointer(deps, actionState, links) {
     const id = cellKey(cell.x, cell.y);
     if (id !== press.cell) {
       press.cell = id;
+      press.frostDenial = null;
       press.terrainAction = null;
       press.workedCell = false;
       if (press.aim !== press.position) press.enemy = null;
@@ -213,6 +219,7 @@ export function createFarmPointer(deps, actionState, links) {
         press.aim = press.position;
       }
       if (press.enemy) {
+        press.frostDenial = null;
         if (enemies.includes(press.enemy) && attackable(press.enemy)) {
           attackToward(press.enemy);
         }

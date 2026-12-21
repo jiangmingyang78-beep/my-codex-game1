@@ -74,3 +74,35 @@ for (const [material, upgraded, expected] of [
     assert.deepEqual(world, [[1]]);
   });
 }
+
+test("Ordinary trees play wood on both chopping and felling", () => {
+  const cues: string[] = [];
+  const world = [[0]];
+  const noop = () => {};
+  const terrain = createFarmTerrainTools(
+    {
+      world,
+      getState: () => ({ plantRegistry: new Map(), dailyClock: { day: 1 } }),
+      harvestResource: () => ({ tool: "axe", hits: 2, product: "wood", count: 1 }),
+      stockLabels: { wood: "Wood", seed: "Seed" },
+      sound: (cue: string) => cues.push(cue),
+      actionAt: noop,
+      sparks: noop,
+      impact: noop,
+      setMessage: noop,
+      incrementObstacleVersion: noop,
+      groundTile: () => 1,
+      invalidateMiniLayer: noop,
+      invalidateEdge: noop,
+      dropGroundItems: noop,
+    },
+    { naturalHits: new Map(), nextWork: 0 },
+    {},
+  );
+  const survival = { removed: [], age: 0 };
+  for (const tick of [0, 1]) {
+    terrain.actAxe(survival, tick, 0, 0, 0, { x: 8, y: 8 }, 0, {});
+  }
+  assert.deepEqual(cues, ["wood", "wood"]);
+  assert.deepEqual(world, [[1]]);
+});

@@ -37,6 +37,10 @@ export function createFarmTerrainTools(deps, actionState, links) {
   } = deps;
   const harvestFeedback = createHarvestFeedback(deps);
   function actAxe(survival, tick, x, y, id, at, type, s) {
+    const press = actionState.pointerPress;
+    const held = press?.held && press.cell === id;
+    const previous = held && press.frostDenial;
+    if (held) press.frostDenial = null;
     const resource = harvestResource(type);
     if (!resource) {
       links.say(
@@ -55,6 +59,13 @@ export function createFarmTerrainTools(deps, actionState, links) {
         material === "frostOre"
           ? `${name}: carry a ${stockLabels.copperPick} or hold a ${stockLabels.vajra_rod}.`
           : `${name} needs a stronger tool.`;
+      if (held && material === "frostOre") {
+        press.frostDenial = message;
+        if (previous === message) {
+          setMessage(message);
+          return;
+        }
+      }
       links.say(message, "denied");
       return;
     }
