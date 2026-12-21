@@ -1,5 +1,6 @@
 import { liveWorld } from "../adapters/liveWorld";
 import { directorDirective } from "../core/tensionDirector";
+import { INK_GESTURE_FX_SEC } from "../features/ink/view/fx/inkBrushSweep";
 import { createAmbientBudget } from "../systems/survival/frontierEcology.ts";
 import { shelterWindLevel } from "../systems/survival/weatherSystem.ts";
 import { SIZE } from "./config.js";
@@ -27,6 +28,11 @@ export function createSurvivalEntryFrame(run) {
     run.last = now;
     run.clock += dt;
     run.frameDt = dt;
+    const mark = run.inkGestureMark;
+    if (mark) {
+      mark.age += dt;
+      if (mark.age >= INK_GESTURE_FX_SEC) run.inkGestureMark = undefined;
+    }
     const inkRate = run.inkGestureFrame?.() ?? 1;
     const simDt = dt * inkRate;
     if (
