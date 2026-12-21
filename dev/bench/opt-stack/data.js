@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797863212942,
+  "lastUpdate": 1797871191129,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1793,6 +1793,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2855170000000271,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "96977f780e6f9913b70ec3e8e9f960223bba4d33",
+          "message": "Merge pull request #101 from jiangmingyang78-beep/feat/g1c-wolf-scent-view\n\nG1-C: Add a standalone read-only wolf scent and territory Canvas view",
+          "timestamp": "2026-12-21T11:17:26-05:00",
+          "tree_id": "d2dc94c8b4958c38cf7e7e483d7f243b4a0e131e",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/96977f780e6f9913b70ec3e8e9f960223bba4d33"
+        },
+        "date": 1797871190314,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.40234375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1013.5830078125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22327600000005532,
             "unit": "ms"
           }
         ]
