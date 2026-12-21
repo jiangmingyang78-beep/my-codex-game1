@@ -27,7 +27,9 @@ export function TouchControls({
   movementSide,
 }: { mode: "auto" | "on" | "off"; movementSide: "left" | "right" }) {
   useEffect(() => () => touchInput.clear(), []);
-  const clearPointer = (e: React.PointerEvent<HTMLButtonElement>) =>
+  const cancelPointer = (e: React.PointerEvent<HTMLButtonElement>) =>
+    touchInput.cancel(e.pointerId);
+  const releasePointer = (e: React.PointerEvent<HTMLButtonElement>) =>
     touchInput.release(e.pointerId);
   return (
     <div
@@ -50,9 +52,9 @@ export function TouchControls({
               e.currentTarget.setPointerCapture(e.pointerId);
               touchInput.hold(e.pointerId, direction);
             }}
-            onPointerUp={clearPointer}
-            onPointerCancel={clearPointer}
-            onLostPointerCapture={clearPointer}
+            onPointerUp={releasePointer}
+            onPointerCancel={cancelPointer}
+            onLostPointerCapture={cancelPointer}
           >
             <Icon size={20} aria-hidden="true" />
           </PixelButton>
@@ -82,9 +84,9 @@ export function TouchControls({
             e.currentTarget.setPointerCapture(e.pointerId);
             touchInput.holdAttack(e.pointerId);
           }}
-          onPointerUp={clearPointer}
-          onPointerCancel={clearPointer}
-          onLostPointerCapture={clearPointer}
+          onPointerUp={releasePointer}
+          onPointerCancel={cancelPointer}
+          onLostPointerCapture={cancelPointer}
           onClick={(e) => {
             if (e.detail === 0) commands.attack();
           }}

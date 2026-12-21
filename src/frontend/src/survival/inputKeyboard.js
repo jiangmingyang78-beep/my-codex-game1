@@ -151,6 +151,7 @@ export function bindInputKeyboard(deps) {
 
   for (const button of document.querySelectorAll("[data-key]")) {
     button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
       event.preventDefault();
       button.setPointerCapture(event.pointerId);
       pressFrom(button.dataset.key, event.pointerId);
