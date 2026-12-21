@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797871191129,
+  "lastUpdate": 1797873674484,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1832,6 +1832,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22327600000005532,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "28581b6e7e4ebc6ae3579dc12302945b14868558",
+          "message": "Merge pull request #102 from jiangmingyang78-beep/feat/g2b-bird-canopy-view\n\nG2-B: Add a standalone read-only bird flight and canopy view",
+          "timestamp": "2026-12-21T11:51:07-05:00",
+          "tree_id": "e72fbae30bba852a40325b7d3b5b087d0059552e",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/28581b6e7e4ebc6ae3579dc12302945b14868558"
+        },
+        "date": 1797873673624,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.4052734375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1013.599609375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2066619999999375,
             "unit": "ms"
           }
         ]
