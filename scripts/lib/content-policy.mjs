@@ -268,7 +268,8 @@ export function lintContent(files, previous = () => undefined) {
         layout: key === "layout", era, decline: badState, noncombat, causes: nestedCauses,
         effect: effectFields.has(key) || key === "else" || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
         goal: goals.has(key), animal: animals.has(key), form: key === "form",
-        copy: copy.has(key) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)),
+        copy: copy.has(key) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)) ||
+          (path === "forms/wolf.json.traces" && (key === "past" || key === "future")),
       }, prior?.[field]);
     }
   }
