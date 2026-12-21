@@ -187,6 +187,9 @@ export class Scenery {
     if (!this.deferTerrainFlush) this.view.terrain.flush();
   }
 
+  readonly isWaterPixel = (x: number, y: number): boolean =>
+    this.view.terrain.isWaterPixel(x, y);
+
   holdTerrain(): void {
     this.deferTerrainFlush = true;
   }

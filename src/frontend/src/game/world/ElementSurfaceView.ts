@@ -10,8 +10,15 @@ import type Phaser from "phaser";
 import { RENDER_DEPTH } from "../renderDepth";
 import { snowVariantAt } from "../textures/snowVariants";
 import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
-import { TERRAIN_TILE_SIZE, isSnowBaseTile } from "../textures/terrainTileArt";
+import {
+  TERRAIN_TILE_SIZE,
+  isSnowBaseTile,
+  isTerrainMaskPixel,
+} from "../textures/terrainTileArt";
 import { ElementMarks } from "./ElementMarks";
+
+const WATER = DUAL_OVERLAYS.indexOf("water");
+const ICE = DUAL_OVERLAYS.indexOf("ice");
 
 /** A viewport-culled tilemap whose contents change only on element events. */
 export class ElementSurfaceView {
@@ -143,6 +150,24 @@ export class ElementSurfaceView {
     this.dirty.clear();
     for (const cell of this.dirtyEmbers) this.syncEmbers(cell);
     this.dirtyEmbers.clear();
+  }
+
+  /** Read the last flush, including ice drawn above the water substrate. */
+  isWaterPixel(x: number, y: number): boolean {
+    const { tileSize } = this.world;
+    // Dual cells start half a tile before the origin. Sample pixel centers.
+    const u = (x + 0.5) / tileSize + 0.5;
+    const v = (y + 0.5) / tileSize + 0.5;
+    const cx = Math.floor(u);
+    const cy = Math.floor(v);
+    const water = this.layers[WATER].getTileAt(cx, cy);
+    if (!water) return false;
+    const px = Math.floor((u - cx) * TERRAIN_TILE_SIZE);
+    const py = Math.floor((v - cy) * TERRAIN_TILE_SIZE);
+    if (!isTerrainMaskPixel(water.index % DUAL_MASK_COUNT, px, py))
+      return false;
+    const ice = this.layers[ICE].getTileAt(cx, cy);
+    return !ice || !isTerrainMaskPixel(ice.index % DUAL_MASK_COUNT, px, py);
   }
 
   private syncEmbers(cell: number): void {
