@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797873674484,
+  "lastUpdate": 1797883486367,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1871,6 +1871,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2066619999999375,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b4a5887d3ef1648bb33ca14b6e98fd53dc994fe1",
+          "message": "Merge pull request #106 from jiangmingyang78-beep/fix/input-cancel-and-short-press\n\nFix cancelled touch attacks, short E/Escape presses and Survival pointer buttons",
+          "timestamp": "2026-12-21T14:35:27-05:00",
+          "tree_id": "264653fe9e08b93f687eaef42abeadaf6b8e21a1",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/b4a5887d3ef1648bb33ca14b6e98fd53dc994fe1"
+        },
+        "date": 1797883485638,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.5625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1007.5419921875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22254499999996824,
             "unit": "ms"
           }
         ]
