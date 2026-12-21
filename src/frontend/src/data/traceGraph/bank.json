@@ -17,12 +17,12 @@
     "zh": "鹿形态出行中记下了一次水渠观察。鹿迹未确认。"
   },
   "wet": {
-    "en": "Channel at the time: flowing.",
-    "zh": "当时的渠况：有水流。"
+    "en": "Channel state reconstructed from records at the time: flowing.",
+    "zh": "按当时记录推算的渠况：有水流。"
   },
   "dry": {
-    "en": "Channel at the time: dry.",
-    "zh": "当时的渠况：干涸。"
+    "en": "Channel state reconstructed from records at the time: dry.",
+    "zh": "按当时记录推算的渠况：干涸。"
   },
   "humanTrace": "The canal on the east bank."
 }

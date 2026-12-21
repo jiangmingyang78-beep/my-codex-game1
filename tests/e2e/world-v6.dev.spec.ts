@@ -50,6 +50,28 @@ test("Camp trace graph is absent by default and read-only in the enabled fixture
   await page.mouse.click(10, 10);
   await expect(panel).toHaveCount(0);
   expect(await history()).toEqual(before);
+  // Felling and a separate canal record must not create a solid causal link.
+  // Use the camp menu's keydown boundary so Escape reaches the native dialog.
+  await page.locator("[data-world-menu]").evaluate(async bar => {
+    const { showTraceGraph } = await import("/src/adapters/traceGraphPanel.ts");
+    const { newWorld, dispatch, commitDescent } = await import("/src/timeline/events.ts");
+    const camp = { era: "present", kind: "survivor" } as const;
+    const deer = { era: "future", kind: "deer" } as const;
+    const device = { unlockedHeroes: [], metaUnlocks: [] };
+    const base = { worldId: "bank", zone: "valley", presentDay: 1 } as const;
+    const home = dispatch(newWorld(base.worldId), [{ ...base, kind: "present.fell", commandId: "tree", amount: 1 }]);
+    const away = commitDescent(home, { txId: "east", route: { activeForm: camp, targetForm: deer } }, device);
+    const seen = dispatch(away, [{ ...base, kind: "future.observe", landmark: "canal", commandId: "observe:east" }]);
+    showTraceGraph(bar, commitDescent(seen, {
+      txId: "back", route: { activeForm: deer, targetForm: camp },
+    }, device));
+  });
+  await expect(panel.getByText("Recorded", { exact: true })).toHaveCount(2);
+  const separators = panel.locator("button[data-status] + div");
+  await expect(separators).toHaveCount(2);
+  for (const line of await separators.all()) await expect(line).toHaveCSS("border-left-style", "dashed");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 });
 
 async function start(page: Page, fallback = false) {
@@ -289,6 +311,7 @@ test("Root Veins follows valley cover only in the enabled deer view", async ({ p
     await expect(card.getByRole("heading", { name: "Root Veins" })).toBeVisible();
     await expect(card).toContainText(detail);
     await expect(card).toContainText("hand-laid stone ring");
+    await expect(card).toContainText("Narrow growth rings recur at even intervals.");
     await expect(card.locator("svg [stroke-dasharray]")).toBeVisible();
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }

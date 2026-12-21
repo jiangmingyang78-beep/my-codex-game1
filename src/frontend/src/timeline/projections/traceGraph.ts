@@ -17,7 +17,7 @@ const graph = {
   status: {
     undiscovered: { en: "Undiscovered", zh: "未发现" },
     rumor: { en: "Rumor", zh: "传闻" },
-    witnessed: { en: "Witnessed", zh: "已亲见" },
+    witnessed: { en: "Recorded", zh: "已记录" },
   },
 };
 
