@@ -36,6 +36,7 @@ export function useLoadoutKeyboard(
       event.stopPropagation();
       if (event.key === "Escape") {
         event.preventDefault();
+        if (event.repeat) return;
         if (prep) commands.pause();
         else onClose();
       }

@@ -6,19 +6,26 @@ export class TouchInput {
   private dashPending = false;
   private attackPending = false;
   private readonly attackers = new Set<number>();
+  private readonly unsampled = new Set<number>();
 
   hold(pointer: number, direction: Direction): void {
     this.directions.set(pointer, direction);
   }
 
   release(pointer: number): void {
+    if (this.unsampled.has(pointer)) this.attackPending = true;
+    this.cancel(pointer);
+  }
+
+  cancel(pointer: number): void {
+    this.unsampled.delete(pointer);
     this.directions.delete(pointer);
     this.attackers.delete(pointer);
   }
 
   holdAttack(pointer: number): void {
     this.attackers.add(pointer);
-    this.attackPending = true;
+    this.unsampled.add(pointer);
   }
 
   queueDash(): void {
@@ -35,6 +42,7 @@ export class TouchInput {
     const dash = this.dashPending;
     this.dashPending = false;
     const attack = this.attackPending || this.attackers.size > 0;
+    this.unsampled.clear();
     this.attackPending = false;
     return { x: Math.sign(x), y: Math.sign(y), dash, attack };
   }
@@ -42,6 +50,7 @@ export class TouchInput {
   clear(): void {
     this.directions.clear();
     this.attackers.clear();
+    this.unsampled.clear();
     this.attackPending = false;
     this.dashPending = false;
   }

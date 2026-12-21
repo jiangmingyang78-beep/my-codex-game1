@@ -197,7 +197,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private setScreen(screen: PlayScreen): void {
-    if (screen !== this.screen) this.view?.keys.resetAttack();
+    if (screen !== this.screen) {
+      this.view?.keys.resetAttack();
+      this.view?.keys.resetActions();
+    }
     this.session.setPaused(screen !== "playing");
     if (screen !== "playing") {
       this.view?.inkGesture.cancel();
@@ -265,6 +268,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
   private away(): void {
+    this.view?.keys.resetActions();
     if (liveWorld?.frozen || !this.session.playing) return;
     void this.session.save();
     if (this.screen === "playing" && (!import.meta.env.DEV || !devFrame.paused))
