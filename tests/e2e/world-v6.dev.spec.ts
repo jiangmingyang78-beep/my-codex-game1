@@ -51,7 +51,8 @@ test("Camp trace graph is absent by default and read-only in the enabled fixture
   await expect(panel).toHaveCount(0);
   expect(await history()).toEqual(before);
   // Felling and a separate canal record must not create a solid causal link.
-  await page.evaluate(async () => {
+  // Use the camp menu's keydown boundary so Escape reaches the native dialog.
+  await page.locator("[data-world-menu]").evaluate(async bar => {
     const { showTraceGraph } = await import("/src/adapters/traceGraphPanel.ts");
     const { newWorld, dispatch, commitDescent } = await import("/src/timeline/events.ts");
     const camp = { era: "present", kind: "survivor" } as const;
@@ -61,7 +62,7 @@ test("Camp trace graph is absent by default and read-only in the enabled fixture
     const home = dispatch(newWorld(base.worldId), [{ ...base, kind: "present.fell", commandId: "tree", amount: 1 }]);
     const away = commitDescent(home, { txId: "east", route: { activeForm: camp, targetForm: deer } }, device);
     const seen = dispatch(away, [{ ...base, kind: "future.observe", landmark: "canal", commandId: "observe:east" }]);
-    showTraceGraph(document.body, commitDescent(seen, {
+    showTraceGraph(bar, commitDescent(seen, {
       txId: "back", route: { activeForm: deer, targetForm: camp },
     }, device));
   });
