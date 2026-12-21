@@ -5,6 +5,7 @@ import { createReferenceGraph } from "@/core/schema/crossRefGraph";
 import {
   DataIssue, DataValidationError, checkData, count, fields, list, number, oneOf, record, shape, string,
 } from "@/core/schemaChecks";
+import { checkMechWeapons } from "@/core/schema/mechWeapons";
 import { echoView } from "@/timeline/projections/visualEchoes";
 
 const domains = ["abilities", "forms", "landmarks", "traceGraph"];
@@ -226,10 +227,28 @@ function checkForm(snapshot, report, id, layer, pastSpecies) {
 }
 
 export function checkedTables(root, previous, {
-  requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false, requireWolf = false, requireBird = false,
+  requireMechWeapons = false, requireTraceGraph = false, requireAncientTree = false, requireLighthouse = false, requireWolf = false, requireBird = false,
 } = {}) {
   const snapshot = readDataDirectory(root);
   const result = validateContent(snapshot, undefined, previous);
+  if (requireMechWeapons) {
+    const path = "abilities/mechWeapons.json";
+    checkData(() => {
+      const rows = snapshot.tables.get(path);
+      checkMechWeapons(rows, path);
+      for (const row of rows) {
+        if (row.anchor === "canal") continue;
+        const file = "landmarks/" + row.anchor + ".json";
+        const anchor = record(snapshot.tables.get(file), file);
+        oneOf(row.anchor)(anchor.id, file + ".id");
+        oneOf(row.crossEraEcho)(anchor.crossEraEcho, file + ".crossEraEcho");
+        if (row.beaconId) oneOf(row.beaconId)(anchor.beaconId, file + ".beaconId");
+      }
+    }, issue => {
+      result.errors.push(issue);
+      result.status.set("abilities", "FAIL");
+    });
+  }
   if (requireTraceGraph) {
     checkTraceGraph(snapshot, issue => {
       result.errors.push(issue);

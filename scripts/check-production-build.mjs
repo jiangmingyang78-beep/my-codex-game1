@@ -19,6 +19,8 @@ console.log("All three production entry points exist and the test hooks are abse
 
 // Check disabled slices in lazy chunks too. Short place names are shared with camp.
 const markers = new Set([
+  "mechWeapons.json", "canalHook", "woodBell", "emberWick",
+  "pullSiltStone", "followOldChannel", "Lighthouse.Wick.Lit", "migrationLightPath",
   "trace-graph-title", "Trace graph", "痕迹图谱", "traceGraphPanel", "data/traceGraph/",
   "AncientTreeCard", "ancientTree.json", "Root Veins", "护根石圈",
   "LighthouseCard", "lighthouse.json", "Eastern beacon inscriptions", "东端灯塔刻痕",
@@ -56,4 +58,4 @@ for (const entry of readdirSync(dist, { recursive: true, withFileTypes: true }))
   }
 }
 if (!chunks) throw new Error("No production JS chunks scanned");
-console.log("Disabled F1/F2/F3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks);
+console.log("Disabled F1/F2/F3/G3: %d markers, %d text files (%d JS), 0 hits (raw + decoded).", markers.size, files, chunks);
