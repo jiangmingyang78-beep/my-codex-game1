@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797980966026,
+  "lastUpdate": 1797983485893,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2222,6 +2222,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.36384399999997186,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4d869647ae88730ddfd21f76a28ca783dcecf0b6",
+          "message": "Merge pull request #121 from jiangmingyang78-beep/fix/survival-eat-audio-receipt\n\nRestore only the current F meal cue on shared audio unlock. Cancel before blueprint controls stop key propagation. Preserve the existing synthesized phrases and voice limits.\n\nIndependent Prompt R review recommended approval at 9db4fab03a203a9f37e87c49a7f7f60845d32c63. Quality Gate 51196444773 passed on 7832b1523f10686192f42e51daec72d75745dd8c with 1549 unit tests. The original season suite passed 5/5 on both base and candidate. The flow-field timing outlier reproduced on base. No thresholds changed.",
+          "timestamp": "2026-12-22T18:26:16-05:00",
+          "tree_id": "e18073b6efeb9b32c35141a74dbd99298acb8d11",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/4d869647ae88730ddfd21f76a28ca783dcecf0b6"
+        },
+        "date": 1797983485068,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.8984375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 990.2314453125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.20924300000001494,
             "unit": "ms"
           }
         ]
