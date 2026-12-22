@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797932894850,
+  "lastUpdate": 1797935005583,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1949,6 +1949,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21774899999991248,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "cd1e75717fef81153d8eb0b91401250142b88073",
+          "message": "Merge pull request #110 from jiangmingyang78-beep/chore/offline-pixel-pipeline\n\nAdd offline pixel asset checks and staging workflows",
+          "timestamp": "2026-12-22T04:54:30-05:00",
+          "tree_id": "9e96399e16fffee9ac880e176f3f2b7568a13f8f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/cd1e75717fef81153d8eb0b91401250142b88073"
+        },
+        "date": 1797935004814,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.564453125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1009.7177734375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21390299999995932,
             "unit": "ms"
           }
         ]
