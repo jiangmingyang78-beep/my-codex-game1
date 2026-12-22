@@ -167,7 +167,7 @@ export function createTreeSprites({
       return { trunk: layers[0], layers: layers.slice(1) };
     });
 
-  function drawTree(x, y, _r, biomeIdx, tx, ty) {
+  function drawTree(x, y, _r, biomeIdx, tx, ty, actor) {
     const s = treeSprite(
       biomeIdx < 0 ? 1 : biomeIdx,
       Math.floor(hash(tx, ty, 31) * 4) & 3,
@@ -176,6 +176,25 @@ export function createTreeSprites({
     const sway = windAt(x, y) * 0.9 + (f ? f.x * 0.55 : 0);
     const ox = x - TREE_OX;
     const oy = y - TREE_OY;
+    if (actor) {
+      const left = Math.round(actor.x) - 7;
+      const top = Math.round(actor.y) - 13;
+      const alpha = ctx.globalAlpha;
+      ctx.globalAlpha = alpha * 0.55;
+      for (let i = 0; i < 3; i++) {
+        const shift = sway * (i === 0 ? 0.4 : i === 1 ? 0.8 : 1.35);
+        const x0 = ox + Math.round(clamp(shift, -2 - i, 2 + i));
+        const y0 = oy + (i === 2 && Math.abs(sway) > 2.2 ? 1 : 0);
+        const dx = Math.max(left, x0);
+        const dy = Math.max(top, y0);
+        const w = Math.min(left + 14, x0 + TREE_W) - dx;
+        const h = Math.min(top + 10, y0 + TREE_H) - dy;
+        if (w > 0 && h > 0)
+          ctx.drawImage(s.layers[i], dx - x0, dy - y0, w, h, dx, dy, w, h);
+      }
+      ctx.globalAlpha = alpha;
+      return;
+    }
     ctx.drawImage(s.trunk, ox, oy);
     ctx.drawImage(s.layers[0], ox + Math.round(clamp(sway * 0.4, -2, 2)), oy);
     ctx.drawImage(s.layers[1], ox + Math.round(clamp(sway * 0.8, -3, 3)), oy);

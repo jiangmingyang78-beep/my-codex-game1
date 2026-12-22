@@ -173,12 +173,17 @@ export function createTerrainSprites({
     );
   };
 
-  const tuftSprite = (color, lean) =>
-    cached(texCache, `t|${color}|${lean}`, () => {
+  const tuftSprite = (color, lean, pressed = false, warm = false) =>
+    cached(texCache, `t|${color}|${lean}|${+pressed}|${+warm}`, () => {
       const c = makeCanvas(13, 9);
       const g = c.getContext("2d");
       const r = [tone(color, -0.2), color, tone(color, 0.2), tone(color, 0.42)];
-      for (const [bx, h] of tuftBlades) {
+      if (warm) {
+        r[2] = "#c89959";
+        r[3] = "#ffdb88";
+      }
+      for (const [bx, height] of tuftBlades) {
+        const h = pressed ? height - 2 : height;
         for (let k = 0; k < h; k++) {
           const ci = k < 1 ? 0 : k < h - 2 ? 1 : k < h - 1 ? 2 : 3;
           px(g, r[ci], bx + Math.round(lean * (k / h) * 1.15), 8 - k);
