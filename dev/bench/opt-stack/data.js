@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797955570012,
+  "lastUpdate": 1797967125982,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2066,6 +2066,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3441179999999804,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "7dc6ed1a12b6a2bec8e3f0b61353880f61cd3a69",
+          "message": "Merge pull request #116 from jiangmingyang78-beep/perf/audio-survival-procedural-cues\n\nperf(audio): synthesize twelve Survival clips and save 25,015 gzip bytes",
+          "timestamp": "2026-12-22T13:34:07-05:00",
+          "tree_id": "0c6ed314be47e99c9193aa5ac9c0ae30a5708874",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/7dc6ed1a12b6a2bec8e3f0b61353880f61cd3a69"
+        },
+        "date": 1797967124931,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.4814453125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 986.0849609375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2280639999999039,
             "unit": "ms"
           }
         ]
