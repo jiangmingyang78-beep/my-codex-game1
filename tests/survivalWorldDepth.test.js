@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import data from "@/data/survivalParticles.json";
 import { createParticleRenderer } from "@/survival/particleRender.js";
+import { createSurvivalParticles } from "@/survival/particles.js";
 import { createSurvivalDepth } from "@/survival/survivalDepth.js";
 import { createTreeSprites } from "@/survival/treeSprites.js";
 
@@ -92,4 +93,47 @@ test("grass reacts to feet, foliage impulses and active heat without changing th
 		true,
 		false,
 	]);
+});
+
+test("live reduced motion pins both frost chips until expiry without restarting them", () => {
+	const pixels = [];
+	const state = { reducedMotion: false };
+	const particles = createSurvivalParticles({
+		ctx: {},
+		getState: () => state,
+		getCamera: () => ({ x: 0, y: 0 }),
+		rect: (_color, x, y) => pixels.push([x, y]),
+	});
+	for (const size of [5, 9]) {
+		particles.spawn(
+			data.types.ripple,
+			16,
+			20,
+			0,
+			0,
+			0,
+			0,
+			0.6,
+			"#d8f6f8",
+			"#4f8ea6",
+			1,
+			size,
+		);
+	}
+	function frame(dt) {
+		particles.stepParticles(dt);
+		particles.drawParticles();
+		return pixels.splice(0);
+	}
+	const moving = frame(0.1);
+	state.reducedMotion = true;
+	const still = frame(0);
+	assert.equal(still.length, 4);
+	assert.ok(still[0][0] < 16 && still[2][0] > 16);
+	assert.notDeepEqual(still, moving);
+	assert.deepEqual(frame(0.2), still);
+	state.reducedMotion = false;
+	assert.notDeepEqual(frame(0), still);
+	state.reducedMotion = true;
+	assert.deepEqual(frame(0.31), []);
 });
