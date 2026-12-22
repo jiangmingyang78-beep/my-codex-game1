@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Survival lighting compatibility probe</title>
+<body><script>
+function report(result) {
+  if (window.result) return;
+  window.result = result;
+  fetch("/result", { method: "POST", body: JSON.stringify(result) });
+}
+addEventListener("error", e => report({error: e.message, stack: e.error?.stack}));
+addEventListener("unhandledrejection", e => report({error: String(e.reason), stack: e.reason?.stack}));
+</script><script type="module">
+import { run } from "./scene.js";
+const version = new URLSearchParams(location.search).get("v");
+if (!["3","4"].includes(version)) throw Error("Expected ?v=3 or ?v=4");
+run(await import("./phaser" + version + ".js"), report);
+</script></body>
