@@ -5,6 +5,7 @@ import { torchProfile } from "@/systems/world/torchStance";
 import { TILE } from "@/systems/world/worldTypes";
 import Phaser from "phaser";
 import { CombatMotionVfxLayer } from "../atmosphere/CombatMotionVfxLayer";
+import { GroundResponseLayer } from "../atmosphere/GroundResponseLayer";
 import { IceImpactLayer } from "../atmosphere/IceImpactLayer";
 import { PlayerTorchLight } from "../atmosphere/PlayerTorchLight";
 import {
@@ -29,6 +30,12 @@ export class AtmosphereRig {
   private torchlight!: TorchlightAtmosphereLayer;
   private torchStancePulse!: TorchStancePulse;
   private lightning: StormLightning | null = null;
+  private ground!: GroundResponseLayer;
+  private readonly motion = globalThis.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  );
+  private frame?: RunState;
+  private world?: Systems["world"];
   private snowFootprints!: SnowFootprintLayer;
 
   constructor(
@@ -64,6 +71,16 @@ export class AtmosphereRig {
       this.lightning = lightning;
       this.onCleanup(() => lightning.destroy());
     }
+    const ground = new GroundResponseLayer(
+      (depth) => scene.add.graphics().setDepth(depth),
+      this.eternal,
+    );
+    this.ground = ground;
+    this.onCleanup(() => {
+      this.frame = undefined;
+      this.world = undefined;
+      ground.destroy();
+    });
     const footprints = new SnowFootprintLayer(scene, {
       reducedMotion,
       snowTileIds: SNOW_TILE_IDS,
@@ -86,10 +103,20 @@ export class AtmosphereRig {
   }
 
   sampleFootprints(state: RunState, sys: Systems, sec: number): void {
+    this.frame = state;
+    this.world = sys.world;
     this.snowFootprints.sample(state, sys, sec);
   }
 
   drawFootprints(isWaterPixel: WaterPixelQuery): void {
+    if (this.frame && this.world)
+      this.ground.sync(
+        this.frame,
+        this.world,
+        this.scene.cameras.main.worldView,
+        isWaterPixel,
+        this.motion?.matches ?? this.reducedMotion,
+      );
     this.snowFootprints.draw(isWaterPixel);
   }
 
