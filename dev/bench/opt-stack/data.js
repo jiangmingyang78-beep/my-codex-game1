@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797883486367,
+  "lastUpdate": 1797932894850,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1910,6 +1910,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22254499999996824,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ade2e988ee7b609ee4dac749c4cdbe620ff15e19",
+          "message": "Merge pull request #111 from jiangmingyang78-beep/lab/webgl2-pixel-lighting-feedback\n\nAdd a development-only WebGL2 pixel lighting and feedback lab",
+          "timestamp": "2026-12-22T04:25:25-05:00",
+          "tree_id": "3086f9267c279e9b82609f57878b167a66cc46b5",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/ade2e988ee7b609ee4dac749c4cdbe620ff15e19"
+        },
+        "date": 1797932894098,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.5634765625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1007.5234375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21774899999991248,
             "unit": "ms"
           }
         ]
