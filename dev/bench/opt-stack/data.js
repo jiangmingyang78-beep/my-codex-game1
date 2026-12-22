@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797952135763,
+  "lastUpdate": 1797955570012,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2027,6 +2027,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.1823029999999335,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61628f58ae5c4a8565126d88b30aa053b40ec8ce",
+          "message": "Merge pull request #113 from jiangmingyang78-beep/feat/adventure-prompt-clearance\n\nKeep Adventure interaction prompts clear of HUD and touch controls",
+          "timestamp": "2026-12-22T10:40:00-05:00",
+          "tree_id": "ac378d58bdaec95f892763fdd96cf3ee8154451f",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/61628f58ae5c4a8565126d88b30aa053b40ec8ce"
+        },
+        "date": 1797955569197,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.708984375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1010.4951171875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3441179999999804,
             "unit": "ms"
           }
         ]
