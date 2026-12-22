@@ -27,6 +27,7 @@ export function launchSurvivalEntry(run) {
       },
       /** @param {NonNullable<typeof run.phase>} nextPhase */
       setPhase: (nextPhase) => {
+        if (nextPhase !== "play") run.eatReceipt.cancel();
         run.phase = nextPhase;
       },
       setMuted: run.setMuted,
@@ -136,6 +137,7 @@ export function launchSurvivalEntry(run) {
   if (import.meta.hot)
     import.meta.hot.dispose(() => {
       window.removeEventListener("emberwood:freeze", freezeInput);
+      run.eatReceipt.cancel();
       unsubscribeMute();
       brush.destroy();
       lifecycle.dispose();

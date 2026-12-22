@@ -28,6 +28,7 @@ export function bindInputKeyboard(deps) {
     openPack,
     selectQuickSlot,
     eat,
+    eatReceipt,
   } = deps;
 
   const keyboard = Symbol("keyboard");
@@ -51,6 +52,7 @@ export function bindInputKeyboard(deps) {
   }
 
   window.addEventListener("keydown", (event) => {
+    if (!event.repeat) eatReceipt?.cancel();
     const run = getState();
     const { mode, phase } = run;
     if (mode === "survival" && (event.ctrlKey || event.metaKey || event.altKey))
@@ -116,8 +118,9 @@ export function bindInputKeyboard(deps) {
       if (key === "f" || slot >= 0) {
         event.preventDefault();
         if (!event.repeat) {
-          if (key === "f") eat();
-          else selectQuickSlot(slot);
+          if (key !== "f") selectQuickSlot(slot);
+          else if (eatReceipt) eatReceipt.perform(run, eat);
+          else eat();
         }
         return;
       }
@@ -145,6 +148,7 @@ export function bindInputKeyboard(deps) {
     held.release(event.key.toLowerCase(), keyboard),
   );
   window.addEventListener("blur", () => {
+    eatReceipt?.cancel();
     held.clear();
     if (getState().phase === "play") togglePause();
   });
