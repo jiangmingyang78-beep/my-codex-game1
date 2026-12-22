@@ -1,9 +1,13 @@
+import {
+  SURVIVAL_BIOMES,
+  inOriginalMap,
+} from "../systems/survival/survivalBiomes.ts";
 import { SIZE } from "./config.js";
 import { makeCanvas } from "./terrainSprites.js";
 
 const lowGround = (world, x, y) => {
-  const tile = world.getTileMeta(x, y);
-  return tile.biomeId === 2 && tile.material === "mud";
+  const tile = world.peekTileMeta(x, y);
+  return tile?.biomeId === 2 && tile.material === "mud";
 };
 
 function mudRow(world, x, y) {
@@ -12,10 +16,12 @@ function mudRow(world, x, y) {
   if (lowGround(world, x, y + 1)) return y + 1;
 }
 
-export function createBasinFogArt(ctx, terrainTile, biomeAt) {
+export function createBasinFogArt(ctx, peekTerrainTile, biomeAt) {
   let world;
   let lastX;
   let lastY;
+  let revision;
+  let obstacles;
   let strip;
   let texture;
   function locate(x, y) {
@@ -23,7 +29,7 @@ export function createBasinFogArt(ctx, terrainTile, biomeAt) {
       for (let dx = -3; dx <= 3; dx++) {
         const tx = x + dx;
         const ty = y + dy;
-        if (lowGround(world, tx, ty) && terrainTile(tx, ty + 1) === 5) {
+        if (lowGround(world, tx, ty) && peekTerrainTile(tx, ty + 1) === 5) {
           const cells = [];
           for (let offset = -2; offset <= 2; offset++) {
             const nx = tx + offset;
@@ -34,32 +40,51 @@ export function createBasinFogArt(ctx, terrainTile, biomeAt) {
         }
       }
   }
-  return function drawBasinFog({ seededWorld, player, camera }) {
-    if (world !== seededWorld) {
+  function visible(camera) {
+    const [x, y] = strip[0];
+    return (
+      x * SIZE <= camera.x + 390 &&
+      (x + 5) * SIZE >= camera.x &&
+      y * SIZE <= camera.y + 270 &&
+      (y + 4) * SIZE >= camera.y
+    );
+  }
+
+  return function drawBasinFog({
+    seededWorld,
+    player,
+    camera,
+    obstacleVersion,
+  }) {
+    const next = seededWorld?.chunkRevision();
+    if (
+      world !== seededWorld ||
+      revision !== next ||
+      obstacles !== obstacleVersion
+    ) {
       world = seededWorld;
+      revision = next;
+      obstacles = obstacleVersion;
       strip = undefined;
       lastX = undefined;
       lastY = undefined;
     }
     if (!world) return;
-    if (!strip) {
+    // Keep a visible strip anchored. A distant basin can replace it on arrival.
+    if (!strip || !visible(camera)) {
       const x = Math.floor(player.x / SIZE);
       const y = Math.floor(player.y / SIZE);
       if (x === lastX && y === lastY) return;
       lastX = x;
       lastY = y;
-      if (biomeAt(x, y)?.floor !== 4) return;
+      strip = undefined;
+      const biome = inOriginalMap(x, y)
+        ? biomeAt(x, y)
+        : SURVIVAL_BIOMES[world.peekTileMeta(x, y)?.biomeId];
+      if (biome?.floor !== 4) return;
       strip = locate(x, y);
     }
-    if (!strip) return;
-    const [x, y] = strip[0];
-    if (
-      x * SIZE > camera.x + 390 ||
-      (x + 5) * SIZE < camera.x ||
-      y * SIZE > camera.y + 270 ||
-      (y + 4) * SIZE < camera.y
-    )
-      return;
+    if (!strip || !visible(camera)) return;
     if (!texture) {
       texture = makeCanvas(80, 12);
       const g = texture.getContext("2d");

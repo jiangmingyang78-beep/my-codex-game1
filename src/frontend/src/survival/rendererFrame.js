@@ -25,7 +25,7 @@ export function createRendererFrame(deps, actionState, links) {
     drawParticles,
     getTerrainHelpers,
   } = deps;
-  const basinFog = createBasinFogArt(ctx, deps.terrainTile, deps.biomeAt);
+  const basinFog = createBasinFogArt(ctx, deps.peekTerrainTile, deps.biomeAt);
   function draw() {
     const state = getState();
     const {
