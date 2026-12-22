@@ -11,6 +11,7 @@ import { drawSpawnDebug, spawnDebug } from "../dev/spawnDebug";
 import { RENDER_DEPTH } from "../renderDepth";
 import { peakUrgency } from "./DirectorAtmosphere";
 import { TorchEmbers } from "./TorchEmbers";
+import { TorchRims } from "./TorchRims";
 import { ATMOSPHERE_PRESETS, type FlamePalette } from "./atmospherePresets";
 
 interface TorchlightOptions {
@@ -35,6 +36,7 @@ export class TorchlightAtmosphereLayer {
   private readonly reducedMotion: boolean;
   private readonly viewOrigin = new Phaser.Math.Vector2();
   private readonly embers: TorchEmbers;
+  private readonly rims: TorchRims;
   private palette = { ...ATMOSPHERE_PRESETS.flamePalette };
   private haloX = Number.NaN;
   private haloY = Number.NaN;
@@ -64,6 +66,9 @@ export class TorchlightAtmosphereLayer {
     this.halo = scene.add
       .graphics()
       .setDepth(options?.haloDepth ?? RENDER_DEPTH.torchHalo);
+    this.rims = new TorchRims(
+      scene.add.graphics().setDepth(RENDER_DEPTH.footprints - 0.05),
+    );
     this.embers = new TorchEmbers(
       scene.add
         .graphics()
@@ -152,6 +157,14 @@ export class TorchlightAtmosphereLayer {
     const revision = grid.viewRevision(x, y, width, height);
     const torchX = Math.floor(hero.x / tile);
     const torchY = Math.floor(hero.y / tile);
+    this.rims.sync(
+      sys.world,
+      grid,
+      torchX,
+      torchY,
+      light > 0 ? Math.min(radius, Math.floor(targetRadius)) : 0,
+      this.palette.mid,
+    );
     const warmthChangesHalo = warmth !== 1 || this.haloWarmth !== 1;
     if (
       x !== this.haloX ||
@@ -257,6 +270,7 @@ export class TorchlightAtmosphereLayer {
       this,
     );
     this.halo.destroy();
+    this.rims.destroy();
     this.embers.destroy();
     this.edge.destroy();
   }
