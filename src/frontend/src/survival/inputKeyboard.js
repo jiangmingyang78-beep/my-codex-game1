@@ -51,8 +51,17 @@ export function bindInputKeyboard(deps) {
     if (key === " ") setAttackBuffer(0.15);
   }
 
+  // Blueprint controls can stop propagation before the gameplay handler.
+  if (eatReceipt) {
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.repeat) eatReceipt.cancel();
+      },
+      { capture: true },
+    );
+  }
   window.addEventListener("keydown", (event) => {
-    if (!event.repeat) eatReceipt?.cancel();
     const run = getState();
     const { mode, phase } = run;
     if (mode === "survival" && (event.ctrlKey || event.metaKey || event.altKey))

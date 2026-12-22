@@ -3,6 +3,7 @@ import { getEventListeners } from "node:events";
 import test from "node:test";
 import { freezeSource } from "@/adapters/storage/freeze";
 import { setAudioMuted } from "@/audio/audioRuntime";
+import { reserveVoice } from "@/audio/voiceBudget";
 import { updatePlayerFeedback } from "@/core/playerFeedback";
 import { EAT_RECEIPT_MS } from "@/survival/eatReceipt.js";
 import { meal } from "./fixtures/eatReceipt";
@@ -145,6 +146,38 @@ test("muted first F still consumes food without creating a pending receipt", (t)
   assert.equal(run.survival.hunger, 60);
   run.setMuted(false);
   const ctx = run.getContext();
+  ctx.ready();
+  assert.equal(ctx.started.length, 0);
+});
+
+test("a blueprint key stopped before window bubbling cancels the pending meal", (t) => {
+  // Node EventTarget has no DOM ancestors. Deliver just the window capture phase.
+  const capture = [];
+  const add = EventTarget.prototype.addEventListener;
+  t.mock.method(EventTarget.prototype, "addEventListener", function (type, fn, options) {
+    if (type === "keydown" && this === globalThis.window && options?.capture)
+      capture.push(fn);
+    return add.call(this, type, fn, options);
+  });
+  const { key, messages } = meal(t);
+  const ctx = key();
+  for (const handle of capture) handle({ key: "ArrowDown", repeat: false });
+  ctx.ready();
+  assert.equal(ctx.started.length, 0);
+  assert.equal(messages.length, 1);
+});
+
+test("a throttled heal lead drops the entire delayed phrase without retry", (t) => {
+  const { key } = meal(t);
+  const ctx = key();
+  ctx.state = "running";
+  // Only the lead is throttled. Both later notes still have capacity.
+  const lead = reserveVoice(ctx, "heal/bell/0");
+  assert.ok(lead);
+  lead.release();
+  ctx.currentTime += 0.02;
+  ctx.ready();
+  ctx.currentTime += 1;
   ctx.ready();
   assert.equal(ctx.started.length, 0);
 });
