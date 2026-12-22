@@ -17,6 +17,7 @@ const {
 
 export function initializeSurvivalEntrySession(run) {
   ({
+    eatReceipt: run.eatReceipt,
     unlockAudio: run.unlockAudio,
     sound: run.sound,
     playFeedback: run.playFeedback,

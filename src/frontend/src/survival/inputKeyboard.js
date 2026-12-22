@@ -28,6 +28,7 @@ export function bindInputKeyboard(deps) {
     openPack,
     selectQuickSlot,
     eat,
+    eatReceipt,
   } = deps;
 
   const keyboard = Symbol("keyboard");
@@ -50,6 +51,16 @@ export function bindInputKeyboard(deps) {
     if (key === " ") setAttackBuffer(0.15);
   }
 
+  // Blueprint controls can stop propagation before the gameplay handler.
+  if (eatReceipt) {
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (!event.repeat) eatReceipt.cancel();
+      },
+      { capture: true },
+    );
+  }
   window.addEventListener("keydown", (event) => {
     const run = getState();
     const { mode, phase } = run;
@@ -116,8 +127,9 @@ export function bindInputKeyboard(deps) {
       if (key === "f" || slot >= 0) {
         event.preventDefault();
         if (!event.repeat) {
-          if (key === "f") eat();
-          else selectQuickSlot(slot);
+          if (key !== "f") selectQuickSlot(slot);
+          else if (eatReceipt) eatReceipt.perform(run, eat);
+          else eat();
         }
         return;
       }
@@ -145,6 +157,7 @@ export function bindInputKeyboard(deps) {
     held.release(event.key.toLowerCase(), keyboard),
   );
   window.addEventListener("blur", () => {
+    eatReceipt?.cancel();
     held.clear();
     if (getState().phase === "play") togglePause();
   });

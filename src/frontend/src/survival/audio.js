@@ -16,6 +16,7 @@ import { reserveVoice } from "../audio/voiceBudget";
 import survivalSounds from "../data/survivalSfx.json";
 import { playContextSfx } from "../game/audio/sfx";
 import { playZzfx } from "../game/audio/zzfx";
+import { createEatReceipt } from "./eatReceipt";
 import { createSurvivalClip } from "./survivalClips";
 
 const wetSnowClips = {
@@ -232,6 +233,7 @@ export function createSurvivalAudio({ clamp, isMuted }) {
   }
 
   return {
+    eatReceipt: createEatReceipt(unlockAudio, sound, isMuted),
     unlockAudio,
     sound,
     playFeedback,

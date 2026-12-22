@@ -83,6 +83,7 @@ export function createFarmCoordinates(deps, actionState) {
 
   function clearGameplayInput() {
     const { keys } = getState();
+    deps.eatReceipt?.cancel();
     keys.clear();
     clearAttackBuffer();
     clearPointer();
@@ -94,7 +95,7 @@ export function createFarmCoordinates(deps, actionState) {
 
   function say(text, cue = "cue") {
     setMessage(text);
-    sound(cue);
+    if (!deps.eatReceipt?.capture(cue)) sound(cue);
   }
 
   return {
