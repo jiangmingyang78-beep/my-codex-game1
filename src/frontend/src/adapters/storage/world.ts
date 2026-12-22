@@ -4,6 +4,7 @@ import { newWorld } from "@/timeline/events";
 import { id, immutable, sameData } from "@/timeline/records";
 import { type Shard, portable } from "./codecs";
 import { freezeSource } from "./freeze";
+import { matches } from "./ledger";
 import { type Exclusive, type Guard, browserLock, token } from "./lock";
 import {
   type Intent,
@@ -20,12 +21,13 @@ import {
 import {
   type Base,
   type PublicationOptions,
-  fingerprint,
+  publication,
   publicationPlan,
   result,
 } from "./publication";
 interface Options extends PublicationOptions {
   worldId: string;
+  nonce?: () => string;
   env: string;
   storage?: StorageLike;
   exclusive?: Exclusive;
@@ -58,14 +60,14 @@ export function openWorld(options: Options) {
     observed = raw;
     return raw === null
       ? { raw, current: null, journal: newWorld(worldId) }
-      : { raw, ...readManifest(raw, key, scope, worldId) };
+      : { raw, ...readManifest(raw, key, scope, worldId, storage) };
   }
   function payload(current: Manifest, shard: Shard) {
     const pointer = current.shards[shard];
     if (!pointer) throw new Error("unvisited shard");
     return readShard(storage, scope, shard, pointer, codecs);
   }
-  const planner = publicationPlan(options, scope, base, payload);
+  const planner = publicationPlan(options, base, payload);
   function check(base: Base, guard: Guard) {
     guard();
     if (stale || storage.getItem(key) !== base.raw)
@@ -108,9 +110,10 @@ export function openWorld(options: Options) {
   }
   function publish(state: Base, p: Pending, guard: Guard) {
     const candidate = verified(state, p);
-    const next = planner.planWrite(state, p, candidate);
+    const journal = planner.planWrite(state, p, candidate);
+    const next = publication(scope, state.current, p, journal);
     const raw = pack(key, next);
-    readManifest(raw, key, scope, worldId);
+    readManifest(raw, key, scope, worldId, storage);
     check(state, guard);
     if (storage.getItem(log) !== pack(log, p))
       throw new Error("pending changed");
@@ -127,33 +130,23 @@ export function openWorld(options: Options) {
   function load() {
     const state = base();
     const { current, journal } = state;
+    const integrity = current?.ledger ?? (current ? "legacy-unverified" : null);
     const raw = current ? payload(current, current.active) : null;
+    const snapshot = { current, journal, raw, integrity };
     let pending: Pending | null;
     try {
       pending = pendingFor(state);
     } catch (error) {
       // A broken log cannot invalidate a published source, or authorize a writer.
       if (!current || storage.getItem(key) !== state.raw) throw error;
-      return {
-        current,
-        journal,
-        raw,
-        pending: null,
-        blocked: true,
-      };
+      return { ...snapshot, pending: null, blocked: true };
     }
     if (held && !pending && !stale) {
       held.release();
       held = undefined;
     }
     if (storage.getItem(key) !== state.raw) throw new Error("concurrent load");
-    return {
-      current,
-      journal,
-      raw,
-      pending: pending?.ticket ?? null,
-      blocked: false,
-    };
+    return { ...snapshot, pending: pending?.ticket ?? null, blocked: false };
   }
   function write(input: Intent, raw: string) {
     const intent = immutable(input);
@@ -165,7 +158,7 @@ export function openWorld(options: Options) {
       const encode = () => codecs[shard](raw, kind === "import");
       const previous = current?.transactions.find((t) => t.txId === txId);
       if (previous && current) {
-        if (previous.digest !== fingerprint(intent, saveChecksum(encode())))
+        if (!matches(previous, intent, saveChecksum(encode())))
           throw new Error("txId conflict");
         return result(current, txId, true);
       }
@@ -187,7 +180,7 @@ export function openWorld(options: Options) {
         const p = {
           intent,
           pointer,
-          ticket: planner.ticket(intent, token()),
+          ticket: planner.ticket(intent, (options.nonce ?? token)()),
           source: saveChecksum(state.raw),
         };
         const record = pack(log, p);

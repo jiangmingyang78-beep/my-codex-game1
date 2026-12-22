@@ -3,9 +3,10 @@ import { scopedSaveKey } from "@/core/saveMigration";
 import type { StorageLike } from "@/core/storage";
 import { isAnchorAction } from "@/timeline/anchorHistory";
 import { type Journal, progressOf, restoreJournal } from "@/timeline/events";
-import { fields, id, integer, sameData } from "@/timeline/records";
+import { fields, id, immutable, integer, sameData } from "@/timeline/records";
 import type { Command, Descent } from "@/timeline/types";
 import { type Codecs, type Shard, versions } from "./codecs";
+import { type Boundary, type Publication, verifyLedger } from "./ledger";
 
 export type Pointer = {
   slot: "A" | "B";
@@ -29,7 +30,7 @@ export type Pending = {
   pointer: Pointer;
   source: string;
 };
-export type Publication = { txId: string; digest: string; rev: number };
+export type { Publication } from "./ledger";
 export function manifest(
   scope: string,
   rev: number,
@@ -37,6 +38,7 @@ export function manifest(
   shards: Pointers,
   journal: Journal,
   transactions: Publication[],
+  ledger?: Boundary,
 ) {
   integer(rev);
   return {
@@ -46,6 +48,7 @@ export function manifest(
     active,
     shards,
     transactions,
+    ...(ledger && { ledger }),
     events: journal.events,
     cursor: journal.events.length,
     ...progressOf(journal),
@@ -100,16 +103,38 @@ function checkPointer(
   )
     throw new Error("bad shard pointer");
 }
+// Only reuse an exact, previously verified manifest in this storage realm.
+// Never cache shard bytes, pending records, guards or device authorization.
+const verified = new WeakMap<
+  StorageLike,
+  {
+    key: string;
+    raw: string;
+    current: Manifest;
+    journal: Journal;
+  }
+>();
+
 export function readManifest(
   raw: string,
   key: string,
   scope: string,
   world: string,
+  storage?: StorageLike,
 ) {
+  const prior = storage && verified.get(storage);
+  if (
+    prior &&
+    prior.key === key &&
+    prior.raw === raw &&
+    prior.current.scope === scope &&
+    prior.journal.worldId === world
+  )
+    return { current: prior.current, journal: prior.journal };
   const data = unpack(key, raw);
   fields(
     data,
-    "version scope rev active shards transactions events cursor activeForm relics receipts",
+    "version scope rev active shards transactions events cursor activeForm relics receipts ledger",
   );
   integer(data.rev);
   shardName(data.active);
@@ -125,17 +150,13 @@ export function readManifest(
     !Array.isArray(data.transactions)
   )
     throw new Error("invalid manifest");
-  const seen = new Set<string>();
-  let last = 0;
-  for (const entry of data.transactions) {
-    fields(entry, "txId digest rev");
-    id(entry.txId);
-    integer(entry.rev, last + 1, data.rev);
-    if (seen.has(entry.txId) || typeof entry.digest !== "string")
-      throw new Error("bad transaction");
-    seen.add(entry.txId);
-    last = entry.rev;
-  }
+  const { seen, ledger } = verifyLedger(
+    scope,
+    data.rev,
+    data.ledger,
+    data.transactions,
+    data.events,
+  );
   const journal = restoreJournal(world, data.events);
   const current = manifest(
     scope,
@@ -144,14 +165,21 @@ export function readManifest(
     shards,
     journal,
     data.transactions,
+    ledger,
   );
   if (
-    last !== data.rev ||
     journal.events.some((e) => isAnchorAction(e) && !seen.has(e.commandId)) ||
     current.receipts.some((r) => !seen.has(r.request.txId)) ||
     !sameData(data, current)
   )
     throw new Error("inconsistent manifest");
+  if (storage) {
+    current.transactions = immutable(current.transactions);
+    current.shards = immutable(current.shards);
+    if (current.ledger) Object.freeze(current.ledger);
+    Object.freeze(current);
+    verified.set(storage, { key, raw, current, journal });
+  }
   return { current, journal };
 }
 export function readShard(

@@ -282,16 +282,16 @@ for (const fault of ["wrong parent", "missing receipts", "wrong cursor", "duplic
       "wrong cursor": { cursor: current.cursor + 1 },
       "duplicate observation": { events: [...current.events, seen] },
     }[fault];
-    // Keep the envelope valid so the failure must come from reconstruction.
     disk.set(key, pack(key, { ...current, ...patch }));
     const damaged = new Map(disk);
     writes.length = 0;
-    const reason = fault === "wrong parent" ? /invalid parentEventId/ : /inconsistent manifest/;
+    if (fault === "wrong parent")
+      assert.throws(() => restoreJournal(worldId, patch.events ?? []), /invalid parentEventId/);
+    const reason = fault === "wrong parent" ? /batch chain/ : /inconsistent manifest/;
     assert.throws(() => page().load(), reason);
     await assert.rejects(page().write({ kind: "create", shard: "survival", expectedRev: 0, txId: "new" }, "new"), reason);
     assert.deepEqual(writes, []);
     assert.deepEqual(disk, damaged);
-
     disk.set(key, raw);
     assert.deepEqual(page().load().current, current);
     await retryEast(store, { kind: "transfer", expectedRev: 3, txId: east.txId, shard: "forest", descent: east, commands: [] });
