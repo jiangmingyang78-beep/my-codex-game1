@@ -18,6 +18,7 @@ function generate(file, grid) {
     ok(!(source.w % w || source.h % h), "sheet not divisible by frame size");
     args.push("--frame-size", grid);
   }
+  // Optional external MIT CLI on PATH, listed in knip.json under ignoreBinaries.
   const result = spawnSync("spritefusion-sprite-normals", args, { stdio: "inherit", timeout: 120000 });
   if (result.error?.code === "ENOENT") throw new Error("Missing spritefusion-sprite-normals on PATH. See tools/integrate-sprite-normals.md");
   if (result.error) throw result.error;

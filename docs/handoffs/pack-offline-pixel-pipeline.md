@@ -9,14 +9,15 @@ Offline tooling only. Runtime, game data, generated assets, packages and CI lock
 - tools/pixel-png.mjs 79
 - tools/pixel-pipeline-check.mjs 121
 - tools/pixel-pipeline-selftest.mjs 84
-- tools/gen-normals.mjs 42
+- tools/gen-normals.mjs 43
 - tools/integrate-sprite-normals.md 43
 - tools/bake-pixelfx.mjs 65
 - tools/dual-grid-spec.md 47
 - docs/ASSET_LICENSES.md 28
 - skills/emberwood-pixel-pipeline/SKILL.md 68
 - docs/prompts/offline-pixel-pipeline.md 7
-- docs/handoffs/pack-offline-pixel-pipeline.md 30
+- docs/handoffs/pack-offline-pixel-pipeline.md 31
+- knip.json (one exact optional CLI name added after the Linux Knip failure)
 
 ## Evidence
 
