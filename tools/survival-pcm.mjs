@@ -1,4 +1,4 @@
-// Convert one mono 22050 Hz U8 clip at a time. Keep Base64 inline in soundBank.
+// Offline converter for archived mono 22050 Hz U8 Survival clips.
 // node tools/survival-pcm.mjs encode < clip.u8
 // node tools/survival-pcm.mjs decode < clip.b64 > clip.u8
 import { readFileSync } from "node:fs";
