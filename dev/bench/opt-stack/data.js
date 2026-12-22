@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797977826244,
+  "lastUpdate": 1797980966026,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2183,6 +2183,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3444719999999961,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "bbb79681c7a4c402c03613f4282b66b20ff0fe38",
+          "message": "Merge pull request #120 from jiangmingyang78-beep/feat/adventure-ground-response\n\nfeat(atmosphere): Adventure/Eternal 草丛分批绘制、近身响应与融水遮罩 (R29 B2)",
+          "timestamp": "2026-12-22T17:42:19-05:00",
+          "tree_id": "71b485a7a7a08e16aca8abb201941842e548536b",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/bbb79681c7a4c402c03613f4282b66b20ff0fe38"
+        },
+        "date": 1797980965232,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.3896484375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 989.708984375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.36384399999997186,
             "unit": "ms"
           }
         ]
