@@ -189,6 +189,20 @@ export function createSurvivalWorld(
       Math.floor(x / CHUNK_SIZE),
       Math.floor(y / CHUNK_SIZE),
     );
+    return tileMeta(chunk, x, y);
+  }
+  function peekTileMeta(x: number, y: number) {
+    const chunk = stream.peekChunk(
+      Math.floor(x / CHUNK_SIZE),
+      Math.floor(y / CHUNK_SIZE),
+    );
+    return chunk && tileMeta(chunk, x, y);
+  }
+  function tileMeta(
+    chunk: ReturnType<typeof generateChunk>,
+    x: number,
+    y: number,
+  ) {
     const i = chunkCellIndex(chunk, x, y);
     const tile = chunk.terrain[i];
     const biomeId = chunk.regions[i];
@@ -219,7 +233,7 @@ export function createSurvivalWorld(
       reservation: chunk.reserved[i],
     };
   }
-  return { ...stream, getTileMeta, encounters };
+  return { ...stream, getTileMeta, peekTileMeta, encounters };
 }
 
 // The Canvas page keeps its original mutable core grid for harvested tiles.

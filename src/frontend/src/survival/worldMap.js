@@ -104,7 +104,21 @@ export function createWorldMap({
     const { survival } = getState();
     if (inOriginalMap(x, y)) return world[y][x];
     if (!canReadGeneratedTile(survival, x, y)) return 0;
-    const chunk = survivalChunk(x, y);
+    return readTerrain(survival, survivalChunk(x, y), x, y);
+  }
+
+  function peekTerrainTile(x, y) {
+    const { survival, seededWorld } = getState();
+    if (inOriginalMap(x, y)) return world[y][x];
+    if (!canReadGeneratedTile(survival, x, y)) return;
+    const chunk = seededWorld?.peekChunk(
+      Math.floor(x / CHUNK_SIZE),
+      Math.floor(y / CHUNK_SIZE),
+    );
+    if (chunk) return readTerrain(survival, chunk, x, y);
+  }
+
+  function readTerrain(survival, chunk, x, y) {
     const i = chunkCellIndex(chunk, x, y);
     const id = cellKey(x, y);
     return removedResources.has(String(id))
@@ -214,6 +228,7 @@ export function createWorldMap({
     survivalChunk,
     unloadDistantChunks,
     terrainTile,
+    peekTerrainTile,
     isSurvivalNearWater,
     getSurvivalTerrainTag,
     survivalHeatSources,
