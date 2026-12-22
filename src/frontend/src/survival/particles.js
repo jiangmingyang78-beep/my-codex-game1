@@ -19,7 +19,7 @@ export function createSurvivalParticles(deps) {
   const observeSpawn = deps.observeSpawn;
   const particles = [];
   const particleFree = [];
-  const renderer = createParticleRenderer({ ctx, rect });
+  const renderer = createParticleRenderer({ ctx, rect, getState });
   let evictCursor = 0;
   let ambientCount = 0;
   let ambientAcc = 0;

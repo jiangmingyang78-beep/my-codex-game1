@@ -14,6 +14,7 @@ import {
   createStaticTerrainCache,
   drawTerrainDither,
 } from "./staticTerrainCache.js";
+import { createSurvivalDepth } from "./survivalDepth.js";
 import { tone } from "./terrainSprites.js";
 import { createWetMudArt } from "./wetMudArt.js";
 
@@ -54,6 +55,7 @@ export function createRendererTerrain(deps, links) {
     mainCampCircle,
     terrainCacheEnabled,
   } = deps;
+  const depth = createSurvivalDepth(deps, links);
   const wetMud = createWetMudArt(ctx, { terrainTile, mainCampCircle });
   const staticCache = terrainCacheEnabled ? createStaticTerrainCache() : null;
 
@@ -127,6 +129,7 @@ export function createRendererTerrain(deps, links) {
     };
     const trees = [];
     const tufts = [];
+    depth.begin(state, trees, drawTree);
     const waterFrame = Math.floor(tick * 3.4) & 3;
     const naturalHits = getNaturalHits();
     const walkTiles = (window) => terrainCells(window, seededWorld, edgeInfo);
@@ -164,9 +167,21 @@ export function createRendererTerrain(deps, links) {
         edge,
       } = tile;
       const visible = tileInViewport(x, y, camera);
+      let frozen = false;
       if (type === 5) {
         if (!visible) continue;
-        const water = waterTexture(tx, ty, waterFrame, lighting?.active);
+        frozen = depth.observeWater(tile);
+        const water = frozen
+          ? groundTexture(
+              tileColors[4],
+              "#7597a6",
+              4,
+              variant,
+              tx,
+              ty,
+              lighting?.active,
+            )
+          : waterTexture(tx, ty, waterFrame, lighting?.active);
         if (lighting?.active) normalImage(water, true);
         ctx.drawImage(water, x, y);
       } else if (!cached) {
@@ -191,8 +206,8 @@ export function createRendererTerrain(deps, links) {
           x,
           y,
           type,
-          edge,
-          waterFrame,
+          frozen ? { ...edge, ice: edge.open } : edge,
+          frozen ? 0 : waterFrame,
           icyBank ? biomes[4] : biome,
           variant,
         );
@@ -245,11 +260,16 @@ export function createRendererTerrain(deps, links) {
         if (wildPlant) links.sprite(plantArt[wildPlant], x + 8, y + 9);
       }
     }
+    depth.drawWater();
     for (const { tx, ty, x, y, tuft } of tufts) {
       const f = getFoliage(tx, ty);
       const wind = windAt(x, y) * 1.2 + (f ? f.x : 0);
       const lean = Math.round(clamp(wind, -3, 3));
-      ctx.drawImage(tuftSprite(tuft.color, lean), tuft.x, tuft.y);
+      ctx.drawImage(
+        depth.grass(tuftSprite, tuft, lean, f?.x ?? 0),
+        tuft.x,
+        tuft.y,
+      );
     }
     for (const { tx, ty, x, y, r } of trees) {
       if (
@@ -266,5 +286,5 @@ export function createRendererTerrain(deps, links) {
     }
   }
 
-  return { tiles };
+  return { tiles, drawCanopy: depth.drawCanopy };
 }

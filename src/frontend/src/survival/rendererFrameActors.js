@@ -12,14 +12,16 @@ export function createRendererFrameActors(deps, links) {
   let survival;
   const playerActor = {
     y: 0,
-    draw: () =>
+    draw: () => {
       links.squashed(
         player.x,
         player.y + 3,
         player.sqx ?? 1,
         player.sqy ?? 1,
         links.hero,
-      ),
+      );
+      if (survival) links.drawCanopy?.(player);
+    },
   };
 
   function enemyActor(enemy) {
@@ -37,6 +39,7 @@ export function createRendererFrameActors(deps, links) {
             1 - 0.1 * hit,
             drawEnemy,
           );
+          if (survival) links.drawCanopy?.(enemy);
           if (survival) drawBurnStatus(links.rect, enemy, survival.age);
         },
       };

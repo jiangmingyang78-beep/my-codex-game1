@@ -10,7 +10,7 @@ function particleAlpha(t) {
   return a * a * (3 - 2 * a);
 }
 
-export function createParticleRenderer({ ctx, rect }) {
+export function createParticleRenderer({ ctx, rect, getState }) {
   const rampCache = new Map();
   const glowCache = new Map();
   const softCache = new Map();
@@ -113,18 +113,16 @@ export function createParticleRenderer({ ctx, rect }) {
       rect(color, p.x - p.dx * 0.05, y + p.dz * 0.05, 1, 1);
       rect(color, p.x - p.dx * 0.1, y + p.dz * 0.1, 1, 1);
     },
-    [PT.ripple]: (p, _y, color, _size, s) => {
-      const r = Math.max(1, s);
-      for (let k = 0; k < 14; k++) {
-        const ang = k * 0.4488;
-        rect(
-          color,
-          p.x + Math.cos(ang) * r,
-          p.y + Math.sin(ang) * r * 0.5,
-          1,
-          1,
-        );
-      }
+    // The legacy mixed-ground step emits a pair of expanding particles.
+    [PT.ripple]: (p, y, color, _size, s) => {
+      const side = p.s1 > 5 ? 1 : -1;
+      const reduced = getState?.().reducedMotion;
+      const x = p.x + side * (reduced ? 2 : Math.round(s * 0.7));
+      const lift = reduced
+        ? 0
+        : Math.round(3 * Math.sin((Math.PI * p.life) / p.dur));
+      rect(color, x, y - lift, 2, 1);
+      rect("#e5faff", x + side, y - lift - 1, 1, 1);
     },
     [PT.flake]: (p, y, color, size, _s, _t, a) => {
       ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(p.life * 5 + p.seed));
