@@ -14,4 +14,5 @@
 2026-12-20｜f3b-lighthouse-view｜[pack file](handoffs/pack-f3b-lighthouse-view.md)
 2026-12-20｜g1a-wolf｜[pack file](handoffs/pack-g1a-wolf.md)
 2026-12-20｜prompt-r-traces｜[pack file](handoffs/pack-prompt-r-traces.md)
+2026-12-22｜optimize-hero-portraits｜[pack file](handoffs/pack-optimize-hero-portraits.md)
 2026-12-22｜audio-survival-procedural-cues｜[pack file](handoffs/pack-audio-survival-procedural-cues.md)

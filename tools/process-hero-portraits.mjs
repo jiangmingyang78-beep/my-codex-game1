@@ -1,6 +1,5 @@
 /**
- * Prepare lossless portraits at 3× the title's 96 CSS pixel display size
- * Lanczos lossless WebP files in src/frontend/public/assets/portraits/.
+ * Generate 192×192 WebP portraits at quality 85 for 96 CSS pixel frames.
  * Run with node tools/process-hero-portraits.mjs.
  */
 import fs from "node:fs";
@@ -16,7 +15,7 @@ const HERO_IDS = [
   "alvin_scribe",
 ];
 
-const TARGET_SIZE = 288;
+const TARGET_SIZE = 192;
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const backupDir = path.join(rootDir, "assets/portraits-backup");
@@ -51,7 +50,7 @@ for (const heroId of HERO_IDS) {
       kernel: sharp.kernel.lanczos3,
       fastShrinkOnLoad: false,
     })
-    .webp({ lossless: true, effort: 6, quality: 100, exact: true })
+    .webp({ quality: 85, effort: 6 })
     .toFile(outPath);
 
   const outMeta = await sharp(outPath).metadata();
