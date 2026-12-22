@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797973196379,
+  "lastUpdate": 1797977826244,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2144,6 +2144,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.20036400000003596,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5f702a0ec883b7292e4c99c45b11b3716c7ab377",
+          "message": "Merge pull request #119 from jiangmingyang78-beep/feat/torch-surface-rims\n\nfeat(atmosphere): light visible wall and snow edges with cached torch rims (R29 B3)",
+          "timestamp": "2026-12-22T16:51:46-05:00",
+          "tree_id": "a847976fa9a625c6954b0b3d502beb6ddcdb5c93",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/5f702a0ec883b7292e4c99c45b11b3716c7ab377"
+        },
+        "date": 1797977825445,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.3876953125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 988.1318359375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3444719999999961,
             "unit": "ms"
           }
         ]
