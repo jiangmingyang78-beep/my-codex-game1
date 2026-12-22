@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797967125982,
+  "lastUpdate": 1797973196379,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2105,6 +2105,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2280639999999039,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "01bddaae8d9fd1f1188fb64a4bf284df8dd8ea3a",
+          "message": "Merge pull request #118 from jiangmingyang78-beep/feat/pine-contact\n\nfeat(world): bend nearby pine crowns in Adventure and Eternal (R29 B4)",
+          "timestamp": "2026-12-22T15:14:09-05:00",
+          "tree_id": "4600e2aef9d5afacfefd24e5023e1f7066d734d9",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/01bddaae8d9fd1f1188fb64a4bf284df8dd8ea3a"
+        },
+        "date": 1797973195844,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.38671875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 987.4716796875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.20036400000003596,
             "unit": "ms"
           }
         ]
