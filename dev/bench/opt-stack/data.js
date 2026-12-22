@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797935005583,
+  "lastUpdate": 1797952135763,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -1988,6 +1988,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21390299999995932,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e76537b0c812712741a33f6e7292eec9ce8f7d70",
+          "message": "Merge pull request #112 from jiangmingyang78-beep/feat/resident-basin-fog\n\nKeep Survival basin fog on resident terrain across chunk changes",
+          "timestamp": "2026-12-22T09:43:25-05:00",
+          "tree_id": "0b5d650cd01ac310b64daf1b0a67c4c64c8f9482",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/e76537b0c812712741a33f6e7292eec9ce8f7d70"
+        },
+        "date": 1797952134410,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.7099609375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1009.8681640625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.1823029999999335,
             "unit": "ms"
           }
         ]
