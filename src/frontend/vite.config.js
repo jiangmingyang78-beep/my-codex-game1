@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from "url";
+import { productionModules } from "../../scripts/production-modules.mjs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import environment from "vite-plugin-environment";
@@ -63,6 +64,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    productionModules(),
     statefulHmr(),
     { ...phaserSourceBuild(), apply: "build" },
     environment("all", { prefix: "CANISTER_" }),

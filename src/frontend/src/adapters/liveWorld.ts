@@ -16,6 +16,7 @@ export interface LiveWorld {
   readonly presentDay: number;
   readForest?: () => string;
   readDay?: () => number;
+  pendingWrites(): Promise<void>;
   save(raw: string, commands?: readonly Command[]): Promise<boolean>;
   painted(canvas: HTMLCanvasElement, snapshot: () => string): void;
   fail(error: unknown): void;

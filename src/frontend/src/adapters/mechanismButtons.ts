@@ -4,7 +4,7 @@ import { type Choice, campChoice, opportunities } from "./campMechanisms";
 import { campText } from "./campText";
 import type { LiveWorld } from "./liveWorld";
 import { token } from "./storage/lock";
-import { listen } from "./woodBell";
+import { bellBasis, listen, sameBasis } from "./woodBell";
 
 function text(en: string, zh: string) {
   return document.documentElement.lang.startsWith("zh") ? zh : en;
@@ -87,16 +87,9 @@ export function mechanismButtons(
       renderPreview();
     },
   );
-  function basis() {
-    return {
-      day: live.presentDay,
-      cursor: live.current?.cursor,
-      forest: live.current?.shards.forest ? live.readForest?.() : undefined,
-    };
-  }
   function renderPreview() {
     // Cover is projected deterministically from the journal cursor and day.
-    const shown = basis();
+    const shown = bellBasis(live);
     const sites = listen(
       createWorldContent(live)(live.journal),
       live.journal,
@@ -151,13 +144,15 @@ export function mechanismButtons(
       line.setAttribute("fill", "none");
       trace.append(line);
       row.append(trace);
-      action(row, `${label} · ${path}`, () => {
-        const now = basis();
-        if (
-          now.day !== shown.day ||
-          now.cursor !== shown.cursor ||
-          now.forest !== shown.forest
-        ) {
+      action(row, `${label} · ${path}`, async () => {
+        // A felling action can be queued while the published cursor is unchanged.
+        let pending: Promise<void>;
+        do {
+          pending = live.pendingWrites();
+          await pending;
+        } while (pending !== live.pendingWrites());
+        if (live.frozen || !row.isConnected) return;
+        if (!sameBasis(shown, bellBasis(live))) {
           renderPreview();
           feedback.textContent = text(
             "Paths refreshed. Choose again.",

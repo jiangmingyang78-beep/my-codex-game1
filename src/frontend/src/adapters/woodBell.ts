@@ -4,6 +4,22 @@ import { freshForest } from "@/features/forestEdge/sim/state";
 import { mechWeapon } from "@/systems/combat/mechWeapons";
 import { type Journal, progressOf } from "@/timeline/events";
 import { eastHabitat, readFuture } from "./futureAdapter";
+import type { LiveWorld } from "./liveWorld";
+
+export function bellBasis(
+  live: Pick<LiveWorld, "presentDay" | "current" | "readForest">,
+) {
+  return {
+    day: live.presentDay,
+    cursor: live.current?.cursor,
+    forest: live.current?.shards.forest ? live.readForest?.() : undefined,
+  };
+}
+
+type Basis = ReturnType<typeof bellBasis>;
+export function sameBasis(a: Basis, b: Basis) {
+  return a.day === b.day && a.cursor === b.cursor && a.forest === b.forest;
+}
 
 // Read a detached copy of the forest, never mutate the shard or build a
 // speculative journal. Match one present.replant at either site.
