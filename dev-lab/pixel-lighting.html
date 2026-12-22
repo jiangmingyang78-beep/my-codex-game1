@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberwood · Pixel lighting lab</title>
+<link rel="stylesheet" href="./lab.css">
+<header><div><i></i> EMBERWOOD <span>/</span> FIELD LAB</div><small>WEBGL 2 &nbsp; / &nbsp; DEVELOPMENT</small></header>
+<main>
+<section>
+<div class="title"><h1>Lantern Reach</h1><button id="pause">Pause</button><button id="reset">Reset</button></div>
+<div class="stage">
+<canvas id="view" width="320" height="180" aria-label="Interactive pixel lighting scene"></canvas>
+<canvas id="hud" width="960" height="48" aria-label="Live frame interval, draw calls, precision and lighting update cost"></canvas>
+</div>
+<div class="controls">
+<label>Camera <input id="pan" type="range" min="0" max="160" value="0"><output></output></label>
+<label><input id="scroll" type="checkbox"> Auto pan</label>
+<button id="pulse">Pulse grass + water</button>
+</div>
+<div class="readings">
+<div><small>WALL TRANSMISSION</small><strong id="probe"></strong><span>Behind the 1 px barrier</span></div>
+<div><small>CANOPY LATCH</small><strong id="latch"></strong><span>Enter 25% · Exit 8%</span></div>
+<div><small>SNOW TRACKS</small><strong id="prints"></strong><span>World space · 18 s lifetime</span></div>
+</div>
+<p>Drag across the scene to move the amber scout. Cross the cedar, step on ice, then thaw and refreeze. Use the camera to leave the tracks behind and return.</p>
+<div id="device"></div>
+</section>
+<aside>
+<fieldset><legend><b>01</b> Light transport <input id="lit" type="checkbox" checked></legend>
+<label>Solver<select id="solver"><option>Tile flood</option><option>Point sum</option></select></label>
+<label>Sources<input id="count" type="range" min="1" max="64" value="32"><output></output></label>
+<label>Rebuild every frame<input id="rebuild" type="checkbox"></label>
+<label>Blend<select id="blend"><option>Soft shoulder</option><option>Linear</option></select></label>
+<label>Diffuse<select id="bands"><option>3 bands</option><option>2 bands</option><option>Continuous</option></select></label>
+</fieldset>
+<fieldset><legend><b>02</b> Surface memory <input id="feedback" type="checkbox" checked></legend>
+<label>Ring format<select id="format"><option>Auto · 16F</option><option>8-bit truncate</option></select></label>
+<label>Grass + ripples<select id="channel"><option>Both</option><option>Grass only</option><option>Ripples only</option></select></label>
+<label>Decay lens · 16× / 32×<input id="lens" type="checkbox"></label>
+<label>Frozen inlet<input id="ice" type="checkbox" checked></label>
+<label>Snow records<input id="snow" type="checkbox" checked></label>
+</fieldset>
+<fieldset><legend><b>03</b> Cedar cover <input id="cover" type="checkbox" checked></legend>
+<label>Occlusion<select id="mode"><option>Alpha fade</option><option>Bayer cut</option><option selected>Silhouette</option><option>Bayer · 25% left</option></select></label>
+<label>Actors<input id="actors" type="range" min="1" max="4" value="3"><output></output></label>
+</fieldset>
+<fieldset><legend><b>04</b> Shore &amp; sky <input id="shore" type="checkbox" checked></legend>
+<label>Reflection<input id="reflect" type="checkbox" checked></label>
+<label>Grade<select id="grade"><option>OKLab ramps</option><option>Blue overlay</option><option>Neutral</option></select></label>
+<label>Sunset<input id="time" type="range" min="0" max="100" value="43"><output></output></label>
+<label>Cycle through blue hour<input id="cycle" type="checkbox"></label>
+</fieldset>
+</aside>
+</main>
+<script type="module">
+if (!import.meta.env.DEV) throw Error("Development only");
+import("./lab.js").catch(error => {
+  document.querySelector("#device").textContent = error.message;
+  throw error;
+});
+</script>
+</html>
