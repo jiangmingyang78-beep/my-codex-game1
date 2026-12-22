@@ -118,6 +118,20 @@ test.describe("Touch interaction prompts", () => {
     }
     expect(bounds[0].left).toBeCloseTo(8);
     expect(bounds[1].bottom).toBeCloseTo(8);
+    for (const width of [640, 360]) {
+      await page.setViewportSize({ width, height: 320 });
+      await expect(page.locator("[data-adventure-touch]")).toBeVisible();
+      await expect.poll(() => prompt.evaluate((el) => {
+        const p = el.getBoundingClientRect();
+        const controls = document.querySelectorAll(
+          ".adventure-touch-button, [data-hud-actions], [data-hud-hotbar]",
+        );
+        return [...controls].filter((control) => {
+          const r = control.getBoundingClientRect();
+          return p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom > r.top;
+        }).length;
+      })).toBe(0);
+    }
     await prompt.tap();
     await expect(page.getByRole("dialog", { name: "Campfire crafting" })).toBeVisible();
   });

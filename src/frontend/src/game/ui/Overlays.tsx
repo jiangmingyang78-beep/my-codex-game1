@@ -3,6 +3,11 @@ import { UserRound } from "lucide-react";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { BoonSelectOverlay } from "./BoonSelectOverlay";
 import { commands } from "./commands";
+import {
+  type PromptLayout,
+  observePrompt,
+  placePrompt,
+} from "./promptClearance";
 import { useUi } from "./store";
 
 export function HeroPortrait({
@@ -83,20 +88,13 @@ export function PromptBubble() {
   const button = useRef<HTMLButtonElement>(null);
   const spaceStartedHere = useRef(false);
   const visible = Boolean(prompt);
+  const [layout, setLayout] = useState<PromptLayout>();
   useLayoutEffect(() => {
-    const element = button.current;
-    if (!visible || !element) return;
-    const measure = () => {
-      const { width, height } = element.getBoundingClientRect();
-      element.style.setProperty("--prompt-width", `${width}px`);
-      element.style.setProperty("--prompt-height", `${height}px`);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
+    if (visible && button.current)
+      return observePrompt(button.current, setLayout);
   }, [visible]);
   if (!prompt) return null;
+  const { x, y } = placePrompt(prompt.x, prompt.y, layout);
   return (
     <button
       type="button"
@@ -123,8 +121,8 @@ export function PromptBubble() {
       }}
       style={
         {
-          "--prompt-x": `${prompt.x}px`,
-          "--prompt-y": `${prompt.y}px`,
+          "--prompt-x": `${x}px`,
+          "--prompt-y": `${y}px`,
           transform:
             "translate3d(clamp(8px, calc(var(--prompt-x) - var(--prompt-width, 0px) / 2), calc(100dvw - var(--prompt-width, 0px) - 8px)), clamp(8px, calc(var(--prompt-y) - var(--prompt-height, 0px)), calc(100dvh - var(--prompt-height, 0px) - 8px)), 0)",
         } as CSSProperties
