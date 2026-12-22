@@ -1,8 +1,13 @@
 import { expect, test } from "./browser-fixture";
 
-test("The Adventure roster fetches lossless hero portraits only as they are selected", async ({
+test("The Adventure roster fetches WebP hero portraits only as they are selected", async ({
   page,
 }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes("/assets/portraits/")) requests.push(path);
+  });
   const portraits = new Map<string, string>();
   page.on("response", (response) => {
     const path = new URL(response.url()).pathname;
@@ -14,33 +19,30 @@ test("The Adventure roster fetches lossless hero portraits only as they are sele
     }
   });
   await page.goto("/");
+  const manage = page.locator('[data-ocid="title.manage_saves"]');
+  await expect(manage).toBeVisible();
+  expect(requests).toHaveLength(0);
   expect(portraits.size).toBe(0);
-  await page.locator('[data-ocid="title.manage_saves"]').click();
+  await manage.click();
   const imgs = page.locator('[aria-label="Choose a hero"] img');
   await expect(imgs).toHaveCount(1);
   await expect.poll(() => [...portraits.keys()]).toEqual(["lin_tinder.webp"]);
+  expect(requests).toEqual([expect.stringMatching(/\/lin_tinder\.webp$/)]);
   const heroes = { Alvin: "alvin_scribe", Corvus: "corvus_hunt", Gale: "gale_smith", Lin: "lin_tinder", Suheng: "suheng_herb" };
   for (const [name, id] of Object.entries(heroes)) {
     await page.locator('[aria-label="Choose a hero"]').getByRole("button", {
       name: new RegExp("^" + name + " "),
     }).click();
     await expect(imgs).toHaveCount(1);
-  await expect
-    .poll(() =>
-      imgs.evaluateAll((images) =>
-        images
-          .map((node) => {
-            const image = node as HTMLImageElement;
-            return [
-              new URL(image.src).pathname.split("/").at(-1),
-              image.naturalWidth,
-              image.naturalHeight,
-            ];
-          })
-          .sort(),
-      ),
-    )
-    .toEqual([[`${id}.webp`, 288, 288]]);
+    await expect
+      .poll(() =>
+        imgs.evaluate((image: HTMLImageElement) => [
+          new URL(image.src).pathname.split("/").at(-1),
+          image.naturalWidth,
+          image.naturalHeight,
+        ]),
+      )
+      .toEqual([`${id}.webp`, 192, 192]);
     expect(portraits.get(`${id}.webp`)).toContain("image/webp");
   }
 });
@@ -82,7 +84,7 @@ for (const unavailable of [false, true]) {
     ).toBeVisible();
     await expect(page.locator("#hero-unlock-condition")).toBeVisible();
     if (unavailable) await expect(gale.getByText("G", { exact: true })).toBeVisible();
-    else await expect.poll(() => gale.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(288);
+    else await expect.poll(() => gale.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(192);
     await expect(newGame).toBeDisabled();
     await expect(page.getByRole("img", { name: "gale_smith" })).toHaveCount(0);
     await lin.focus();
