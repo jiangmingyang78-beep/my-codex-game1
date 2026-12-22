@@ -1,3 +1,6 @@
+import type { ZzfxVoice } from "@/audio/zzfxVoice";
+export type { ZzfxVoice } from "@/audio/zzfxVoice";
+
 const HARVEST_SCALE = [0, 2, 4, 7, 9] as const;
 export const MAX_HARVEST_PITCH_INDEX = 10;
 
@@ -13,17 +16,6 @@ export function harvestFrequency(index: number): number {
   const octave = Math.floor(pitch / HARVEST_SCALE.length);
   const semitones = HARVEST_SCALE[pitch % HARVEST_SCALE.length];
   return 523.251 * 2 ** (octave + semitones / 12);
-}
-
-export interface ZzfxVoice {
-  frequency: number;
-  duration: number;
-  gain: number;
-  wave?: "sine" | "triangle" | "metal";
-  sweep?: number;
-  noise?: number;
-  start?: number;
-  attack?: number;
 }
 
 const PRESETS = {
