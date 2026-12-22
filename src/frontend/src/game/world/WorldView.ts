@@ -9,6 +9,7 @@ import type { SnowPineForm } from "../textures/snowPine";
 import { TERRAIN_TEXTURE } from "../textures/terrainTextures";
 import { tileHash } from "../textures/worldTexture";
 import { ElementSurfaceView } from "./ElementSurfaceView";
+import { PineContact } from "./PineContact";
 import { worldImage } from "./viewCull";
 
 function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
@@ -33,6 +34,10 @@ function snowPineFormAt(world: World, tx: number, ty: number): SnowPineForm {
 /** Static world art (baked ground, trees, doors) plus the state-driven nodes, barrels and gates. */
 export class WorldView {
   readonly terrain: ElementSurfaceView;
+  private readonly motion = globalThis.matchMedia?.(
+    "(prefers-reduced-motion: reduce)",
+  );
+  private readonly pines: PineContact;
   private lastState?: RunState;
   private lastRevision = -1;
   private readonly nodes = new Map<string, Phaser.GameObjects.Image>();
@@ -59,7 +64,7 @@ export class WorldView {
       .setDepth(RENDER_DEPTH.ground);
     this.terrain = new ElementSurfaceView(scene, world, separateSnow);
     this.addArenaPillars();
-    this.addTrees();
+    this.pines = this.addTrees();
     this.addGates();
     this.addObjects();
   }
@@ -78,13 +83,15 @@ export class WorldView {
   }
 
   destroy(): void {
+    this.pines.destroy();
     this.terrain.destroy();
     if (!this.ownedGroundKey) return;
     this.ground.destroy();
     this.scene.textures.remove(this.ownedGroundKey);
   }
 
-  private addTrees(): void {
+  private addTrees(): PineContact {
+    const trees = new Map<number, Phaser.GameObjects.Image>();
     const { world } = this.sys;
     const { tiles, widthTiles, heightTiles, tileSize, textureKey } = world;
     for (let ty = 0; ty < heightTiles; ty++) {
@@ -96,11 +103,25 @@ export class WorldView {
             ? TEX.tree(variant)
             : TEX.snowPine(snowPineFormAt(world, tx, ty), variant);
         const y = (ty + 1) * tileSize - 1;
-        worldImage(this.scene, tx * tileSize + tileSize / 2, y, key)
+        const tree = worldImage(
+          this.scene,
+          tx * tileSize + tileSize / 2,
+          y,
+          key,
+        )
           .setOrigin(13 / 26, 23 / 30)
           .setDepth(entityDepthAt(y, this.worldHeightPx));
+        trees.set(ty * widthTiles + tx, tree);
       }
     }
+    return new PineContact(
+      tileSize,
+      (tx, ty) =>
+        tx >= 0 && tx < widthTiles
+          ? trees.get(ty * widthTiles + tx)
+          : undefined,
+      (tree) => worldImage(this.scene, tree.x, tree.y, tree.texture.key),
+    );
   }
 
   private addGates(): void {
@@ -183,6 +204,11 @@ export class WorldView {
 
   /** Hides gathered nodes, detonated barrels and opened gates; after the simulation reports a visibility change. */
   sync(state: RunState): void {
+    this.pines.sync(
+      state.hero,
+      this.scene.game.loop.delta,
+      this.motion?.matches ?? false,
+    );
     const revision = appearanceRevision(state);
     if (state === this.lastState && revision === this.lastRevision) return;
     this.lastState = state;
