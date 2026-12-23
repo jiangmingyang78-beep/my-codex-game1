@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 const saveKey = "emberwood:forest-edge:v1";
 function paletteMask(page: Page) {
@@ -37,6 +38,7 @@ test("Forest Edge Ghostclaw scuttles only in the high cavern pool and is still i
     await page.reload();
     await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
   };
+  await page.clock.install();
   await page.goto("/forest-edge.html");
   await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
@@ -71,8 +73,9 @@ test("Forest Edge Ghostclaw scuttles only in the high cavern pool and is still i
   await page.reload();
   await expect(page.getByText("Underriver Cavern · High shelf")).toBeVisible();
   await expect.poll(() => paletteMask(page)).toBe(frozen);
-  await page.waitForTimeout(2200);
-  expect(await paletteMask(page)).toBe(frozen);
+  await expectForestStill(page, 2200, async () => {
+    expect(await paletteMask(page)).toBe(frozen);
+  });
   expect(
     await page.evaluate(
       (key) => localStorage.getItem(key)?.includes("Ghostclaw"),

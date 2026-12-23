@@ -1,11 +1,33 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
+
+async function openForest(page: Page, reload = false) {
+  const failedScripts: string[] = [];
+  const failed = (request: Request) => {
+    if (request.resourceType() === "script") {
+      failedScripts.push(new URL(request.url()).pathname + " " + request.failure()?.errorText);
+    }
+  };
+  page.on("requestfailed", failed);
+  try {
+    if (reload) await page.reload();
+    else await page.goto("/forest-edge.html");
+    expect(failedScripts, "Forest Edge script loads").toEqual([]);
+    await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
+    // ForestMap draws in its mount effect. A visible container alone can still be blank.
+    await expect.poll(() => page.locator(".forest-map canvas").evaluate((node) =>
+      (node as HTMLCanvasElement).getContext("2d")!.getImageData(8, 8, 1, 1).data[3],
+    )).toBe(255);
+  } finally {
+    page.off("requestfailed", failed);
+  }
+}
 
 test("Forest Edge plays from its URL, builds a fence, and reloads the expedition", async ({ page }) => {
   test.setTimeout(55_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/forest-edge.html");
+  await openForest(page);
   await expect(page).toHaveURL(/forest-edge\.html$/);
   await expect(page.getByRole("heading", { name: "Forest Edge", exact: true })).toBeVisible();
   const canvas = page.locator(".forest-map canvas");
@@ -34,7 +56,7 @@ test("Forest Edge plays from its URL, builds a fence, and reloads the expedition
   await page.getByRole("button", { name: "Cabin", exact: true }).click();
   await page.getByRole("button", { name: "Wait at the cabin until dusk" }).click();
   await expect(page.getByText(/Day 1 · .* · Night/)).toBeVisible();
-  await page.reload();
+  await openForest(page, true);
   await expect(page.getByText(/Day 1 · .* · Night/)).toBeVisible();
   await page.keyboard.press("e");
   await expect(page.getByText(/Day 2 · 07:00/)).toBeVisible();
@@ -47,7 +69,7 @@ test("Forest Edge plays from its URL, builds a fence, and reloads the expedition
   await page.getByRole("button", { name: "Restart", exact: true }).click();
   await page.getByRole("button", { name: "Restart expedition" }).click();
   await expect(page.getByText(/Day 1 · 08:00/)).toBeVisible();
-  await page.reload();
+  await openForest(page, true);
   await expect(page.getByText(/Day 1 · 08:00/)).toBeVisible();
   await page.getByRole("link", { name: "Main menu" }).click();
   await expect(page.getByRole("heading", { name: "Emberwood: Last Torch" })).toBeVisible();
@@ -65,12 +87,11 @@ async function forestCheckpoint(page: Page, day: number, x: number, y: number) {
     state.night = null;
     localStorage.setItem(key, JSON.stringify(state));
   }, { key: forestKey, day, x, y });
-  await page.reload();
+  await openForest(page, true);
 }
 
 async function prepareForest(page: Page) {
-  await page.goto("/forest-edge.html");
-  await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
+  await openForest(page);
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByText("Progress saved on this device.")).toBeVisible();
 }
@@ -92,7 +113,7 @@ test("Forest Edge shows distinct low and high cavern levels and reloads a visit"
   await examineShaft.click();
   await expect(log).toContainText("You can fasten the old rope");
   await tieRope.click();
-  await page.reload();
+  await openForest(page, true);
   await expect(page.getByText("Underriver Cavern · Mud floor")).toBeVisible();
   await examineShaft.click();
   await expect(log).toContainText("The rope is already tied.");
@@ -147,7 +168,7 @@ test("Forest Edge keeps weir and legacy actions in one save and retries an inter
   await dialog.getByRole("button", { name: "Start new expedition with legacy" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(/Day 1 · 08:00/)).toBeVisible();
-  await page.reload();
+  await openForest(page, true);
   const inherited = page.getByRole("button", { name: /Inherited field map/ });
   await expect(inherited).toContainText("Weir set to split the next flow");
   await expect(inherited).toHaveAttribute("aria-pressed", "false");
@@ -166,9 +187,9 @@ test("Forest Edge accepts touch map input and recovers from invalid stored data"
   });
   try {
     const page = await context.newPage();
-    await page.goto("/forest-edge.html");
+    await openForest(page);
     await page.evaluate(() => localStorage.setItem("emberwood:forest-edge:v1", "{bad JSON"));
-    await page.reload();
+    await openForest(page, true);
     await expect(page.getByText(/saved expedition could not be read/)).toBeVisible();
     const canvas = page.locator(".forest-map canvas");
     await expect(canvas).toBeVisible();
