@@ -26,3 +26,4 @@
 2026-12-23｜survival-entry-smoke｜[pack file](handoffs/pack-survival-entry-smoke.md)
 2026-12-23｜world-v6-trace-heading｜[pack file](handoffs/pack-world-v6-trace-heading.md)
 2026-12-23｜ci-rerun-accept｜[pack file](handoffs/pack-ci-rerun-accept.md)
+2026-12-23｜art-baseline｜[pack file](handoffs/pack-art-baseline.md)
