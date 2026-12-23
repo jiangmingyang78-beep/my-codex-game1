@@ -1,7 +1,12 @@
 import { mechWeapon } from "@/core/features/flags";
 import type { Command, DeviceProgress, Form } from "@/timeline/types";
 import { requireUnlockedHero } from "@/timeline/validate";
-import { campRoute, resumeTravel, stageTravel } from "./campTravel";
+import {
+  type Destination,
+  campRoute,
+  resumeTravel,
+  stageTravel,
+} from "./campTravel";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
 import { type LiveWorld, installWorld, loadMechanisms } from "./liveWorld";
 import type { Shard } from "./storage/codecs";
@@ -172,12 +177,17 @@ function mount(
     controls(
       form,
       heroes,
-      (target) => void travel(target, snapshot).catch(live.fail),
+      (target, destination) =>
+        void travel(target, snapshot, destination).catch(live.fail),
     );
     release();
     live.frozen = false;
   }
-  async function travel(target: Form, snapshot: () => string) {
+  async function travel(
+    target: Form,
+    snapshot: () => string,
+    destination?: Destination,
+  ) {
     if (live.frozen) return;
     const route = campRoute(form, target);
     if (target.era === "past")
@@ -189,7 +199,14 @@ function mount(
     await queue;
     if (failed) return;
     await persist(source);
-    await stageTravel(world, live, route, rev, (url) => location.assign(url));
+    await stageTravel(
+      world,
+      live,
+      route,
+      rev,
+      (url) => location.assign(url),
+      destination,
+    );
   }
   const loaded = world.load();
   const live: LiveWorld = {

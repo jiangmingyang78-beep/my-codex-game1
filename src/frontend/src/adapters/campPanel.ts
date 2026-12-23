@@ -3,6 +3,7 @@ import { wickItem } from "@/timeline/anchorHistory";
 import type { Form } from "@/timeline/types";
 import { campActions, campProgress, campReceipt } from "./campActions";
 import { campText as c } from "./campText";
+import type { Travel } from "./campTravel";
 import { liveWorld } from "./liveWorld";
 import type { Manifest } from "./storage/manifest";
 import { showTraceGraph, traceGraphTitle } from "./traceGraphPanel";
@@ -64,7 +65,7 @@ type Button = (
 export function campPanel(
   bar: HTMLElement,
   heroes: { id: Hero; name: string }[],
-  travel: (target: Form) => void,
+  travel: Travel,
   action: Button,
 ) {
   const world = liveWorld;
@@ -115,17 +116,19 @@ export function campPanel(
       "background:#20313a;color:inherit;font:inherit;padding:6px";
     for (const hero of heroes) select.add(new Option(hero.name, hero.id));
     targets.append(select);
-    function depart(target: Form) {
-      if (camp?.ready("dais")) travel(target);
+    const depart: Travel = (target, destination) => {
+      if (camp?.ready("dais")) travel(target, destination);
       else feedback.textContent = c.approach;
-    }
-    action(targets, t.past, () =>
-      depart({
+    };
+    const hero = () =>
+      ({
         era: "past",
         kind: "hero",
         heroId: heroes[select.selectedIndex].id,
-      }),
-    ).disabled = !heroes.length;
+      }) as const;
+    action(targets, t.past, () => depart(hero())).disabled = !heroes.length;
+    action(targets, t.brook, () => depart(hero(), "frozen_brook")).disabled =
+      !heroes.length;
     action(targets, t.future, () => depart({ era: "future", kind: "deer" }));
     if (progress.plans) {
       action(targets, c.readPlans, () => {
