@@ -34,5 +34,22 @@
     "aq.clue.dry_channel": 0,
     "aq.obs.future_east_bank": 1,
     "aq.obs.deer_path": 2
+  },
+  "rules": {
+    "aq.clue.dry_channel": {
+      "from": "aq.obs.future_east_bank",
+      "evidence": "aq.obs.future_east_bank"
+    },
+    "aq.obs.future_east_bank": {
+      "from": "aq.obs.repaired",
+      "revealWhen": "future.observe",
+      "evidence": "canal"
+    },
+    "aq.obs.deer_path": {
+      "hint": {
+        "en": "A canal visit does not confirm deer tracks.",
+        "zh": "水渠出行记录无法确认鹿迹。"
+      }
+    }
   }
 }

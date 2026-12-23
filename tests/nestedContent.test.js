@@ -3,6 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import bankData from "@/data/traceGraph/bank.json";
+import campData from "@/data/traceGraph/camp.json";
+import cellarData from "@/data/traceGraph/cellar.json";
 import {
   checkedTables, readDataDirectory, validateContent,
 } from "../scripts/lib/nested-content.mjs";
@@ -28,14 +31,14 @@ test("Game data requires trace nodes and bilingual fields consumed by the camp p
   const check = () => checkedTables(root, undefined, { requireTraceGraph: true });
   const text = { en: "Channel", zh: "水渠" };
   const common = { ...row, title: text, revealId: "B3" };
-  const camp = { ...common, id: "camp", rumor: text, repair: text, fell: text, available: text,
+  const camp = { ...common, id: "camp", era: "present", rules: campData.rules, rumor: text, repair: text, fell: text, available: text,
     mapRows: { "aq.clue.leyline_reading": 2, "aq.act.can_repair": 0, "aq.obs.repaired": 1 },
     factReveals: { "aq.clue.leyline_reading": "B1", "aq.act.can_repair": "B3", "aq.obs.repaired": "B3" } };
   write("traceGraph/camp.json", camp);
-  write("traceGraph/cellar.json", { ...common, id: "cellar", revealId: "B2", plans: text,
+  write("traceGraph/cellar.json", { ...common, id: "cellar", era: "past", rules: cellarData.rules, revealId: "B2", plans: text,
     mapRows: { "aq.obs.blueprint": 1, "aq.obs.past_flow": 0 }, factReveals: { "aq.obs.blueprint": "B2", "aq.obs.past_flow": "B2" } });
   assert.throws(check, /traceGraph\/bank\.json/);
-  write("traceGraph/bank.json", { ...common, id: "bank", rumor: text, visit: text, wet: text, dry: text,
+  write("traceGraph/bank.json", { ...common, id: "bank", rules: bankData.rules, rumor: text, visit: text, wet: text, dry: text,
     mapRows: { "aq.clue.dry_channel": 0, "aq.obs.future_east_bank": 1, "aq.obs.deer_path": 2 },
     factReveals: { "aq.clue.dry_channel": "B3", "aq.obs.future_east_bank": "B3", "aq.obs.deer_path": null } });
   assert.equal(check().size, 0);
@@ -136,4 +139,56 @@ test("F0-B rejects duplicate definitions across files and dangling or absent ech
   assert.ok(absent.errors.some(e => e.detail === "missing echo definitions"));
   assert.ok(absent.errors.some(e => e.path === paths[2] + ".crossEraEcho"));
   assert.ok(absent.references.every(e => e.to.length === 0));
+});
+
+test("Trace validation follows links across eras without treating links or actions as observations", t => {
+  const { root, write } = fixture(t);
+  const check = () => checkedTables(root, undefined, { requireTraceGraph: true });
+  const data = { cellar: cellarData, camp: campData, bank: bankData };
+  function save(rows) {
+    for (const [id, value] of Object.entries(rows)) write("traceGraph/" + id + ".json", value);
+  }
+  save(data);
+  assert.equal(check().size, 0);
+  const repair = "aq.obs.repaired";
+  const visit = "aq.obs.future_east_bank";
+  const dry = "aq.clue.dry_channel";
+  for (const [change, reason] of [
+    [r => delete r.bank.rules[visit].from, "unreachable from blueprint"],
+    [r => { r.bank.rules[visit].from = dry; }, "trace cycle"],
+    [r => { r.camp.rules[repair].from = "missing"; }, "missing trace endpoint"],
+    [r => { r.bank.rules["aq.obs.deer_path"].from = repair; }, "invalid trace link"],
+    [r => { r.bank.rules[dry].evidence = "aq.act.can_repair"; }, "actionable is not evidence"],
+    [r => { r.bank.rules[visit].evidence = repair; }, "invalid or missing trace source"],
+    [r => delete r.camp.rules[repair].revealWhen, "invalid or missing trace source"],
+    [r => delete r.cellar.rules["aq.obs.blueprint"].evidence, "invalid or missing trace source"],
+    [r => { r.bank.rules["aq.obs.deer_path"].evidence = visit; }, "invalid or missing trace source"],
+    [r => { r.cellar.rules.orphan = {}; }, "unused trace rule"],
+    [r => delete r.camp.rules["aq.clue.leyline_reading"].hint.en, "expected a nonempty string"],
+    [r => { r.bank.era = "present"; }, "expected one of future"],
+  ]) {
+    const rows = structuredClone(data);
+    change(rows);
+    save(rows);
+    assert.throws(check, error => error.issues.some(issue => issue.detail === reason), reason);
+  }
+  save(data);
+  write("traceGraph/extra.json", { ...bankData, id: "extra" });
+  assert.throws(check, /unreachable trace file/);
+});
+
+test("C4 flags changed trace notes and hints for review without blocking or rescanning old copy", t => {
+  const { root, write } = fixture(t);
+  const file = "traceGraph/camp.json";
+  const prior = structuredClone(campData);
+  prior.rumor.en = "Good job.";
+  const next = structuredClone(prior);
+  next.available.en = "You should repair the canal.";
+  next.rules["aq.clue.leyline_reading"].hint.zh = "你应该去营地。";
+  write(file, next);
+  const result = validateContent(readDataDirectory(root), undefined, () => prior);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.warnings.filter(w => w.detail.startsWith("C4")).map(w => w.path).sort(), [
+    file + ".available.en", file + ".rules.aq.clue.leyline_reading.hint.zh",
+  ]);
 });
