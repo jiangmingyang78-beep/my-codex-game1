@@ -212,32 +212,39 @@ body {
   padding-bottom: 5rem;
 }
 
-/* Size the reading pane against the actual return row, including wrapped
-   labels. Only the live deer visit has both the deer view and world menu. */
+/* Return is a single action. The full-screen recovery menu shares the
+   same attribute and must never become a row below the frozen game. */
 @media (max-width: 48rem), (any-pointer: coarse) {
-  body:has(> #root > .forest-deer):has(> [data-world-menu]) {
+  body:has(> #root > .forest-deer):has(
+      > [data-world-menu] > button:only-child
+    ) {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     height: 100vh;
     height: 100dvh;
+
+    > #root {
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+
+    .forest-deer {
+      padding-bottom: 1rem;
+    }
+
+    > [data-world-menu] {
+      position: static !important;
+      transform: none !important;
+      padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+    }
+
+    > [data-world-menu] button {
+      min-height: 44px;
+    }
   }
 
-  body:has(> [data-world-menu]) > #root:has(> .forest-deer) {
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-  }
-
-  body:has(> [data-world-menu]) .forest-deer {
-    padding-bottom: 1rem;
-  }
-
-  body:has(> #root > .forest-deer) > [data-world-menu] {
-    position: static !important;
-    transform: none !important;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
-  }
-
-  body:has(> #root > .forest-deer) > [data-world-menu] button {
-    min-height: 44px;
+  /* Allow the start of the recovery instructions to scroll into view. */
+  body:has(> #root > .forest-deer) > [data-world-menu]:has(> button + button) {
+    justify-content: safe center !important;
   }
 }

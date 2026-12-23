@@ -80,3 +80,40 @@ test("standalone Forest Edge retains its page scroll", async ({ page }) => {
   await expect(page.locator("#root")).toHaveCSS("overflow-y", "visible");
   await expect(page.locator("[data-world-menu]")).toHaveCount(0);
 });
+
+test.describe("touch deer checkpoint failure", () => {
+  test.use({ hasTouch: true, viewport: { width: 640, height: 360 } });
+
+  test("the recovery menu still covers the frozen visit", async ({ page }) => {
+    await visit(page);
+    await button(page, "Run").tap();
+    await button(page, "East bank").tap();
+    await expect(page.getByText("Position 31, 10")).toBeVisible();
+    await page.evaluate(() => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.endsWith(":manifest") && value.includes("future.observe")) throw new DOMException("Test quota", "QuotaExceededError");
+        return write.call(this, key, value);
+      };
+    });
+    await button(page, "Observe").tap();
+    await button(page, "Return to last checkpoint").waitFor();
+    const panel = page.locator("[data-world-menu]");
+    await expect(panel).toHaveCSS("position", "fixed");
+    for (const [width, height] of [[640, 360], [320, 568], [640, 200]]) {
+      await page.setViewportSize({ width, height });
+      expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width, height });
+      const firstLine = await panel.evaluate((node) => {
+        node.scrollTop = 0;
+        const text = document.createRange();
+        text.selectNodeContents(node.firstChild!);
+        return text.getBoundingClientRect().top;
+      });
+      expect(firstLine).toBeGreaterThanOrEqual(0);
+    }
+    expect(await observations(page)).toHaveLength(0);
+    await button(page, "Return to last checkpoint").tap();
+    await button(page, "Return to present").waitFor();
+    expect(await observations(page)).toHaveLength(0);
+  });
+});
