@@ -36,14 +36,19 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      # The pull request files API returns at most 3,000 files. Only skip on an explicit negative.
-      browser: ${{ steps.filter.outputs.browser != 'false' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
+      # Run the matrix if the PR file list may be incomplete (API limit: 3,000).
+      browser: ${{ steps.selection.outputs.browser }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         if: github.event_name == 'pull_request' && github.event.pull_request.changed_files < 3000
         id: filter
         with:
           filters: |
+            migration:
+              - 'src/frontend/src/survival/**'
+              - 'src/frontend/src/adapters/**'
+              - 'src/frontend/src/timeline/**'
+              - '**/*.html'
             browser:
               - 'src/frontend/**'
               - 'tests/e2e/**'
@@ -55,9 +60,15 @@ jobs:
               - 'pnpm-workspace.yaml'
               - '.github/workflows/**'
       - name: Report browser selection
+        id: selection
         env:
-          SELECTED: ${{ steps.filter.outputs.browser != 'false' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
-        run: echo "Browser checks required = $SELECTED" >> "$GITHUB_STEP_SUMMARY"
+          SELECTED: >-
+            ${{ github.event_name != 'pull_request' ||
+                steps.filter.outputs.migration != 'false' ||
+                (steps.filter.outputs.browser != 'false' && contains(github.event.pull_request.labels.*.name, 'full-e2e')) }}
+        run: |
+          echo "browser=$SELECTED" >> "$GITHUB_OUTPUT"
+          echo "Browser checks required = $SELECTED" >> "$GITHUB_STEP_SUMMARY"
 
   # These two optional jobs never run for PRs, merge groups, dispatches or reruns.
   before-verify:
