@@ -12,7 +12,7 @@ function stock(page: Page) {
   });
 }
 
-for (const [width, height] of [[320, 568], [360, 740], [390, 844], [640, 360]]) {
+for (const [width, height] of [[320, 568], [360, 740], [390, 844], [640, 360], [844, 390]]) {
   test(`touch previews stay inside the recipe list at ${width}px`, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Touch scrolling uses the Chromium input protocol");
     await page.setViewportSize({ width, height });

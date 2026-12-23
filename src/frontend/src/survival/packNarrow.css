@@ -1,6 +1,6 @@
 /* Keep both actions in the recipe scroller even when the missing-cost
    label is longer than the dialog. The list retains its vertical scroll. */
-@media (max-width: 48rem) {
+@media (max-width: 48rem), (any-pointer: coarse) {
   #packDialog #recipeList {
     grid-template-columns: minmax(0, 1fr);
     overflow-wrap: anywhere;
