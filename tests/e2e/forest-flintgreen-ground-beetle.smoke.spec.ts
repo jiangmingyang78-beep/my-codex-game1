@@ -1,8 +1,10 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 test("A distant rock reveals the ground beetle at dusk, with a steady reduced-motion pose", async ({
   page,
 }, info) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/forest-edge.html");
   await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
@@ -37,8 +39,9 @@ test("A distant rock reveals the ground beetle at dusk, with a steady reduced-mo
   await map.screenshot({
     path: info.outputPath("flintgreen-ground-beetle.png"),
   });
-  await page.waitForTimeout(600);
-  expect(await glint()).toEqual([1, 2]);
+  await expectForestStill(page, 600, async () => {
+    expect(await glint()).toEqual([1, 2]);
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(glint, { timeout: 9_000 }).toEqual([3, 4]);
 

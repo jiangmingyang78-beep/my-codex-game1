@@ -1,10 +1,12 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 const slot = "emberwood:forest-edge:v1";
 
 test("The original rock spider makes tiny daytime hops and stays still in reduced motion", async ({
 	page,
 }, info) => {
+	await page.clock.install();
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/forest-edge.html");
 	await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
@@ -40,8 +42,9 @@ test("The original rock spider makes tiny daytime hops and stays still in reduce
 	await map.screenshot({
 		path: info.outputPath("frostgilt-jumping-spider.png"),
 	});
-	await page.waitForTimeout(550);
-	expect(await eyes()).toEqual([19, 21]);
+	await expectForestStill(page, 550, async () => {
+		expect(await eyes()).toEqual([19, 21]);
+	});
 
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await expect.poll(eyes, { timeout: 8000, intervals: [70] }).toEqual([6, 8]);
