@@ -49,6 +49,23 @@ async function checkControls(page: Page, side: "left" | "right") {
   expect(layout).toEqual({ conflicts: [], side });
 }
 
+test("the ink scroll action stays clear of quick slots on short screens", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 360 });
+  await enterPast(page);
+  const scroll = button(page, "Save scene as scroll");
+  for (const [width, height] of [[390, 360], [480, 320], [525, 320], [320, 470], [640, 360]]) {
+    await page.setViewportSize({ width, height });
+    await expect(scroll).toBeVisible();
+    await expect.poll(() => scroll.evaluate((item) => {
+      const r = item.getBoundingClientRect();
+      if (r.width < 44 || r.height < 44) return "undersized";
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return item.contains(hit) ? null : hit?.closest("button")?.ariaLabel ?? "blocked";
+    })).toBeNull();
+    await checkControls(page, "left");
+  }
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [640, 360]]) {
   test.describe(`Past touch at ${width}×${height}`, () => {
     test.use({ viewport: { width, height } });
