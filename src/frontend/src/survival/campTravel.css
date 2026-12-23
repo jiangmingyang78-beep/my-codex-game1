@@ -1,7 +1,6 @@
-/* Keep the travel strip in the page flow on narrow and short touch screens. Its receipt
+/* Keep the travel strip in the page flow on narrow screens and touch devices. Its receipt
    expands below the controls, leaving both the scene and touch pad usable. */
-@media (max-width: 760px),
-  (pointer: coarse) and (orientation: landscape) and (max-height: 640px) {
+@media (max-width: 760px), (any-pointer: coarse) {
   main > [data-world-menu] {
     position: relative !important;
     left: auto !important;
@@ -13,8 +12,6 @@
     position: static !important;
     width: 100%;
   }
-}
-@media (max-width: 760px) {
   /* Put the repair message where the player just tapped. A second tap
      must not choose one of the newly unlocked destinations. */
   main > [data-world-menu] > div:has(select) {
@@ -29,6 +26,8 @@
   main > [data-world-menu] > [data-receipt] {
     order: 2;
   }
+}
+@media (max-width: 760px) {
   main:has(> [data-world-menu]) {
     header {
       flex-wrap: wrap;

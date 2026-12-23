@@ -88,6 +88,21 @@ test.describe("Camp touch clearance", () => {
     await expect(repair).toBeVisible();
   });
 
+  test("the unrepaired strip stays clear on tall touch screens", async ({ page }) => {
+    const repair = await camp(page);
+    const before = await published(page);
+    for (const [width, height] of [[844, 641], [1024, 768], [1280, 800], [820, 1180]]) {
+      await page.setViewportSize({ width, height });
+      await alignPad(page);
+      for (const key of [" ", "e"]) {
+        const { x, y } = await target(page.locator(`[data-key="${key}"]`));
+        await page.touchscreen.tap(x, y);
+      }
+      await expect(repair).toBeVisible();
+    }
+    expect(await save(page)).toEqual(before);
+  });
+
   test("repeating a portrait repair tap stays in camp until Past is chosen", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const repair = await camp(page);
