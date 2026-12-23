@@ -25,8 +25,8 @@
 
 Before changing any player-facing content, read [the constitution](docs/THEME_CONSTITUTION.md), [the narrative spine](docs/NARRATIVE_SPINE.md), and the relevant sections of `DESIGN.md`. For these changes, another model or the owner runs prompt R before merge under sections 0 and 9 of the constitution.
 
-- Constitution version: `v1.0`
-- Constitution SHA-256 (UTF-8, LF): `77e9f1730ed87c1b69d5fb635384523e4ccad922f48c7cbd7aa9a56412d27ac3`
+- Constitution version: `v1.1`
+- Constitution SHA-256 (UTF-8, LF): `8938cb3cef34d8be7c0d9a2b92bf2cff7da604a36a1c0aef4507bec4d73d5355`
 
 Only the repository owner may amend the constitution. Preserve section 1, bump the version, and record the change and rationale in section 12. Keep game content out of amendment PRs. The digest checks consistency. Approval remains with the owner.
 
