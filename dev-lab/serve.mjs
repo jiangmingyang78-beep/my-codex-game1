@@ -1,3 +1,4 @@
+import { meadowArt } from "./meadow-art.mjs";
 import { createServer } from "../src/frontend/node_modules/vite/dist/node/index.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -7,6 +8,7 @@ export async function startLab(port = 5193) {
   const server = await createServer({
     root,
     configFile: false,
+    plugins: [meadowArt()],
     envDir: false,
     publicDir: false,
     cacheDir: "../.cache/vite-lighting",
