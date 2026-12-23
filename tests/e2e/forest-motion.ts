@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
-// ForestMap.animate uses floor(now / 125). Exercise every step in the
-// original observation window, including any final fractional step.
+// Check after each explicit advance of at most 125 ms, including any remainder.
+// An installed, unpaused clock can also progress between calls.
 export async function expectForestStill(
   page: Page,
   duration: number,
