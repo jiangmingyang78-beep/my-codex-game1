@@ -2,6 +2,10 @@
 
 Describe the player or developer problem, the intended behavior, and how to reproduce the result.
 
+## Impact on the Survival transition
+
+Identify the affected region, entry, save path and replacement coverage, or explain why none apply. For migration work, update the relevant [checklist rows](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) and link the evidence. Include old URL redirect tests when switching an entry.
+
 ## Theme declaration
 
 For docs only, mark this section and manual playtest N/A with a reason. Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/THEME_CONSTITUTION.md) for player-facing changes. Explain any non-applicable items, including the C5 exemption for engineering or support features.
