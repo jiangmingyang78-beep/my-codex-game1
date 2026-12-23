@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798036963777,
+  "lastUpdate": 1798038988187,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2300,6 +2300,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.35887899999988804,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ba897f809493222cea87a78f34bfcbeea1c8006d",
+          "message": "Merge pull request #134 from jiangmingyang78-beep/work/development-discipline\n\nClarify development discipline in AGENTS.md while preserving existing review and verification requirements.\n\nIndependent read-only review passed at 25c772cd3f0da91fa6a56e56c434b004b7c7020a. Quality Gate 51359728504 and Game Health Check 51359728804 passed.",
+          "timestamp": "2026-12-23T09:50:29-05:00",
+          "tree_id": "a64bf8d60878911dfd208f78c6be915c3c7612e4",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/ba897f809493222cea87a78f34bfcbeea1c8006d"
+        },
+        "date": 1798038986705,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.900390625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 990.240234375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3693519999999353,
             "unit": "ms"
           }
         ]
