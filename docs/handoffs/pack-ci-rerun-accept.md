@@ -9,8 +9,8 @@ Incident SHA fe2cef0374533607a4a96e044ef020f957946846. The browser selection sub
 
 - .github/workflows/ci.yml (269) accepts only skipped with empty or continue, or successful continue on disabled-probe main push reruns. Keep all verification, artifact, packaging and final tip requirements.
 - tests/ciPages.test.js (233) exercises the real shell with stubbed APIs. All nine probe combinations and invalid evidence covered.
-- docs/prompts/ci-rerun-accept.md (16), docs/handoffs/pack-ci-rerun-accept.md (15).
+- docs/prompts/ci-rerun-accept.md (16), docs/handoffs/pack-ci-rerun-accept.md (16).
 
 Windows Node 22.23.5, Git Bash and jq, uncommitted changes over baseSha. The new test failed before the fix. Afterward node tests/run-unit-tests.mjs tests/ciPages.test.js passed 14/14 including five nested-content cases. git diff --check passed.
 Independent reviewer pending. Full integration checks and live rerun validation outstanding. No deployment.
-- docs/AI_HANDOFF.md (27), appended task link.
+- docs/AI_HANDOFF.md (28), appended task link.
