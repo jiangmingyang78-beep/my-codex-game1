@@ -9,6 +9,7 @@ const enemyKey = `${site}:1`;
 test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
   page,
 }, info) => {
+  await page.clock.install();
   await page.addInitScript(() => {
     const observed = new WeakSet<HTMLCanvasElement>();
     const draw = CanvasRenderingContext2D.prototype.drawImage;
@@ -104,6 +105,8 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
     .screenshot({ path: info.outputPath("stone-circle.png") });
 
   await page.goto("/");
+  // Pause before loading the live lynx so it cannot attack during selection.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   // A live attack can knock the hero outside interaction range before reload.
   await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
@@ -113,6 +116,8 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
   }, key);
   await enterSurvival();
   await engage();
+  // First frame establishes the time origin, then consume the buffered E.
+  await page.clock.runFor(32);
   await expect(page.locator("#message")).toHaveText(/already[^.]*explor/i);
   await page.locator("#saveFarm").click();
   const afterReload = await readSave();
