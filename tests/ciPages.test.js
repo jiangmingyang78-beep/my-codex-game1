@@ -150,6 +150,29 @@ test("default-off, manual, PR, merge queue and scheduled checks keep the full ga
   }
 });
 
+test("main reruns accept retained continue outputs only with complete verification", () => {
+  // Run 51309125809, attempt 2 had EARLY=skipped:continue and LATE=skipped:.
+  const rerun = { ...ordinary, GITHUB_RUN_ATTEMPT: "2", EARLY: "skipped:continue" };
+  const probes = ["skipped:", "skipped:continue", "success:continue"];
+  for (const EARLY of probes) {
+    for (const LATE of probes) {
+      assert.deepEqual(execute(accept, { ...rerun, EARLY, LATE }), verified);
+    }
+  }
+  for (const key of ["EARLY", "LATE"]) {
+    for (const value of ["skipped:superseded", "success:superseded", "failure:continue",
+      "cancelled:continue", "skipped:unknown", "success:"]) {
+      assert.equal(execute(accept, { ...rerun, [key]: value }), null, key + value);
+    }
+  }
+  for (const patch of [{ GITHUB_RUN_ATTEMPT: "1" }, { EVENT: "workflow_dispatch" },
+    { GITHUB_REF: "refs/heads/dev" }, { CHANGES: "failure" }, { VERIFY: "failure" },
+    { REQUIRED: "false" }, { PLAN: "skipped" }, { BROWSER: "skipped" }, { COMPLETE: "" },
+    { REMAINING: "failure:success" }, { REMAINING: "success:failure" }, { DIST: "" }, { BENCHMARKS: "0" }]) {
+    assert.equal(execute(accept, { ...rerun, ...patch }), null, JSON.stringify(patch));
+  }
+});
+
 test("invalid artifacts and unavailable final tips fail closed before and after approval", () => {
   for (const patch of [{ TIP: "null" }, { TIP: "" }, { TIP: "0".repeat(40) }, { API_EXIT: "1" }]) {
     assert.equal(execute(release, { ...checked, ...patch }), null);
