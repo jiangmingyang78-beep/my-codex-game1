@@ -9,7 +9,7 @@ Three owner references are external. Compare to #150 at seed 42. No lab import, 
 - src/frontend/src/survival/characterSprites.js (109 lines)
 - docs/prompts/art-hero.md (42 lines)
 - docs/AI_HANDOFF.md (31 lines)
-- docs/handoffs/pack-art-hero.md (19 lines)
+- docs/handoffs/pack-art-hero.md (20 lines)
 
 ## Evidence and next steps
 Local Linux working changes over baseSha, before GitHub publication. Temporary harnesses are outside Git.
@@ -17,3 +17,4 @@ Node and source comparison against baseSha checked all three 13x15 grids, allowe
 See PR and delivery for commit identities, combined checks and gaps. No independent branch CI or device claim here.
 Reviewer pending. Require Prompt R and owner review of day, night and blizzard. Verify production motion, recovery and hardware performance before acceptance.
 Keep concurrent index entries at integration. Roll back this pack as one unit, including its own index entry.
+Follow-up to #151: restore cloak.b shared by animated sleeves. The original swing paint hash now passes unchanged (node tests/run-unit-tests.mjs tests/survivalHeroSwingArt.test.js, 9 including discovery controls).\n
