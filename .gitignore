@@ -14,3 +14,8 @@ dist/
 /tools/knowledge-system/generated/
 /mods/**/obj/
 /mods/**/bin/
+
+# Keep the tracked portrait sources and linked performance evidence.
+# New local backups and downloaded benchmark archives stay out of Git.
+/assets/portraits-backup/*.orig.jpg
+/docs/perf/**/*.zip
