@@ -33,5 +33,22 @@
     "aq.clue.leyline_reading": 2,
     "aq.act.can_repair": 0,
     "aq.obs.repaired": 1
+  },
+  "rules": {
+    "aq.clue.leyline_reading": {
+      "hint": {
+        "en": "The ledger does not include seismoscope readings.",
+        "zh": "手记中没有地动仪读数。"
+      }
+    },
+    "aq.act.can_repair": {
+      "from": "aq.obs.blueprint",
+      "availableWhen": "canRepair"
+    },
+    "aq.obs.repaired": {
+      "from": "aq.obs.blueprint",
+      "revealWhen": "present.landmark_built_or_repaired",
+      "evidence": "canal"
+    }
   }
 }

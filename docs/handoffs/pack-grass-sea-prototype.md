@@ -8,7 +8,7 @@ Changed paths and lines
 - dev-lab/grass-sea.html 24, meadow.js 112, meadow-art.mjs 21
 - dev-lab/capture-meadow.mjs 55, renderer.js 185, serve.mjs 24, README.md 128
 - docs/prompts/grass-sea-prototype.md 23
-- docs/handoffs/pack-grass-sea-prototype.md 34, docs/AI_HANDOFF.md 27
+- docs/handoffs/pack-grass-sea-prototype.md 34, docs/AI_HANDOFF.md 30
 
 No game entry, save, production shader, workflow or new dependency.
 Windows Node 22.23.5, pnpm 10.26.1, baseSha plus local lab edits.

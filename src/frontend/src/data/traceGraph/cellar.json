@@ -19,5 +19,18 @@
   "mapRows": {
     "aq.obs.blueprint": 1,
     "aq.obs.past_flow": 0
+  },
+  "rules": {
+    "aq.obs.blueprint": {
+      "revealWhen": "past.knowledge_discovered",
+      "evidence": "sluice"
+    },
+    "aq.obs.past_flow": {
+      "from": "aq.obs.blueprint",
+      "hint": {
+        "en": "The ledger does not record winter water flow.",
+        "zh": "手记中没有冬季水流的记录。"
+      }
+    }
   }
 }
