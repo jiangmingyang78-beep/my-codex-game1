@@ -6,6 +6,7 @@ import { sourceParser } from "./lib/node-bundle.mjs";
 import { inspectSource } from "./lib/source-hygiene.mjs";
 
 const MAX_LINES = 300;
+const WARN_LINES = 280;
 const root = fileURLToPath(new URL("../", import.meta.url));
 const srcRoot = resolve(root, "src/frontend/src");
 const baselinePath = resolve(root, "scripts/hygiene-baseline.json");
@@ -29,6 +30,7 @@ function walk(dir, out = []) {
   return out;
 }
 
+const nearLimit = [];
 const currentOversized = {};
 const currentDefensive = {};
 const failures = [];
@@ -41,6 +43,7 @@ for (const file of walk(srcRoot)) {
   const text = readFileSync(file, "utf8");
   const lines = text.split(/\r?\n/).length;
   if (lines > MAX_LINES) currentOversized[rel] = lines;
+  else if (lines >= WARN_LINES) nearLimit.push({ rel, lines });
 
   const escapeHatches = (text.match(ESCAPE_RE) ?? []).length;
   const ast = inspectSource(parse(rel, text), rel);
@@ -56,6 +59,14 @@ for (const file of walk(srcRoot)) {
   if (escapeHatches > 0 || emptyCatches > 0) {
     currentDefensive[rel] = { escapeHatches, emptyCatches };
   }
+}
+
+if (nearLimit.length) {
+  console.warn(
+    `[check:hygiene] Warning: ${nearLimit.length} files with ${WARN_LINES}–${MAX_LINES} lines:`,
+  );
+  nearLimit.sort((a, b) => b.lines - a.lines || a.rel.localeCompare(b.rel));
+  for (const { rel, lines } of nearLimit) console.warn(`  ${lines}  ${rel}`);
 }
 
 function fail(failures) {
