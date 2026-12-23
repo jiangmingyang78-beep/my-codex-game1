@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grass Sea • Emberwood Field Lab</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0; background:#101823; color:#dcebdd; font:14px monospace; min-height:100svh;
+    display:grid; place-items:center}
+  main {width:min(96vw,140svh,1120px)}
+  header,footer {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  header {margin-bottom:16px;color:#a7c6c8;letter-spacing:2px;font-size:11px}
+  h1 {font:normal 28px Georgia;margin:0;color:#ebedcf;letter-spacing:0}
+  canvas {display:block; width:100%;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+  footer {margin-top:14px;color:#afc9ce}
+  output {color:#f4c388}
+</style>
+<main>
+  <header><h1>Grass Sea</h1>EMBERWOOD / FIELD LAB</header>
+  <canvas width="320" height="180" aria-label="Snowcuff hare in tall grass"></canvas>
+  <footer>Tap or drag to guide the hare. Watch the grass rise behind it.<output></output></footer>
+</main>
+<script type="module" src="./meadow.js"></script>
+</html>
