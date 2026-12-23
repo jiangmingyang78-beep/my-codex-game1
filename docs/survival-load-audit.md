@@ -24,7 +24,7 @@ Read WOFF2 name records 0, 1, 5, 13 and 14 from the four files in [pixelFonts.cs
 
 | Files | Evidence | Open item |
 | --- | --- | --- |
-| public/fonts/pixel-zh-full.woff2 and pixel-zh.woff2 | TakWolf Fusion Pixel 12px Prop zh-Hans 2026.11.10. Full declares [OFL 1.1](https://github.com/TakWolf/fusion-pixel-font/blob/master/LICENSE-OFL). [Subset script](../scripts/subset-font.mjs) derives the small file, which lacks Windows license fields. | 待所有者确认 for upstream binary, bundled notices and subset naming. Ark Pixel in ASSET_LICENSES is a separate reference. |
+| public/fonts/pixel-zh-full.woff2 and pixel-zh.woff2 | TakWolf Fusion Pixel 12px Prop zh-Hans 2026.11.10. The [bundled notice](../src/frontend/public/fonts/pixel-zh-OFL.txt) identifies Fusion Pixel. Full declares [OFL 1.1](https://github.com/TakWolf/fusion-pixel-font/blob/master/LICENSE-OFL). [Subset script](../scripts/subset-font.mjs) derives the small file, which lacks Windows license fields. | 待所有者确认 for upstream binary, notice coverage and subset naming. Ark Pixel in ASSET_LICENSES is a separate reference. |
 | public/assets/fonts/JetBrainsMono.woff2 | JetBrains Mono 2.211, [OFL 1.1](https://github.com/JetBrains/JetBrainsMono) | 待所有者确认 for distribution notices. |
 | public/assets/fonts/GeneralSans.woff2 | Indian Type Foundry General Sans Variable 2.000, points to [Fontshare terms](https://fontshare.com/terms) | 待所有者确认 for applicable agreement, hosting and redistribution. |
 | Five public/assets/portraits WebPs | [Overlays](../src/frontend/src/game/ui/Overlays.tsx) selects by hero ID. [Pipeline](../tools/process-hero-portraits.mjs) uses assets/portraits-backup originals. | 待所有者确认 for original artist, acquisition and rights. Pixel tests demonstrate fidelity only. |
