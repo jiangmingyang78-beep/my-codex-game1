@@ -1,5 +1,6 @@
 import { button, restore } from "./adventure-save-fixture";
 import { expect, test } from "./browser-fixture";
+import { holdKey } from "./hold-key";
 
 test("after restoring color, the actual ink outline turns off exactly once", async ({
   page,
@@ -90,21 +91,15 @@ test("after restoring color, the actual ink outline turns off exactly once", asy
     "3 · Snuffed Crimson",
   ]) {
     const stage = hud.getByText(value, { exact: true });
-    await expect
-      .poll(
-        async () => {
-          if (await stage.isVisible()) return true;
-          await page.keyboard.press("c");
-          return stage.isVisible();
-        },
-        { timeout: 7_000, intervals: [100] },
-      )
-      .toBe(true);
+    await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+    await holdKey(page, "KeyC", () => expect(stage).toBeVisible({ timeout: 7_000 }));
   }
   const read = () =>
     page.evaluate(() => Reflect.get(window, "inkOutlineProbe"));
   await expect.poll(async () => (await read()).active).toBe(4);
-  await page.keyboard.press("v");
+  // Avoid racing the last shift. Keep V down until the HUD confirms restoration.
+  await expect(hud).toHaveAttribute("data-ink-shift-ready", "true");
+  await holdKey(page, "KeyV", () => expect(hud).toContainText("0 · Natural"));
   const pristine = process.env.EMBERWOOD_PRISTINE_OUTLINE === "1";
   await expect.poll(read, { timeout: 12_000 }).toMatchObject({
     active: 4,
