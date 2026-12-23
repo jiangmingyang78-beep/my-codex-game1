@@ -9,7 +9,7 @@
 
 ## Changed paths and line counts
 
-- `src/frontend/src/game/ui/quickSlots.css` — 132
+- `src/frontend/src/game/ui/quickSlots.css` — 140
 - `src/frontend/src/game/ui/touchControls.css` — 110
 - `tests/e2e/past-touch-clearance.smoke.spec.ts` — 135
 - `docs/prompts/past-touch-clearance.md` — 12

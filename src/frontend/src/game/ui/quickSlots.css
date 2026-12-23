@@ -110,23 +110,31 @@ body:has(> [data-world-menu] > [data-past-anchor]) .adventure-hotbar {
    visits. Let just those buttons escape the painted panel and sit beside
    audio/pause, keeping the vitals and objective in their original order. */
 @media (max-height: 400px), (max-width: 539px) and (max-height: 539px) {
-  body:has(> [data-world-menu] > [data-past-anchor]) [data-hud-ink] > .hud-island {
+  body:has(> [data-world-menu] > [data-past-anchor])
+    [data-hud-ink]
+    > .hud-island {
     contain: style;
   }
 
   body:has(> [data-world-menu] > [data-past-anchor])
-    [data-hud-ink-heading] > div > div:has(> button) {
+    [data-hud-ink-heading]
+    > div
+    > div:has(> button) {
     position: fixed;
     top: 8px;
     right: 128px;
     background: #101c26ee;
   }
 
-  body:has(> [data-world-menu] > [data-past-anchor]) [data-hud-ink-heading] button {
+  body:has(> [data-world-menu] > [data-past-anchor])
+    [data-hud-ink-heading]
+    button {
     min-height: 44px;
   }
 
-  body:has(> [data-world-menu] > [data-past-anchor]) [data-hud-ink-heading] button:only-child {
+  body:has(> [data-world-menu] > [data-past-anchor])
+    [data-hud-ink-heading]
+    button:only-child {
     min-width: 44px;
   }
 }
