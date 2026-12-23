@@ -22,5 +22,6 @@
   "gateOpen": 12,
   "bed": 13,
   "chest": 14,
-  "wall": 15
+  "wall": 15,
+  "brazier": 20
 }
