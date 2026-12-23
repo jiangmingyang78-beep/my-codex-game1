@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797983485893,
+  "lastUpdate": 1798036963777,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2261,6 +2261,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.20924300000001494,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1d1414e5947f067b062084bf99cdf30bea38b6cf",
+          "message": "Merge pull request #133 from jiangmingyang78-beep/fix/survival-shadowed-circle-timing\n\ntest: synchronize stone circle, skunk animation and ink outline regressions",
+          "timestamp": "2026-12-23T09:16:31-05:00",
+          "tree_id": "335c5002d67f1fb2af10b68eba660dd87207783d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/1d1414e5947f067b062084bf99cdf30bea38b6cf"
+        },
+        "date": 1798036962944,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.8994140625,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 990.2412109375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.35887899999988804,
             "unit": "ms"
           }
         ]
