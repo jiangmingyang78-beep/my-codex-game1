@@ -1,7 +1,7 @@
 # Travel from the repaired camp dais to Frozen Brook
 
 [Task](../prompts/frozen-brook-from-camp.md) · baseSha e22e4ae8a98a78608c8bbec114ff426f39fe6586
-Stack on work/camp-travel-contract at fc57a0e5cede7e8e46ea5b2cd6c621d388dc89fc. Reviewer pending.
+Original stack on work/camp-travel-contract at fc57a0e5cede7e8e46ea5b2cd6c621d388dc89fc. Reviewer pending.
 
 Add an explicit Adventure departure beside the cart, preserve ordinary Past and return with native receipts. Keep the [optional echo](../frozen-brook-echo.md) on paper.
 Preserve the current hero, save schema, hero locks, original URLs and tests. No new cross-era effects. Prompt R required before merge.
@@ -30,6 +30,6 @@ Changed paths and line counts
 - docs/frozen-brook-echo.md (17)
 - tests/frozenBrookCamp.test.ts (75)
 - tests/e2e/frozen-brook-camp.smoke.spec.ts (151)
-- docs/AI_HANDOFF.md (29)
+- docs/AI_HANDOFF.md (34)
 - docs/prompts/frozen-brook-from-camp.md (10)
 - docs/handoffs/pack-frozen-brook-from-camp.md (35)

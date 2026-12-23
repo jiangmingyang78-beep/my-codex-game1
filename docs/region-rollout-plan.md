@@ -18,7 +18,7 @@ For each active ID below reserve `tests/e2e/region-<id>.smoke.spec.ts` and `test
 
 ## Scheduling and evidence
 
-Start the four foundation checks together on one verified integration revision containing A, D and J. J's latest Actions merge includes D's test follow-up. J's branch alone omits that follow-up. Use the checked combination when evaluating parity. The lead records the exact revision before each wave. A dependency in the tables means passing upstream evidence. It does not add a gameplay requirement. Ready siblings may proceed concurrently. A failed pack blocks its dependents only.
+Start the four foundation checks together on one verified integration revision containing A, D and J. J's original Actions merge included D's test follow-up before J's branch contained it. The updated stack includes that change directly. Verify the actual integrated revision before evaluating parity. The lead records the exact revision before each wave. A dependency in the tables means passing upstream evidence. It does not add a gameplay requirement. Ready siblings may proceed concurrently. A failed pack blocks its dependents only.
 
 | ID | Inventory row | Acceptance before dependents start |
 | --- | --- | --- |
