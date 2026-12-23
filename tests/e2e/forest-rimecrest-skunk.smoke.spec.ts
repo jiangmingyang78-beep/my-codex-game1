@@ -46,7 +46,21 @@ test("Rimecrest Striped Skunk ambles at twilight and holds its raised tail when 
   await expect.poll(art).toEqual({ eye: 345, tailUp: false });
   await page.clock.runFor(1000);
   expect(await art()).toEqual({ eye: 345, tailUp: false });
+  // Freeze wall-time drift between samples. Chromium delivers the media
+  // change asynchronously, independently of Playwright's animation clock.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await expect(map).toBeInViewport();
+  const motion = await page.evaluateHandle(() => {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    return {
+      changed: new Promise<boolean>((resolve) => {
+        query.addEventListener("change", (event) => resolve(event.matches), { once: true });
+      }),
+    };
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  expect(await motion.evaluate(({ changed }) => changed)).toBe(false);
+  await motion.dispose();
   const steps = new Set<number | null>();
   for (let i = 0; i < 15; i++) {
     await page.clock.runFor(125);
