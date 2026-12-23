@@ -31,7 +31,7 @@
     {
       "id": "earth", "name": "Earth", "domain": "Gameplay & Balance",
       "summary": "Where the game is lived: survival rules, economy, playtests and the MVP checklist.",
-      "docs": ["docs/BALANCE_REPORT.md", "docs/BALANCE_PLAYTEST.md", "docs/MVP_CHECKLIST.md", "docs/FOUR_INSTRUMENTS_ZH.md", "生存模式修改建议.md"],
+      "docs": ["docs/BALANCE_REPORT.md", "docs/BALANCE_PLAYTEST.md", "docs/MVP_CHECKLIST.md", "docs/FOUR_INSTRUMENTS_ZH.md", "docs/archive/生存模式修改建议.md"],
       "color": "#4f8fd8", "elements": { "a": 1.00000261, "e": 0.01671123, "i": 0, "L": 100.46457166, "peri": 102.93768193, "node": 0 },
       "facts": { "diameterKm": 12756, "periodDays": 365.2, "dayHours": 24.0, "meanTempC": 15, "moons": 1 }
     },
@@ -84,5 +84,5 @@
   "belt": { "name": "Commit Belt", "domain": "Git history", "inner": 2.2, "outer": 3.3, "summary": "Every commit on main is an asteroid between Mars and Jupiter. Recent commits glow brighter." },
   "comets": { "name": "GitHub Comets", "domain": "External repositories", "summary": "Open-source repositories the docs and credits cite, enriched with live GitHub metadata." },
   "docRoots": ["docs", "tools"],
-  "rootDocs": ["README.md", "DESIGN.md", "AGENTS.md", "生存模式修改建议.md"]
+  "rootDocs": ["README.md", "DESIGN.md", "AGENTS.md"]
 }

@@ -21,13 +21,23 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const backupDir = path.join(rootDir, "assets/portraits-backup");
 const outDir = path.join(rootDir, "src/frontend/public/assets/portraits");
 
+if (process.argv.includes("--help")) {
+  console.log("Usage: node tools/process-hero-portraits.mjs [--help]");
+  console.log("Read assets/portraits-backup/*.orig.jpg and replace the five hero WebPs.");
+  process.exit(0);
+}
+
+// Check the full source set before replacing any existing portrait.
+for (const heroId of HERO_IDS) {
+  const source = path.join(backupDir, `${heroId}.orig.jpg`);
+  if (!fs.existsSync(source)) {
+    throw new Error(`Missing source backup portrait: ${source}. Restore the original JPEG from Git before running this tool.`);
+  }
+}
 fs.mkdirSync(outDir, { recursive: true });
 
 for (const heroId of HERO_IDS) {
   const srcPath = path.join(backupDir, `${heroId}.orig.jpg`);
-  if (!fs.existsSync(srcPath)) {
-    throw new Error(`Missing source backup portrait: ${srcPath}`);
-  }
   const meta = await sharp(srcPath).metadata();
   const w = meta.width ?? 0;
   const h = meta.height ?? 0;
