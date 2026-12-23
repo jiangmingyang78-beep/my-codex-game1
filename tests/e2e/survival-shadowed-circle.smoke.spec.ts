@@ -75,7 +75,11 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
   const engage = async () => {
     await page.locator("#landmarkTarget").selectOption(site);
     await page.locator("#saveFarm").focus();
+    await expect(page.locator("#mapCoordinates")).toHaveText("16, 152");
     await page.keyboard.press("e");
+    // After navigation, the first frame sets the time origin. The next
+    // frame consumes the buffered interaction before the enemy update.
+    await page.clock.runFor(32);
   };
 
   await enterSurvival();
@@ -87,6 +91,9 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
     "data-lynx-silhouette",
     /.+/,
   );
+  // Let discovery finish before freezing time. Keep both interactions and
+  // the intervening screenshot independent of the runner's rendering speed.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   await engage();
   await expect(page.locator("#message")).toHaveText(
     "A Shadow Lynx emerges from the stone circle.",
@@ -105,9 +112,7 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
     .screenshot({ path: info.outputPath("stone-circle.png") });
 
   await page.goto("/");
-  // Pause before loading the live lynx so it cannot attack during selection.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-  // A live attack can knock the hero outside interaction range before reload.
+  // Restore the same adjacent tile without changing the saved encounter.
   await page.evaluate((key) => {
     const save = JSON.parse(localStorage.getItem(key)!);
     save.hero.x = 16 * 16 + 8;
@@ -116,8 +121,6 @@ test("the Shadowed Stone Circle names its lynx and only triggers once", async ({
   }, key);
   await enterSurvival();
   await engage();
-  // First frame establishes the time origin, then consume the buffered E.
-  await page.clock.runFor(32);
   await expect(page.locator("#message")).toHaveText(/already[^.]*explor/i);
   await page.locator("#saveFarm").click();
   const afterReload = await readSave();
