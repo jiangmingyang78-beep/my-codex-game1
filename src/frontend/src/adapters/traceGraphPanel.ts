@@ -59,8 +59,8 @@ export function showTraceGraph(
     .trace-graph [data-trace-id][data-kind="unknown"] {border:2px dashed var(--edge)}
     .trace-graph [data-channel="dry"][data-status],
     .trace-graph [data-kind="reconstructed"],
-    .trace-graph [data-channel="dry"] [data-kind="recorded"] {border-color:oklch(76% .01 245)}
-    .trace-graph [data-channel="wet"] [data-kind="recorded"] {border-color:oklch(80% .09 165)}
+    .trace-graph [data-channel="dry"] [data-trace-id="aq.obs.future_east_bank"][data-kind="recorded"] {border-color:oklch(76% .01 245)}
+    .trace-graph [data-channel="wet"] [data-trace-id="aq.obs.future_east_bank"][data-kind="recorded"] {border-color:oklch(80% .09 165)}
     .trace-graph [data-trace-id][aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--ember);padding:3px}
     .trace-graph .trace-network output {display:block;position:sticky;bottom:0;z-index:1;padding:10px;background:var(--coal);min-height:42px}
     .trace-graph .trace-network p {font-size:12px}

@@ -50,10 +50,7 @@ export function traceHints(
   ][index];
   if (index === 1 && f.canRepair.available)
     levels.push(
-      t(
-        "Return to camp controls to complete the repair.",
-        "在营地选择修渠。",
-      ),
+      t("Return to camp controls to complete the repair.", "在营地选择修渠。"),
     );
   return levels;
 }
