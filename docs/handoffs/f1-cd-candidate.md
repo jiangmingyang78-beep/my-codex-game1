@@ -1,14 +1,15 @@
-# F1-C / F1-D · 分支候选交接
+# F1-C / F1-D · 进度交接
 
-基线 `4d869647ae88730ddfd21f76a28ca783dcecf0b6`。本记录补充[原图谱交接](pack-f1-graph.md)。分支 `work/f1-d-trace-network`。下列测试结果来自推送前本地验证，远端 CI 单独核对。尚未发布，graph、ancientTree、lighthouse、mechWeapon 均关闭。未修改存档、事件协议或自动 CI。
+基线 `4d869647ae88730ddfd21f76a28ca783dcecf0b6`。本记录补充[原图谱交接](pack-f1-graph.md)。分支 `work/f1-d-trace-network`。下列测试结果来自推送前本地验证，远端 CI 单独核对。[原分支已合并](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/135)，graph、ancientTree、lighthouse、mechWeapon 均关闭。未修改存档、事件协议或自动 CI。
 
 ## 接手后从这里继续
 
 - **已完成**　八节点全图、两种视图同步、分级提示、记录反馈及性能专项已有本地证据。先看此次差异，输入和测试条件仍相同的结果按[交接协议](../HANDOFF_PROTOCOL.md#evidence)复用。没有新回归证据时，不再追查历史单次峰值。
-- **下一步**　保持开关关闭，补齐图谱内容校验。先在 [trace-content.mjs](../../scripts/lib/trace-content.mjs) 和 [nestedContent.test.js](../../tests/nestedContent.test.js) 中检查评价性文案与错误证据依赖。已有固定坐标和揭示 ID 校验。连接关系在 [traceNetwork.ts](../../src/frontend/src/adapters/traceNetwork.ts)，判断可达性时要保留鹿迹独立、缺证保持未知的设计。
+- **后续修复**　基于 `516a37d10a7b34f03fe3f8ea846ca90ce6f13ca0`，分支 `work/f1-trace-integrity`。冬季水流、地动仪、鹿迹只说明记录限制，干渠提示说明推算依据。调整文字明度与渠况描边。图谱 JSON 的 `from` 仅为视图连线，不能代替观察证据。按路线图 F1 第 5 条核对连通性、证据来源及三时代，按 C4 标记新增评价性措辞供人工复核。新增单测和面板用例。实际执行情况、差异及独立审查见本分支 PR。
+- **下一步**　保持开关关闭，核实干湿两种反馈与玩家理解。新增证据契约仍需单独授权。
 - **验收时再核对**　开旗包体、真机体验和独立主题审查仍待补。它们不妨碍关闭开关下的开发。按当前任务授权推进，交接本身不授予提交、推送或发布权限。
 
-## 性能验收
+## #135 历史验证与性能验收
 
 按[路线图 F1 第 7 条](../EMBERWOOD_ROADMAP_v2.3.md#L323-L324)，在根目录执行 `node tools/trace-graph-benchmark.mjs`。每份账本含 100 个事件。单独计算每组全部正式样本的墙钟算术均值，不舍入判定。冷启动低于 2 ms，热运行每个场景低于 1 ms。均值等于预算也失败。峰值和达到预算的样本数只作诊断。首次调用在 10 个独立进程中测量，排除加载模块和构造账本。热测每组预热 1,000 次，正式计时 10,000 次，只计投影，不含恢复、绘制或音频。用 --sched-diagnostics 可在 Linux 额外观察热测调度等待和 GC。
 
