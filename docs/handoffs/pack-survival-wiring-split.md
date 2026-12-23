@@ -14,7 +14,7 @@
 
 ## Follow-up on e22e4ae8a98a78608c8bbec114ff426f39fe6586
 
-- Integration lead appended docs/AI_HANDOFF.md (27). Original baseSha above retained. No source change in the follow-up.
+- Integration lead appended docs/AI_HANDOFF.md (32). Original baseSha above retained. No source change in the follow-up.
 - Three prior traces recorded shader link failure followed by context loss. The error dialog blocked the picker. No evidence isolated the driver cause. [WebGL context loss](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/webglcontextlost_event).
 - Main control reported all four seed and failed-save cases passing before server teardown stalled. Candidate with separate Vite preview, production Chromium, one worker and zero retries passed all 29 in 1.8 minutes. Entry bytes and gzip matched the prior comparison.
 - Windows with Git Bash and jq on PATH, pnpm test 1557/1557. Passed typecheck, depcruise, validate:data, check:hygiene, knip, test:dst (8/8), build, check:production and check:bundle. LF copy passed frontend check (1260 files). Gate reported 6/6, final teardown unconfirmed.

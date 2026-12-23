@@ -1,8 +1,10 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 test("the rock lizard flicks its tail at South ridge, with a still reduced-motion pose", async ({
   page,
 }, info) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/forest-edge.html");
   await expect(page.getByRole("region", { name: "Expedition map" })).toBeVisible();
@@ -37,8 +39,9 @@ test("the rock lizard flicks its tail at South ridge, with a still reduced-motio
   await page
     .locator(".forest-map canvas")
     .screenshot({ path: info.outputPath("south-ridge-lizard.png") });
-  await page.waitForTimeout(350);
-  expect(await read()).toEqual(still);
+  await expectForestStill(page, 350, async () => {
+    expect(await read()).toEqual(still);
+  });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect
     .poll(async () => (await read()).pixels, {
