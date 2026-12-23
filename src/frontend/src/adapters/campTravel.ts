@@ -1,4 +1,5 @@
 import type { Form, Route } from "@/timeline/types";
+import { prepareBrook } from "./frozenBrook";
 import { futureAdapter, prepareFuture } from "./futureAdapter";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
 import type { LiveWorld } from "./liveWorld";
@@ -7,6 +8,9 @@ import { token } from "./storage/lock";
 import type { openWorld } from "./storage/world";
 import { descentFor } from "./worldActions";
 import { inspect, shardFor } from "./worldSession";
+
+export type Destination = "frozen_brook";
+export type Travel = (target: Form, destination?: Destination) => void;
 
 type World = ReturnType<typeof openWorld>;
 type Preview = Extract<ReturnType<World["target"]>, { status: "preview" }>;
@@ -42,6 +46,7 @@ export async function stageTravel(
   route: Route,
   rev: number,
   navigate: (url: URL) => void,
+  destination?: Destination,
 ) {
   const { targetForm: target } = route;
   const id = live.worldId;
@@ -55,6 +60,10 @@ export async function stageTravel(
   else throw new Error("missing camp");
   if (target.era === "future")
     candidate = prepareFuture(candidate, live.journal, live.presentDay);
+  if (destination === "frozen_brook") {
+    if (target.era !== "past") throw new Error("invalid destination");
+    candidate = prepareBrook(candidate, target);
+  }
   inspect(next, candidate, target);
   const txId = token();
   const result = await world.write(
