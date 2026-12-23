@@ -1,4 +1,5 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 for (const variant of [
   "elapsed-step",
@@ -7,6 +8,7 @@ for (const variant of [
 ] as const) {
   test(`Forest Edge coalesces map reentry: ${variant}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 420 });
+    await page.clock.install();
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.addInitScript((variant) => {
       const probe = {
@@ -86,9 +88,10 @@ for (const variant of [
     await expect(page.getByText("Progress saved on this device.")).toHaveCount(
       1,
     );
-    await page.waitForTimeout(170);
-    const hidden = await probe();
-    expect(hidden.paints).toBe(hidden.hiddenPaints);
+    await expectForestStill(page, 170, async () => {
+      const hidden = await probe();
+      expect(hidden.paints).toBe(hidden.hiddenPaints);
+    });
     if (variant === "reduced-while-hidden") {
       await page.emulateMedia({ reducedMotion: "reduce" });
     }

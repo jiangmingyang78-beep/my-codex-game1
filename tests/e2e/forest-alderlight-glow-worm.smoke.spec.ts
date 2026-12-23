@@ -1,10 +1,12 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 const slot = "emberwood:forest-edge:v1";
 
 test("the Fern grove glow-worm is nocturnal and its glow stops animating in reduced motion", async ({
 	page,
 }, info) => {
+	await page.clock.install();
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/forest-edge.html");
 	const map = page.locator(".forest-map canvas");
@@ -30,8 +32,9 @@ test("the Fern grove glow-worm is nocturnal and its glow stops animating in redu
 	await expect.poll(tail).toEqual(still);
 	expect(daylight).not.toEqual(still);
 	await map.screenshot({ path: info.outputPath("fern-grove-alderlight.png") });
-	await page.waitForTimeout(500);
-	expect(await tail()).toEqual(still);
+	await expectForestStill(page, 500, async () => {
+		expect(await tail()).toEqual(still);
+	});
 
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await expect.poll(tail, { timeout: 9000, intervals: [80] }).toEqual(bright);

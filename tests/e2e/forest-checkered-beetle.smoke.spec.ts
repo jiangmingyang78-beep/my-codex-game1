@@ -1,10 +1,12 @@
 import { expect, test } from "./browser-fixture";
+import { expectForestStill } from "./forest-motion";
 
 const key = "emberwood:forest-edge:v1";
 
 test("An original beetle explores a bare logging stump by day", async ({
 	page,
 }, info) => {
+	await page.clock.install();
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/forest-edge.html");
 	const canvas = page.locator(".forest-map canvas");
@@ -47,8 +49,9 @@ test("An original beetle explores a bare logging stump by day", async ({
 	await patch({ day: 2, minute: 720 });
 	await expect.poll(highlights).toEqual([7]);
 	await canvas.screenshot({ path: info.outputPath("cinderstripe-beetle.png") });
-	await page.waitForTimeout(450);
-	expect(await highlights()).toEqual([7]);
+	await expectForestStill(page, 450, async () => {
+		expect(await highlights()).toEqual([7]);
+	});
 
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await expect
