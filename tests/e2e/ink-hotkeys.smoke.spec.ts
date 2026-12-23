@@ -20,7 +20,11 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
   await page.locator('[data-ocid="title.new_game_button"]').click({ timeout: 40_000 });
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
 
+  // Boot creates the WebGL canvas before the run publishes HudPresenceTrait.
+  // Wait for the gameplay HUD before checking the ink slot on either launch.
+  const hud = page.locator("[data-hud-top-left]");
   const inkHud = page.locator("[data-hud-ink]");
+  await hud.waitFor({ state: "visible" });
   await expect(inkHud).toContainText("0 · Natural");
 
   // Keep stage IV drain from ending the run while Playwright observes the HUD.
@@ -32,6 +36,7 @@ test("Adventure consumes each ink hotkey once and applies the stage four reshape
     hero: { hp: 6, light: 100, invulnerableSec: 25 },
   });
   await expect(page.locator("canvas[data-test-webgl=ready]")).toBeVisible();
+  await hud.waitFor({ state: "visible" });
   await expect(inkHud).toContainText("0 · Natural");
 
   await test.step("Shift one stage per keydown", async () => {

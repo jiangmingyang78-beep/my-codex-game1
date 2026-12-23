@@ -1,3 +1,4 @@
+import { holdKey } from "./hold-key";
 import { launchAdventure } from "./launch";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -41,11 +42,20 @@ test("Headless smoke: launches Adventure, injects input, verifies state/FPS and 
     await readyExpect(page.getByText(/Objective: /).first()).toBeVisible();
   }, { timeout: 30_000 });
 
-  await page.keyboard.down("KeyD");
-  await page.waitForTimeout(250);
-  await page.keyboard.up("KeyD");
+  // Keep input down until the running game has had a chance to sample it.
+  // Production has no scene hook, so cross a complete browser paint there.
+  const nextRender = () => page.evaluate(async () => {
+    const scene = window.__EMBERWOOD_TEST__?.getAdventureScene?.();
+    if (scene) {
+      await new Promise<void>((resolve) => scene.game.events.once("postrender", () => resolve()));
+    } else {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  await holdKey(page, "KeyD", nextRender);
   await page.keyboard.press("Space");
-  await page.waitForTimeout(150);
+  await nextRender();
 
   if (process.env.VITE_EXPOSE_TEST_HOOKS === "true") {
     await page.waitForFunction(() => {
