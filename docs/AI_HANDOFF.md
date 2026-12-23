@@ -29,3 +29,4 @@
 2026-12-23｜e2e-stability｜[pack file](handoffs/pack-e2e-stability.md)
 2026-12-23｜art-baseline｜[pack file](handoffs/pack-art-baseline.md)
 2026-12-23｜grass-sea-prototype｜[pack file](handoffs/pack-grass-sea-prototype.md)
+2026-12-23｜survival-wiring-split｜[pack file](handoffs/pack-survival-wiring-split.md)
