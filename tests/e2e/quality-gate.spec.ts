@@ -27,6 +27,41 @@ async function expectRootMounted(page: Page) {
     .toBeGreaterThan(0);
 }
 
+async function moveWest(page: Page, touch: boolean) {
+  const moved = () => expect(page.locator("#mapCoordinates")).toHaveText(/^-?[0-4], 16$/);
+  if (!touch) {
+    await page.locator("#game").focus();
+    await page.keyboard.down("ArrowLeft");
+    try {
+      await moved();
+    } finally {
+      await page.keyboard.up("ArrowLeft");
+    }
+    return;
+  }
+
+  // A tap can end before the next simulation frame. Hold a real Chromium
+  // touch on the D-pad until the minimap reports a different tile.
+  const left = page.locator('.dpad [data-key="arrowleft"]');
+  await left.tap({ trial: true });
+  const box = await left.boundingBox();
+  if (!box) throw new Error("Missing Survival D-pad");
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    try {
+      await moved();
+    } finally {
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+  } finally {
+    await session.detach();
+  }
+}
+
 test.describe("Quality gate: entry smoke", () => {
   let localFailures: string[] = [];
 
@@ -69,10 +104,49 @@ test.describe("Quality gate: entry smoke", () => {
     await page.getByRole("button", { name: "Attack", exact: true }).tap();
   });
 
-  test("Survival /survival.html mounts the game canvas", async ({ page }) => {
+  test("Survival /survival.html starts, moves, marks, saves and resumes", async ({ page }, info) => {
+    const touch = Boolean(info.project.use.hasTouch);
+    const activate = (selector: string) =>
+      touch ? page.locator(selector).tap() : page.locator(selector).click();
+    const coordinates = page.locator("#mapCoordinates");
+    const target = page.locator("#landmarkTarget");
+    const expectCamp = async () => {
+      await expect(page.locator("#worldSeed")).toHaveText("Seeds 52");
+      await expect(page.locator("#quickbar")).toBeVisible();
+      await expect(page.locator("#pause")).toBeEnabled();
+    };
+
     await page.goto("/survival.html");
     await expect(page.locator("canvas#game")).toBeVisible();
     await expect(page.locator("#overlay, #message").first()).toBeAttached();
+    await expect(page.locator("#quickbar")).toBeVisible();
+    await activate("#openWorld");
+    await page.locator("#seedInput").fill("52");
+    await activate("#createWorld");
+    await expectCamp();
+    await expect(coordinates).toHaveText("5, 16");
+    await expect(target).toHaveValue("camp");
+
+    await moveWest(page, touch);
+    await page.locator("#landmarkKind").selectOption("mine");
+    await activate("#addLandmark");
+    // Use the marked tile, since movement can span frames before release.
+    await expect(target).toHaveValue(/^-?\d+,16$/);
+    const marker = await target.inputValue();
+    expect(Number(marker.split(",")[0])).toBeLessThan(5);
+    const cell = marker.replace(",", ", ");
+    await expect(coordinates).toHaveText(cell);
+    await expect(page.locator("#message")).toHaveText(`Added Mine at ${cell}.`);
+    await activate("#saveFarm");
+    await expect(page.locator("#message")).toHaveText("Survival progress saved.");
+
+    await page.reload();
+    await expectCamp();
+    await expect(coordinates).toHaveText(cell);
+    await expect(target).toHaveValue(marker);
+    await expect(page.locator("#landmarkBearing")).toHaveText("At Mine");
+    await activate("#removeLandmark");
+    await expect(target).toHaveValue("camp");
   });
 
   test("Forest Edge /forest-edge.html mounts the map canvas", async ({ page }) => {
