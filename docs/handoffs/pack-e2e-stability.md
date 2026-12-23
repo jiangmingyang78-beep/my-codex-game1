@@ -11,7 +11,7 @@ Files under tests/e2e, with the common .smoke.spec.ts suffix for specs:
 - forest-motion.ts (14) uses [Playwright clock](https://playwright.dev/docs/clock) and the 125 ms step in [ForestMap](../../src/frontend/src/features/forestEdge/view/ForestMap.tsx). Check the original pixel or hidden-paint assertion on each advance including the original window endpoint.
 - forest-alderlight-glow-worm (54), forest-checkered-beetle (68), forest-edge-ghostclaw (85), forest-flintgreen-ground-beetle (56)
 - forest-frostgilt-spider (57), forest-map-motion-reveal (107), forest-ridgethread-lizard (56)
-- Task records under docs are prompts/e2e-stability.md (16) and handoffs/pack-e2e-stability.md (20) plus AI_HANDOFF.md (27).
+- Task records under docs are prompts/e2e-stability.md (16) and handoffs/pack-e2e-stability.md (20) plus AI_HANDOFF.md (29).
 
 Windows working tree over baseSha, Playwright 1.58.2, Chromium, production selection. Used an existing dist from the grass-sea-prototype tree at 69c07fb08b1565f30bf7c9cc67835b554756362b with identical src tree. No rebuild or smoke-mode claim.
 Vite preview at 127.0.0.1:4376 via E2E_BASE_URL. playwright test --workers=1 --retries=0 restricted to all eight specs passed 13/13. Separate browser probe aborted the same local module with connectionfailed and confirmed the script failure and absent map. No retry, bypass or longer timeout.
