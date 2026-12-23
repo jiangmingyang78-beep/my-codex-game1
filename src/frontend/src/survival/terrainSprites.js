@@ -19,8 +19,7 @@ import {
 } from "./terrainPatterns.js";
 import { createTreeSprites } from "./treeSprites.js";
 
-const { tuftBlades, flameHeights } = terrainData;
-const jade = ["#102f3a", "#124548", "#16605b", "#24796c", "#50a28a", "#cbefcb"];
+const { waterRamp, tuftBlades, flameHeights } = terrainData;
 
 const cached = (map, key, make) =>
   map.get(key) ?? map.set(key, make()).get(key);
@@ -175,7 +174,7 @@ export function createTerrainSprites({
   const waterTexture = (tx, ty, frame, lit = false) => {
     const cell = waterCell(tx, ty);
     return cached(texCache, `w|${cell}|${frame}`, () =>
-      paintTile(jade, waterIndices(cell, frame), lit),
+      paintTile(waterRamp, waterIndices(cell, frame), lit),
     );
   };
 

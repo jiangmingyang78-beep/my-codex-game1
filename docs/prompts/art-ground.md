@@ -13,13 +13,13 @@ Use the owner's three originals in references/day.png, night.png and blizzard.pn
 
 ## Allowed files and required inputs at baseSha
 
-Maximum write scope
+Maximum write scope including the review fix
+- src/frontend/src/data/survivalTerrain.json
 - src/frontend/src/survival/terrainPatterns.js
 - src/frontend/src/survival/terrainSprites.js
 - src/frontend/src/game/textures/survivalShoreArt.ts
 
 Read also
-- src/frontend/src/data/survivalTerrain.json
 - src/frontend/src/survival/staticTerrainCache.js
 - src/frontend/src/survival/terrainField.js
 - tests/survivalShorePreview.test.js
