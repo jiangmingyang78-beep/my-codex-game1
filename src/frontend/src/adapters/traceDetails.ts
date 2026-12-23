@@ -7,7 +7,10 @@ type Snapshot = ReturnType<typeof traceSnapshot>;
 export type Fact = Snapshot["facts"][keyof Snapshot["facts"]];
 type Text = { en: string; zh: string };
 
-export const traceRules = { ...cellar.rules, ...camp.rules, ...bank.rules };
+// Keep JSON property reads inside the disabled panel's call path.
+export function traceRules() {
+  return { ...cellar.rules, ...camp.rules, ...bank.rules };
+}
 
 export function traceHints(
   snapshot: Snapshot,
@@ -18,7 +21,7 @@ export function traceHints(
   const f = snapshot.facts;
   const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
   if (selected) {
-    const rule = traceRules[selected.id];
+    const rule = traceRules()[selected.id];
     if ("hint" in rule) return [rule.hint[lang]];
     if (selected === f.dry)
       return [

@@ -54,6 +54,7 @@ export function traceNetwork(
   area.append(heads, grid, info, hints, caption);
   const eras = [t("Past", "过去"), t("Present", "现在"), t("Future", "未来")];
   const rows = { ...cellar.mapRows, ...camp.mapRows, ...bank.mapRows };
+  const rules = traceRules();
   const tiles: Tile[] = [];
   const f = snapshot.facts;
   area.dataset.channel = f.visit.channel ?? "unknown";
@@ -71,7 +72,7 @@ export function traceNetwork(
     // flowing observation, never for an earlier or dry visit.
     for (const target of tiles) {
       const { fact } = target;
-      const rule = traceRules[fact.id];
+      const rule = rules[fact.id];
       if (!("from" in rule)) continue;
       if (
         fact === f.visit &&
