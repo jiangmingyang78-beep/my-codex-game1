@@ -207,3 +207,37 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.forest-deer {
+  padding-bottom: 5rem;
+}
+
+/* Size the reading pane against the actual return row, including wrapped
+   labels. Only the live deer visit has both the deer view and world menu. */
+@media (max-width: 48rem), (any-pointer: coarse) {
+  body:has(> #root > .forest-deer):has(> [data-world-menu]) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  body:has(> [data-world-menu]) > #root:has(> .forest-deer) {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  body:has(> [data-world-menu]) .forest-deer {
+    padding-bottom: 1rem;
+  }
+
+  body:has(> #root > .forest-deer) > [data-world-menu] {
+    position: static !important;
+    transform: none !important;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+
+  body:has(> #root > .forest-deer) > [data-world-menu] button {
+    min-height: 44px;
+  }
+}
