@@ -3,8 +3,15 @@
 > 历史记录（6,800+ 行）已归档至 `docs/archive/AI_HANDOFF_2026-12.md`。
 > 规则：本文件只保留 **当前版本、唯一阻断项、最近 3 个活跃任务链接**（≤100 行），避免多 PR 追加冲突。
 
-- **Current baseline**: `main` (post-#81 F0-E, post-#82 RNG isolation)
-- **Active focus**: E 轮无引导真人试玩（旧地窖取图 → 营地修渠 → 鹿形态东岸观察）
+## 接手当前 F1 工作
+
+- [F1-C / F1-D 分支候选与下一步](handoffs/f1-cd-candidate.md) · 基于 `4d86964`，分支 `work/f1-d-trace-network`，未合并。旧版 #86 和早期审查描述的是当时状态。仅有 main 时先核对是否拿到候选改动，不能把本地结果算作主线已通过。
+- [当前验收口径](EMBERWOOD_ROADMAP_v2.3.md#L323-L324) · 每 100 事件首次投影均值 <2 ms，热运行各场景均值 <1 ms。本地专项已通过，单次峰值只作诊断。功能开关继续关闭。
+
+## 历史交接
+
+- **当时基线**: `main` (post-#81 F0-E, post-#82 RNG isolation)
+- **当时重点**: E 轮无引导真人试玩（旧地窖取图 → 营地修渠 → 鹿形态东岸观察）
 - **Paused**: 新增 F0 规则/兼容层扩展与纯 docs/rules PR
 - **Known pending**: Android 真机 E0 签字（`evidence-missing`）
 2026-12-20｜f1-graph｜[pack file](handoffs/pack-f1-graph.md)
