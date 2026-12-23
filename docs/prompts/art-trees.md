@@ -13,7 +13,8 @@ Use the owner's three originals in references/day.png, night.png and blizzard.pn
 
 ## Allowed files and required inputs at baseSha
 
-Maximum write scope
+Maximum write scope including the review fix
+- src/frontend/src/assets/survival/tree-sprites.LICENSE.txt
 - tools/tree-art/build.mjs
 - src/frontend/src/assets/survival/tree-sprites.png
 - src/frontend/src/data/survivalTreeSheet.json
