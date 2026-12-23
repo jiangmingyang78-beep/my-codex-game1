@@ -1,9 +1,62 @@
 import bank from "@/data/traceGraph/bank.json";
+import camp from "@/data/traceGraph/camp.json";
+import cellar from "@/data/traceGraph/cellar.json";
 import type { traceSnapshot } from "@/timeline/projections/traceGraph";
 
 type Snapshot = ReturnType<typeof traceSnapshot>;
 export type Fact = Snapshot["facts"][keyof Snapshot["facts"]];
 type Text = { en: string; zh: string };
+
+export const traceRules = { ...cellar.rules, ...camp.rules, ...bank.rules };
+
+export function traceHints(
+  snapshot: Snapshot,
+  lang: keyof Text,
+  index: number,
+  selected?: Fact,
+) {
+  const f = snapshot.facts;
+  const t = (en: string, zh: string) => (lang === "zh" ? zh : en);
+  if (selected) {
+    const rule = traceRules[selected.id];
+    if ("hint" in rule) return [rule.hint[lang]];
+    if (selected === f.dry)
+      return [
+        t(
+          "Channel conditions are inferred from the visit record.",
+          "渠况根据出行时的记录推算。",
+        ),
+      ];
+  }
+  const levels = [
+    [
+      t("Old cellar", "旧地窖"),
+      t("Past · Look for the sluice plans.", "过去 · 寻找水闸图纸。"),
+    ],
+    [
+      t("Camp", "营地"),
+      t(
+        "Present · Check the canal plans and the work site.",
+        "现在 · 核对水渠图纸与施工位置。",
+      ),
+    ],
+    [
+      t("East bank", "东岸"),
+      t(
+        "Future · Approach the bank in deer form.",
+        "未来 · 以鹿形态走近东岸。",
+      ),
+    ],
+  ][index];
+  if (index === 1 && f.canRepair.available)
+    levels.push(
+      t(
+        "Return to camp controls to complete the repair.",
+        "在营地选择修渠。",
+      ),
+    );
+  return levels;
+}
 
 export function traceDetails(snapshot: Snapshot, lang: keyof Text) {
   const f = snapshot.facts;
@@ -128,33 +181,7 @@ export function traceDetails(snapshot: Snapshot, lang: keyof Text) {
     resetHint(index, selected);
   }
   function resetHint(index: number, selected?: Fact) {
-    const levels = [
-      [
-        t("Old cellar", "旧地窖"),
-        t("Past · Look for the sluice plans.", "过去 · 寻找水闸图纸。"),
-      ],
-      [
-        t("Camp", "营地"),
-        t(
-          "Present · Check the canal plans and the work site.",
-          "现在 · 核对水渠图纸与施工位置。",
-        ),
-      ],
-      [
-        t("East bank", "东岸"),
-        t(
-          "Future · Approach the bank in deer form.",
-          "未来 · 以鹿形态走近东岸。",
-        ),
-      ],
-    ][index];
-    if (index === 1 && selected !== f.leyline && f.canRepair.available)
-      levels.push(
-        t(
-          "Return to camp controls to complete the repair.",
-          "在营地选择修渠。",
-        ),
-      );
+    const levels = traceHints(snapshot, lang, index, selected);
     let level = 0;
     hint.textContent = "";
     more.textContent = t("Show a hint", "查看提示");

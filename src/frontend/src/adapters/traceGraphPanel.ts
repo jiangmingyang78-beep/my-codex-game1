@@ -28,7 +28,7 @@ export function showTraceGraph(
   const style = document.createElement("style");
   style.textContent = `
     dialog.trace-graph[open] {
-      --frost:oklch(85% .07 230); --edge:oklch(50% .06 245);
+      --frost:oklch(94% .025 230); --edge:oklch(50% .06 245);
       --coal:oklch(17% .035 265); --ember:oklch(83% .12 72);
       display:flex;flex-direction:column;box-sizing:border-box;
       color:oklch(94% .02 85);background:oklch(22% .04 260);
@@ -42,7 +42,7 @@ export function showTraceGraph(
     .trace-graph button {border-radius:0;background:var(--coal);border:1px solid var(--edge);min-height:44px;
       display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;
       color:inherit;font:inherit;text-align:left;padding:6px 10px;transition:none}
-    .trace-graph button:hover {background:oklch(30% .045 262)}
+    .trace-graph button:hover {background:oklch(23% .045 262)}
     .trace-graph button:focus-visible { outline:2px solid white;outline-offset:2px }
     .trace-graph .trace-body[hidden],.trace-graph .trace-network[hidden] {display:none}
     .trace-graph .trace-network {overflow:auto;min-height:0;padding:12px}
@@ -57,7 +57,10 @@ export function showTraceGraph(
       text-align:center;gap:1px;line-height:1.2;margin:8px 12px;padding:3px;overflow-wrap:anywhere;
       border:2px solid var(--frost);box-shadow:none}
     .trace-graph [data-trace-id][data-kind="unknown"] {border:2px dashed var(--edge)}
-    .trace-graph [data-kind="recorded"][data-trace-id="aq.obs.future_east_bank"] {border-color:oklch(80% .09 165)}
+    .trace-graph [data-channel="dry"][data-status],
+    .trace-graph [data-kind="reconstructed"],
+    .trace-graph [data-channel="dry"] [data-kind="recorded"] {border-color:oklch(76% .01 245)}
+    .trace-graph [data-channel="wet"] [data-kind="recorded"] {border-color:oklch(80% .09 165)}
     .trace-graph [data-trace-id][aria-pressed="true"] {box-shadow:inset 0 0 0 2px var(--ember);padding:3px}
     .trace-graph .trace-network output {display:block;position:sticky;bottom:0;z-index:1;padding:10px;background:var(--coal);min-height:42px}
     .trace-graph .trace-network p {font-size:12px}
@@ -86,8 +89,8 @@ export function showTraceGraph(
     .trace-graph button[data-status] {border:2px solid var(--edge);padding:5px;width:100%;justify-content:start}
     .trace-graph button[data-status="undiscovered"] { border-style:dashed }
     .trace-graph button[data-status="rumor"] { border-color:var(--frost) }
-    .trace-graph button[data-status="witnessed"] { border-color:oklch(80% .09 165) }
-    .trace-graph button[aria-pressed="true"] {background:oklch(29% .045 262);box-shadow:inset 4px 0 var(--ember);padding-left:10px}
+    .trace-graph button[data-status="witnessed"][data-channel="wet"] { border-color:oklch(80% .09 165) }
+    .trace-graph button[aria-pressed="true"] {background:oklch(22% .045 262);box-shadow:inset 4px 0 var(--ember);padding-left:10px}
     .trace-graph canvas {display:block;position:static;width:84px;height:56px;image-rendering:pixelated;pointer-events:none}
     .trace-graph small,.trace-graph [data-fact] span {display:block;color:var(--frost);font-size:12px}
     .trace-graph .trace-link {height:12px;width:20px;margin-left:46px;border-left:2px dashed var(--edge)}
@@ -211,6 +214,8 @@ export function showTraceGraph(
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.status = node.status;
+    if (node.id === "bank")
+      button.dataset.channel = snapshot.facts.visit.channel ?? "unknown";
     const text = document.createElement("span");
     const label = document.createElement("small");
     label.textContent = node.label[language];

@@ -3,7 +3,7 @@ import camp from "@/data/traceGraph/camp.json";
 import cellar from "@/data/traceGraph/cellar.json";
 import type { traceSnapshot } from "@/timeline/projections/traceGraph";
 import { traceArt } from "./traceArt";
-import type { Fact, traceDetails } from "./traceDetails";
+import { type Fact, type traceDetails, traceRules } from "./traceDetails";
 
 type Point = { x: number; y: number };
 type Tile = Point & { button: HTMLButtonElement; fact: Fact };
@@ -56,6 +56,7 @@ export function traceNetwork(
   const rows = { ...cellar.mapRows, ...camp.mapRows, ...bank.mapRows };
   const tiles: Tile[] = [];
   const f = snapshot.facts;
+  area.dataset.channel = f.visit.channel ?? "unknown";
   function select(tile: Tile) {
     for (const item of tiles)
       item.button.setAttribute("aria-pressed", String(item === tile));
@@ -66,25 +67,28 @@ export function traceNetwork(
     ctx.clearRect(0, 0, 300, 240);
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
-    function link(a: Fact, b: Fact) {
-      if (!ctx) return;
-      const from = tiles.find((i) => i.fact === a);
-      const to = tiles.find((i) => i.fact === b);
-      if (!from || !to) throw new Error("Missing trace endpoint");
-      ctx.strokeStyle = tile === from || tile === to ? "#f3c27b" : "#84a7c2";
-      connector(ctx, from, to);
+    // Visual links group notes. Only show the repair link for a later
+    // flowing observation, never for an earlier or dry visit.
+    for (const target of tiles) {
+      const { fact } = target;
+      const rule = traceRules[fact.id];
+      if (!("from" in rule)) continue;
+      if (
+        fact === f.visit &&
+        !(
+          f.visit.channel === "wet" &&
+          f.visit.status === "recorded" &&
+          f.repair.status === "recorded" &&
+          f.repair.evidenceSeq < f.visit.evidenceSeq
+        )
+      )
+        continue;
+      const source = tiles.find((item) => item.fact.id === rule.from);
+      if (!source) throw new Error("Missing trace source");
+      ctx.strokeStyle =
+        tile === source || tile === target ? "#f3c27b" : "#84a7c2";
+      connector(ctx, source, target);
     }
-    link(f.pastFlow, f.plans);
-    link(f.plans, f.canRepair);
-    link(f.plans, f.repair);
-    link(f.dry, f.visit);
-    if (
-      f.visit.channel === "wet" &&
-      f.visit.status === "recorded" &&
-      f.repair.status === "recorded" &&
-      f.repair.evidenceSeq < f.visit.evidenceSeq
-    )
-      link(f.repair, f.visit);
   }
   for (const [x, group] of details.groups.entries()) {
     const heading = document.createElement("strong");

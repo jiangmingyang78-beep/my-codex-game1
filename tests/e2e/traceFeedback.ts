@@ -3,6 +3,23 @@ import { expect } from "./browser-fixture";
 
 export async function checkTraceFeedback(page: Page) {
   const panel = page.getByRole("dialog");
+  const eras = panel.locator("[data-status]");
+  const hint = panel.locator(".trace-heading button");
+  for (const [index, id, message] of [
+    [0, "aq.obs.past_flow", "does not record winter water flow"],
+    [1, "aq.clue.leyline_reading", "does not include seismoscope readings"],
+    [2, "aq.obs.deer_path", "does not confirm deer tracks"],
+  ] as const) {
+    await eras.nth(index).click();
+    const fact = panel.locator(`[data-fact="${id}"]`);
+    await fact.click();
+    await fact.hover();
+    await hint.click();
+    await expect(panel.locator(".trace-details p")).toContainText(message);
+    await expect(hint).toHaveText("Hide hint");
+    await hint.click();
+    await expect(panel.locator(".trace-details p")).toBeEmpty();
+  }
   const preview = panel.locator('[data-fact="aq.obs.blueprint"]');
   const map = panel.locator(".trace-map");
   const strokes = () => page.evaluate(() => Reflect.get(window, "brushCount")());
@@ -37,7 +54,12 @@ export async function checkTraceFeedback(page: Page) {
   const plan = map.locator('[data-trace-id="aq.obs.blueprint"]');
   await expect(plan.locator("small")).toHaveCSS("animation-name", "none");
   await map.locator('[data-trace-id="aq.obs.deer_path"]').click();
+  const more = panel.locator(".trace-hints button");
+  await more.click();
+  await expect(panel.locator(".trace-hints p")).toContainText("does not confirm deer tracks");
+  await expect(more).toHaveText("Hide hint");
   await map.locator('[data-trace-id="aq.act.can_repair"]').click();
+  await expect(panel.locator(".trace-hints p")).toBeEmpty();
   expect(await strokes()).toBe(1);
   await plan.click();
   expect(await strokes()).toBe(2);

@@ -122,6 +122,7 @@ const copy = words(`
   title label description text message tooltip narrative narration dialogue dialog caption
   prompt playertext uitext lore hint
 `);
+const traceCopy = words("plans rumor repair fell available visit wet dry");
 const evaluation = /\b(?:good\s+job|bad\s+choice|you\s+should|greedy|foolish|wise|guilty|because|therefore)\b|做得好|你应该|罪|拯救者|破坏者|所以|因此/iu;
 
 // Resolve each event against its own payload. Record IDs and references are not actions.
@@ -268,7 +269,7 @@ export function lintContent(files, previous = () => undefined) {
         layout: key === "layout", era, decline: badState, noncombat, causes: nestedCauses,
         effect: effectFields.has(key) || key === "else" || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
         goal: goals.has(key), animal: animals.has(key), form: key === "form",
-        copy: copy.has(key) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)) ||
+        copy: copy.has(key) || (ctx.root && path.startsWith("traceGraph/") && traceCopy.has(key)) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)) ||
           (["forms/wolf.json.traces", "forms/bird.json.traces"].includes(path) && (key === "past" || key === "future")),
       }, prior?.[field]);
     }
