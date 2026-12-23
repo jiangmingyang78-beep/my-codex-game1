@@ -1,7 +1,7 @@
 # Unify travel between camp, Adventure and the future deer
 
 [Task](../prompts/camp-travel-contract.md) · baseSha e22e4ae8a98a78608c8bbec114ff426f39fe6586
-Stack on work/survival-wiring-split at 9e7361efc0c700c7d82d1bb0ee51d8110c3df146. Reviewer pending.
+Original stack on work/survival-wiring-split at 9e7361efc0c700c7d82d1bb0ee51d8110c3df146. Reviewer pending.
 
 Share route validation, staging and recovery for both round trips. Test repeated input, committed URLs and refresh with unchanged events and relic receipts.
 Preserve first-frame confirmation, the source freeze and save queue, v6 payloads, the existing Adventure page, form isolation and legacy routes.
@@ -21,6 +21,6 @@ Changed paths and line counts
 - src/frontend/src/adapters/campTravel.ts (81)
 - src/frontend/src/adapters/transitionCoordinator.ts (257)
 - tests/e2e/camp-travel-contract.smoke.spec.ts (46)
-- docs/AI_HANDOFF.md (28)
+- docs/AI_HANDOFF.md (33)
 - docs/prompts/camp-travel-contract.md (10)
 - docs/handoffs/pack-camp-travel-contract.md (26)

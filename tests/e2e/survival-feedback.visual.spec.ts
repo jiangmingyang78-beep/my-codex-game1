@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
+import { captureCamp, captureScene } from "./art-camp.fixture";
 
 const survivalEntry = "/src/survival";
 
@@ -259,4 +260,32 @@ test("Survival Canvas pool measures mixed mining and combat and a saturated burs
   ).toBe(true);
   expect(result.saturation.peak).toBe(600);
   expect(result.saturation.replaced).toBeGreaterThan(0);
+});
+
+test("River camp baseline repeats daylight, night and blizzard on one camera", async ({
+  page,
+  browser,
+  baseURL,
+}, info) => {
+  const viewport = { width: 1280, height: 720 };
+  await page.setViewportSize(viewport);
+  const first = await captureCamp(page, 1, info);
+  // A navigation saves the world. A fresh context prevents a previous camp
+  // from satisfying the placement checks without spending any materials.
+  const repeat = await browser.newPage({ baseURL, viewport });
+  const errors: string[] = [];
+  repeat.on("pageerror", (error) => errors.push(error.message));
+  repeat.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  try {
+    expect(await captureCamp(repeat, 2, info)).toEqual(first);
+    expect(errors).toEqual([]);
+  } finally {
+    await repeat.close();
+  }
+  await page.locator("#game").evaluate((canvas) => canvas.remove());
+  await expect(captureScene(page, "day", info, 3)).rejects.toThrow(
+    "Missing or invalid Survival canvas",
+  );
 });

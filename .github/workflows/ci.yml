@@ -248,9 +248,14 @@ jobs:
               exit 0
             fi
           elif [[ "$ENABLED" == false && "$EVENT" == push && "$GITHUB_RUN_ATTEMPT" =~ ^([2-9]|[1-9][0-9]+)$ ]]; then
-            # Rerun failed jobs can retain a successful probe from the first attempt.
-            [[ "$EARLY" == skipped: || "$EARLY" == success:continue ]]
-            [[ "$LATE" == skipped: || "$LATE" == success:continue ]]
+            # A skipped probe can retain its earlier continue output (run 51309125809).
+            [[ "$GITHUB_REF" == refs/heads/main ]]
+            for probe in "$EARLY" "$LATE"; do
+              case "$probe" in
+                skipped:|skipped:continue|success:continue) ;;
+                *) exit 1 ;;
+              esac
+            done
           else
             [[ "$ENABLED" == false && "$EARLY/$LATE" == skipped:/skipped: ]]
           fi

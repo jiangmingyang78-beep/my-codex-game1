@@ -104,3 +104,25 @@ was 1 → 1 → 0 → 0. Linux and Safari remain unmeasured.
 - [Flood-fill lighting](https://0fps.net/2018/02/21/voxel-lighting/)
 - [OKLab conversion](https://bottosson.github.io/posts/oklab/)
 - [Existing 4×4 Bayer ordering](../src/frontend/src/game/textures/terrainBasePaint.ts)
+
+## Grass Sea
+
+Use the same development server and open [Grass Sea](http://127.0.0.1:5193/grass-sea.html).
+Click, drag or tap to move the Snowcuff Hare between short teal and tall yellow-green patches.
+Cross the Rimecrest Skunk above and below its feet to compare sprite depth.
+Nearer grass hides lower pixels of both animals. Follow the dark trail as the stems rise again.
+
+The lab reads only poses and palettes from the two existing Forest Edge JSON files
+through a virtual module. No production import or filesystem allowlist expansion is needed.
+The renderer reuses the red bend channel and ping-pong targets in shaders.js and renderer.js.
+The meadow pass samples roots in depth order and displaces tips while keeping roots still.
+See [GPU Gems chapter 7](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-7-rendering-countless-blades-waving-grass)
+for wind displacement, [Pointer Events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)
+for capture and [Vite virtual modules](https://vite.dev/guide/api-plugin.html#virtual-modules-convention)
+for the development-only data adapter.
+
+Run `node dev-lab/capture-meadow.mjs` to reproduce mouse drag and emulated touch
+with forced byte fallback. Screenshots and interval samples land under
+`.cache/grass-sea/{mouse,touch}.{png,json}`. The runner checks movement,
+partial bend, subsequent recovery and WebGL errors. It measures requestAnimationFrame
+intervals during automation, including probe overhead, discarding 20 and retaining 60.

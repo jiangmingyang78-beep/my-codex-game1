@@ -90,7 +90,7 @@ export function renderer(canvas, art, forceByte = false) {
   const image = target(false);
   if (!image) throw Error("RGBA8 framebuffer unavailable");
   const step = program(evolve);
-  const draw = program(scene);
+  const draw = program(art.meadow ?? scene);
   const finish = program(coast);
   const debug = gl.getExtension("WEBGL_debug_renderer_info");
   const device = gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
@@ -133,6 +133,11 @@ export function renderer(canvas, art, forceByte = false) {
         );
         ring.reverse();
         oldPan = pan;
+      }
+      if (art.meadow) {
+        draw(null, { history: ring[0].tex, atlas: ground, meadow: leaves },
+          { facing: s.facing, pose: s.pose }, { t }, { foot });
+        return { draws, format: half ? "RGBA16F" : "RGBA8" };
       }
       const common = { history: ring[0].tex, ramp };
       const base = { pan, lens: s.lens, memory: s.memory };
