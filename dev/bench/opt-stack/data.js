@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798038988187,
+  "lastUpdate": 1798069761385,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2339,6 +2339,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3693519999999353,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3830e2270c068bce04bc1637491fe1913c57a31e",
+          "message": "Merge pull request #149 from jiangmingyang78-beep/work/region-rollout-plan\n\nPlan parallel region rollout from camp and preserve progression gates",
+          "timestamp": "2026-12-23T18:00:19-05:00",
+          "tree_id": "a052ff8da79ce8c98c892fd914ebf442d6706c36",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/3830e2270c068bce04bc1637491fe1913c57a31e"
+        },
+        "date": 1798069760289,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 160.9296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 991.20703125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3590849999998227,
             "unit": "ms"
           }
         ]
