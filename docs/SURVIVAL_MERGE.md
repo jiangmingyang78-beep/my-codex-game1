@@ -14,7 +14,7 @@
 
 | 区域 | 内容 | 当前入口 | 状态 | 现有相关测试 | 删除旧实现前还需验证 |
 | --- | --- | --- | --- | --- | --- |
-| 营地与往返 | 新建、占验、修台、修渠、结算 | 首页 `/` → 生存营地 | 已接通部分流程 | [first-cycle](../tests/e2e/first-cycle.smoke.spec.ts)、[present-camp](../tests/e2e/present-camp.smoke.spec.ts) | 覆盖返营、强制刷新、单次扣费与回执重放，区分旅行与目击 |
+| 营地与往返 | 新建、占验、修台、修渠、结算 | 首页 `/` → 生存营地 | 已接通部分流程 | [重复出发与已结算链接](../tests/e2e/camp-travel-contract.smoke.spec.ts)、[中断恢复](../tests/e2e/world-transitions.smoke.spec.ts)、[first-cycle](../tests/e2e/first-cycle.smoke.spec.ts)、[present-camp](../tests/e2e/present-camp.smoke.spec.ts) | 覆盖返营、强制刷新、单次扣费与回执重放，区分旅行与目击 |
 | 独立生存 | 种子世界、地图、存读档 | `/survival.html` | 保留 | [survival-map-receipts](../tests/e2e/survival-map-receipts.smoke.spec.ts)、[survival-pause-focus](../tests/e2e/survival-pause-focus.smoke.spec.ts) | 验证独立世界恢复与营地档隔离，确认新地址能安全继续 |
 | camp_edge | 林边营地、旧地窖图纸 | 过去 | 已接通取图 | [past-anchor](../tests/e2e/past-anchor.smoke.spec.ts) | 再次取图与刷新不得重复授予图纸或结算 |
 | frozen_brook | 伐木营地、冰面、爪痕车 | 冒险 | 待迁移 | [adventure-ice-footing](../tests/e2e/adventure-ice-footing.smoke.spec.ts) | 验证冰面滑动、装备差异和车旁线索 |
