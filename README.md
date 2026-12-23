@@ -1,6 +1,8 @@
 # Emberwood: Last Torch
 
-Emberwood: Last Torch is a top-down pixel-art survival adventure you can play in your browser. Gather resources in the snowy woods, upgrade your campfire, and venture into the Old Mill to recover the Ember Seal.
+Survival is the main path through Emberwood: Last Torch. Start a world at camp, read the day’s signs and repair the dais to visit the past and future. Bring the canal plans back to camp, then look for changes on the east bank.
+
+Adventure and Forest Edge remain available during the [transition to one Survival entry](docs/SURVIVAL_MERGE.md). The standalone Survival page also remains available. Eternal is a separate decision.
 
 [Four Instruments survival guide / 四象古仪中文玩法与构建说明](docs/FOUR_INSTRUMENTS_ZH.md)
 
@@ -52,7 +54,7 @@ pnpm install --frozen-lockfile
 pnpm --dir src/frontend dev --host 127.0.0.1 --port 5173 --logLevel info
 ```
 
-Open the [title screen](http://127.0.0.1:5173/) or go straight to [Survival Mode](http://127.0.0.1:5173/survival.html). If Vite selects a different port, use the port printed in the terminal for both links.
+Open [Home](http://127.0.0.1:5173/) and choose New Game to start at camp. The current direct links are [Survival](http://127.0.0.1:5173/survival.html), [Adventure](http://127.0.0.1:5173/#adventure) and [Forest Edge](http://127.0.0.1:5173/forest-edge.html). If Vite selects a different port, use the port printed in the terminal.
 
 Use WASD or the arrow keys to move, E to interact, Space to attack, and Esc to pause.
 
