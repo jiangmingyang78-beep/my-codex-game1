@@ -19,5 +19,19 @@
   "fell": {
     "en": "The camp ledger records tree cutting in the valley.",
     "zh": "营地记有谷地林木采伐。"
+  },
+  "factReveals": {
+    "aq.clue.leyline_reading": "B1",
+    "aq.act.can_repair": "B3",
+    "aq.obs.repaired": "B3"
+  },
+  "available": {
+    "en": "You can repair the canal from here.",
+    "zh": "在这里可以修缮水渠。"
+  },
+  "mapRows": {
+    "aq.clue.leyline_reading": 2,
+    "aq.act.can_repair": 0,
+    "aq.obs.repaired": 1
   }
 }

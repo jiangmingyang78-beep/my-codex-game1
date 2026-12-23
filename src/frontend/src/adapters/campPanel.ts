@@ -91,7 +91,9 @@ export function campPanel(
   bar.append(title, slot, targets, feedback);
   showCard(bar, world.current);
   if (graph)
-    action(bar, traceGraphTitle(), () => showTraceGraph(bar, world.journal));
+    action(bar, traceGraphTitle(), () =>
+      showTraceGraph(bar, world.journal, camp.canRepairCanal()),
+    );
 
   function refresh() {
     if (!world?.current || !camp) return;

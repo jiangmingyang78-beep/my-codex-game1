@@ -24,5 +24,15 @@
     "en": "Channel state reconstructed from records at the time: dry.",
     "zh": "按当时记录推算的渠况：干涸。"
   },
-  "humanTrace": "The canal on the east bank."
+  "humanTrace": "The canal on the east bank.",
+  "factReveals": {
+    "aq.clue.dry_channel": "B3",
+    "aq.obs.future_east_bank": "B3",
+    "aq.obs.deer_path": null
+  },
+  "mapRows": {
+    "aq.clue.dry_channel": 0,
+    "aq.obs.future_east_bank": 1,
+    "aq.obs.deer_path": 2
+  }
 }

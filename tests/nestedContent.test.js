@@ -28,13 +28,25 @@ test("Game data requires trace nodes and bilingual fields consumed by the camp p
   const check = () => checkedTables(root, undefined, { requireTraceGraph: true });
   const text = { en: "Channel", zh: "水渠" };
   const common = { ...row, title: text, revealId: "B3" };
-  const camp = { ...common, id: "camp", rumor: text, repair: text, fell: text };
+  const camp = { ...common, id: "camp", rumor: text, repair: text, fell: text, available: text,
+    mapRows: { "aq.clue.leyline_reading": 2, "aq.act.can_repair": 0, "aq.obs.repaired": 1 },
+    factReveals: { "aq.clue.leyline_reading": "B1", "aq.act.can_repair": "B3", "aq.obs.repaired": "B3" } };
   write("traceGraph/camp.json", camp);
-  write("traceGraph/cellar.json", { ...common, id: "cellar", revealId: "B2", plans: text });
+  write("traceGraph/cellar.json", { ...common, id: "cellar", revealId: "B2", plans: text,
+    mapRows: { "aq.obs.blueprint": 1, "aq.obs.past_flow": 0 }, factReveals: { "aq.obs.blueprint": "B2", "aq.obs.past_flow": "B2" } });
   assert.throws(check, /traceGraph\/bank\.json/);
-  write("traceGraph/bank.json", { ...common, id: "bank", rumor: text, visit: text, wet: text, dry: text });
+  write("traceGraph/bank.json", { ...common, id: "bank", rumor: text, visit: text, wet: text, dry: text,
+    mapRows: { "aq.clue.dry_channel": 0, "aq.obs.future_east_bank": 1, "aq.obs.deer_path": 2 },
+    factReveals: { "aq.clue.dry_channel": "B3", "aq.obs.future_east_bank": "B3", "aq.obs.deer_path": null } });
   assert.equal(check().size, 0);
   for (const [patch, field] of [
+    [{ mapRows: {} }, "mapRows.aq.obs.repaired"],
+    [{ mapRows: { ...camp.mapRows, "aq.obs.repaired": 0 } }, "mapRows.aq.obs.repaired"],
+    [{ mapRows: { ...camp.mapRows, "aq.obs.repaired": 3 } }, "mapRows.aq.obs.repaired"],
+    [{ factReveals: {} }, "factReveals.aq.obs.repaired"],
+    [{ factReveals: { ...camp.factReveals, "aq.obs.deer_path": "B3" } }, "factReveals.aq.obs.deer_path"],
+    [{ factReveals: { ...camp.factReveals, "aq.clue.leyline_reading": "B3" } }, "factReveals.aq.clue.leyline_reading"],
+    [{ available: { en: "Repair" } }, "available.zh"],
     [{ id: "other" }, "id"], [{ revealId: "" }, "revealId"], [{ title: { zh: "水渠" } }, "title.en"],
     [{ repair: undefined }, "repair"], [{ fell: { en: "Felling", zh: " " } }, "fell.zh"],
   ]) {

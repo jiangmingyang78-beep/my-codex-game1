@@ -45,7 +45,9 @@ export function createCampActions(run: Camp, live: Session) {
       run.canReachCell(cells[project])
     );
   }
-  async function repair(project: Project) {
+  function repairCost(
+    project: Project,
+  ): Record<string, number> | "approach" | "done" | "missingPlan" | "waiting" {
     if (!live.current || !ready(project)) return "approach";
     const progress = campProgress(live.current);
     if (progress[project]) return "done";
@@ -54,6 +56,15 @@ export function createCampActions(run: Camp, live: Session) {
       project === "canal" &&
       live.current.events.find((e) => e.kind === "present.route_started");
     if (work && live.presentDay <= work.presentDay) return "waiting";
+    return work ? {} : costs[project];
+  }
+  function canRepairCanal() {
+    const cost = repairCost("canal");
+    return typeof cost !== "string" && run.stockCanPay(cost);
+  }
+  async function repair(project: Project) {
+    const cost = repairCost(project);
+    if (typeof cost === "string") return cost;
     const base = {
       commandId: ids[project],
       worldId: live.worldId,
@@ -69,7 +80,7 @@ export function createCampActions(run: Camp, live: Session) {
             landmark: "canal",
             visualEcho: { canal: "restored" },
           };
-    return publish(project, command, work ? {} : costs[project]);
+    return publish(project, command, cost);
   }
   async function publish(
     project: Project,
@@ -114,7 +125,7 @@ export function createCampActions(run: Camp, live: Session) {
       live.fail(error);
     }
   }
-  return { ready, repair, fell, publish };
+  return { ready, repair, canRepairCanal, fell, publish };
 }
 
 export let campActions: ReturnType<typeof createCampActions> | undefined;
