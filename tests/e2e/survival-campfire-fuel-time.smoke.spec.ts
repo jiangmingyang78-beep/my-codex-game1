@@ -47,14 +47,24 @@ for (const setup of scenarios) {
     // Freeze on the inert document, before the measured world schedules any frames.
     await page.clock.pauseAt(epoch + 60_000);
     await page.goto("/survival.html");
+    // Coordinates can appear before the first frame places the camera.
+    // Wait for the campfire pixel too, within the same clock and timeout.
+    const game = page.locator("#game");
+    const fireX = 208;
     await expect.poll(async () => {
       await page.clock.runFor(64);
-      return page.locator("#mapCoordinates").textContent();
-    }).toBe("5, 16");
-    const canvas = await page.locator("#game").boundingBox();
+      const coordinates = await page.locator("#mapCoordinates").textContent();
+      const painted = await game.evaluate((canvas: HTMLCanvasElement, x) => {
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Missing Survival 2D context");
+        return context.getImageData(x, canvas.height / 2, 1, 1).data[3] > 0;
+      }, fireX);
+      return { coordinates, painted };
+    }).toEqual({ coordinates: "5, 16", painted: true });
+    const canvas = await game.boundingBox();
     if (!canvas) throw new Error("Missing Survival canvas");
     await page.mouse.move(
-      canvas.x + (208 * canvas.width) / 384,
+      canvas.x + (fireX * canvas.width) / 384,
       canvas.y + canvas.height / 2,
     );
     await page.keyboard.press("F1");

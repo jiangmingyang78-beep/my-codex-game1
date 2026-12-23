@@ -14,7 +14,12 @@ Initial new assertions confused retained logs with pending writes and looked for
 
 Also passed the D production selection 17/17, typecheck, check, depcruise and budget (0/0 vs upstream), validate:data, check:hygiene, test 1560/1560, test:dst 8/8, build, check:production, check:bundle and gate 6/6. See [migration checklist](../SURVIVAL_MERGE.md). Automatic CI and independent theme review pending.
 
+[First attempt](https://github.com/jiangmingyang78-beep/my-codex-game1/actions/runs/51388351332/job/158778750377) passed 210/211 in production 5. The failure screenshot shows an empty canvas after HUD restoration. The trace shows one 64 ms advance before F1.
+On the f5c473f production build, seed 52 returned coordinates 5, 16 with transparent target and no F1 title before paint. After paint the same input returned Campfire. The revised check succeeded from that transparent state.
+Follow the Survival canvas tests and [Canvas pixel readback](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/getImageData) inside the existing [clock](https://playwright.dev/docs/api/class-clock) poll. Preserve coordinates, forecast, measured drain, timeout and zero retries. No runtime change.
+
 Changed paths and line counts
+- tests/e2e/survival-campfire-fuel-time.smoke.spec.ts (108)
 - src/frontend/src/adapters/campPanel.ts (161)
 - src/frontend/src/adapters/campTravel.ts (90)
 - src/frontend/src/adapters/transitionCoordinator.ts (274)
@@ -26,5 +31,5 @@ Changed paths and line counts
 - tests/frozenBrookCamp.test.ts (75)
 - tests/e2e/frozen-brook-camp.smoke.spec.ts (151)
 - docs/AI_HANDOFF.md (29)
-- docs/prompts/frozen-brook-from-camp.md (9)
-- docs/handoffs/pack-frozen-brook-from-camp.md (30)
+- docs/prompts/frozen-brook-from-camp.md (10)
+- docs/handoffs/pack-frozen-brook-from-camp.md (35)

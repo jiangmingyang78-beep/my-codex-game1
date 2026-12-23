@@ -7,3 +7,4 @@ Follow [AGENTS](../../AGENTS.md) and the [handoff protocol](../HANDOFF_PROTOCOL.
 - Role and grants: lead on work/frozen-brook-from-camp. Implementation within scope, commits, push and draft only. Preserve the current hero, save schema, hero locks, original URLs and tests. No new cross-era effects. Prompt R required before merge.
 - Specific checks and expected results: Exercise cart inspection, return and rollback on production Chromium. Compare ice coasting and boot effects, rerun legacy Adventure and camp journeys and preserve all gates.
 - Deliverables and blockers: include this task and the evidence pack. Record gaps. No workflow changes, merges or deployments.
+- Owner follow-up on J. Isolate the campfire F1 failure and repair it in a separate commit. Preserve every scenario, assertion, timeout and gate. Observe automatic checks only.
