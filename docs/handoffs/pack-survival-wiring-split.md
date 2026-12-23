@@ -1,6 +1,6 @@
 # Survival wiring split
 
-- baseSha 516a37d10a7b34f03fe3f8ea846ca90ce6f13ca0 on work/survival-wiring-split. [Prompt](../prompts/survival-wiring-split.md) (6 lines). Historical checks below.
+- baseSha 516a37d10a7b34f03fe3f8ea846ca90ce6f13ca0 on work/survival-wiring-split. [Prompt](../prompts/survival-wiring-split.md) (7 lines). Historical checks below.
 - Under src/frontend/src/survival/, survivalEntryWiring.js 296 to 224, new survivalCombatWiring.js 76, inputWorldDialogs.js 296 to 209, new inputMapControls.js 90.
 - Used [ES module named re-exports](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/export#re-exporting_aggregating) to preserve both import paths. Left registration, state, data, gameplay, storage and test code untouched.
 - Windows, Node 22.23.5, pnpm 10.26.1, local uncommitted source over baseSha. pnpm build passed on both revisions. The Survival module script grew from 406873 to 406881 bytes, Node gzip from 164880 to 164890. check:bundle and check:production passed.
