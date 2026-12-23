@@ -11,5 +11,13 @@
   "plans": {
     "en": "Notches on the canal plans mark winter releases. The gate is welded shut.",
     "zh": "水渠图纸上的刻痕标着冬季放水时节。闸门被焊死了。"
+  },
+  "factReveals": {
+    "aq.obs.blueprint": "B2",
+    "aq.obs.past_flow": "B2"
+  },
+  "mapRows": {
+    "aq.obs.blueprint": 1,
+    "aq.obs.past_flow": 0
   }
 }

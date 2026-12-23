@@ -117,3 +117,31 @@ test("Felling emits a valley event, independent of canal repairs",async()=>{
   assert.equal(event.amount,1);
   assert.equal(campProgress(f.live.current).canal,false);
 });
+
+test("Canal availability follows live conditions without spending or publishing", async () => {
+  const f = fixture();
+  assert.equal(f.canRepairCanal(), false);
+  await f.repair("dais");
+  f.discover();
+  const before = JSON.stringify(f.live.current.events);
+  assert.equal(f.canRepairCanal(), true);
+  f.run.phase = "paused";
+  assert.equal(f.canRepairCanal(), false);
+  f.run.phase = "play";
+  f.run.canReachCell = () => false;
+  assert.equal(f.canRepairCanal(), false);
+  f.run.canReachCell = () => true;
+  f.live.frozen = true;
+  assert.equal(f.canRepairCanal(), false);
+  f.live.frozen = false;
+  f.stock.stone = 0;
+  assert.equal(f.canRepairCanal(), false);
+  f.stock.stone = 1;
+  assert.equal(f.canRepairCanal(), true);
+  assert.deepEqual(f.stock, {wood: 2, stone: 1});
+  assert.equal(JSON.stringify(f.live.current.events), before);
+  const pending = f.repair("canal");
+  assert.equal(f.canRepairCanal(), false);
+  await pending;
+  assert.equal(f.canRepairCanal(), false);
+});

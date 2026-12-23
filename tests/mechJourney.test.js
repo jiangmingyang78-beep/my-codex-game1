@@ -54,8 +54,7 @@ test("hook requires the active trip, plans and range. The old route charges once
   assert.equal(job(returned, 1, "route"), null);
   let journal = commitDescent(cleared, trip(past, home, "back"), device);
   const stock = { wood: 1, stone: 0 };
-  const run = {
-    phase: "play", canReachCell: () => true,
+  const run = { phase: "play", canReachCell: () => true,
     stockCanPay: cost => Object.entries(cost).every(([k, n]) => stock[k] >= n),
     stockPay: cost => { for (const [k, n] of Object.entries(cost)) stock[k] -= n; },
     serializeSave: () => JSON.stringify(stock),
@@ -78,12 +77,13 @@ test("hook requires the active trip, plans and range. The old route charges once
   await camp.publish("canal", start.command, start.cost);
   assert.equal(stock.wood, 0);
   assert.equal(await camp.repair("canal"), "waiting");
+  assert.equal(camp.canRepairCanal(), false);
   assert.equal(job(journal, 1, "finish"), null);
-  const started = journal;
-  const finish = job(journal, 2, "finish");
+  const started = journal, finish = job(journal, 2, "finish");
   assert.throws(() => dispatch(journal, [{ ...finish.command, presentDay: 1 }]), /construction/);
   assert.equal(visualEchoes(journal).canal, "damaged");
   live.presentDay = 2;
+  assert.equal(camp.canRepairCanal(), true);
   await camp.publish("canal", finish.command, finish.cost);
   assert.equal(visualEchoes(restoreJournal("bank", journal.events)).canal, "restored");
   assert.equal(job(journal, 3, "route"), null);

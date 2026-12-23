@@ -1,5 +1,6 @@
 import { type Journal, verifiedEvents } from "../events";
 import type {
+  CausalEvent,
   VisualEchoDelta,
   VisualEchoTargetId,
   VisualEchoVariant,
@@ -10,11 +11,19 @@ const baseline: Readonly<Record<VisualEchoTargetId, VisualEchoVariant>> = {
   grove: "baseline",
 };
 
+export function canalEcho(event: CausalEvent) {
+  if ("visualEcho" in event) return event.visualEcho.canal;
+  if (event.kind === "past.repair" && event.landmark === "canal")
+    return "restored";
+}
+
 export function visualEchoes(world: Journal): VisualEchoDelta {
   const delta: Partial<Record<VisualEchoTargetId, VisualEchoVariant>> = {};
   for (const e of verifiedEvents(world)) {
-    if ("visualEcho" in e) delta.canal = e.visualEcho.canal;
-    if (e.kind === "past.repair") delta[e.landmark] = "restored";
+    const canal = canalEcho(e);
+    if (canal) delta.canal = canal;
+    if (e.kind === "past.repair" && e.landmark === "grove")
+      delta.grove = "restored";
     if (e.kind === "present.fell") delta.grove = "damaged";
     if (e.kind === "present.replant") delta.grove = "restored";
   }

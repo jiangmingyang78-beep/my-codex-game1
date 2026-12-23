@@ -3,7 +3,8 @@ import test from "node:test";
 import { campReceipt } from "@/adapters/campActions";
 import { eastProjection, futureAdapter, observeCanal, readFuture } from "@/adapters/futureAdapter";
 import { eastBank } from "@/features/forestEdge/sim/deer";
-import { traceGraph } from "@/timeline/projections/traceGraph";
+import fc from "fast-check";
+import { traceFacts, traceGraph } from "@/timeline/projections/traceGraph";
 import { commitDescent, dispatch, type Journal, newWorld, progressOf, restoreJournal } from "@/timeline/events";
 
 const camp = { era: "present", kind: "survivor" } as const;
@@ -212,3 +213,82 @@ function checkRecovery(home: Journal) {
   assert.deepEqual(home.events, events);
   assert.deepEqual(receipt(reload(home)), receipt(home));
 }
+
+test("Eight canal facts separate actions, reconstructed water and unknown sightings", () => {
+  const plans = withPlan();
+  assert.equal(traceFacts(newWorld(base.worldId), true).canRepair.available, false);
+  assert.equal(traceFacts(plans).canRepair.available, false);
+  assert.equal(traceFacts(plans, true).canRepair.available, true);
+  assert.match(traceGraph(plans, true)[1].notes.at(-1)!.en, /repair the canal/);
+  assert.doesNotMatch(JSON.stringify(traceGraph(plans)), /repair the canal from here/);
+  const away = commitDescent(plans, { txId: "trip", route: { activeForm: camp, targetForm: deer } }, device);
+  const pending = dispatch(away,[{ ...base, kind: "future.observe", landmark: "canal", commandId: "observe:trip" }]);
+  assert.equal(traceFacts(pending, true).canRepair.available, false);
+  assert.equal(traceFacts(pending).visit.status, "unknown");
+  const dry = visit(plans, "dry", true);
+  const fixed = repair(dry);
+  assert.deepEqual(traceFacts(fixed).dry, traceFacts(dry).dry);
+  assert.equal(traceFacts(fixed).dry.status, "reconstructed");
+  assert.equal(traceFacts(fixed, true).canRepair.available, false);
+  assert.equal(traceFacts(visit(fixed, "wet", true)).visit.channel, "wet");
+});
+
+test("1,000 trip histories preserve evidence prefixes and never prewrite completion", () => {
+  fc.assert(fc.property(
+    fc.boolean(), fc.boolean(), fc.array(fc.constantFrom("look", "skip", "repair", "fell"), {maxLength: 9}),
+    (hasPlan, ready, steps) => {
+      let world = hasPlan ? withPlan() : newWorld(base.worldId);
+      let repaired = 0, observed = 0;
+      let channel: "wet" | "dry" | undefined;
+      for (const [i, action] of steps.entries()) {
+        if (action === "repair" && hasPlan && !repaired) {
+          world = repair(world);
+          repaired = world.events.length;
+        } else if (action === "look" || action === "skip") {
+          world = visit(world, "deer" + i, action === "look");
+          if (action === "look") {
+            observed = world.events.length - 1;
+            channel = repaired ? "wet" : "dry";
+          }
+        } else if (action === "fell") {
+          world = dispatch(world, [{ ...base, kind: "present.fell", amount: 1, commandId: "cut" + i }]);
+        }
+      }
+      const before = JSON.stringify(world.events);
+      const facts = traceFacts(world, ready);
+      assert.equal(new Set(Object.values(facts).map(f => f.id)).size, 8);
+      assert.equal(facts.deer.revealId, null);
+      assert.equal(facts.leyline.revealId, "B1");
+      assert.equal(facts.plans.evidenceSeq, hasPlan ? 2 : undefined);
+      assert.equal(facts.repair.evidenceSeq, repaired || undefined);
+      assert.equal(facts.visit.evidenceSeq, observed || undefined);
+      assert.equal(facts.visit.channel, channel);
+      assert.equal(facts.dry.evidenceSeq, channel === "dry" ? observed : undefined);
+      assert.equal(facts.canRepair.available, hasPlan && !repaired && ready);
+      assert.equal("evidenceSeq" in facts.canRepair, false);
+      for (const fact of [facts.leyline, facts.pastFlow, facts.deer])
+        assert.equal(fact.status, "unknown");
+      for (const fact of Object.values(facts))
+        if (fact.kind === "observed" && fact.status === "recorded")
+          assert.equal(world.events[fact.evidenceSeq - 1].seq, fact.evidenceSeq);
+      assert.deepEqual(traceFacts(restoreJournal(base.worldId, JSON.parse(before)), ready), facts);
+      assert.equal(JSON.stringify(world.events), before);
+    },
+  ), { seed: 412, numRuns: 1000 });
+});
+
+test("Cached trace facts track changes at equal cursors and preserve the observation prefix", () => {
+  const plans = withPlan();
+  const dry = visit(plans, "east", true);
+  const later = repair(dry);
+  const earlier = visit(repair(plans), "east", true);
+  assert.equal(later.events.length, earlier.events.length);
+  const notes = traceGraph(later)[2].notes;
+  assert.ok(Object.isFrozen(notes) && Object.isFrozen(notes[1]));
+  assert.equal(traceFacts(earlier).visit.channel, "wet");
+  assert.equal(traceFacts(later).visit.channel, "dry");
+  assert.equal(traceFacts(plans, true).canRepair.available, true);
+  assert.equal(traceFacts(plans, false).canRepair.available, false);
+  assert.equal(traceFacts(plans, true).canRepair.available, true);
+  assert.throws(() => traceGraph({ ...later } as Journal), /unverified/);
+});
