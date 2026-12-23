@@ -2,6 +2,14 @@
 
 中文回复用户，Git 提交信息和仓库任务提示词用英文。游戏文案以英文开发，后续可通过汉化包提供中文支持。
 
+## 产品目标
+
+冒险与探索（Forest Edge）并入生存模式，生存是唯一主游戏。过去、现在、未来的叙事保留，过去与未来改为从营地进入的目的地。Eternal 去留待所有者裁决。
+
+- 新玩法默认做在生存主线上，不再给冒险或 Forest Edge 新增独立功能。修复现有缺陷照常。
+- 切换完成前旧入口保持可用。某区域在生存中功能对等并通过测试后，才删除对应旧代码和用例。
+- 发现现行文档、测试或任务要求与本目标冲突时，先向用户指出，不自行取舍。
+
 ## 协作与证据
 
 - GitHub 是项目事实来源。按当前任务核对[所有者裁决](docs/OWNER_DECISIONS.md)的范围与有效期、[任务入口](docs/prompts/README.md)及相关交接（[里程碑](docs/HANDOFF.md)、[协议](docs/HANDOFF_PROTOCOL.md)）。跨会话共享固定版本和证据链接，不假定记忆、文件或权限互通。
@@ -32,9 +40,9 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 游戏架构
 
-游戏在 React 前端使用 Phaser 3.90.0，逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
+冒险使用 React 与 Phaser 3.90.0，生存（`survival/`）是独立的 Canvas 运行时，Forest Edge 有自己的视图层。渲染路线在试验和所有者批准前不定。逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
 
-- **模拟层**包括 `core/`、`state/`、`systems/`、`features/*/sim/` 和 `features/*/manifest.ts`。不依赖 Phaser、React、DOM、`window`、展示层或旧版 `survival/`。随机性支持注入带种子的 RNG，模拟可在 Node 下测试。
+- **模拟层**包括 `core/`、`state/`、`systems/`、`features/*/sim/` 和 `features/*/manifest.ts`。不依赖 Phaser、React、DOM、`window`、展示层或 `survival/`。`survival/` 是合并后的主游戏，不是可删除的遗留代码。其中的规则逻辑应逐步下沉到模拟层。随机性支持注入带种子的 RNG，模拟可在 Node 下测试。
 - **展示层**包括 `game/`、`render/`、`components/` 和 `features/*/view/`。输入转为命令，按状态快照渲染。战斗与规则结算留在模拟层。
 - **依赖方向**为展示层 → 模拟层 → 数据。禁止运行时循环依赖。`systems/` 直接导入 `core/` 子模块，避开 `core/index.ts` 和 `core/commands.ts`。`vfx/` 和 `entities/` 不反向依赖 `game/`。详见 `.dependency-cruiser.cjs`。
 - **数据与兼容性**以 `data/` 的 JSON 为物品、配方、敌人、区域和平衡数据的权威来源，沿用 `core/schema/` 校验。复用现有 VFX，保持公开接口。按[开发版本与存档裁决](docs/OWNER_DECISIONS.md#development-builds-and-saves)只维护最新有效版本，包括 Pages 在内均为开发测试，无旧版试玩档兼容义务。保障当前版本保存、恢复和重放。格式不兼容时核实各环境的隔离或安全拒绝路径，不得擅自清档。
@@ -59,5 +67,5 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 主线兼容性
 
-- 保持 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 的工具链，支持 Node 22。维护 `/`、`/survival.html`、`/forest-edge.html` 三个入口。
+- 保持 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 的工具链，支持 Node 22。目标是单一生存入口。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，切换后旧地址须重定向。
 - 保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。

@@ -32,6 +32,14 @@ Both temporary entries expired when [#65 merged into main](https://github.com/ji
 
 GitHub-first grants no permission to write remotely, merge, release or deploy.
 
+### Survival as the single main game
+
+Effective 2026-12-23 until revised by the owner. In the A–E assignment the owner was asked “是否确认冒险与 Forest Edge 并入生存，过去与未来从营地进入，Eternal 去留另议？” and replied “确认，按这段目标记录”. “探索” refers to Forest Edge.
+
+Adventure and Forest Edge will join Survival. Keep all three eras, with the present camp as the starting point for visits to the past and future. Eternal remains undecided. Direct new gameplay to Survival and keep the existing entries functional through the transition. A region needs equivalent behavior and passing tests in Survival before its old code or coverage can be retired.
+
+This decision sets product direction. It does not approve an implementation, renderer, entry removal, save change or constitutional amendment. The [constitution](THEME_CONSTITUTION.md#2-三时代的问题) and [narrative spine](NARRATIVE_SPINE.md#2-时间分层) retain their current authority pending separate owner approval. Escalate conflicts before changing content.
+
 ### Task 09
 
 Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1–D6 按建议采纳，D7 先审查兼容方案，暂不新增事件类型。” This is a transcription and summary, not a signature or implementation grant. See the [C1 audit](audits/CONSTITUTION_LEGACY_AUDIT.md) and [N0 findings](audits/N0_SOURCE_ALIGNMENT.md) at baseline `0d5ad4e0be7b0c632a5872ba8d22917b5c020d26`.
