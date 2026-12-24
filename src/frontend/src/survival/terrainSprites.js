@@ -125,12 +125,16 @@ export function createTerrainSprites({
           d: tone(land, -0.34),
         });
       }
+      // Keep cold ground and earth distinct from the moss under the canopy.
+      const moss = floor !== 4 && parseColor(land)[1] > parseColor(land)[0];
+      const [r, g, b] = parseColor(land);
+      const base = moss ? toHex([r * 0.7, g, b + 6]) : land;
       const palette = [
-        land,
-        tone(land, 0.06),
-        tone(land, 0.12),
-        tone(land, -0.09),
-        tone(land, -0.17),
+        base,
+        tone(base, moss ? 0.09 : 0.06),
+        tone(base, moss ? 0.19 : 0.12),
+        tone(base, moss ? -0.17 : -0.09),
+        tone(base, moss ? -0.32 : -0.17),
         detail,
         tone(detail, 0.22),
       ];
@@ -144,7 +148,8 @@ export function createTerrainSprites({
         const xMax = floor === 4 ? 11 : 13;
         const yMin = floor === 4 ? 2 : 3;
         const yRange = floor === 4 ? 12 : 11;
-        for (let i = 0; i < 3; i++) {
+        const clumps = moss ? Math.floor(hash(seed, 1, 8) * 3) : 3;
+        for (let i = 0; i < clumps; i++) {
           const x = 1 + Math.floor(hash(seed, i, 5) * xMax);
           const y = yMin + Math.floor(hash(seed, i, 6) * yRange);
           if (floor === 4) {
