@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798107807553,
+  "lastUpdate": 1798109703405,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2456,6 +2456,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3453620000000228,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "314ddf5596657a7223a5f4d0006b7347b6ade706",
+          "message": "Merge pull request #151 from jiangmingyang78-beep/work/art-hero\n\n[Survival] Silhouette the teal hood and separate the boots and gold clasp",
+          "timestamp": "2026-12-24T05:24:44-05:00",
+          "tree_id": "d740fb85d4a62dacb3e098985bc39d9a46f1678a",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/314ddf5596657a7223a5f4d0006b7347b6ade706"
+        },
+        "date": 1798109703009,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3583984375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 988.6337890625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.32952000000000226,
             "unit": "ms"
           }
         ]
