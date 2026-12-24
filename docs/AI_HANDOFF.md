@@ -36,3 +36,4 @@
 2026-12-23｜art-trees｜[pack file](handoffs/pack-art-trees.md)
 2026-12-23｜art-rocks｜[pack file](handoffs/pack-art-rocks.md)
 2026-12-23｜art-camp｜[pack file](handoffs/pack-art-camp.md)
+2026-12-24｜bow-audio-clock｜[pack file](handoffs/pack-bow-audio-clock.md)
