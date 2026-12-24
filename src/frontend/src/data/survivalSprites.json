@@ -8,16 +8,16 @@
     "ivory": "#e9dac0"
   },
   "heroPatterns": {
-    "front": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..okmmkmko... ..omfffffo... ..ofesefso... ..oosssfoo... .oabcannoo... .obbcdaabdo.. oabccdabbado. oabcccaabado. ofobcbbadofo. .oobbggbboo.. ...oddado.... ...oooooo....",
-    "back": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..ohmmmkko... ..ohmmmkko... ..okmmkkoo... ..okmkkkoo... .oabmbbado... .obmccbbado.. oabccacbbado. oabcbcabbado. ofobbcaadofo. .oobbggbboo.. ...oddado.... ...oooooo....",
-    "side": "....oooo..... ...ohhhmo.... ..ohhmmmko... ..okmmmkkoo.. ..okmmfsffo.. ..oomfsefso.. ...omkffoo... ..oabmddo.... .oabccbbdo... .oabccabdo... .obbcadfso... .obcaddfoo... .oabbbggdo... ..odddado.... ..ooooooo...."
+    "front": "....oooo..... ...ohhhmo.... ..ohmmmmmo... .ohmmkkkmko.. .omkkfffkko.. .okfesefsko.. ..okfssfko... .obcknnkbdo.. .obbcngabdo.. oabcdgabbado. oabccdaabado. ofobcbaadofo. .oobbdgbboo.. ...ogdogo.... ...ooo.oo....",
+    "back": "....oooo..... ...ohhhmo.... ..ohhmmmmo... .ohmmmmmmko.. .ommkmmkmko.. .okmmkmkkko.. ..okkmkkko... .obckkkkado.. .obccbbabdo.. oabcbgabbado. oabcbdacbado. ofobcbabdofo. .oobadabboo.. ...ogdogo.... ...ooo.oo....",
+    "side": "....oooo..... ...ohhhmo.... ..ohhmmmmo... .ohmmmmmkko.. .ommkmmfffo.. .okmmkfsefo.. ..okkmfsso... ..obmknngo... .oabccbado... .oabcgbado... .obbcadfso... .obcaddfoo... .oabbbggdo... ..ogddogo.... ..oooo.oo...."
   },
   "heroCloth": {
     "cloak": {
-      "a": "#367373",
+      "a": "#176067",
       "b": "#4f9b8c",
-      "c": "#68b2a0",
-      "d": "#2d525b"
+      "c": "#63c4a3",
+      "d": "#18394a"
     },
     "leather": {
       "a": "#835c44",
