@@ -45,7 +45,11 @@ export function waterIndices(cell, frame) {
       const t = wave + (blueAt(x, y) - 0.5) * dither;
       let idx = 0;
       while (idx < 4 && t > waterThresholds[idx]) idx++;
-      if (idx === 4 && t > waterThresholds[3] + glint) idx = 5;
+      // Break bright crests into short horizontal threads on the macro grid.
+      if (idx === 4 && t > waterThresholds[3] + glint) {
+        const lane = (Y + Math.floor(X / 16) * 2 + frame) & 3;
+        if (lane === 2) idx = 5;
+      }
       indices[y * TILE + x] = idx;
     }
   }
@@ -82,8 +86,10 @@ export function groundShades(cell, seed) {
     for (let x = 0; x < TILE; x++) {
       let n = 0;
       for (const [cells, weight] of octaves)
-        n += weight * latticeNoise(ox + x, oy + y, cells, period, seed + cells);
-      const d = (blueAt(x, y) - 0.5) * dither;
+        n +=
+          weight *
+          latticeNoise(ox + x + oy + y, oy + y, cells, period, seed + cells);
+      const d = (blueAt(x, y) - 0.5) * dither * 0.5;
       shades[y * TILE + x] =
         n > bands[3]
           ? 2
