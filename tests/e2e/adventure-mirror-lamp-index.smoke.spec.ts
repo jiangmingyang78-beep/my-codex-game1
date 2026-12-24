@@ -34,6 +34,8 @@ test("Outpost no longer filters the world list each tick and still lights the la
     hero: { x: 2503.5, y: 1143.5, light: 100, invulnerableSec: 60 },
     changes,
   });
+  // Continue returns before the restored Adventure HUD mounts.
+  await expect(button(page, "Pause")).toBeVisible({ timeout: 10_000 });
   const lamp = page.getByRole("button", {
     name: /Light the brass mirror lamp/,
   });
