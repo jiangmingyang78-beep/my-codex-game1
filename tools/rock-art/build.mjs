@@ -1,12 +1,6 @@
 /**
- * Builds src/frontend/src/assets/survival/rock-sprites.png from DawnLike rocks.
- *
- * Survival draws every rock tile from survivalRockArt.json. This tool keeps the
- * material ramps from that file but replaces the hand-typed pixel patterns with
- * two imported shapes: a single boulder and a pile of stones. Each source
- * colour is assigned a role on the four-tone ramp (dark, shade, rock, light),
- * so quartz, copper, clay, iron, frost ore, salt, coal and stone stay
- * recognisable while sharing the same silhouettes.
+ * Pack the original, hand-authored pixel patterns used by the Canvas fallback.
+ * Keep the same baseline and mineral accents as createSurvivalRockArt.
  *
  * Usage: node tools/rock-art/build.mjs [--preview]
  */
@@ -14,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { INK, loadDawnlike, remapSprite, rgb } from "../art-remap.mjs";
+import { rgb } from "../art-remap.mjs";
 import { encodeRgbaPng } from "../hero-sheets/png.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -31,33 +25,12 @@ const FORMS = ["boulder", "pile of stones"];
 const TILE = 16;
 const COLUMNS = 8;
 
-/** DawnLike's fixed palette, mapped onto the role it plays in a rock. */
-const ROLES = {
-  "140c1c": "ink",
-  "452434": 0,
-  "30346d": 0,
-  "346524": 1,
-  "4d494d": 1,
-  "864d30": 1,
-  "6daa2c": 2,
-  "757161": 2,
-  "d37d2c": 2,
-  "6dc3cb": 3,
-  d3aa9a: 3,
-  d34549: 3,
-  dbd75d: 3,
-};
-
-const sources = {};
-for (const name of FORMS) {
-  const { data, width, height } = await loadDawnlike(
-    name,
-    path.join(root, ".cache/rock-art"),
-  );
-  if (width !== TILE || height !== TILE)
-    throw new Error(`${name}: expected ${TILE}x${TILE}, got ${width}x${height}`);
-  sources[name] = data;
-}
+const { vein } = JSON.parse(
+  fs.readFileSync(path.join(root, "src/frontend/src/data/survivalEcologyArt.json"), "utf8"),
+);
+const quarry = JSON.parse(
+  fs.readFileSync(path.join(root, "src/frontend/src/data/survivalQuarryArt.json"), "utf8"),
+);
 
 const cells = MATERIALS.length * FORMS.length;
 const rows = Math.ceil(cells / COLUMNS);
@@ -69,26 +42,33 @@ const forms = {};
 MATERIALS.forEach((material, materialIndex) => {
   const art = rockArt[material];
   if (!art) throw new Error(`${material}: missing from survivalRockArt.json`);
-  const ramp = [art.dark, art.shade, art.rock, art.light].map(rgb);
-  forms[material] = FORMS.map((name, form) => {
+  if (art.forms.length !== FORMS.length)
+    throw new Error(`${material}: expected one boulder and one pile`);
+  const palette = quarry.oreColors[material]
+    ? { ...quarry.oreRockPalette, ...quarry.oreColors[material] }
+    : {
+        d: art.dark,
+        s: art.shade,
+        r: art.rock,
+        h: art.light,
+        b: { coal: "#272934", stone: "#ab8c64" }[material] ?? vein[material].color,
+      };
+  forms[material] = art.forms.map((pattern, form) => {
     const index = materialIndex * FORMS.length + form;
-    const cell = remapSprite(sources[name], {
-      roles: ROLES,
-      fallback: ramp,
-      resolve: (role) => (role === "ink" ? INK : ramp[role]),
-    });
-    for (let y = 0; y < TILE; y++) {
+    const lines = pattern.trim().split(/\s+/);
+    const left = (index % COLUMNS) * TILE;
+    const top = Math.floor(index / COLUMNS) * TILE + TILE - 1 - lines.length;
+    if (lines.length >= TILE || lines.some((line) => line.length !== TILE))
+      throw new Error(`${material} ${FORMS[form]}: invalid dimensions`);
+    lines.forEach((line, y) => {
       for (let x = 0; x < TILE; x++) {
-        const s = (y * TILE + x) * 4;
-        if (!cell[s + 3]) continue;
-        const d = ((Math.floor(index / COLUMNS) * TILE + y) * sheetW +
-          (index % COLUMNS) * TILE + x) * 4;
-        sheet[d] = cell[s];
-        sheet[d + 1] = cell[s + 1];
-        sheet[d + 2] = cell[s + 2];
-        sheet[d + 3] = 255;
+        const key = line[x];
+        if (key === ".") continue;
+        if (!palette[key]) throw new Error(`${material}: unknown pixel ${key}`);
+        const offset = ((top + y) * sheetW + left + x) * 4;
+        sheet.set([...rgb(palette[key]), 255], offset);
       }
-    }
+    });
     return index;
   });
 });
@@ -124,6 +104,7 @@ if (process.argv.includes("--preview")) {
     .resize(sheetW * 6, sheetH * 6, { kernel: "nearest" })
     .png()
     .toBuffer();
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, preview);
   console.log(path.relative(root, out));
 }

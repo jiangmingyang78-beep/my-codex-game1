@@ -34,3 +34,4 @@
 2026-12-23｜frozen-brook-from-camp｜[pack file](handoffs/pack-frozen-brook-from-camp.md)
 2026-12-23｜art-ground｜[pack file](handoffs/pack-art-ground.md)
 2026-12-23｜art-trees｜[pack file](handoffs/pack-art-trees.md)
+2026-12-23｜art-rocks｜[pack file](handoffs/pack-art-rocks.md)
