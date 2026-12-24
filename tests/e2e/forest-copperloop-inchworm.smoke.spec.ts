@@ -47,7 +47,23 @@ test("Copperloop Inchworm arches along a pine twig without changing the expediti
   await page.clock.runFor(1600);
   expect(await loop()).toEqual(arch);
 
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // The map restarts requestAnimationFrame from the media change handler.
+  // The virtual clock is already paused by freezeBeforeLoad.
+  await expect(map).toBeInViewport();
+  const motion = await page.evaluateHandle(() => {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    return {
+      changed: new Promise<boolean>((resolve) => {
+        query.addEventListener("change", (event) => resolve(event.matches), { once: true });
+      }),
+    };
+  });
+  try {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    expect(await motion.evaluate(({ changed }) => changed)).toBe(false);
+  } finally {
+    await motion.dispose();
+  }
   const poses = new Set<string>();
   // The map paints every 125 ms. Sample inside each 400 ms pose as well
   // as at its boundary, keeping the same two full cycles.

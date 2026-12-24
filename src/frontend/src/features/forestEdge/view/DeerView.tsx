@@ -27,7 +27,7 @@ export function DeerView({ session }: { session: ForestSession }) {
     );
   }
   return (
-    <main className="forest" style={{ paddingBottom: "5rem" }}>
+    <main className="forest forest-deer">
       <header className="forest-heading">
         <h1>{t.title}</h1>
         <span>

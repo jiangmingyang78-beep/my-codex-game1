@@ -76,13 +76,19 @@ export function createRendererStructures(deps, links) {
       links.rect("#e5d3a7", x - 4, y - 12, 8, 2);
       links.rect("#557a72", x, y - 12, 1, 2);
     } else if (kind === "brazier") {
-      links.rect("#51474c", x - 7, y - 5, 14, 9);
-      links.rect("#9c8b7a", x - 7, y - 5, 14, 2);
-      links.rect("#75585a", x - 6, y - 2, 12, 4);
-      links.rect("#d58b61", x - 5, y - 4, 10, 2);
-      links.rect("#a0958c", x - 5, y + 1, 2, 4);
-      links.rect("#a0958c", x + 3, y + 1, 2, 4);
-      flame(x, y - 6, "#ffd383", 1.25);
+      const bowl = structureArt?.frame("brazier");
+      if (bowl) {
+        flame(x, y - 6, "#ffd383", 1.25);
+        ctx.drawImage(bowl, x - 8, y - 8);
+      } else {
+        links.rect("#51474c", x - 7, y - 5, 14, 9);
+        links.rect("#9c8b7a", x - 7, y - 5, 14, 2);
+        links.rect("#75585a", x - 6, y - 2, 12, 4);
+        links.rect("#d58b61", x - 5, y - 4, 10, 2);
+        links.rect("#a0958c", x - 5, y + 1, 2, 4);
+        links.rect("#a0958c", x + 3, y + 1, 2, 4);
+        flame(x, y - 6, "#ffd383", 1.25);
+      }
     } else if (kind === "emberBrazier") {
       links.rect("#242031", x - 8, y - 7, 16, 11);
       links.rect("#6c5355", x - 8, y - 7, 16, 2);

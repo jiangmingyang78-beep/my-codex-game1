@@ -42,7 +42,7 @@ export function bindInputGameControls(deps) {
   $("modeMenu").addEventListener("click", () => {
     if (getState().phase !== "menu") modeMenu();
   });
-  $("pause").addEventListener("click", togglePause);
+  bindPause($("pause"), deps.keys, getState, togglePause);
 
   function paintToggle(id, label, pressed) {
     const button = $(id);
@@ -107,6 +107,69 @@ export function bindInputGameControls(deps) {
   });
 
   return { updateAutoAttackButton, updateShakeButton };
+}
+
+// Secondary touches need not produce a click. Only supplement Pause when
+// a touch owns a direction; keyboard, mouse and primary taps keep native clicks.
+function bindPause(button, keys, getState, togglePause) {
+  const held = new Map();
+  for (const pad of document.querySelectorAll('[data-key^="arrow"]')) {
+    pad.addEventListener("pointerdown", (event) => {
+      if (
+        event.pointerType === "touch" &&
+        pad.hasPointerCapture(event.pointerId)
+      )
+        held.set(event.pointerId, pad.dataset.key);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+      pad.addEventListener(type, (event) => held.delete(event.pointerId));
+  }
+
+  let pending = null;
+  let handled = null;
+  const inside = (event) =>
+    button.contains(document.elementFromPoint(event.clientX, event.clientY));
+  button.addEventListener("pointerdown", (event) => {
+    handled = null;
+    if (
+      event.pointerType !== "touch" ||
+      event.isPrimary ||
+      getState().phase !== "play" ||
+      !Array.from(held.values()).some((key) => keys.has(key))
+    )
+      return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    pending = handled = event.pointerId;
+  });
+  button.addEventListener("pointermove", (event) => {
+    if (pending === event.pointerId && !inside(event)) pending = null;
+  });
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    button.addEventListener(type, (event) => {
+      if (pending === event.pointerId) pending = null;
+    });
+  }
+  window.addEventListener("blur", () => {
+    pending = null;
+    held.clear();
+  });
+  button.addEventListener("pointerup", (event) => {
+    if (pending !== event.pointerId) return;
+    pending = null;
+    if (getState().phase === "play" && inside(event)) togglePause();
+  });
+  button.addEventListener("click", (event) => {
+    // Consume only this gesture's compatibility click, including after a drag.
+    if (
+      handled !== null &&
+      (event.pointerId === handled || (!event.pointerType && event.detail > 0))
+    ) {
+      handled = null;
+      return;
+    }
+    togglePause();
+  });
 }
 
 /** @param {CampReach} campReach */
