@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798069761385,
+  "lastUpdate": 1798072809154,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2378,6 +2378,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.3590849999998227,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "e7dbc1e90ad3c608607ba1ac8bd0d8fe1c083a0b",
+          "message": "Merge pull request #152 from jiangmingyang78-beep/work/art-ground\n\n[Survival] Shade moss clearings and thread jade water through irregular banks",
+          "timestamp": "2026-12-23T19:13:35-05:00",
+          "tree_id": "532ac7bc7a7126b671118ffbe7410e24bc14fb2d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/e7dbc1e90ad3c608607ba1ac8bd0d8fe1c083a0b"
+        },
+        "date": 1798072808171,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 161.04296875,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 991.3291015625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.27085299999998824,
             "unit": "ms"
           }
         ]
