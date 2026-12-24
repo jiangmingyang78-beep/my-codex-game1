@@ -2,7 +2,7 @@ import { survivalCellKey } from "../systems/survival/survivalBiomes.ts";
 import { SIZE, clamp, hash } from "./config.js";
 import { makeCanvas } from "./terrainSprites.js";
 
-// Two rows per tile. The atlas is shared by the ground and feet passes.
+// Up to two rows per tile. Ground and feet share an immutable normal-map source.
 // Keep roots fixed and move the tips, as in dev-lab/meadow.js.
 const width = 24;
 const height = 20;
@@ -62,10 +62,12 @@ function createAtlas() {
 export function createGrassSea(ctx, windAt) {
   let atlas;
   const strips = [];
+  const rowsByY = new Map();
   let count = 0;
 
   function begin() {
     count = 0;
+    rowsByY.clear();
   }
 
   function add(tile, state, camp, getFoliage) {
@@ -78,15 +80,19 @@ export function createGrassSea(ctx, windAt) {
     if (builds[id] || plots[id] || groundItems[id]) return;
     if (state.elementGrid?.at(tx, ty)?.burning) return;
 
-    const f = state.reducedMotion ? null : getFoliage(tx, ty);
-    const wind = state.reducedMotion ? 0 : windAt(x, y) * 1.8;
-    const lean = clamp(Math.round(wind + (f?.x ?? 0)), -3, 3);
-    const press = Math.round((f?.press ?? 0) * 3);
     const band = Math.min(
       meadowBand(tx, ty),
       range < 13 ? 0 : range < 25 ? 1 : 2,
     );
-    for (let row = 0; row < 2; row++) {
+    if (range >= 25 && !band) return;
+    const f = state.reducedMotion ? null : getFoliage(tx, ty);
+    const wind = state.reducedMotion ? 0 : windAt(x, y) * 1.8;
+    const lean = clamp(Math.round(wind + (f?.x ?? 0)), -3, 3);
+    const press = Math.round((f?.press ?? 0) * 3);
+    const rows = band === 2 || range < 13 ? 2 : 1;
+    if (!rowsByY.has(ty)) rowsByY.set(ty, []);
+    const lineStrips = rowsByY.get(ty);
+    for (let row = 0; row < rows; row++) {
       const variant = Math.floor(hash(tx, ty, 87 + row) * 8);
       const column = variant * 3 + band;
       const line = press * 7 + lean + 3;
@@ -96,9 +102,11 @@ export function createGrassSea(ctx, windAt) {
       strips[count] ??= {};
       const s = strips[count];
       s.x = x - 4;
-      s.root = y + 7 + row * 8;
+      s.root =
+        y + 7 + (rows === 2 ? row * 8 : Math.floor(hash(tx, ty, 82) * 9));
       s.sx = sx;
       s.sy = sy;
+      lineStrips.push(s);
       count++;
     }
   }
@@ -124,30 +132,35 @@ export function createGrassSea(ctx, windAt) {
   function drawGrassFront(actor) {
     const ax = Math.round(actor.x);
     const ay = Math.round(actor.y);
-    for (let i = 0; i < count; i++) {
-      const { sx, sy, x, root } = strips[i];
-      if (
-        root <= ay ||
-        root >= ay + height + 5 ||
-        x >= ax + 7 ||
-        x + width <= ax - 7
-      )
-        continue;
-      const left = Math.max(x, ax - 7);
-      const top = Math.max(root - height + 1, ay - 3);
-      const w = Math.min(x + width, ax + 7) - left;
-      const h = Math.min(root, ay + 5) - top + 1;
-      ctx.drawImage(
-        atlas,
-        sx + left - x,
-        sy + height - 1 + top - root,
-        w,
-        h,
-        left,
-        top,
-        w,
-        h,
-      );
+    const last = Math.floor((ay + height + 4) / SIZE);
+    for (let ty = Math.floor(ay / SIZE); ty <= last; ty++) {
+      const row = rowsByY.get(ty);
+      if (!row) continue;
+      for (const s of row) {
+        const { sx, sy, x, root } = s;
+        if (
+          root <= ay ||
+          root >= ay + height + 5 ||
+          x >= ax + 7 ||
+          x + width <= ax - 7
+        )
+          continue;
+        const left = Math.max(x, ax - 7);
+        const top = Math.max(root - height + 1, ay - 3);
+        const w = Math.min(x + width, ax + 7) - left;
+        const h = Math.min(root, ay + 5) - top + 1;
+        ctx.drawImage(
+          atlas,
+          sx + left - x,
+          sy + height - 1 + top - root,
+          w,
+          h,
+          left,
+          top,
+          w,
+          h,
+        );
+      }
     }
   }
 

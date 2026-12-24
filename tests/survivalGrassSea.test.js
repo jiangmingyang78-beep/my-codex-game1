@@ -1,8 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createActorFoliageUpdate } from "@/survival/actorFoliageUpdate.js";
 import { createGrassSea, meadowBand } from "@/survival/grassSea.js";
 import { createTerrainField } from "@/survival/terrainField.js";
 import { survivalCellKey } from "@/systems/survival/survivalBiomes.ts";
+
+test("livestock leave pressure without adding render history to their save", () => {
+  const field = createTerrainField({});
+  const animal = Object.seal({ x: 39, y: 58 });
+  const state = { player: { x: 10, y: 10 }, survival: { animals: [animal] } };
+  const update = createActorFoliageUpdate({
+    getState: () => state,
+    mode: "survival",
+    foliageAround: field.foliageAround,
+  });
+  update(1 / 60);
+  assert.equal(field.getFoliage(2, 3), undefined);
+  for (let i = 0; i < 20; i++) {
+    animal.x += 7 / 60;
+    update(1 / 60);
+    field.stepFoliage(1 / 60);
+  }
+  assert.ok(field.getFoliage(2, 3).press > 1 / 6);
+  assert.deepEqual(Object.keys(animal), ["x", "y"]);
+});
 
 test("opposing footsteps leave pressure even when lateral impulses cancel", () => {
   const field = createTerrainField({});
@@ -43,7 +64,7 @@ test("strips share a bounded atlas, track pressure and only cover feet behind ro
   const tile = Object.freeze({ x: 0, y: 0, tx: 0, ty: 0, type: 1, biomeId: 0 });
   const survival = { plots: {}, builds: {}, groundItems: {} };
   const state = { survival, player: { x: 8, y: 8 } };
-  const camp = { x: 10, y: 10 };
+  const camp = { x: 3, y: 0 };
   const render = (source = tile, impulse = null) => {
     grass.begin();
     grass.add(source, state, camp, () => impulse);
@@ -74,7 +95,7 @@ test("strips share a bounded atlas, track pressure and only cover feet behind ro
   assert.deepEqual(render(tile, step), initial);
   for (const type of [0, 2, 4, 5, 6, 9]) assert.deepEqual(render({ ...tile, type }), []);
   assert.deepEqual(render({ ...tile, biomeId: 1 }), []);
-  assert.deepEqual(render({ ...tile, tx: 10, ty: 10 }), []);
+  assert.deepEqual(render({ ...tile, tx: camp.x, ty: camp.y }), []);
   for (const cells of Object.values(survival)) {
     cells[survivalCellKey(0, 0)] = true;
     assert.deepEqual(render(), []);

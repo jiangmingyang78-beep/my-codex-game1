@@ -56,4 +56,8 @@ test("meadow grass at the west camp exit bends underfoot and recovers", async ({
   }).toBe(true);
   await page.locator("#saveFarm").click();
   await expect(page.locator("#message")).toContainText("saved");
+  const savedPosition = await coordinates.innerText();
+  await page.reload();
+  await expect(coordinates).toHaveText(savedPosition);
+  await expect.poll(async () => (await read()).pressure).toBe(0);
 });
