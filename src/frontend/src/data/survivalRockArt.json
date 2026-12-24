@@ -1,89 +1,89 @@
 {
   "quartz": {
     "icon": "....o..... ...ohbo... ...ohbso.. .o.ohbso.. ohbohbso.. ohbsbbso.o .bbshbsobo ..bshbsobo ..osbbssso ...osssso. ....oooo..",
-    "rock": "#827887",
-    "shade": "#575568",
-    "dark": "#343443",
-    "light": "#fff2fc",
+    "rock": "#87839d",
+    "shade": "#50526c",
+    "dark": "#222739",
+    "light": "#fff5ec",
     "forms": [
-      "......h........ .....hbb....... .....hbb...h... ..h..hbb..hbb.. .hbb.hbsd.hbbs. .hbbsbbsd.hbbs. ..bbssbsd.bbsd. ..rbssbsdbbsdd. .rrrbsssbbssds. .rssrssrsrsssd. ..dssrrrsssdd.. ...ddddddddd...",
-      ".........h..... ...h....hbb.... ..hbb...hbb.... ..hbbs..hbb..h. ..hbbs..bbs.hbb h..bbss.bbsshbb hb.rbbsrbbssbbs .bbrbssrbssrbss .rrrbssrssrrssd ..rsrrrssssssd. ..ddssrssssdd.. ....ddddddd...."
+      ".......d........ ......hhr....... .....hhbrr...... .....hbbbr..d... ..hr.hbbbs.hs... .hbbrhbbbshbrs.. .hbbrhbbbsbbsd.. .rbbshbbsrbbsd.. ..rbsrbbssbsd... ..rssrrssssdrr.. .rrrsrhrrssrrsd. .hrrssrrrsssssd. .rrssssssddssd.. ..sssddsddddd... ....ddddddd.....",
+      ".....h.......... ....hbr......... ....hbrs........ ....hbbs..h..... ..hrhbbs.hbr.... .hbrsbbs.hbrs... .hbrsbrshbbrs... .rbrssrshbbsd... ..rsrhrrsbsdr... .hrrsrrsssrhrsd. .rrssdssdrrrssd. .sssdddsdssssd.. ..ddd...ddddd..."
     ]
   },
   "copper": {
     "icon": ".......ooo .....ohhbo ...ohhbbso .ohhbbbrso ohbbbrssso obbrshbso. .rshhbso.. .obbsoo... ..ooo.....",
-    "rock": "#99765e",
-    "shade": "#68505a",
-    "dark": "#40333e",
-    "light": "#ffcf88",
+    "rock": "#897468",
+    "shade": "#545668",
+    "dark": "#242a33",
+    "light": "#ffc178",
     "forms": [
-      "................ ........hhh..... .....hhhhlrr.... ....hllhjjrs.... ...hhrrjjibrs... ..hlhrjjibhrhs.. ..hhribmsrhhhs.. .hrrjjibrrhrrsd. .rrjjibrhrrrssd. .ssbmrrrssssdsd. ..dssssssdsddd.. ...dddddddddd...",
-      "................ .....hhh........ ....rrlhhhh..... ....srjjhllh.... ...srbijjrrhh... ..shrhbijjrhlh.. ..shhhrsmbirhh.. .dsrrhrrbijjrrh. .dssrrrhrbijjrr. .dsdssssrrrmbss. ..dddsdssssssd.. ...dddddddddd..."
+      "......hhhrr..... ....hlllhrhr.... ...hllhhjjbrs... ..hlhhhjibmrrs.. ..hhrjjimsrhhs.. .hrrjiimrrhrhsd. .hrjibmrrhjbssd. .rrbmrssjjbrssd. .rsssrhjibmsssd. .srsrriimssdsd.. ..sssssdddsdd... ....dddddddd....",
+      ".....lhh........ ....hllhr....... ...hhjjihs...... ...hrmbjir...... ...hrsmbjrs..... ..shhrsmbrsd.... ..srhhhrsrhhhs.. ..dsrjihshljirs. .hlrsmbirsrrbmd. .hrrssdmsrssssd. .sssdddsddssdd.. ..ddd..dd.ddd..."
     ]
   },
   "clay": {
     "icon": "..ooooo... .ohhbbbo.. .obrrsso.. ..ossoooo. .ohbbbhhbo ohbbrrrbso .osssssso. ..oooooo..",
-    "rock": "#a06857",
-    "shade": "#844f49",
-    "dark": "#523b45",
-    "light": "#efb28d",
+    "rock": "#996457",
+    "shade": "#674953",
+    "dark": "#2b2932",
+    "light": "#f6c695",
     "forms": [
-      "......rrrrr.... ....rhbbbbrs... ...rrrssssssd.. ..hbbbbbbrr.... ..rrrsssrrrss.. .rrrhbbbbbbrrs. hbbbbrrrssssssd rrssssrrrbbrrsd .ddddddddddddd.",
-      "...rrrr........ ..rhbbbr..rr... ..rrrsssrhbbr.. .rrhbbbrrssss.. hbbrrrsssrrr... .sssrrhbbbbbrr. .rhbbbrrrsssssd .rrsssssrrrrssd ..dddddddddddd."
+      ".....rhbbbbrr... ...rhbbbbbrrrs.. ..rbbrrrsssssd.. ..rsssrhhbbrrs.. .rhbbbbbbrrrssd. .bbbrrsssssssd.. .rrsssrhhbrrrs.. ..shbbbrrrssssd. .rbbrrsssrsssd.. .ssrrssssddsd... ..sddsdddddd.... ....dddddd......",
+      "....hbbbr....... ..rhbbbrrs...... ..rrrssssd...... ..srhbbrrs.rhbr. ..bbbrrssdrbbbr. ..rrrsssdsrrssd. .rhbbbrrsshbbbr. .bbbrrssrbrrrsd. .rrssssdssrssd.. .ssdddddssddd... ..ddd..dddd....."
     ]
   },
   "iron": {
     "icon": "....oooo.. ..ohhhhbo. .ohbbbbbro ohbbbbrsso obbbbrssso obbrrssrso .rssssrsso ..osrrsso. ...ooooo..",
-    "rock": "#766d70",
-    "shade": "#555465",
-    "dark": "#333646",
-    "light": "#e0e6de",
+    "rock": "#798999",
+    "shade": "#46546a",
+    "dark": "#232938",
+    "light": "#d2e3e5",
     "forms": [
-      "................ ........hhh..... .....hhhhlrr.... ....hllhrrrs.... ...hijrrsrrrs... ..hljimrsshrhs.. ..hhrjmsjrhhhs.. .hrrrbmijrhrrsd. .rrssrimjbrrssd. .ssssrrmmsssdsd. ..dssssssdsddd.. ...dddddddddd...",
-      "................ .....hhh........ ....rrlhhhh..... ....srrrhllh.... ...srrrsrrjih... ..shrhssrmijlh.. ..shhhrjsmjrhh.. .dsrrhrjimbrrrh. .dssrrbjmirssrr. .dsdsssmmrrssss. ..dddsdssssssd.. ...dddddddddd..."
+      ".......lhh...... .....hllhhrs.... ...hllhhrjirs... ..hhhrissjibs... ..hrjibsriimrs.. .hrriimsribrhrs. .hrsmbmrsmrjirs. .rrssmrshrrjibd. .rrhrsrssribmsd. .srrssssssbmssd. ..ssssddssdsdd.. ...dddsddddd.... .....ddddd......",
+      ".....hlhr....... ....hllhjs...... ...hihrrjis..... ...hibrsibs..... ...rimbsmmsd.... ..hrmmsrrhlhr... ..ssrrsshhrjir.. .hlhjissrrrjibd. .hrribmdsrsibmd. .rrsmmdssrssmsd. .sssdddrssddsd.. ..ddd..ddddd...."
     ]
   },
   "frostOre": {
     "icon": ".......ho. ..h...hbo. ..hb.hbs.. o..b.hbs.h hb.bsbs.hb .hbsbs.hbs ..hbsbbbs. ...bbsss.. ....bso... ....os....",
-    "rock": "#607a86",
-    "shade": "#405869",
-    "dark": "#293b50",
-    "light": "#dffff7",
+    "rock": "#568b98",
+    "shade": "#355667",
+    "dark": "#172d3e",
+    "light": "#e2fff2",
     "forms": [
-      "...........h... ..........hb... ....h....hbs... ....hb...hbs..h .h..hbs.hbs..hb .hb..bs.hbs.hbs ..hb.bshbs.hbs. ..hbsbbhbsbbs.. ...bbsbbbsbs... ...rbsbssbss... ..rrrssrrrsss.. ...dssrrsssdd.. .....dddddd....",
-      "...h........... ...hb.......... ....hb......h.. .h..hbs....hb.. .hb..hbs..hbs.. ..hb.hbs..hbs.h ..hbs.hbshbs.hb ...hbsbbshbshbs ....bbsbbsbbbs. ...rrsbssbbss.. ..rrrssrsrrsd.. ...dssrsssdd... .....ddddd....."
+      "..........h..... ..........hb.... ....h....hbr.... ....hb...hbr.... .h..hbr.hbrs..h. .hb.hbr.hbrs.hb. ..hbrbrhbrs.hbr. ..hbrbbhbrshbrs. ...hbrbbrshbrs.. ..rrbbrbrbbrs... ..hrssrbrssrrs.. .rrrsrsrssrrrsd. ..ssrrssdrsssd.. ...dssddsddd.... .....ddddd......",
+      "....h........... ....hb.......... ....hbr......... ..h.hbr...h..... ..hb.hbr.hb..... ..hbrhbrhbr..... ...hbrbbbrr..h.. ...rhbrbbrs.hb.. ..rrrbbrsr.hbr.. .hrssrrssshbrs.. .rrssshrrsbrsd.. .rssdrrrsssssd.. ..dd.sssddsdd... ......dddddd...."
     ]
   },
   "salt": {
     "icon": ".....ooooo .....ohhho .ooo.obbbo ohhhoobsso obbboossoo obssso.... .sssohhhho ..ooohbbbo ....obssso .....oooo.",
-    "rock": "#a39283",
-    "shade": "#776b71",
-    "dark": "#554d58",
-    "light": "#fff4db",
+    "rock": "#a68d7c",
+    "shade": "#636070",
+    "dark": "#272e39",
+    "light": "#fff7dc",
     "forms": [
-      ".....hhhh...... .....hbbbs..... .hhh.hbbbs..... .hbbsbbsss.hhh. .hbbssrrr..hbbs ..sssrhhhrrhbbs ..rrrhbbsrrbsss ..rsshbbssrsssd ...dsssssrrssd. ....ddddddddd..",
-      ".........hhh... ....hhh..hbbs.. ....hbbs.hbbs.. ....hbbssbsss.. .hhhhsssrrrsss. .hbbbrrrsshhhs. .hbbbssrrrhbbss ..ssssrrrshbbss ..rssssrssbsssd ...ddddddddddd."
+      ".....hhhhh...... .....hbbbrs..... .....hbbbrs..... .hhhhrbbbrs..... .hbbrssrrsshhh.. .hbbrsshhhhhbrs. .hbbrrrhbbbrbrs. .rrrssshbbbrrss. .rssrssrbbbrssd. ..rsssrsssrrsd.. ..ssdddssdsdd... ....dddddddd....",
+      ".........hhhh... ....hhhh.hbbrs.. ....hbbrshbbrs.. ....hbbrshbbrs.. ....rbbrsrrrrs.. .hhhhrrrsssssd.. .hbbrsssrhhhh... .hbbrsrrrhbbrs.. .hbbrsssrhbbrs.. .rrrssdsrrrssd.. ..sddd.ddssdd... ...dd...dddd...."
     ]
   },
   "coal": {
     "icon": "..ooo..... .ohbso.oo. obbbbsorbo obbsssobso .sssoosso. ..ohrrso.. .orbbssoo. .obbbssrbo ..osssbbso ...oooooo.",
-    "rock": "#595b6c",
-    "shade": "#343542",
-    "dark": "#1a1c29",
-    "light": "#828398",
+    "rock": "#555969",
+    "shade": "#373a48",
+    "dark": "#101724",
+    "light": "#9795a1",
     "forms": [
-      "....hrr...hr... ...rbbbs.rbbss. ..rbbbbsrbbbbs. .rrbbbbsrbbssd. .bbbsdddsbbss.. rrssdrhrrsssr.. rbbbsrbbsddrbbs .bbsssbbsdsbbbd ..dddddddddddd.",
-      ".......hrr..... ..hr..rbbbs.... .rbbssrbbbss... .bbbssbbbsd.hr. .bssdsbssddrbbs ..ddrhrrssrbbbs .rrrbbbsdsbbbss .bbbsbbssrsssd. ..ddddddddddd.."
+      ".....hrrrss..... ...hrrrssbbs.... ..rrrsssbbbrs... ..rssbbbsrhrrs.. .hrssbbrhrrssd.. .rssbbbrrssbbd.. .sbbbdsrssbbbsd. .bbddhrssbbssbd. .rhrrssbbdsrbsd. .rssbbbdbrssbd.. .sbbdddbsbbbd... ..bddssbbddd.... ....dddddd......",
+      "......hrr....... .....rrssb...... ...hrssbbsb..... ...rrsbbdrs..... ...ssbbdrssd.... ..sbbdrssbbd.... ..bdhrssbbdhrr.. .hrrssbbdrrsssb. .rrssbbdsssbbbd. .ssbbddrhrrbbd.. .bbddsrsssbdd... ..dd.sbbddd..... ......dd........"
     ]
   },
   "stone": {
-    "rock": "#987b58",
-    "shade": "#705743",
-    "dark": "#43383c",
-    "light": "#c3a67c",
+    "rock": "#79817e",
+    "shade": "#41505a",
+    "dark": "#1c2a32",
+    "light": "#ddc496",
     "forms": [
-      ".....hhrrr..... ...rrbbbrrss... ..rrbbbbrrrss.. .rrbbrrrrrrss.. .rrrssrrrssssd. .rssssrrsssssd. ..rssrsssssdd.. ...ddddddddd...",
-      "......hhrr..... .....rbbbrr.... ...rrbbrrrss... .rrbbrrrsssss.. .rrrsssrrrsssd. .rsssssrrsssssd ..rsssssssssdd. ...dddddddddd.."
+      "......rrhr...... ....rhhrhrr..... ...rhhrrrhrs.... ..rhrrrsrrrss... ..hrrrssrrrssd.. .rrrsssrrrsssd.. .hrrssrrrrsssd.. .rrssrrrssdrssd. .rssrrrssdsrrsd. .sssrsssdssrssd. .srrsssdssrssd.. ..sssddssssd.... ...dsdssddd..... .....dddd.......",
+      ".....rhhr....... ....rhrrrs...... ...rhrrrss...... ...rrrssrsd..... ...rrssrrsd..... ...rssrrssd..... ...sssrrsdrr.... ..rhrrssdhrss... .rhrrrssdrrssd.. .rrrsssdrrrssd.. .rssssdssrsssd.. .ssdddrssssd.... ..ddd..dddd....."
     ]
   }
 }
