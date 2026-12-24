@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798072809154,
+  "lastUpdate": 1798107807553,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2417,6 +2417,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.27085299999998824,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d296c0f76f9f8b5cbf1e3f8a1ac07b1c873cd7b1",
+          "message": "Merge pull request #162 from jiangmingyang78-beep/work/bow-audio-clock\n\ntest(survival): wait for bow playback to end before checking mute",
+          "timestamp": "2026-12-24T04:48:34-05:00",
+          "tree_id": "f4ddef67362c164d99ca9459ba5427479654c039",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/d296c0f76f9f8b5cbf1e3f8a1ac07b1c873cd7b1"
+        },
+        "date": 1798107806952,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.36328125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 988.6298828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.3453620000000228,
             "unit": "ms"
           }
         ]
