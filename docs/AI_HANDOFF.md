@@ -32,3 +32,4 @@
 2026-12-23｜survival-wiring-split｜[pack file](handoffs/pack-survival-wiring-split.md)
 2026-12-23｜camp-travel-contract｜[pack file](handoffs/pack-camp-travel-contract.md)
 2026-12-23｜frozen-brook-from-camp｜[pack file](handoffs/pack-frozen-brook-from-camp.md)
+2026-12-23｜survival-grass-sea｜[pack file](handoffs/pack-survival-grass-sea.md)

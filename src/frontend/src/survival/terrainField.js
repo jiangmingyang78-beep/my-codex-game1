@@ -23,14 +23,16 @@ export function createTerrainField({
     const key = foliageKey(tx, ty);
     let f = foliage.get(key);
     if (!f) {
-      f = { x: 0, v: 0 };
+      f = { x: 0, v: 0, press: 0 };
       foliage.set(key, f);
     }
     f.v += velocity;
+    f.press = Math.min(1, f.press + Math.abs(velocity) / 18);
   }
 
   function stepFoliage(dt) {
     if (!foliage.size) return;
+    const recovery = Math.exp(-2.4 * dt);
     const steps = dt > 0.03 ? 2 : 1;
     const h = dt / steps;
     for (const [key, f] of foliage) {
@@ -39,7 +41,9 @@ export function createTerrainField({
         f.x += f.v * h;
       }
       f.x = clamp(f.x, -5, 5);
-      if (Math.abs(f.x) < 0.03 && Math.abs(f.v) < 0.08) foliage.delete(key);
+      f.press *= recovery;
+      if (f.press < 0.02 && Math.abs(f.x) < 0.03 && Math.abs(f.v) < 0.08)
+        foliage.delete(key);
     }
   }
 
