@@ -1,6 +1,7 @@
 import { scopedSaveKey } from "@/core/saveMigration";
 import type { Form } from "@/timeline/types";
 import { campPanel } from "./campPanel";
+import type { Travel } from "./campTravel";
 import { namespace } from "./storage/manifest";
 import { worldText as t } from "./worldText";
 
@@ -111,7 +112,7 @@ type Hero = Extract<Form, { era: "past" }>["heroId"];
 export function controls(
   form: Form,
   heroes: { id: Hero; name: string }[],
-  travel: (target: Form) => void,
+  travel: Travel,
 ) {
   const bar = panel(false);
   const stop = (event: Event) => event.stopPropagation();
