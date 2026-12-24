@@ -1,17 +1,21 @@
 import { mechWeapon } from "@/core/features/flags";
-import type { Command, DeviceProgress, Form, Route } from "@/timeline/types";
+import type { Command, DeviceProgress, Form } from "@/timeline/types";
 import { requireUnlockedHero } from "@/timeline/validate";
-import { futureAdapter, prepareFuture } from "./futureAdapter";
+import {
+  type Destination,
+  campRoute,
+  resumeTravel,
+  stageTravel,
+} from "./campTravel";
 import { type LaunchIntent, worldUrl } from "./launchIntent";
 import { type LiveWorld, installWorld, loadMechanisms } from "./liveWorld";
-import { pastAdapter } from "./pastAdapter";
 import type { Shard } from "./storage/codecs";
 import { freezeSource } from "./storage/freeze";
 import { token } from "./storage/lock";
 import type { openWorld } from "./storage/world";
-import { checkpointCommands, descentFor } from "./worldActions";
+import { checkpointCommands } from "./worldActions";
 import { controls, failure, recent, worldMenu } from "./worldMenu";
-import { directory, inspect, shardFor } from "./worldSession";
+import { directory, inspect } from "./worldSession";
 
 type World = ReturnType<typeof openWorld>;
 type Preview = Extract<ReturnType<World["target"]>, { status: "preview" }>;
@@ -55,13 +59,9 @@ export async function startWorld(shard: Shard, intent: Intent) {
       return false;
     }
     world = catalog.open(id);
-    let state = world.load();
-    if (state.blocked) throw new Error("damaged pending transaction");
-    if (intent.kind === "continue" && intent.transfer) {
-      const { txId, ticket, expectedRev } = intent.transfer;
-      const result = world.target(txId, ticket, expectedRev);
-      if (result.status === "preview") preview = result;
-    } else if (state.pending) state = await world.abort(state.pending);
+    const arrival = await resumeTravel(world, intent);
+    preview = arrival.preview;
+    const state = arrival.state;
     const { current, raw } = state;
     if (!current && !fresh) throw new Error("world not found");
     const dest = preview?.shard ?? current?.active ?? "survival";
@@ -177,13 +177,19 @@ function mount(
     controls(
       form,
       heroes,
-      (target) => void travel(target, snapshot).catch(live.fail),
+      (target, destination) =>
+        void travel(target, snapshot, destination).catch(live.fail),
     );
     release();
     live.frozen = false;
   }
-  async function travel(target: Form, snapshot: () => string) {
+  async function travel(
+    target: Form,
+    snapshot: () => string,
+    destination?: Destination,
+  ) {
     if (live.frozen) return;
+    const route = campRoute(form, target);
     if (target.era === "past")
       requireUnlockedHero(target, device(), world.canResumePast);
     live.frozen = true;
@@ -193,45 +199,14 @@ function mount(
     await queue;
     if (failed) return;
     await persist(source);
-    const { current } = world.load();
-    if (!current || current.rev !== rev) throw new Error("stale checkpoint");
-    const next = shardFor[target.era];
-    let candidate: string;
-    if (current.shards[next]) candidate = world.exportShard(next);
-    else if (target.era === "future") candidate = futureAdapter.create();
-    else if (target.era === "past") candidate = pastAdapter.create(target);
-    else throw new Error("missing camp");
-    if (target.era === "future")
-      candidate = prepareFuture(candidate, live.journal, live.presentDay);
-    inspect(next, candidate, target);
-    const txId = token();
-    let route: Route;
-    if (form.era === "present" && target.era !== "present")
-      route = { activeForm: form, targetForm: target };
-    else if (form.era !== "present" && target.era === "present")
-      route = { activeForm: form, targetForm: target };
-    else throw new Error("invalid route");
-    const result = await world.write(
-      {
-        kind: "transfer",
-        shard: next,
-        txId,
-        expectedRev: rev,
-        descent: descentFor(current, route, txId),
-      },
-      candidate,
+    await stageTravel(
+      world,
+      live,
+      route,
+      rev,
+      (url) => location.assign(url),
+      destination,
     );
-    if (result.status !== "staged") throw new Error("not staged");
-    const url = worldUrl(next, id);
-    url.searchParams.set("txId", txId);
-    url.searchParams.set("ticket", result.ticket);
-    url.searchParams.set("expectedRev", String(rev));
-    try {
-      location.assign(url);
-    } catch (error) {
-      await world.abort(result.ticket);
-      throw error;
-    }
   }
   const loaded = world.load();
   const live: LiveWorld = {

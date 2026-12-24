@@ -1,25 +1,13 @@
 /**
- * Builds src/frontend/src/assets/survival/tree-sprites.png from DawnLike trees.
- *
- * DawnLike draws every tree as a 16x16 tile on a fixed DB16-style palette. The
- * game draws a 32x32 tree with four independent sway bands, so this tool
- * remaps each source sprite onto its biome's five-tone tree ramp from
- * survivalTerrain.json, re-inks the outline with the art-style outline, scales
- * it 2x with nearest neighbours, and splits it into a trunk band plus three
- * canopy bands.
- *
- * Usage: node tools/tree-art/build.mjs [--preview]
+ * Survival trees, native 32px drawings. Run pnpm assets:trees [--preview].
+ * The previous DawnLike import is credited in tree-sprites.LICENSE.txt.
+ * These new branch profiles and leaf stamps use no imported sprite pixels.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import {
-  INK,
-  loadDawnlike,
-  remapSprite,
-  rgb,
-} from "../art-remap.mjs";
+import { INK, rgb } from "../art-remap.mjs";
 import { encodeRgbaPng } from "../hero-sheets/png.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -30,160 +18,151 @@ const terrain = JSON.parse(
   ),
 );
 
-/** DawnLike file names, without the .png extension. */
-const SHAPES = {
-  lightOak: "light oak nw ne sw se",
-  darkOak: "dark oak nw ne sw se",
-  bareOak: "bare oak nw ne sw se",
-  lightSnowyOak: "light snowy oak nw ne sw se",
-  darkSnowyBareOak: "dark snowy bare oak nw ne sw se",
-  darkPine: "dark pine nw ne sw se",
-  barePine: "bare pine nw ne sw se",
-  blizzard: "blizzard tree_0",
-  witheredBlizzard: "withered blizzard tree_0",
-  evil: "evil tree_0",
-  maelstrom: "maelstrom tree_0",
-};
-
-/** One shape per biome, in SURVIVAL_BIOMES order. */
-const BIOME_SHAPES = [
-  "lightOak", // 0 The meadow
-  "darkOak", // 1 The Meereen
-  "darkSnowyBareOak", // 2 The frozen swamp
-  "bareOak", // 3 Windworn Rocky Slope
-  "blizzard", // 4 Extremely cold
-  "darkPine", // 5 Deep cedars
-  "barePine", // 6 Ashes of the ground
-  "lightSnowyOak", // 7 Hanaya
-  "maelstrom", // 8 The fungus
-  "lightOak", // 9 Willowbraid Delta
-  "evil", // 10 Lamploom Hollows
-  "witheredBlizzard", // 11 Glasswind Ridge
-];
-
-const VARIANTS = [
-  { mirror: false, lean: 0 },
-  { mirror: true, lean: 0 },
-  { mirror: false, lean: 1 },
-  { mirror: true, lean: 1 },
-];
-
-const TILE = 16;
-const SCALE = 2;
-const CELL = TILE * SCALE;
+const CELL = 32;
 const BANDS = 4;
 const COLUMNS = 16;
+const BIOME_SHAPES = [
+  "oak", "cedar", "bog", "bare", "frost", "pine",
+  "ash", "bloom", "fungus", "willow", "thorn", "rime",
+];
 
-/** DawnLike's fixed palette, mapped onto the role it plays in a tree. */
-const ROLES = {
-  "140c1c": "ink",
-  "452434": 0,
-  "30346d": 0,
-  "4d494d": 1,
-  "346524": 1,
-  "757161": 2,
-  "6daa2c": 3,
-  "8696a2": 3,
-  dbd75d: 4,
-  "6dc3cb": 4,
-  d3aa9a: 4,
-  d34549: 4,
-  "597dcf": 1,
-  "864d30": "bark2",
-  d37d2c: "bark3",
-};
+// Each tier has an outer bough and a shorter counterweight. Coordinates are
+// the attachment points under the leaf pads, from lowest bough to leader.
+const VARIANTS = [
+  [[8, 20], [24, 18], [20, 13], [8, 11], [14, 8]],
+  [[23, 21], [9, 17], [24, 14], [13, 12], [19, 9]],
+  [[8, 19], [21, 20], [24, 12], [12, 14], [11, 7]],
+  [[23, 18], [9, 21], [9, 13], [19, 14], [17, 7]],
+];
 
-async function loadSource(name) {
-  const { data, width, height } = await loadDawnlike(
-    name,
-    path.join(root, ".cache/tree-art"),
-  );
-  if (width !== TILE || height !== TILE)
-    throw new Error(`${name}: expected ${TILE}x${TILE}, got ${width}x${height}`);
-  return data;
-}
+// Digits select the five-tone biome ramp. The broken lower edges leave
+// slivers of sky visible between the separate shelves of needles.
+const cloud = [
+  ".....4433.....",
+  "...343323.33..",
+  "..4322223322..",
+  ".322211221112.",
+  "22212001121112",
+  ".1000..100001.",
+  "00......0..0..",
+];
+const needles = [
+  ".....43.......",
+  "....43323..3..",
+  "..332221232...",
+  ".421112211123.",
+  "21001111101122",
+  "0..00.01..001.",
+  "......0......0",
+];
+const tuft = [
+  "...43....",
+  "..32233..",
+  ".3211222.",
+  "211011112",
+  "0.00.00.1",
+];
+const cap = [
+  "....44433.....",
+  "..44333223....",
+  ".33223222233..",
+  "3222222122123.",
+  "11111111111111",
+  ".000100001000.",
+];
 
-/** Recolors one 16x16 sprite onto a biome ramp; the outline becomes the spec ink. */
-function remap(source, rampHex) {
-  const ramp = rampHex.map(rgb);
+// Draw branches behind the three independently moving bands, so the
+// silhouette can flex at high wind without tearing the trunk into strips.
+function drawTree(shape, palette, variant) {
+  const layers = Array.from({ length: BANDS }, () => Buffer.alloc(CELL * CELL * 4));
+  const ramp = palette.map(rgb);
   const bark = terrain.barkPalette.map(rgb);
-  return remapSprite(source, {
-    roles: ROLES,
-    fallback: ramp,
-    resolve: (role) => {
-      if (role === "ink") return INK;
-      if (role === "bark2") return bark[2];
-      if (role === "bark3") return bark[3];
-      return ramp[role];
-    },
-  });
-}
+  function dot(band, x, y, color) {
+    if (x < 1 || y < 1 || x >= CELL - 1 || y >= CELL - 1)
+      throw new RangeError(`${shape}/${variant}: pixel outside cell at ${x},${y}`);
+    layers[band].set([...color.slice(0, 3), 255], (y * CELL + x) * 4);
+  }
 
-const opaqueAt = (data, x, y) => data[(y * TILE + x) * 4 + 3] > 0;
-
-function rowCounts(data) {
-  return Array.from({ length: TILE }, (_, y) => {
-    let n = 0;
-    for (let x = 0; x < TILE; x++) if (opaqueAt(data, x, y)) n++;
-    return n;
-  });
-}
-
-/** The narrowest row in the lower half is the neck between canopy and trunk. */
-function trunkRow(counts) {
-  let best = 10;
-  for (let y = 9; y < TILE - 1; y++) if (counts[y] < counts[best]) best = y;
-  return best;
-}
-
-/** Cuts a band edge on the sparsest row near the requested split. */
-function cutNear(counts, target, lo, hi) {
-  let best = Math.max(lo, Math.min(hi, target));
-  for (let y = Math.max(lo, target - 1); y <= Math.min(hi, target + 1); y++)
-    if (counts[y] < counts[best]) best = y;
-  return best;
-}
-
-/** Splits a sprite into trunk + three canopy bands, top band last. */
-function splitBands(data, counts) {
-  const top = counts.findIndex((n) => n > 0);
-  const neck = trunkRow(counts);
-  const height = neck - top;
-  const cutA = cutNear(counts, top + Math.round(height / 3), top + 2, neck - 4);
-  const cutB = cutNear(counts, top + Math.round((height * 2) / 3), cutA + 2, neck - 2);
-  return [
-    { y0: neck, y1: TILE },
-    { y0: cutB, y1: neck },
-    { y0: cutA, y1: cutB },
-    { y0: 0, y1: cutA },
-  ];
-}
-
-/** Nearest-neighbour 2x scale of one horizontal slice of a sprite. */
-function scaleBand(data, y0, y1, { mirror, lean }, band) {
-  const cell = Buffer.alloc(CELL * CELL * 4);
-  const offset = band === 0 ? 0 : lean * SCALE;
-  for (let y = y0; y < y1; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const s = (y * TILE + x) * 4;
-      if (!data[s + 3]) continue;
-      const dx = (mirror ? TILE - 1 - x : x) * SCALE + offset;
-      const dy = y * SCALE;
-      for (let yy = 0; yy < SCALE; yy++) {
-        for (let xx = 0; xx < SCALE; xx++) {
-          const tx = dx + xx;
-          const ty = dy + yy;
-          if (tx < 0 || ty < 0 || tx >= CELL || ty >= CELL) continue;
-          const d = (ty * CELL + tx) * 4;
-          cell[d] = data[s];
-          cell[d + 1] = data[s + 1];
-          cell[d + 2] = data[s + 2];
-          cell[d + 3] = 255;
-        }
+  function stroke(points, color, width = 1) {
+    for (let j = 1; j < points.length; j++) {
+      const [x, y] = points[j - 1];
+      const [dx, dy] = [points[j][0] - x, points[j][1] - y];
+      const steps = Math.max(1, Math.abs(dx), Math.abs(dy));
+      for (let i = 0; i <= steps; i++) {
+        const px = x + Math.round(dx * i / steps);
+        const py = y + Math.round(dy * i / steps);
+        for (let k = 0; k < width; k++) dot(0, px + k, py, color);
       }
     }
   }
-  return cell;
+
+  const pine = shape === "pine" || shape === "frost";
+  const bare = shape === "bare" || shape === "ash" || shape === "rime";
+  const [low, far, mid, near, high] = VARIANTS[variant].map(([x, y], i) => {
+    const taper = pine ? [0, 1, 3, 4, 5][i] : 0;
+    return [x + Math.sign(16 - x) * taper, y];
+  });
+  const bend = pine ? 0 : [-2, 2, 3, -3][variant];
+  const stem = [[15, 29], [15 + bend, 24], [15 - bend, 18], [16, 14], high];
+  stroke(stem, INK, 3);
+  stroke(stem.slice(0, 3).map(([x, y]) => [x - 1, y]), INK, 5);
+  stroke(stem.slice(0, 3), bark[1], 2);
+  stroke(stem.slice(0, 2), bark[2]);
+  stroke([[15, 28], [12, 30], [9, 30]], INK);
+  stroke([[16, 27], [20, 30], [22, 30]], INK);
+  stroke([[16, 28], [15, 29], [13, 30]], INK, 2);
+  stroke([[15 + bend, 24], [15, 27], [14, 28], [11, 29]], bark[2]);
+  stroke([[16, 27], [18, 29]], bark[1]);
+  dot(0, 15 + bend, 23, bark[3]);
+
+  for (const [i, tip] of [low, far, mid, near, high].entries()) {
+    const [x, y] = tip;
+    const side = x < 16 ? -1 : 1;
+    const base = i < 2 ? [15 + bend, 23] : i < 4 ? stem[2] : stem[3];
+    const elbow = [x - 3 * side, y + 2];
+    stroke([base, elbow, tip], INK, 2);
+    stroke([elbow, [x + 3 * side, y], [x + 5 * side, y - 3]], INK);
+    if (i < 2) stroke([base, elbow], bark[1]);
+    if (bare || shape === "thorn" || shape === "bog") {
+      stroke([tip, [x + side, y - 4], [x - side, y - 6]], INK);
+      stroke([[x, y - 3], [x + 3 * side, y - 5]], INK);
+    }
+
+    const band = 1 + Math.floor(i / 2);
+    const small = bare || (pine && i >= 3) || (i === 1 && variant !== 2)
+      || (i === 3 && variant % 2 === 1) || (shape === "bog" && i !== 4);
+    const pad = shape === "fungus" ? cap : small ? tuft
+      : pine || shape === "cedar" || shape === "thorn" ? needles : cloud;
+    const width = pad[0].length;
+    const left = Math.max(2, Math.min(CELL - width - 2, x - Math.floor(width / 2)));
+    const top = y - pad.length + 1;
+    const flip = (variant + i) % 2 === 1;
+    for (const [row, line] of pad.entries()) {
+      for (const [col, c] of [...line].entries()) {
+        if (c === ".") continue;
+        const px = left + (flip ? line.length - 1 - col : col);
+        const py = top + row;
+        if (bare && row > (shape === "rime" ? 2 : 1)) continue;
+        const shade = Math.max(0, Number(c) - (i === 1 || i === 3 ? 1 : 0));
+        if (!col || line[col - 1] === ".") dot(band, px + (flip ? 1 : -1), py, INK);
+        if (line[col + 1] === "." || col === line.length - 1) dot(band, px + (flip ? -1 : 1), py, INK);
+        if (!pad[row + 1] || pad[row + 1][col] === ".") dot(band, px, py + 1, INK);
+        dot(band, px, py, ramp[shade]);
+      }
+    }
+    if (shape === "willow" || shape === "bog") {
+      for (let k = 0; k < 3; k++) {
+        for (let h = 0; h < 3 + (i + k * 2 + variant) % 4; h++) {
+          dot(band, x + side * (k * 2 - 1), y + h - 1, ramp[h % 3]);
+        }
+      }
+    }
+    if (shape === "ash") stroke([tip, [x - 3 * side, y - 4]], INK);
+    if (shape === "bloom" || shape === "thorn") {
+      dot(band, x + side, top + 1, rgb(shape === "bloom" ? "#f0a6b8" : "#d1abbf"));
+    }
+  }
+  return layers;
 }
 
 function blitCell(sheet, sheetW, cell, column, row) {
@@ -199,10 +178,6 @@ function blitCell(sheet, sheetW, cell, column, row) {
     }
   }
 }
-
-const sources = {};
-for (const name of new Set(Object.values(SHAPES))) sources[name] = await loadSource(name);
-
 const treesPerBiome = VARIANTS.length;
 const treeCount = BIOME_SHAPES.length * treesPerBiome;
 const cells = treeCount * BANDS;
@@ -210,27 +185,14 @@ const rows = Math.ceil(cells / COLUMNS);
 const sheetW = COLUMNS * CELL;
 const sheetH = rows * CELL;
 const sheet = Buffer.alloc(sheetW * sheetH * 4);
-const report = [];
 
 BIOME_SHAPES.forEach((shape, biome) => {
-  const source = sources[SHAPES[shape]];
-  const remapped = remap(source, terrain.treePalettes[biome]);
-  const counts = rowCounts(remapped);
-  const bands = splitBands(remapped, counts);
-  VARIANTS.forEach((variant, v) => {
-    const tree = biome * treesPerBiome + v;
-    bands.forEach((band, b) => {
-      const index = tree * BANDS + b;
-      blitCell(
-        sheet,
-        sheetW,
-        scaleBand(remapped, band.y0, band.y1, variant, b),
-        index % COLUMNS,
-        Math.floor(index / COLUMNS),
-      );
+  VARIANTS.forEach((_, v) => {
+    const layers = drawTree(shape, terrain.treePalettes[biome], v);
+    layers.forEach((layer, band) => {
+      blitCell(sheet, sheetW, layer, v * BANDS + band, biome);
     });
   });
-  report.push(`${biome} ${shape} trunk=${bands[0].y0} bands=${bands.map((b) => `${b.y0}-${b.y1}`).join(",")}`);
 });
 
 const png = encodeRgbaPng(sheetW, sheetH, sheet);
@@ -264,7 +226,6 @@ fs.writeFileSync(
   metadata,
 );
 
-console.log(report.join("\n"));
 console.log(
   `${path.relative(root, assetPath)} ${sheetW}x${sheetH}, ${treeCount} trees, ${cells} cells`,
 );
@@ -276,6 +237,7 @@ if (process.argv.includes("--preview")) {
     .resize(sheetW * 2, sheetH * 2, { kernel: "nearest" })
     .png()
     .toBuffer();
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, preview);
   console.log(path.relative(root, out));
 }

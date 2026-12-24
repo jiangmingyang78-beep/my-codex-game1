@@ -69,10 +69,10 @@ export function createSurvivalShoreArt(
 
   const shoreline = {
     grass: stamps(
-      { w: "#214761", d: "#423b32", s: "#72533d", r: "#ad895b", h: "#8fa66a" },
+      { w: "#164748", d: "#253735", s: "#58503a", r: "#9d834c", h: "#a4bd62" },
       [
-        "dsdddssddsddddsd ssrsssrrssrsrsss .hh..r..h..r.h.. ..h.....h.......",
-        "ddsdddsdsdddssdd rsssrssssrrssrss .r.h.h..rh...h.. ...h........h...",
+        "ddwwdddsddwwddsd srddssrrssdddsrs .hsshr..hrrshh.. ..rh.....hh.....",
+        "dsdddwwwsdddsddd rrssdddssrrssrsh .hhrrssh.h...hr. ...h.hr.......h.",
       ],
       "sdwwww hsdwww .rsdww ..hsdw ....sd .....h",
       "....sd ...hsr ....rh .....h",
@@ -111,7 +111,7 @@ export function createSurvivalShoreArt(
   ) {
     const banks = edge.open & ~edge.water;
     const along = (frame * 3 + variant * 2) % 13;
-    g.fillStyle = "#79afc0";
+    g.fillStyle = "#93d4ba";
     for (const side of SIDES) {
       const bit = 1 << side;
       if (!(banks & bit)) continue;

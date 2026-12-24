@@ -86,3 +86,25 @@
     order: -1;
   }
 }
+
+/* Reserve the wider thumb group plus two 8px gaps on both sides.
+   The short-screen direction row is 4 × 44px + 3 × 2px wide. */
+body:has(> [data-world-menu] > [data-past-anchor]) {
+  --past-thumb-space: 312px;
+}
+
+@media (max-height: 265px) {
+  body:has(> [data-world-menu] > [data-past-anchor]) {
+    --past-thumb-space: 396px;
+  }
+}
+
+body:has(> [data-world-menu] > [data-past-anchor]) .adventure-touch-controls {
+  bottom: calc(var(--past-strip) + 8px);
+}
+
+@media (max-width: 539px) {
+  body:has(> [data-world-menu] > [data-past-anchor]) .adventure-touch-controls {
+    bottom: calc(var(--past-strip) + 60px);
+  }
+}
