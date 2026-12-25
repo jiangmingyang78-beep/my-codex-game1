@@ -9,6 +9,23 @@ import {
 import { checkMechWeapons } from "@/core/schema/mechWeapons";
 import { echoView } from "@/timeline/projections/visualEchoes";
 
+// Inherit only narrative metadata, never events, identities or gameplay.
+function resolveExperience(value, path, tables, directories, report) {
+  if (Array.isArray(value)) return value.map((row, i) =>
+    resolveExperience(row, path + "[" + i + "]", tables, directories, report));
+  if (!value || typeof value !== "object" || !Object.hasOwn(value, "experienceRef")) return value;
+  const ref = value.experienceRef;
+  const parent = tables.get(ref);
+  if (typeof ref !== "string" || !directories.get(ref.split("/")[0])?.includes(ref) ||
+      !parent || typeof parent !== "object" || Array.isArray(parent) ||
+      Object.hasOwn(parent, "experienceRef") || parent.era !== value.era) {
+    report(new DataIssue(path + ".experienceRef", "expected a same-era experience with direct metadata"));
+    return value;
+  }
+  const { eraQuestion, crossEraEcho, humanTrace } = parent;
+  return { eraQuestion, crossEraEcho, humanTrace, ...value };
+}
+
 const domains = ["abilities", "forms", "landmarks", "traceGraph"];
 
 // Keep the inventory independent of parsing and schema dispatch. A read failure
@@ -49,8 +66,7 @@ export function readDataDirectory(root) {
   return { directories, tables, errors };
 }
 
-// Constitution C5 and roadmap F0 specify shared metadata only. Do not close
-// the payload to domain-specific fields or require an undocumented ID.
+// F0 metadata may be declared once on a containing experience (v1.2 C5/C9).
 const era = oneOf("past", "present", "future");
 function metadata(value, path, report) {
   const row = record(value, path);
@@ -92,8 +108,8 @@ export function validateContent(snapshot, echoes = echoView({}), previous) {
         files.set(path, { parsed: false, schema: "NOT_RUN" });
         continue;
       }
-      const value = tables.get(path);
       const before = errors.length;
+      const value = resolveExperience(tables.get(path), path, tables, directories, report);
       const many = Array.isArray(value);
       const rule = many ? list(metadata, 1) : metadata;
       checkData(() => rule(value, path, report), report);
@@ -169,6 +185,7 @@ function checkLighthouse(snapshot, report) {
   }, report);
 }
 
+// These two shipping forms have no combat implementation. This is a build contract, not C7.
 function checkForm(snapshot, report, id, layer, pastSpecies) {
   const path = `forms/${id}.json`;
   const disabled = (value, key) => {

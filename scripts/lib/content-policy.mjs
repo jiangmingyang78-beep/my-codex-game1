@@ -36,6 +36,13 @@ const completion = words(`
   endingcondition endingconditions endingwhen victoryif winif passwhen passcondition
   clearwhen clearcondition unlockending stageclearcondition successcondition completionrule
 `);
+// Only a local outcome can end in combat alone. Story fields always keep C2.
+const localKinds = words("encounter dungeonrun challenge minigame sidequest combat");
+const localKeys = words(`
+  completion completioncondition completionconditions completionrule completewhen completeif
+  winrule wincondition winconditions winwhen winif win victory victorycondition victoryconditions
+  victoryrule victorywhen victoryif passwhen passcondition clearwhen clearcondition successcondition
+`);
 const goals = words("ending endings stage stages finale victory maingoal stagegoal win");
 const combat = words("kill kills killcount defeat defeated bossdead bossdefeated defeatboss");
 const conditions = words(`
@@ -106,7 +113,7 @@ const animals = words("animal animals wildlife animalform");
 const animalReferences = words("observation reference filter");
 const animalKinds = words("bird wolf deer animal wildlife animalform");
 const attacks = words(`
-  attackinputs damageoutput damagedone attack attacks attackinput canattack attackdamage
+  attackkey attackinputs damageoutput damagedone attack attacks attackinput canattack attackdamage
   dealdamage damage damagedealt inflictdamage damageinput
 `);
 const felling = words(`
@@ -231,7 +238,12 @@ export function lintContent(files, previous = () => undefined) {
     const inverted = Boolean(negates(value, predicateNames(value)));
     const decline = ctx.decline || (!inverted && (names.some(x => degraded.has(x)) || value.degraded === true)) ||
       triggerFields.some(([, v]) => hasDecline(v, inverted));
-    const noncombat = ctx.noncombat || (era === "future" && (form || animal));
+    const deer = [value.id, value.type, value.species, value.kind, value.form, value.form?.id,
+      value.form?.species].some(x => token(x) === "deer");
+    const playerForm = form || value.form != null || token(value.category) === "animalform";
+    const noncombat = ctx.noncombat || (playerForm && deer) || /^forms\/(?:.*\/)?deer\.json(?:\[|$)/i.test(path);
+    const local = !ctx.goal && !goal && !ctx.story && !value.revealId && !value.coreReveal &&
+      [value.kind, value.type].some(x => localKinds.has(token(x)));
     const causes = new Set(ctx.causes);
     collectCauses(value, causes);
     const writing = names.some(x => scoreKinds.has(x) || writes.has(x));
@@ -245,7 +257,8 @@ export function lintContent(files, previous = () => undefined) {
       if ((!layout && moral(key)) || (key === "good" && typeof child === "number") ||
           (semantic && (scorePath(child) || id === "good" && scoreKinds.has(key))))
         fail(at, "C1: evaluative score");
-      if ((completion.has(key) || (goal && conditions.has(key) && !names.some(x => any.has(x)))) &&
+      const localOutcome = local && localKeys.has(key);
+      if (!localOutcome && (completion.has(key) || (goal && conditions.has(key) && !names.some(x => any.has(x)))) &&
           !requiresWitness(child)) fail(at, "C2: completion path lacks understanding or repair");
 
       // Invert only this rule for else. An enclosing degradation still applies.
@@ -255,7 +268,7 @@ export function lintContent(files, previous = () => undefined) {
       if (badState && terminal.has(key) && active(child))
         fail(at, "C6: degradation cannot cause death or forced failure");
       if (noncombat && attacks.has(key) && active(child))
-        fail(at, "C7: future forms cannot attack or deal damage");
+        fail(at, "C7: deer form cannot attack or deal damage");
       if (key === "crosseraecho" || key === "echokey" || key === "echo") {
         for (const cause of causes) register(cause, child, at);
       }
@@ -268,7 +281,8 @@ export function lintContent(files, previous = () => undefined) {
       visit(child, at, {
         layout: key === "layout", era, decline: badState, noncombat, causes: nestedCauses,
         effect: effectFields.has(key) || key === "else" || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
-        goal: goals.has(key), animal: animals.has(key), form: key === "form",
+        story: ctx.story || goal || (!localOutcome && (completion.has(key) || goals.has(key))),
+        goal: !localOutcome && goals.has(key), animal: animals.has(key), form: key === "form" || key === "forms",
         copy: copy.has(key) || (ctx.root && path.startsWith("traceGraph/") && traceCopy.has(key)) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)) ||
           (["forms/wolf.json.traces", "forms/bird.json.traces"].includes(path) && (key === "past" || key === "future")),
       }, prior?.[field]);
