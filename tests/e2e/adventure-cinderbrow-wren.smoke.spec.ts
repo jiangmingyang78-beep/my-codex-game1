@@ -50,6 +50,35 @@ function actor(page: Page) {
 	});
 }
 
+// Each hop lasts 0.3 game seconds. Sample every scene update so polling
+// from the test process cannot miss a short pose between observations.
+async function expectVisibleHop(page: Page) {
+	const observed = await page.evaluate((target) => {
+		const sprite = Reflect.get(window, "cottageWren");
+		const events = sprite.scene.events;
+		return new Promise<string | null>((resolve) => {
+			const finish = (key: string | null) => {
+				clearTimeout(timeout);
+				events.off("postupdate", sample);
+				resolve(key);
+			};
+			const sample = () => {
+				const camera = sprite.scene.cameras.main;
+				if (
+					sprite.texture.key === target &&
+					camera.worldView.contains(sprite.x, sprite.y) &&
+					sprite.willRender(camera)
+				) {
+					finish(sprite.texture.key);
+				}
+			};
+			const timeout = setTimeout(() => finish(null), 15_000);
+			events.on("postupdate", sample);
+		});
+	}, hop);
+	expect(observed).toBe(hop);
+}
+
 test("An original daytime wren scouts the cottage and does not enter a save or Eternal", async ({
 	page,
 }, info) => {
@@ -64,9 +93,7 @@ test("An original daytime wren scouts the cottage and does not enter a save or E
 			rendered: true,
 			interactive: false,
 		});
-	await expect
-		.poll(async () => (await actor(page))?.key, { timeout: 15_000 })
-		.toBe(hop);
+	await expectVisibleHop(page);
 	await page
 		.locator("canvas")
 		.first()
@@ -92,9 +119,8 @@ test("Live reduced motion settles the wren until motion is restored", async ({
 }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await visitCottage(page, 34, "light_snow");
-	await expect
-		.poll(() => actor(page), { timeout: 15_000 })
-		.toMatchObject({ rendered: true, key: hop });
+	await expect.poll(() => actor(page)).not.toBeNull();
+	await expectVisibleHop(page);
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await expect
 		.poll(() => actor(page))
@@ -114,9 +140,7 @@ test("Live reduced motion settles the wren until motion is restored", async ({
 	});
 	expect(poseSet).toEqual([`${perch}:328:364`]);
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await expect
-		.poll(() => actor(page), { timeout: 15_000 })
-		.toMatchObject({ rendered: true, key: hop });
+	await expectVisibleHop(page);
 });
 
 for (const { elapsed, weather } of [
