@@ -38,7 +38,13 @@ export function createRendererSurvivalActors(deps, links) {
       if (!links.inView(animal.x, animal.y)) continue;
       let actor = entries.get(animal);
       if (!actor) {
-        actor = { y: animal.y, draw: () => draw(animal) };
+        actor = {
+          y: animal.y,
+          draw: () => {
+            draw(animal);
+            links.drawGrassFront?.(animal);
+          },
+        };
         entries.set(animal, actor);
       }
       actor.y = animal.y;

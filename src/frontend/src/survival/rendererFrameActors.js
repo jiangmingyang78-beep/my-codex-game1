@@ -20,6 +20,7 @@ export function createRendererFrameActors(deps, links) {
         player.sqy ?? 1,
         links.hero,
       );
+      if (survival) links.drawGrassFront?.(player);
       if (survival) links.drawCanopy?.(player);
     },
   };
@@ -39,6 +40,7 @@ export function createRendererFrameActors(deps, links) {
             1 - 0.1 * hit,
             drawEnemy,
           );
+          if (survival) links.drawGrassFront?.(enemy);
           if (survival) links.drawCanopy?.(enemy);
           if (survival) drawBurnStatus(links.rect, enemy, survival.age);
         },

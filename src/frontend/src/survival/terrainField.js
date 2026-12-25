@@ -19,18 +19,21 @@ export function createTerrainField({
   const edgeCache = new Map();
   const foliageKey = (tx, ty) => (ty + 1100) * 4096 + tx + 1100;
 
-  function foliageKick(tx, ty, velocity) {
+  function foliageKick(tx, ty, velocity, pressureOnly = false) {
     const key = foliageKey(tx, ty);
     let f = foliage.get(key);
     if (!f) {
-      f = { x: 0, v: 0 };
+      f = { x: 0, v: 0, press: 0 };
       foliage.set(key, f);
     }
-    f.v += velocity;
+    // Livestock press the meadow without moving pre-existing tufts.
+    if (!pressureOnly) f.v += velocity;
+    f.press = Math.min(1, f.press + Math.abs(velocity) / 18);
   }
 
   function stepFoliage(dt) {
     if (!foliage.size) return;
+    const recovery = Math.exp(-2.4 * dt);
     const steps = dt > 0.03 ? 2 : 1;
     const h = dt / steps;
     for (const [key, f] of foliage) {
@@ -39,11 +42,21 @@ export function createTerrainField({
         f.x += f.v * h;
       }
       f.x = clamp(f.x, -5, 5);
-      if (Math.abs(f.x) < 0.03 && Math.abs(f.v) < 0.08) foliage.delete(key);
+      f.press *= recovery;
+      if (f.press < 0.02 && Math.abs(f.x) < 0.03 && Math.abs(f.v) < 0.08)
+        foliage.delete(key);
     }
   }
 
-  function kickFoliageInRadius(wx, wy, radius, cyOff, yScale, velocityFn) {
+  function kickFoliageInRadius(
+    wx,
+    wy,
+    radius,
+    cyOff,
+    yScale,
+    velocityFn,
+    pressureOnly = false,
+  ) {
     const tx0 = Math.floor((wx - radius) / SIZE);
     const tx1 = Math.floor((wx + radius) / SIZE);
     const ty0 = Math.floor((wy - radius) / SIZE);
@@ -53,12 +66,19 @@ export function createTerrainField({
       for (let tx = tx0; tx <= tx1; tx++) {
         const cx = tx * SIZE + 8 - wx;
         const d = Math.hypot(cx, cy);
-        if (d < radius) foliageKick(tx, ty, velocityFn(cx, d));
+        if (d < radius) foliageKick(tx, ty, velocityFn(cx, d), pressureOnly);
       }
     }
   }
 
-  const foliageAround = (wx, wy, speed, dt, radius = 15) =>
+  const foliageAround = (
+    wx,
+    wy,
+    speed,
+    dt,
+    radius = 15,
+    pressureOnly = false,
+  ) =>
     kickFoliageInRadius(
       wx,
       wy,
@@ -67,6 +87,7 @@ export function createTerrainField({
       1.2,
       (cx, d) =>
         (cx >= 0 ? 1 : -1) * (1 - d / radius) * Math.min(speed, 90) * 3.6 * dt,
+      pressureOnly,
     );
 
   const shockFoliage = (wx, wy, power, radius) =>

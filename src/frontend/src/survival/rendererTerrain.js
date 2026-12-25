@@ -10,6 +10,7 @@ import {
 } from "../systems/survival/survivalBiomes.ts";
 import { seededValue } from "../systems/survival/survivalNoise.ts";
 import { SIZE, clamp, hash, tileColors } from "./config.js";
+import { createGrassSea } from "./grassSea.js";
 import {
   createStaticTerrainCache,
   drawTerrainDither,
@@ -55,6 +56,7 @@ export function createRendererTerrain(deps, links) {
     mainCampCircle,
     terrainCacheEnabled,
   } = deps;
+  const grass = createGrassSea(ctx, windAt);
   const depth = createSurvivalDepth(deps, links);
   const wetMud = createWetMudArt(ctx, { terrainTile, mainCampCircle });
   const staticCache = terrainCacheEnabled ? createStaticTerrainCache() : null;
@@ -129,6 +131,7 @@ export function createRendererTerrain(deps, links) {
     };
     const trees = [];
     const tufts = [];
+    grass.begin();
     depth.begin(state, trees, drawTree);
     const waterFrame = Math.floor(tick * 3.4) & 3;
     const naturalHits = getNaturalHits();
@@ -258,9 +261,12 @@ export function createRendererTerrain(deps, links) {
         }
         const wildPlant = wildPlantAt(tx, ty, type, biome);
         if (wildPlant) links.sprite(plantArt[wildPlant], x + 8, y + 9);
+        else if (mode === "survival" && survival)
+          grass.add(tile, state, deps.camp, getFoliage);
       }
     }
     depth.drawWater();
+    grass.draw();
     for (const { tx, ty, x, y, tuft } of tufts) {
       const f = getFoliage(tx, ty);
       const wind = windAt(x, y) * 1.2 + (f ? f.x : 0);
@@ -286,5 +292,6 @@ export function createRendererTerrain(deps, links) {
     }
   }
 
-  return { tiles, drawCanopy: depth.drawCanopy };
+  const { drawGrassFront } = grass;
+  return { tiles, drawCanopy: depth.drawCanopy, drawGrassFront };
 }
