@@ -73,7 +73,8 @@ test("F0-C C6 scopes lethal outcomes to degradation, including nested triggers",
 test("F0-C C7 checks animal definitions and future form controls, not legacy combat", () => {
   rejects("C7", { kind: "animal", ecologyRole: "  " });
   rejects("C7", { animals: [{ species: "wolf" }] });
-  rejects("C7", { ...future, type: "bird", ecologyRole: "Scout", inputs: ["attack"] });
+  accepts({ ...future, type: "bird", ecologyRole: "Scout", inputs: ["attack"] });
+  rejects("C7", { ...future, kind: "form", species: "deer", ecologyRole: "Grazer", inputs: ["attack"] });
   rejects("C7", { ...future, skills: [{ damage: 1 }] }, "forms/deer.json");
   rejects("C7", { ...future, id: "wolf" }, "forms/wolf.json");
   accepts({ ...future, kind: "animal", ecologyRole: "Dispersal", canAttack: false, damage: 0 });
