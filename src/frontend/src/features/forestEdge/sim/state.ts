@@ -21,7 +21,6 @@ export type Night = {
 export type ForestState = ReturnType<typeof freshForest>;
 export const { balance, landmarks, plans, width, height } = config;
 export const plantKinds = ["fern", "berry"] as const;
-export const landmarkIds = Object.keys(landmarks) as (keyof typeof landmarks)[];
 export const planIds = Object.keys(plans) as Plan[];
 export const points = (pairs: number[][]): Point[] =>
   pairs.map(([x, y]) => ({ x, y }));

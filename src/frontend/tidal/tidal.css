@@ -1,0 +1,35 @@
+body.tidal{margin:0;background:#13282b;color:#fff4d9;font:15px/1.4 system-ui,sans-serif}
+.tidal *{box-sizing:border-box}
+.tidal .forest-map{position:fixed;inset:0}
+.tidal canvas:not([data-ready]){visibility:hidden}
+.tidal canvas{display:block;width:100%;height:100%;touch-action:none}
+.tidal :is(header,nav,footer){position:fixed;display:flex;gap:6px;align-items:center}
+.tidal header{top:max(10px,env(safe-area-inset-top));left:12px;right:12px;flex-wrap:wrap;pointer-events:none}
+.tidal :is(a,button,input,dialog){pointer-events:auto;color:#fff4d9;background:#102326f5;border:1px solid #87a597;border-radius:7px;font:inherit;padding:9px 12px;text-decoration:none;min-height:42px;cursor:pointer}
+.tidal :is(button,a):hover,.tidal [aria-pressed=true]{color:#12282b;background:#ffd084;border-color:#ffdb95}
+.tidal :focus-visible{outline:3px solid white;outline-offset:2px}
+.tidal header div,.tidal time,.tidal #track,.tidal #note{background:#0c2025e8;padding:5px 12px;border-radius:6px}
+.tidal h1{font:600 18px/1.1 Georgia,serif;margin:0}
+.tidal small{font-size:10px;letter-spacing:2px;color:#fcd390}
+.tidal time{margin-right:auto;font-variant-numeric:tabular-nums}
+.tidal nav{right:12px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:stretch;max-height:calc(100dvh - 124px);overflow:auto}
+.tidal footer{bottom:max(10px,env(safe-area-inset-bottom));left:12px;flex-direction:column;align-items:flex-start;max-width:calc(100vw - 24px);pointer-events:none}
+.tidal #note{max-width:min(480px,calc(100vw - 108px))}
+.tidal #note:empty,.tidal #track:empty{display:none}
+.tidal #party{display:flex;gap:5px;flex-wrap:wrap}
+.tidal dialog{width:min(445px,94vw);max-height:88dvh;overflow:auto;padding:20px;cursor:auto}
+.tidal dialog::backdrop{background:#02141391}
+.tidal h2{margin-top:0;font:26px Georgia,serif}
+.tidal dialog button{margin:4px}
+.tidal input{width:138px}
+@media(max-width:620px),(max-height:500px){
+ .tidal{font-size:13px!important}
+ .tidal header{left:6px;right:6px;top:5px;gap:4px}
+ .tidal time{order:5;flex-basis:100%;max-width:max-content}
+ .tidal :is(button,a){padding:7px 9px;min-height:38px}
+ .tidal nav{right:6px;top:48%;max-height:calc(100dvh - 176px);gap:4px}
+ .tidal footer{left:6px;bottom:6px;gap:3px}
+ .tidal h1{font-size:15px}
+ .tidal header div{padding:4px 7px}
+}
+@media(max-height:475px){.tidal nav{display:grid;grid-template-columns:1fr 1fr;top:45%}.tidal #note{max-width:60vw}}

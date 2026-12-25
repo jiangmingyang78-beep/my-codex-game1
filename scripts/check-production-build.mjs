@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { checkProductionModules } from "./production-modules.mjs";
@@ -7,6 +8,13 @@ import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../src/frontend/dist/", import.meta.url));
 for (const name of ["index.html", "survival.html", "forest-edge.html"]) {
   if (!statSync(join(dist, name)).size) throw new Error(`Empty build entry: ${name}`);
+}
+
+// Separate immutable Tidal geometry and topography from the JS/CSS budget.
+for (const [file, digest] of [["topography.f64","2c8ee2411a19687b0cfe2d851f4a4750739ecf0ae7c7f3b08b03e78f7ad680b3"],["valley-9ece12d93f93.bin","9ece12d93f9347e955e5e71b474e85340c99a11f0737b70e955111858c9f93ba"]]) {
+  const bytes = readFileSync(join(dist, "tidal", file));
+  if (createHash("sha256").update(bytes).digest("hex") !== digest)
+    throw new Error("Tidal asset mismatch: " + file);
 }
 
 const testHooks = /__EMBERWOOD_TEST__|installTestHooks|uninstallTestHooks/;

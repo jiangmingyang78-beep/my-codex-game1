@@ -6,7 +6,7 @@ import { type WaterAction, exposed, geography, shores } from "./waterState";
 const { habitat, shore } = geography;
 const rakeRecoveryDawns = 2;
 
-export function localShoal(state: ForestState) {
+function localShoal(state: ForestState) {
   return shores.find(
     (side) => near(state, shore[side].bank) || near(state, shore[side].bed),
   );

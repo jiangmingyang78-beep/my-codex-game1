@@ -29,14 +29,7 @@
 | frost_ridge | 山脊门、风暴、山顶火守与印记 | 冒险 | 待迁移 | [adventureStormDrainJournal](../tests/adventureStormDrainJournal.test.ts)、[adventureSealPickupObjective](../tests/adventureSealPickupObjective.test.ts) | 验证装备对耗光的影响、山顶印获取与重载 |
 | beacon | 三级营地门、两枚指定印、东端灯塔 | 冒险 | 待迁移 | [adventure-missing-seal](../tests/e2e/adventure-missing-seal.smoke.spec.ts) | 按在用流程测试缺印与重燃。D1 允许替换双印、星环和顺序，保护进度与胜利，D2 保持核心可选 |
 | 未来东岸 | 鹿、林间穿越、主动观察与返营 | 未来 | 已接通鹿形态 | [future-deer](../tests/e2e/future-deer.smoke.spec.ts)、[first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 覆盖干渠和通水、观察距离、独立时钟、非战斗与返营 |
-| 木屋与伐木点 | 木屋、伐木选择、黄昏到达 | 林缘 | 待迁移 | [forest-logging-arrival](../tests/e2e/forest-logging-arrival.smoke.spec.ts)、[forest-edge](../tests/e2e/forest-edge.smoke.spec.ts) | 验证时间边界与清晨恢复。夜狼压力按 D5a 可替换 |
-| 花园与林下 | 围栏、蕨丛、浆果地 | 林缘 | 待迁移 | [forest-garden-centers](../tests/e2e/forest-garden-centers.smoke.spec.ts)、[forest-edge](../tests/e2e/forest-edge.smoke.spec.ts) | 核对采收、碰撞、重载及围栏位置 |
-| 瞭望台与南岭 | 移动、地形与动物踪迹 | 林缘 | 待迁移 | [forest-held-movement](../tests/e2e/forest-held-movement.smoke.spec.ts) | 补齐两地的到达和观察用例，保留键盘、触屏与松键行为 |
-| 河岸与小岛 | 北浅滩、南芦苇岸、出航窗口 | 林缘 | 待迁移 | [forest-keyboard-shoal](../tests/e2e/forest-keyboard-shoal.smoke.spec.ts)、[forest-island-departure](../tests/e2e/forest-island-departure.smoke.spec.ts) | 验证两岸涨落水阻挡、通行和出发预报 |
-| 地下河 | 水门、高岸井、石井道、上下层 | 林缘 | 待迁移 | [forest-edge](../tests/e2e/forest-edge.smoke.spec.ts)、[forest-cavern-cache](../tests/e2e/forest-cavern-cache.smoke.spec.ts) | 覆盖两条出入口、井绳、夜间提示及洞内重载 |
-| 芦苇堰与回湾 | 两条支流、回流及苗圃 | 林缘 | 待迁移 | [forest-weir-next-flow](../tests/e2e/forest-weir-next-flow.smoke.spec.ts)、[forest-nursery-wood](../tests/e2e/forest-nursery-wood.smoke.spec.ts) | 复核分流预报、材料不足及建造结果 |
-| 栖息地 | 北坡、南洼、溪边果丛与南草甸 | 林缘 | 待迁移 | [forest-nursery-wood](../tests/e2e/forest-nursery-wood.smoke.spec.ts) | 补齐生长、鸟群时段、动物活动与人类痕迹的观察测试 |
-| 探险传承 | 继承、重启、失效标签页 | 林缘 | 待迁移 | [forest-edge](../tests/e2e/forest-edge.smoke.spec.ts)、[forest-stale-checkpoint](../tests/e2e/forest-stale-checkpoint.smoke.spec.ts) | 覆盖中断重试与过期写入，保留原探险数据 |
+| Tidal 2.4 | 山谷、动物、水文、火与植被 | 独立探索 | 替换旧林缘 | [探索测试](../tests/e2e/forest-edge.smoke.spec.ts) | [旧玩法退役范围与存档保护](TIDAL.md) |
 | 溯源图谱、古树与灯塔 | 证据、年轮、刻痕 | 营地与未来 | 默认关闭 | [world-v6](../tests/e2e/world-v6.dev.spec.ts) | 分别验证开启只读、关闭产物无泄露，保留既有目击语义 |
 | 狼与鸟 | 气味和领地、飞行和林冠 | 未来 | 默认关闭 | [wolfScentView](../tests/wolfScentView.test.ts)、[birdCanopyView](../tests/birdCanopyView.test.ts) | 按 C7b 核对各形态动作，补齐新入口启用和禁用路径 |
 | 机制武器 | 器物和跨时代线索 | 冒险与营地 | 默认关闭 | [mechWeapons.js](../tests/mechWeapons.test.js) | 保留器物语义与现有战斗契约，验证开关隔离 |
@@ -57,9 +50,8 @@
 
 ### 探索替换示例
 
-- [入口门禁](../tests/e2e/quality-gate.spec.ts)核对 Forest Edge 标题及地图画布。保留旧入口时继续检查。若获批改名或更换视图，在新目的地验证可见、可操作、首个有效输入及失败恢复，不制造占位画布。
-- [围栏与重载](../tests/e2e/forest-edge.smoke.spec.ts)混合了具体建造动作和持久化。若建造被替换，用新玩法中的真实状态变化复验重载、触控、异常数据与恢复。
-- [独立探险会话](../src/frontend/src/features/forestEdge/view/session.ts)与[未来适配器](../src/frontend/src/adapters/futureAdapter.ts)共享模拟和存档解析。分开验证直达、营地出发、鹿形态、观察、刷新、返营和回执。旧压力与新生态发生冲突时核对 D5，不能以共享代码推定两个体验同步退役。
+- [入口门禁](../tests/e2e/quality-gate.spec.ts)核实实际画布加载。[探索测试](../tests/e2e/forest-edge.smoke.spec.ts)检查移动、重载、旧档隔离、触屏观察和过期写入。
+- [未来适配器](../src/frontend/src/adapters/futureAdapter.ts)仍处理营地旅程。独立探索不能替玩家生成未来目击。
 
 ## 每行共同的删除条件
 

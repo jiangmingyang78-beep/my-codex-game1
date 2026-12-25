@@ -1,0 +1,6 @@
+[
+ {"key":"fuel","label":"草","height":0.02,"retain":0.04,"burn":1,"food":["graze","browse","seed"],"through":0.94,"growth":0.005,"shed":0.00008,"capacity":"ground","initial":1},
+ {"key":"leaf","label":"枝叶","height":0.085,"retain":0.17,"burn":0.69,"food":["browse","leaf","seed"],"through":0.73,"growth":0.0014,"shed":0.00023,"capacity":"crown","initial":0.32},
+ {"key":"wood","label":"木质","height":0.10,"retain":0.15,"burn":0.33,"food":[],"through":0.45,"growth":0.0005,"shed":0.000018,"capacity":"crown","initial":0.68},
+ {"key":"litter","label":"枯落物","height":0.012,"retain":0.09,"burn":1.4,"food":[],"through":0.86,"growth":0,"shed":0,"capacity":"detritus","initial":0,"decay":0.002}
+]

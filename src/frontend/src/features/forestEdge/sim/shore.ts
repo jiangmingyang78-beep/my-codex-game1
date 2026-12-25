@@ -97,4 +97,4 @@ export function fruitClock(state: ForestState, before: number) {
     depositSeed(state, flight.side);
 }
 
-export { localShoal, shoalActions } from "./shoalActions";
+export { shoalActions } from "./shoalActions";

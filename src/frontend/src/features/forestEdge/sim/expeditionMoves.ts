@@ -28,7 +28,7 @@ export function step(state: ForestState, delta: Point, asDeer = false) {
   return asDeer ? "moved" : checkWolfEncounter(state);
 }
 
-export function canChoosePlan(state: ForestState, plan: Plan) {
+function canChoosePlan(state: ForestState, plan: Plan) {
   return (
     !state.night &&
     !state.water.chamber.visit &&

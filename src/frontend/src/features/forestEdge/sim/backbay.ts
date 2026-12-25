@@ -104,7 +104,7 @@ export function bayNightPassed(
     state.water.bay.lastWolf = state.day;
 }
 
-export function backbayLocal(state: ForestState) {
+function backbayLocal(state: ForestState) {
   const sites = ["fork", ...baySites] as const;
   return sites.find((id) =>
     near(state, id === "fork" ? map.fork : map.sites[id]),

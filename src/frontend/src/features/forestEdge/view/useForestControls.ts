@@ -1,5 +1,5 @@
 import { liveWorld } from "@/adapters/liveWorld";
-import { type RefObject, useEffect } from "react";
+import { useEffect } from "react";
 import {
   forestControlPollMs,
   forestNightDelayMs,
@@ -21,11 +21,7 @@ const movement = new Map<string, Point>([
   ["w", { x: 0, y: -1 }],
 ]);
 
-export function useForestControls(
-  session: ForestSession,
-  dialog: RefObject<HTMLDialogElement | null>,
-  legacy: RefObject<HTMLDialogElement | null>,
-) {
+export function useForestControls(session: ForestSession) {
   useEffect(() => {
     let sprint = false;
     const held = new Set<string>();
@@ -35,11 +31,7 @@ export function useForestControls(
       held.clear();
       latest = undefined;
     };
-    const paused = () =>
-      liveWorld?.frozen ||
-      document.hidden ||
-      dialog.current?.open ||
-      legacy.current?.open;
+    const paused = () => liveWorld?.frozen || document.hidden;
     let lastMove = 0;
     let nextNightTick = 0;
     const pressed = (event: KeyboardEvent) => {
@@ -123,5 +115,5 @@ export function useForestControls(
       document.removeEventListener("visibilitychange", stop);
       session.flush();
     };
-  }, [session, dialog, legacy]);
+  }, [session]);
 }

@@ -1,12 +1,7 @@
-import {
-  forestControlPollMs,
-  forestNightDelayMs,
-  forestWalkDelayMs,
-} from "../controlTiming";
 import { gateStatus } from "./cavern";
 import { type ForestState, balance } from "./state";
 import { route } from "./terrain";
-import { type Layer, exposed, geography, waterLayer } from "./waterState";
+import { type Layer, exposed, geography } from "./waterState";
 
 let walkingDistances: {
   key: string;
@@ -45,32 +40,4 @@ export function entranceForecast(state: ForestState, gate: Layer) {
   }
   const night = !!state.night || crossesDawn || (steps > 0 && minute >= dusk);
   return { day, minute, night, reason: gateStatus(state, gate, day) };
-}
-
-// The active night timer's phase is not part of a snapshot. Warn when a
-// normal uninterrupted walk could land on either side of the tide change.
-export function tideMayChangeDuringWalk(
-  state: ForestState,
-  gate: Layer,
-  forecast: NonNullable<ReturnType<typeof entranceForecast>>,
-) {
-  if (!forecast.night || forecast.day !== state.day) return false;
-  if (gateStatus(state, gate, state.day + 1) === forecast.reason) return false;
-  const nightMinutes = forecast.minute - Math.max(state.minute, balance.dusk);
-  const nightSteps = Math.ceil(nightMinutes / balance.walkMinutes);
-  if (nightSteps <= 0) return false;
-  const walkMs =
-    Math.ceil(forestWalkDelayMs / forestControlPollMs) * forestControlPollMs;
-  const possibleTicks = Math.ceil((nightSteps * walkMs) / forestNightDelayMs);
-  return (
-    forecast.minute + possibleTicks * balance.nightTickMinutes >= balance.dayEnd
-  );
-}
-
-/** A visit ends at the first dawn when the cavern no longer offers this layer. */
-export function cavernClosingDay(day: number, layer: Layer) {
-  for (let n = 1; n <= geography.cycle.length; n++) {
-    if (waterLayer(day + n) !== layer) return day + n;
-  }
-  return null;
 }

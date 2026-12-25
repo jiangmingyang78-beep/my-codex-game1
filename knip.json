@@ -23,6 +23,7 @@
         "scripts/export-bench-json.mjs",
         "scripts/lib/bench-scenario.ts",
         "tests/**/*.test.{ts,js}",
+        "tests/tidal-check.mjs",
         "tests/e2e/**/*.spec.ts",
         "tests/lighting-stress.mjs",
         "tools/**/*.{mjs,cjs,js}",
@@ -40,10 +41,12 @@
         "index.html",
         "survival.html",
         "forest-edge.html",
+        "tidal/index.js",
         "src/survival/survival.css"
       ],
       "project": [
-        "src/**/*.{ts,tsx,js,jsx,mjs,css}!"
+        "src/**/*.{ts,tsx,js,jsx,mjs,css}!",
+        "tidal/**/*.{js,css}!"
       ],
       "ignore": [
         "phaser-source-build.mjs",
