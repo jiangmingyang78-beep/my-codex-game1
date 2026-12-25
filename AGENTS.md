@@ -2,7 +2,7 @@
 
 中文回复用户，Git 提交信息和仓库任务提示词用英文。游戏文案以英文开发，后续可通过汉化包提供中文支持。
 
-> **开发规则修订待所有者审议。** 本次改动是[候选条文](docs/proposals/design-freedom/README.md)。审议本身适用[原规则](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md)。凡与现行裁决或验收冲突的变化，批准前仍执行原要求。合并、摘要匹配和历史记录均不能代替批准。
+> **所有者已确认[修订方向](docs/OWNER_DECISIONS.md#design-freedom-review)，最终文本待审核。** 本次改动是[候选条文](docs/proposals/design-freedom/README.md)。审议本身适用[原规则](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md)。凡与现行裁决或验收冲突的变化，批准前仍执行原要求。合并、摘要匹配和历史记录均不能代替批准。
 
 ## 产品目标
 

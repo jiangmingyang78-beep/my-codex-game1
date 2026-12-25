@@ -4,7 +4,16 @@ Check each entry's source, authority, scope and end condition. Keep dated eviden
 
 ## Design freedom review
 
-**Proposed on 2026-12-25, awaiting owner review.** The owner requested a draft that keeps the story outline and theme intact while allowing modes, gameplay and implementation to evolve. The owner separately identified Tidal 2.4 as the direct replacement for the exploration portion. This identifies a design target, with no implied retirement of a particular mechanic, route, test or save. No runtime switch is authorized here.
+**Owner response to #164 at d5ea583, 2026-12-25.** The owner accepted the remaining recommendations as presented, including D1a and the v1.2 direction, with the following specific decisions. This records the response, not a signature on the revised text or permission to merge.
+
+- T1: AI may independently research and validate original technology only after searching open-source games and establishing that available implementations do not directly meet the requirement. Preserve the search evidence and compare results. No automatic production adoption.
+- D1a: lift the permanent two-seal requirement. Protect existing seal progress and wins. D6 governs the current two-seal design.
+- D3b: the proposed relaxation was rejected. The Past is fully combat-based, drawing on dungeon crawlers and roguelikes. Retain combat and drops for all seven encounters. Ecological causes may enrich combat. D3a and C7 still apply.
+- C6: allow real ecological risks and death. After extinction, the game may use respawn or regeneration mechanics to reintroduce a species.
+
+All other recommendations retain their reviewed scope, including pending matters. Formal charter adoption and implementation remain separate.
+
+**Original request.** The owner requested a draft that keeps the story outline and theme intact while allowing modes, gameplay and implementation to evolve. The owner separately identified Tidal 2.4 as the direct replacement for the exploration portion. This identifies a design target, with no implied retirement of a particular mechanic, route, test or save. No runtime switch is authorized here.
 
 The [decision table](proposals/design-freedom/README.md) maps the proposed revisions to the original decisions below. The technology policy, Survival direction, Task 09 and F0 remain in force within their recorded scopes. Use the [pre-proposal rules](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md) for conflicts. The [approved constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md) remain the content baseline. Neither a pinned candidate nor a merged proposal establishes adoption.
 

@@ -2,7 +2,7 @@
 
 [返回审议说明](README.md) · [原所有者记录](../../OWNER_DECISIONS.md) · [存量审计](../../audits/CONSTITUTION_LEGACY_AUDIT.md) · [原宪章批准范围](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L172-L185) · [脊柱原勾选记录](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L115-L121)
 
-以下 73 行是同一历史决定中可分别审议的部分及现行约束。编号沿用前稿，仅用于此次答复。链接定位原条款。每行“建议”均未生效，维持原状也不续期。可直接在 PR 按编号回复。若采纳部分内容，核对 P1/P2/P4 与 R3、P5 与 X1、D1a 与 D6、D1b 与 C2/B4、D5b 与 C7b、D7 与 FD1/FA/FB 的关系。
+以下 73 行是同一历史决定中可分别审议的部分及现行约束。编号沿用前稿，仅用于此次答复。链接定位原条款。所有者已答复。除 T1、C6 按批注修改及 D3b 明确拒绝解除外，其余建议均同意，包括 D1a。原文列保留历史依据，建议列反映答复。维持原状不续期，正式文本仍待核对。落实时若采纳部分内容，核对 P1/P2/P4 与 R3、P5 与 X1、D1a 与 D6、D1b 与 C2/B4、D5b 与 C7b、D7 与 FD1/FA/FB 的关系。
 
 ## 主游戏与开发自由
 
@@ -16,7 +16,7 @@
 | [P4](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L5-L11) · 现行规则 | **新玩法归属** 新玩法默认在生存主线，冒险与 Forest Edge 只修缺陷。 | **调整** 解除路径限制。根据玩法目标选择合适的运行时与入口，避免重复开发。Tidal 仍按直接替换探索部分处理。 |
 | [P5](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/SURVIVAL_MERGE.md#L43-L48) · 现行规则 | **旧功能对等** 区域退役前必须在生存中功能对等并通过测试。引文未逐条确认该条件。 | **调整** 保留行为验对等，改变行为验新目标，明确淘汰的行为验依赖清理及对剩余功能的影响。适用门禁及删除授权继续有效。 |
 | [P6](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L75-L78) · 现行规则 | **旧入口生命周期** 切换前维护三个入口，切换后旧地址须重定向。 | **调整** 切换前仍可用。切换时按已确认的入口方案验证继续、旅行、回退和旧地址处置。区分旧链接的访问承诺和输出文件数量。旧地址仍有调用方时保持可达或安全引导，替换构建和检查需单独验证。 |
-| [T1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L5-L9) · 明确裁决 | **自主技术创新** 开发期禁止擅自尝试未经验证的原创技术，创新研究需事前单独授权。 | **调整** 允许把原创技术纳入授权研究的候选，与成熟实现比较。可自行开展哪些试验另见 T4。研究不得自动进入主线。 |
+| [T1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L5-L9) · 明确裁决 | **自主技术创新** 开发期禁止擅自尝试未经验证的原创技术，创新研究需事前单独授权。 | **调整** 先搜索开源游戏并核实源码，确认需求超出已有实现直接提供的能力后，AI 可自主研究并验证原创技术，见 T4。研究不得自动进入主线。 |
 | [T2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L75-L78) · 现行规则 | **引擎与工具链** React、Phaser、Canvas、Vite、pnpm、Node 及现有加载方式受约束。 | **调整** 记录为当前可复现环境，允许按任务替换引擎、渲染、构建或工具链。实际替换时交付等效构建、验证、资源加载和回退证据。 |
 | [T3](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L48-L57) · 现行规则 | **客户端与数据实现** 纯客户端、localStorage、JSON、现有接口与分层路径。 | **调整** 保留状态归属、数据一致性、可测试性和存档安全。允许更换存储、接口与目录。引入联网服务、数据外发或费用仍需相应授权。 |
 | [T4](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/GOVERNANCE.md#L5-L10) · 现行规则 | **技术调研与实施权限** 选型须广泛检索，重大变更须隔离验证并单独核权。 | **调整** 保留项目核查、成熟方案比较、许可和失败证据。在生效技术政策允许的范围内，任务内可自行做可逆实验，结论有足够依据即可停止扩搜。T1 未采纳时，原创研究仍须事先授权。重大实施、破坏性操作仍按授权范围处理。 |
@@ -27,13 +27,13 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 
 | 依据 | 当前内容 | 建议 |
 | --- | --- | --- |
-| [D1a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L45-L50) · 明确裁决 | **两枚余烬印** 保留磨坊与山顶两枚指定印。 | **调整** 双印作为当前通关设计，未来可用其他机制表达同一大纲。与 D6 联读。 |
+| [D1a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L45-L50) · 明确裁决 | **两枚余烬印** 保留磨坊与山顶两枚指定印。 | **调整** 解除双印的永久绑定，保护已获双印进度与胜利。未来可用其他机制表达同一大纲。与 D6 联读。 |
 | [D1b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L49) · 明确裁决 | **星环与点灯次序** 东端既有灯塔先对准星环，再重燃，完成理解步骤。 | **调整** 保留灯塔前身及理解或修复的体验。允许替换地点交互、操作和结算顺序，不抹去观天台历史。 |
 | [D1c](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L17) · 明确裁决 | **已获胜利** 保留已取得的胜利。 | **保留** 新规则不反向取消已有胜利。与存档版本支持分开。 |
 | [D2a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L50) · 明确裁决 | **灯塔核心** Beacon Core 作为可选历史证据。 | **保留** 保留可选历史证据。未来若更换道具载体，先说明对现有道具和记录的影响。 |
 | [D2b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L50) · 明确裁决 | **击败守塔人与获得塔芯** 二者都不得成为必要胜利条件。 | **保留** 维持两项非必需条件。玩法自由本身不能证明需要新增通关门槛。 |
 | [D3a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/audits/CONSTITUTION_LEGACY_AUDIT.md#L11-L17) · 明确裁决 | **七类相遇的生态成因** 雪鼬、霜鼠、灰狼、影猞猁、霜鸦、磨坊蜘蛛、冰原公羊有生态解释与回响。 | **保留** 这些相遇存在时保留生态关联与可观察的原因。未将七个物种列为全部新模式的必备清单。 |
-| [D3b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L51) · 明确裁决 | **七类相遇的战斗和掉落** 保留原战斗和掉落。 | **调整** 允许改成避让、观察、竞争、捕食等互动，按资源循环与体验重设掉落。涉及七种动物可分别批注。 |
+| [D3b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L51) · 明确裁决 | **七类相遇的战斗和掉落** 保留原战斗和掉落。 | **保留** 所有者拒绝解除。过去模式采用地牢、肉鸽式纯战斗玩法，七种相遇均保留战斗和掉落。 |
 | [D4a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L52) · 明确裁决 | **Gale 解锁** 设备级解锁，现条件是击败磨坊监工。 | **调整** 条件和保存载体可更换，保护已有解锁和有效进度。 |
 | [D4b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L52) · 明确裁决 | **Corvus 解锁** 设备级解锁，现条件是累计击败 15 名敌人。 | **调整** 允许改成其他成长或发现条件，保护已有解锁和有效进度。 |
 | [D4c](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L17) · 明确裁决 | **已获解锁** 保留全部已有解锁。 | **保留** 不得借重构清档、撤销权益或把已取得的解锁改成未取得。 |
@@ -53,7 +53,7 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 | [C3](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L67-L72) · 明确裁决 | **主干历史** 过去的干预不得改写既定灾难、主线人物命运或产生分支历史。 | **保留** 保留主干稳定。互动和观察方式可变化，知识、锚点与外观回响按叙事边界设计。 |
 | [C4](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L74-L79) · 明确裁决 | **中性叙述** 系统和叙述者不作价值评判，限制评价词和跨时代因果结论。 | **调整** 保留不评判与留给玩家推断。词表只提示上下文审查，角色立场、操作说明可正常表达。 |
 | [C5](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L81-L86) · 明确裁决 | **跨时代回响粒度** 每项新内容声明时代问题及至少一个回响，纯工程和辅助功能豁免。 | **调整** 在有完整叙事意义的玩法、区域或章节说明关联。单个动作、物种、数值和独立小游戏无需各增事件或数据键。 |
-| [C6](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L88-L93) · 明确裁决 | **生态退化与失败** 未来生态退化须可理解、可恢复，禁止恐吓、即死、强制失败或警报惩罚。 | **调整** 保留生态退化不直接惩罚玩家及生态可恢复。个体生老病死、自然竞争、局部资源短缺和普通生存风险可模拟。 |
+| [C6](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L88-L93) · 明确裁决 | **生态退化与失败** 未来生态退化须可理解、可恢复，禁止恐吓、即死、强制失败或警报惩罚。 | **调整** 保留生态退化不直接惩罚玩家及生态可恢复。允许自然竞争、个体死亡、物种灭亡与普通生存风险。可通过刷新机制重新生成已灭亡物种。 |
 | [C7a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L95-L101) · 明确裁决 | **动物的生态角色** 动物有生态成因与角色，不能只服务经验和掉落。 | **保留** 保留。饥饿、气候、栖息地和捕食可作为可观察原因。 |
 | [C7b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L95-L101) · 明确裁决 | **未来玩家动物形态** 未来玩家不得对动物造成杀伤，狼、鸟等可玩形态不能成为战斗形态。 | **调整** 解除对全部未来形态的统一战斗限制，按形态和玩法决定。仍有效的 D5b 单独约束鹿。本项不要求引入战斗。野生动物捕食原本不受此禁令约束。 |
 | [C8](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L103-L108) · 明确裁决 | **生态视听反馈** 恢复和退化不得带奖惩评价，中性确认必须同音色、同动效、同句式。 | **调整** 保留不评价，允许根据环境与操作区分声音、画面和文字，检查实际感受与可读性。 |

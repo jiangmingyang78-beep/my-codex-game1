@@ -7,7 +7,7 @@
 - Original local checks on Windows, Node 22.23.5, pnpm 10.26.1. Frozen install with scripts disabled. Initial sandbox denied dependency access. Isolated retry passed `pnpm check:hygiene` (1,056 files, 22 size warnings) and `node tools/check-constitution.mjs` (tracked v1.1 file only).
 - Pre-commit checks: staged diff, paths, added links and line ranges, commands and template, §1/§3/§10 of the charter and §1/§§3–5 of the spine compared to v1.0/v1. Verify final results and exact head in the PR.
 - No local game suite, device or player test for this docs-only draft. Automatic Actions reported separately. No manual CI. Documentation-only task leaves handoff indexes unchanged.
-- Independent review and owner decisions pending. No sign-off, merge, rollout or migration. Next: resolve the linked choices against the old rules and reconcile the final text before adoption.
+- Owner response to d5ea583 recorded in the decision log. T1 and C6 amended, D1a accepted, D3b retained, remaining recommendations accepted. Independent review and final text approval pending. No merge or rollout.
 
 ## Follow-up on [#164](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/164)
 
@@ -25,14 +25,14 @@
 | docs/EMBERWOOD_ROADMAP_v2.3.md | 492 |
 | docs/GOVERNANCE.md | 27 |
 | docs/HANDOFF_PROTOCOL.md | 41 |
-| docs/OWNER_DECISIONS.md | 107 |
+| docs/OWNER_DECISIONS.md | 116 |
 | docs/SURVIVAL_MERGE.md | 77 |
 | docs/ci-pages.md | 139 |
 | docs/prompts/README.md | 50 |
 | docs/region-rollout-plan.md | 79 |
 | docs/prompts/design-freedom.md | 11 |
-| docs/proposals/design-freedom/README.md | 64 |
+| docs/proposals/design-freedom/README.md | 68 |
 | docs/proposals/design-freedom/decisions.md | 126 |
 | docs/proposals/design-freedom/THEME_CONSTITUTION.md | 116 |
-| docs/proposals/design-freedom/NARRATIVE_SPINE.md | 84 |
+| docs/proposals/design-freedom/NARRATIVE_SPINE.md | 86 |
 | docs/handoffs/pack-design-freedom.md | 38 |
