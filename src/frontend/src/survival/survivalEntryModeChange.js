@@ -207,6 +207,9 @@ export function createSurvivalEntryModeChange(run) {
     run.survivalHud();
     run.paintLandmarkControls();
     run.drawMini();
+    // The picker can scroll the document while focusing a world control.
+    if (!fallen) run.$("game").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (fallen) run.finish(false);
   }
   return { changeMode };
