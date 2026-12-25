@@ -1,5 +1,7 @@
 # docs: propose v1.1 era chapters for owner review
 
+> Historical assignment. For current policy use the [v1.2 decisions](../proposals/design-freedom/decisions.md) and [charter](../THEME_CONSTITUTION.md). Do not carry superseded instructions into new work.
+
 Follow [the repository rules](../../AGENTS.md) at baseSha in the [handoff](../handoffs/pack-survival-era-amendment.md).
 
 Propose matching era and chapter tables in constitution §2 and narrative spine §2, with the present camp as the departure point.

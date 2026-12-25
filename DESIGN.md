@@ -4,7 +4,7 @@
 
 The palette, panel geometry, Phaser canvas, effects and input examples below apply to the current HUD. They remain its baseline until an authorized change. The [pixel asset guide](docs/ART_STYLE_SPEC.md) describes that asset pipeline. Neither document assigns every new mode a renderer or layout.
 
-Apply the [effective charter](AGENTS.md#theme-constitution) and [owner decisions](docs/OWNER_DECISIONS.md) across presentations. Preserve legibility, accessibility, supported input and source-language policy. For a new presentation identify the reference it replaces and verify actual viewports, cues and controls. Do not infer approval of proposed V1–V5 changes from this scope note.
+Apply the [effective charter](AGENTS.md#theme-constitution) and [owner decisions](docs/OWNER_DECISIONS.md) across presentations. Preserve legibility, accessibility, supported input and source-language policy. For a new presentation identify the reference it replaces and verify actual viewports, cues and controls. Under V1–V5 preserve recognizable eras, the meaning of fire and identifiable landmarks. Palettes, lights, coordinates and soundscapes may vary without moral judgment.
 
 ## Direction
 

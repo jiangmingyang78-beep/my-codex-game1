@@ -4,7 +4,7 @@ Describe the player or developer problem, the intended behavior, and how to repr
 
 ## Behavior and transition impact
 
-Identify what stays, changes or ends and the effective decision behind each difference. For work on an existing [inventory](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) area, update its row. Link evidence for affected routes, saves, recovery, replacement coverage and rollback. Under the existing policy verify equivalence and old URL redirects. If the owner has changed either requirement, cite that decision and show the corresponding proof. A proposal alone cannot retire behavior or tests. Explain N/A.
+Identify what stays, changes or ends and the effective decision behind each difference. For work on an existing [inventory](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) area, update its row. Link evidence for affected routes, saves, recovery, replacement coverage and rollback. Apply P5 and P6. Verify retained behavior for parity, replacements against the new goal and retirements for residual dependencies. Test access or safe routing for links in use. A proposal alone cannot retire behavior or tests. Explain N/A.
 
 ## Theme declaration
 
@@ -26,7 +26,7 @@ Cite the effective version and evidence for each item. Apply the full approved c
 - [ ] C4. Check narration and UI in context for judgment of people or choices.
 - [ ] C5. Show the era, question and echo at the required scope. Cite any applicable exemption.
 - [ ] C6. Check recoverability and punishment separately from individual ecological risks.
-- [ ] C7. Verify roles and causes. Check player actions by era and form against the effective combat restrictions and D5, separately from wildlife predation.
+- [ ] C7. Verify roles and causes. Preserve Past combat and drops for the seven encounters. Check each future form under C7 and noncombat deer under D5b, separately from wildlife predation.
 - [ ] C8. Compare restoration and decline against the approved neutral feedback rules for sound, motion and wording.
 - [ ] C9. Verify observable traces of human coexistence in the future.
 

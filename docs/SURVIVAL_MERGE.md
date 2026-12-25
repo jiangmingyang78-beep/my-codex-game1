@@ -1,8 +1,8 @@
 # 生存主线迁移清单
 
-> 这是在用功能与风险的清单。表中入口、玩法和证据对应原计划。现行删除条件与候选替换路径分别列出，具体采用哪一条查[生效记录](OWNER_DECISIONS.md)。直接替换的目标不代表旧玩法已获准退役。
+> 这是在用功能与风险的清单。表中入口、玩法和证据对应原计划。按变化类型核对验收和删除条件，见[生效记录](OWNER_DECISIONS.md)。直接替换的目标不代表旧玩法已获准退役。
 
-基线为 [main @ fe2cef0](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/fe2cef0374533607a4a96e044ef020f957946846)。目标见 [PR-A](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/128)。迁移期间保留三个入口，过去与未来从生存营地进入。Eternal 独立待议。
+基线为 [main @ fe2cef0](https://github.com/jiangmingyang78-beep/my-codex-game1/commit/fe2cef0374533607a4a96e044ef020f957946846)。目标见 [PR-A](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/128)。原计划保留三个入口，由营地往返。P1、P2、P4 允许按实际玩法另选方案。Eternal 独立待议。
 
 每个迁移 PR 更新受影响的行。原计划的“迁移中”“已验证”“已切换”仍需 PR、受测提交和新入口结果。若切换依据已改，沿用原行记录实际目标及其证据，不能用历史状态代替新验证。表中没有已获准删除的区域。
 
@@ -24,12 +24,12 @@
 | old_mill | 二级营地门、磨坊中继、余烬印 | 冒险 | 待迁移 | [adventureSealPickupObjective](../tests/adventureSealPickupObjective.test.ts) | 覆盖门禁、中继、拾取后重载及目标切换 |
 | deep_woods | 霜沼、中继、药篮 | 冒险 | 待迁移 | [ldtkAdapter](../tests/ldtkAdapter.test.ts) | 补足真实地图路径、碰撞、中继和药篮交互，夹具只验证映射 |
 | herbalist_hollow | 药师谷小径、石臼 | 冒险 | 待迁移 | [adventureMarshglassSnail](../tests/adventureMarshglassSnail.test.ts) | 验证沼泽边界、生态点、石臼及返回路径 |
-| ice_gorge | 冰峡门、守卫、中继、历史印记 | 冒险 | 待迁移 | [dataValidator](../tests/dataValidator.test.ts) | 校验磨坊印前置、守卫和 D6 历史印记不可代替指定印记 |
+| ice_gorge | 冰峡门、守卫、中继、历史印记 | 冒险 | 待迁移 | [dataValidator](../tests/dataValidator.test.ts) | 双印方案下校验磨坊印前置、守卫和 D6 历史印记不可代替指定印记 |
 | blackened_outpost | 北哨门、镜灯、第 17 页 | 冒险 | 待迁移 | [adventure-mirror-lamp-index](../tests/e2e/adventure-mirror-lamp-index.smoke.spec.ts) | 验证开门、最后一盏灯及记录恢复 |
 | frost_ridge | 山脊门、风暴、山顶火守与印记 | 冒险 | 待迁移 | [adventureStormDrainJournal](../tests/adventureStormDrainJournal.test.ts)、[adventureSealPickupObjective](../tests/adventureSealPickupObjective.test.ts) | 验证装备对耗光的影响、山顶印获取与重载 |
-| beacon | 三级营地门、两枚指定印、东端灯塔 | 冒险 | 待迁移 | [adventure-missing-seal](../tests/e2e/adventure-missing-seal.smoke.spec.ts) | 按 D1、D2 验证缺印、对准星环及重燃，保留胜利记录，不强制取得核心 |
+| beacon | 三级营地门、两枚指定印、东端灯塔 | 冒险 | 待迁移 | [adventure-missing-seal](../tests/e2e/adventure-missing-seal.smoke.spec.ts) | 按在用流程测试缺印与重燃。D1 允许替换双印、星环和顺序，保护进度与胜利，D2 保持核心可选 |
 | 未来东岸 | 鹿、林间穿越、主动观察与返营 | 未来 | 已接通鹿形态 | [future-deer](../tests/e2e/future-deer.smoke.spec.ts)、[first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 覆盖干渠和通水、观察距离、独立时钟、非战斗与返营 |
-| 木屋与伐木点 | 木屋、伐木选择、黄昏到达 | 林缘 | 待迁移 | [forest-logging-arrival](../tests/e2e/forest-logging-arrival.smoke.spec.ts)、[forest-edge](../tests/e2e/forest-edge.smoke.spec.ts) | 保留时间边界、夜狼压力与清晨恢复 |
+| 木屋与伐木点 | 木屋、伐木选择、黄昏到达 | 林缘 | 待迁移 | [forest-logging-arrival](../tests/e2e/forest-logging-arrival.smoke.spec.ts)、[forest-edge](../tests/e2e/forest-edge.smoke.spec.ts) | 验证时间边界与清晨恢复。夜狼压力按 D5a 可替换 |
 | 花园与林下 | 围栏、蕨丛、浆果地 | 林缘 | 待迁移 | [forest-garden-centers](../tests/e2e/forest-garden-centers.smoke.spec.ts)、[forest-edge](../tests/e2e/forest-edge.smoke.spec.ts) | 核对采收、碰撞、重载及围栏位置 |
 | 瞭望台与南岭 | 移动、地形与动物踪迹 | 林缘 | 待迁移 | [forest-held-movement](../tests/e2e/forest-held-movement.smoke.spec.ts) | 补齐两地的到达和观察用例，保留键盘、触屏与松键行为 |
 | 河岸与小岛 | 北浅滩、南芦苇岸、出航窗口 | 林缘 | 待迁移 | [forest-keyboard-shoal](../tests/e2e/forest-keyboard-shoal.smoke.spec.ts)、[forest-island-departure](../tests/e2e/forest-island-departure.smoke.spec.ts) | 验证两岸涨落水阻挡、通行和出发预报 |
@@ -38,13 +38,13 @@
 | 栖息地 | 北坡、南洼、溪边果丛与南草甸 | 林缘 | 待迁移 | [forest-nursery-wood](../tests/e2e/forest-nursery-wood.smoke.spec.ts) | 补齐生长、鸟群时段、动物活动与人类痕迹的观察测试 |
 | 探险传承 | 继承、重启、失效标签页 | 林缘 | 待迁移 | [forest-edge](../tests/e2e/forest-edge.smoke.spec.ts)、[forest-stale-checkpoint](../tests/e2e/forest-stale-checkpoint.smoke.spec.ts) | 覆盖中断重试与过期写入，保留原探险数据 |
 | 溯源图谱、古树与灯塔 | 证据、年轮、刻痕 | 营地与未来 | 默认关闭 | [world-v6](../tests/e2e/world-v6.dev.spec.ts) | 分别验证开启只读、关闭产物无泄露，保留既有目击语义 |
-| 狼与鸟 | 气味和领地、飞行和林冠 | 未来 | 默认关闭 | [wolfScentView](../tests/wolfScentView.test.ts)、[birdCanopyView](../tests/birdCanopyView.test.ts) | 保留非战斗约束，补齐新入口启用和禁用路径 |
+| 狼与鸟 | 气味和领地、飞行和林冠 | 未来 | 默认关闭 | [wolfScentView](../tests/wolfScentView.test.ts)、[birdCanopyView](../tests/birdCanopyView.test.ts) | 按 C7b 核对各形态动作，补齐新入口启用和禁用路径 |
 | 机制武器 | 器物和跨时代线索 | 冒险与营地 | 默认关闭 | [mechWeapons.js](../tests/mechWeapons.test.js) | 保留器物语义与现有战斗契约，验证开关隔离 |
 | Eternal | 独立配装与竞技场 | 首页 | 待所有者裁决 | [first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 保留入口及配装，等待单独裁决 |
 
-## 变化类型与验收依据（待批）
+## 变化类型与验收依据
 
-**P5 只调整验收对象。** 获批后，在原行或其关联 PR 标明保留承诺、预期差异、对应测试和回退办法。上表末列逐条对照，未被授权改变的行为继续保护。重做时允许入口、操作、目的地或玩法本身改变。换入口时附新路径结果。没有新入口的退役项提交依赖清理和剩余路径证据。混合用例按行为拆分。
+**P5 只调整验收对象。** 在原行或其关联 PR 标明保留承诺、预期差异、对应测试和回退办法。上表末列逐条对照，未被授权改变的行为继续保护。重做时允许入口、操作、目的地或玩法本身改变。换入口时附新路径结果。没有新入口的退役项提交依赖清理和剩余路径证据。混合用例按行为拆分。
 
 | 类型 | 评审要回答的问题 | 验证与旧覆盖 |
 | --- | --- | --- |
@@ -63,15 +63,15 @@
 
 ## 每行共同的删除条件
 
-下列四项为现行条件。上表用作影响分析，只有对应的替代条件生效后才能据此改变验收。
+按 P5、P6 逐项验证。旧实现的清理须保留可恢复版本。
 
-- P5 生效后，第 1 项中对保留行为仍验对等。目标入口由有效 P1、P2 及具体任务确定。其余行为按上表验证，保留失败、桌面和触屏覆盖。若 P5 未生效而新目标与原对等条件无法并存，应明确冲突，暂停对应退役。
-- P6 生效后，第 2 项按获准的旧地址处理方案验证。仍需覆盖查询参数、片段、续玩与失败恢复。需要重定向的路径须测试重定向及无循环。仅变更 P5 不取消第 2 项。
+- 目标入口由玩法与任务确定。实际退役后复查发现方式、残余引用、构建产物与清理结果。
+- 旧地址有调用方时保持可达或安全引导。行为替换不会同时取消地址承诺。
 - 第 3 项中的 Knip 排除和 JS → TS 暂缓针对原计划指定的待迁移范围与阶段。实际退役后重新检查发现方式、残余引用、构建产物与清理结果。X1 仅涉及存量合规。任何一项不得替代第 4 项的审查与授权。
 
 ### 现行四项条件
 
-1. 先在生存入口增加对应测试，覆盖原行为、失败分支、桌面和触屏。对照旧路径验证功能对等，提供同一候选的通过证据。旧测试在此之前继续执行。
-2. 涉及旅行时核对出发、返营、刷新、恢复、重复操作与原始回执，防止跨世界写入。涉及入口切换时先增加[路由测试](../tests/launchIntent.test.ts)和浏览器重定向测试，覆盖旧地址、必要查询参数、片段、续玩和无重定向循环。
+1. 在同一候选验证保留行为对等、替换行为的新目标及退役后的剩余路径。覆盖失败分支、桌面和触屏，提交对应测试和结果。
+2. 旅行核对出发、返回、刷新、恢复、重复操作与原始回执，防止跨世界写入。切换时先增加[路由测试](../tests/launchIntent.test.ts)和浏览器验证，覆盖旧地址、必要查询参数、片段、续玩与失败恢复。采用重定向时验证去向及无循环。
 3. 查清动态加载、共享数据、存档读取、启用与禁用路径和剩余调用方。保留可恢复版本，记录回退办法。待迁移的冒险与林缘代码不纳入 Knip 清理，继续执行现有检查。渲染路线裁决前暂缓批量 JS → TS 转换。
-4. 对照 [AGENTS.md](../AGENTS.md#theme-constitution) 标明的生效宪章和叙事脊柱复核内容，完成适用的独立审查与门禁。获得对应切换和删除授权后，才移除已被覆盖的旧实现与用例。
+4. 对照 [AGENTS.md](../AGENTS.md#theme-constitution) 标明的生效宪章和叙事脊柱复核内容，完成适用的独立审查与门禁。获得对应切换和删除授权后，才移除已验证替换或获准退役的旧实现与用例。

@@ -1,5 +1,7 @@
 # Propose design freedom while preserving the outline and theme
 
+> Historical assignment. For current policy use the [v1.2 decisions](../proposals/design-freedom/decisions.md) and [charter](../THEME_CONSTITUTION.md). Do not carry superseded instructions into new work.
+
 Use the original baseSha in the [handoff](../handoffs/pack-design-freedom.md) and the rules in force there. Check current GitHub heads, open work and the owner record. Research public game projects independently before applying the findings to Emberwood.
 
 Prepare a draft v1.2 constitution and companion narrative spine under `docs/proposals/design-freedom/`. Preserve §1 verbatim, the outline, historical decisions and approval boundaries. Distinguish ordinary iteration, isolated research, behavior-preserving migration, replacement and retirement. Trace the implications for the exploration replacement without integrating the game.

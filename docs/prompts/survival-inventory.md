@@ -1,5 +1,7 @@
 # docs: track Survival migration by region and link the checklist from new PRs
 
+> Historical assignment. For current policy use the [v1.2 decisions](../proposals/design-freedom/decisions.md) and [charter](../THEME_CONSTITUTION.md). Do not carry superseded instructions into new work.
+
 Follow [the repository rules](../../AGENTS.md) at baseSha in the [handoff](../handoffs/pack-survival-inventory.md).
 
 Track the transition by area, with current routes, relevant tests and conditions for retiring each path. Link the inventory from the README and PR template.

@@ -4,6 +4,8 @@ Use [AGENTS.md](../../AGENTS.md) for authority and integration and the [handoff 
 
 ## Start
 
+> Apply the [v1.2 charter](../THEME_CONSTITUTION.md), [spine](../NARRATIVE_SPINE.md) and [effective decisions](../proposals/design-freedom/decisions.md). Archived assignments do not restore single-mode, camp-only, fixed presentation, blanket innovation or universal parity requirements. Preserve still-applicable gates and owner decisions.
+
 > In jiangmingyang78-beep/my-codex-game1 read AGENTS.md and `docs/prompts/<id>.md` at taskSha. Confirm the assignment, original baseSha and relevant current refs. Verify that the applicable instructions actually loaded. Read missing sources directly.
 
 - Existing task on main — use its pinned revision and check current decisions.
