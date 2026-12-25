@@ -20,8 +20,10 @@ export function createActorFoliageUpdate({ getState, mode, foliageAround }) {
         : Math.hypot(actor.x - previous._px, actor.y - previous._py) / dt;
     previous._px = actor.x;
     previous._py = actor.y;
-    if (speed > 4)
-      foliageAround(actor.x, actor.y, speed, dt, radius, pressureOnly);
+    if (speed > 4) {
+      if (pressureOnly) foliageAround(actor.x, actor.y, speed, dt, radius, true);
+      else foliageAround(actor.x, actor.y, speed, dt, radius);
+    }
   }
 
   return (dt) => {

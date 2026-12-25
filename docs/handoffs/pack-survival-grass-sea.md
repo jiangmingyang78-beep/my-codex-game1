@@ -9,7 +9,7 @@ No lab runtime dependency, travel, story, combat, inputs, spawn, save, rendering
 
 Present question (C5) — how does the camp sustain hope through choices? Temporary tracks show daily passage around the camp while leaving player-tended ground clear. The existing lasting echo is the choice to spend camp resources repairing the canal and the future deer's east-bank observation (aq.obs.future_east_bank, adapters/campText.ts and adapters/futureAdapter.ts). Footfalls neither create nor change this record.
 ## Task diff excluding concurrent main changes
-- src/frontend/src/survival/grassSea.js +178, actorFoliageUpdate.js +24/-8, terrainField.js +28/-7, rendererTerrain.js +8/-1
+- src/frontend/src/survival/grassSea.js +178, actorFoliageUpdate.js +26/-8, terrainField.js +28/-7, rendererTerrain.js +8/-1
 - Same directory, rendererFrameActors.js +2, rendererSurvivalActors.js +7/-1
 - tests/survivalGrassSea.test.js +121, tests/e2e/survival-grass-sea.smoke.spec.ts +63
 - docs/prompts/survival-grass-sea.md +13, docs/AI_HANDOFF.md +1 and this pack +31
@@ -28,4 +28,4 @@ Technical and Prompt R reviews pending against the submitted head. Hold merge fo
 Owner acceptance, physical hardware performance and publication remain unverified at draft preparation.
 
 Integration follow-up on a9d988ed57628d359de188e86b59f4fad5bb2916 includes the existing tests/e2e/adventure-mirror-lamp-index.smoke.spec.ts (+2) HUD readiness fix from d8c407f.
-Livestock add meadow pressure only. Skip fully offscreen strips while retaining edge overhang. Focused unit run passed 11/11 including nested content. See PR #161 for final checks and review.
+Livestock add meadow pressure only. Skip fully offscreen strips while retaining edge overhang. Foliage and meadow unit run passed 14/14 including nested content. See PR #161 for final checks and review.
