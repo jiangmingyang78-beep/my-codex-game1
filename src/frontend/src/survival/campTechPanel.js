@@ -128,7 +128,7 @@ export function createCampTechPanel(deps) {
     if (dialog.open) dialog.close();
     if (getState().phase === "tech") {
       deps.setPhase("play");
-      $("openTech").focus();
+      $("openTech").focus({ preventScroll: true });
     }
   }
 

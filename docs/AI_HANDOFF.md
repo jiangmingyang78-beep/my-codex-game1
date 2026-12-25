@@ -35,4 +35,8 @@
 2026-12-23｜art-ground｜[pack file](handoffs/pack-art-ground.md)
 2026-12-23｜art-trees｜[pack file](handoffs/pack-art-trees.md)
 2026-12-23｜art-rocks｜[pack file](handoffs/pack-art-rocks.md)
+2026-12-23｜art-camp｜[pack file](handoffs/pack-art-camp.md)
+2026-12-24｜bow-audio-clock｜[pack file](handoffs/pack-bow-audio-clock.md)
+2026-12-23｜art-hero｜[pack file](handoffs/pack-art-hero.md)
+2026-12-24｜survival-viewport｜[pack file](handoffs/pack-survival-viewport.md)
 2026-12-23｜survival-grass-sea｜[pack file](handoffs/pack-survival-grass-sea.md)

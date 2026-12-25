@@ -18,6 +18,11 @@ test("bow release plays a short cached PCM clip and respects mute", async ({
     AudioBufferSourceNode.prototype.start = function (...args) {
       const { buffer } = this;
       if (buffer && buffer.duration >= 0.089 && buffer.duration <= 0.091) {
+        if (clips.length === 0) {
+          this.addEventListener("ended", () => {
+            Reflect.set(window, "firstBowEnded", true);
+          }, { once: true });
+        }
         if (!buffers.has(buffer)) buffers.set(buffer, ++next);
         clips.push({
           duration: buffer.duration,
@@ -47,6 +52,11 @@ test("bow release plays a short cached PCM clip and respects mute", async ({
   expect(first[0].duration).toBeCloseTo(0.09, 3);
   expect(first[0].samples).toBeGreaterThan(1_000);
   expect(first[0].audible).toBe(true);
+  // The page clock is paused. Wait for real audio completion so the same-voice
+  // throttle cannot mask a broken mute or suppress the restored shot.
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "firstBowEnded")))
+    .toBe(true);
   await page.locator("#mute").click();
   expect(await play()).toEqual(first);
   await page.locator("#mute").click();

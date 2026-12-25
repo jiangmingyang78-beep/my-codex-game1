@@ -2,6 +2,36 @@ import { writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./browser-fixture";
 
+test("entering a world restores the survival viewport and keyboard focus", async ({
+  page,
+}) => {
+  for (const [width, height] of [[1024, 640], [1280, 720], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/survival.html");
+    await page.locator("#openWorld").click();
+    await page.locator("#seedInput").fill("52");
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.locator("#createWorld").click();
+    await expect(page.locator("#quickbar")).toBeVisible();
+    await expect(page.locator("#game")).toBeFocused();
+    await expect(page.locator("#dayClock")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#pause")).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    if (width === 1024) {
+      // Reproduce the taller day-two sidebar with the tech button below the fold.
+      await page.setViewportSize({ width, height: 490 });
+      await expect(page.locator("#openTech")).not.toBeInViewport();
+      await page.keyboard.press("t");
+      await page.locator('button[data-fuel="wood"]').click();
+      await page.keyboard.press("t");
+      await expect(page.locator("#techDialog")).toBeHidden();
+      await expect(page.locator("#openTech")).toBeFocused();
+      await expect(page.locator("#dayClock")).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    }
+  }
+});
+
 async function survival(page: Page, search = "") {
   await page.clock.install();
   await page.route("**/src/survival/main.js", async (route) => {

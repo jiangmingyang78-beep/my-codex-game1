@@ -1,138 +1,200 @@
 /**
- * Builds src/frontend/src/assets/survival/structure-sprites.png from DawnLike.
- *
- * The camp used to draw beds, chests, desks, walls, fences and gates as stacks
- * of rectangles. This tool imports the matching 16x16 DawnLike objects, remaps
- * their fixed palette onto the camp's own wood ramp, re-inks the outline with
- * #141824, and packs them into one sheet keyed by fence neighbour mask.
- *
+ * Original camp pixel art. Keep the slot order of the former DawnLike
+ * (DragonDePlatino) remap, including its four single-neighbour end caps.
  * Usage: node tools/structure-art/build.mjs [--preview]
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import {
-  blitCell,
-  INK,
-  loadDawnlike,
-  remapSprite,
-  rgb,
-} from "../art-remap.mjs";
+import { blitCell, INK, rgb } from "../art-remap.mjs";
 import { encodeRgbaPng } from "../hero-sheets/png.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-
 const TILE = 16;
 const COLUMNS = 8;
 
-/** Camp wood, in five tones, plus a brass and a cloth accent. */
-const RAMP = [
-  "#4a372f",
-  "#6f5140",
-  "#8f6a4b",
-  "#b08a5e",
-  "#d5b183",
-  "#e8c877",
-  "#b56960",
-].map(rgb);
-
-/** DawnLike's fixed palette, mapped onto the role it plays in a camp prop. */
-const ROLES = {
-  "140c1c": "ink",
-  452434: 0,
-  "30346d": 0,
-  "597dcf": 1,
-  "4d494d": 1,
-  "864d30": 1,
-  346524: 2,
-  757161: 2,
-  d37d2c: 2,
-  "6daa2c": 3,
-  "8696a2": 3,
-  d3aa9a: 3,
-  "6dc3cb": 4,
-  dbd75d: 5,
-  d34549: 6,
+// Split pine, brass bindings, red quilt and blue-black forged iron.
+const palette = {
+  "#": INK,
+  d: rgb("#372931"),
+  s: rgb("#644036"),
+  w: rgb("#98583b"),
+  t: rgb("#c1804a"),
+  l: rgb("#e5aa65"),
+  b: rgb("#b17336"),
+  g: rgb("#f2b74d"),
+  f: rgb("#ffe798"),
+  r: rgb("#8b3340"),
+  R: rgb("#c24938"),
+  h: rgb("#f07c4b"),
+  p: rgb("#cda680"),
+  P: rgb("#fff0ca"),
+  i: rgb("#283142"),
+  m: rgb("#495466"),
+  a: rgb("#87949b"),
 };
 
-const remap = (source) =>
-  remapSprite(source, {
-    roles: ROLES,
-    fallback: RAMP,
-    resolve: (role) => (role === "ink" ? INK : RAMP[role]),
+// Transparent margins are implicit above and below a motif.
+function sprite(top, rows) {
+  const pixels = Buffer.alloc(TILE * TILE * 4);
+  if (top + rows.length > TILE) throw new Error("Camp sprite exceeds tile");
+  rows.forEach((row, dy) => {
+    if (row.length !== TILE) throw new Error(`Bad camp row: ${row}`);
+    [...row].forEach((key, x) => {
+      if (key === ".") return;
+      const index = ((top + dy) * TILE + x) * 4;
+      pixels.set(palette[key], index);
+      pixels[index + 3] = 255;
+    });
   });
-
-/** Fence mask (N=1, E=2, S=4, W=8) to the DawnLike tile that connects them. */
-const FENCES = {
-  15: "metal fence up down left right",
-  7: "metal fence up down right",
-  11: "metal fence up left right",
-  13: "metal fence up down left",
-  14: "metal fence down left right",
-  5: "metal fence up down",
-  10: "metal fence left right",
-  3: "metal fence up right",
-  9: "metal fence up left",
-  6: "metal fence down right",
-  12: "metal fence down left",
-};
-
-const FIXED = {
-  gateClosed: "closed wooden door front",
-  gateOpen: "open wooden door front",
-  bed: "bed a",
-  chest: "closed chest",
-  wall: "dark brick wall center",
-};
-
-// Keep the existing frame indices when adding the four end caps.
-const sourceNames = [...Object.values(FENCES), ...Object.values(FIXED)];
-
-const sources = {};
-for (const name of sourceNames) {
-  const { data, width, height } = await loadDawnlike(
-    name,
-    path.join(root, ".cache/structure-art"),
-  );
-  if (width !== TILE || height !== TILE)
-    throw new Error(
-      `${name}: expected ${TILE}x${TILE}, got ${width}x${height}`,
-    );
-  sources[name] = remap(data);
+  return pixels;
 }
 
-// Retain the straight tile's pixels at the connected edge and ink the cut.
-function fenceCap(source, axis, from, to, cut) {
-  const cap = Buffer.alloc(source.length);
+// N=1 E=2 S=4 W=8. Rails meet the neighbouring tile at exactly the same
+// pixels regardless of its other neighbours. Mask zero stays procedural.
+function fence(mask) {
+  const post = [
+    ".####.",
+    "#lllt#",
+    "#twss#",
+    "#twws#",
+    "#ltts#",
+    "#sssd#",
+    "#twss#",
+    "#wwsd#",
+    "#swss#",
+    "#sssd#",
+    "#dsdd#",
+    ".####.",
+  ];
+  const rails = [
+    "#####",
+    "ttwtw",
+    "wssss",
+    "#####",
+    ".....",
+    "#####",
+    "wtwww",
+    "#####",
+  ];
+  const rows = [];
   for (let y = 0; y < TILE; y++) {
-    for (let x = 0; x < TILE; x++) {
-      const along = axis === "x" ? x : y;
-      const pixel = (y * TILE + x) * 4;
-      if (along < from || along > to || !source[pixel + 3]) continue;
-      cap.set(along === cut ? INK : source.subarray(pixel, pixel + 3), pixel);
-      cap[pixel + 3] = 255;
-    }
+    const side = rails[y - 4] ?? ".....";
+    const center =
+      post[y - 2] ?? (mask & (y < 8 ? 1 : 4) ? ".#tw#." : "......");
+    rows.push(
+      (mask & 8 ? side : ".....") +
+        center +
+        (mask & 2 ? [...side].reverse().join("") : "....."),
+    );
   }
-  return cap;
+  return sprite(0, rows);
 }
 
-const cells = sourceNames.map((name) => sources[name]);
-const fenceMasks = Object.keys(FENCES);
-const fences = Object.fromEntries(fenceMasks.map((mask, i) => [mask, i]));
-const frames = Object.fromEntries(
-  Object.keys(FIXED).map((key, i) => [key, fenceMasks.length + i]),
-);
-const verticalFence = sources[FENCES[5]];
-const horizontalFence = sources[FENCES[10]];
-fences[1] = cells.length;
-cells.push(fenceCap(verticalFence, "y", 0, 9, 9));
-fences[2] = cells.length;
-cells.push(fenceCap(horizontalFence, "x", 6, 15, 6));
-fences[4] = cells.length;
-cells.push(fenceCap(verticalFence, "y", 6, 15, 6));
-fences[8] = cells.length;
-cells.push(fenceCap(horizontalFence, "x", 0, 9, 9));
+const gateClosed = sprite(2, [
+  ".###........###.",
+  ".#lt########tl#.",
+  "#twstttwttttsst#",
+  "#wswwsswwswwssw#",
+  "#ltdsdstwsdsltt#",
+  "###dstttsdss####",
+  ".#wswwtsd#gfsw#.",
+  "###swttsd#bg####",
+  "#twtwtswwsswswt#",
+  "#######dd#######",
+  ".#sd#......#ds#.",
+  ".###........###.",
+]);
+const gateOpen = sprite(1, [
+  "..###...........",
+  ".#lt#.......###.",
+  ".#tw#......#tl#.",
+  "##tw#......#sst#",
+  "#sws#......#ssw#",
+  "#ltt#......#ltt#",
+  "#####......#####",
+  ".#ws#......#sw#.",
+  "##ss#......#####",
+  "#twt#......#swt#",
+  "#####......#####",
+  ".#sd#......#ds#.",
+  ".###........###.",
+]);
+const bed = sprite(2, [
+  ".###............",
+  "#llt###########.",
+  "#twswwwwtwwtstt#",
+  "#wsd####sssssdw#",
+  "#tdpPPPphhRhRrs#",
+  "#sdPPPPprRRRRr#.",
+  "#wdPPPpphRRRhr##",
+  "#tdpppprrRRRRlt#",
+  "#wsdsssrhRrRRws#",
+  "#stwttsrRrrrrss#",
+  "#dsddddrrdsdddw#",
+  ".##....###...##.",
+]);
+const chest = sprite(2, [
+  "..############..",
+  ".#ltgtttlttgtw#.",
+  "#twwgwwwtwwgwws#",
+  "#wswbsswwssbsss#",
+  "#ssibddddddbdss#",
+  "#iamiigffgiiami#",
+  "#dddssg##gssddd#",
+  "#twibwbgfbwbiwt#",
+  "#wsibwsssswbisw#",
+  "#ssmbssssssbmss#",
+  "#dsmiddddddimdd#",
+  ".##############.",
+]);
+const wall = sprite(1, [
+  ".##############.",
+  "#lltltwttttlttw#",
+  "#wtwtttwwtwttws#",
+  "#swsdsssswssdss#",
+  "#dddsdddddddsdd#",
+  "#twtwstttwwsttw#",
+  "#wwssdswwssdsws#",
+  "#ssdsdsswssdsds#",
+  "#dddddddddddddd#",
+  "#twtstttwwtwstt#",
+  "#wwsdwwswwssdsw#",
+  "#sssdsswssssdsd#",
+  "#dddddddddddddd#",
+  ".##############.",
+]);
+// The flame sits behind the near lip. Do not bake light into the body.
+const brazier = sprite(3, [
+  "..###......###..",
+  ".#mg#......#gm#.",
+  "#ig#........#gi#",
+  "#mg#........#gm#",
+  "#afggffffffggfa#",
+  "#mbbbbbbbbbbbbm#",
+  ".#iimiiggiimii#.",
+  "..#miigbbgiim#..",
+  "..#iiiiggiiii#..",
+  "..#am######ma#..",
+  "..#mi#....#im#..",
+  "..####....####..",
+]);
+
+const masks = [3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];
+const cells = masks.map(fence);
+const fences = Object.fromEntries(masks.map((mask, i) => [mask, i]));
+const frames = {};
+for (const [name, cell] of Object.entries({
+  gateClosed,
+  gateOpen,
+  bed,
+  chest,
+  wall,
+}))
+  frames[name] = cells.push(cell) - 1;
+for (const mask of [1, 2, 4, 8]) fences[mask] = cells.push(fence(mask)) - 1;
+frames.brazier = cells.push(brazier) - 1;
 
 const rows = Math.ceil(cells.length / COLUMNS);
 const sheetW = COLUMNS * TILE;
@@ -169,6 +231,7 @@ console.log(
 
 if (process.argv.includes("--preview")) {
   const out = path.join(root, ".cache/structure-art/preview.png");
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   const preview = await sharp(sheet, {
     raw: { width: sheetW, height: sheetH, channels: 4 },
   })
