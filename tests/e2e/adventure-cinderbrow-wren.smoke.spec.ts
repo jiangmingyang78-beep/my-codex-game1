@@ -54,26 +54,36 @@ function actor(page: Page) {
 // from the test process cannot miss a short pose between observations.
 async function expectVisibleHop(page: Page) {
 	const observed = await page.evaluate((target) => {
-		const sprite = Reflect.get(window, "cottageWren");
-		const events = sprite.scene.events;
 		return new Promise<string | null>((resolve) => {
+			let frame = 0;
+			let detach = () => cancelAnimationFrame(frame);
 			const finish = (key: string | null) => {
 				clearTimeout(timeout);
-				events.off("postupdate", sample);
+				detach();
 				resolve(key);
 			};
-			const sample = () => {
-				const camera = sprite.scene.cameras.main;
-				if (
-					sprite.texture.key === target &&
-					camera.worldView.contains(sprite.x, sprite.y) &&
-					sprite.willRender(camera)
-				) {
-					finish(sprite.texture.key);
+			const observe = () => {
+				const sprite = Reflect.get(window, "cottageWren");
+				if (!sprite?.scene) {
+					frame = requestAnimationFrame(observe);
+					return;
 				}
+				const { events, cameras } = sprite.scene;
+				const sample = () => {
+					if (
+						sprite.texture.key === target &&
+						cameras.main.worldView.contains(sprite.x, sprite.y) &&
+						sprite.willRender(cameras.main)
+					) {
+						finish(sprite.texture.key);
+					}
+				};
+				detach = () => events.off("postupdate", sample);
+				events.on("postupdate", sample);
+				sample();
 			};
 			const timeout = setTimeout(() => finish(null), 15_000);
-			events.on("postupdate", sample);
+			observe();
 		});
 	}, hop);
 	expect(observed).toBe(hop);
@@ -119,7 +129,6 @@ test("Live reduced motion settles the wren until motion is restored", async ({
 }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await visitCottage(page, 34, "light_snow");
-	await expect.poll(() => actor(page)).not.toBeNull();
 	await expectVisibleHop(page);
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await expect

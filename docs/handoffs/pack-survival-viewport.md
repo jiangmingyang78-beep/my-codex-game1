@@ -8,7 +8,7 @@ Keep save formats, gameplay, reduced motion, the 15-second hop observation limit
 - src/frontend/src/survival/campTechPanel.js (172 lines)
 - src/frontend/src/survival/survivalEntryModeChange.js (216 lines)
 - tests/e2e/survival-winter-details.visual.spec.ts (214 lines)
-- tests/e2e/adventure-cinderbrow-wren.smoke.spec.ts (158 lines)
+- tests/e2e/adventure-cinderbrow-wren.smoke.spec.ts (167 lines)
 - docs/AI_HANDOFF.md (41 lines)
 - [docs/prompts/survival-viewport.md](../prompts/survival-viewport.md) (10 lines)
 - docs/handoffs/pack-survival-viewport.md (21 lines)
