@@ -10,7 +10,7 @@ Use [AGENTS.md](../../AGENTS.md) for authority and integration and the [handoff 
 - First dispatch — follow the owner's assignment. Include the English task and pack in the same draft. Share its head as taskSha and keep the original base. No preliminary main write.
 - Existing draft — reuse it. Check owner, scope, base and head. Read the pinned task and pack. Revalidate earlier evidence against current sources. Investigate changes, contrary evidence and gaps under AGENTS.md before judging impact.
 
-A prior task describes its own scope. Check its end condition and current owner decisions before carrying a lock forward. Identify the player or developer outcome before prescribing a mechanism. For a redesign, use the [inventory](../SURVIVAL_MERGE.md) and [decision record](../OWNER_DECISIONS.md) to distinguish retained behavior, intended changes and unresolved conflicts. Keep routine iteration in the existing task. A prototype cannot authorize production adoption.
+A prior task describes its own scope. Check its end condition and current owner decisions before carrying a lock forward. Identify the player or developer outcome before prescribing a mechanism. For a redesign, use the [inventory](../SURVIVAL_MERGE.md) and [decision record](../OWNER_DECISIONS.md) to distinguish retained behavior, intended changes and unresolved conflicts. Treat the inventory as coverage evidence for affected areas. The inventory alone cannot assign an unrelated feature to an old area, mode or renderer. Check the effective product direction separately. If changing a path, check both automatic discovery and explicit build, test, asset and CI lists. Keep routine iteration in the existing task. A prototype cannot authorize production adoption.
 
 ## English task template
 

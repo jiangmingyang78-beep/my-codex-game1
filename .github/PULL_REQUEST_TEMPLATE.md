@@ -4,7 +4,7 @@ Describe the player or developer problem, the intended behavior, and how to repr
 
 ## Behavior and transition impact
 
-For affected areas, describe the outcome, what stays the same, intentional differences and the effective decision behind them. Update the relevant [inventory](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) rows and link evidence for routes, saves, recovery, replacement coverage and rollback. Include old URL redirect tests for entry changes. Explain N/A. A new proposal alone cannot retire behavior or tests.
+Identify what stays, changes or ends and the effective decision behind each difference. For work on an existing [inventory](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) area, update its row. Link evidence for affected routes, saves, recovery, replacement coverage and rollback. Under the existing policy verify equivalence and old URL redirects. If the owner has changed either requirement, cite that decision and show the corresponding proof. A proposal alone cannot retire behavior or tests. Explain N/A.
 
 ## Theme declaration
 
@@ -12,23 +12,23 @@ For docs only, mark this section and manual playtest N/A with a reason. Use the 
 
 - Pillar served (Trace, Choice, Echo) —
 - Era and the question it asks —
-- Cross-era echo (data key and observable effect) —
+- Cross-era echo and player-visible evidence (include the data key when required by the effective version) —
 - Player gain (knowledge, world state, resources) —
 - Evaluative language (yes/no, quote any flagged text) —
 
 ### Self-review
 
-Apply the effective clauses. For each affected item cite the behavior and evidence. If the checklist reflects an older version, record the difference and review against the approved text. Check proposed governance changes under the prior rules.
+Cite the effective version and evidence for each item. Apply the full approved clause even when the short label below omits details. A draft, including v1.2, cannot authorize its own exceptions. Mark N/A with reasons.
 
-- [ ] C1. No visible or hidden moral score.
-- [ ] C2. Main endings and stage goals require understanding or repair beyond combat.
-- [ ] C3. Visits to the past preserve established history.
-- [ ] C4. Narration and UI describe observations without judging people or choices.
-- [ ] C5. New content identifies an era, its question, and a cross-era echo.
-- [ ] C6. Future ecological decline is understandable and reversible, without punishment.
-- [ ] C7. Animals have ecological causes and roles. Future forms cannot harm animals.
-- [ ] C8. Recovery and decline use the same neutral feedback.
-- [ ] C9. The future retains observable traces of human coexistence with nature.
+- [ ] C1. Check visible and hidden moral scoring, including indirect rewards.
+- [ ] C2. Identify covered endings and stage goals. Show how each satisfies the applicable understanding or repair requirement.
+- [ ] C3. Verify established history survives visits to the past.
+- [ ] C4. Check narration and UI in context for judgment of people or choices.
+- [ ] C5. Show the era, question and echo at the required scope. Cite any applicable exemption.
+- [ ] C6. Check recoverability and punishment separately from individual ecological risks.
+- [ ] C7. Verify roles and causes. Check player actions by era and form against the effective combat restrictions and D5, separately from wildlife predation.
+- [ ] C8. Compare restoration and decline against the approved neutral feedback rules for sound, motion and wording.
+- [ ] C9. Verify observable traces of human coexistence in the future.
 
 ## Test target
 
@@ -64,7 +64,7 @@ Use [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main
 
 ## Manual playtest
 
-Record actual results or gaps.
+Record actual results or gaps for applicable behaviors. For a changed interaction, name and test its approved successor. These examples do not require adding an absent mechanic.
 
 - [ ] Movement, dash, collision, and camera feel
 - [ ] Attack timing, enemy tells, hit feedback, and riposte window

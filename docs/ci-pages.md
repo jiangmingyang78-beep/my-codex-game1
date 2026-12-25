@@ -2,7 +2,16 @@
 
 ## Reading a candidate run
 
-For a replacement, trace the changed assertions from the [inventory](SURVIVAL_MERGE.md) to actual discovery. Check [entry smoke](../playwright.gate.config.ts), [target-specific lists](../playwright.config.ts), [unit discovery](../tests/run-unit-tests.mjs) and shard inclusion separately. A passing title check alone cannot establish input, same-world recovery or return. Preserve failures and distinguish superseded expectations from regressions against the approved target. No thresholds or job conditions change here.
+When an approved design changes an implementation, trace the contracts below. These are current gates and examples of affected consumers. None independently determines the future mode count, framework, URL layout or art direction.
+
+| When changing | Check both the retained risk and the current implementation |
+| --- | --- |
+| Entry count or URL | [Vite inputs](../src/frontend/vite.config.js), [launch routing](../src/frontend/src/adapters/launchIntent.ts), [font collection](../scripts/subset-font.mjs) and [production validation](../scripts/check-production-build.mjs) reference particular files. The production check requires three nonempty HTML outputs even before Playwright runs. Keep the test-hook and disabled-feature checks separate from entry names. |
+| UI or player path | [Entry smoke](../playwright.gate.config.ts) selects [one spec](../tests/e2e/quality-gate.spec.ts) that checks a specific title and canvas. [Target lists](../playwright.config.ts), [unit discovery](../tests/run-unit-tests.mjs) and production shard discovery differ. Verify actual input, failure, saves and travel as applicable. |
+| Engine, storage, package or path | Check [dependency rules](../.dependency-cruiser.cjs), [module checks](../scripts/production-modules.mjs), [workflow filters](../.github/workflows/ci.yml), [CI diagnostics](../tools/ci-check.sh) and the [timing classifier](../scripts/ci/timeline/workflow.mjs). A new directory or step name can silently drop coverage or measurements. |
+| Flags and assets | Check both enabled and disabled paths, lazy chunks, data and resource discovery, and evidence for the production build. Old names and source markers describe the current implementation. A changed marker cannot be used to hide a shipping feature. |
+
+Use the [inventory](SURVIVAL_MERGE.md) to identify authorized differences. If a gate encodes a superseded mechanism, propose its replacement with old and new evidence under the existing approval process. Until effective, report a failing check as a failure. No threshold, job, assertion or fixture is changed by this guidance.
 
 Match the event, attempt, checkout log and command to [AGENTS.md](../AGENTS.md).
 Check the candidate's [scripts](../package.json) and [workflow definitions](../.github/workflows).

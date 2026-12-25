@@ -8,7 +8,19 @@ Check each entry's source, authority, scope and end condition. Keep dated eviden
 
 The [decision table](proposals/design-freedom/README.md) maps the proposed revisions to the original decisions below. The technology policy, Survival direction, Task 09 and F0 remain in force within their recorded scopes. Use the [pre-proposal rules](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md) for conflicts. The [approved constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md) remain the content baseline. Neither a pinned candidate nor a merged proposal establishes adoption.
 
-When the owner decides, record the exact scope, reviewed revision, date, effective conditions and superseded clauses here. Retain historical decisions. Do not renew expired assignments, infer acceptance of omitted items or treat policy acceptance as operational permission.
+### Resolving partial decisions
+
+For each adopted item record its exact wording, reviewed revision, date, effective conditions and the original clause it replaces. Keep the original text as history. At review time apply **only effective changes** to the record below, independently by subject. No change to a pending, expired or untouched item is implied. Earlier links to the charter and spine are historical references. Resolve the applicable versions through [AGENTS.md](../AGENTS.md#theme-constitution) and the approval history above.
+
+| Scope | If adopted, replace only this obligation | Independent concerns |
+| --- | --- | --- |
+| P1 / P2 / P4 | Single main mode / camp as required gateway / destination for new features, respectively | Each can change alone. Keep the eras, their meaning and the separate Eternal decision. Check any conflict with the effective era table before changing content. |
+| P5 / P6 / X1 | Retirement equivalence / legacy URL handling / legacy content review, respectively | The first concerns behavior, the second navigation, the third charter compliance. Keep owner authority, effective tests, safe recovery and separate cutover authorization. |
+| T1 / T4 | Eligibility of original research / permission for bounded experiments within the assignment | Neither adopts an engine or permits deployment. T2 (runtime and tools) and T3 (interfaces and data) require their own scope. |
+| D1–D7 / F0 | Only the recorded subdecision and affected contract | Preserve prior wins, unlocks, authentic history, observation evidence and atomic recovery. Check D1a with D6 and D5b with C7b. |
+| Charter and spine | The final paired text approved by the owner under §10 | Approving a product choice cannot amend the charter. A charter amendment does not silently revoke a separate product decision. |
+
+Where old and new obligations conflict without a recorded resolution, describe the conflict and hold only the affected step. Do not revive expired assignments or treat policy acceptance as operational permission.
 
 ## Development-stage policy
 

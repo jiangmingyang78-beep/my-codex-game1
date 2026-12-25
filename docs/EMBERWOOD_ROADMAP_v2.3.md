@@ -30,7 +30,7 @@
 
 ## 一、对 v2.1 方案的调整（v2.2 共 6 处，v2.3 追加 4 处）
 
-1. **先立宪章，再派任务。** 以 `docs/THEME_CONSTITUTION.md` 为唯一真源，`AGENTS.md` 引用版本和 SHA-256。参照 Spec Kit，实施前先核对原则。摘要检查用于发现不一致，所有者审查决定是否准许变更。
+1. **先立宪章，再派任务。** 实施前按 [AGENTS.md](../AGENTS.md#theme-constitution) 与[所有者裁决](OWNER_DECISIONS.md)核对已批准的文本与生效范围。旧任务中的版本、文件路径与摘要沿用当时语境。候选合入及文件摘要一致均不足以证明采纳。
 2. **试玩门槛从 2 人提高到累计至少 5 人。** NN/g 的 5 人规则针对发现可用性问题，不能证明主题已传达；先用 2 人找阻断问题，再按 RITE 方法每轮修完换新玩家复测。
 3. **F1 之前新增 F0 工程门禁包**：特性开关、内容 schema、内核自动检查、单变量 golden 重放、色板检查。
 4. **G 阶段先做狼，再做鸟（v2.3 改）。** 远端 B41 是 Adventure 装饰鸟，并非未来可玩鸟，原排序理由不成立。狼在过去（灰狼）和未来（`ecology.ts` 狼离林、夜间狼）都已有基础，又是存量冲突的中心。
@@ -80,7 +80,7 @@
 
 ## 三、一键式提示词
 
-新包统一使用[英文任务模板](prompts/README.md)。下列旧稿中的启动、阶段、权限和交接说明仅供追溯。审查 R 的适用范围与独立性按[宪章第 0、9 节](THEME_CONSTITUTION.md)执行。G3 双席位是该历史方案的专项安排，不是通用审查条件。
+新包统一使用[英文任务模板](prompts/README.md)。下列旧稿中的启动、阶段、权限和交接说明仅供追溯。审查 R 的适用范围与独立性按[生效宪章](../AGENTS.md#theme-constitution)第 0、9 节执行。G3 双席位是该历史方案的专项安排，不是通用审查条件。
 
 ### 第 1 步 · E0：核验 PR #52 合并后的主线部署（Codex）
 
@@ -135,21 +135,21 @@
 ### 提示词 R · 面向玩家的内容审查（合并前由另一模型或所有者执行）
 
 ```text
-【一键任务｜R：只读内核与视听审查（不修改任何文件）】
-输入：PR 编号或差异范围、完整 baseSha 和 headSha，以及候选版本的 docs/handoffs/pack-<id>.md。
-Read AGENTS.md, DESIGN.md and the approved constitution and spine. Verify the effective revision, scope and owner decisions before applying each question. Record superseded requirements and continuing obligations. A candidate cannot exempt itself. Check player-facing scope and reviewer eligibility under §§0 and 9. Seek counterexamples, verify base and head SHAs, reviewer independence and coverage.
-逐项输出 PASS / FAIL / 待补证 / 不适用，附文件:行号或运行链接、严重度（阻断/需改/建议）；不适用须解释。缺证不能批准。
-1. C1–C9 逐条；若改动触及 C1 审计登记的存量条目，核对是否按所有者批注处理；
-2. 是否新增胜负或善恶数值、隐性“修复值”进度条；
-3. 是否把“修复”简化为击杀，或奖励回路来自战斗；
-4. 新内容能否放进“过去痕迹→现在选择→未来回响”链，并写明链条；
-5. 仅核查新增面向玩家的文案，结合上下文人工判断 good job / bad choice / you should / 做得好 / 你应该 / 罪 / 拯救者 / 破坏者 是否在评价玩家，不做全库字符串阻断；
-6. 颜色是否仍承担剧情：是否有色板外颜色、红色警告、奖励闪光；
-7. 声音是否有离散奖惩音；动效是否尊重 reduced-motion；
-8. 控制变量：修渠与采伐是否仍可独立对照、没有误归因；双时钟是否隔离；
-9. 工程红线：存储键、LaunchIntent、回执幂等、阈值、断言、截图基线有无被改；
-10. 叙事：新增 lore、图谱节点能否挂到 N0 的某个揭示，是否把灾难成因简化为单一反派或“作恶遭报应”。
-结论：建议批准 / 修改后复审 / 待补证 / 驳回。列出最可能出错的 3 处。提交有新改动须按新 SHA 复核，最终裁决由仓库所有者做出。
+Prompt R · Independent read-only review of theme and presentation. Do not modify files.
+Input: PR or diff, full baseSha and headSha, candidate docs/handoffs/pack-<id>.md.
+Read AGENTS.md, DESIGN.md and the approved constitution and spine. Verify the effective revision, scope and owner decisions. Under §§0 and 9 check player-facing scope, base and head, reviewer independence, contrary evidence and actual coverage. Candidate rules cannot approve themselves.
+Return PASS / FAIL / 待补证 / 不适用 per item with severity (block, change, suggestion) and file:line or run links. Explain N/A. Missing evidence precludes approval.
+1. Review C1–C9 individually. For legacy content check the applicable owner rulings, their scope and any explicit successor.
+2. Inspect new win/loss values, moral scoring and hidden repair meters. Distinguish observable world state and ordinary counts from moral evaluation.
+3. Check all endings and stage goals covered by C2. Trace combat rewards and test whether a kill alone bypasses required understanding or repair.
+4. Apply C5 at its approved granularity. Explain trace, choice and echo, or cite an applicable exemption. A proposed scope change does not waive the current requirement.
+5. Review new player-facing language in context for judgment, including praise, blame or directives. Do not block on a repository-wide word match.
+6. Check the applicable palette, light, warning and flash rules. Identify whether a difference violates a current requirement or belongs to an approved alternative.
+7. Compare sound, wording and motion for reward or punishment. Check the full effective C8 requirements, reduced motion, flashing controls and redundant cues.
+8. Test causal claims and timing. For the canal and felling paths isolate each change and verify both clocks. For other mechanics test their actual variables and counterexamples.
+9. Check storage keys, LaunchIntent, receipt idempotence, thresholds, assertions and snapshot baselines. Trace each change to authority and replacement evidence. Keep all applicable gates.
+10. Verify lore and graph links under the effective N3, including required approvals. Preserve the six revelations, multiple causes and the absence of a single villain or retribution.
+Recommend approval, revision, more evidence or rejection. List the three likeliest failure points. Recheck new revisions by SHA. Preserve separate specialist review requirements and the owner's final decision.
 ```
 
 ### 第 3 步 · C1 存量审计、N0 叙事脊柱，与 E1 / L1 / L2 并行

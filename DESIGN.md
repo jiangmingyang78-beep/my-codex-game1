@@ -2,7 +2,9 @@
 
 ## Scope
 
-This brief describes the current interface and art direction. Preserve readability, accessible cues and the approved theme. Examples below describe this HUD, including its canvas, palette and lighting. When a redesign is authorized, review the result in its own context. An alternative palette or renderer cannot override an effective theme clause. Check [owner decisions](docs/OWNER_DECISIONS.md) before using the proposed V1–V5 changes.
+The palette, panel geometry, Phaser canvas, effects and input examples below apply to the current HUD. They remain its baseline until an authorized change. The [pixel asset guide](docs/ART_STYLE_SPEC.md) describes that asset pipeline. Neither document assigns every new mode a renderer or layout.
+
+Apply the [effective charter](AGENTS.md#theme-constitution) and [owner decisions](docs/OWNER_DECISIONS.md) across presentations. Preserve legibility, accessibility, supported input and source-language policy. For a new presentation identify the reference it replaces and verify actual viewports, cues and controls. Do not infer approval of proposed V1–V5 changes from this scope note.
 
 ## Direction
 
@@ -70,6 +72,8 @@ Tight 4px-grid HUD (gap-2/3, p-2/3) so the world stays visible; overlays use roo
 - Decorative: `animate-flicker` on torch bar/title ember, `animate-pixel-blink` On "Push Any Key".16, `animate-ember-rise` sparks
 
 ## Constraints
+
+For this HUD and its current design tokens:
 
 - Dark only; all UI text ≥ 0.7 lightness difference vs panel; HUD font ≥ 12px, status labels always paired with icon + number
 - Radius 0 everywhere; no gradients except ember button and night panel; no raw hex in components (canvas drawing may use literals)

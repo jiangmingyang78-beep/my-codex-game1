@@ -8,8 +8,9 @@
 
 保留思想内核和叙事大纲。过去留下痕迹，现在作出选择，未来给予回响。三时代描述故事关系。模式、地图、交互、战斗、生态、视听与技术实现可在任务范围内演进。判断方案时从玩家体验、证据和长期价值出发。
 
-- 生存是当前主要体验。按[生效的产品裁决](docs/OWNER_DECISIONS.md#survival-as-the-single-main-game)核对入口与新玩法归属。P1、P2、P4 未获修订前，仍以生存为唯一主游戏，新玩法默认落在生存，冒险和 Forest Edge 保持原有修复范围，过去和未来从营地进入。Eternal 独立待议。
-- 按[切换清单](docs/SURVIVAL_MERGE.md)区分保留、替换和退役。保留的行为验证对等，已明确重做的行为按新目标验收。P5 生效前沿用原逐区对等删除条件。切换前保持旧入口可用，切换与删除各自核权。
+- **现行方向**见[所有者记录](docs/OWNER_DECISIONS.md#survival-as-the-single-main-game)。生存为唯一主游戏，过去与未来从营地进入。新玩法默认落在生存，冒险和 Forest Edge 继续修复缺陷，不新增独立功能。Eternal 独立待议。
+- **候选调整**按[逐项裁决](docs/proposals/design-freedom/decisions.md)分别生效。P1 只管模式能否独立或融合，P2 只管旅行入口，P4 只管新玩法归属。单独采纳一项不改变另两项。三时代的叙事问题不依赖页面、引擎或游戏模式的名称。
+- 按[切换清单](docs/SURVIVAL_MERGE.md)区分保留、替换和退役。P5 获批前按原条件验证生存入口功能对等。获批后，保留的行为验证对等，已确认改变的行为验证新目标，退役项查残余依赖。P6 管旧地址，X1 管存量合规，互不替代。切换前保持旧入口可用，切换与删除各自核权。
 - 已有实现、历史测试和投入成本不能单独决定新设计。发现与现行文档、测试、任务或裁决的冲突时，指出影响并交所有者决定。其余已获授权的工作继续。
 
 ## 协作与证据
@@ -49,16 +50,18 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 游戏架构
 
-以下是当前版本的可复现基线。变更实现时验证受影响的契约和质量要求。试验不会自动改变主线依赖规则。
+**持续保护的结果**包括状态归属明确、模拟可独立验证、随机过程可复现、当前存档可恢复、启动不挂起、资源可加载。保留适用的性能、兼容性和安全检查。
+
+**当前版本的实现和约束**如下。现行选型在获准变更前继续执行。T2 涉及工具链与渲染，T3 涉及数据与接口。若相应修订生效，允许通过其他实现达到上述结果，不要求新方案复刻下列框架、目录、函数名或存储介质。涉及跨模块或构建契约时按[工程选型](docs/GOVERNANCE.md#工程选型)核对依赖、替代证据与实施授权。
 
 冒险使用 React 与 Phaser 3.90.0，生存（`survival/`）是独立的 Canvas 运行时，Forest Edge 有自己的视图层。渲染路线在试验和所有者批准前不定。逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
 
 - **模拟层**包括 `core/`、`state/`、`systems/`、`features/*/sim/` 和 `features/*/manifest.ts`。不依赖 Phaser、React、DOM、`window`、展示层或 `survival/`。`survival/` 承载当前主游戏，清理时须检查实际使用。其中的规则逻辑应逐步下沉到模拟层。随机性支持注入带种子的 RNG，模拟可在 Node 下测试。
 - **展示层**包括 `game/`、`render/`、`components/` 和 `features/*/view/`。输入转为命令，按状态快照渲染。战斗与规则结算留在模拟层。
 - **依赖方向**为展示层 → 模拟层 → 数据。禁止运行时循环依赖。`systems/` 直接导入 `core/` 子模块，避开 `core/index.ts` 和 `core/commands.ts`。`vfx/` 和 `entities/` 不反向依赖 `game/`。详见 `.dependency-cruiser.cjs`。
-- **数据与兼容性**以 `data/` 的 JSON 为物品、配方、敌人、区域和平衡数据的权威来源，沿用 `core/schema/` 校验。复用现有 VFX，保持公开接口。按[开发版本与存档裁决](docs/OWNER_DECISIONS.md#development-builds-and-saves)只维护最新有效版本，包括 Pages 在内均为开发测试，无旧版试玩档兼容义务。保障当前版本保存、恢复和重放。格式不兼容时核实各环境的隔离或安全拒绝路径，不得擅自清档。
+- **数据与兼容性**以 `data/` 的 JSON 为物品、配方、敌人、区域和平衡数据的权威来源，沿用 `core/schema/` 校验。当前实现复用现有 VFX，保持仍被依赖的公开接口。按[开发版本与存档裁决](docs/OWNER_DECISIONS.md#development-builds-and-saves)只维护最新有效版本，包括 Pages 在内均为开发测试，无旧版试玩档兼容义务。保障当前版本保存、恢复和重放。格式不兼容时核实各环境的隔离或安全拒绝路径，不得擅自清档。
 - **启动**时标题操作不等待 Phaser 初始化。新游戏和继续游戏通过 `beginRun` 交给场景，由 `takePendingRun` 接收一次。无 WebGL 时回退到 Canvas，启动不能挂起。
-- 保持单一职责和清晰的状态所有权。接近 300 行时规划拆分。纳入[卫生检查](scripts/check-hygiene.mjs)的文件按默认 300 行或既有基线执行。重构同步清理失效代码，保留锁定接口。禁止用空 `catch`、层层判空或绕过类型检查掩盖错误。
+- 保持单一职责和清晰的状态所有权。接近 300 行时规划拆分。纳入[卫生检查](scripts/check-hygiene.mjs)的文件按默认 300 行或既有基线执行。重构同步清理失效代码。对锁定接口核实使用者和期限。禁止用空 `catch`、层层判空或绕过类型检查掩盖错误。
 
 ## 验证与交接
 
@@ -78,5 +81,5 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 主线兼容性
 
-- 保持 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 的工具链，支持 Node 22。按现行裁决确定目标入口。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，按当前要求切换后旧地址须重定向。若所有者另定地址处置，验证旧链接、参数、继续游戏与失败恢复。
-- 保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。
+- 当前以 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 构建，支持 Node 22。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，按当前要求切换后旧地址须重定向。若所有者另定地址处置，验证旧链接、参数、继续游戏与失败恢复。
+- 当前版本须保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。获准更换工具时对照[生产检查与测试发现](docs/ci-pages.md#reading-a-candidate-run)同步验证实际加载、构建产物与开发流程。
