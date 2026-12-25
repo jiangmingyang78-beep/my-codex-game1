@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798191529925,
+  "lastUpdate": 1798218494714,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2534,6 +2534,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.21316699999999855,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "17db481461a9919bfc9a8f881614146fe61ad7b9",
+          "message": "Merge #164: document Emberwood v1.2 proposal and owner decisions\n\ndocs: propose Emberwood v1.2 charter and allow modes, gameplay and technology to evolve",
+          "timestamp": "2026-12-25T11:42:26-05:00",
+          "tree_id": "168c96faa67f9e5fad86a90649489aaf7c599304",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/17db481461a9919bfc9a8f881614146fe61ad7b9"
+        },
+        "date": 1798218494320,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.39453125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 988.6953125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.25412599999981467,
             "unit": "ms"
           }
         ]
