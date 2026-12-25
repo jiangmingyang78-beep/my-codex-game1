@@ -1,5 +1,7 @@
 # Past roguelike design
 
+> Historical assignment. For current policy use the [v1.2 decisions](../proposals/design-freedom/decisions.md) and [charter](../THEME_CONSTITUTION.md). Do not carry superseded instructions into new work.
+
 Objective and acceptance evidence:
 Inventory Adventure and describe one repeatable dungeon run, rewards, withdrawal, failure and one trace through all three eras. Distinguish existing behavior from proposed additions.
 

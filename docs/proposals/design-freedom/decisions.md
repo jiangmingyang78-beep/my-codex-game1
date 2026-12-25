@@ -1,14 +1,14 @@
-# 逐项裁决对照
+# v1.2 生效裁决对照
 
-[返回审议说明](README.md) · [原所有者记录](../../OWNER_DECISIONS.md) · [存量审计](../../audits/CONSTITUTION_LEGACY_AUDIT.md) · [原宪章批准范围](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L172-L185) · [脊柱原勾选记录](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L115-L121)
+[修订背景](README.md) · [所有者记录](../../OWNER_DECISIONS.md) · [存量审计](../../audits/CONSTITUTION_LEGACY_AUDIT.md) · [原宪章批准范围](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L172-L185) · [脊柱原勾选记录](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L115-L121)
 
-以下 73 行是同一历史决定中可分别审议的部分及现行约束。编号沿用前稿，仅用于此次答复。链接定位原条款。所有者已答复。除 T1、C6 按批注修改及 D3b 明确拒绝解除外，其余建议均同意，包括 D1a。原文列保留历史依据，建议列反映答复。维持原状不续期，正式文本仍待核对。落实时若采纳部分内容，核对 P1/P2/P4 与 R3、P5 与 X1、D1a 与 D6、D1b 与 C2/B4、D5b 与 C7b、D7 与 FD1/FA/FB 的关系。
+2026-12-25 所有者正式批准。以下 73 行按末列执行，中列记录旧依据。保留项按原范围和期限执行，待议项不新增授权。T1、C6 采用批注，D3b 保留战斗和掉落。与[宪章](../../THEME_CONSTITUTION.md)、[叙事脊柱](../../NARRATIVE_SPINE.md)及[所有者记录](../../OWNER_DECISIONS.md)合读。
 
 ## 主游戏与开发自由
 
-产品方向有所有者问答。过渡条件、现有工程约定及新建议单独标注。
+模式数量、旅行方式、新玩法归属、验收和旧地址分别处理。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [P1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L35-L41) · 明确裁决 | **生存是否唯一** 冒险与 Forest Edge 并入生存，生存是唯一主游戏。 | **调整** 保留现在的生存体验及三时代叙事。生存为当前主线，允许独立、并列或融合模式，取消“只能有一种主游戏”的长期限制。 |
 | [P2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L35-L41) · 明确裁决 | **过去、未来的入口** 现在的营地为出发点，从营地前往过去和未来。 | **调整** 保留现在作选择、过去留痕、未来回响。营地往返为当前方案，也允许其他进入和返回方式。 |
@@ -19,13 +19,13 @@
 | [T1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L5-L9) · 明确裁决 | **自主技术创新** 开发期禁止擅自尝试未经验证的原创技术，创新研究需事前单独授权。 | **调整** 先搜索开源游戏并核实源码，确认需求超出已有实现直接提供的能力后，AI 可自主研究并验证原创技术，见 T4。研究不得自动进入主线。 |
 | [T2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L75-L78) · 现行规则 | **引擎与工具链** React、Phaser、Canvas、Vite、pnpm、Node 及现有加载方式受约束。 | **调整** 记录为当前可复现环境，允许按任务替换引擎、渲染、构建或工具链。实际替换时交付等效构建、验证、资源加载和回退证据。 |
 | [T3](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md#L48-L57) · 现行规则 | **客户端与数据实现** 纯客户端、localStorage、JSON、现有接口与分层路径。 | **调整** 保留状态归属、数据一致性、可测试性和存档安全。允许更换存储、接口与目录。引入联网服务、数据外发或费用仍需相应授权。 |
-| [T4](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/GOVERNANCE.md#L5-L10) · 现行规则 | **技术调研与实施权限** 选型须广泛检索，重大变更须隔离验证并单独核权。 | **调整** 保留项目核查、成熟方案比较、许可和失败证据。在生效技术政策允许的范围内，任务内可自行做可逆实验，结论有足够依据即可停止扩搜。T1 未采纳时，原创研究仍须事先授权。重大实施、破坏性操作仍按授权范围处理。 |
+| [T4](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/GOVERNANCE.md#L5-L10) · 现行规则 | **技术调研与实施权限** 选型须广泛检索，重大变更须隔离验证并单独核权。 | **调整** 保留项目核查、成熟方案比较、许可和失败证据。在生效技术政策允许的范围内，任务内可自行做可逆实验，结论有足够依据即可停止扩搜。原创研究须满足 T1。重大实施、破坏性操作仍按授权范围处理。 |
 
 ## 旧玩法与胜利条件
 
 Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权益分开，避免以重做玩法为由清除数据。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [D1a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L45-L50) · 明确裁决 | **两枚余烬印** 保留磨坊与山顶两枚指定印。 | **调整** 解除双印的永久绑定，保护已获双印进度与胜利。未来可用其他机制表达同一大纲。与 D6 联读。 |
 | [D1b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L49) · 明确裁决 | **星环与点灯次序** 东端既有灯塔先对准星环，再重燃，完成理解步骤。 | **调整** 保留灯塔前身及理解或修复的体验。允许替换地点交互、操作和结算顺序，不抹去观天台历史。 |
@@ -38,15 +38,15 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 | [D4b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L52) · 明确裁决 | **Corvus 解锁** 设备级解锁，现条件是累计击败 15 名敌人。 | **调整** 允许改成其他成长或发现条件，保护已有解锁和有效进度。 |
 | [D4c](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L17) · 明确裁决 | **已获解锁** 保留全部已有解锁。 | **保留** 不得借重构清档、撤销权益或把已取得的解锁改成未取得。 |
 | [D5a](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L53) · 明确裁决 | **旧探险狼压力** 保留 Forest Edge 的旧狼压力，针对独立人类探险。 | **调整** 解除旧狼压力作为必备玩法的要求。Tidal 可由猎物、饥饿、季节与栖息地自然产生风险，也可有无狼压力的区域。 |
-| [D5b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L53) · 明确裁决 | **未来鹿形态** 鹿形态保持非战斗。 | **保留** 建议在该形态存在期间继续非战斗。可有觅食、逃避与被追逐。若想开放战斗，需同时处理 C7b。 |
-| [D6](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L54) · 明确裁决 | **冰峡印记** 冰峡印仅为历史物品，不能替代指定双印。 | **保留** 双印机制存在期间维持用途。D1a 若改变，重新核查本条适用性与既有记录。 |
+| [D5b](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L53) · 明确裁决 | **未来鹿形态** 鹿形态保持非战斗。 | **保留** 在该形态存在期间继续非战斗。可有觅食、逃避与被追逐。若想开放战斗，需同时处理 C7b。 |
+| [D6](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L54) · 明确裁决 | **冰峡印记** 冰峡印仅为历史物品，不能替代指定双印。 | **保留** 双印机制存在期间维持用途。更换双印机制时，重新核查本条适用性与既有记录。 |
 | [D7](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L55-L64) · 明确裁决 | **新增观察事件** 先审兼容，暂不批准新观察事件类型。 | **保留** 保留兼容审查及新观察事件待议状态。隔离原型可模拟生态内部状态，不能改写正式事件或证据。 |
 
 ## 思想内核与主题审查
 
-宪章 v1.0 明确记录 C1–C9、N-1 至 N-4 及存量例外机制获批。这里细分约束，便于单独选择。第 1 节原文不动。
+宪章 v1.0 明确记录 C1–C9、N-1 至 N-4 及存量例外机制获批。这里细分约束，标明生效范围。第 1 节原文不动。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [C1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L52-L57) · 明确裁决 | **禁止道德计分** 禁止用显性或隐藏累计值评价玩家善恶。 | **保留** 保留。水量、植被、养分、个体健康等可用于模拟与观察，避免换算成玩家道德评价。 |
 | [C2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L59-L65) · 明确裁决 | **理解与修复** 主线结局和阶段完成都必须包含理解或修复，不能只靠击败。 | **调整** 主线结局及承载核心揭示的阶段继续满足。普通战斗、支线、单局挑战可有独立胜负条件。 |
@@ -68,7 +68,7 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 
 脊柱 v1 的签署区勾选了第 3 节及第 4 节，签署人、日期栏留空。每条均保留叙事事实，具体载体由玩法决定。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [S1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L24) · 勾选记录 | **周期长寒** 长寒是周期性的自然现象，观天者曾记录其节律。 | **保留** 保留。不锁定天气算法、时长与季节曲线。 |
 | [S2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L25) · 勾选记录 | **火的两面** 火网救人，也削弱了迁移、储备与让出水林的习惯。 | **保留** 保留次线及真实获救者。 |
@@ -87,7 +87,7 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 
 这些决定保护用户成果和历史事实。可替换存储与算法，仍须兑现当前有效版本的承诺。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [W1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L11-L19) · 明确裁决 | **开发测试范围** 包括 Pages 在内均为开发测试，只维护最新有效版本，不承诺跨旧试玩版本迁移。 | **保留** 保留，明确不兼容数据安全隔离或拒绝，不自动覆盖。 |
 | [W2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L15-L19) · 明确裁决 | **当前存档和恢复** 保障保存、恢复、确定性重放和同世界原始回执语义。 | **保留** 保留，不绑定特定格式或存储库。已获胜利及解锁另见 D1c、D4c。 |
@@ -103,7 +103,7 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 
 现行条文和候选提案单列，不假定每项都曾由所有者逐字裁决。没有一项把修改政策等同于给予操作权限。
 
-| 依据 | 当前内容 | 建议 |
+| 依据 | 修订前 | 生效裁决 |
 | --- | --- | --- |
 | [G1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L23-L33) · 明确裁决 | **项目事实来源** GitHub 为项目事实来源，跨会话固定版本和证据。 | **保留** 保持。所有者当前指令可发起修订，记录已批准范围及生效条件。 |
 | [G2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/OWNER_DECISIONS.md#L78) · 请求有记录 | **三级交接** 所有者要求任务、里程碑、跨工具三级交接。具体治理和长期授权仍待确认。 | **保留** 保留分级，沿用现有交接，文档和提示词工作不追加代码索引。 |
@@ -117,7 +117,7 @@ Task 09 的 D1–D6 经采纳，D7 有后续收窄。将玩法条件和既得权
 | [V5](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md#L132) · 现行规则 | **可访问性** 核心线索不能只靠颜色或声音，尊重减少动态和关闭闪烁设置。 | **保留** 保持，验证不同输入与感知方式可用。 |
 | [R1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md#L97-L101) · 现行规则 | **图谱与首批节点** 脊柱 §8 指定 revealId、首批节点及时代覆盖。 | **调整** 把批次数量、字段名和具体节点列为该版实现。保留事实可追溯，独立观察不虚构跨时代关系。 |
 | [R2](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/scripts/check-hygiene.mjs#L105-L113) · 现行规则 | **300 行与卫生检查** 文档要求规划拆分，脚本对纳入范围的文件按默认 300 行或存量基线阻断。 | **调整** 先让文档准确写明现行门禁。将来若需改变行数策略，单列维护性证据与等效方案，本轮不改变阈值。 |
-| [R3](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/prompts/survival-era-amendment.md#L5-L13) · 候选待批 | **v1.1 与时代绑定** v1.1 候选称批准前沿用 v1.0 与脊柱 v1，已合入但未查到单独批准。 | **另拟** 不追认 v1.1。以已批准 v1.0 和脊柱 v1 为底稿，审议 v1.2。保留三时代，解除对模式名、章节布局和固定入口的绑定。 |
+| [R3](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/docs/prompts/survival-era-amendment.md#L5-L13) · 候选待批 | **v1.1 与时代绑定** v1.1 候选称批准前沿用 v1.0 与脊柱 v1，已合入但未查到单独批准。 | **生效** v1.2 直接取代 v1.0 和脊柱 v1，不追认 v1.1。保留三时代，解除对模式名、章节布局和固定入口的绑定。 |
 
 ## 不随本次修订续期
 

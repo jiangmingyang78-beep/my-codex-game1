@@ -1,10 +1,10 @@
 # The winter notch
 
 Design proposal for the camp's future deer trip. No new event, save field,
-achievement, reward or independent Forest Edge feature. Use the effective
-[v1.0 constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/fde7f24fa1e8f6e0a17c0c0029b68921eff0ea26/docs/THEME_CONSTITUTION.md)
-§§5–7 and the [narrative spine](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/fde7f24fa1e8f6e0a17c0c0029b68921eff0ea26/docs/NARRATIVE_SPINE.md)
-B2–B3. The era amendment remains a proposal.
+achievement or reward in this deer proposal. Apply the approved
+[v1.2 constitution](THEME_CONSTITUTION.md)
+§§5–7 and [narrative spine](NARRATIVE_SPINE.md)
+B2–B3. D5b protects noncombat deer. Other forms may have different actions under C7.
 
 ## One visit
 

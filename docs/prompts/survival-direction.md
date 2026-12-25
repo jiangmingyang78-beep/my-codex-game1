@@ -1,5 +1,7 @@
 # docs: record the owner’s Survival goal and transition rules
 
+> Historical assignment. For current policy use the [v1.2 decisions](../proposals/design-freedom/decisions.md) and [charter](../THEME_CONSTITUTION.md). Do not carry superseded instructions into new work.
+
 Follow [the repository rules](../../AGENTS.md) at baseSha in the [handoff](../handoffs/pack-survival-direction.md).
 
 Record the owner’s product decision and distinguish the three current entry points from the single Survival target.

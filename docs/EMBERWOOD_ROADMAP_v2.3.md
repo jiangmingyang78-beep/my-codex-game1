@@ -1,6 +1,6 @@
 # 《余烬林：最后一炬》后续流程与一键式提示词 v2.3（PR #52 合并后 → 阶段 G）
 
-> **派发前先核对版本。** 本文保留历史计划、设计和任务原文。进度以固定提交、PR 与 [所有者裁决](OWNER_DECISIONS.md) 为准。D1–D6 已采纳为设计，实施须逐项核实。按[开发版本裁决](OWNER_DECISIONS.md#development-builds-and-saves)，仅维护最新有效版本，含 Pages 的所有既有构建均为试玩。旧版试玩存档兼容不作为准入条件。D7 保留当前世界的历史证据和 v6 回执，未经新裁决不得新增观察事件。E0、Android 实测和发布许可分别取证。
+> **派发前先核对版本。** 本文保留历史计划、设计和任务原文。进度以固定提交、PR 与 [所有者裁决](OWNER_DECISIONS.md) 为准。按 v1.2 逐项核对 D1–D7。下文固定路线、色板、节点数量及操作只描述原批次，复用任务须按新裁决更新。按[开发版本裁决](OWNER_DECISIONS.md#development-builds-and-saves)，仅维护最新有效版本，含 Pages 的所有既有构建均为试玩。旧版试玩存档兼容不作为准入条件。D7 保留当前世界的历史证据和 v6 回执，未经新裁决不得新增观察事件。E0、Android 实测和发布许可分别取证。
 > [#73](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/73) 已集成 F0-A。先核对 [#74](https://github.com/jiangmingyang78-beep/my-codex-game1/pull/74) 的 F0-B 归属，禁止按下方 F0 旧稿重复开工。
 >
 > 核心主题（不可变）：**“过去留下痕迹，现在作出选择，未来给予回响。”** / “过去不可遗忘，现在可以改变，未来尚未注定。”
@@ -105,22 +105,22 @@
 【一键任务｜C0：思想内核宪章与视听宪章 v0（文档、模板与必要校验脚本）】
 通用约束同上；交接写 docs/handoffs/pack-c0-constitution.md；不改任何 src/ 与 tests/e2e/。
 
-1. docs/THEME_CONSTITUTION.md 已由所有者批准（v1.0，2026-12-16，UTF-8/LF SHA-256 77e9f1730ed87c1b69d5fb635384523e4ccad922f48c7cbd7aa9a56412d27ac3），docs/NARRATIVE_SPINE.md 已签署；两份文件已在仓库中，只核对、不改写正文。原草案说明：把本包附带的 THEME_CONSTITUTION.md 草案（v1.0-draft，已含 C1–C9、叙事底线 N-1~N-4、视听原则、存量例外与修订规则）写入 docs/THEME_CONSTITUTION.md，不改写正文；只核对其中引用的文件路径与术语是否与仓库一致，不一致处列出交所有者。所有者批准后把状态改为 v1.0 并填修订记录。草案要点（供核对）：
-   - 核心主题原文：“过去留下痕迹，现在作出选择，未来给予回响。”/“过去不可遗忘，现在可以改变，未来尚未注定。”
-   - 三时代问题：过去=世界为何走向灾难（灾难起源与失落文明）；现在=人如何延续希望、作出选择；未来=这些选择留下了怎样的世界（自然如何被改变、生命如何恢复）；四象古仪=古代文明观察与理解世界的知识。
-   - 叙事原则：求生→追问世界为何如此→意识到恢复世界是重新理解并修复人与自然的关系，不只是击败某个敌人；以长期可观察的自然与遗迹变化叙事。
-   - 三支柱：痕迹 / 选择 / 回响。
-   - MUST 条款：
-     C1 不得有 karma/morality/good/evil/alignment/virtue 类累计分；
-     C2 主线结局与阶段完成条件不得只由击杀或击败构成，必须同时包含至少一项“理解”或“修复”条件；存量 Adventure 结局（两枚余烬印 → 重燃灯塔）由 C1 审计补充理解条件，或登记为有期限的例外；
-     C3 过去降临不得改写主干事件，只产出知识、锚点事件与 VisualEchoDelta；
-     C4 UI/文案不得对玩家行为下价值判断，只描述可观察事实；
-     C5 新内容必须声明所属时代问题与至少一个跨时代回响；
-     C6 未来退化必须可恢复、可理解，不得以恐吓、即死、强制失败、红色警告表现；
-     C7 动物必须有生态成因与生态角色；过去可出现被灾难扭曲、具威胁的动物，但敌意须有可观察成因（饥饿、灰烬、寒潮）并在未来有对应恢复回响；不得仅作经验或掉落来源；未来时代玩家不能杀伤动物，被捕食者追击属于生态压力，不算敌对；存量条目由 C1 审计逐条登记；
-     C8 生态结果的反馈不得带好坏效价：允许中性的“已记录/已发现”确认，但恢复与退化必须用同一套确认（同音色、同动效、同句式）；禁止只在“好结果”时出现的奖励音、闪光、得分弹字；操作手感反馈不受此限；
-     C9 人不缺席：未来时代必须保留人与自然共处的可观察痕迹（被维护的水渠、后人标记、刻名等），不得表现为“人类消失后自然才恢复”。
-   - 修改规则：仅仓库所有者可改；改动须升版本号。
+1. C0 已完成。历史 v1.0 摘要及要点由 docs/THEME_CONSTITUTION.md 与 docs/NARRATIVE_SPINE.md v1.2 取代，现行摘要见 AGENTS.md。
+   - 使用正式宪章全文，以下为复核索引。
+   - §1 保留原文。
+   - §2 三时代不绑定入口、章节、模式或引擎。
+   - §§3–4 保留历史与可观察回响，技术载体可演进。
+   - C1 区分世界模拟和道德评分。
+   - C2 区分地牢战斗胜负与主线理解或修复。
+   - C3 保持历史主干。
+   - C4 结合上下文审查系统评价。
+   - C5 在完整体验层核对关联。
+   - C6 核对恢复路径，允许物种灭亡与刷新。
+   - C7 过去保留七类战斗及掉落，未来按形态核对，鹿非战斗。
+   - C8 环境反馈可以变化，不作道德奖惩。
+   - C9 保留共处痕迹。
+   - §§6–8 保留叙事底线、可辨识性和存量审查。
+   - §§9–12 按现行程序审查、记录与核对摘要。
 2. AGENTS.md 保留已有约束，写入第二节“公共约束”与“交接规则”（同步修改其“验证与交接”一节，使 docs/handoffs/ 与 AI_HANDOFF.md 索引规则一致），补宪章引用、版本与正文的 UTF-8/LF 字节摘要，按 package.json 对照 pack-d-cutover.md 列出确实可用的门禁；CLAUDE.md 若已有内容，只补引用，不覆盖。
 3. 提案：tools/check-constitution.mjs 校对摘要和版本，优先接入已有检查脚本，不修改受保护工作流。经确认后为宪章、DESIGN.md 和规则文件本身配置真实的 CODEOWNERS。摘要与正文可被同时改写；还须核验受保护分支、必需所有者审查、更新后撤销过期批准及必需检查。没有配置权限则交设置清单，不能宣称已锁定。
 4. .github/PULL_REQUEST_TEMPLATE.md 核对现有模板后增加“内核声明”：服务支柱 / 所属时代问题 / 跨时代回响（数据键）/ 玩家获得的是知识·世界状态·资源 / 是否含评价性文案 / C1–C9 逐项自查。
@@ -139,10 +139,10 @@ Prompt R · Independent read-only review of theme and presentation. Do not modif
 Input: PR or diff, full baseSha and headSha, candidate docs/handoffs/pack-<id>.md.
 Read AGENTS.md, DESIGN.md and the approved constitution and spine. Verify the effective revision, scope and owner decisions. Under §§0 and 9 check player-facing scope, base and head, reviewer independence, contrary evidence and actual coverage. Candidate rules cannot approve themselves.
 Return PASS / FAIL / 待补证 / 不适用 per item with severity (block, change, suggestion) and file:line or run links. Explain N/A. Missing evidence precludes approval.
-1. Review C1–C9 individually. For legacy content check the applicable owner rulings, their scope and any explicit successor.
+1. Review C1–C9 individually. Verify recovery without direct punishment, including extinction and optional respawn. Distinguish Past combat and drops (D3), deer (D5b), other forms and wild predation. Check applicable legacy decisions.
 2. Inspect new win/loss values, moral scoring and hidden repair meters. Distinguish observable world state and ordinary counts from moral evaluation.
 3. Check all endings and stage goals covered by C2. Trace combat rewards and test whether a kill alone bypasses required understanding or repair.
-4. Apply C5 at its approved granularity. Explain trace, choice and echo, or cite an applicable exemption. A proposed scope change does not waive the current requirement.
+4. Apply C5 to the complete experience, region or chapter. Individual actions, species, values and separate minigames need no separate event. Explain applicability.
 5. Review new player-facing language in context for judgment, including praise, blame or directives. Do not block on a repository-wide word match.
 6. Check the applicable palette, light, warning and flash rules. Identify whether a difference violates a current requirement or belongs to an approved alternative.
 7. Compare sound, wording and motion for reward or punishment. Check the full effective C8 requirements, reduced motion, flashing controls and redundant cues.
@@ -368,7 +368,7 @@ Recommend approval, revision, more evidence or rejection. List the three likelie
 2. 狼只读“谁来过、多久前、往哪去”：嗅觉模式下视野半径缩小、背景去饱和；鹿、人、狼三层气味，每物种一种颜色并辅以纹理，越旧越淡；足迹热力图（访问次数取 log1p，含零访问）；领地边界为狼气味的等值线。
 3. 数据：每物种一个 Float32Array 网格；只在表现层按可证据化的经过记录派生，离散 tick 衰减，每 N tick 一次 3×3 扩散；用低分辨率 Canvas 层渲染（Forest Edge 为 React + Canvas）。“几日前”只读跨时代结算值，本地昼夜只负责短期气味淡出，表现网格不反向写入长期生态。
 4. 生态：每个有效 presentDay 仅结算一次，按日重放；离散捕食与被捕食模型（K 由林冠决定，狼上限由领地覆盖决定，取整、夹上下限、保底残存种群）；结果只驱动路径、领地、数量等可见表现，不显示数字。
-5. 硬约束：狼形态无攻击键、无伤害结算、不作掉落来源（代码规则断言）；与鹿相遇只表现为鹿群警觉散开；狼嚎是群体定位音。鹿形态被夜间狼追击，按 C1 结论保留为生态压力或修改。
+5. 本版狼形态原型测试群体定位和警觉。按 C7b 可调整动作。狼压力可替换，鹿形态保持非战斗。
 6. 控制变量：同种子、同天数、同初态，比对未干预 / 仅采伐 / 仅修渠 / 两者；仅采伐领地退缩，仅修渠领地不变；本地睡眠与重进不改跨时代生态投影。
 验收：属性测试通过；128×128 气味场每帧 <1 ms（另报扩散帧）；试玩中 ≥3/5 自发把“鹿进菜园”与“狼离开”联系起来（不念给玩家），先登记能排除林冠等共同原因的控制场景，条件不足列待补证。
 红线：不弱化断言、不改存档键与回执语义、不改 Adventure 灰狼战斗数值、不提交/推送/发布/触发远端任务，除非另行授权。
@@ -431,10 +431,10 @@ Recommend approval, revision, more evidence or rejection. List the three likelie
 | 扩展 / 方向 | 最可能偏离内核的方式 | 护栏 |
 |---|---|---|
 | 机制武器 | 强度曲线把进度拉回“击败敌人” | 解锁来源为遗迹知识；C2 lint；伤害型动词在现在/未来使用率为 0 |
-| 狼 | 做成纯敌人、击杀得资源 | C7 要求 ecologyRole；无攻击输入；不作掉落来源 |
+| 狼 | 只作经验与掉落来源 | 按 C7 验证生态成因，按具体形态检查动作 |
 | 溯源图谱 | 变成解说词，直接给出“正确答案” | 只记录亲眼所见的证据；允许错过；C4 文案扫描 |
 | 古树 / 灯塔 | 隐性“修复值”变成道德计分条 | 只表现物理状态；C1 字段黑名单 |
-| 未来退化 | 惩罚性恐吓（压迫音效、即死、警告弹窗） | C6 lint；音景“稀疏”而非“威胁”；不用大面积红色 |
+| 未来退化 | 惩罚性恐吓（压迫音效、即死、警告弹窗） | C6 恢复与反馈审查，音景“稀疏”而非“威胁”；不用大面积红色 |
 | 美术 / 色调 | 色调变成奖惩信号 | 色调只随世界状态；不叠加评分 UI |
 | 音效 / 动效 | 胜利号角绑定击杀；修复配“正确”提示音 | C8；中性确认，恢复与退化同一套反馈 |
 | 存量内容（v2.3） | 现有动物敌人、Boss 结局、击杀解锁与宪章冲突，宪章沦为空文 | C1 审计逐条批注；例外带到期阶段并进 lint 白名单 |

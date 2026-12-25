@@ -2,15 +2,15 @@
 
 中文回复用户，Git 提交信息和仓库任务提示词用英文。游戏文案以英文开发，后续可通过汉化包提供中文支持。
 
-> **所有者已确认[修订方向](docs/OWNER_DECISIONS.md#design-freedom-review)，最终文本待审核。** 本次改动是[候选条文](docs/proposals/design-freedom/README.md)。审议本身适用[原规则](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md)。凡与现行裁决或验收冲突的变化，批准前仍执行原要求。合并、摘要匹配和历史记录均不能代替批准。
+> [宪章与叙事脊柱 v1.2](docs/THEME_CONSTITUTION.md) 和[配套裁决](docs/OWNER_DECISIONS.md#design-freedom-review)于 2026-12-25 生效。旧任务、审计与交接保留历史范围。复用时核对[逐项裁决](docs/proposals/design-freedom/decisions.md)，不得恢复已解除的限制。
 
 ## 产品目标
 
 保留思想内核和叙事大纲。过去留下痕迹，现在作出选择，未来给予回响。三时代描述故事关系。模式、地图、交互、战斗、生态、视听与技术实现可在任务范围内演进。判断方案时从玩家体验、证据和长期价值出发。
 
-- **现行方向**见[所有者记录](docs/OWNER_DECISIONS.md#survival-as-the-single-main-game)。生存为唯一主游戏，过去与未来从营地进入。新玩法默认落在生存，冒险和 Forest Edge 继续修复缺陷，不新增独立功能。Eternal 独立待议。
-- **候选调整**按[逐项裁决](docs/proposals/design-freedom/decisions.md)分别生效。P1 只管模式能否独立或融合，P2 只管旅行入口，P4 只管新玩法归属。单独采纳一项不改变另两项。三时代的叙事问题不依赖页面、引擎或游戏模式的名称。
-- 按[切换清单](docs/SURVIVAL_MERGE.md)区分保留、替换和退役。P5 获批前按原条件验证生存入口功能对等。获批后，保留的行为验证对等，已确认改变的行为验证新目标，退役项查残余依赖。P6 管旧地址，X1 管存量合规，互不替代。切换前保持旧入口可用，切换与删除各自核权。
+- 生存是当前主线。模式可以独立、并列或融合，旅行不限定营地，新玩法按目标选择入口和运行时。Eternal 去留待议，保护现有入口和配装。
+- 过去模式为地牢、肉鸽式纯战斗，七类动物相遇保留战斗和掉落。未来按形态设计动作，鹿保持非战斗。允许自然死亡和物种灭亡，可试验刷新再生。Tidal 2.4 直接替换探索部分，未授权自动删除旧玩法或验收。
+- 按[切换清单](docs/SURVIVAL_MERGE.md)区分保留、替换和退役。按 P5，保留的行为验证对等，已确认改变的行为验证新目标，退役项查残余依赖。P6 管旧地址，X1 管存量合规，互不替代。切换前保持旧入口可用，切换与删除各自核权。
 - 已有实现、历史测试和投入成本不能单独决定新设计。发现与现行文档、测试、任务或裁决的冲突时，指出影响并交所有者决定。其余已获授权的工作继续。
 
 ## 协作与证据
@@ -41,10 +41,10 @@
 
 ## Theme Constitution
 
-Before changing player-facing content, check [owner decisions](docs/OWNER_DECISIONS.md) and read the approved constitution and spine plus the relevant sections of `DESIGN.md`. Until a successor is approved, use [v1.0](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine v1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md). The fields below verify the [tracked file](docs/THEME_CONSTITUTION.md). Its v1.1 status is pending, as is the [separate v1.2 proposal](docs/proposals/design-freedom/THEME_CONSTITUTION.md). For these changes, another model or the owner runs prompt R before merge under sections 0 and 9 of the constitution.
+Before changing player-facing content, read the approved [constitution](docs/THEME_CONSTITUTION.md), [narrative spine](docs/NARRATIVE_SPINE.md), [owner decisions](docs/OWNER_DECISIONS.md) and relevant sections of `DESIGN.md`. Another model or the owner runs prompt R before merge for these changes under §§0 and 9.
 
-- Constitution version: `v1.1`
-- Constitution SHA-256 (UTF-8, LF): `8938cb3cef34d8be7c0d9a2b92bf2cff7da604a36a1c0aef4507bec4d73d5355`
+- Constitution version: `v1.2`
+- Constitution SHA-256 (UTF-8, LF): `f906f251e3cd2ac6c3bedcd5ad7dcb0370ab165f7a8d6dbf6b61c7885ba068e1`
 
 Only the repository owner may amend the constitution. Preserve section 1, bump the version, and record the change and rationale in section 12. Keep game content out of amendment PRs. The digest checks consistency. Approval remains with the owner.
 
@@ -52,7 +52,7 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 **持续保护的结果**包括状态归属明确、模拟可独立验证、随机过程可复现、当前存档可恢复、启动不挂起、资源可加载。保留适用的性能、兼容性和安全检查。
 
-**当前版本的实现和约束**如下。现行选型在获准变更前继续执行。T2 涉及工具链与渲染，T3 涉及数据与接口。若相应修订生效，允许通过其他实现达到上述结果，不要求新方案复刻下列框架、目录、函数名或存储介质。涉及跨模块或构建契约时按[工程选型](docs/GOVERNANCE.md#工程选型)核对依赖、替代证据与实施授权。
+**当前版本的实现和约束**如下。现行选型在获准变更前继续执行。T2 涉及工具链与渲染，T3 涉及数据与接口。按 T2、T3，允许通过其他实现达到上述结果，不要求新方案复刻下列框架、目录、函数名或存储介质。涉及跨模块或构建契约时按[工程选型](docs/GOVERNANCE.md#工程选型)核对依赖、替代证据与实施授权。
 
 冒险使用 React 与 Phaser 3.90.0，生存（`survival/`）是独立的 Canvas 运行时，Forest Edge 有自己的视图层。渲染路线在试验和所有者批准前不定。逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
 
@@ -81,5 +81,5 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 主线兼容性
 
-- 当前以 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 构建，支持 Node 22。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，按当前要求切换后旧地址须重定向。若所有者另定地址处置，验证旧链接、参数、继续游戏与失败恢复。
+- 当前以 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 构建，支持 Node 22。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，切换时按 P6 让仍有调用方的地址保持可达或安全引导，验证旧链接、参数、继续游戏与失败恢复。
 - 当前版本须保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。获准更换工具时对照[生产检查与测试发现](docs/ci-pages.md#reading-a-candidate-run)同步验证实际加载、构建产物与开发流程。

@@ -1,8 +1,8 @@
 # The winter marks · optional Old Cellar descent
 
-Design proposal only. Past / Adventure asks how the disaster unfolded. The player follows the marks left by a seasonal water release and the later mill diversion (B2–B3). Pillars are trace, choice and echo. Knowledge can travel. History stays fixed.
+**Superseded proposal.** Under [D3](OWNER_DECISIONS.md#task-09) the Past is pure dungeon and roguelike combat. Preserve combat and drops for the seven animal encounters, readable causes and the history of the mill diversion. The optional puzzle descent and noncombat bypass below are archived design alternatives, not requirements or acceptance tests.
 
-Use the approved [constitution v1.0](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/fde7f24fa1e8f6e0a17c0c0029b68921eff0ea26/docs/THEME_CONSTITUTION.md) and [signed spine v1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/fde7f24fa1e8f6e0a17c0c0029b68921eff0ea26/docs/NARRATIVE_SPINE.md). The v1.1 drafts recast modes as regions or chapters. This proposal needs no such change. Keep camp travel on the existing Adventure page and preserve direct entry. No Survival seed-map port or new standalone feature.
+Use the [v1.2 charter](THEME_CONSTITUTION.md) and [spine](NARRATIVE_SPINE.md). Protect existing observations and receipts during any redesign. No implementation or retirement is authorized by this record.
 
 ## What exists
 

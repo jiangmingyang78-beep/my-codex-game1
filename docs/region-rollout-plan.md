@@ -42,7 +42,7 @@ All Past packs require travel, isolation, anchor and brook. Read [entries](../sr
 | gorge | ice_gorge | mill | Level 2 and mill seal, `ice_gorge_gate`. Test guards, relay and historical seal. Reject substitution for either designated seal under D6. |
 | outpost | blackened_outpost | mill | Level 2 and mill seal, `outpost_gate`. Verify the last mirror lamp and page 17, including a reload between them. |
 | ridge | frost_ridge | mill | Level 2 and mill seal, `frost_ridge_gate`. Compare storm drain with and without equipment, check summit guardian and retain `summit_ember_seal` after reload. |
-| beacon | beacon | ridge, gorge | Level 3, `beacon_gate`. Reject each missing seal and historical substitutions. Preserve old wins. Require separate D1 evidence for star-ring alignment then relighting at the eastern beacon. Keep Keeper defeat and Beacon Core optional under D2. Block parity if alignment is absent. |
+| beacon | beacon | ridge, gorge | Level 3, `beacon_gate`. Reject each missing seal and historical substitutions. Preserve old wins. Under D1 verify the selected observatory interaction and protect existing seal progress. Keep Keeper defeat and Beacon Core optional under D2. The seal and alignment checks apply only while those mechanics are in use. |
 
 ### Future and standalone expedition
 
@@ -52,7 +52,7 @@ Require travel and isolation for this track. Source files below are in [Forest E
 | --- | --- | --- | --- |
 | bank | 未来东岸 | none | `deer.ts`. Dry and flowing channel, distance boundary, deliberate observation versus simple arrival, independent clock, noncombat and return. |
 | legacy | 探险传承 | none | `legacy.ts`, `save.ts`. Inherit and restart, interrupt and resume, reject a stale tab write and preserve expedition and camp slots. |
-| cabin | 木屋与伐木点 | bank, legacy | `expeditionMoves.ts`, `wildlife.ts`. Check logging choice, dusk boundary, night wolf pressure under D5 and dawn recovery. Deer cannot log or fight. |
+| cabin | 木屋与伐木点 | bank, legacy | `expeditionMoves.ts`, `wildlife.ts`. Check logging choice, dusk boundary, night wolf pressure if retained under D5a and dawn recovery. Deer cannot log or fight. |
 | garden | 花园与林下 | bank, legacy | `terrain.ts`, `ecology.ts`. Verify fences, fern and berry collisions, harvest, reload and visible state. |
 | lookout | 瞭望台与南岭 | bank, legacy | `expeditionMoves.ts`, `fieldNotes.ts`. Reach both places, compare tracks, release keyboard and touch input without drift. |
 | shores | 河岸与小岛 | bank, legacy | `shore.ts`, `shoalActions.ts`. Test north shoal and south reeds at both tide limits, blocked crossings and island departure forecast. |

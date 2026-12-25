@@ -4,38 +4,22 @@ Check each entry's source, authority, scope and end condition. Keep dated eviden
 
 ## Design freedom review
 
-**Owner response to #164 at d5ea583, 2026-12-25.** The owner accepted the remaining recommendations as presented, including D1a and the v1.2 direction, with the following specific decisions. This records the response, not a signature on the revised text or permission to merge.
+**Effective 2026-12-25.** Following #164 the owner explicitly approved the [v1.2 constitution](THEME_CONSTITUTION.md) and [v1.2 spine](NARRATIVE_SPINE.md) together and directed replacement of the former rules. The outcome column of the [73 decisions](proposals/design-freedom/decisions.md) governs within each recorded scope. This supersedes the v1.0 content baseline and the unadopted v1.1 candidate. [Previous rules and sources](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/17db481461a9919bfc9a8f881614146fe61ad7b9/docs/OWNER_DECISIONS.md) remain historical evidence.
 
 - T1: AI may independently research and validate original technology only after searching open-source games and establishing that available implementations do not directly meet the requirement. Preserve the search evidence and compare results. No automatic production adoption.
 - D1a: lift the permanent two-seal requirement. Protect existing seal progress and wins. D6 governs the current two-seal design.
 - D3b: the proposed relaxation was rejected. The Past is fully combat-based, drawing on dungeon crawlers and roguelikes. Retain combat and drops for all seven encounters. Ecological causes may enrich combat. D3a and C7 still apply.
-- C6: allow real ecological risks and death. After extinction, the game may use respawn or regeneration mechanics to reintroduce a species.
+- C6: allow real ecological risks, death and species extinction. Respawn and regeneration may restore a species. Keep degradation understandable and recoverable without direct punishment.
 
-All other recommendations retain their reviewed scope, including pending matters. Formal charter adoption and implementation remain separate.
-
-**Original request.** The owner requested a draft that keeps the story outline and theme intact while allowing modes, gameplay and implementation to evolve. The owner separately identified Tidal 2.4 as the direct replacement for the exploration portion. This identifies a design target, with no implied retirement of a particular mechanic, route, test or save. No runtime switch is authorized here.
-
-The [decision table](proposals/design-freedom/README.md) maps the proposed revisions to the original decisions below. The technology policy, Survival direction, Task 09 and F0 remain in force within their recorded scopes. Use the [pre-proposal rules](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md) for conflicts. The [approved constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md) remain the content baseline. Neither a pinned candidate nor a merged proposal establishes adoption.
+Tidal 2.4 directly replaces exploration (Forest Edge). This does not retire unspecified gameplay, tests, saves or routes.
 
 ### Resolving partial decisions
 
-For each adopted item record its exact wording, reviewed revision, date, effective conditions and the original clause it replaces. Keep the original text as history. At review time apply **only effective changes** to the record below, independently by subject. No change to a pending, expired or untouched item is implied. Earlier links to the charter and spine are historical references. Resolve the applicable versions through [AGENTS.md](../AGENTS.md#theme-constitution) and the approval history above.
-
-| Scope | If adopted, replace only this obligation | Independent concerns |
-| --- | --- | --- |
-| P1 / P2 / P4 | Single main mode / camp as required gateway / destination for new features, respectively | Each can change alone. Keep the eras, their meaning and the separate Eternal decision. Check any conflict with the effective era table before changing content. |
-| P5 / P6 / X1 | Retirement equivalence / legacy URL handling / legacy content review, respectively | The first concerns behavior, the second navigation, the third charter compliance. Keep owner authority, effective tests, safe recovery and separate cutover authorization. |
-| T1 / T4 | Eligibility of original research / permission for bounded experiments within the assignment | Neither adopts an engine or permits deployment. T2 (runtime and tools) and T3 (interfaces and data) require their own scope. |
-| D1–D7 / F0 | Only the recorded subdecision and affected contract | Preserve prior wins, unlocks, authentic history, observation evidence and atomic recovery. Check D1a with D6 and D5b with C7b. |
-| Charter and spine | The final paired text approved by the owner under §10 | Approving a product choice cannot amend the charter. A charter amendment does not silently revoke a separate product decision. |
-
-Where old and new obligations conflict without a recorded resolution, describe the conflict and hold only the affected step. Do not revive expired assignments or treat policy acceptance as operational permission.
+Apply each outcome to its stated scope. A retained mechanism keeps its applicable checks. Confirm replacements and retirements against the [inventory](SURVIVAL_MERGE.md). No expired assignments, access grants, implementation or release approvals are implied. F0, D7, save protection and pending owner questions remain in scope.
 
 ## Development-stage policy
 
-The owner's 2026-12-19 [ai-rules-v2 assignment](prompts/ai-rules-v2.md) and accompanying rules prohibit autonomous technical innovation during current game development, subject to later owner revision. Follow [engineering selection](../AGENTS.md#工程选型). Ordinary implementation, necessary integration, adaptation and game-specific logic remain permitted. Original narrative, art, worldbuilding and gameplay within approved design remain welcome.
-
-A failed search does not justify inventing a mechanism. Do not introduce unproven original techniques as adaptation, optimization, refactoring or rebuilding. Explain the case for innovation research separately and obtain explicit owner authorization before starting it. This record grants no implementation or migration authority.
+T1–T4 replace the 2026-12-19 innovation ban. Follow [engineering selection](GOVERNANCE.md#工程选型). Search open-source games, examine their code and document why direct capabilities fall short before autonomous original research. Reversible experiments within scope require comparison and failure analysis. A failed search is insufficient. Major implementation and integration require their own authorization.
 
 ### Development builds and saves
 
@@ -49,7 +33,7 @@ This narrows the [earlier D7 scope](#task-09) only for cross-build saves. See [F
 
 ## Confirmed decisions
 
-AI summary of explicit owner instructions dated 2026-12-17. Formal adoption of project rules remains pending. The table retains the original durations for traceability.
+AI summary of explicit owner instructions dated 2026-12-17. The original GitHub-first preference retains the scope below. The table retains the original durations for traceability.
 
 | Decision | Status | Source | Scope | Expiry |
 | --- | --- | --- | --- | --- |
@@ -61,26 +45,22 @@ Both temporary entries expired when [#65 merged into main](https://github.com/ji
 
 GitHub-first grants no permission to write remotely, merge, release or deploy.
 
-### Survival as the single main game
+### Modes and travel
 
-Effective 2026-12-23 until revised by the owner. In the A–E assignment the owner was asked “是否确认冒险与 Forest Edge 并入生存，过去与未来从营地进入，Eternal 去留另议？” and replied “确认，按这段目标记录”. “探索” refers to Forest Edge.
-
-Adventure and Forest Edge will join Survival. Keep all three eras, with the present camp as the starting point for visits to the past and future. Eternal remains undecided. Direct new gameplay to Survival and keep the existing entries functional through the transition. A region needs equivalent behavior and passing tests in Survival before its old code or coverage can be retired.
-
-This decision sets product direction. It does not approve an implementation, renderer, entry removal, save change or constitutional amendment. The [constitution](THEME_CONSTITUTION.md#2-三时代的问题) and [narrative spine](NARRATIVE_SPINE.md#2-时间分层) retain their current authority pending separate owner approval. Escalate conflicts before changing content.
+The 2026-12-23 direction was revised on 2026-12-25 (P1–P6). Survival remains the current main experience. Independent, parallel or merged modes, alternative travel and new gameplay in any suitable runtime are allowed. Preserve the three eras. Eternal remains undecided. Protect current entries and loadouts pending authorized changes. Validate retained behavior for parity, changed behavior against its new goal and retirement against remaining dependencies. Preserve or safely route links with consumers.
 
 ### Task 09
 
-Effective 2026-12-18. Source — the owner's explicit Task 09 follow-up, “D1–D6 按建议采纳，D7 先审查兼容方案，暂不新增事件类型。” This is a transcription and summary, not a signature or implementation grant. See the [C1 audit](audits/CONSTITUTION_LEGACY_AUDIT.md) and [N0 findings](audits/N0_SOURCE_ALIGNMENT.md) at baseline `0d5ad4e0be7b0c632a5872ba8d22917b5c020d26`.
+Effective 2026-12-25. These outcomes update the original 2026-12-18 Task 09 decisions. See the linked decision table above for historical sources and subdecisions.
 
 | ID | Decision and scope | Status and duration |
 | --- | --- | --- |
-| D1 | Retain the two designated seals. Align the star ring at the existing eastern beacon before relighting it as the ending's understanding step. Preserve prior wins. | Adopted design until revised. Not implemented at baseline. |
+| D1 | Preserve the observatory history and understanding or restoration. Seals, alignment, location and sequence may change. Protect earned progress and wins. | D1a–c |
 | D2 | Keep the Beacon Core as optional historical evidence. Do not require defeating the Keeper or obtaining the core for victory. | Adopted until revised. |
-| D3 | Reinterpret all seven legacy animal encounters through ecological causes and echoes. Preserve combat and drops. | Adopted until revised. |
-| D4 | Retain Gale and Corvus device-level unlock rules and all existing unlocks. | Adopted until revised. |
-| D5 | Retain the legacy Forest Edge wolf pressure and keep deer form noncombat. | Adopted until revised. |
-| D6 | Preserve the Ice Gorge seal as a historical item. It cannot replace either designated seal. | Adopted until revised. |
+| D3 | The Past is pure dungeon and roguelike combat. Keep combat and drops for all seven legacy encounters with observable ecological causes. | D3a–b |
+| D4 | Gale and Corvus unlock conditions and storage may evolve. Preserve earned unlocks and valid progress. | D4a–c |
+| D5 | Legacy wolf pressure is optional. Deer form remains noncombat. Other forms follow C7 by design. | D5a–b |
+| D6 | While the two-seal system is used, preserve the Ice Gorge seal as a historical item. It cannot replace either designated seal. | Adopted until revised. |
 | D7 | Review compatibility first. No new observation event type is approved. Preserve historical evidence and v6 receipts. | [Updated save scope](#development-builds-and-saves). [F0-D follow-up](#f0-d-observations-and-parents) adopts the evidence distinction. No new signal approved. |
 
 ### F0-D observations and parents
