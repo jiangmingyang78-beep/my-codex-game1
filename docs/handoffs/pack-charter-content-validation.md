@@ -7,10 +7,10 @@
 
 | Path | Lines |
 | --- | --- |
-| scripts/lib/content-policy.mjs | 297 |
+| scripts/lib/content-policy.mjs | 299 |
 | scripts/lib/nested-content.mjs | 274 |
 | tests/contentPolicy.test.js | 252 |
-| tests/charterScope.test.js | 65 |
+| tests/charterScope.test.js | 73 |
 | docs/AI_HANDOFF.md | 42 |
 | docs/prompts/charter-content-validation.md | 7 |
 | docs/handoffs/pack-charter-content-validation.md | 16 |

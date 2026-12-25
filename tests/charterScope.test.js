@@ -22,7 +22,8 @@ test("v1.2 C2 allows local combat wins without bypassing the main ending or core
     assert.deepEqual(check({ ...child, kind, win: "kill", completion: "defeat" }), []);
   }
   for (const story of [{ ending: encounter }, { stage: encounter }, { ...encounter, revealId: "B1" },
-    { ...encounter, coreReveal: true }, { ...encounter, ending: "kill" },
+    { ...encounter, coreReveal: true }, { ...encounter, reveal_id: "B1" },
+    { core_reveal: true, nested: encounter }, { ...encounter, ending: "kill" },
     { ...encounter, type: "ending" }, { ...encounter, endingCondition: "kill" }]) {
     assert.match(check({ ...child, ...story }).join(), /C2/);
   }
@@ -54,6 +55,13 @@ test("v1.2 C7 distinguishes wild predation, deer controls and other designs", ()
     assert.match(check({ ...child, ...form, ecologyRole: "Grazer", combat: { attackKey: true } },
       "forms/scout.json").join(), /C7: deer/);
   }
+  for (const field of ["id", "type", "species", "kind", "category", "entityType"]) {
+    const deer = { [field]: "deer", ecologyRole: "Grazer" };
+    assert.match(check({ ...child, form: deer, combat: { damage: true } }).join(), /C7: deer/);
+    assert.match(check({ ...child, ...deer, attack: true }, "forms/custom.json").join(), /C7: deer/);
+  }
+  assert.match(check({ ...child, type: "animalForm", entityType: "deer", ecologyRole: "Grazer",
+    attack: true }).join(), /C7: deer/);
   assert.match(check({ ...child, form: "deer", inputs: ["attack"] }).join(), /C7/);
   assert.match(check({ ...child, inputs: ["attack"] }, "forms/deer.json").join(), /C7/);
   assert.match(check({ ...child, species: "wolf" }).join(), /ecologyRole/);

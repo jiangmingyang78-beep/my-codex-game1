@@ -238,11 +238,13 @@ export function lintContent(files, previous = () => undefined) {
     const inverted = Boolean(negates(value, predicateNames(value)));
     const decline = ctx.decline || (!inverted && (names.some(x => degraded.has(x)) || value.degraded === true)) ||
       triggerFields.some(([, v]) => hasDecline(v, inverted));
-    const deer = [value.id, value.type, value.species, value.kind, value.form, value.form?.id,
-      value.form?.species].some(x => token(x) === "deer");
-    const playerForm = form || value.form != null || token(value.category) === "animalform";
+    const deer = [value, value.form].some(row => token(row) === "deer" || record(row) &&
+      [row.id, row.type, row.species, row.kind, row.category, row.entityType].some(x => token(x) === "deer"));
+    const playerForm = form || value.form != null ||
+      [value.category, value.entityType].some(x => ["form", "animalform"].includes(token(x)));
     const noncombat = ctx.noncombat || (playerForm && deer) || /^forms\/(?:.*\/)?deer\.json(?:\[|$)/i.test(path);
-    const local = !ctx.goal && !goal && !ctx.story && !value.revealId && !value.coreReveal &&
+    const reveal = Object.entries(value).some(([k, v]) => ["revealid", "corereveal"].includes(token(k)) && active(v));
+    const local = !ctx.goal && !goal && !ctx.story && !reveal &&
       [value.kind, value.type].some(x => localKinds.has(token(x)));
     const causes = new Set(ctx.causes);
     collectCauses(value, causes);
@@ -281,7 +283,7 @@ export function lintContent(files, previous = () => undefined) {
       visit(child, at, {
         layout: key === "layout", era, decline: badState, noncombat, causes: nestedCauses,
         effect: effectFields.has(key) || key === "else" || badState && degraded.has(key) || key === "kind" || key === "type" || key === "op",
-        story: ctx.story || goal || (!localOutcome && (completion.has(key) || goals.has(key))),
+        story: ctx.story || goal || reveal || (!localOutcome && (completion.has(key) || goals.has(key))),
         goal: !localOutcome && goals.has(key), animal: animals.has(key), form: key === "form" || key === "forms",
         copy: copy.has(key) || (ctx.root && path.startsWith("traceGraph/") && traceCopy.has(key)) || (ctx.copy && /^(en|zh|zhcn|zhhans)$/.test(key)) ||
           (["forms/wolf.json.traces", "forms/bird.json.traces"].includes(path) && (key === "past" || key === "future")),
