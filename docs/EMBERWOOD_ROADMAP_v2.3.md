@@ -137,7 +137,7 @@
 ```text
 【一键任务｜R：只读内核与视听审查（不修改任何文件）】
 输入：PR 编号或差异范围、完整 baseSha 和 headSha，以及候选版本的 docs/handoffs/pack-<id>.md。
-先读 AGENTS.md、DESIGN.md 与已批准宪章。按宪章第 0、9 节核实面向玩家的改动及审查资格。找出能推翻方案的证据，核对基准与候选 SHA、审查人独立性和测试覆盖。
+Read AGENTS.md, DESIGN.md and the approved constitution and spine. Verify the effective revision, scope and owner decisions before applying each question. Record superseded requirements and continuing obligations. A candidate cannot exempt itself. Check player-facing scope and reviewer eligibility under §§0 and 9. Seek counterexamples, verify base and head SHAs, reviewer independence and coverage.
 逐项输出 PASS / FAIL / 待补证 / 不适用，附文件:行号或运行链接、严重度（阻断/需改/建议）；不适用须解释。缺证不能批准。
 1. C1–C9 逐条；若改动触及 C1 审计登记的存量条目，核对是否按所有者批注处理；
 2. 是否新增胜负或善恶数值、隐性“修复值”进度条；

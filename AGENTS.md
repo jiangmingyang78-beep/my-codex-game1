@@ -2,13 +2,15 @@
 
 中文回复用户，Git 提交信息和仓库任务提示词用英文。游戏文案以英文开发，后续可通过汉化包提供中文支持。
 
+> **开发规则修订待所有者审议。** 本次改动是[候选条文](docs/proposals/design-freedom/README.md)。审议本身适用[原规则](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md)。凡与现行裁决或验收冲突的变化，批准前仍执行原要求。合并、摘要匹配和历史记录均不能代替批准。
+
 ## 产品目标
 
-冒险与探索（Forest Edge）并入生存模式，生存是唯一主游戏。过去、现在、未来的叙事保留，过去与未来改为从营地进入的目的地。Eternal 去留待所有者裁决。
+保留思想内核和叙事大纲。过去留下痕迹，现在作出选择，未来给予回响。三时代描述故事关系。模式、地图、交互、战斗、生态、视听与技术实现可在任务范围内演进。判断方案时从玩家体验、证据和长期价值出发。
 
-- 新玩法默认做在生存主线上，不再给冒险或 Forest Edge 新增独立功能。修复现有缺陷照常。
-- 切换完成前旧入口保持可用。某区域在生存中功能对等并通过测试后，才删除对应旧代码和用例。
-- 发现现行文档、测试或任务要求与本目标冲突时，先向用户指出，不自行取舍。
+- 生存是当前主要体验。按[生效的产品裁决](docs/OWNER_DECISIONS.md#survival-as-the-single-main-game)核对入口与新玩法归属。P1、P2、P4 未获修订前，仍以生存为唯一主游戏，新玩法默认落在生存，冒险和 Forest Edge 保持原有修复范围，过去和未来从营地进入。Eternal 独立待议。
+- 按[切换清单](docs/SURVIVAL_MERGE.md)区分保留、替换和退役。保留的行为验证对等，已明确重做的行为按新目标验收。P5 生效前沿用原逐区对等删除条件。切换前保持旧入口可用，切换与删除各自核权。
+- 已有实现、历史测试和投入成本不能单独决定新设计。发现与现行文档、测试、任务或裁决的冲突时，指出影响并交所有者决定。其余已获授权的工作继续。
 
 ## 协作与证据
 
@@ -26,7 +28,7 @@
 
 ## 工程选型
 
-必须遵守[工程选型全文](docs/GOVERNANCE.md#工程选型)。正式修订前保持现行架构、工具链、依赖方向、兼容性与锁定接口。
+遵守[工程选型](docs/GOVERNANCE.md#工程选型)。从玩家问题出发比较复用、改造、原创与重建。区分原型和集成，核对技术政策的生效范围、接口调用方及替代验证。
 
 ## Authorization
 
@@ -38,7 +40,7 @@
 
 ## Theme Constitution
 
-Before changing any player-facing content, read [the constitution](docs/THEME_CONSTITUTION.md), [the narrative spine](docs/NARRATIVE_SPINE.md), and the relevant sections of `DESIGN.md`. For these changes, another model or the owner runs prompt R before merge under sections 0 and 9 of the constitution.
+Before changing player-facing content, check [owner decisions](docs/OWNER_DECISIONS.md) and read the approved constitution and spine plus the relevant sections of `DESIGN.md`. Until a successor is approved, use [v1.0](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine v1](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md). The fields below verify the [tracked file](docs/THEME_CONSTITUTION.md). Its v1.1 status is pending, as is the [separate v1.2 proposal](docs/proposals/design-freedom/THEME_CONSTITUTION.md). For these changes, another model or the owner runs prompt R before merge under sections 0 and 9 of the constitution.
 
 - Constitution version: `v1.1`
 - Constitution SHA-256 (UTF-8, LF): `8938cb3cef34d8be7c0d9a2b92bf2cff7da604a36a1c0aef4507bec4d73d5355`
@@ -47,14 +49,16 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 游戏架构
 
+以下是当前版本的可复现基线。变更实现时验证受影响的契约和质量要求。试验不会自动改变主线依赖规则。
+
 冒险使用 React 与 Phaser 3.90.0，生存（`survival/`）是独立的 Canvas 运行时，Forest Edge 有自己的视图层。渲染路线在试验和所有者批准前不定。逻辑完全在客户端运行，进度保存在 `localStorage`。以下路径相对 `src/frontend/src/`。
 
-- **模拟层**包括 `core/`、`state/`、`systems/`、`features/*/sim/` 和 `features/*/manifest.ts`。不依赖 Phaser、React、DOM、`window`、展示层或 `survival/`。`survival/` 是合并后的主游戏，不是可删除的遗留代码。其中的规则逻辑应逐步下沉到模拟层。随机性支持注入带种子的 RNG，模拟可在 Node 下测试。
+- **模拟层**包括 `core/`、`state/`、`systems/`、`features/*/sim/` 和 `features/*/manifest.ts`。不依赖 Phaser、React、DOM、`window`、展示层或 `survival/`。`survival/` 承载当前主游戏，清理时须检查实际使用。其中的规则逻辑应逐步下沉到模拟层。随机性支持注入带种子的 RNG，模拟可在 Node 下测试。
 - **展示层**包括 `game/`、`render/`、`components/` 和 `features/*/view/`。输入转为命令，按状态快照渲染。战斗与规则结算留在模拟层。
 - **依赖方向**为展示层 → 模拟层 → 数据。禁止运行时循环依赖。`systems/` 直接导入 `core/` 子模块，避开 `core/index.ts` 和 `core/commands.ts`。`vfx/` 和 `entities/` 不反向依赖 `game/`。详见 `.dependency-cruiser.cjs`。
 - **数据与兼容性**以 `data/` 的 JSON 为物品、配方、敌人、区域和平衡数据的权威来源，沿用 `core/schema/` 校验。复用现有 VFX，保持公开接口。按[开发版本与存档裁决](docs/OWNER_DECISIONS.md#development-builds-and-saves)只维护最新有效版本，包括 Pages 在内均为开发测试，无旧版试玩档兼容义务。保障当前版本保存、恢复和重放。格式不兼容时核实各环境的隔离或安全拒绝路径，不得擅自清档。
 - **启动**时标题操作不等待 Phaser 初始化。新游戏和继续游戏通过 `beginRun` 交给场景，由 `takePendingRun` 接收一次。无 WebGL 时回退到 Canvas，启动不能挂起。
-- 保持单一职责和清晰的状态所有权。文件超过 300 行时先规划拆分。重构同步清理失效代码，保留锁定接口。禁止用空 `catch`、层层判空或绕过类型检查掩盖错误。
+- 保持单一职责和清晰的状态所有权。接近 300 行时规划拆分。纳入[卫生检查](scripts/check-hygiene.mjs)的文件按默认 300 行或既有基线执行。重构同步清理失效代码，保留锁定接口。禁止用空 `catch`、层层判空或绕过类型检查掩盖错误。
 
 ## 验证与交接
 
@@ -74,5 +78,5 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 
 ## 主线兼容性
 
-- 保持 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 的工具链，支持 Node 22。目标是单一生存入口。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，切换后旧地址须重定向。
+- 保持 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 的工具链，支持 Node 22。按现行裁决确定目标入口。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，按当前要求切换后旧地址须重定向。若所有者另定地址处置，验证旧链接、参数、继续游戏与失败恢复。
 - 保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。

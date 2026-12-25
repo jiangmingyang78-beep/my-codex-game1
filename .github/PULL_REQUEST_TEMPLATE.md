@@ -2,13 +2,13 @@
 
 Describe the player or developer problem, the intended behavior, and how to reproduce the result.
 
-## Impact on the Survival transition
+## Behavior and transition impact
 
-Identify the affected region, entry, save path and replacement coverage, or explain why none apply. For migration work, update the relevant [checklist rows](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) and link the evidence. Include old URL redirect tests when switching an entry.
+For affected areas, describe the outcome, what stays the same, intentional differences and the effective decision behind them. Update the relevant [inventory](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/SURVIVAL_MERGE.md) rows and link evidence for routes, saves, recovery, replacement coverage and rollback. Include old URL redirect tests for entry changes. Explain N/A. A new proposal alone cannot retire behavior or tests.
 
 ## Theme declaration
 
-For docs only, mark this section and manual playtest N/A with a reason. Use the [Theme Constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/docs/THEME_CONSTITUTION.md) for player-facing changes. Explain any non-applicable items, including the C5 exemption for engineering or support features.
+For docs only, mark this section and manual playtest N/A with a reason. Use the approved version identified in [AGENTS.md](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/main/AGENTS.md) at the applicable baseline for player-facing changes. Explain any non-applicable items, including the C5 exemption for engineering or support features.
 
 - Pillar served (Trace, Choice, Echo) —
 - Era and the question it asks —
@@ -17,6 +17,8 @@ For docs only, mark this section and manual playtest N/A with a reason. Use the 
 - Evaluative language (yes/no, quote any flagged text) —
 
 ### Self-review
+
+Apply the effective clauses. For each affected item cite the behavior and evidence. If the checklist reflects an older version, record the difference and review against the approved text. Check proposed governance changes under the prior rules.
 
 - [ ] C1. No visible or hidden moral score.
 - [ ] C2. Main endings and stage goals require understanding or repair beyond combat.

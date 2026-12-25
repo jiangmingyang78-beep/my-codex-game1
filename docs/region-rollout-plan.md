@@ -4,6 +4,8 @@ Planning only. [Assignment](prompts/region-rollout-plan.md) · [Pinned evidence]
 
 Keep Survival as the sole starting camp. Travel reuses Adventure and Forest Edge with the world identity. Direct URLs continue to work with separate saves. This plan leaves all inventory statuses, flags, saves, endpoints and workflows unchanged. No new echo, signal, reward, victory rule or retirement is authorized.
 
+This plan describes the camp route. For a different approved design, use the [inventory](SURVIVAL_MERGE.md) to identify retained behavior and risks. The staged packs, area order and test examples do not decide the lifetime of a mode. Until P5 is adopted, the original retirement requirements still apply.
+
 ## Work allocation
 
 Paths below start at `src/frontend/src/` unless prefixed by `tests/` or `docs/`. Each row names a prospective pack and its sole writer. Assign one implementer per pack before starting. The lead is the only writer of all shared files, including registrations requested by other packs. Return integration requests in each pack's handoff with the input, expected output and failing case.

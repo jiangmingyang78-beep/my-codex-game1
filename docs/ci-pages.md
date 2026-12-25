@@ -2,6 +2,8 @@
 
 ## Reading a candidate run
 
+For a replacement, trace the changed assertions from the [inventory](SURVIVAL_MERGE.md) to actual discovery. Check [entry smoke](../playwright.gate.config.ts), [target-specific lists](../playwright.config.ts), [unit discovery](../tests/run-unit-tests.mjs) and shard inclusion separately. A passing title check alone cannot establish input, same-world recovery or return. Preserve failures and distinguish superseded expectations from regressions against the approved target. No thresholds or job conditions change here.
+
 Match the event, attempt, checkout log and command to [AGENTS.md](../AGENTS.md).
 Check the candidate's [scripts](../package.json) and [workflow definitions](../.github/workflows).
 `pnpm check:all` runs only typecheck, check, test and build.

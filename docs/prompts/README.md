@@ -10,14 +10,16 @@ Use [AGENTS.md](../../AGENTS.md) for authority and integration and the [handoff 
 - First dispatch — follow the owner's assignment. Include the English task and pack in the same draft. Share its head as taskSha and keep the original base. No preliminary main write.
 - Existing draft — reuse it. Check owner, scope, base and head. Read the pinned task and pack. Revalidate earlier evidence against current sources. Investigate changes, contrary evidence and gaps under AGENTS.md before judging impact.
 
+A prior task describes its own scope. Check its end condition and current owner decisions before carrying a lock forward. Identify the player or developer outcome before prescribing a mechanism. For a redesign, use the [inventory](../SURVIVAL_MERGE.md) and [decision record](../OWNER_DECISIONS.md) to distinguish retained behavior, intended changes and unresolved conflicts. Keep routine iteration in the existing task. A prototype cannot authorize production adoption.
+
 ## English task template
 
 Link shared rules instead of copying them. Include only task-specific details and necessary version or evidence links.
 
 ~~~text
-Objective and acceptance evidence:
+Outcome, retained behavior, intended differences and acceptance evidence:
 Allowed files and required inputs at baseSha:
-Role, explicit task grants, locked interfaces and exclusions:
+Role, explicit task grants, lock sources and duration, exclusions:
 Specific checks and expected results:
 Deliverables, external blockers and affected steps:
 ~~~
@@ -29,7 +31,7 @@ Choose only the roles needed. Apply the constitution's independent review requir
 - Lead — share one baseline and file assignments, integrate returned diffs and verify the combined candidate.
 - Implementation contributor — return the assigned diff, evidence and gaps without pushing, merging or deploying. Without write access, supply an applicable patch from verified source.
 - Researcher — read only. Return sources, counterexamples and applicability.
-- Reviewer — inspect the specified headSha read-only. Bind the [report and re-review](../HANDOFF_PROTOCOL.md#independent-review) to the actual reviewed revision. Cite paths, lines and runs. For player-facing changes follow [Prompt R](../EMBERWOOD_ROADMAP_v2.3.md) under [constitution](../THEME_CONSTITUTION.md) §§0 and 9.
+- Reviewer — inspect the specified headSha read-only. Bind the [report and re-review](../HANDOFF_PROTOCOL.md#independent-review) to the actual reviewed revision. Cite paths, lines and runs. For player-facing changes follow [Prompt R](../EMBERWOOD_ROADMAP_v2.3.md) under §§0 and 9 of the approved constitution identified in [AGENTS.md](../../AGENTS.md).
 
 ## Resume or transfer
 

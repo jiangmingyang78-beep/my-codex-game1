@@ -2,6 +2,14 @@
 
 Check each entry's source, authority, scope and end condition. Keep dated evidence when a decision expires or is superseded and link the successor. A proposal or pending confirmation carries no approval. Completion of an action creates no continuing grant.
 
+## Design freedom review
+
+**Proposed on 2026-12-25, awaiting owner review.** The owner requested a draft that keeps the story outline and theme intact while allowing modes, gameplay and implementation to evolve. The owner separately identified Tidal 2.4 as the direct replacement for the exploration portion. This identifies a design target, with no implied retirement of a particular mechanic, route, test or save. No runtime switch is authorized here.
+
+The [decision table](proposals/design-freedom/README.md) maps the proposed revisions to the original decisions below. The technology policy, Survival direction, Task 09 and F0 remain in force within their recorded scopes. Use the [pre-proposal rules](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/a9d988ed57628d359de188e86b59f4fad5bb2916/AGENTS.md) for conflicts. The [approved constitution](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/THEME_CONSTITUTION.md) and [spine](https://github.com/jiangmingyang78-beep/my-codex-game1/blob/d0f25ab3d955b534f165bde355f9761cef4e1cdc/docs/NARRATIVE_SPINE.md) remain the content baseline. Neither a pinned candidate nor a merged proposal establishes adoption.
+
+When the owner decides, record the exact scope, reviewed revision, date, effective conditions and superseded clauses here. Retain historical decisions. Do not renew expired assignments, infer acceptance of omitted items or treat policy acceptance as operational permission.
+
 ## Development-stage policy
 
 The owner's 2026-12-19 [ai-rules-v2 assignment](prompts/ai-rules-v2.md) and accompanying rules prohibit autonomous technical innovation during current game development, subject to later owner revision. Follow [engineering selection](../AGENTS.md#工程选型). Ordinary implementation, necessary integration, adaptation and game-specific logic remain permitted. Original narrative, art, worldbuilding and gameplay within approved design remain welcome.

@@ -2,7 +2,7 @@
 
 Survival is the main path through Emberwood: Last Torch. Start a world at camp, read the day’s signs and repair the dais to visit the past and future. Bring the canal plans back to camp, then look for changes on the east bank.
 
-Adventure and Forest Edge remain available during the [transition to one Survival entry](docs/SURVIVAL_MERGE.md). The standalone Survival page also remains available. Eternal is a separate decision.
+Adventure and Forest Edge remain available during the [current transition](docs/SURVIVAL_MERGE.md). The standalone Survival page also remains available. Eternal is a separate decision. The [design freedom proposal](docs/proposals/design-freedom/README.md) is under review and does not change the playable build.
 
 [Four Instruments survival guide / 四象古仪中文玩法与构建说明](docs/FOUR_INSTRUMENTS_ZH.md)
 

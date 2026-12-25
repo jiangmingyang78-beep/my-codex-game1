@@ -1,5 +1,9 @@
 # Design Brief
 
+## Scope
+
+This brief describes the current interface and art direction. Preserve readability, accessible cues and the approved theme. Examples below describe this HUD, including its canvas, palette and lighting. When a redesign is authorized, review the result in its own context. An alternative palette or renderer cannot override an effective theme clause. Check [owner decisions](docs/OWNER_DECISIONS.md) before using the proposed V1–V5 changes.
+
 ## Direction
 
 Last Torch — a hard-edged pixel survival HUD: a frozen indigo night with one warm ember light as the only source of hope.
