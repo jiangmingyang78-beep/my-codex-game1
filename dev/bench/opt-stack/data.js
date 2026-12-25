@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798109703405,
+  "lastUpdate": 1798191529925,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2495,6 +2495,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.32952000000000226,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a9d988ed57628d359de188e86b59f4fad5bb2916",
+          "message": "Merge pull request #163 from jiangmingyang78-beep/fix/survival-robot21-viewport\n\nRestore survival viewport and keyboard focus on entry and after refueling",
+          "timestamp": "2026-12-25T04:10:51-05:00",
+          "tree_id": "16ff5e6c2e309e0cbe4b7bbc8e1a70fb49201487",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a9d988ed57628d359de188e86b59f4fad5bb2916"
+        },
+        "date": 1798191529332,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 158.3974609375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 988.6982421875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.21316699999999855,
             "unit": "ms"
           }
         ]
