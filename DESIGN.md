@@ -1,5 +1,11 @@
 # Design Brief
 
+## Scope
+
+The palette, panel geometry, Phaser canvas, effects and input examples below apply to the current HUD. They remain its baseline until an authorized change. The [pixel asset guide](docs/ART_STYLE_SPEC.md) describes that asset pipeline. Neither document assigns every new mode a renderer or layout.
+
+Apply the [effective charter](AGENTS.md#theme-constitution) and [owner decisions](docs/OWNER_DECISIONS.md) across presentations. Preserve legibility, accessibility, supported input and source-language policy. For a new presentation identify the reference it replaces and verify actual viewports, cues and controls. Do not infer approval of proposed V1–V5 changes from this scope note.
+
 ## Direction
 
 Last Torch — a hard-edged pixel survival HUD: a frozen indigo night with one warm ember light as the only source of hope.
@@ -66,6 +72,8 @@ Tight 4px-grid HUD (gap-2/3, p-2/3) so the world stays visible; overlays use roo
 - Decorative: `animate-flicker` on torch bar/title ember, `animate-pixel-blink` On "Push Any Key".16, `animate-ember-rise` sparks
 
 ## Constraints
+
+For this HUD and its current design tokens:
 
 - Dark only; all UI text ≥ 0.7 lightness difference vs panel; HUD font ≥ 12px, status labels always paired with icon + number
 - Radius 0 everywhere; no gradients except ember button and night panel; no raw hex in components (canvas drawing may use literals)

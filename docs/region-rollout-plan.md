@@ -2,7 +2,9 @@
 
 Planning only. [Assignment](prompts/region-rollout-plan.md) · [Pinned evidence](handoffs/pack-region-rollout-plan.md) · [Migration inventory and existing test links](SURVIVAL_MERGE.md) · [Owner decisions](OWNER_DECISIONS.md)
 
-Keep Survival as the sole starting camp. Travel reuses Adventure and Forest Edge with the world identity. Direct URLs continue to work with separate saves. This plan leaves all inventory statuses, flags, saves, endpoints and workflows unchanged. No new echo, signal, reward, victory rule or retirement is authorized.
+The original plan assumes a single Survival camp, travel through Adventure and Forest Edge with world identity, and direct URLs with separate saves. These assumptions, the order of packs and the exit checks below apply to this rollout. They do not establish universal requirements for future designs. No status, flag, save, endpoint, workflow, echo, signal, reward or victory condition changes here.
+
+Use the [owner record](OWNER_DECISIONS.md) and [inventory](SURVIVAL_MERGE.md) when a proposal changes those assumptions. P1, P2 and P4 govern different questions. P5 governs replacement evidence. P6 governs URL handling. A revised route need not reproduce this allocation of areas, code paths or test filenames. Retain the obligations that still apply, including verified discovery and travel isolation.
 
 ## Work allocation
 
@@ -68,6 +70,8 @@ Require travel and isolation for this track. Source files below are in [Forest E
 | Eternal | Owner decision outstanding. Preserve existing entry and loadout. No migration pack scheduled. |
 
 ## Per-pack exit and rollback
+
+These checks cover the original camp migration. For a separately approved replacement or retirement, apply the corresponding inventory conditions to each affected behavior. An old and new path that cannot coexist need evidence on their respective revisions. Unaffected behavior remains subject to regression checks.
 
 1. Compare the legacy and camp paths on one build with desktop keyboard and emulated touch. Capture the route, visible result, a blocked action and recovery. Report physical devices separately. Keep the three original URLs, queries and fragments working.
 2. For travel, verify the same world and form before and after return, reload at both ends, interrupted publication, duplicate committed URLs, receipt identity and deterministic replay. Do not reset saves. Record what changed and what remained isolated.

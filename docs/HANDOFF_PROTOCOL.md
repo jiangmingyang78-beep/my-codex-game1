@@ -24,7 +24,7 @@ Leave this file unchanged on task branches. At milestone close, only the designa
 1. **Tool & Changed Files**: Added/modified files and current line counts (flag files ≥ 240 lines).
 2. **Verified Items**: Passing commands/CI checks and tested behaviors.
 3. **Unverified & Known Risks**: Items only compile-checked and not yet playtested in-game (e.g., coordinates, collisions, feel).
-4. **Locked Interfaces & Constraints**: New export signatures or `WeakMap` conventions the next turn must not break.
+4. **Locked Interfaces & Constraints**: Name the contract, dependent callers, decision or failure it protects, and scope or expiry. Distinguish an implementation example from an active lock. Preserve active constraints until their stated end or authorized replacement.
 5. **Next Turn Tasks**: 1–2 most direct next goals.
 
 ## 3. Web AI handoff (`docs/AI_HANDOFF.md`)
