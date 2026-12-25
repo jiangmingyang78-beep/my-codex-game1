@@ -1,6 +1,13 @@
 export function createActorFoliageUpdate({ getState, mode, foliageAround }) {
   const livestock = new WeakMap();
-  function push(actor, player, dt, radius, previous = actor) {
+  function push(
+    actor,
+    player,
+    dt,
+    radius,
+    previous = actor,
+    pressureOnly = false,
+  ) {
     if (
       actor !== player &&
       (Math.abs(actor.x - player.x) > 230 || Math.abs(actor.y - player.y) > 150)
@@ -13,7 +20,8 @@ export function createActorFoliageUpdate({ getState, mode, foliageAround }) {
         : Math.hypot(actor.x - previous._px, actor.y - previous._py) / dt;
     previous._px = actor.x;
     previous._py = actor.y;
-    if (speed > 4) foliageAround(actor.x, actor.y, speed, dt, radius);
+    if (speed > 4)
+      foliageAround(actor.x, actor.y, speed, dt, radius, pressureOnly);
   }
 
   return (dt) => {
@@ -27,7 +35,7 @@ export function createActorFoliageUpdate({ getState, mode, foliageAround }) {
       for (const animal of survival.animals) {
         // Livestock are serialized. Keep render history outside the save.
         if (!livestock.has(animal)) livestock.set(animal, {});
-        push(animal, player, dt, 11, livestock.get(animal));
+        push(animal, player, dt, 11, livestock.get(animal), true);
       }
     }
   };

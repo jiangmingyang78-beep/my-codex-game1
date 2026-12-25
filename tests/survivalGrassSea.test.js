@@ -22,6 +22,10 @@ test("livestock leave pressure without adding render history to their save", () 
     field.stepFoliage(1 / 60);
   }
   assert.ok(field.getFoliage(2, 3).press > 1 / 6);
+  assert.equal(field.getFoliage(2, 3).v, 0);
+  assert.equal(field.getFoliage(2, 3).x, 0);
+  field.foliageAround(39, 58, 80, 0.05);
+  assert.notEqual(field.getFoliage(2, 3).v, 0);
   assert.deepEqual(Object.keys(animal), ["x", "y"]);
 });
 
@@ -73,6 +77,15 @@ test("strips share a bounded atlas, track pressure and only cover feet behind ro
   };
   const initial = render();
   assert.equal(initial.length, 2);
+  state.camera = { x: 19, y: 0 };
+  assert.deepEqual(render(), initial);
+  state.camera.x = 20;
+  assert.deepEqual(render(), []);
+  state.camera = { x: 0, y: -235 };
+  assert.deepEqual(render(), initial);
+  state.camera.y = -236;
+  assert.deepEqual(render(), []);
+  state.camera = { x: 0, y: 0 };
   assert.ok(fills > 0);
   const before = fills;
   assert.deepEqual(render(), initial);

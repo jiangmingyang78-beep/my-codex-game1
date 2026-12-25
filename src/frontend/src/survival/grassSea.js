@@ -73,6 +73,16 @@ export function createGrassSea(ctx, windAt) {
   function add(tile, state, camp, getFoliage) {
     const { tx, ty, x, y } = tile;
     if (!state.player || tile.biomeId !== 0 || tile.type !== 1) return;
+    // Keep strips whose edges or tallest tips can reach the viewport.
+    const camera = state.camera;
+    if (
+      camera &&
+      (x - 4 >= camera.x + 384 ||
+        x - 4 + width <= camera.x ||
+        y + SIZE <= camera.y ||
+        y + 8 - height >= camera.y + 224)
+    )
+      return;
     const range = (tx - camp.x) ** 2 + (ty - camp.y) ** 2;
     if (range <= 4) return;
     const id = survivalCellKey(tx, ty);

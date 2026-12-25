@@ -9,10 +9,10 @@ No lab runtime dependency, travel, story, combat, inputs, spawn, save, rendering
 
 Present question (C5) — how does the camp sustain hope through choices? Temporary tracks show daily passage around the camp while leaving player-tended ground clear. The existing lasting echo is the choice to spend camp resources repairing the canal and the future deer's east-bank observation (aq.obs.future_east_bank, adapters/campText.ts and adapters/futureAdapter.ts). Footfalls neither create nor change this record.
 ## Task diff excluding concurrent main changes
-- src/frontend/src/survival/grassSea.js +168, actorFoliageUpdate.js +15/-7, terrainField.js +6/-2, rendererTerrain.js +8/-1
+- src/frontend/src/survival/grassSea.js +178, actorFoliageUpdate.js +24/-8, terrainField.js +28/-7, rendererTerrain.js +8/-1
 - Same directory, rendererFrameActors.js +2, rendererSurvivalActors.js +7/-1
-- tests/survivalGrassSea.test.js +108, tests/e2e/survival-grass-sea.smoke.spec.ts +63
-- docs/prompts/survival-grass-sea.md +13, docs/AI_HANDOFF.md +1 and this pack +28
+- tests/survivalGrassSea.test.js +121, tests/e2e/survival-grass-sea.smoke.spec.ts +63
+- docs/prompts/survival-grass-sea.md +13, docs/AI_HANDOFF.md +1 and this pack +31
 
 ## Practice and evidence
 Adapt dev-lab/meadow.js to the shipped terrainField and actor depth pass. [Anchored blade tips](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-7-rendering-countless-blades-waving-grass), [pre-rendered Canvas sprites](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas) and [Y sorting](https://docs.godotengine.org/en/stable/classes/class_canvasitem.html) inform the implementation. No imported code or assets.
@@ -26,3 +26,6 @@ Windows on this integration with task edits passed 1565 tests, test:dst, typeche
 Same seed, west, visible game, ABBA, 60 warm-up then 120 intervals per run. Desktop p95 control 50/66.7 ms, candidate 83.4/116.6 ms. Touch 844×820 control 16.7/16.7 ms, candidate 16.8/16.8 ms. All medians 16.7 ms. Software desktop long frames remain a risk.
 Technical and Prompt R reviews pending against the submitted head. Hold merge for checks and independent review.
 Owner acceptance, physical hardware performance and publication remain unverified at draft preparation.
+
+Integration follow-up on a9d988ed57628d359de188e86b59f4fad5bb2916 includes the existing tests/e2e/adventure-mirror-lamp-index.smoke.spec.ts (+2) HUD readiness fix from d8c407f.
+Livestock add meadow pressure only. Skip fully offscreen strips while retaining edge overhang. Focused unit run passed 11/11 including nested content. See PR #161 for final checks and review.
