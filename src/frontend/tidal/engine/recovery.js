@@ -5,7 +5,7 @@ import {spawn,habitats} from './src/lineage.js'
 import {DAY,init,season} from './src/cycle.js'
 
 // Arrival is a distinct event, never counted as a birth or a sighting.
-export function survey(w){
+function survey(w){
  const all=[...w.life,...w.community.animals]
  const counts=Array(20).fill(0),sex=counts.slice()
  for(const a of all){
