@@ -17,7 +17,7 @@ const directions = {arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[
   w:[0,1],s:[0,-1],a:[-1,0],d:[1,0]}
 const clamp=(x,m,n)=>Math.max(m,Math.min(n,x))
 
-export async function explore(root){
+export async function explore(root,flashes=true){
  document.body.classList.add("tidal")
  root.innerHTML=panel
  root.querySelector("main").inert = true
@@ -51,7 +51,7 @@ export async function explore(root){
  catch{ db=null }
  const s=await valley(seed,width)
  s.eco.flowing=true
- s.reduceMotion=matchMedia("(prefers-reduced-motion: reduce)").matches
+ const motion=matchMedia("(prefers-reduced-motion: reduce)")
  const {W,H,X,Y,animals,eco}=s
  let revision=0,residual=0,selected=0,paused=false,debt=0
  let cx=s.dx,cy=s.dy,zoom=innerWidth<600?23:36,mode=0
@@ -221,6 +221,7 @@ export async function explore(root){
    }
    sequence++;refresh()
  }
+ motion.addEventListener("change",()=>{dirty=true})
  const resize=()=>{renderer.resize(innerWidth,innerHeight);dirty=true}
  window.addEventListener("resize",resize);resize()
  const save=()=>{if(sequence!==written&&!locked&&db)void persist()}
@@ -240,7 +241,7 @@ export async function explore(root){
      if(follow){cx=X(animals[selected].i);cy=Y(animals[selected].i)}
      pages.sync().catch(()=>note("Terrain cache unavailable"))
      s.phase=Math.min(1,debt/stepUs)
-     renderer.draw({cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null})
+     renderer.draw({reduced:motion.matches,flashes,cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null})
    }
    requestAnimationFrame(frame)
  }

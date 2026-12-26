@@ -51,7 +51,8 @@ function pick(x,y){
  }
  return -1
 }
-function draw({photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
+function draw({reduced=false,flashes=true,photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
+if(reduced)t=S.start*4
  const center=round(cx)+round(cy)*W
  const z0=photo!==null?round(bed[center]*5)*.11+(E.depth(center)>.026?E.depth(center)*.55+.1:0)+photo-1:focus?max(0,(bed[center]+E.depth(center))*.55)+(focus.z||0)-.49:max(0,bed[center]*.55)
  cam.left=-(cam.right=zoom/2);cam.bottom=-(cam.top=zoom/(aspect*2))
@@ -168,7 +169,7 @@ function draw({photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.66
   if(a===2||a===1)put(x-.08,y+.21,z,.73,.15,.04,palette[1],l)
   for(let k=0;k<1+floor(w*6);k++)put(x+.78*rnd(i+k*8)-.39,y+.81*rnd(i+k*11+1)-.4,z,.08+.14*v,.13,.056+.06*v,palette[k%3],l)
  }
- if(!S.reduceMotion&&S.eco.flash&&S.eco.bolt===i){put(x,y,z,.12,.12,13,0xfffdd9);put(x,y,z,.8,.8,.36,0xffee91)}
+ if(!reduced&&flashes&&S.eco.flash&&S.eco.bolt===i){put(x,y,z,.12,.12,13,0xfffdd9);put(x,y,z,.8,.8,.36,0xffee91)}
  const fire=E.burning(i)
  if(fire){put(x,y,z,.61,.52,.3+fire,0xf14a1e);put(x+.12,y-.13,z+.3,.3,.25,.6+.32*sin(t*.34+i),0xffbf28)}
  if(!show&&S.t-seen[i]<9){

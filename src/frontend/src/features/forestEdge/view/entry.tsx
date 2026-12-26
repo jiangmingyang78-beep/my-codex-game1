@@ -1,5 +1,6 @@
 import { enterWorld } from "@/adapters/enterWorld";
 import { launchIntent } from "@/adapters/launchIntent";
+import { getPlayerFeedback } from "@/core/playerFeedback";
 import { createRoot } from "react-dom/client";
 
 const root = document.getElementById("root")!;
@@ -8,7 +9,7 @@ if (launchIntent(new URL(location.href)).kind === "direct_legacy") {
   root.textContent = "Preparing the valley…";
   try {
     const { explore } = await import("../../../../tidal/index.js");
-    await explore(root);
+    await explore(root, getPlayerFeedback().heroFlashes);
   } catch (error) {
     console.error("Tidal could not open", error);
     const home = document.createElement("a");

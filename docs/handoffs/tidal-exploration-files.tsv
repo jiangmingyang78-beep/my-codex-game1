@@ -5,7 +5,7 @@ docs/OWNER_DECISIONS.md	96	current
 docs/SURVIVAL_MERGE.md	69	current
 docs/TIDAL.md	21	current
 docs/handoffs/pack-tidal-exploration.md	7	current
-docs/handoffs/tidal-exploration-files.tsv	205	retired
+docs/handoffs/tidal-exploration-files.tsv	205	current
 docs/prompts/tidal-exploration.md	3	current
 knip.json	61	current
 pnpm-lock.yaml	3030	large
@@ -30,7 +30,7 @@ src/frontend/src/features/forestEdge/view/ForestEdge.tsx	16	current
 src/frontend/src/features/forestEdge/view/ForestFieldNotes.tsx	0	retired
 src/frontend/src/features/forestEdge/view/LegacyDialog.tsx	0	retired
 src/frontend/src/features/forestEdge/view/WaterGuide.tsx	0	retired
-src/frontend/src/features/forestEdge/view/entry.tsx	26	current
+src/frontend/src/features/forestEdge/view/entry.tsx	27	current
 src/frontend/src/features/forestEdge/view/useForestControls.ts	119	current
 src/frontend/src/game/ui/TitleModeOptions.tsx	120	current
 src/frontend/tidal/checkpoints.js	32	current
@@ -82,11 +82,11 @@ src/frontend/tidal/engine/src/relic.js	115	current
 src/frontend/tidal/engine/src/stage.js	67	current
 src/frontend/tidal/engine/src/world.js	394	large
 src/frontend/tidal/engine/valley.js	136	current
-src/frontend/tidal/engine/view.js	321	large
+src/frontend/tidal/engine/view.js	322	large
 src/frontend/tidal/engine/wildlife.js	62	current
 src/frontend/tidal/engine/world.js	223	current
 src/frontend/tidal/index.d.ts	1	current
-src/frontend/tidal/index.js	251	large
+src/frontend/tidal/index.js	252	large
 src/frontend/tidal/route.js	16	current
 src/frontend/tidal/shell.js	41	current
 src/frontend/tidal/tidal.css	35	current
@@ -202,4 +202,4 @@ tests/e2e/forest-wind-streaks.smoke.spec.ts	0	retired
 tests/e2e/forest-woodland-legacy-progress.smoke.spec.ts	0	retired
 tests/e2e/quality-gate.spec.ts	158	current
 tests/e2e/world-transitions.smoke.spec.ts	286	large
-tests/tidal-check.mjs	50	current
+tests/tidal-check.mjs	65	current
