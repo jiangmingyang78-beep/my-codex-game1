@@ -41,12 +41,19 @@ export const season=t=>'春夏秋冬'[Math.floor(t/(DAY*seasonDays))%4]
 export const mature=a=>a.sex?spec(a).m:spec(a).f
 export const age=(w,a)=>(w.t-(a.hatched??a.born))/DAY
 const ticks=d=>Math.round(d*DAY)
+// Game-time dispersion only. Do not consume the behaviour RNG or alter hazard deaths.
+function spread(w,a,days){
+ const id=a.uid||-a.id
+ const phase=((Math.imul(id,0x9e3779b1)+Math.imul(w.seed,0x85ebca6b)+Math.imul(a.k,0x27d4eb2d))>>>0)/4294967296
+ return Math.round((phase*2-1)*Math.min(3,days*.06)*DAY)/DAY
+}
 export function init(w,a,founder=false){
  const p=spec(a)
  // Deterministic age spread; does not consume terrain, behaviour or reproduction RNG.
  const u=((Math.imul(a.uid||-a.id,2654435761)^w.seed)>>>0)/4294967296
  a.lifespan=p.life
  if(p===B[2]&&a.sex)a.lifespan=18
+ a.lifespan+=spread(w,a,a.lifespan)
  a.litters=0
  const winterStart=p.seasons==='冬'?a.lifespan-3*seasonDays-p.gest-p.solo:Infinity
  const start=mature(a)+u*Math.max(0,Math.min(a.lifespan*.55,winterStart)-mature(a))
@@ -65,7 +72,7 @@ export function init(w,a,founder=false){
  return a
 }
 export function ageState(w,a){
- const p=spec(a),d=age(w,a),s=season(w.t)
+ const p=spec(a),d=age(w,a),s=(p===B[4]||p===B[1]||p===A[6]||p===B[2])?season(w.t):null
  a.weaned=d>=p.wean&&!a.egg
  a.canLeave=d>=p.solo&&!a.egg
  a.sleeping=!a.egg&&(s==='冬'&&(p===B[4]||p===B[1]&&a.progress>=.84||p===A[6]&&a.winter)||
@@ -75,13 +82,13 @@ export function ageState(w,a){
  a.frailty=a.winter?bound(1-(a.lifespan-d)/3):bound((d/a.lifespan-.8)/.2)
  return d>=a.lifespan
 }
-export function canMate(w,a){
+export function canMate(w,a,extra=false){
  if(a.egg||a.sleeping||a.gestationEnd||a.dead||a.energy<=0||!a.independent||
     age(w,a)<mature(a)||a.physical<1||a.ready>w.t||a.frailty>=.85)return false
  const p=spec(a)
  if(p===A[6]&&(a.emerged==null||w.t-a.emerged<DAY/2||a.winter&&season(w.t)!=='春'))return false
  if(!a.sex&&age(w,a)+p.gest+p.egg+p.solo>=a.lifespan)return false
- if(p.seasons.includes(season(w.t)))return true
+ if(extra||p.seasons.includes(season(w.t)))return true
  if(p===A[6]||p===B[1]||p===B[4])return false
  // Females with a reachable next breeding season wait for it. A short-lived
  // cohort may use a staggered window after maturity if the next season is too late.
@@ -145,7 +152,7 @@ export function develop(w,a,rate=1){
   a.emerged=w.t
   if(p===A[6]&&'秋冬'.includes(season(w.t))){
    a.winter=true
-   a.lifespan=Math.max(a.lifespan,d+YEAR-(w.t/DAY)%YEAR+7)
+   a.lifespan=Math.max(a.lifespan,d+YEAR-(w.t/DAY)%YEAR+7+spread(w,a,7))
   }
  }
 }

@@ -4,7 +4,8 @@ import {preload} from '../src/frontend/tidal/engine/resources.js'
 import {valley} from '../src/frontend/tidal/engine/valley.js'
 import {initLayers} from '../src/frontend/tidal/engine/offline/numeric.js'
 import {view} from '../src/frontend/tidal/engine/view.js'
-import {snapshot,restore,offlineWindow} from '../src/frontend/tidal/engine/save.js'
+import {catchUp,settle} from '../src/frontend/tidal/catchup.js'
+import {snapshot,restore,consumeJournal,offlineWindow} from '../src/frontend/tidal/engine/save.js'
 import {memoryStore} from '../src/frontend/tidal/engine/pages.js'
 
 const load = globalThis.fetch
@@ -60,6 +61,24 @@ for (const [seed,width] of [[6047,80],[6047,448],[32191,336],[13257,384]]){
  restore(c,snap)
  for(let i=0;i<steps;i++){a.tick();c.tick()}
  assert.deepStrictEqual(snapshot(a,ui,0),snapshot(c,ui,0))
+ if(width===80){
+   const legacy=snapshot(c,ui,0)
+   delete legacy.ecology.recovery
+   delete legacy.ecology.mass.carry
+   const native=c.eco.recovery.native.slice()
+   const d=await valley(seed,width)
+   consumeJournal(d,legacy)
+   assert.equal(legacy.ecology,null)
+   assert.deepEqual(d.eco.recovery.native,native)
+   const saved=snapshot(d,ui,0)
+   restore(c,saved)
+   let elapsed=0,clock=0
+   await catchUp(c,49,i=>elapsed=i,()=>clock++,async()=>{})
+   assert.equal(elapsed,49)
+   assert.equal(settle(d,49),49)
+   assert.deepEqual(snapshot(c,ui,0),snapshot(d,ui,0))
+   assert.ok(saved.ecology)
+ }
  console.log({seed,width,frames,peak,steps})
 }
 assert.equal(frames,21)

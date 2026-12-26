@@ -39,7 +39,7 @@ export const scale = [
   0.85, 0.88, 0.65, 0.64, 0.62, 0.91, 0.41, 1.03, 1.05, 0.86, 1.14, 0.55, 0.84,
 ];
 const maxPop = [38, 49, 65, 18, 18, 15, 24, 19, 18, 20, 20, 20, 20];
-const habitats = [
+export const habitats = [
   [0, 5],
   [7, 1],
   [5, 0],
@@ -54,6 +54,8 @@ const habitats = [
   [5, 0],
   [0, 5],
 ];
+const dx=Array.from({length:8},(_,n)=>Math.cos(n*Math.PI/4))
+const dy=Array.from({length:8},(_,n)=>Math.sin(n*Math.PI/4))
 const { min, max, round, hypot } = Math;
 export const clamp = (x) => min(1, max(0, x));
 export const dist = (a, b) => hypot(a.x - b.x, a.y - b.y);
@@ -577,14 +579,15 @@ export function groupTick(w, rand) {
       (danger ? 1.65 : 1);
     if(k>=3)remember(w,a,i)
     const forward = w.id(a.x + Math.cos(a.dir), a.y + Math.sin(a.dir));
+    const targetDistance=target&&!danger?dist(a,target):0
     let plainBest = -Infinity,
       plain,
       best = -Infinity,
       angle;
     for (let n = 0; n < 8; n++) {
       const t = (n * Math.PI) / 4,
-        x = a.x + Math.cos(t) * speed,
-        y = a.y + Math.sin(t) * speed,
+        x = a.x + dx[n] * speed,
+        y = a.y + dy[n] * speed,
         j = w.id(x, y);
       if (
         x < 0 ||
@@ -597,7 +600,7 @@ export function groupTick(w, rand) {
         (k === 1 && p < 0.72 && w.water[j] < 0.12)
       )
         continue;
-      const look = w.id(x + Math.cos(t), y + Math.sin(t));
+      const look = w.id(x + dx[n], y + dy[n]);
       let score =
         rand() * 0.41 +
         0.25 * Math.cos(t - a.dir) +
@@ -623,7 +626,7 @@ export function groupTick(w, rand) {
         score -= max(0, personal - hypot(x - target.x, y - target.y)) * 4.5;
       }
       if (target && !danger) {
-        const d = dist(a, target),
+        const d = targetDistance,
           goal = child ? (child.egg ? 0.36 : k === 0 ? 0.56 : 0.86) : 0.98;
         score +=
           (child
@@ -695,14 +698,18 @@ export function groupTick(w, rand) {
       hunter.energy += 0.12;
       if (hunter.hunger) hunter.hunger *= 0.8;
       a.energy = 0;
-      event(w, "prey", a, hunter);
+      a.consumed=true;event(w, "prey", a, hunter);
     }
   }
   resolve(w, F, rand);
   attend(w, pairs);
   g.animals = g.animals.filter((a) => {
     if (a.energy > 0) return true;
-    if(!a.deposited)w.mat.deposit(w.id(a.x,a.y),'nutrient',.06,'death');
+    if(!a.deposited){
+      const cell=w.id(a.x,a.y)
+      w.mat.deposit(cell,'remains',a.consumed?.018:.06,'death')
+      w.wake?.(cell,'remains')
+    }
     event(w, "loss", a);
     return false;
   });

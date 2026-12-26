@@ -16,6 +16,13 @@ export function materials(w,extra=[]){
   w[a.key][i]=a.initial*(a.capacity==='crown'?+!!w.tree[i]:a.capacity==='ground'?w.grass[i]:0)
  const living=layers.filter(a=>a.capacity!=='detritus')
  const debris=layers.find(a=>a.capacity==='detritus')
+ // Carry low-order terms across checkpoints on long natural runs.
+ function credit(b,key,value){
+  if(!value)return
+  const carry=b.carry??={}
+  const y=value-(carry[key]||0),sum=b[key]+y
+  carry[key]=(sum-b[key])-y;b[key]=sum
+ }
  const mass=w.mass={initial:0,production:0,renewal:0,death:0,pollination:0,senescence:0,rot:0,decay:0,burn:0,food:0,respiration:0,crushed:0}
  function total(){
   let sum=0,correction=0
@@ -48,9 +55,13 @@ export function materials(w,extra=[]){
   for(const a of layers)r*=1-clip(w[a.key][i])*(1-a.through)
   return r
  }
+ const preferences=new Map()
  function options(tags){
+  const code=tags.length===1?tags[0]:tags.length===2?tags[0]+'|'+tags[1]:tags.join('|')
+  if(preferences.has(code))return preferences.get(code)
   const list=[]
   for(const type of tags)for(const key of foods[type]||[])if(!list.includes(key))list.push(key)
+  preferences.set(code,Object.freeze(list))
   return list
  }
  function available(i,keys){let v=0;for(const key of keys)v+=w[key][i];return v}
@@ -58,21 +69,29 @@ export function materials(w,extra=[]){
   const b=w.mass,soil=w.soil[i],depth=w.water[i]/3.9
   const decay=w.litter[i]*Math.min(1,n*debris.decay*warm*(.25+soil))
   w.litter[i]-=decay;w.nutrient[i]+=decay;b.decay+=decay
-  let shed=0
+  let shed=0, uptake=0
   for(const a of living){
    const pool=w[a.key],old=pool[i]
-   const cap=a.capacity==='ground'?w.grass[i]*a.initial:w.tree[i]?a.initial:0
+   const reserve=w.nutrient[i]/(.025+w.nutrient[i])
+   const cap=a.capacity==='ground'?w.grass[i]*a.initial*(.67+.23*clip(soil*2.6)+.1*reserve):w.tree[i]?a.initial:0
    if(!old&&!cap)continue
    const sub=clip(depth/a.height)
    const loss=Math.min(old,old*n*(a.shed*(1+.6*(1-summer))+.001*sub*(1-a.retain))+
        Math.max(0,old-cap)*Math.min(1,.014*n))
-   const add=Math.max(0,Math.min(cap-(old-loss),a.growth*n*g*(1+2*w.nutrient[i])*(1-sub*(1-a.retain))))
-   pool[i]=old-loss+add;shed+=loss;b.production+=add
+   const add=Math.max(0,Math.min(cap-(old-loss),a.growth*n*g*(1+.6*reserve)*(1-sub*(1-a.retain))))
+   // A fraction of dry standing forage remains accessible during cold spells.
+   const dry=a.key==='fuel'&&cap>0&&warm<.25?
+     Math.min(w.litter[i],Math.max(0,cap-old+loss-add),n*.00055*(1-4*warm)):0
+   w.litter[i]-=dry
+   const recycled=Math.min(w.nutrient[i],add*(.34+.42*reserve))
+   w.nutrient[i]-=recycled;uptake+=recycled
+   pool[i]=old-loss+add+dry;shed+=loss;credit(b,'production',add-recycled)
   }
-  w.litter[i]+=shed;b.senescence+=shed;return decay
+  b.uptake=(b.uptake||0)+uptake
+  w.litter[i]+=shed;b.senescence+=shed;return decay-uptake
  }
  // Net production and respiration in the existing fruit, bloom, pollen and algae indices.
- function renew(delta){if(delta>0)w.mass.renewal+=delta;else w.mass.respiration-=delta}
+ function renew(delta){if(delta>0)credit(w.mass,'renewal',delta);else credit(w.mass,'respiration',-delta)}
  w.mat={layers,keys,foods,options,available,step,balance,total,deposit,pollen,fuel,permeability,renew}
  return w.mat
 }
