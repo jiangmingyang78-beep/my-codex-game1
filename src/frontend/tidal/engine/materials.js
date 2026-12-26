@@ -85,6 +85,11 @@ export function materials(w,extra=[]){
    w.litter[i]-=dry
    const recycled=Math.min(w.nutrient[i],add*(.34+.42*reserve))
    w.nutrient[i]-=recycled;uptake+=recycled
+   if(a.key==='fuel'&&old<.2&&old-loss+add>=.2&&w.recovery){
+     const shoots=w.recovery.shoots??=[]
+     if(shoots.length===64)shoots.shift()
+     shoots.push([w.t,i])
+   }
    pool[i]=old-loss+add+dry;shed+=loss;credit(b,'production',add-recycled)
   }
   b.uptake=(b.uptake||0)+uptake

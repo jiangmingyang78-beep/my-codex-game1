@@ -62,7 +62,7 @@ export const dist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 export const aquatic = (k) => k === 1 || k === 9 || k === 10;
 export function event(w, type, a, b, detail) {
   const g = w.community;
-  g.history.push([w.t, type, a.id, b?.id || 0, detail, a.k]);
+  g.history.push([w.t, type, a.id, b?.id || 0, detail, a.k, a.x, a.y]);
   if (g.history.length > 750) g.history.splice(0, 100);
 }
 export function spawn(w, k, x, y, rand, mother = null, father = 0) {

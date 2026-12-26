@@ -8,7 +8,7 @@ body.tidal{margin:0;background:#13282b;color:#fff4d9;font:15px/1.4 system-ui,san
 .tidal :is(a,button,input,dialog){pointer-events:auto;color:#fff4d9;background:#102326f5;border:1px solid #87a597;border-radius:7px;font:inherit;padding:9px 12px;text-decoration:none;min-height:42px;cursor:pointer}
 .tidal :is(button,a):hover,.tidal [aria-pressed=true]{color:#12282b;background:#ffd084;border-color:#ffdb95}
 .tidal :focus-visible{outline:3px solid white;outline-offset:2px}
-.tidal header div,.tidal time,.tidal #track,.tidal #note{background:#0c2025e8;padding:5px 12px;border-radius:6px}
+.tidal header div,.tidal time,.tidal .trail,.tidal #note{background:#0c2025e8;padding:5px 12px;border-radius:6px}
 .tidal h1{font:600 18px/1.1 Georgia,serif;margin:0}
 .tidal small{font-size:10px;letter-spacing:2px;color:#fcd390}
 .tidal time{margin-right:auto;font-variant-numeric:tabular-nums}
@@ -33,3 +33,6 @@ body.tidal{margin:0;background:#13282b;color:#fff4d9;font:15px/1.4 system-ui,san
  .tidal header div{padding:4px 7px}
 }
 @media(max-height:475px){.tidal nav{display:grid;grid-template-columns:1fr 1fr;top:45%}.tidal #note{max-width:60vw}}
+.tidal .trail{max-width:calc(100vw - 108px)}
+.tidal #sign:not(:empty){display:block;color:#b6e6be;font-size:.92em}
+@media(max-height:475px){.tidal .trail{max-width:60vw}}

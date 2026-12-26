@@ -34,6 +34,10 @@ export const names = [
   "trout",
   "monarch",
 ];
+const headings=Array.from({length:12},(_,m)=>{
+  const t=m*TAU/12
+  return {t,dx:cos(t),dy:sin(t)}
+})
 export function seedLife(w) {
   const { id, X, Y, sy, axis, water, tree } = w;
   function add(k, x, y, num, ok, area = 9) {
@@ -186,13 +190,13 @@ function wildlife(w, players) {
     for (let b of old) {
       const rx=b.x-x,ry=b.y-y
       if(rx>12||rx< -12||ry>12||ry< -12)continue
-      const d=hypot(rx,ry);
-      if (d < 0.001 || d > 12) continue;
-      if (k === b.k && d < 6) peers.push(b);
+      const d2=rx*rx+ry*ry;
+      if (d2 < 0.000001 || d2 > 144) continue;
+      if (k === b.k && d2 < 36) peers.push(b);
       if (
         (k === 0 && b.k === 3) ||
         (fish && b.k === 1) ||
-        (k === 6 && b.k === 4 && d < 2) ||
+        (k === 6 && b.k === 4 && d2 < 4) ||
         (k === 4 && b.k === 3)
       )
         danger.push(b);
@@ -467,9 +471,7 @@ function wildlife(w, players) {
     const mates=!coast&&k===3&&a.pack&&!frightened?
        old.filter(p=>p.k===3&&p.pack===a.pack&&p.uid!==a.uid):null;
     for (let m = 0; !coast && m < 12; m++) {
-      let t = (m * TAU) / 12,
-        dx = cos(t),
-        dy = sin(t),
+      const {t,dx,dy}=headings[m],
         xx = x + dx,
         yy = y + dy;
       if (xx < 0 || xx > w.N - 1 || yy < 0 || yy > w.H - 1) continue;
@@ -481,8 +483,10 @@ function wildlife(w, players) {
         w.heat[j] * 7 -
         fire[j] * 12 -
         (a.memory.includes(j) ? 0.34 : 0);
+      let nearby=0;
       for (let b of peers) {
-        let d = hypot(xx - b.x, yy - b.y);
+        const px=xx-b.x,py=yy-b.y,d=Math.sqrt(px*px+py*py);
+        if(d<3)nearby++;
         score += 0.085 * cos(t - b.dir) - 0.034 * d - 0.7 * max(0, 1.25 - d);
       }
       if (mates) {
@@ -518,7 +522,7 @@ function wildlife(w, players) {
         score +=
           need *
           0.24 *
-          peers.filter((p) => hypot(p.x - xx, p.y - yy) < 3).length;
+          nearby;
       if (need)
         score += need * (0.38 * tree[j] + 0.24 * fuel[j] - 0.7 * w.heat[j]);
       if (k === 5 && a.mother)

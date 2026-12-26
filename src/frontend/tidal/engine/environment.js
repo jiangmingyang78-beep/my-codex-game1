@@ -8,10 +8,10 @@ export function environment(S,w){
  const depth=i=>B.depth(i)
  const wet=(i,d=depth(i))=>d>(sea[i]?0:shoreline)
  const exposure=(i,height,d=depth(i))=>height>0?clamp(1-d/height):0
- const soil=(i,d=depth(i))=>{
+ const soil=(i,d=depth(i),wetness=B.wet(i))=>{
   if(sea[i])return 1
   const b=B.groups[B.id[i]]
-  return Math.fround(clamp((b?b.soil/b.size*2.35:S.moist[i])+d*.8+B.wet(i)*.56))
+  return Math.fround(clamp((b?b.soil/b.size*2.35:S.moist[i])+d*.8+wetness*.56))
  }
  const snow=i=>{const b=B.groups[B.id[i]];return b?b.snow/b.size:S.snow[i]}
  const grade=(i,j)=>bed[j]-bed[i]
@@ -19,10 +19,12 @@ export function environment(S,w){
  const gy=i=>(bed[next[i*4+3]]-bed[next[i*4+2]])*.5
  const relief=i=>bed[i]-Math.min(bed[i],bed[next[i*4]],bed[next[i*4+1]],bed[next[i*4+2]],bed[next[i*4+3]])
  // Discharge per river step, not metres per second. Never use stale unloaded cell velocities.
- function flow(i,d=depth(i)){
-  if(d<=0||sea[i])return [0,0]
+ function flow(i,d=depth(i),out=[0,0]){
+  if(d<=0||sea[i]){out[0]=out[1]=0;return out}
   const wave=B.wave.get(i)
-  return [(B.mask[i]?S.fx[i]:0)+(wave?.dx||0),(B.mask[i]?S.fy[i]:0)+(wave?.dy||0)]
+  out[0]=(B.mask[i]?S.fx[i]:0)+(wave?.dx||0)
+  out[1]=(B.mask[i]?S.fy[i]:0)+(wave?.dy||0)
+  return out
  }
  function air(i,z=0){
   if(z>0&&w.jet)return wind(w,i,z)

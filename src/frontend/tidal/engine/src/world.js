@@ -203,21 +203,26 @@ export function weather(w) {
   w.geothermal = clamp(
     0.25 + 0.78 * cos(t * 0.021 + (w.seed % 61)) + 0.27 * sin(t * 0.046),
   );
+  // Interior tiles share the same two integer upwind offsets.
+  const upStep=round(-2*wx)+N*round(-2*wy)
+  const wakeStep=round(-5*wx)+N*round(-5*wy)
+  const lastRow=L/N-5
   for (const i of w.active) {
     const x = X(i),
       y = Y(i),
       sx = slopeX[i],
       sy = slopeY[i],
-      s = hypot(sx, sy) + 0.05;
-    const up = id(x - wx * 2, y - wy * 2),
+      s = Math.sqrt(sx*sx + sy*sy) + 0.05;
+    const inside=x>=5&&x<N-5&&y>=5&&y<lastRow;
+    const up = inside?i+upStep:id(x - wx * 2, y - wy * 2),
       shade = clamp(0.32 * (h[up] - h[i]) + 0.42 * (tree[up] ? fuel[up] : 0));
     const eddy = w.noise(
       0.047 * (x - t * wx * 0.63),
       0.047 * (y - t * wy * 0.63),
     );
-    const gust =
-      (0.5 + 0.5 * cos(t * 0.149 - x * 0.17 - y * 0.09)) ** 4 * (1 + eddy);
-    const wake = clamp((h[id(x - wx * 5, y - wy * 5)] - h[i]) * 0.24);
+    const wave = 0.5 + 0.5 * cos(t * 0.149 - x * 0.17 - y * 0.09);
+    const square = wave * wave, gust = square * square * (1 + eddy);
+    const wake = clamp((h[inside?i+wakeStep:id(x - wx * 5, y - wy * 5)] - h[i]) * 0.24);
     const downdraft = clamp(w.rain[i] * 16);
     const drag = (1 - 0.72 * shade) * (1 - 0.64 * (tree[i] ? fuel[i] : 0));
     const across = (wx * sx + wy * sy) / s,
