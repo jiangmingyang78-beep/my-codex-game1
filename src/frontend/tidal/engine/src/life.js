@@ -141,6 +141,7 @@ function wildlife(w, players) {
     uid: a.uid,
     pack: a.pack,
     stage: stageOf(a),
+    egg: a.egg,
     alarm: a.action === "flee",
   }));
   for (let a of life) {
@@ -181,8 +182,11 @@ function wildlife(w, players) {
     let peers = [],
       danger = [],
       prey = [];
+    const hungry=a.hunger>(pupil?.21:echo(w,a,k===3?"track":"dive")?.18:a.mother?.28:.45)
     for (let b of old) {
-      let d = hypot(b.x - x, b.y - y);
+      const rx=b.x-x,ry=b.y-y
+      if(rx>12||rx< -12||ry>12||ry< -12)continue
+      const d=hypot(rx,ry);
       if (d < 0.001 || d > 12) continue;
       if (k === b.k && d < 6) peers.push(b);
       if (
@@ -193,15 +197,9 @@ function wildlife(w, players) {
       )
         danger.push(b);
       if (
-        a.hunger >
-          (pupil
-            ? 0.21
-            : echo(w, a, k === 3 ? "track" : "dive")
-              ? 0.18
-              : a.mother
-                ? 0.28
-                : 0.45) &&
+        hungry &&
         eats(k, b.k) &&
+        !(b.k===5 && b.egg) &&
         (b.k !== 6 || b.stage === "male" || b.stage === "female")
       )
         prey.push(b);
@@ -458,7 +456,17 @@ function wildlife(w, players) {
       plain = 0;
     let best = -Infinity,
       angle = a.dir;
-    for (let m = 0; m < 12; m++) {
+    // Three interleaved groups for undisturbed adult steering. Perception,
+    // movement, passability, feeding, births and mortality still run each tick.
+    const coast=a.independent && a.speed>0 && a.energy>.48 && !a.due &&
+      !link && !a.lesson && !frightened && !danger.length && !prey.length &&
+      !other && !returning && !w.fire[i] && !w.flash && !w.burning.length &&
+      !w.schedule.pending.has(i) && w.heat[i]<.15 && a.hunger<.6 &&
+      (a.uid+w.t)%3!==0 && pass(w,k,i,id(x+cos(angle),y+sin(angle)));
+    if(coast)best=0;
+    const mates=!coast&&k===3&&a.pack&&!frightened?
+       old.filter(p=>p.k===3&&p.pack===a.pack&&p.uid!==a.uid):null;
+    for (let m = 0; !coast && m < 12; m++) {
       let t = (m * TAU) / 12,
         dx = cos(t),
         dy = sin(t),
@@ -477,10 +485,7 @@ function wildlife(w, players) {
         let d = hypot(xx - b.x, yy - b.y);
         score += 0.085 * cos(t - b.dir) - 0.034 * d - 0.7 * max(0, 1.25 - d);
       }
-      if (k === 3 && a.pack && !frightened) {
-        const mates = old.filter(
-          (p) => p.k === 3 && p.pack === a.pack && p.uid !== a.uid,
-        );
+      if (mates) {
         if (mates.length)
           score -=
             (prey.length ? 0.09 : 0.42) *
@@ -568,6 +573,11 @@ function wildlife(w, players) {
           0.35 * w.dust[j];
       if (k === 1) score += min(0.7, water[j]) + 0.27 * min(0.9, water[s]);
       if(a.shelter)score+=steerFlood(w,a,i,s)
+      if(fish){
+        // Prefer food-bearing depth over currents leading into a drying cell.
+        score+=1.5*min(.55,water[j])+.45*min(1,a.hunger)*w.algae[j]
+        if(water[j]<.23)score-=2.5*(.23-water[j])
+      }
       if (other) score += pursuitScore(a, other, xx, yy);
       if (score > baseline) {
         baseline = score;

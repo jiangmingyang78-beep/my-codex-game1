@@ -62,9 +62,9 @@ export function generate(map, canopy) {
   for (const name of ["basalt", "basin", "nutrient", "algae", "remains"])
     w[name] = new Float32Array(L);
   // Bounded direct-mapped cache. A miss regenerates the exact ordered neighbours.
-  const cache=new Array(4096)
+  const cache=new Array(L<=8192?8192:16384),mask=cache.length-1
   function near(i){
-    const key=i&4095
+    const key=i&mask
     let hit=cache[key]
     if(hit?.i===i)return hit
     let valid=j=>j>=0&&j<L&&abs(X(j)-X(i))<=1
@@ -278,13 +278,15 @@ export function ecology(w) {
   const next = (w.next ??= new Float32Array(L)),
     summer = max(0, year(w).sun);
   for (const i of w.active) {
-    let v = hypot(X(i) - X(w.vent), Y(i) - Y(w.vent)) / w.radius;
+    const vx=X(i)-X(w.vent),vy=Y(i)-Y(w.vent)
+    const v=abs(vx)>w.radius||abs(vy)>w.radius?1:hypot(vx,vy)/w.radius;
     const geo =
       w.geothermal * clamp((0.96 - v) * 4) * (0.93 + 0.24 * w.salt[i]);
     let sunlight =
       summer * max(0, (temp[i] - 27) / 12) * max(0, 1 - 5 * soil[i]);
     let influx = 0;
     for (let j of w.adj(i)) {
+      if(!fire[j])continue
       let push = w.wx[j] * (X(i) - X(j)) + w.wy[j] * (Y(i) - Y(j));
       influx +=
         fire[j] *
@@ -322,10 +324,9 @@ export function ecology(w) {
     const previous=w.mat?auxiliary(w,i):0
     heat[i] = next[i];
     let decayed=0
-    let burn =
+    const burn = heat[i] > (fire[i] ? 0.43 : 0.87) &&
       (w.env ? !w.env.ignition(i) :
-        fuel[i] > .025 && soil[i] < .32 && water[i] < .04 && snow[i] < .04) &&
-      heat[i] > (fire[i] ? 0.43 : 0.87);
+        fuel[i] > .025 && soil[i] < .32 && water[i] < .04 && snow[i] < .04);
     if (burn) {
       w.stock.flame(i,min(1,heat[i]));
     } else {
@@ -384,11 +385,24 @@ export function catchUp(w,i,n,summer){
  const p=.997**k
  if(!w.mat)w.fuel[i]=min(cap,fuel+speed*(k+2*nutrient*(1-p)/.003))
  w.nutrient[i]=nutrient*p;w.remains[i]=r
+ if(w.mat&&w.water[i]>.1){
+  const uptake=min(w.nutrient[i],max(0,1-w.algae[i]),n*.001*warm)
+  w.nutrient[i]-=uptake;w.algae[i]+=uptake
+  w.mass.uptake=(w.mass.uptake||0)+uptake
+ }
  w.ash[i]=max(0,w.ash[i]-.006*g*n)
  if(!tree&&grass&&w.salt[i]>.76)w.bloom[i]=clamp(w.bloom[i]+n*(g*.008-.001-summer*.002))
  const d=.995**n
  w.fruit[i]=clamp(w.fruit[i]-.0006*n+w.dust[i]*g*.013*(1-d)/.005)
  if(w.water[i]>.1)w.algae[i]=clamp(w.algae[i]+n*(.002*clamp((w.temp[i]+5)/15)*(1+w.nutrient[i])-.00045))
  w.smell[i]*=.94**n;w.mud[i]*=.985**n;w.print[i]*=.987**n;w.dust[i]*=d
- if(w.mat){w.mat.renew(auxiliary(w,i)-previous);w.mat.step(i,n,g,warm,summer)}
+ if(w.mat){w.mat.renew(auxiliary(w,i)-previous);w.mat.step(i,n,g,warm,summer)
+  // Transfer surplus algae to the existing aquatic food pool after accounting
+  // external production. Use the actual stored increment even on float32 maps.
+  if(w.water[i]>.2&&w.algae[i]>.45&&w.aquaticFood[i]<.18){
+   const before=w.aquaticFood[i]
+   w.aquaticFood[i]+=min(.18-before,w.algae[i]-.45,n*.00014*warm)
+   w.algae[i]-=w.aquaticFood[i]-before
+  }
+ }
 }

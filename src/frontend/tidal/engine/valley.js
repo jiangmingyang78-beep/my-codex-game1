@@ -1,5 +1,6 @@
 // One physical water ledger. The ecological fields are habitat indices,
 // never additional stores of water or sediment.
+import {origin,recover} from './recovery.js'
 import {materials} from './materials.js'
 import {install} from './biomass.js'
 import {environment} from './environment.js'
@@ -12,7 +13,7 @@ import {habitats} from './src/habitats.js'
 import {faunaStep,seedLife,touch} from './src/life.js'
 import {prepareModels} from './src/community.js'
 
-const dynamic = ('mass wood leaf litter aquaticFood ledger schedule t life uid community events log rand jet geothermal bolt flash burning flowing '+
+const dynamic = ('recovery mass wood leaf litter aquaticFood ledger schedule t life uid community events log rand jet geothermal bolt flash burning flowing '+
  'heat fire fuel ash bloom fruit dust algae nutrient remains print track smell mud '+
  'water soil snow rain temp wx wy lift fx fy grass tree h zone').split(' ')
 const wetness=d=>Math.min(2, 3.9*d)
@@ -67,6 +68,8 @@ export async function valley(seed,width=448,extras=[]){
  materials(w,extras)
  const stateKeys=[...dynamic,...extras.map(x=>x.key)]
  seedLife(w)
+ w.recovery=origin(w)
+ const native=w.recovery.native.slice()
  S.contact=(k,j,i)=>{if(j!==i)touch(w,j,k,Math.atan2(Y(j)-Y(i),X(j)-X(i)))}
 
  const update=()=>{
@@ -115,6 +118,7 @@ export async function valley(seed,width=448,extras=[]){
   if(landscape)ecology(w)
   faunaStep(w,party)
   stock.commit()
+  recover(w)
   for(const i of w.active){
    if(!B.mask[i]||!B.groups[B.id[i]])continue
    S.mud[i]=Math.max(S.mud[i],w.mud[i])
@@ -128,6 +132,7 @@ export async function valley(seed,width=448,extras=[]){
   const q=data.schedule
   if(!(q?.pending instanceof Map)||q.last?.length!==N||q.last.some(t=>t>landAt(data.t)))throw Error('invalid schedule')
   for(const k of stateKeys)w[k]=data[k]
+  w.recovery??={...origin(w),native:native.slice()}
   S.food.set(w.aquaticFood);w.aquaticFood=S.food
   S.fire.set(w.fire);w.fire=S.fire
   for(let i=0;i<N;i++){w.slopeX[i]=E.gx(i)*.55;w.slopeY[i]=E.gy(i)*.55}

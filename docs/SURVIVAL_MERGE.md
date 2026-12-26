@@ -29,7 +29,7 @@
 | frost_ridge | 山脊门、风暴、山顶火守与印记 | 冒险 | 待迁移 | [adventureStormDrainJournal](../tests/adventureStormDrainJournal.test.ts)、[adventureSealPickupObjective](../tests/adventureSealPickupObjective.test.ts) | 验证装备对耗光的影响、山顶印获取与重载 |
 | beacon | 三级营地门、两枚指定印、东端灯塔 | 冒险 | 待迁移 | [adventure-missing-seal](../tests/e2e/adventure-missing-seal.smoke.spec.ts) | 按在用流程测试缺印与重燃。D1 允许替换双印、星环和顺序，保护进度与胜利，D2 保持核心可选 |
 | 未来东岸 | 鹿、林间穿越、主动观察与返营 | 未来 | 已接通鹿形态 | [future-deer](../tests/e2e/future-deer.smoke.spec.ts)、[first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 覆盖干渠和通水、观察距离、独立时钟、非战斗与返营 |
-| Tidal 2.4 | 山谷、动物、水文、火与植被 | 独立探索 | 替换旧林缘 | [探索测试](../tests/e2e/forest-edge.smoke.spec.ts) | [旧玩法退役范围与存档保护](TIDAL.md) |
+| Tidal 2.4 · Pulse | 山谷、动物寿命与恢复、水文、火与植被 | 独立探索 | 替换旧林缘 | [探索测试](../tests/e2e/forest-edge.smoke.spec.ts) | [旧玩法退役范围与存档保护](TIDAL.md) |
 | 溯源图谱、古树与灯塔 | 证据、年轮、刻痕 | 营地与未来 | 默认关闭 | [world-v6](../tests/e2e/world-v6.dev.spec.ts) | 分别验证开启只读、关闭产物无泄露，保留既有目击语义 |
 | 狼与鸟 | 气味和领地、飞行和林冠 | 未来 | 默认关闭 | [wolfScentView](../tests/wolfScentView.test.ts)、[birdCanopyView](../tests/birdCanopyView.test.ts) | 按 C7b 核对各形态动作，补齐新入口启用和禁用路径 |
 | 机制武器 | 器物和跨时代线索 | 冒险与营地 | 默认关闭 | [mechWeapons.js](../tests/mechWeapons.test.js) | 保留器物语义与现有战斗契约，验证开关隔离 |

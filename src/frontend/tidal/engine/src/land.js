@@ -18,8 +18,11 @@ export function blocks(w, actors, landscape=false) {
   }
   for(let i=landscape?(landAt(w.t)-1)%batches:w.t%batches;i<w.L;i+=batches){used[i]=1;cells[n++]=i}
   for(const a of actors)mark(a.x,a.y,6)
-  for(const a of w.life)mark(a.x,a.y,3)
-  for(const a of w.community.animals)mark(a.x,a.y,2)
+  // Full neighbourhood on each landscape pass. Between passes keep occupied
+  // cells and their immediate ring current; pending hazards retain full coverage.
+  const full=landscape||w.burning.length||w.flash
+  for(const a of w.life)mark(a.x,a.y,full||a.egg||a.due||w.schedule.pending.has(w.id(a.x,a.y))?3:1)
+  for(const a of w.community.animals)mark(a.x,a.y,full||a.egg||a.pregnant||w.schedule.pending.has(w.id(a.x,a.y))?2:1)
   for(const i of w.burning)mark(w.X(i),w.Y(i),1)
   mark(w.X(w.vent),w.Y(w.vent),w.radius)
   if(landscape){

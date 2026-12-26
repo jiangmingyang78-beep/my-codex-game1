@@ -1,9 +1,10 @@
+import {catchUp,settle} from "./catchup.js"
 import {initLayers} from "./engine/offline/numeric.js"
 import {valley} from "./engine/valley.js"
 import {view} from "./engine/view.js"
 import {preload} from "./engine/resources.js"
 import {memoryStore} from "./engine/pages.js"
-import {snapshot, restore, offlineWindow} from "./engine/save.js"
+import {snapshot, consumeJournal, offlineWindow} from "./engine/save.js"
 import {accrue, stepUs, stepsPerDay, seasonDays} from "./engine/rhythm.js"
 import {names} from "./engine/src/life.js"
 import {species} from "./engine/src/lineage.js"
@@ -61,7 +62,7 @@ export async function explore(root,flashes=true){
      !Number.isSafeInteger(data.t)||data.t<s.start||!Number.isSafeInteger(data.when)||
      !Number.isSafeInteger(data.ui.offlineResidual)||data.ui.offlineResidual<0||data.ui.offlineResidual>=10000||
      data.ui.free!==true||data.animals?.length!==3)throw Error("save")
-   restore(s,saved.data)
+   consumeJournal(s,saved.data)
    revision=saved.revision
    const ui=saved.data.ui
    selected=ui.sel; paused=ui.paused; debt=ui.debtUs
@@ -69,10 +70,7 @@ export async function explore(root,flashes=true){
      !Number.isInteger(selected)||animals.some(a=>!Number.isInteger(a.i)||a.i<0||a.i>=s.N))throw Error("save")
    const pending=offlineWindow(saved.data)
    residual=pending.residual
-   for(let i=0;i<pending.steps;i++){
-     if(i%12===0){ note("Catching up · "+i+" / "+pending.steps); await new Promise(r=>setTimeout(r,0)) }
-     s.tick()
-   }
+   await catchUp(s,pending.steps,(i,n)=>note("Catching up · "+i+" / "+n))
    cx=X(animals[selected].i);cy=Y(animals[selected].i)
  }
  const renderer=await view(s,canvas)
@@ -233,7 +231,9 @@ export async function explore(root,flashes=true){
    const us=previous?Math.round((now-previous)*1000):0;previous=now
    if(!document.hidden&&!paused&&!journal.open&&!locked){
      if(now>=nextMove)walk(now)
-     debt=accrue(debt,us,1,()=>{s.tick();sequence++;refresh()},3)
+     let steps=0
+     debt=accrue(debt,us,1,()=>{steps++},3)
+     if(steps){sequence+=settle(s,steps);refresh()}
    }
    if(dirty){
      dirty=false

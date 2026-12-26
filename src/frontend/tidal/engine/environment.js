@@ -33,8 +33,10 @@ export function environment(S,w){
   const d=depth(i)
   if(sea[i]||exposure(i,grassHeight,d)<=0)return '地表被水覆盖'
   if(snow(i)>=.04)return '积雪覆盖'
-  if(soil(i,d)>=.32)return '土壤过湿'
-  if(!(w.mat.fuel(i,d,soil(i,d))>.025))return '可燃物不足'
+  const moisture=soil(i,d)
+  if(moisture>=.32)return '土壤过湿'
+  if(!S.fire[i]&&w.fuel[i]+w.litter[i]+w.leaf[i]*.25<.035)return '细燃料不足'
+  if(!(w.mat.fuel(i,d,moisture)>.025))return '可燃物不足'
   return ''
  }
  const burning=i=>S.fire[i]>0&&!ignition(i)?S.fire[i]:0
