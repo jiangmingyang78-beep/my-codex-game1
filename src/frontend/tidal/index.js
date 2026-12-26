@@ -212,6 +212,7 @@ export async function explore(root,flashes=true){
    }
    if(paused)return note("Resume to act.")
    if(tool){
+     if(tool==="rain"&&s.air<=0)return note("Wait for moisture to return before making rain.")
      const applied=s.apply(i,tool==="fire"?1:2)
      note(applied?(tool==="fire"?"Fire started.":"Rain released."):"Choose suitable explored ground.")
    }else{
