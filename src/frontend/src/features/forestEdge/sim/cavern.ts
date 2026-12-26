@@ -10,20 +10,6 @@ import {
 } from "./waterState";
 
 const { chamber: layout, habitat } = geography;
-export type CavernDestination = Point & { name: string };
-
-export function cavernDestinations(layer: Layer): CavernDestination[] {
-  return layer === "low"
-    ? [layout.low.entry, layout.shaft, layout.wood]
-    : [layout.high.entry, layout.shelf];
-}
-
-export function shoreGates(state: ForestState): CavernDestination[] {
-  return state.water.chamber.known
-    ? [layout.low.bank, layout.high.bank]
-    : [layout.low.bank];
-}
-
 export function gateStatus(
   state: ForestState,
   gate: Layer,

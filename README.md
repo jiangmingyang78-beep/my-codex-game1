@@ -2,7 +2,7 @@
 
 Survival is the main path through Emberwood: Last Torch. Start a world at camp, read the day’s signs and repair the dais to visit the past and future. Bring the canal plans back to camp, then look for changes on the east bank.
 
-Adventure and Forest Edge remain available during the [current transition](docs/SURVIVAL_MERGE.md). The standalone Survival page also remains available. Eternal is a separate decision. The [v1.2 charter](docs/THEME_CONSTITUTION.md) and [owner decisions](docs/OWNER_DECISIONS.md) allow modes and entry points to evolve.
+Open **Explore · Tidal** on the title screen or visit `forest-edge.html` for Tidal 2.4. The camp’s future deer trip remains world-bound. See [saves, controls and the retired expedition](docs/TIDAL.md). The standalone Survival page also remains available. Eternal is a separate decision. The [v1.2 charter](docs/THEME_CONSTITUTION.md) and [owner decisions](docs/OWNER_DECISIONS.md) allow modes and entry points to evolve.
 
 [Four Instruments survival guide / 四象古仪中文玩法与构建说明](docs/FOUR_INSTRUMENTS_ZH.md)
 
@@ -54,7 +54,7 @@ pnpm install --frozen-lockfile
 pnpm --dir src/frontend dev --host 127.0.0.1 --port 5173 --logLevel info
 ```
 
-Open [Home](http://127.0.0.1:5173/) and choose New Game to start at camp. The current direct links are [Survival](http://127.0.0.1:5173/survival.html), [Adventure](http://127.0.0.1:5173/#adventure) and [Forest Edge](http://127.0.0.1:5173/forest-edge.html). If Vite selects a different port, use the port printed in the terminal.
+Open [Home](http://127.0.0.1:5173/) and choose New Game to start at camp. The current direct links are [Survival](http://127.0.0.1:5173/survival.html), [Adventure](http://127.0.0.1:5173/#adventure) and [Explore · Tidal](http://127.0.0.1:5173/forest-edge.html). If Vite selects a different port, use the port printed in the terminal.
 
 Use WASD or the arrow keys to move, E to interact, Space to attack, and Esc to pause.
 

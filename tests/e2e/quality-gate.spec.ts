@@ -153,6 +153,6 @@ test.describe("Quality gate: entry smoke", () => {
     await page.goto("/forest-edge.html");
     await expectRootMounted(page);
     await expect(page.getByRole("heading", { name: "Forest Edge", exact: true })).toBeVisible();
-    await expect(page.locator(".forest-map canvas")).toBeVisible();
+    await expect(page.locator(".forest-map canvas[data-ready=true]")).toBeVisible();
   });
 });

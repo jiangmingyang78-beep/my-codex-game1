@@ -11,7 +11,7 @@ Check each entry's source, authority, scope and end condition. Keep dated eviden
 - D3b: the proposed relaxation was rejected. The Past is fully combat-based, drawing on dungeon crawlers and roguelikes. Retain combat and drops for all seven encounters. Ecological causes may enrich combat. D3a and C7 still apply.
 - C6: allow real ecological risks, death and species extinction. Respawn and regeneration may restore a species. Keep degradation understandable and recoverable without direct punishment.
 
-Tidal 2.4 directly replaces exploration (Forest Edge). This does not retire unspecified gameplay, tests, saves or routes.
+Tidal 2.4 directly replaces exploration (Forest Edge). The owner subsequently authorized retirement of superseded independent expedition mechanics and their dedicated scenarios in [the replacement inventory](TIDAL.md). Protect saved data, camp round trips and real observations. No other destination or shared protection is retired.
 
 ### Resolving partial decisions
 

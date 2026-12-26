@@ -33,7 +33,7 @@ const options = {
   { label: string; at: { x: number; y: number }; hint: string }
 >;
 
-export function woodlandLegacyDawnsNeeded(state: ForestState) {
+function woodlandLegacyDawnsNeeded(state: ForestState) {
   return woodlandMatureGrowth - state.water.habitat.growth;
 }
 

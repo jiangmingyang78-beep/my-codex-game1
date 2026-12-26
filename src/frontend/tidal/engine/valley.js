@@ -1,0 +1,136 @@
+// One physical water ledger. The ecological fields are habitat indices,
+// never additional stores of water or sediment.
+import {materials} from './materials.js'
+import {install} from './biomass.js'
+import {environment} from './environment.js'
+import {geography} from './maps.js'
+import {create} from './world.js'
+import {generate,weather,ecology,clamp,catchUp,year} from './src/world.js'
+import {scheduler,due,ecoAt,landAt,batches} from './rhythm.js'
+import {blocks} from './src/land.js'
+import {habitats} from './src/habitats.js'
+import {faunaStep,seedLife,touch} from './src/life.js'
+import {prepareModels} from './src/community.js'
+
+const dynamic = ('mass wood leaf litter aquaticFood ledger schedule t life uid community events log rand jet geothermal bolt flash burning flowing '+
+ 'heat fire fuel ash bloom fruit dust algae nutrient remains print track smell mud '+
+ 'water soil snow rain temp wx wy lift fx fy grass tree h zone').split(' ')
+const wetness=d=>Math.min(2, 3.9*d)
+export async function valley(seed,width=448,extras=[]){
+ await prepareModels() // Nursing contact geometry is needed even for offline steps.
+ const source=geography(seed,width)
+ const S=create(seed,110,source), {W,H,N,X,Y,B}=S
+ const map={width:W,height:H,seed:S.seed,H:Int16Array.from(S.bed,v=>Math.round(v*5)),
+  elevation:S.bed,sea:S.sea,B:S.biome.slice(),T:S.temp,U:S.humidity,
+  D:new Float32Array(N),spawn:S.animals.map(a=>a.i),falls:source?.falls??[]}
+ const canopy=new Uint8Array(N)
+ for(let i=0;i<N;i++){
+  const d=B.depth(i)
+  map.D[i]=wetness(d)
+  if(S.sea[i]||d>.026)map.B[i]=12
+  else if(map.B[i]===12)map.B[i]=8
+  canopy[i]=+(S.tree[i]>.16&&map.B[i]!==12)
+ }
+ const w=S.eco=generate(map,canopy)
+ const E=S.env=w.env=environment(S,w)
+ w.fire=S.fire
+ scheduler(S,w)
+ const stock=install(S,w)
+ w.risk=i=>B.flood(i)
+ const baseZone=new Uint8Array(N)
+ const players=()=>S.animals.map(({i},k)=>({k,x:X(i),y:Y(i)}))
+ // Map Reflux depths to the swimming and wading thresholds used by Hunt.
+ function sample(i){
+  const b=B.groups[B.id[i]], d=E.depth(i)
+  w.water[i]=wetness(d)
+  w.h[i]=.55*S.bed[i]
+  const flow=E.flow(i,d)
+  w.fx[i]=flow[0];w.fy[i]=flow[1]
+  w.slopeX[i]=E.gx(i)*.55;w.slopeY[i]=E.gy(i)*.55
+  w.soil[i]=E.soil(i,d)
+  w.snow[i]=E.snow(i)
+  if(!b){w.grass[i]=S.grass[i];if(w.zone)w.zone[i]=S.sea[i]?255:S.reed[i]>.2?7:1;return}
+
+  w.rain[i]=Math.min(.16,b.rain/b.size*9)
+  w.mud[i]=Math.max(w.mud[i],S.mud[i])
+
+  const flooded=clamp((d-.026)*8)
+  w.grass[i]=B.mask[i]?S.grass[i]:clamp(.52*S.grass[i]+.65*b.cov+.1)*(1-flooded)
+  w.tree[i]=S.tree[i]>.14&&E.exposure(i,.1,d)>0?(S.biome[i]===5?1:2):0
+ }
+ for(let i=0;i<N;i++){
+  sample(i)
+  if(!w.tree[i])w.fuel[i]=w.grass[i]
+ }
+ habitats(w);baseZone.set(w.zone)
+ w.aquaticFood=S.food
+ materials(w,extras)
+ const stateKeys=[...dynamic,...extras.map(x=>x.key)]
+ seedLife(w)
+ S.contact=(k,j,i)=>{if(j!==i)touch(w,j,k,Math.atan2(Y(j)-Y(i),X(j)-X(i)))}
+
+ const update=()=>{
+  const party=players()
+  const now=ecoAt(S.t-S.start)
+  if(now!==w.t+1)throw Error('nonsequential world tick')
+  w.t=now
+  // Restored channels draw on their own aquifer; both ends are booked.
+  if(w.flowing && w.t%10===0)for(const site of w.sites)if(site.repaired){
+   const i=site.run.at(-1),b=B.groups[B.id[i]]
+   if(b){const q=Math.min(b.store,.035); b.store-=q; B.inject(i,q)}
+  }
+  const landscape=due(w.t)
+  blocks(w,party,landscape)
+  // Settle elapsed slow time before replacing the last observed habitat.
+  const epoch=landAt(w.t),summer=Math.max(0,year(w).sun)
+  function settlePast(i){
+   const missed=epoch-w.schedule.last[i]-1
+   if(missed>0)catchUp(w,i,missed,summer)
+  }
+  if(landscape)for(let a=0;a<w.landCount;a++)settlePast(w.indices[a])
+  for(const i of w.active)sample(i)
+  weather(w)
+  w.flash=Math.max(0,w.flash-1)
+  let charge=0,storm=-1
+  for(const i of w.active){
+   if(S.sea[i])continue
+   const d=w.water[i]
+   w.zone[i]=B.wet(i)>.22&&d<.67?7:d>.102?(d<.67?7:255):baseZone[i]===7||baseZone[i]===255?1:baseZone[i]
+   w.temp[i]=.55*w.temp[i]+.45*(S.temp[i]*32+6*B.sun)
+   const potential=w.rain[i]*Math.max(0,w.temp[i]+2)*(.3+Math.max(0,w.lift[i]))*(1+w.salt[i])
+   if(potential>charge){charge=potential;storm=i}
+  }
+  if(landscape)w.active=w.indices.subarray(0,w.landCount)
+  if(landscape&&charge>.42&&!w.flash&&w.random()<.044){
+   let i=storm
+   for(const j of w.around(storm))if(!S.sea[j]&&w.fuel[j]*(1-w.soil[j])>w.fuel[i]*(1-w.soil[i]))i=j
+   w.bolt=i;w.flash=2;w.events.lightning++
+   if(!w.tiles[i]||i%batches===w.t%batches&&!w.active.includes(i)){
+    settlePast(i)
+    if(!w.tiles[i])sample(i)
+    w.tiles[i]=1;w.indices[w.active.length]=i;w.active=w.indices.subarray(0,w.active.length+1)
+   }
+  }
+  stock.begin()
+  if(landscape)ecology(w)
+  faunaStep(w,party)
+  stock.commit()
+  for(const i of w.active){
+   if(!B.mask[i]||!B.groups[B.id[i]])continue
+   S.mud[i]=Math.max(S.mud[i],w.mud[i])
+
+  }
+ }
+ S.ecoStep=update
+ S.ecoState=()=>Object.fromEntries(stateKeys.map(k=>[k,w[k]]))
+ S.restoreEco=data=>{
+  if(!data||data.t!==ecoAt(S.t-S.start))throw Error('动物时间与河网不一致')
+  const q=data.schedule
+  if(!(q?.pending instanceof Map)||q.last?.length!==N||q.last.some(t=>t>landAt(data.t)))throw Error('invalid schedule')
+  for(const k of stateKeys)w[k]=data[k]
+  S.food.set(w.aquaticFood);w.aquaticFood=S.food
+  S.fire.set(w.fire);w.fire=S.fire
+  for(let i=0;i<N;i++){w.slopeX[i]=E.gx(i)*.55;w.slopeY[i]=E.gy(i)*.55}
+ }
+ return S
+}

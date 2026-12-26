@@ -8,7 +8,7 @@ import { type ForestState, balance, landmarks } from "./state";
 import { near } from "./terrain";
 import type { WaterAction } from "./waterState";
 
-export { canChoosePlan, choosePlan, step } from "./expeditionMoves";
+export { choosePlan, step } from "./expeditionMoves";
 
 const seedlingSpot = (state: ForestState) =>
   state.cuts.findIndex((day, index) => day > 0 && state.saplings[index] === 0);

@@ -64,7 +64,8 @@ test("All legacy entries remain independent on reload", async ({ page }) => {
   await page.goto("./");
   await expect(page.locator('[data-ocid="title.manage_saves"]')).toBeVisible();
   await expect(page.locator('[data-ocid="title.actions"] button')).toHaveText(["New Game", "Continue", "Eternal Mode"]);
-  await expect(page.locator('a[href$="survival.html"], a[href$="forest-edge.html"]')).toHaveCount(0);
+  await expect(page.locator('a[href$="survival.html"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Explore · Tidal" })).toHaveAttribute("href", "./forest-edge.html");
   await page.goto("./survival.html");
   await expect(page.locator("#worldSeed")).toHaveText(/Seeds/);
   const seed = await page.locator("#worldSeed").innerText();
@@ -74,6 +75,7 @@ test("All legacy entries remain independent on reload", async ({ page }) => {
   await expect(page.locator("canvas").first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Forest Edge" })).toBeVisible();
+  await expect(page.locator("canvas[data-ready=true]")).toBeVisible();
   expect(await page.evaluate(k => localStorage.getItem(k), recent)).toBeNull();
 });
 

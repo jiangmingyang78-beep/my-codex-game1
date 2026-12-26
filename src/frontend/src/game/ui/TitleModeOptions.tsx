@@ -85,6 +85,7 @@ export function TitleModeOptions({
         </PixelButton>
       </div>
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-frost underline underline-offset-4">
+        <a href="./forest-edge.html">Explore · Tidal</a>
         <a href="./?worlds=recover">{t.recover}</a>
         <a
           href="#adventure"
