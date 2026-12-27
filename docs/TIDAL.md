@@ -27,3 +27,9 @@ The owner requested integration of the Pulse experiment. Retain the 2.4 IndexedD
 The live and offline clocks run the same world steps. Calm adults reconsider heading in groups. Full terrain neighbourhoods refresh on landscape passes. A separate fixed-position kernel is used only for sandbox experiments. Roll back by reverting this integration and retaining the database. Never overwrite an incompatible save. For the full equality check above, TIDAL_SOURCE must point to a matching Pulse implementation. An unmodified 2.4 runtime deliberately differs.
 
 The owner’s isolated Pulse study paired 64 seeds for three years with recovery on and off in a four-species sandbox. With recovery enabled, simultaneous old-age events fell from 281 to zero, but total aquatic absence rose from 78 to 465 game hours. The two-map 900-step Node comparison averaged 7055 to 6305 ms live and 5266 to 4922 ms offline. The six-map 120-step live mean rose 1.1%. These measurements describe the experiment, not a full-world annual run or browser frame rate. See [the pack](handoffs/pack-tidal-pulse.md).
+
+## Field Signs
+
+Local text uses recorded births, hatching, predation and immigration within six tiles on explored ground. A trace expires after three game hours. Grass recovery requires growth across the forage threshold. No sighting credit, reward or penalty is attached. Earlier community events without positions remain readable and produce no local trace.
+
+A native otter can return alone after one day of confirmed absence when trout are scarce and two neighbouring water cells support benthic feeding. Normal pair recovery still requires prey. Existing journals retain their namespace and schema. See the [field tests](../tests/tidal-signs.test.js) and [integration record](handoffs/pack-tidal-field-signs.md).

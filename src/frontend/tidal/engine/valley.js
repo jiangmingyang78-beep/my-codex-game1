@@ -41,14 +41,17 @@ export async function valley(seed,width=448,extras=[]){
  const baseZone=new Uint8Array(N)
  const players=()=>S.animals.map(({i},k)=>({k,x:X(i),y:Y(i)}))
  // Map Reflux depths to the swimming and wading thresholds used by Hunt.
+ const velocity=[0,0],marsh=new Uint8Array(N)
  function sample(i){
   const b=B.groups[B.id[i]], d=E.depth(i)
   w.water[i]=wetness(d)
   w.h[i]=.55*S.bed[i]
-  const flow=E.flow(i,d)
+  const flow=E.flow(i,d,velocity)
   w.fx[i]=flow[0];w.fy[i]=flow[1]
   w.slopeX[i]=E.gx(i)*.55;w.slopeY[i]=E.gy(i)*.55
-  w.soil[i]=E.soil(i,d)
+  const wet=S.sea[i]?0:B.wet(i)
+  marsh[i]=Number(wet>.22)
+  w.soil[i]=E.soil(i,d,wet)
   w.snow[i]=E.snow(i)
   if(!b){w.grass[i]=S.grass[i];if(w.zone)w.zone[i]=S.sea[i]?255:S.reed[i]>.2?7:1;return}
 
@@ -98,7 +101,7 @@ export async function valley(seed,width=448,extras=[]){
   for(const i of w.active){
    if(S.sea[i])continue
    const d=w.water[i]
-   w.zone[i]=B.wet(i)>.22&&d<.67?7:d>.102?(d<.67?7:255):baseZone[i]===7||baseZone[i]===255?1:baseZone[i]
+   w.zone[i]=marsh[i]&&d<.67?7:d>.102?(d<.67?7:255):baseZone[i]===7||baseZone[i]===255?1:baseZone[i]
    w.temp[i]=.55*w.temp[i]+.45*(S.temp[i]*32+6*B.sun)
    const potential=w.rain[i]*Math.max(0,w.temp[i]+2)*(.3+Math.max(0,w.lift[i]))*(1+w.salt[i])
    if(potential>charge){charge=potential;storm=i}

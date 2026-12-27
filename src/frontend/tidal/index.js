@@ -1,3 +1,4 @@
+import {fieldSign} from "./signs.js"
 import {catchUp,settle} from "./catchup.js"
 import {initLayers} from "./engine/offline/numeric.js"
 import {valley} from "./engine/valley.js"
@@ -113,6 +114,8 @@ export async function explore(root,flashes=true){
    const a=animals[selected]
    el("track").textContent=watch?"Tracking "+watch.name+" · "+Math.round(watch.animal.x)+", "+Math.round(watch.animal.y):
      player[selected].toUpperCase()+" · "+X(a.i)+", "+Y(a.i)+" · Energy "+Math.round(a.energy*100)+"%"
+   const sign=fieldSign(s,watch?eco.id(watch.animal.x,watch.animal.y):a.i)
+   el("sign").textContent=sign&&!tool?"Nearby · "+sign:""
  }
  const click=(id,fn)=>el(id).onclick=()=>{if(!locked)fn()}
  function select(i){
@@ -204,8 +207,9 @@ export async function explore(root,flashes=true){
    if(i<0)return
    if(tool==="inspect"){
      const relic=eco.sites.find(site=>site.run.includes(i))
+     const sign=s.seen[i]?fieldSign(s,i):""
      const trace=relic?(relic.repaired?" · Repaired channel":" · Worn masonry"):""
-     note(s.seen[i]?"Depth "+s.B.depth(i).toFixed(3)+" · Grass "+s.grass[i].toFixed(2)+" · Nutrients "+eco.nutrient[i].toFixed(3)+trace:"Unexplored")
+     note(s.seen[i]?"Depth "+s.B.depth(i).toFixed(3)+" · Grass "+s.grass[i].toFixed(2)+" · Nutrients "+eco.nutrient[i].toFixed(3)+trace+(sign?" · Nearby: "+sign:""):"Unexplored")
      return
    }
    if(paused)return note("Resume to act.")

@@ -20,7 +20,7 @@ export const panel = `
   </nav>
   <footer>
     <div role="status" id="note">Preparing the valley…</div>
-    <div id="track"></div>
+    <div class="trail"><span id="track"></span><span id="sign"></span></div>
     <div id="party">
       <button id="deer">Deer</button><button id="otter">Otter</button>
       <button id="eagle">Eagle</button><button id="auto">Roam</button>

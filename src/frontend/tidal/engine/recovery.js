@@ -19,8 +19,14 @@ export function origin(w){
  const {counts}=survey(w)
  return {native:counts.map(Boolean),since:counts.map(()=>-1),arrivals:counts.map(()=>0),log:[]}
 }
+function safe(w,n,i){
+ return !(w.map.sea[i]||w.lava[i]||w.fire[i]||w.heat[i]>.4||w.temp[i]<-5||w.rock[i]&&n!==15)
+}
+function refuge(w,i){
+ return safe(w,1,i)&&w.water[i]>.2&&w.env.depth(i)>.05&&w.aquaticFood[i]>.08
+}
 function fit(w,n,i){
- if(w.map.sea[i]||w.lava[i]||w.fire[i]||w.heat[i]>.4||w.temp[i]<-5||w.rock[i]&&n!==15)return false
+ if(!safe(w,n,i))return false
  if(n<7){
    if(!habitat(w,n,i))return false
    if(n===6)return !!w.host[i]&&w.fuel[i]>.15
@@ -74,12 +80,18 @@ export function recover(w){
  for(let n=0;n<20;n++){
    if(n===2||!r.native[n])continue
    const absent=counts[n]===0
+   if(n===1){
+     if(!absent)delete r.otterMissing
+     else r.otterMissing??=w.t
+   }
    if(!absent&&(sex[n]===3||counts[n]>2)){r.since[n]=-1;continue}
    if(r.since[n]<0){r.since[n]=w.t;continue}
    if(w.t-r.since[n]<(absent?DAY/4:DAY))continue
    if([6,9].includes(n)&&!'春夏'.includes(season(w.t)))continue
    const prey={1:5,4:6}[n]
-   if(prey!==undefined&&counts[prey]<6||n===12&&counts[7]+counts[8]+counts[13]<10)continue
+   const scarce=prey!==undefined&&counts[prey]<6
+   const scout=scarce&&n===1&&absent&&w.t-r.otterMissing>=DAY
+   if(scarce&&!scout||n===12&&counts[7]+counts[8]+counts[13]<10)continue
    // A single survivor may occupy a different drainage basin. Search its shore first.
    if(n===5&&!absent){
      const live=w.life.find(a=>a.k===5)
@@ -96,13 +108,18 @@ export function recover(w){
    const start=((w.seed^Math.imul(n+1,71273)^Math.imul(w.t,1597))>>>0)%w.L
    for(let step=0;step<Math.min(w.L,2048);step++){
      const i=(start+step*97)%w.L
-     if(!fit(w,n,i))continue
-     const j=absent?w.around(i).find(j=>j!==i&&fit(w,n,j)):i
+     // A lone otter can forage along a stocked reach before fish recover.
+     if(scout){
+       if(!refuge(w,i)||!w.around(i).some(j=>j!==i&&refuge(w,j)))continue
+     }else if(!fit(w,n,i))continue
+     const pair=absent&&!scout
+     const j=pair?w.around(i).find(j=>j!==i&&fit(w,n,j)):i
      if(j===undefined)continue
      immigrant(w,n,i,sex[n]===1?1:0)
-     if(absent)immigrant(w,n,j,1)
-     r.arrivals[n]+=absent?2:1
-     r.log.push([w.t,n,i,absent?2:1])
+     if(pair)immigrant(w,n,j,1)
+     if(n===1)delete r.otterMissing
+     r.arrivals[n]+=pair?2:1
+     r.log.push([w.t,n,i,pair?2:1])
      if(r.log.length>128)r.log.shift()
      r.since[n]=-1
      break
