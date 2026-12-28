@@ -25,7 +25,9 @@ async function loadModels(){
 export async function community(w, scene) {
   const library = await prepareModels();
   const rigs = new Map();
-  return (visible, near, ht, dt, clock, hidden, watch) => {
+  draw.lookup = (a) => rigs.get(a);
+  return draw;
+  function draw(visible, near, ht, dt, clock, hidden, watch) {
     for (const [a, r] of rigs)
       if (!w.community.animals.includes(a)) {
         scene.remove(r.m);

@@ -1,3 +1,5 @@
+import {screen} from './screen.js'
+import {poses} from './poses.js'
 import {grassHeight} from './environment.js'
 import {surface as drawSurface} from './skin.js'
 import {wildlife} from './wildlife.js'
@@ -7,6 +9,9 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {model as modelBytes} from './resources.js'
 import {W,H,N,X,Y} from './world.js'
+export function travelFraction(a,time){
+ return Math.max(0,Math.min(1,(time-a.when)/(a.auto?6:2)))
+}
 export async function view(S,cv){
 const {W,H,N,X,Y}=S
 const {seed,bed,grass,tree:forest,reed,soil,flux,shrub,snow,animals,seen,rock,wear,biome}=S
@@ -22,7 +27,10 @@ function haze(i){
 }
 const scene=new T.Scene(), cam=new T.OrthographicCamera(-23,23,13.8,-13.8,.1,300),cube=new T.BoxGeometry(),b=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),95000),mat=new T.Matrix4(),c=new T.Color()
 scene.add(b)
-const R=software(cv)
+const query=W===80&&cv.ownerDocument?new URLSearchParams(location.search):null
+const lab=query?.get('lab')
+const gl=lab==='worker'?screen(cv,query.has('probe')):lab==='reference'&&query.has('probe')?cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true}):null
+const R=software(cv,gl),motion=poses()
 const gltf=new GLTFLoader()
 let atlas
 atlas=await Promise.all([0,1,2].map(async (s,a)=>{
@@ -34,6 +42,16 @@ model.scale.setScalar([1.5,1.52,1.13][a]);scene.add(model);mixer.clipAction(glb.
 function put(x,y,z,dx,dy,dz,color,l=1){
 if(b.count>=95000||dz<=0)return;mat.makeScale(dx,dz,dy);mat.setPosition(x,z+dz/2,-y)
 b.setMatrixAt(b.count,mat);b.setColorAt(b.count++,c.set(color).multiplyScalar(l))}
+// Only submitted columns can hide their neighbours. Zero denotes a missing cell.
+const columns=new Int32Array(N)
+const ground=new Int32Array(b.instanceMatrix.count)
+b.userData.terrain={columns,ground,W,capped:true,layered:W===80}
+function column(i,x,y,bottom,size,top,color,light){
+ if(b.count>=ground.length||top<=bottom)return
+ ground[b.count]=i+1
+ columns[i]=b.count+1
+ put(x,y,bottom,size,size,top-bottom,color,light)
+}
 const wild=await wildlife(S,scene,put)
 let rnd=i=>{let v=sin(i*2.412+seed)*47189;return v-floor(v)}
 
@@ -51,16 +69,18 @@ function pick(x,y){
  }
  return -1
 }
-function draw({reduced=false,flashes=true,photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
+let sample
+function draw({animate=false,stampTime=0,smooth=false,reduced=false,flashes=true,photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
 if(reduced)t=S.start*4
  const center=round(cx)+round(cy)*W
  const z0=photo!==null?round(bed[center]*5)*.11+(E.depth(center)>.026?E.depth(center)*.55+.1:0)+photo-1:focus?max(0,(bed[center]+E.depth(center))*.55)+(focus.z||0)-.49:max(0,bed[center]*.55)
  cam.left=-(cam.right=zoom/2);cam.bottom=-(cam.top=zoom/(aspect*2))
  cam.position.set(cx+110*sin(theta)*cos(phi),z0+1+110*sin(phi),-cy+110*cos(theta)*cos(phi))
  cam.lookAt(cx,z0+1,-cy);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ ground.fill(0,0,b.count);columns.fill(0)
  b.count=0
  const active=animals.map(a=>{
- let f=limit(0,1,(S.t-a.when+(S.phase||0))/(a.auto?6:2))
+ let f=travelFraction(a,S.t+(S.phase||0))
  return [X(a.prev)*(1-f)+X(a.i)*f,Y(a.prev)*(1-f)+Y(a.i)*f]})
  let radius=min(170,zoom*.56+zoom*.5/aspect/sin(phi)+12)
  let xmin=max(0,floor(cx-radius)),xmax=min(W-1,round(cx+radius)),ymin=max(0,floor(cy-radius)),ymax=min(H-1,round(cy+radius))
@@ -79,7 +99,7 @@ if(reduced)t=S.start*4
  if(!seen[i]&&!show){
   let q=sin(x*.48-t*.008)+cos(y*.54+.64*sin(t*.013+x*.27))+.57*sin(x*.31+y*.42-t*.015)
   let top=max(0,z*.5)+3.35+q*.56
-  put(x,y,-4,1.01,1.01,top+4,0xc3dbf1,.82+.061*q)
+  column(i,x,y,-4,1.01,top,0xc3dbf1,.82+.061*q)
   put(x,y,top,1.01,1.01,.29+.17*v,q<-.9?0xc5daef:0xeff9ff,.88+.045*q)
   if(v>.62)put(x-.13,y+.14,top+.29,.75,.78,.23,0xf5faff)
   continue
@@ -131,7 +151,7 @@ if(reduced)t=S.start*4
   col=mixRGB(col,exposedGrass?0x578468:0x50a9a5,(1-exposedGrass)*.65)
  }
  let bottom=min(-5,z-1)
- put(x,y,bottom,1.002,1.002,z-bottom,exposed?palette[2]:0x94774e,l)
+ column(i,x,y,bottom,1.002,z,exposed?palette[2]:0x94774e,l)
  put(x,y,z-.15,1.004,1.004,.158,col,l)
  if(!wet&&!ice&&mode===0&&shore>.026&&zoom<32){
   for(let k=0;k<4;k++){
@@ -313,10 +333,15 @@ animals.forEach((a,n)=>{
  }
 })
 if(sel>=0)for(let j of animals[sel].path)if(seen[j]||show)put(X(j),Y(j),h[j]+water[j]*.55+.18,.27,.27,.09,0xffed85)
-wild.draw(cx,cy,zoom,aspect,phi,theta,show,focus,
+const watched=wild.draw(cx,cy,zoom,aspect,phi,theta,show,focus,
  i=>E.wet(i,water[i])?max(h[i]+.062,(bed[i]+water[i])*.55+.105):h[i]+.018,
  (t/4-S.start)*.1,photo!==null)
-R.render(scene,cam,paint=>drawSurface(S,h,water,t,zoom,[xmin,xmax,ymin,ymax],show,active[1],paint,mixRGB,haze))
+const hero=atlas[sel]
+const subject=smooth&&!reduced&&photo===null?(focus?(watched?.model??watched?.m):hero?.model):null
+sample=!R.gpu&&subject?.visible?motion.track(subject,focus?null:hero.mixer,t,sel,watched):null
+R.render(scene,cam,paint=>drawSurface(S,h,water,t,zoom,[xmin,xmax,ymin,ymax],show,active[1],paint,mixRGB,haze),subject,animate,stampTime)
 }
-return {draw,pick,resize:(w,h)=>R.setSize(w,h)}
+return {draw,pick,first:gl?.first,failure:gl?.failure,stop:gl?.stop,present(fraction){
+ if(!R.gpu&&sample)sample(fraction,()=>R.present())
+},resize:(w,h)=>R.setSize(w,h)}
 }

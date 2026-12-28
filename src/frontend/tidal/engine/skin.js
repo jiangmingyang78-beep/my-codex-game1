@@ -3,6 +3,7 @@ const {min,max,abs,sin,cos,sqrt,floor}=Math
 const palette=[0x80ceb3,0x52ccb8,0x25c1bd,0x12b3c3,0x059ec1,0x098ebd,0x087db6,0x126ead,0x15599a]
 export function surface(S,h,d,t,zoom,bounds,show,otter,paint,mix,haze){
  const {W,H,bed,B,X,Y}=S,[x0,x1,y0,y1]=bounds
+ let cell
  const shift=new Map()
  for(let b of B.groups)if(b.axis&&!b.neck?.cut){
   for(let j=1;j<b.track.length-1;j++){
@@ -37,7 +38,7 @@ export function surface(S,h,d,t,zoom,bounds,show,otter,paint,mix,haze){
   if(a.o+b.o+c.o>0)color=mix(color,0x348b7e,(a.o+b.o+c.o)*.25)
   color=mix(color,0x8fac90,(a.m+b.m+c.m)*.26)
   const phase=sin(2.54*a.x+1.85*b.y-.036*t)+.43*cos(1.54*b.x-2.82*c.y+.065*t)
-  paint(a,b,c,color,.965+.034*phase)
+  paint(a,b,c,color,.965+.034*phase,cell)
  }
  function shore(a,b,c){
   let w=a.w>0,u=b.w>0,v=c.w>0
@@ -55,12 +56,13 @@ export function surface(S,h,d,t,zoom,bounds,show,otter,paint,mix,haze){
   }
   const m=rim(p,a.w>0?a:b),n=rim(q,a.w>0?a:c)
   let pigment=mix(0x79cdb3,0xd4f1cf,light*.8)
-  paint(p,q,n,pigment,1);paint(p,n,m,pigment,1)
+  paint(p,q,n,pigment,1,cell);paint(p,n,m,pigment,1,cell)
  }
  let prev=[],row=[]
  for(let y=y0;y<=y1;y++){
   for(let x=x0;x<=x1;x++){
    let i=x+y*W
+   cell=i
    if(d[i]<.000001||(!show&&!S.seen[i]))row[x]=null
    else row[x]=sample(x,y)
    if(x===x0||y===y0||!(row[x]||row[x-1]||prev[x]||prev[x-1]))continue

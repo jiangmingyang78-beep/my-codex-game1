@@ -1,14 +1,17 @@
-import { enterWorld } from "@/adapters/enterWorld";
 import { launchIntent } from "@/adapters/launchIntent";
-import { getPlayerFeedback } from "@/core/playerFeedback";
-import { createRoot } from "react-dom/client";
+
+import { preload } from "../../../../tidal/engine/resources.js";
 
 const root = document.getElementById("root")!;
 if (launchIntent(new URL(location.href)).kind === "direct_legacy") {
   document.title = "Emberwood · Tidal 2.4";
   root.textContent = "Preparing the valley…";
   try {
-    const { explore } = await import("../../../../tidal/index.js");
+    const [, { explore }, { getPlayerFeedback }] = await Promise.all([
+      preload(import.meta.env.BASE_URL),
+      import("../../../../tidal/index.js"),
+      import("@/core/playerFeedback"),
+    ]);
     await explore(root, getPlayerFeedback().heroFlashes);
   } catch (error) {
     console.error("Tidal could not open", error);
@@ -20,8 +23,14 @@ if (launchIntent(new URL(location.href)).kind === "direct_legacy") {
       home,
     );
   }
-} else if (await enterWorld("forest")) {
-  const { ForestEdge } = await import("./ForestEdge");
-  await import("./forestEdge.css");
-  createRoot(root).render(<ForestEdge />);
+} else if (await (await import("@/adapters/enterWorld")).enterWorld("forest")) {
+  const [{ ForestEdge }, { createRoot }, { createElement }] = await Promise.all(
+    [
+      import("./ForestEdge"),
+      import("react-dom/client"),
+      import("react"),
+      import("./forestEdge.css"),
+    ],
+  );
+  createRoot(root).render(createElement(ForestEdge));
 }
