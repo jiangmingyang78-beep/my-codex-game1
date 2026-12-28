@@ -63,6 +63,15 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 - **启动**时标题操作不等待 Phaser 初始化。新游戏和继续游戏通过 `beginRun` 交给场景，由 `takePendingRun` 接收一次。无 WebGL 时回退到 Canvas，启动不能挂起。
 - 保持单一职责和清晰的状态所有权。接近 300 行时规划拆分。纳入[卫生检查](scripts/check-hygiene.mjs)的文件按默认 300 行或既有基线执行。重构同步清理失效代码。对锁定接口核实使用者和期限。禁止用空 `catch`、层层判空或绕过类型检查掩盖错误。
 
+## 仓库布局与常用命令
+
+根目录是 pnpm 工作区，只有 `src/frontend` 带 `package.json`。`pnpm build`、`pnpm typecheck`、`pnpm check` 通过 `pnpm -r --if-present` 递归，实际只覆盖前端。`src/backend` 是 Caffeine 模板留下的空 Motoko actor（`mops.toml`，moc 2.1.0），游戏逻辑不经过它，CI 也不构建它。单元测试放在 `tests/` 下的 `*.test.ts`/`*.test.js`，由 `tests/run-unit-tests.mjs` 经 Vite SSR 加载，`@` 别名指向 `src/frontend/src`；`node tests/run-unit-tests.mjs tests/<name>.test.ts` 可只跑子集。检查脚本在 `scripts/`，美术与分析工具在 `tools/`，规范、任务与交接文档在 `docs/`。
+
+- 安装：`pnpm install --frozen-lockfile`（Node 22.12+ 或 24，pnpm 10.26.1）。
+- 开发服务器：`pnpm --dir src/frontend dev`，根目录没有 `dev` 脚本；生产预览用 `pnpm preview`，产物在 `src/frontend/dist/`。
+- 格式与 lint 均由 Biome 承担，`pnpm check` 只报告，`pnpm fix` 写入修复。
+- E2E 依赖本地浏览器：先跑 `pnpm exec playwright install chromium`，也可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定已有 Chromium。`playwright.config.ts` 按 `E2E_TARGET` 选择测试集，`playwright.gate.config.ts` 固定跑入口冒烟。
+
 ## 验证与交接
 
 - 开发中先验证新增行为、直接受影响的旧行为及相关历史失败。沿依赖、间接引用、动态加载、目录发现与共享数据检查覆盖，核对新增文件是否进入实际清单。范围不清就扩大验证。
@@ -77,9 +86,9 @@ Only the repository owner may amend the constitution. Preserve section 1, bump t
 | 代码集成（续） | `pnpm check:hygiene`、`pnpm test`、`pnpm build` |
 | 清理死代码 | 加跑 `pnpm knip` |
 | 渲染或交互 | 加跑相关 Playwright 无头冒烟 |
-| UI 或渲染 | 加跑 `pnpm exec playwright test -c playwright.gate.config.ts` |
+| UI 或渲染 | 加跑 `pnpm test:gate` |
 
 ## 主线兼容性
 
-- 当前以 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 构建，支持 Node 22。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，切换时按 P6 让仍有调用方的地址保持可达或安全引导，验证旧链接、参数、继续游戏与失败恢复。
+- 当前以 React 19、Phaser 3.90.0、Vite 8 和 pnpm 10.26.1 构建，支持 Node 22.12+ 与 Node 24。切换完成前维护 `/`、`/survival.html`、`/forest-edge.html`，切换时按 P6 让仍有调用方的地址保持可达或安全引导，验证旧链接、参数、继续游戏与失败恢复。
 - 当前版本须保留动态加载的英雄立绘、精灵和法线贴图、中文字体、`public/survival-balance.json` 及现有 CI、Playwright、Phaser 构建与 Vite 热更新配置。获准更换工具时对照[生产检查与测试发现](docs/ci-pages.md#reading-a-candidate-run)同步验证实际加载、构建产物与开发流程。
