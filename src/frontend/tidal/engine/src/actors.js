@@ -12,7 +12,7 @@ function modelName(a) {
 }
 export async function cast(w, scene, players) {
   const loader = new GLTFLoader();
-  const assets = [...names.slice(0, 3), "monarch_young", "monarch_pupa"];
+  const assets = [...new Set(players.slice(0, 3).map((a) => names[a.k])), "monarch_young", "monarch_pupa"];
   for (const name of names)
     if (name !== "eagle")
       for (const stage of ["male", "female"]) assets.push(name + "_" + stage);

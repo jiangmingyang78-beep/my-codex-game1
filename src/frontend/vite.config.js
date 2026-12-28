@@ -1,5 +1,5 @@
 import { fileURLToPath, URL } from "url";
-import { productionModules } from "../../scripts/production-modules.mjs";
+import { productionModules, workerModules } from "../../scripts/production-modules.mjs";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import environment from "vite-plugin-environment";
@@ -31,6 +31,7 @@ export default defineConfig({
   define: {
     global: "globalThis",
   },
+  worker: { plugins: () => [workerModules()] },
   build: {
     assetsInlineLimit: 8 * 1024,
     emptyOutDir: true,

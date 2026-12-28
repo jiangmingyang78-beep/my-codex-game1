@@ -2,8 +2,7 @@ import {fieldSign} from "./signs.js"
 import {catchUp,settle} from "./catchup.js"
 import {initLayers} from "./engine/offline/numeric.js"
 import {valley} from "./engine/valley.js"
-import {view} from "./engine/view.js"
-import {preload} from "./engine/resources.js"
+import {view,travelFraction} from "./engine/view.js"
 import {memoryStore} from "./engine/pages.js"
 import {snapshot, consumeJournal, offlineWindow} from "./engine/save.js"
 import {accrue, stepUs, stepsPerDay, seasonDays} from "./engine/rhythm.js"
@@ -31,9 +30,8 @@ export async function explore(root,flashes=true){
  const width=Number(new URLSearchParams(location.search).get("size")??448)
  if(![80,336,384,448].includes(width)||width===80&&seed!==6047)throw Error("width")
  const key=seed+"-"+width
- if(width===336||width===384)await initLayers(import.meta.env.BASE_URL)
  el("seed").value=seedText
- await preload(import.meta.env.BASE_URL)
+
  // Older expeditions stay byte-for-byte intact. Never parse them as a valley.
  try {
    const raw=localStorage.getItem("emberwood:forest-edge:v1")
@@ -49,8 +47,15 @@ export async function explore(root,flashes=true){
    }
  } catch { note("Earlier saves cannot be read on this device.") }
  let db, saved
- try{ db=await openJournal(); saved=await checkpoint(db,key) }
- catch{ db=null }
+ async function readJournal(){
+   try{ db=await openJournal(); saved=await checkpoint(db,key) }
+   catch{ db=null }
+ }
+ // Map data and storage are independent. Restore only once both are ready.
+ await Promise.all([
+   readJournal(),
+   width===336||width===384?initLayers(import.meta.env.BASE_URL):undefined
+ ])
  const s=await valley(seed,width)
  s.eco.flowing=true
  const motion=matchMedia("(prefers-reduced-motion: reduce)")
@@ -81,7 +86,14 @@ export async function explore(root,flashes=true){
  const heldKeys=new Set()
  let tool="",held="",follow=true,watch=null,cursor=0,dirty=true
  let locked=false,sequence=0,written=-1,queue=Promise.resolve(),previous=0,nextMove=0
- const press=(name,active)=>el(name).setAttribute("aria-pressed",String(active))
+ const press=(name,active)=>{
+   const node=el(name),value=String(active)
+   if(node.getAttribute("aria-pressed")!==value)node.setAttribute("aria-pressed",value)
+ }
+ const label=(id,value)=>{
+   const node=el(id)
+   if(node.textContent!==value)node.textContent=value
+ }
  const status=text=>{note(text);el("result").textContent=text}
  function persist(){
    const write=async()=>{
@@ -105,17 +117,17 @@ export async function explore(root,flashes=true){
  function refresh(){
    dirty=true
    player.forEach((name,i)=>press(name,i===selected))
-   el("pause").textContent=paused?"Resume":"Pause"
-   el("auto").textContent=animals[selected].auto?"Take control":"Roam"
+   label("pause",paused?"Resume":"Pause")
+   label("auto",animals[selected].auto?"Take control":"Roam")
    for(const action of ["rain","fire","inspect"])press(action,action===tool)
    press("lens",mode===2);press("watch",!!watch)
    const day=Math.floor((s.t-s.start)/stepsPerDay)
    el("clock").textContent=["Spring","Summer","Autumn","Winter"][Math.floor(day/seasonDays)%4]+" · Day "+(day+1)+" · "+(s.t-s.start)
    const a=animals[selected]
-   el("track").textContent=watch?"Tracking "+watch.name+" · "+Math.round(watch.animal.x)+", "+Math.round(watch.animal.y):
-     player[selected].toUpperCase()+" · "+X(a.i)+", "+Y(a.i)+" · Energy "+Math.round(a.energy*100)+"%"
+   label("track",watch?"Tracking "+watch.name+" · "+Math.round(watch.animal.x)+", "+Math.round(watch.animal.y):
+     player[selected].toUpperCase()+" · "+X(a.i)+", "+Y(a.i)+" · Energy "+Math.round(a.energy*100)+"%")
    const sign=fieldSign(s,watch?eco.id(watch.animal.x,watch.animal.y):a.i)
-   el("sign").textContent=sign&&!tool?"Nearby · "+sign:""
+   label("sign",sign&&!tool?"Nearby · "+sign:"")
  }
  const click=(id,fn)=>el(id).onclick=()=>{if(!locked)fn()}
  function select(i){
@@ -145,6 +157,7 @@ export async function explore(root,flashes=true){
    held="";heldKeys.clear()
    el("ledger").textContent="Seed "+seed+" · "+(eco.life.length+eco.community.animals.length)+" wild animals · "+(s.t-s.start)+ " steps"
    el("result").textContent=db?"Save revision "+revision:"Storage unavailable"
+   renderer.stop?.()
    journal.showModal()
  })
  el("close").onclick=()=>journal.close()
@@ -170,10 +183,11 @@ export async function explore(root,flashes=true){
    }else if(a.path.length){
      if(!s.move(selected,a.path.shift()))a.path=[]
    }else return
+   moveSample=!!held
    sequence++;nextMove=now+210;refresh()
  }
  document.addEventListener("keydown",e=>{
-   if(locked||journal.open||e.altKey||e.ctrlKey||e.metaKey)return
+   if(!running||locked||journal.open||e.altKey||e.ctrlKey||e.metaKey)return
    const key=e.key.toLowerCase()
    if(Object.hasOwn(directions,key)){
      e.preventDefault()
@@ -227,30 +241,87 @@ export async function explore(root,flashes=true){
  motion.addEventListener("change",()=>{dirty=true})
  const resize=()=>{renderer.resize(innerWidth,innerHeight);dirty=true}
  window.addEventListener("resize",resize);resize()
- const save=()=>{if(sequence!==written&&!locked&&db)void persist()}
- document.addEventListener("visibilitychange",()=>{held="";previous=0;if(document.hidden)save()})
+ let running=!renderer.first
+ const save=()=>{if(running&&sequence!==written&&!locked&&db)void persist()}
+ document.addEventListener("visibilitychange",()=>{held="";previous=0;if(document.hidden){renderer.stop?.();save()}})
  window.addEventListener("pagehide",save)
- setInterval(save,20000)
+ const timer=setInterval(save,20000)
+ const interval=stepUs/1000
+ let lastDraw=0,moveSample=false,priorMove=false
+ // Finish HUD layout before preparing the next geometry batch. Only one
+ // simulation callback is outstanding, so simulation steps cannot overlap.
+ const channel=renderer.first?new MessageChannel():null
+ let queued
+ renderer.failure?.then(()=>{
+   running=false
+   locked=true
+   clearInterval(timer)
+   channel.port1.close()
+   channel.port2.close()
+   const retry=document.createElement("a")
+   const url=new URL(location.href)
+   url.searchParams.delete("lab")
+   url.searchParams.delete("probe")
+   retry.href=url.href
+   retry.textContent="Reopen with standard graphics"
+   root.replaceChildren("Graphics stopped. Unsaved changes may be lost. ",retry)
+ })
+ if(channel)channel.port1.onmessage=()=>{
+   if(!running)return
+   const sample=queued
+   queued=null
+   if(!dirty&&!paused&&!locked&&!journal.open&&!document.hidden)renderer.draw(sample)
+   else dirty=true
+   requestAnimationFrame(frame)
+ }
  function frame(now){
+   if(locked&&!running)return
+   let tickSample=false
    const us=previous?Math.round((now-previous)*1000):0;previous=now
    if(!document.hidden&&!paused&&!journal.open&&!locked){
      if(now>=nextMove)walk(now)
      let steps=0
      debt=accrue(debt,us,1,()=>{steps++},3)
-     if(steps){sequence+=settle(s,steps);refresh()}
+     if(steps){tickSample=!dirty;sequence+=settle(s,steps);refresh()}
    }
    if(dirty){
+     // Repeated movement and the simulation tick can arrive less than
+     // 60 ms apart. Keep interpolation on either side of a movement
+     // sample without changing input cadence or the simulation clock.
+     const gap=now-lastDraw
+     const moving=width===80&&!!channel&&follow&&!watch&&(moveSample||priorMove&&tickSample)
+     priorMove=moveSample
+     moveSample=false
+     const animate=lastDraw>0&&(gap>=60||moving)&&gap<=145&&!paused&&!locked&&!motion.matches&&!journal.open&&!document.hidden
      dirty=false
      if(watch&&!eco.life.includes(watch.animal)&&!eco.community.animals.includes(watch.animal))watch=null
      if(watch){cx=watch.animal.x;cy=watch.animal.y}
-     if(follow){cx=X(animals[selected].i);cy=Y(animals[selected].i)}
+     // Follow the rendered pose. The simulation and page tracking use a.i.
+     if(follow){
+       const a=animals[selected]
+       const phase=Math.min(1,debt/stepUs)
+       const f=width!==80||motion.matches?1:travelFraction(a,s.t+phase)
+       cx=X(a.prev)*(1-f)+X(a.i)*f
+       cy=Y(a.prev)*(1-f)+Y(a.i)*f
+     }
      pages.sync().catch(()=>note("Terrain cache unavailable"))
      s.phase=Math.min(1,debt/stepUs)
-     renderer.draw({reduced:motion.matches,flashes,cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null})
+     lastDraw=now
+     const sample={animate,stampTime:performance.timeOrigin+now,smooth:width===80,reduced:motion.matches,flashes,cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null}
+     if(channel&&animate&&gap>=60){queued=sample;channel.port2.postMessage(0);return}
+     renderer.draw(sample)
+   }else if(width===80&&!paused&&!locked&&!document.hidden&&!journal.open&&!motion.matches&&now-lastDraw<interval){
+     renderer.present((now-lastDraw)/interval)
    }
-   requestAnimationFrame(frame)
+   if(running)requestAnimationFrame(frame)
  }
  refresh();frame(performance.now())
+ if(renderer.first){
+   if(!await renderer.first||locked)return
+   running=true
+   previous=0
+   requestAnimationFrame(frame)
+ }
  canvas.dataset.ready="true"
  root.querySelector("main").inert=false
  note(db?(revision?"Valley restored.":"Tap to travel · Drag to look around"):"Storage unavailable. Progress is temporary.")

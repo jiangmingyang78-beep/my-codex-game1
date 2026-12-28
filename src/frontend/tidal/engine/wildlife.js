@@ -57,6 +57,7 @@ export async function wildlife(S,scene,put){
    const p=ring*.16
    put(x,y,Math.max(z,ht(w.id(x,y))+.045),p,p,.05,0xffd345)
   }
+  return herd.models.find(m=>m.a===focus)??local.lookup(focus)
  }
  return {flora,draw}
 }

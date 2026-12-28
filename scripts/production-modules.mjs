@@ -13,18 +13,43 @@ function sourcePath(id) {
 }
 
 // Keep build metadata outside dist. Smoke builds have a separate outDir.
+const workers = new Map();
+const sources = ids => [...ids].map(sourcePath).filter(id => /^(src|tidal)\//.test(id));
+
+// Vite emits worker chunks as assets in the parent bundle. Record their
+// module graph in the worker build, when the chunk metadata is available.
+export function workerModules() {
+  return {
+    name: "emberwood-worker-modules",
+    generateBundle(_, bundle) {
+      const graph = sources(this.getModuleIds());
+      for (const file of Object.values(bundle)) {
+        if (file.type !== "chunk") continue;
+        workers.set(file.fileName, {
+          name: file.fileName, digest: digest(file.code), graph, modules: sources(file.moduleIds),
+        });
+      }
+    },
+  };
+}
+
 export function productionModules() {
   return {
     name: "emberwood-production-modules",
     apply: "build",
+    buildStart() { workers.clear(); },
     writeBundle(options, bundle) {
       if (!options.dir || resolve(options.dir) !== resolve(frontend, "dist")) return;
       const chunks = Object.values(bundle).filter(file => file.type === "chunk").map(file => ({
         name: file.fileName,
         digest: digest(file.code),
-        modules: file.moduleIds.map(sourcePath).filter(id => id.startsWith("src/")),
+        modules: sources(file.moduleIds),
       }));
-      const graph = [...this.getModuleIds()].map(sourcePath).filter(id => id.startsWith("src/"));
+      const graph = sources(this.getModuleIds());
+      for (const { graph: dependencies, ...chunk } of workers.values()) {
+        chunks.push(chunk);
+        graph.push(...dependencies);
+      }
       mkdirSync(cache, { recursive: true });
       writeFileSync(report, JSON.stringify({ graph, chunks }));
     },

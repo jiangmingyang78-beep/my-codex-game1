@@ -41,3 +41,4 @@
 2026-12-24｜survival-viewport｜[pack file](handoffs/pack-survival-viewport.md)
 2026-12-25｜charter-content-validation｜[pack file](handoffs/pack-charter-content-validation.md)
 2026-12-25｜tidal-exploration｜[pack file](handoffs/pack-tidal-exploration.md)
+2026-12-28｜tidal-cove-motion｜[pack file](handoffs/pack-tidal-cove-motion.md)

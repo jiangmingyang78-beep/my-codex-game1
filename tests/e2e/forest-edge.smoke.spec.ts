@@ -90,3 +90,52 @@ test.describe("Field controls", () => {
     await expect(page.locator("#track")).toContainText("DEER");
   });
 });
+
+for (const phase of ["startup", "runtime"]) {
+  test(`A ${phase} display failure stops the valley without publishing a save`, async ({ page }) => {
+    await page.addInitScript((stage) => {
+      // Simulate the worker boundary even on CI machines with software graphics.
+      Object.defineProperty(window, "OffscreenCanvas", { value: class {
+        getContext() {
+          return { getParameter: () => "test adapter", getExtension: () => null };
+        }
+      } });
+      Object.defineProperty(window, "Worker", { value: class {
+        onerror?: () => void;
+        onmessage?: (event: MessageEvent) => void;
+        constructor() {
+          window.addEventListener("fail-display", () => this.onerror?.());
+        }
+        terminate() {}
+        postMessage(data: { canvas?: unknown; array?: unknown }) {
+          if (data.canvas && stage === "startup") queueMicrotask(() => this.onerror?.());
+          if (data.array && stage === "runtime") {
+            queueMicrotask(() => this.onmessage?.(new MessageEvent("message", { data: { ready: true } })));
+          }
+        }
+      } });
+    }, phase);
+    await page.goto("./forest-edge.html?size=80&lab=worker");
+    if (phase === "runtime") {
+      await ready(page);
+      await page.evaluate(() => window.dispatchEvent(new Event("fail-display")));
+    }
+    const retry = page.getByRole("link", { name: "Reopen with standard graphics" });
+    await expect(retry).toBeVisible({ timeout: 35000 });
+    await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await page.keyboard.press("ArrowRight");
+    const entries = await page.evaluate(() => new Promise<number>((resolve, reject) => {
+      const open = indexedDB.open("emberwood:tidal:2.4");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const count = open.result.transaction("valleys").objectStore("valleys").count();
+        count.onsuccess = () => { resolve(count.result); open.result.close(); };
+        count.onerror = () => reject(count.error);
+      };
+    }));
+    expect(entries).toBe(0);
+    await retry.click();
+    await ready(page);
+    expect(new URL(page.url()).searchParams.has("lab")).toBe(false);
+  });
+}
