@@ -1,4 +1,7 @@
+import {reuse} from './range.js'
 import {demand} from '../biomass.js'
+import {partner} from './breeding.js'
+import {slots} from '../balance.js'
 import {remember,steerFlood} from '../escape.js'
 import * as C from './cycle.js'
 import { field, steer, example, acted, resolve } from "./pursuit.js";
@@ -182,7 +185,7 @@ function breed(w, a, i, adults, count, rand) {
     a.progress < 1 ||
     !a.independent ||
     w.t < a.ready ||
-    count[k] >= maxPop[k] ||
+    count[k] >= maxPop[k] || (w.balance && count[k]>=w.balance.ceilings[k+7]) ||
     w.fire[i] ||
     a.energy < 0.48 ||
     a.action === "flee"
@@ -212,7 +215,7 @@ function breed(w, a, i, adults, count, rand) {
         (k >= 3
           ? sites.find((o) => o !== i && w.map.H[o] === w.map.H[i])
           : undefined) ?? sites[0],
-      number=C.litter(a,maxPop[k]-count[k],rand);
+      number=C.litter(a,w.balance?Math.min(maxPop[k]-count[k],slots(w,k+7,count[k])):maxPop[k]-count[k],rand);
     for(let n=0;n<number;n++){
       const cell=n?sites[n%sites.length]:j;
       const b=spawn(w,k,w.X(cell),w.Y(cell),rand,a,a.mate);
@@ -231,7 +234,7 @@ function breed(w, a, i, adults, count, rand) {
     ![i, ...w.around(i)].some((j) => w.water[j] > 0.16 && !w.map.sea[j])
   )
     return;
-  const mate = adults.find(
+  const mate = w.balance ? partner(w,adults,a,(w,b)=>b.sex&&C.canMate(w,b)) : adults.find(
     (b) =>
       b.sex &&
       b.independent && C.canMate(w,b) && !C.related(a,b) &&
@@ -249,7 +252,7 @@ function breed(w, a, i, adults, count, rand) {
   mate.energy -= 0.038;
   event(w, "mate", a, mate);
 }
-export function groupTick(w, rand) {
+export function groupTick(w, rand, party) {
   const g = w.community;
   if (!g.v) {
     // Legacy save migration adds only missing fields, never rewrites positions or IDs.
@@ -314,6 +317,14 @@ export function groupTick(w, rand) {
       waiting.add(b);
     }
   const F = field(w, live, byId, requests, rand);
+  // Keep references in the original order. Positions may change during
+  // this pass, so read distances at the original decision point.
+  const hazards=[[],[],[]]
+  for(const o of w.life){
+    if(o.k===3)hazards[0].push(o)
+    if(o.k===1)hazards[1].push(o)
+    if(o.k===2)hazards[2].push(o)
+  }
   const targets = new Map();
   for (const a of live) {
     const k = a.k;
@@ -332,10 +343,10 @@ export function groupTick(w, rand) {
           ? q?.enemy
             ? [q.enemy]
             : []
-          : w.life.filter((o) => o.k === (k === 1 ? 1 : 3) && dist(o, a) < 4);
+          : hazards[k===1?1:0].filter(o=>Math.abs(o.x-a.x)<4&&Math.abs(o.y-a.y)<4&&dist(o,a)<4);
     if (k >= 3 && a.mom && !a.independent && k !== 8 && k !== 7) {
-      for (const bird of w.life)
-        if (bird.k === 2 && bird.z < 4 && dist(a, bird) < 4.5) risk.push(bird);
+      for (const bird of hazards[2])
+        if (bird.z < 4 && dist(a, bird) < 4.5) risk.push(bird);
     }
     if (k < 3) for (const f of adults[5]) if (dist(a, f) < 3.3) risk.push(f);
     const danger = risk.length > 0 || w.fire[i];
@@ -584,7 +595,17 @@ export function groupTick(w, rand) {
       plain,
       best = -Infinity,
       angle;
-    for (let n = 0; n < 8; n++) {
+    // Reuse one heading between decisions. Still take a single physical
+    // step, check contact, pay metabolism and resolve feeding every tick.
+    const nx=a.x+Math.cos(a.dir)*speed, ny=a.y+Math.sin(a.dir)*speed
+    const next=w.id(nx,ny)
+    const carry=!danger&&!busy&&!target&&!q?.edge&&!q?.rove&&!q?.guard&&
+      nx>=0&&ny>=0&&nx<=w.N-1&&ny<=w.H-1&&
+      Math.abs(w.h[i]-w.h[next])<=(k===8?2.2:1.31)&&
+      (aquatic(k)||w.water[next]<=.22)&&
+      reuse(w,a,party,i,next)
+    if(carry)plain=angle=a.dir
+    for (let n = 0; !carry && n < 8; n++) {
       const t = (n * Math.PI) / 4,
         x = a.x + dx[n] * speed,
         y = a.y + dy[n] * speed,

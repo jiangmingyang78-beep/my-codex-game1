@@ -1,9 +1,10 @@
+import {slots as space} from '../balance.js'
 import {opportunity,room,exposed} from './pressure.js'
 import {demand} from '../biomass.js'
 import * as C from './cycle.js'
 import { success } from "./learning.js";
 import { dependence } from "./care.js";
-import { rules, suitable } from "./breeding.js";
+import { rules, suitable, partners, partner } from "./breeding.js";
 const { hypot, min, max } = Math;
 import { adult } from "./stage.js";
 const courtshipStride=rules.every(r=>!r||r.interval%4===0)?4:1;
@@ -158,6 +159,7 @@ export function population(w,elapsed=1) {
     if(losses)w.life=live.filter(a=>!a.dead);
     return
   }
+  let males;
   let next = losses ? live.filter((a) => !a.dead) : live;
   for (const a of live) {
     const { k, x, y } = a;
@@ -191,7 +193,7 @@ export function population(w,elapsed=1) {
       const j = nest
         .map((j) => [j, quality(j) + w.random() * 0.24])
         .sort((a, b) => b[1] - a[1])[0][0];
-      const slots=room(w,a,counts,limit[k]-counts[k]);
+      const slots=w.balance?min(limit[k]-counts[k],space(w,k,counts[k],k===1?counts[5]:k===3?counts[0]:undefined)):room(w,a,counts,limit[k]-counts[k]);
       if(!slots){C.finish(w,a,false);continue}
       const count=C.litter(a,slots,w.random);
       for(let n=0;n<count;n++){
@@ -254,10 +256,10 @@ export function population(w,elapsed=1) {
       a.rest = 12;
     } else if (
       w.t % rules[k].interval === 0 && C.canMate(w,a,opportunity(k,counts[k],C.season(w.t))) &&
-      counts[k] < limit[k] && room(w,a,counts,limit[k]-counts[k])>0 &&
-      suitable(w, a)
+      counts[k] < limit[k] && (w.balance ? space(w,k,counts[k],k===1?counts[5]:k===3?counts[0]:undefined)>0&&habitat(w,k,w.id(x,y)) : room(w,a,counts,limit[k]-counts[k])>0 && suitable(w,a))
     ) {
-      const male = live.find(
+      if(w.balance)males??=partners(live);
+      const male = w.balance ? partner(w,males[k],a,C.canMate) : live.find(
         (b) => !b.dead && b.k===k && hypot(b.x-x,b.y-y)<=rules[k].distance &&
           b.sex &&
           b.age >= adult[k] &&

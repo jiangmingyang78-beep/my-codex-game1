@@ -69,12 +69,12 @@ export function habitats(w) {
   w.community = { next: 0, rand: w.seed ^ 8915, animals: [] };
   initialize(w,sites,rand);
 }
-export function neighbours(w) {
+export function neighbours(w,party) {
   const g = w.community;
   if (!g) return;
   const rand = () =>
     (g.rand = (Math.imul(1664525, g.rand) + 1013904223) >>> 0) / 4294967296;
-  groupTick(w,rand);
+  groupTick(w,rand,party);
 }
 // Sub-cell relief and vegetation share the game's instanced voxel renderer.
 export function detail(w, i, x, y, z, mesh, put) {

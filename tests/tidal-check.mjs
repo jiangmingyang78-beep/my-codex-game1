@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {preload} from '../src/frontend/tidal/engine/resources.js'
@@ -52,6 +53,8 @@ for (const [seed,width] of [[6047,80],[6047,448],[32191,336],[13257,384]]){
  }
  assert.deepStrictEqual(snapshot(a,ui,0),snapshot(b,ui,0))
  const snap=snapshot(b,ui,0)
+ if(width===448)assert.equal(b.H,324)
+ delete snap.height // Mainline v12 records predate the height field.
  const {steps,residual}=offlineWindow(snap,190123)
  assert.equal(steps,19)
  assert.equal(residual,123)
@@ -82,3 +85,23 @@ for (const [seed,width] of [[6047,80],[6047,448],[32191,336],[13257,384]]){
  console.log({seed,width,frames,peak,steps})
 }
 assert.equal(frames,21)
+
+// Compare to the delivered Alder 448 founders, including their order.
+const alder=await valley(6047,448,[],55)
+assert.equal(alder.H,448)
+const w=alder.eco
+const positions=[...w.life.map(a=>[a.k,a.x,a.y]),...w.community.animals.map(a=>[a.k+7,a.x,a.y])]
+assert.equal(positions.length,153)
+assert.equal(new Set(positions.map(p=>p[0])).size,19)
+const sha=data=>createHash('sha256').update(data).digest('hex')
+assert.equal(sha(Buffer.from(alder.bed.buffer)),'86445c6ee0962e4a5d18ae80418b20c4bd1d13fc26beea01a1d4554e2aa0b83d')
+assert.equal(sha(JSON.stringify(positions)),'51d631f0db78ae5b925bde7e54a3a7b04ceeac25b878697858de78de54be7429')
+for(let i=0;i<200;i++)alder.tick()
+const copy=await valley(6047,448,[],55)
+const record=snapshot(alder,ui,0)
+assert.throws(()=>restore(copy,{...record,height:324}))
+assert.throws(()=>restore(copy,{...record,height:undefined}))
+consumeJournal(copy,record)
+for(let i=0;i<30;i++){alder.tick();copy.tick()}
+assert.deepEqual(snapshot(alder,ui,0),snapshot(copy,ui,0))
+console.log('Alder 448 founders, terrain and replay OK')

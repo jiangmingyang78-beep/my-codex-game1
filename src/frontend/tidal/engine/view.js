@@ -4,7 +4,7 @@ import {grassHeight} from './environment.js'
 import {surface as drawSurface} from './skin.js'
 import {wildlife} from './wildlife.js'
 
-import {software} from './cpu.js'
+import {software,linearByte,fastRGB} from './cpu.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {model as modelBytes} from './resources.js'
@@ -25,11 +25,12 @@ function haze(i){
  let w=S.B.wave.get(i)
  return w?min(1,(w.m[0]+w.m[1]*.72+w.m[2]*.32)*15/max(.007,w.v)):0
 }
-const scene=new T.Scene(), cam=new T.OrthographicCamera(-23,23,13.8,-13.8,.1,300),cube=new T.BoxGeometry(),b=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),95000),mat=new T.Matrix4(),c=new T.Color()
+const scene=new T.Scene(), cam=new T.OrthographicCamera(-23,23,13.8,-13.8,.1,300),cube=new T.BoxGeometry(),b=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),95000)
 scene.add(b)
-const query=W===80&&cv.ownerDocument?new URLSearchParams(location.search):null
+const layered=W===80||!!S.eco.balance
+const query=layered&&cv.ownerDocument?new URLSearchParams(location.search):null
 const lab=query?.get('lab')
-const gl=lab==='worker'?screen(cv,query.has('probe')):lab==='reference'&&query.has('probe')?cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true}):null
+const gl=lab==='worker'?screen(cv,query.has('probe'),!!S.eco.balance):lab==='reference'&&query.has('probe')?cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true}):null
 const R=software(cv,gl),motion=poses()
 const gltf=new GLTFLoader()
 let atlas
@@ -39,16 +40,33 @@ let model=glb.scene,mixer=new T.AnimationMixer(model),bones=[]
 model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}if(o.isBone&&/wrist|shoulder/.test(o.name)){o.userData.rest=o.quaternion.clone();bones.push(o)}})
 model.scale.setScalar([1.5,1.52,1.13][a]);scene.add(model);mixer.clipAction(glb.animations[0]).play();return {model,bones,mixer}
 }))
+// Three starts all instance matrices at identity. Only six values change.
+const matrices=b.instanceMatrix.array,linear=new Map()
+b.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*b.instanceMatrix.count),3)
+const colours=b.instanceColor.array
 function put(x,y,z,dx,dy,dz,color,l=1){
-if(b.count>=95000||dz<=0)return;mat.makeScale(dx,dz,dy);mat.setPosition(x,z+dz/2,-y)
-b.setMatrixAt(b.count,mat);b.setColorAt(b.count++,c.set(color).multiplyScalar(l))}
+if(b.count>=95000||dz<=0)return
+const n=b.count++,j=n*16,k=n*3
+matrices[j]=dx;matrices[j+5]=dz;matrices[j+10]=dy
+matrices[j+12]=x;matrices[j+13]=z+dz/2;matrices[j+14]=-y
+if(typeof color==='number'&&fastRGB()){
+ const v=Math.floor(color)
+ colours[k]=linearByte[v>>16&255]*l;colours[k+1]=linearByte[v>>8&255]*l;colours[k+2]=linearByte[v&255]*l
+ return
+}
+let rgb=linear.get(color)
+if(!rgb){rgb=new T.Color(color);if(linear.size<1024)linear.set(color,rgb)}
+colours[k]=rgb.r*l;colours[k+1]=rgb.g*l;colours[k+2]=rgb.b*l
+}
 // Only submitted columns can hide their neighbours. Zero denotes a missing cell.
-const columns=new Int32Array(N)
+const columns=new Int32Array(N),submitted=new Uint32Array(N)
+let submittedCount=0
 const ground=new Int32Array(b.instanceMatrix.count)
-b.userData.terrain={columns,ground,W,capped:true,layered:W===80}
+b.userData.terrain={columns,ground,W,capped:true,layered}
 function column(i,x,y,bottom,size,top,color,light){
  if(b.count>=ground.length||top<=bottom)return
  ground[b.count]=i+1
+ submitted[submittedCount++]=i
  columns[i]=b.count+1
  put(x,y,bottom,size,size,top-bottom,color,light)
 }
@@ -69,33 +87,68 @@ function pick(x,y){
  }
  return -1
 }
+// Bed, fan and erosion change on river steps. Depth remains live.
 let sample
-function draw({animate=false,stampTime=0,smooth=false,reduced=false,flashes=true,photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
+const fans=new Float64Array(N),heightAt=new Float64Array(N).fill(-1)
+// Water may change between river ticks through rain or animal transfers.
+const depthAt=new Float64Array(N).fill(-1)
+let transition=S.B.transitions,revision=S.waterRevision
+let regionTime=-1,regionLand=null
+const first=new Int32Array(H).fill(W),last=new Int32Array(H).fill(-1)
+// A remote tracking view has no loaded detail page. This temporary node
+// is consumed synchronously for one cell and never escapes to the world.
+const fallback={crown:0,facets:[0,0,0,0],phase:0,sprigs:[[.2,.1],[-.2,.25],[0,-.2]]}
+function draw({preview=false,cut=0,animate=false,stampTime=0,smooth=false,reduced=false,flashes=true,photo=null,cx=S.dx,cy=S.dy,zoom=36,phi=.97,theta=-.24,aspect=1.667,t=S.t*4,sel=-1,show=false,mode=0,inspect=null,focus=null,hover=-1}={}){
 if(reduced)t=S.start*4
  const center=round(cx)+round(cy)*W
  const z0=photo!==null?round(bed[center]*5)*.11+(E.depth(center)>.026?E.depth(center)*.55+.1:0)+photo-1:focus?max(0,(bed[center]+E.depth(center))*.55)+(focus.z||0)-.49:max(0,bed[center]*.55)
  cam.left=-(cam.right=zoom/2);cam.bottom=-(cam.top=zoom/(aspect*2))
  cam.position.set(cx+110*sin(theta)*cos(phi),z0+1+110*sin(phi),-cy+110*cos(theta)*cos(phi))
  cam.lookAt(cx,z0+1,-cy);cam.updateProjectionMatrix();cam.updateMatrixWorld()
- ground.fill(0,0,b.count);columns.fill(0)
+ ground.fill(0,0,b.count);while(submittedCount)columns[submitted[--submittedCount]]=0
  b.count=0
  const active=animals.map(a=>{
  let f=travelFraction(a,S.t+(S.phase||0))
  return [X(a.prev)*(1-f)+X(a.i)*f,Y(a.prev)*(1-f)+Y(a.i)*f]})
  let radius=min(170,zoom*.56+zoom*.5/aspect/sin(phi)+12)
  let xmin=max(0,floor(cx-radius)),xmax=min(W-1,round(cx+radius)),ymin=max(0,floor(cy-radius)),ymax=min(H-1,round(cy+radius))
+ const riverTime=S.B.time
+ const changed=transition!==S.B.transitions||revision!==S.waterRevision||regionLand!==S.B.land
+ if(changed){transition=S.B.transitions;revision=S.waterRevision;depthAt.fill(-1)}
+ if(regionLand!==S.B.land)heightAt.fill(-1)
+ if(changed||regionTime!==riverTime){
+  regionTime=riverTime;regionLand=S.B.land;first.fill(W);last.fill(-1)
+ }
  function project(i){
- water[i]=E.depth(i)
+ if(depthAt[i]!==riverTime){water[i]=E.depth(i);depthAt[i]=riverTime}
+ if(heightAt[i]===S.B.time)return
+ heightAt[i]=S.B.time
  let b=S.B.groups[S.B.id[i]],dz=b?(b.bar[0]+b.bar[1]+b.bar[2]-b.erosion[0]-b.erosion[1]-b.erosion[2])/b.size:0
- dz+=min(.38,S.B.fan(i))
+ fans[i]=S.B.fan(i);dz+=min(.38,fans[i])
  h[i]=ht(bed[i]+dz);eros[i]=bed[i]+dz-S.orig[i]
  }
- for(let y=max(0,ymin-10);y<=min(H-1,ymax+10);y++)for(let x=max(0,xmin-10);x<=min(W-1,xmax+10);x++)project(ix(x,y))
+ // Retain one contiguous verified interval per row. A disjoint jump
+ // replaces it instead of treating the unvisited gap as current.
+ const left=max(0,xmin-10),right=min(W-1,xmax+10)
+ for(let y=max(0,ymin-10);y<=min(H-1,ymax+10);y++){
+  const lo=first[y],hi=last[y],row=y*W
+  if(left>hi||right<lo){
+   for(let x=left;x<=right;x++)project(row+x)
+   first[y]=left;last[y]=right
+  }else{
+   for(let x=left;x<lo;x++)project(row+x)
+   for(let x=hi+1;x<=right;x++)project(row+x)
+   first[y]=min(left,lo);last[y]=max(right,hi)
+  }
+ }
  for(let a of animals)project(a.i)
+ const tangent=Math.tan(phi)
+ const ct=cos(theta),st=sin(theta),sp=sin(phi),cp=cos(phi)
  for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
- let i=ix(x,y),z=h[i],v=S.random[i],d=water[i],wet=E.wet(i,d),l=.88+.23*v,r=reed[i],g=grass[i],m=E.soil(i,d),deposit=eros[i]>.021
+ let i=ix(x,y),z=h[i]
  let xx=x-cx,yy=y-cy
- if(abs(xx*cos(theta)+yy*sin(theta))>zoom*.5+3||abs((yy*cos(theta)-xx*sin(theta))*sin(phi)+(z-z0)*cos(phi))>zoom*.5/aspect+8+max(0,-z))continue
+ if(abs(xx*ct+yy*st)>zoom*.5+3||abs((yy*ct-xx*st)*sp+(z-z0)*cp)>zoom*.5/aspect+8+max(0,-z))continue
+ let v=S.random[i],d=water[i],wet=E.wet(i,d),l=.88+.23*v,r=reed[i],g=grass[i],deposit=eros[i]>.021
  if(!seen[i]&&!show){
   let q=sin(x*.48-t*.008)+cos(y*.54+.64*sin(t*.013+x*.27))+.57*sin(x*.31+y*.42-t*.015)
   let top=max(0,z*.5)+3.35+q*.56
@@ -108,13 +161,17 @@ if(reduced)t=S.start*4
  let j=i-k+W*round(k*.65)
  if(h[j]+forest[j]*2.5-z>k*.75){l*=.64;break}
  }
- let slope=.55*E.relief(i)
+ let m=E.soil(i,d),slope=.55*E.relief(i)
  let shore=0,wetedge=0
  for(let k=i*4;k<i*4+4;k++){
   let j=S.next[k];shore=max(shore,water[j]);wetedge+=+(!E.wet(j,water[j]))
  }
  let node=S.pages?.node(i);
- if(focus&&!node&&Math.hypot(x-cx,y-cy)<16)node={crown:.7+v,facets:[v,v,v,v],phase:v*6,sprigs:[[.2,.1],[-.2,.25],[0,-.2]]}
+ const focusDistance=focus?Math.hypot(xx,yy):Infinity
+ if(focusDistance<16&&!node){
+  node=fallback;node.crown=.7+v;node.phase=v*6
+  node.facets[0]=node.facets[1]=node.facets[2]=node.facets[3]=v
+ }
  if(!S.B.mask[i]&&S.B.id[i]>=0)g=S.B.groups[S.B.id[i]].cov+.14
  let a=rock[i],palette=rockColors[a],w=wear[i],exposed=slope>.39||eros[i]<-.14||bed[i]>10||biome[i]===7||biome[i]===4
  let col=deposit?(m>.8?0xd49a52:0xedbf76):r>.24?0x5ca84f:g>.57?0x85c833:g>.32?0xaac941:m>.81?0x658240:0xbb9c58
@@ -126,7 +183,7 @@ if(reduced)t=S.start*4
  let ice=E.snow(i)>.13||bed[i]>20
  if(ice&&slope<1.32){col=v>.6?0xfffdf6:0xe3f4ff;l*=1.03}
  if(!node&&forest[i]>.32&&!ice&&!wet)col=forest[i]>.61?0x33772c:0x63a42e
- let reach=S.B.groups[S.B.id[i]],fan=S.B.fan(i)
+ let reach=S.B.groups[S.B.id[i]],fan=fans[i]
  if(reach&&fan>.003&&!wet&&!ice&&reach.lastFlood){
   let grow=min(1,reach.recovery*12)
   col=grow>v?0x85bf39:reach.damage>.01?0xb48045:0xeab463
@@ -260,20 +317,21 @@ if(reduced)t=S.start*4
    if(a>.38)put(x+(k%2-.5)*.54,y+((k>>1)-.5)*.52,z+.008,.16+.18*a,.12+.2*a,.05+a*.07,col,l)
   }
  }
- if(!wet&&zoom<36&&(!focus||Math.hypot(x-cx,y-cy)>1.15))wild.flora(i,x,y,z)
+ if(!wet&&zoom<36&&focusDistance>1.15)wild.flora(i,x,y,z)
  const imprint=S.pages.imprint(i)
  if(imprint&&!wet&&S.t-imprint<60)for(let k of [-1,1])put(x+k*.17,y+.07*k,z+.012,.128,.24,.022,ice?0xacc4e2:0x614427)
 
  if(S.dead[i]>.08&&!wet){put(x,y,z,.17,.17,.86*S.dead[i],0x674733);put(x+.19,y,z+.32,.51,.11,.13,0x8b6536)}
 if(!wet&&deposit&&v>.62)for(let k=0;k<3;k++)put(x+rnd(i*9+k)*.74-.37,y+rnd(i*7-k)*.76-.38,z,.18,.14,.068,k?0xc38947:0xffdf9d)
 if(r>.35&&v>.28)for(let k=1;k<5;k++){let q=rnd(i*13+k);put(x+q*.78-.39,y+rnd(i*4+k)*.7-.35,z+.02,.084,.088,.21+.52*q*r,k===3?0xe5b645:0x42863c)}
-let u=active.some(([xx,yy])=>Math.hypot(x-xx,y-yy)<2.15)
+
 if(focus){
- const side=xx*cos(theta)+yy*sin(theta),front=xx*sin(theta)-yy*cos(theta)
+ const side=xx*ct+yy*st,front=xx*st-yy*ct
  // Leave a clear view between the lens and the animal, without editing vegetation.
- if(Math.hypot(xx,yy)<1.5 || (front>0&&front<5&&abs(side)<2.05&&z+3.3>z0+front*Math.tan(phi)))continue
+ if(focusDistance<1.5 || (front>0&&front<5&&abs(side)<2.05&&z+3.3>z0+front*tangent))continue
 }
 if(!ice&&E.exposure(i,.1,d)>0&&S.eco.ash[i]<.65&&forest[i]>.052&&g>.05&&z<9&&!deposit){
+const u=active.some(p=>(x-p[0])**2+(y-p[1])**2<2.15**2)
 let [windX,windY]=E.air(i)
 let s=node.crown*min(1,forest[i]*1.97)*(u?.38:1)
 put(x,y,z,.22,.22,s*.8,0x693e1b,l)
@@ -318,8 +376,8 @@ animals.forEach((a,n)=>{
  if(photo!==null){u.model.visible=false;return}
  u.model.visible=true
  let delta=Math.atan2(sin(ang-u.model.rotation.y),cos(ang-u.model.rotation.y))
- u.model.rotation.y+=delta*(n===2?.26:.65)
- if(n===2)u.model.rotation.x=.12*delta
+ if(!preview)u.model.rotation.y+=delta*(n===2?.26:.65)
+ if(!preview&&n===2)u.model.rotation.x=.12*delta
  let z=h[i]+water[i]*.55+(E.wet(i,water[i])?.116:0)
  if(n===2)for(let k=4*i;k<i*4+4;k++)z=max(z,h[S.next[k]]-.45)
  u.model.scale.setScalar([1.24,1.32,1.02][n])
@@ -339,7 +397,9 @@ const watched=wild.draw(cx,cy,zoom,aspect,phi,theta,show,focus,
 const hero=atlas[sel]
 const subject=smooth&&!reduced&&photo===null?(focus?(watched?.model??watched?.m):hero?.model):null
 sample=!R.gpu&&subject?.visible?motion.track(subject,focus?null:hero.mixer,t,sel,watched):null
-R.render(scene,cam,paint=>drawSurface(S,h,water,t,zoom,[xmin,xmax,ymin,ymax],show,active[1],paint,mixRGB,haze),subject,animate,stampTime)
+if(gl?.send)gl.cut=cut
+R.render(scene,cam,(paint,matrix)=>drawSurface(S,h,water,t,zoom,[xmin,xmax,ymin,ymax],show,active[1],paint,mixRGB,haze,matrix),subject,animate,stampTime)
+return gl?.needsPose
 }
 return {draw,pick,first:gl?.first,failure:gl?.failure,stop:gl?.stop,present(fraction){
  if(!R.gpu&&sample)sample(fraction,()=>R.present())

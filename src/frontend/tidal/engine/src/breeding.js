@@ -84,3 +84,13 @@ export function suitable(w, a, animals = w.life) {
     }
   return false;
 }
+
+export function partners(animals,key='k'){
+ const index=[]
+ for(const a of animals)if(a.sex&&!a.dead&&a.independent)(index[a[key]]??=[]).push(a)
+ return index
+}
+export function partner(w,group,a,ready){
+ if(!group)return
+ for(const b of group)if((b.x-a.x)**2+(b.y-a.y)**2<=256&&ready(w,b))return b
+}

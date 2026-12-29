@@ -83,6 +83,11 @@ export function ageState(w,a){
  return d>=a.lifespan
 }
 export function canMate(w,a,extra=false){
+ if(w.balance){
+  if(!a.independent||a.physical<1||a.egg||a.sleeping||a.dead||a.expired||
+     a.gestationEnd||a.ready>w.t||a.energy<=0)return false
+  return a.sex||extra||spec(a).seasons.includes(season(w.t))
+ }
  if(a.egg||a.sleeping||a.gestationEnd||a.dead||a.energy<=0||!a.independent||
     age(w,a)<mature(a)||a.physical<1||a.ready>w.t||a.frailty>=.85)return false
  const p=spec(a)
