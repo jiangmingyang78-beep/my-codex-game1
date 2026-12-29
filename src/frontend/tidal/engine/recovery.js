@@ -86,10 +86,10 @@ export function recover(w){
    }
    if(!absent&&(sex[n]===3||counts[n]>2)){r.since[n]=-1;continue}
    if(r.since[n]<0){r.since[n]=w.t;continue}
-   if(w.t-r.since[n]<(absent?DAY/4:DAY))continue
+   if(w.t-r.since[n]<(w.balance?DAY:absent?DAY/4:DAY))continue
    if([6,9].includes(n)&&!'春夏'.includes(season(w.t)))continue
    const prey={1:5,4:6}[n]
-   const scarce=prey!==undefined&&counts[prey]<6
+   const scarce=prey!==undefined&&counts[prey]<(w.balance?4:6)
    const scout=scarce&&n===1&&absent&&w.t-r.otterMissing>=DAY
    if(scarce&&!scout||n===12&&counts[7]+counts[8]+counts[13]<10)continue
    // A single survivor may occupy a different drainage basin. Search its shore first.

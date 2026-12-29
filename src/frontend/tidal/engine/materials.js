@@ -72,6 +72,7 @@ export function materials(w,extra=[]){
   let shed=0, uptake=0
   for(const a of living){
    const pool=w[a.key],old=pool[i]
+   if(!old&&a.capacity!=='ground'&&!w.tree[i])continue
    const reserve=w.nutrient[i]/(.025+w.nutrient[i])
    const cap=a.capacity==='ground'?w.grass[i]*a.initial*(.67+.23*clip(soil*2.6)+.1*reserve):w.tree[i]?a.initial:0
    if(!old&&!cap)continue

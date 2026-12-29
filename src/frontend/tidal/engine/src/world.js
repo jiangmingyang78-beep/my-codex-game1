@@ -175,7 +175,7 @@ export function wind(w, i, z) {
     w.lift[i] * (1 - a * 0.47) + a * 0.18 * sin(w.t * 0.12 + i * 0.013),
   ];
 }
-export function weather(w) {
+export function weather(w,climate) {
   const {
     L,
     N,
@@ -206,8 +206,10 @@ export function weather(w) {
   // Interior tiles share the same two integer upwind offsets.
   const upStep=round(-2*wx)+N*round(-2*wy)
   const wakeStep=round(-5*wx)+N*round(-5*wy)
-  const lastRow=L/N-5
-  for (const i of w.active) {
+  const sunHeat=climate?6*climate.B.sun:0
+  const lastRow=L/N-5,driftX=t*wx*.63,driftY=t*wy*.63
+  for(let k=0;k<w.active.length;k++){
+    const i=w.active[k]
     const x = X(i),
       y = Y(i),
       sx = slopeX[i],
@@ -217,8 +219,8 @@ export function weather(w) {
     const up = inside?i+upStep:id(x - wx * 2, y - wy * 2),
       shade = clamp(0.32 * (h[up] - h[i]) + 0.42 * (tree[up] ? fuel[up] : 0));
     const eddy = w.noise(
-      0.047 * (x - t * wx * 0.63),
-      0.047 * (y - t * wy * 0.63),
+      0.047 * (x - driftX),
+      0.047 * (y - driftY),
     );
     const wave = 0.5 + 0.5 * cos(t * 0.149 - x * 0.17 - y * 0.09);
     const square = wave * wave, gust = square * square * (1 + eddy);
@@ -260,6 +262,8 @@ export function weather(w) {
       2 * snow[i] +
       (1 - soil[i]) * max(0, sun) * 9 +
       lava[i] * w.geothermal * 90;
+    // Read back the rounded weather value before applying valley heat.
+    if(climate&&!climate.sea[i])w.temp[i]=.55*w.temp[i]+.45*(climate.temp[i]*32+sunHeat)
   }
 }
 export function ecology(w) {
@@ -282,15 +286,21 @@ export function ecology(w) {
   } = w;
   const next = (w.next ??= new Float32Array(L)),
     summer = max(0, year(w).sun);
-  for (const i of w.active) {
-    const vx=X(i)-X(w.vent),vy=Y(i)-Y(w.vent)
+  // Fire is stable during the heat pass, including after player ignitions.
+  // Every ignition is registered by stock.flame. Quenching may leave
+  // stale entries until settlement, so still test their actual intensity.
+  const flames=w.burning.some(i=>fire[i]>0)
+  const ventX=X(w.vent),ventY=Y(w.vent)
+  for(let k=0;k<w.active.length;k++){
+    const i=w.active[k]
+    const vx=X(i)-ventX,vy=Y(i)-ventY
     const v=abs(vx)>w.radius||abs(vy)>w.radius?1:hypot(vx,vy)/w.radius;
     const geo =
       w.geothermal * clamp((0.96 - v) * 4) * (0.93 + 0.24 * w.salt[i]);
     let sunlight =
       summer * max(0, (temp[i] - 27) / 12) * max(0, 1 - 5 * soil[i]);
     let influx = 0;
-    for (let j of w.adj(i)) {
+    if(flames)for (let j of w.adj(i)) {
       if(!fire[j])continue
       let push = w.wx[j] * (X(i) - X(j)) + w.wy[j] * (Y(i) - Y(j));
       influx +=
@@ -318,7 +328,8 @@ export function ecology(w) {
   }
   const epoch=landAt(w.t),q=w.schedule
   w.burning.length = 0;
-  for (const i of w.active) {
+  for(let k=0;k<w.active.length;k++){
+    const i=w.active[k]
     if(q){
       const gap=epoch-q.last[i]
       if(gap<1)throw Error('duplicate ecological settlement')
@@ -327,6 +338,7 @@ export function ecology(w) {
       q.last[i]=epoch
     }
     const previous=w.mat?auxiliary(w,i):0
+    const warm=clamp((temp[i]+2)/18)
     heat[i] = next[i];
     let decayed=0
     const burn = heat[i] > (fire[i] ? 0.43 : 0.87) &&
@@ -337,10 +349,10 @@ export function ecology(w) {
     } else {
       if(fire[i])w.stock.flame(i,0);
       let growth =
-        clamp((temp[i] + 2) / 18) *
+        warm *
         clamp((soil[i] - 0.09) * 3) *
         (water[i] < 0.14 ? 1 : 0);
-      if(w.mat)decayed=w.mat.step(i,1,growth,clamp((temp[i]+2)/18),summer)
+      if(w.mat)decayed=w.mat.step(i,1,growth,warm,summer)
       else fuel[i] = min(
         tree[i] ? 1 : grass[i],
         fuel[i] + growth * (tree[i] ? 0.0015 : 0.005) * (1 + 2 * w.nutrient[i]),
@@ -354,7 +366,7 @@ export function ecology(w) {
     }
     w.nutrient[i] *= 0.997;
     if (w.remains[i] > 0) {
-      let rot = min(w.remains[i], 0.009 + 0.013 * clamp((temp[i] + 2) / 18));
+      let rot = min(w.remains[i], 0.009 + 0.013 * warm);
       w.remains[i] -= rot;
       w.nutrient[i] += rot;
     }
@@ -374,6 +386,10 @@ export function ecology(w) {
 
 // Slow state only. A held climate approximates unobserved intervals. No
 // historical fire, water transfers, RNG draws or animal actions are replayed.
+// Background batches share the same integer age. Preserve Math.pow
+// rounding at every exponent, including the first catch-up after loading.
+const decay=base=>Float64Array.from({length:257},(_,n)=>base**n)
+const nutrientDecay=decay(.997),dustDecay=decay(.995),smellDecay=decay(.94),mudDecay=decay(.985),printDecay=decay(.987)
 function auxiliary(w,i){return w.dust[i]+w.remains[i]+w.fruit[i]+w.algae[i]+w.bloom[i]+w.nutrient[i]}
 export function catchUp(w,i,n,summer){
  const previous=w.mat?auxiliary(w,i):0
@@ -387,7 +403,7 @@ export function catchUp(w,i,n,summer){
   const rot=min(r,.009+.013*warm)
   r-=rot;nutrient=nutrient*.997+rot;k--
  }
- const p=.997**k
+ const p=nutrientDecay[k]??.997**k
  if(!w.mat)w.fuel[i]=min(cap,fuel+speed*(k+2*nutrient*(1-p)/.003))
  w.nutrient[i]=nutrient*p;w.remains[i]=r
  if(w.mat&&w.water[i]>.1){
@@ -397,10 +413,10 @@ export function catchUp(w,i,n,summer){
  }
  w.ash[i]=max(0,w.ash[i]-.006*g*n)
  if(!tree&&grass&&w.salt[i]>.76)w.bloom[i]=clamp(w.bloom[i]+n*(g*.008-.001-summer*.002))
- const d=.995**n
+ const d=dustDecay[n]??.995**n
  w.fruit[i]=clamp(w.fruit[i]-.0006*n+w.dust[i]*g*.013*(1-d)/.005)
  if(w.water[i]>.1)w.algae[i]=clamp(w.algae[i]+n*(.002*clamp((w.temp[i]+5)/15)*(1+w.nutrient[i])-.00045))
- w.smell[i]*=.94**n;w.mud[i]*=.985**n;w.print[i]*=.987**n;w.dust[i]*=d
+ w.smell[i]*=smellDecay[n]??.94**n;w.mud[i]*=mudDecay[n]??.985**n;w.print[i]*=printDecay[n]??.987**n;w.dust[i]*=d
  if(w.mat){w.mat.renew(auxiliary(w,i)-previous);w.mat.step(i,n,g,warm,summer)
   // Transfer surplus algae to the existing aquatic food pool after accounting
   // external production. Use the actual stored increment even on float32 maps.

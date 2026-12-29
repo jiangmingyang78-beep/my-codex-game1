@@ -150,6 +150,7 @@ export function routing(S,{parent,area,order},W,H){
    }else inject(b.original,q,moving)
   }
   for(let c of active)for(let i of S.chunks[c].cells)if(!sea[i]){
+   const at=slot(i)
    let b=groups[id[i]],j=parent[i]
    S.soil[i]=b.soil/b.size;S.gw[i]=b.store/b.size;S.snow[i]=b.snow/b.size
    S.heat[i]=S.temp[i]*32+6*sun;S.wind[i]=(.7+.3*storm)*(1-.54*S.tree[i])
@@ -171,25 +172,26 @@ export function routing(S,{parent,area,order},W,H){
    if(src!==i)S.bank+=cut
    bed[src]-=cut;B.bedDelta-=cut
    for(let k=0;k<3;k++){
-    let e=cut*[.32,.48,.20][k];S.exc[k]+=e;load[k][slot(i)]+=e
-    let dep=load[k][slot(i)]*drop[k]/(1+q*15)
-    S.localDep[k]+=dep;S.addMass(i,k,dep);bed[i]+=dep;B.bedDelta+=dep;load[k][slot(i)]-=dep
-    moving[k]=load[k][slot(i)]*frac*mobility[k];load[k][slot(i)]-=moving[k]
+    let e=cut*[.32,.48,.20][k];S.exc[k]+=e;load[k][at]+=e
+    let dep=load[k][at]*drop[k]/(1+q*15)
+    S.localDep[k]+=dep;S.addMass(i,k,dep);bed[i]+=dep;B.bedDelta+=dep;load[k][at]-=dep
+    moving[k]=load[k][at]*frac*mobility[k];load[k][at]-=moving[k]
    }
    h[i]-=q
    if(id[target]!==id[i]&&b.old>=0){
     b.inlet+=q
     for(let k=0;k<3;k++)b.bar[k]+=moving[k]
-   }else if(mask[target]){dh[slot(target)]+=q;for(let k=0;k<3;k++)dm[k][slot(target)]+=moving[k]}
+   }else if(mask[target]){const to=slot(target);dh[to]+=q;for(let k=0;k<3;k++)dm[k][to]+=moving[k]}
    else inject(target,q,moving)
   }
   for(let c of active)for(let i of S.chunks[c].cells)if(!sea[i]){
-   h[i]+=dh[slot(i)];dh[slot(i)]=0;sed[i]=0
-   for(let k=0;k<3;k++){load[k][slot(i)]+=dm[k][slot(i)];dm[k][slot(i)]=0;sed[i]+=load[k][slot(i)]}
-   let b=groups[id[i]],d=S.env?S.env.depth(i):h[i]+B.pool(i)+B.flood(i),wet=S.env?S.env.soil(i,d):min(1,B.wet(i)*.7+S.soil[i]*3.2+d*3),stress=min(1,max(0,d-.055)*6)
+   const at=slot(i),scar=B.wet(i)
+   h[i]+=dh[at];dh[at]=0;sed[i]=0
+   for(let k=0;k<3;k++){load[k][at]+=dm[k][at];dm[k][at]=0;sed[i]+=load[k][at]}
+   let b=groups[id[i]],d=S.env?S.env.depth(i):h[i]+B.pool(i)+B.flood(i),wet=S.env?S.env.soil(i,d,scar):min(1,scar*.7+S.soil[i]*3.2+d*3),stress=min(1,max(0,d-.055)*6)
    S.moist[i]=wet;S.wear[i]=min(1,S.wear[i]+.0006*wet+.015*S.flux[i])
-   if(B.wet(i)>.11||B.land.ox.has(i)){S.humus[i]+= .004*(1-S.humus[i]);S.shrub[i]+=.002*((d<.05?S.grass[i]*S.humus[i]:0)-S.shrub[i])}
-   S.reed[i]+= .012*(((d>.018||B.wet(i)>.23)&&d<.13?wet:0)-S.reed[i])
+   if(scar>.11||B.land.ox.has(i)){S.humus[i]+= .004*(1-S.humus[i]);S.shrub[i]+=.002*((d<.05?S.grass[i]*S.humus[i]:0)-S.shrub[i])}
+   S.reed[i]+= .012*(((d>.018||scar>.23)&&d<.13?wet:0)-S.reed[i])
    S.grass[i]+= .008*(min(1,wet+.13*S.humus[i])*min(1,S.humidity[i]+min(.32,B.fan(i)*3))*(1-stress)-S.grass[i])
    S.tree[i]+= .005*((S.random[i]>.68&&S.heat[i]>1?b.cov:0)*(1-stress)-S.tree[i])
    const gain=.014*(min(1,d*16)-S.food[i]);S.food[i]+=gain;S.eco?.mat.renew(gain);S.mud[i]*=.98

@@ -1,10 +1,12 @@
+import {resumeNext,nextPose} from './engine/continuity.js'
 import {fieldSign} from "./signs.js"
 import {catchUp,settle} from "./catchup.js"
 import {initLayers} from "./engine/offline/numeric.js"
 import {valley} from "./engine/valley.js"
 import {view,travelFraction} from "./engine/view.js"
 import {memoryStore} from "./engine/pages.js"
-import {snapshot, consumeJournal, offlineWindow} from "./engine/save.js"
+import {writer} from "./writer.js"
+import {snapshot,consumeJournal, offlineWindow} from "./engine/save.js"
 import {accrue, stepUs, stepsPerDay, seasonDays} from "./engine/rhythm.js"
 import {names} from "./engine/src/life.js"
 import {species} from "./engine/src/lineage.js"
@@ -29,7 +31,9 @@ export async function explore(root,flashes=true){
  const seed=Number(seedText)
  const width=Number(new URLSearchParams(location.search).get("size")??448)
  if(![80,336,384,448].includes(width)||width===80&&seed!==6047)throw Error("width")
- const key=seed+"-"+width
+ const alder=width===448&&seed===6047&&new URLSearchParams(location.search).get("density")==="55"
+ const smooth=width===80||alder
+ const key=seed+"-"+width+(alder?"-square448-alder-v1-55":"")
  el("seed").value=seedText
 
  // Older expeditions stay byte-for-byte intact. Never parse them as a valley.
@@ -56,7 +60,7 @@ export async function explore(root,flashes=true){
    readJournal(),
    width===336||width===384?initLayers(import.meta.env.BASE_URL):undefined
  ])
- const s=await valley(seed,width)
+ const s=await valley(seed,width,[],alder?55:0)
  s.eco.flowing=true
  const motion=matchMedia("(prefers-reduced-motion: reduce)")
  const {W,H,X,Y,animals,eco}=s
@@ -95,14 +99,14 @@ export async function explore(root,flashes=true){
    if(node.textContent!==value)node.textContent=value
  }
  const status=text=>{note(text);el("result").textContent=text}
+ const publish=alder?writer():(db,key,revision,s,ui)=>checkpoint(db,key,revision,snapshot(s,ui))
  function persist(){
    const write=async()=>{
      if(locked||!db){status(locked?"Another tab saved this valley. Reload before continuing.":"Storage unavailable. Progress is temporary.");return false}
      if(written===sequence)return true
      const version=sequence
      try{
-       const data=snapshot(s,{sel:selected,free:true,paused,debtUs:debt,offlineResidual:residual,cx,cy})
-       const next=await checkpoint(db,key,revision,data)
+       const next=await publish(db,key,revision,s,{sel:selected,free:true,paused,debtUs:debt,offlineResidual:residual,cx,cy})
        revision=next.revision;written=version
        return true
      }catch(e){
@@ -135,9 +139,10 @@ export async function explore(root,flashes=true){
    heldKeys.clear()
    if(i===selected&&i===1)a.diving=!a.diving
    if(i===selected&&i===2)a.alt=a.alt===5.8?1.6:5.8
-   selected=i;follow=true;watch=null;held="";tool=""
+   viewChanged=true;selected=i;follow=true;watch=null;held="";tool=""
    cx=X(a.i);cy=Y(a.i);sequence++;refresh()
    note([ "Walk through woods and shallow water.",a.diving?"Diving":"Swimming",a.alt>3?"Soaring":"Low flight"][i])
+   presentCut()
  }
  player.forEach((name,i)=>click(name,()=>select(i)))
  click("pause",()=>{paused=!paused;heldKeys.clear();held="";sequence++;refresh()})
@@ -151,7 +156,8 @@ export async function explore(root,flashes=true){
    if(!life.length)return note("No animals in view.")
    const a=life[cursor++ % life.length]
    watch={animal:a,name:(eco.life.includes(a)?names:species)[a.k]??"wildlife"}
-   follow=false;held="";tool="";refresh();note("Tap an animal control to return.")
+   viewChanged=true;follow=false;held="";tool="";refresh();note("Tap an animal control to return.")
+   presentCut()
  })
  click("options",()=>{
    held="";heldKeys.clear()
@@ -167,6 +173,7 @@ export async function explore(root,flashes=true){
    if(!input.reportValidity())return
    const url=new URL(location.href);url.searchParams.set("seed",String(input.valueAsNumber))
    if(width===80)url.searchParams.delete("size")
+   if(input.valueAsNumber!==6047)url.searchParams.delete("density")
    if(await persist()||confirm("Leave without saving?"))location.assign(url)
  })
  el("home").onclick=async event=>{
@@ -247,10 +254,11 @@ export async function explore(root,flashes=true){
  window.addEventListener("pagehide",save)
  const timer=setInterval(save,20000)
  const interval=stepUs/1000
- let lastDraw=0,moveSample=false,priorMove=false
+ let lastDraw=0,moveSample=false,priorMove=false,viewChanged=false,firstInterval=false
  // Finish HUD layout before preparing the next geometry batch. Only one
  // simulation callback is outstanding, so simulation steps cannot overlap.
  const channel=renderer.first?new MessageChannel():null
+ let pendingPose=null
  let queued
  renderer.failure?.then(()=>{
    running=false
@@ -270,50 +278,90 @@ export async function explore(root,flashes=true){
    if(!running)return
    const sample=queued
    queued=null
-   if(!dirty&&!paused&&!locked&&!journal.open&&!document.hidden)renderer.draw(sample)
-   else dirty=true
+   if(sample){
+     if(!dirty&&!paused&&!locked&&!journal.open&&!document.hidden)renderer.draw(sample)
+     else dirty=true
+   }
    requestAnimationFrame(frame)
  }
  function frame(now){
    if(locked&&!running)return
-   let tickSample=false
+   let tickSample=false,sharePose=false
    const us=previous?Math.round((now-previous)*1000):0;previous=now
    if(!document.hidden&&!paused&&!journal.open&&!locked){
-     if(now>=nextMove)walk(now)
+     if(now>=nextMove){
+       // Keep input and HUD immediate. Between ticks, only a repeated
+       // held key can share the next pose. Never discard another redraw.
+       const share=held&&!dirty&&alder&&channel&&follow&&!watch&&!motion.matches&&now-lastDraw<interval
+       walk(now)
+       sharePose=!!(share&&moveSample)
+     }
      let steps=0
      debt=accrue(debt,us,1,()=>{steps++},3)
-     if(steps){tickSample=!dirty;sequence+=settle(s,steps);refresh()}
+     if(steps){sharePose=false;tickSample=!dirty;sequence+=settle(s,steps);refresh()}
    }
    if(dirty){
+     pendingPose=null
+     if(submit(now,tickSample,sharePose,debt))return
+   }else if(smooth&&!paused&&!locked&&!document.hidden&&!journal.open&&!motion.matches&&now-lastDraw<interval){
+     if(pendingPose&&now-lastDraw>=12){
+       // A disjoint cut has already shown the destination. Sample its
+       // animation once at the actual sub-tick time, without ticking again.
+       const pose=pendingPose
+       pendingPose=null
+       if(debt<stepUs*.95)renderer.draw({...pose,preview:true,t:4*(s.t+debt/stepUs),
+         cut:132-debt/1000,stampTime:performance.timeOrigin+now})
+     }else renderer.present((now-lastDraw)/interval)
+   }
+   if(running)requestAnimationFrame(frame)
+ }
+ // The current committed world is ready. Do not wait for the next simulation
+ // callback, advance the clock in an input handler, or start a second RAF loop.
+ function presentCut(){
+   if(!alder||!channel||!running||paused||locked||document.hidden||journal.open||motion.matches)return
+   const now=performance.now()
+   // The outstanding message still owns the next RAF, but its camera is stale.
+   queued=null
+   const elapsed=previous?Math.max(0,Math.round((now-previous)*1000)):0
+   submit(now,false,false,debt+elapsed)
+ }
+ function submit(now,tickSample,sharePose,renderDebt){
      // Repeated movement and the simulation tick can arrive less than
      // 60 ms apart. Keep interpolation on either side of a movement
      // sample without changing input cadence or the simulation clock.
      const gap=now-lastDraw
-     const moving=width===80&&!!channel&&follow&&!watch&&(moveSample||priorMove&&tickSample)
+     const moving=smooth&&!!channel&&follow&&!watch&&(moveSample||priorMove&&tickSample)
      priorMove=moveSample
      moveSample=false
-     const animate=lastDraw>0&&(gap>=60||moving)&&gap<=145&&!paused&&!locked&&!motion.matches&&!journal.open&&!document.hidden
+     const resume=firstInterval&&tickSample&&!viewChanged
+     const cut=!!channel&&alder&&viewChanged
+     // A delayed sample snaps to the current pose. Its following tick may
+     // land inside 60 ms and still carries genuine animation history.
+     firstInterval=alder&&resumeNext(cut,channel,tickSample,gap,lastDraw)
+     viewChanged=false
+     const animate=lastDraw>0&&(gap>=60||moving||resume||cut)&&gap<=145&&!paused&&!locked&&!motion.matches&&!journal.open&&!document.hidden
      dirty=false
      if(watch&&!eco.life.includes(watch.animal)&&!eco.community.animals.includes(watch.animal))watch=null
      if(watch){cx=watch.animal.x;cy=watch.animal.y}
      // Follow the rendered pose. The simulation and page tracking use a.i.
      if(follow){
        const a=animals[selected]
-       const phase=Math.min(1,debt/stepUs)
-       const f=width!==80||motion.matches?1:travelFraction(a,s.t+phase)
+       const phase=Math.min(1,renderDebt/stepUs)
+       const f=!smooth||motion.matches?1:travelFraction(a,s.t+phase)
        cx=X(a.prev)*(1-f)+X(a.i)*f
        cy=Y(a.prev)*(1-f)+Y(a.i)*f
      }
      pages.sync().catch(()=>note("Terrain cache unavailable"))
-     s.phase=Math.min(1,debt/stepUs)
+     s.phase=Math.min(1,renderDebt/stepUs)
+     // Preserve the camera used by saves and page tracking on every
+     // input. Only coalesce the intermediate worker geometry batch.
+     if(sharePose)return false
      lastDraw=now
-     const sample={animate,stampTime:performance.timeOrigin+now,smooth:width===80,reduced:motion.matches,flashes,cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null}
-     if(channel&&animate&&gap>=60){queued=sample;channel.port2.postMessage(0);return}
-     renderer.draw(sample)
-   }else if(width===80&&!paused&&!locked&&!document.hidden&&!journal.open&&!motion.matches&&now-lastDraw<interval){
-     renderer.present((now-lastDraw)/interval)
-   }
-   if(running)requestAnimationFrame(frame)
+     const sample={cut:cut&&animate?132-s.phase*100:0,animate,stampTime:performance.timeOrigin+now,smooth,reduced:motion.matches,flashes,cx,cy,zoom,aspect:innerWidth/innerHeight,t:4*(s.t+s.phase),sel:selected,mode,show:!!watch,focus:watch?.animal??null}
+     if(channel&&animate&&!cut&&gap>=60){queued=sample;channel.port2.postMessage(0);return true}
+     const missing=renderer.draw(sample)
+     pendingPose=nextPose(missing,sample)
+     return false
  }
  refresh();frame(performance.now())
  if(renderer.first){

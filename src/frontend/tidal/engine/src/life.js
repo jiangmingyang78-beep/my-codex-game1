@@ -1,3 +1,4 @@
+import {reuse} from './range.js'
 import {demand} from '../biomass.js'
 import {remember,steerFlood} from '../escape.js'
 import * as C from './cycle.js'
@@ -38,6 +39,8 @@ const headings=Array.from({length:12},(_,m)=>{
   const t=m*TAU/12
   return {t,dx:cos(t),dy:sin(t)}
 })
+// Only exact heading matches qualify. Continuous angles keep Math.cos.
+const alignment=new Map(headings.map(({t})=>[t,headings.map(h=>cos(h.t-t))]))
 export function seedLife(w) {
   const { id, X, Y, sy, axis, water, tree } = w;
   function add(k, x, y, num, ok, area = 9) {
@@ -133,6 +136,11 @@ export function touch(w, i, k, angle) {
   demand(w,i,'fuel',w.tree[i]?.001:.026,'step:'+k,null,2);
   if (!k) w.smell[i] = 1;
 }
+function nearest(list,x,y){
+ let distance=Infinity
+ for(const p of list)distance=min(distance,hypot(x-p.x,y-p.y))
+ return distance
+}
 function wildlife(w, players) {
   let { life, id, X, Y, tree, water, fire, soil, fuel, bloom, fruit, h } = w,
     season = year(w);
@@ -142,12 +150,25 @@ function wildlife(w, players) {
     y: a.y,
     k: a.k,
     dir: a.dir,
+    alignment: alignment.get(a.dir),
     uid: a.uid,
     pack: a.pack,
     stage: stageOf(a),
     egg: a.egg,
     alarm: a.action === "flee",
   }));
+  // Populate adjacent 12-cell squares in snapshot order. Keep the exact
+  // radius, tie breaking and the full population for long-range kin.
+  const stride=Math.ceil(w.N/12)+3,bands=[]
+  for(const b of old){
+    const row=Math.floor(b.y/12),col=Math.floor(b.x/12)
+    for(let j=row-1;j<=row+1;j++)for(let c=col-1;c<=col+1;c++){
+      const key=(j+1)*stride+c+1
+      let band=bands[key]
+      if(!band){band=[];bands[key]=band}
+      band.push(b)
+    }
+  }
   for (let a of life) {
     const { x, y, k } = a,
       i = id(x, y),
@@ -187,7 +208,7 @@ function wildlife(w, players) {
       danger = [],
       prey = [];
     const hungry=a.hunger>(pupil?.21:echo(w,a,k===3?"track":"dive")?.18:a.mother?.28:.45)
-    for (let b of old) {
+    for (let b of bands[(Math.floor(y/12)+1)*stride+Math.floor(x/12)+1]??old) {
       const rx=b.x-x,ry=b.y-y
       if(rx>12||rx< -12||ry>12||ry< -12)continue
       const d2=rx*rx+ry*ry;
@@ -462,11 +483,12 @@ function wildlife(w, players) {
       angle = a.dir;
     // Three interleaved groups for undisturbed adult steering. Perception,
     // movement, passability, feeding, births and mortality still run each tick.
+    const ahead=id(x+cos(angle),y+sin(angle));
     const coast=a.independent && a.speed>0 && a.energy>.48 && !a.due &&
       !link && !a.lesson && !frightened && !danger.length && !prey.length &&
       !other && !returning && !w.fire[i] && !w.flash && !w.burning.length &&
       !w.schedule.pending.has(i) && w.heat[i]<.15 && a.hunger<.6 &&
-      (a.uid+w.t)%3!==0 && pass(w,k,i,id(x+cos(angle),y+sin(angle)));
+      pass(w,k,i,ahead) && ((a.uid+w.t)%3!==0 || reuse(w,a,players,i,ahead));
     if(coast)best=0;
     const mates=!coast&&k===3&&a.pack&&!frightened?
        old.filter(p=>p.k===3&&p.pack===a.pack&&p.uid!==a.uid):null;
@@ -487,13 +509,13 @@ function wildlife(w, players) {
       for (let b of peers) {
         const px=xx-b.x,py=yy-b.y,d=Math.sqrt(px*px+py*py);
         if(d<3)nearby++;
-        score += 0.085 * cos(t - b.dir) - 0.034 * d - 0.7 * max(0, 1.25 - d);
+        score += 0.085 * (b.alignment?b.alignment[m]:cos(t - b.dir)) - 0.034 * d - 0.7 * max(0, 1.25 - d);
       }
       if (mates) {
         if (mates.length)
           score -=
             (prey.length ? 0.09 : 0.42) *
-            min(15, min(...mates.map((b) => hypot(xx - b.x, yy - b.y))));
+            min(15, nearest(mates,xx,yy));
       }
       if (fish && a.mother)
         score -=
@@ -536,7 +558,7 @@ function wildlife(w, players) {
         score -=
           (1 - 0.72 * need) *
           1.18 *
-          min(...prey.map((b) => hypot(xx - b.x, yy - b.y)));
+          nearest(prey,xx,yy);
       let s = id(x + 3 * dx, y + 3 * dy);
       if (k === 0)
         score +=
@@ -664,5 +686,5 @@ export function faunaStep(w, players) {
   wildlife(w, players);
   population(w);
   observe(w);
-  neighbours(w);
+  neighbours(w,players);
 }

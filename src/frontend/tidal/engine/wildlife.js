@@ -17,8 +17,9 @@ export async function wildlife(S,scene,put){
   const dt=Math.min(.2,Math.max(0,time-last))
   last=time
   const visible=i=>show||S.seen[i]
-  const near=(x,y)=>Math.abs((x-cx)*Math.cos(theta)+(y-cy)*Math.sin(theta))<span*.5+2 &&
-   Math.abs((y-cy)*Math.cos(theta)-(x-cx)*Math.sin(theta))<span*.5/aspect/Math.sin(phi)+7
+  const ct=Math.cos(theta),st=Math.sin(theta),height=span*.5/aspect/Math.sin(phi)+7
+  const near=(x,y)=>Math.abs((x-cx)*ct+(y-cy)*st)<span*.5+2 &&
+   Math.abs((y-cy)*ct-(x-cx)*st)<height
   for(let [k,m] of ruins.entries()){
    const i=w.sites[k].run[0]
    m.visible=visible(i)&&near(w.X(i),w.Y(i))

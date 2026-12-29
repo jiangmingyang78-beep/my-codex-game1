@@ -6,6 +6,8 @@ export function packet(gl){
  const async=!!gl.send,gpu=async?null:pipeline(gl),rigs=new WeakMap()
  let now=new Float32Array(20*32768),old=new Float32Array(4096),history=new Float32Array(4096),used=0,words=new Uint32Array(now.buffer)
  let meshes=[],positions=new Float32Array(8192*96),indices=new Uint32Array(4*131072),nf=0,nv=0,base=0
+ let solid=0
+ const count=()=>solid+(n-solid*11)/20
  let n=0,cache=new Map(),last=new Map(),current,prior,waterID,face=0
  let serial=0,actor,valid=false,previous,width,height,dx,dy,dz
  function group(id){
@@ -16,13 +18,15 @@ export function packet(gl){
   prior=last.get(id)
   current=cache.get(id)
   if(!current){current=[];cache.set(id,current)}
-  current.length=0;current.serial=serial
+  // Keep backing capacity without accepting stale clipped faces.
+  for(let i=0;i<current.length;i++)current[i]=-1
+  current.serial=serial
   if(prior?.serial!==serial-1)prior=null
  }
  // Bounded per-cell cache. A change in camera invalidates projected
  // coordinates. Only opaque columns and their fixed caps are eligible.
  const blocks=new Map(),transient={}
- let moving=false
+ let moving=false,overlap=false
  let generation=0,offset,block
  function reserve(end){
   if(end<=now.length)return
@@ -40,7 +44,7 @@ export function packet(gl){
      b.side===side&&b.front===front&&b.r===c[j]&&b.g===c[j+1]&&b.b===c[j+2]&&
      b.r1===c[j+3]&&b.g1===c[j+4]&&b.b1===c[j+5]){
     reserve(n+b.data.length)
-    words.set(b.data,n);n+=b.data.length
+    words.set(b.data,n);n+=b.data.length;solid+=b.data.length/11
     return true
   }
   b.generation=generation;b.y=a[k+13];b.h=a[k+5];b.cap=a[k+29]
@@ -58,7 +62,7 @@ export function packet(gl){
   block=null
  }
  function begin(m,w,h){
-  serial++;waterID=null
+  serial++;waterID=null;overlap=false
   moving=width!==w||height!==h||!previous||!previous.every((x,i)=>x===m[i])
   if(moving)generation++
   if(cache.size>45000)cache.clear()
@@ -66,7 +70,11 @@ export function packet(gl){
   dx=valid?(m[12]-previous[12])*w*.5:0
   dy=valid?(previous[13]-m[13])*h*.5:0
   dz=valid?m[14]-previous[14]:0
-  if(Math.abs(dx)+Math.abs(dy)>96)valid=false
+  // Only a parallel shift can transfer a pose to the new camera.
+  // Compare all axes including the depth scale and homogeneous row.
+  if(gl.cut&&valid)valid=m[3]===0&&m[7]===0&&m[11]===0&&m[15]===1&&
+    previous.every((v,i)=>i>=12&&i<=14||Math.abs(m[i]-v)<1e-9)
+  else if(Math.abs(dx)+Math.abs(dy)>96)valid=false
   previous=m.slice();width=w;height=h
  }
  function rig(o,p,len=p.length){
@@ -76,6 +84,7 @@ export function packet(gl){
    rigs.set(o,actor)
   }
   const source=valid&&actor.serial===serial-1?actor.values:null
+  if(source&&gl.cut)overlap=true
   actor.serial=serial
   base=nv/6
   const end=nv+len*2
@@ -91,7 +100,7 @@ export function packet(gl){
    cursor+=6
   }
   nv=cursor
-  if(meshes.at(-1)?.offset!==n/20)meshes.push({offset:n/20,start:nf/4})
+  if(meshes.at(-1)?.offset!==count())meshes.push({offset:count(),start:nf/4})
  }
  function faces(compact,p,world,cs,idx,color,w,h){
   const end=nf+compact.faces.length/3*4
@@ -118,8 +127,8 @@ export function packet(gl){
   now[n+6]=p[c];now[n+7]=p[c+1];now[n+8]=p[c+2]
   words[n+9]=rgb;now[n+10]=bottom
   if(block){
-   for(let k=0;k<9;k++)now[n+11+k]=now[n+k]
-   n+=20
+   // Solid prefix has no motion. Both vertex attributes read the same words.
+   solid++;n+=11
    return
   }
   let values=null
@@ -132,35 +141,40 @@ export function packet(gl){
     grown.set(history);history=grown
    }
    current[face]=used
-   for(let k=0;k<9;k++)history[used++]=now[n+k]
-   values=valid&&j!==undefined?old:null
+   history[used]=now[n];history[used+1]=now[n+1];history[used+2]=now[n+2]
+   history[used+3]=now[n+3];history[used+4]=now[n+4];history[used+5]=now[n+5]
+   history[used+6]=now[n+6];history[used+7]=now[n+7];history[used+8]=now[n+8];used+=9
+   values=valid&&j>=0?old:null
    a=j;b=j+3;c=j+6
    if(values&&(Math.abs(old[a]+dx-now[n])>6||Math.abs(old[a+1]+dy-now[n+1])>6||
      Math.abs(old[b]+dx-now[n+3])>6||Math.abs(old[b+1]+dy-now[n+4])>6||
      Math.abs(old[c]+dx-now[n+6])>6||Math.abs(old[c+1]+dy-now[n+7])>6))values=null
   }
   if(values){
+   if(gl.cut)overlap=true
    now[n+11]=values[a]+dx;now[n+12]=values[a+1]+dy;now[n+13]=values[a+2]+dz
    now[n+14]=values[b]+dx;now[n+15]=values[b+1]+dy;now[n+16]=values[b+2]+dz
    now[n+17]=values[c]+dx;now[n+18]=values[c+1]+dy;now[n+19]=values[c+2]+dz
   }else for(let k=0;k<9;k++)now[n+11+k]=now[n+k]
   n+=20
  }
- return {faces,triangle,tile,endTile,group,emit,begin,rig,save(p){actor.values.set(actor.values.length===p.length?p:p.subarray(0,actor.values.length))},face(){face++},
+ return {moving:()=>moving,faces,triangle,tile,endTile,group,emit,begin,rig,save(p){actor.values.set(actor.values.length===p.length?p:p.subarray(0,actor.values.length))},face(){face++},
  water(i){if(i!==waterID){waterID=i;group(-2-i)}},
  finish(w,h,animate,stamp){
-  const model={meshes,positions,indices,nf,nv}
+  const model={cut:gl.cut||0,solid,meshes,positions,indices,nf,nv}
   if(async){
    const size=now.length,vlen=positions.length,ilen=indices.length
-   const recycled=gl.send(now,n/20,w,h,valid&&animate,stamp,model)
+   const run=valid&&animate&&(!gl.cut||overlap)
+   gl.needsPose=!!(gl.cut&&animate&&!run)
+   const recycled=gl.send(now,count(),w,h,run,stamp,model)
    now=recycled?.array??new Float32Array(size)
    positions=recycled?.positions??new Float32Array(vlen)
    indices=recycled?.indices??new Uint32Array(ilen)
    words=new Uint32Array(now.buffer)
-  }else{gpu.upload(now,n/20,model);gpu.draw(1)}
+  }else{gpu.upload(now,count(),model);gpu.draw(1)}
   nf=nv=0;meshes=[]
   const temp=old;old=history;history=temp;used=0
   const map=last;last=cache;cache=map
-  n=0
+  n=0;solid=0
  }}
 }

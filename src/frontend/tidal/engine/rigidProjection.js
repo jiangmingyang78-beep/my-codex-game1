@@ -2,10 +2,14 @@
 // coordinates. Never combine matrices across the Float32 rounding boundary.
 export function rigidProjection({xyz,bones},matrices,world,screen,m,w,h){
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+ let last=-1,a,affine
  for(let i=0,k=0;i<bones.length;i++,k+=3){
-  const a=matrices[bones[i]].elements
+  if(last!==bones[i]){
+   last=bones[i];a=matrices[last].elements
+   affine=a[3]===0&&a[7]===0&&a[11]===0&&a[15]===1
+  }
   const x=xyz[k],y=xyz[k+1],z=xyz[k+2]
-  const d=1/(a[3]*x+a[7]*y+a[11]*z+a[15])
+  const d=affine?1:1/(a[3]*x+a[7]*y+a[11]*z+a[15])
   world[k]=(a[0]*x+a[4]*y+a[8]*z+a[12])*d
   world[k+1]=(a[1]*x+a[5]*y+a[9]*z+a[13])*d
   world[k+2]=(a[2]*x+a[6]*y+a[10]*z+a[14])*d

@@ -8,8 +8,8 @@ export const W=448,H=324,N=W*H,X=i=>i%W,Y=i=>i/W|0
 const {max,min,sin,cos,hypot,abs,floor,round}=Math,unit=x=>max(0,min(1,x)),mix=(a,b,t)=>a+(b-a)*t
 const names=['草甸','阔叶林','稀树草原','沙丘','红岩荒漠','针叶林','雪原','高山裸岩','湿地','沙滩','棕榈林','绿洲','水域']
 const strata=['花岗岩','砂岩','页岩','玄武岩']
-export function create(seed,warm=110,source=null){
-const W=source?.width??448,H=source?.height??324,N=W*H,X=i=>i%W,Y=i=>i/W|0
+export function create(seed,warm=110,source=null,height=324){
+const W=source?.width??448,H=source?.height??height,N=W*H,X=i=>i%W,Y=i=>i/W|0
 seed=seed>>>0
 const S={W,H,N,X,Y,seed,t:0,air:N*.23,nearChanges:0,farUpdates:0,crossWater:0,crossSed:0,hiddenWear:0,farGrowth:0,animals:[],dx:0,dy:0}
 const arr=()=>new Float64Array(N)

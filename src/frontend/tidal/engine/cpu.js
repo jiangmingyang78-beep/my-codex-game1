@@ -3,6 +3,9 @@ import {packet} from './packet.js'
 import {weld,dense} from './weld.js'
 import {groundLayer} from './groundLayer.js'
 import * as T from 'three'
+// Sample Three's own transfer function once for each byte.
+export const linearByte=Float64Array.from({length:256},(_,i)=>new T.Color(i*0x010101).r)
+export function fastRGB(){return T.ColorManagement.enabled&&T.ColorManagement.workingColorSpace===T.LinearSRGBColorSpace}
 export function software(cv,gl){
 const queue=gl?packet(gl):null
 // Every frame is produced in CPU memory and uploaded with putImageData.
@@ -119,6 +122,21 @@ function wall(arr,neighbour,y,dy,u,v){
  if(arr[a+13]-arr[a+5]*.5>y-dy+1e-5||top<=y-dy)return Infinity
  return Math.ceil(Math.max(vertices[u*3+1],vertices[v*3+1])+(y+dy-top)*m[5]*h*.5)+2
 }
+// Each pair along the depth axis shares its x/y terms. Keep the same
+// addition order and Float32 boundary as project(), including sheared boxes.
+function boxVertices(x,y,z,dx,dy,dz,skew){
+ const z0=z-dz,z1=z+dz
+ for(let t=0;t<4;t++){
+  const u=x+(t&1?dx:-dx)+(t&2?1:-1)*skew*.5,v=y+(t&2?dy:-dy)
+  const px=m[0]*u+m[4]*v,py=1-m[1]*u-m[5]*v,pz=m[2]*u+m[6]*v,i=t*3
+  vertices[i]=(px+m[8]*z0+m[12]+1)*w*.5
+  vertices[i+1]=(py-m[9]*z0-m[13])*h*.5
+  vertices[i+2]=pz+m[10]*z0+m[14]
+  vertices[i+12]=(px+m[8]*z1+m[12]+1)*w*.5
+  vertices[i+13]=(py-m[9]*z1-m[13])*h*.5
+  vertices[i+14]=pz+m[10]*z1+m[14]
+ }
+}
 let groundCache
 function boxes(o,pass=0){
 let ordinal=0,cellID=0
@@ -130,12 +148,15 @@ if(queue&&pass===1){
  if(i>1&&terrain.ground[i-2])queue.endTile()
  if(terrain.ground[i]&&arr[i*16]<1.004&&i+1<o.count){
   const {W,columns}=terrain,cell=cellID-1
+  if(queue.moving())queue.tile(cell,arr,cs,i,0,0)
+  else{
   const elevation=id=>{
    const a=(columns[id]-1)*16
    return a>=0&&arr[a]<1.004?arr[a+13]+arr[a+5]*.5:-Infinity
   }
   const side=elevation(cell+(m[2]>0?-1:1)),front=elevation(cell+(m[10]>0?W:-W))
   if(queue.tile(cell,arr,cs,i,side,front)){i++;continue}
+  }
  }
 }
 if(pass){
@@ -147,7 +168,7 @@ if(dx<.001||dy<.001||dz<.001)continue
 if(Math.abs(m[0]*x+m[4]*y+m[8]*z+m[12])>1.02+Math.abs(m[0]*dx)+Math.abs(m[8]*dz)||Math.abs(m[1]*x+m[5]*y+m[9]*z+m[13])>1.02+Math.abs(m[5]*dy)+Math.abs(m[1]*dx)+Math.abs(m[9]*dz))continue
 if(queue)queue.group(cellID*100000+(i-terrain.columns[cellID-1]+1))
 if(cs)co.fromArray(cs,i*3);else co.copy(o.material.color)
-for(let t=0;t<8;t++)project(3*t,x+(t&1?dx:-dx)+(t&2?1:-1)*arr[a+4]*.5,y+(t&2?dy:-dy),z+(t&4?dz:-dz))
+boxVertices(x,y,z,dx,dy,dz,arr[a+4])
 const base=terrain?.ground[i]||terrain?.ground[i-1]
 slot=base&&ordinal<4096&&dx<.504?6*ordinal++:-1
 // The solid column cap lies inside its wider turf slab. Fog has equal widths and must keep its cap.
@@ -298,8 +319,12 @@ if(queue)queue.group(-1)
 if(sheet)sheet((a,b,c,pigment,light,cell)=>{
  if(queue)queue.water(cell)
  project(0,a.x,a.z,-a.y);project(3,b.x,b.z,-b.y);project(6,c.x,c.z,-c.y)
- co.setHex(pigment);tri(0,3,6,color(co,light))
-})
+ if(fastRGB()){
+  const v=Math.floor(pigment)
+  co.r=linearByte[v>>16&255];co.g=linearByte[v>>8&255];co.b=linearByte[v&255]
+ }else co.setHex(pigment)
+ tri(0,3,6,color(co,light))
+},queue?m:null)
 scene.traverseVisible(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.material.depthTest)mesh(o)})
 if(queue){if(active){active.visible=true;active.traverseVisible(o=>{if(o.isMesh)mesh(o)})}queue.finish(w,h,animate,stampTime);return}
 if(active){

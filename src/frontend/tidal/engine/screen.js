@@ -1,5 +1,5 @@
 // Worker is an opt-in laboratory surface. CPU is still the normal entry.
-export function screen(cv,stats){
+export function screen(cv,stats,small=false){
  if(!cv.transferControlToOffscreen||!globalThis.Worker||!globalThis.OffscreenCanvas)return null
  const test=new OffscreenCanvas(1,1).getContext('webgl2')
  if(!test)return null
@@ -32,7 +32,7 @@ export function screen(cv,stats){
  worker.postMessage({canvas,stats},[canvas])
  return {first,failure,stop(){if(!failed)worker.postMessage({stop:true})},send(array,count,w,h,animate,stamp,model){
   if(failed)return
-  worker.postMessage({array,count,w,h,animate,stamp,...model},[array.buffer,model.indices.buffer,model.positions.buffer])
+  worker.postMessage({array,count,w,h,animate,stamp,small,...model},[array.buffer,model.indices.buffer,model.positions.buffer])
   return pool.pop()
  }}
 }

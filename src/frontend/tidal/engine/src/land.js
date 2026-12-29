@@ -7,9 +7,10 @@ export function blocks(w, actors, landscape=false) {
   let n = 0
   used.fill(0)
   function mark(x,y,r){
-    const left=Math.max(0,Math.round(x)-r),right=Math.min(w.N-1,Math.round(x)+r)
-    const end=Math.min(w.H-1,Math.round(y)+r)
-    for(let row=Math.max(0,Math.round(y)-r);row<=end;row++){
+    x=Math.round(x);y=Math.round(y)
+    const left=Math.max(0,x-r),right=Math.min(w.N-1,x+r)
+    const end=Math.min(w.H-1,y+r)
+    for(let row=Math.max(0,y-r);row<=end;row++){
       for(let i=row*w.N+left;i<=row*w.N+right;i++)if(!used[i]){
         used[i]=1
         cells[n++]=i

@@ -75,9 +75,25 @@ onmessage=({data})=>{
   activate()
   frame=0;deadline=0;paint(1);postMessage({ready:true});return
  }
+ if(data.cut){
+  // Present only the destination camera, immediately. Ease the surviving
+  // models through the remainder of this tick, including the staging lead.
+  if(frame)cancelAnimationFrame(frame)
+  activate()
+  deadline=data.stamp-performance.timeOrigin+data.cut
+  start=performance.now()
+  until=start+8.15
+  finished=deadline<=start
+  paint(finished?1:0)
+  frame=finished?0:requestAnimationFrame(tick)
+  return
+ }
  if(!frame){
   // No running interval to finish after idle or a discontinuity.
   activate()
+  // After a cut there is no earlier pose left to present.
+  // Start on the first refresh and return to normal staging next tick.
+  if(data.small){start-=32}
   frame=requestAnimationFrame(tick)
  }
 }

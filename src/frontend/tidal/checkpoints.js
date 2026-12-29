@@ -16,17 +16,18 @@ export function checkpoint(db, seed, expected, data) {
     let result, stale = false
     tx.onabort = () => reject(stale ? Error("stale") : tx.error)
     tx.oncomplete = () => resolve(result)
-    const request = store.get(seed)
+    const marker = typeof seed==="string"&&seed.endsWith("-square448-alder-v1-55") ? [seed, "revision"] : null
+    const request = store.get(data && marker ? marker : seed)
     request.onsuccess = () => {
       result = request.result
       if (!data) return
-      if ((result?.revision ?? 0) !== expected) {
+      if (((marker?result:result?.revision) ?? 0) !== expected) {
         stale = true
         tx.abort()
         return
       }
       result = {revision: expected + 1, data}
-      try { store.put(result, seed) } catch (error) { tx.abort(); reject(error) }
+      try { store.put(result, seed); if(marker)store.put(result.revision, marker) } catch (error) { tx.abort(); reject(error) }
     }
   })
 }

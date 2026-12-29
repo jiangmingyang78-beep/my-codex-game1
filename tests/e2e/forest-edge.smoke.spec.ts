@@ -139,3 +139,32 @@ for (const phase of ["startup", "runtime"]) {
     expect(new URL(page.url()).searchParams.has("lab")).toBe(false);
   });
 }
+
+test("Alder tracks wildlife and restores a separate square valley", async ({ page }) => {
+  await page.goto("./forest-edge.html?size=448&seed=6047&density=55&lab=worker");
+  await ready(page);
+  await page.locator("#watch").click();
+  await expect(page.locator("#track")).toContainText("Tracking");
+  await page.locator("#pause").click();
+  const clock = await page.locator("#clock").innerText();
+  await page.locator("#options").click();
+  await page.locator("#save").click();
+  await expect(page.locator("#result")).toContainText("Saved", { timeout: 15000 });
+  const keys = await page.evaluate(() => new Promise<IDBValidKey[]>((resolve, reject) => {
+    const open = indexedDB.open("emberwood:tidal:2.4");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const read = open.result.transaction("valleys").objectStore("valleys").getAllKeys();
+      read.onsuccess = () => { resolve(read.result); open.result.close(); };
+      read.onerror = () => reject(read.error);
+    };
+  }));
+  const key = "6047-448-square448-alder-v1-55";
+  expect(keys).toContain(key);
+  expect(keys).toContainEqual([key, "revision"]);
+  expect(keys).not.toContain("6047-448");
+  await page.goto("./forest-edge.html?size=448&density=55");
+  await ready(page);
+  await expect(page.locator("#pause")).toHaveText("Resume");
+  await expect(page.locator("#clock")).toHaveText(clock);
+});

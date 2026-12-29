@@ -34,17 +34,21 @@ export function attach(S,store){
  P.imprint=i=>P.live.get(S.chunk[i])?.marks[3*index(i)]||0
  function wanted(){
   let live=[],warm=new Set()
-  for(let c of chunks){
+  // The three projections are invariant across chunks. Reject distant
+  // rectangles on each axis before computing the exact Euclidean distance.
+  const targets=animals.map((a,n)=>{
+   const x=a.i%S.W,y=a.i/S.W|0
+   const v=a.path[Math.min(a.path.length-1,n===2?11:6)]
+   const steps=a.i===a.prev?0:n===2?12:6
+   const px=v===undefined?x+steps*Math.cos(a.angle):v%S.W
+   const py=v===undefined?y+steps*Math.sin(a.angle):v/S.W|0
+   return {x,y,px,py}
+  })
+  for(const c of chunks){
    let closest=Infinity,forecast=Infinity
-   for(let [n,a] of animals.entries()){
-    let x=a.i%S.W,y=a.i/S.W|0
-    closest=Math.min(closest,distance(c,x,y))
-    // Use a planned destination when available. Otherwise extrapolate the most recent motion.
-    let v=a.path[Math.min(a.path.length-1,n===2?11:6)]
-    let steps=a.i===a.prev?0:n===2?12:6
-    let px=v===undefined?x+steps*Math.cos(a.angle):v%S.W
-    let py=v===undefined?y+steps*Math.sin(a.angle):v/S.W|0
-    forecast=Math.min(forecast,distance(c,px,py))
+   for(const {x,y,px,py} of targets){
+    if(x>c.x-21&&x<c.x+36&&y>c.y-21&&y<c.y+36)closest=Math.min(closest,distance(c,x,y))
+    if(px>c.x-15&&px<c.x+30&&py>c.y-15&&py<c.y+30)forecast=Math.min(forecast,distance(c,px,py))
    }
    if(closest<(P.live.has(c.id)?19:14)&&c.cells.some(i=>S.seen[i]))live.push([c.id,closest])
    else if(closest<21||forecast<15)warm.add(c.id)

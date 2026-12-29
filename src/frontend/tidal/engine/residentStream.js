@@ -25,7 +25,13 @@ export function residentStream(gl,program){
   store.length=n
   if(first<end){
    gl.bufferSubData(gl.ARRAY_BUFFER,first*4,bits,first,end-first)
-   store.last.set(bits.subarray(first,end),first)
+   // Two changed ends imply a full transfer. Skip mirroring a stream
+   // which changes edge to edge. Rebuild its comparison copy once
+   // the leading words repeat, even if the camera is stationary.
+   if(!first&&end===n&&store.head!==bits[0]){
+    store.head=bits[0]
+    store.length=0
+   }else store.last.set(bits.subarray(first,end),first)
   }
   return (end-first)*4
  }
@@ -42,36 +48,39 @@ export function residentStream(gl,program){
   }else gl.bindTexture(gl.TEXTURE_2D,slot.texture)
   if(nv)gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2048,rows,gl.RGBA,gl.FLOAT,positions)
  }
- function stage(data,n,{positions,indices,meshes,nf,nv}){
+ function stage(data,n,{solid=0,positions,indices,meshes,nf,nv}){
   const slot=active===slots[0]?slots[1]:slots[0]
   vertices(slot,positions,nv)
   gl.bindTexture(gl.TEXTURE_2D,active.texture)
-  slot.bytes=put(slot.raw,data,n*20)+put(slot.faces,indices,nf)+32768*Math.ceil(nv/8192)
+  slot.bytes=put(slot.raw,data,n*20-solid*9)+put(slot.faces,indices,nf)+32768*Math.ceil(nv/8192)
   let used=0
-  function range(isModel,start,end){
+  function range(isModel,start,end,ground=false){
    if(start>=end)return
    const part=slot.vaos[used++]??={vao:gl.createVertexArray()}
    part.count=end-start
-   if(part.model===isModel&&part.start===start)return
+   const stride=isModel?16:ground?44:80
+   const offset=stride*start-(isModel||ground?0:solid*36)
+   if(part.model===isModel&&part.stride===stride&&part.offset===offset)return
    const layoutChanged=part.model!==isModel
-   part.model=isModel;part.start=start
+   part.model=isModel;part.stride=stride;part.offset=offset
    gl.bindVertexArray(part.vao)
-   const stride=isModel?16:80
+
    gl.bindBuffer(gl.ARRAY_BUFFER,isModel?slot.faces.buffer:slot.raw.buffer)
    if(layoutChanged)for(let i=0;i<9;i++)gl.disableVertexAttribArray(i)
    function attr(i,offset,size,type){
     if(layoutChanged){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1)}
-    gl.vertexAttribPointer(i,size,type,i===3,stride,stride*start+offset)
+    gl.vertexAttribPointer(i,size,type,i===3,stride,part.offset+offset)
    }
    if(isModel){
     attr(8,0,3,gl.UNSIGNED_INT)
     attr(3,12,4,gl.UNSIGNED_BYTE)
    }else{
-    for(const [i,k] of [0,3,6,9,10,11,14,17].entries())
+    for(const [i,k] of (ground?[0,3,6,9,10,0,3,6]:[0,3,6,9,10,11,14,17]).entries())
      attr(i,k*4,i===3?4:i===4?1:3,i===3?gl.UNSIGNED_BYTE:gl.FLOAT)
    }
   }
-  let cursor=0
+  range(false,0,solid,true)
+  let cursor=solid
   for(let k=0;k<meshes.length;k++){
    const {offset,start}=meshes[k]
    range(false,cursor,offset)
