@@ -133,7 +133,12 @@ export type AppendResult =
 
 export type LoadResult =
   | { ok: true; events: readonly ChronicleEvent[]; facts: WorldFacts }
-  | { ok: false; reason: "corrupt" | "unavailable"; detail: string; raw: string | null };
+  | {
+      ok: false;
+      reason: "invalid" | "corrupt" | "unavailable";
+      detail: string;
+      raw: string | null;
+    };
 
 export interface Chronicle {
   load(worldId: string): Promise<LoadResult>;

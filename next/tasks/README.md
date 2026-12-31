@@ -24,6 +24,8 @@ Not authorized: marking it ready, merging, deploying, deleting, or manually
 triggering or rerunning CI.
 ```
 
+Some cards end with **Add to the dispatch prompt**. Paste those lines with the template. A card grants nothing by itself, so they count only when they are in the prompt.
+
 Paste this to a different model for review.
 
 ```text
