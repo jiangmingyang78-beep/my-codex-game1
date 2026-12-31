@@ -20,7 +20,7 @@ The light around a fire is the safe area. Staying is safe but poor. Walking into
 | Card | Result | Acceptance |
 | --- | --- | --- |
 | 1.1 **strong** | Port the fury-survivors combat core and remove its 15-minute ending | 100 bot runs with different seeds all end in defeat. The same seed gives the same run. |
-| 1.2 | Snow map from the atlas, obstacles, fire light and fuel | Leaving the light has a clear risk and reward. Nothing walks through walls. |
+| 1.2 | Snow map from the atlas, obstacles, fire light and fuel. Fresh water is frozen and can be walked on. The sea blocks. | Leaving the light has a clear risk and reward. Nothing walks through walls. A test walks from the camp to the lighthouse with the obstacles in place. |
 | 1.3 | 6 weapons, 12 upgrades, the 7 protected animals plus `cinder_husk`, 2 bosses | Every protected animal can be fought and drops loot |
 | 1.4 | Pixel art, hit feedback, touch controls | 60 fps with 300 enemies on the owner's computer |
 | 1.5 | Progress between runs, written to the chronicle | Fall, see results, spend and start again |
@@ -35,7 +35,7 @@ The light around a fire is the safe area. Staying is safe but poor. Walking into
 | 2.1 **strong** | 128×128×32 voxel map, split into chunks | Digging and placing cause no visible stutter. Save and load give the same map. |
 | 2.2 | Character, oblique camera, see-through walls and trees | The character is always visible, including indoors |
 | 2.3 | Clock, stamina, inventory, 8 crops | One full season can be played |
-| 2.4 | Gathering, crafting, 12 buildings | Everything is placed by pointing, never by typing coordinates |
+| 2.4 | Gathering, crafting, 12 buildings, one of them a bridge. Fresh water blocks until the player bridges it. The sea blocks. | Everything is placed by pointing, never by typing coordinates. A test shows the camp cannot reach the lighthouse on foot before bridging and can after. |
 | 2.5 | 3 residents with needs and jobs | Residents carry, water and cook without help |
 | 2.6 | Choices for canal, mill, grove and hearth | Each choice changes the map and is written to the chronicle |
 | 2.7 | One ruin and a few night attacks | Farming and building progress never requires combat |
