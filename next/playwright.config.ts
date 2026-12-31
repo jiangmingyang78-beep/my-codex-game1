@@ -1,15 +1,11 @@
-import { readdirSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// Card 0.3 adds the first e2e/*.dev.spec.ts. Until one exists, the dev
-// project is omitted entirely so an empty dev project cannot fail the run.
-// This is scoped to dev only: the built project is always present, so an
-// empty built project still fails. As soon as a dev spec file appears, the
-// dev project and its dev server are included automatically.
-const hasDevSpecs = readdirSync(new URL("./e2e", import.meta.url)).some((name) =>
-  name.endsWith(".dev.spec.ts"),
-);
-
+// Two static projects. Card 0.3 adds the first e2e/*.dev.spec.ts; until
+// then the dev project simply matches no tests, which Playwright does not
+// fail (only a run selecting zero tests overall errors). Declaring both
+// projects unconditionally also means dev specs in subdirectories are
+// picked up, not silently skipped. Both web servers therefore always
+// start; the dev server is idle until 0.3.
 const builtPort = 4173;
 const devPort = 5173;
 
@@ -26,15 +22,11 @@ export default defineConfig({
       testIgnore: /.*\.dev\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${builtPort}` },
     },
-    ...(hasDevSpecs
-      ? [
-          {
-            name: "dev",
-            testMatch: /.*\.dev\.spec\.ts/,
-            use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${devPort}` },
-          },
-        ]
-      : []),
+    {
+      name: "dev",
+      testMatch: /.*\.dev\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://127.0.0.1:${devPort}` },
+    },
   ],
   webServer: [
     {
@@ -47,15 +39,11 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
-    ...(hasDevSpecs
-      ? [
-          {
-            command: `pnpm dev --host 127.0.0.1 --port ${devPort} --strictPort`,
-            url: `http://127.0.0.1:${devPort}`,
-            reuseExistingServer: !process.env.CI,
-            timeout: 120_000,
-          },
-        ]
-      : []),
+    {
+      command: `pnpm dev --host 127.0.0.1 --port ${devPort} --strictPort`,
+      url: `http://127.0.0.1:${devPort}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
   ],
 });

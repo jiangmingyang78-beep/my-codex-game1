@@ -1,1 +1,19 @@
-{"compilerOptions":{"allowJs":false,"lib":["ES2023"],"types":[]},"exclude":["node_modules","shared/platform","**/*.test.ts"],"extends":"./tsconfig.json","include":["shared/**/*.ts","*/sim/**/*.ts"]}
+{
+  "compilerOptions": {
+    "allowJs": false,
+    "lib": [
+      "ES2023"
+    ],
+    "types": []
+  },
+  "exclude": [
+    "node_modules",
+    "shared/platform",
+    "**/*.test.ts"
+  ],
+  "extends": "./tsconfig.json",
+  "include": [
+    "shared/**/*.ts",
+    "*/sim/**/*.ts"
+  ]
+}

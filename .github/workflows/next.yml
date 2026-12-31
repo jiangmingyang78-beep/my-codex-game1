@@ -43,4 +43,4 @@ jobs:
         with:
           name: next-test-results-${{ github.run_attempt }}
           path: next/test-results/
-          if-no-files-found: ignore
+          if-no-files-found: warn

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 const pages = [
@@ -55,14 +56,35 @@ for (const viewport of viewports) {
         }
       }
 
-      const scroll = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        scrollHeight: document.documentElement.scrollHeight,
-        innerWidth: window.innerWidth,
-        innerHeight: window.innerHeight,
-      }));
-      expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.innerWidth);
-      expect(scroll.scrollHeight).toBeLessThanOrEqual(scroll.innerHeight);
+      await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "data:,");
+
+      // No scrolling, measured on element rects: overflow:hidden clamps
+      // documentElement.scrollHeight to the viewport, so that alone
+      // cannot detect content clipped outside it.
+      const fit = await page.evaluate(() => {
+        const rects = [...document.querySelectorAll("main#game, main#game *")].map(
+          (element) => {
+            const rect = element.getBoundingClientRect();
+            return { top: rect.top, left: rect.left, bottom: rect.bottom, right: rect.right };
+          },
+        );
+        return {
+          rects,
+          bodyScrollWidth: document.body.scrollWidth,
+          bodyScrollHeight: document.body.scrollHeight,
+          innerWidth: window.innerWidth,
+          innerHeight: window.innerHeight,
+        };
+      });
+      expect(fit.rects.length).toBeGreaterThan(0);
+      for (const rect of fit.rects) {
+        expect(rect.top).toBeGreaterThanOrEqual(-0.5);
+        expect(rect.left).toBeGreaterThanOrEqual(-0.5);
+        expect(rect.bottom).toBeLessThanOrEqual(fit.innerHeight + 0.5);
+        expect(rect.right).toBeLessThanOrEqual(fit.innerWidth + 0.5);
+      }
+      expect(fit.bodyScrollWidth).toBeLessThanOrEqual(fit.innerWidth);
+      expect(fit.bodyScrollHeight).toBeLessThanOrEqual(fit.innerHeight);
 
       expect(errors).toEqual([]);
 
@@ -80,3 +102,37 @@ for (const viewport of viewports) {
     });
   }
 }
+
+// vite.config.ts sets base: "./" so the build works from a subpath.
+// Serving from the preview root would hide a base: "/" regression, so
+// assert on the built HTML itself.
+test("built pages reference assets with relative paths", () => {
+  for (const pageInfo of pages) {
+    const file = pageInfo.name === "index" ? "index.html" : `${pageInfo.name}.html`;
+    const html = readFileSync(new URL(`../dist/${file}`, import.meta.url), "utf8");
+    const assetRefs = [...html.matchAll(/(?:src|href)="([^"]*assets\/[^"]*)"/g)].map(
+      (match) => match[1],
+    );
+    expect(assetRefs.length).toBeGreaterThan(0);
+    for (const ref of assetRefs) {
+      expect(ref).toMatch(/^\.\/assets\//);
+    }
+  }
+});
+
+// Acceptance 6 is vacuous until card 0.4 loads the engines on their own
+// pages (positive assertions belong there). Until then, prove the
+// fingerprints still match the installed engine bundles, so the absence
+// guard cannot silently degrade into a no-op.
+test("engine fingerprints match the installed bundles", () => {
+  const phaser = readFileSync(
+    new URL("../node_modules/phaser/dist/phaser.esm.min.js", import.meta.url),
+    "utf8",
+  );
+  const three = readFileSync(
+    new URL("../node_modules/three/build/three.module.min.js", import.meta.url),
+    "utf8",
+  );
+  expect(PHASER_MARKER.test(phaser)).toBe(true);
+  expect(THREE_MARKER.test(three)).toBe(true);
+});
