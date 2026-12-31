@@ -7,8 +7,8 @@
 
 | 变更范围 | 无标签 | 带 `full-e2e` |
 | --- | --- | --- |
-| `src/frontend/src/` 下的 `survival/**`、`adapters/**`、`timeline/**`，或任意层级的 `*.html` | 运行 | 运行 |
-| 其他命中 `browser` 的改动，如测试或工作流 | 跳过 | 运行 |
+| `src/frontend/src/**`、`src/frontend/**/*.html` 或 `tests/e2e/**` | 运行 | 运行 |
+| 其他命中 `browser` 的改动，如工作流或依赖清单 | 跳过 | 运行 |
 | 两个过滤器均明确为 false，如仅修改文档 | 跳过 | 跳过 |
 | 至少 3,000 个文件或缺少迁移过滤结果 | 运行 | 运行 |
 
