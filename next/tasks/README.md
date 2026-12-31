@@ -1,6 +1,6 @@
 # Task cards
 
-Order: 0.1 first. Then 0.2 and 0.3 can run at the same time. 0.4 needs 0.2.
+Order: 0.1 first. Then 0.2 and 0.3 can run at the same time. 0.4 needs 0.2. The M1 cards, 1.1 to 1.6, run one after another.
 
 Each card is one branch and one PR. Paste this to the model. Fill in the card and the full SHA of the `main` commit to start from.
 
