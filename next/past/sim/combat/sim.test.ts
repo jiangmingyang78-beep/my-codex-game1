@@ -86,8 +86,13 @@ describe("weapons and enemies", () => {
     const { sim, state, ctx } = setup();
     state.weapons = [];
     const enemy = place(ctx, type, 120);
-    for (let i = 0; i < 900 && state.hero.hp === state.hero.maxHp; i++) sim.step(state, [], STEP);
-    expect(state.hero.hp).toBeLessThan(state.hero.maxHp);
+    let hurt = 0;
+    for (let i = 0; i < 900 && hurt === 0; i++) {
+      sim.step(state, [], STEP);
+      hurt = state.events.find((event) => event.type === "hurt")?.amount ?? 0;
+    }
+    // A creature whose damage were 0 would still land the minimum-damage floor.
+    expect(hurt).toBeGreaterThan(pastContent.rules.combat.minDamage);
     makeImmortal(state);
     state.weapons = [newWeapon("throwing_daggers", 5)];
     for (let i = 0; i < 1800 && !enemy.dead; i++) sim.step(state, [], STEP);
