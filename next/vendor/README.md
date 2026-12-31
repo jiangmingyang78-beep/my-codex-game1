@@ -25,3 +25,19 @@ When source is copied into `vendor/<name>/`, record for each entry:
     capture call is wrapped in try/catch with an explanatory comment:
     synthetic pointers (tests) may not be capturable, and dragging must
     still work when capture fails.
+
+## fury-survivors
+
+Source: https://github.com/leinstay/fury-survivors, commit `05ba43309c60da52f64f6cc1b90a236a56db74d7`, MIT. The licence is in [fury-survivors/LICENSE](fury-survivors/LICENSE).
+
+Ported to TypeScript in `past/sim/combat/`, with numbers in `past/data/`. No art, text or audio was copied.
+
+| Here | From |
+| --- | --- |
+| `sim.ts`, `damage.ts`, `shots.ts`, `spawn.ts` | `src/core/sim.js` |
+| `director.ts` | `src/core/director.js`, `src/data/stages/forest.js` |
+| `grid.ts`, `stats.ts`, `progress.ts` | `src/core/grid.js`, `stats.js`, `upgrades.js` |
+| `slash.ts`, `weapons.ts` | `src/behaviors/weapons/` |
+| `enemies.ts`, `boss.ts` | `src/behaviors/enemies/` |
+
+The enemies, bosses and their names are Emberwood's. Their numbers are based on the source. Changes: the run has no 15-minute ending, enemy speed rises without limit after the timeline, obstacles stop bodies, and co-op, evolutions, chests, unique items, the reaper, status effects and props are left out.

@@ -1,0 +1,9 @@
+{
+  "lin_tinder": {
+    "weapon": "blade_arc",
+    "stats": {
+      "maxHp": 120, "attack": 1, "magic": 0.85, "speed": 100, "crit": 0.05, "critDmg": 0,
+      "area": 1, "duration": 1, "pickup": 1, "haste": 1, "resistance": 0.1, "regen": 0.25, "xpGain": 1
+    }
+  }
+}
