@@ -81,9 +81,20 @@ export function createChronicle(storage: StoragePort): Chronicle {
 
     async append(worldId, drafts): Promise<AppendResult> {
       if (!isWorldId(worldId)) return failure("invalid", "malformed world id");
-      // Checked and copied before the first await, so later changes to the caller's objects are ignored.
-      const bad = Array.isArray(drafts) ? drafts.findIndex((draft) => !isDraft(draft)) : 0;
-      const batch: ChronicleDraft[] = bad < 0 ? JSON.parse(JSON.stringify(drafts)) : [];
+      // Copied before the first await, and the copy is checked as well as the
+      // caller's objects: a getter could otherwise pass validation with one
+      // value and serialize another, invalid one into storage.
+      let batch: ChronicleDraft[] = [];
+      let bad = Array.isArray(drafts) ? drafts.findIndex((draft) => !isDraft(draft)) : 0;
+      if (bad < 0) {
+        try {
+          batch = JSON.parse(JSON.stringify(drafts));
+          bad = batch.findIndex((draft) => !isDraft(draft));
+        } catch {
+          batch = [];
+          bad = 0;
+        }
+      }
 
       for (let attempt = 1; attempt <= MAX_WRITES; attempt++) {
         const stored = await readStored(storage, worldId);

@@ -110,6 +110,25 @@ describe("load and append", () => {
     await pending;
     expect((await loaded()).facts.knowledge).toEqual(["first"]);
   });
+
+  it("rejects a getter draft whose serialized value differs from the validated one", async () => {
+    let reads = 0;
+    const entry = {
+      key: "a",
+      at: 1,
+      body: {
+        type: "past.knowledge_found" as const,
+        get knowledgeId() {
+          reads++;
+          return reads === 1 ? "good_id" : "BAD ID!!";
+        },
+      },
+    };
+    const { storage: counted, calls } = counting(storage);
+    expect(await append([entry], counted)).toMatchObject({ ok: false, reason: "invalid" });
+    expect(calls.write).toBe(0);
+    expect((await loaded()).events).toEqual([]);
+  });
 });
 
 describe("repeats and conflicts", () => {
