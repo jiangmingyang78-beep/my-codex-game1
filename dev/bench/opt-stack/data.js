@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798218494714,
+  "lastUpdate": 1798698898428,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2573,6 +2573,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.25412599999981467,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2c10fac9c5e4b9884c1b9a48a8ee19a9a0a79907",
+          "message": "Merge pull request #179 from jiangmingyang78-beep/work/0.1-workspace\n\nCard 0.1: next/ workspace, pages and checks",
+          "timestamp": "2026-12-31T01:08:45-05:00",
+          "tree_id": "a19a5eda2f37282dd26cb730dcc5647ba50949e8",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/2c10fac9c5e4b9884c1b9a48a8ee19a9a0a79907"
+        },
+        "date": 1798698897630,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.126953125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2260150000000749,
             "unit": "ms"
           }
         ]
