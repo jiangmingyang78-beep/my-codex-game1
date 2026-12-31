@@ -48,7 +48,7 @@ Someone other than the author, or a different model, reviews each card before me
 
 Keys start with `emberwood:next:`. Never change or clear the old game's saves. Only card 5.1 may read them, to offer a download. Never delete or overwrite a save that cannot be read. Keep the original text and tell the player. A build must reject an incompatible save.
 
-The [development saves decision](../docs/OWNER_DECISIONS.md#development-builds-and-saves) requires no compatibility between builds. Whether the chronicle should be an exception is an open owner decision. Until it is made, do not add migrations or promise compatibility.
+The [development saves decision](../docs/OWNER_DECISIONS.md#development-builds-and-saves) requires no compatibility between builds. The chronicle follows the [owner's retention decision](../docs/OWNER_DECISIONS.md#three-era-rebuild): before M4 it is not retained and may break between milestones, so do not add migrations or promise compatibility; from M4 onward it is retained, with the format frozen or migrated and incompatible saves rejected, never overwritten.
 
 ## Story rules
 

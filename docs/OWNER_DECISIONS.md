@@ -27,13 +27,15 @@ Apply each outcome to its stated scope. A retained mechanism keeps its applicabl
 
 The owner replied “1明确同意，2明确同意，3用斜补充体素”.
 
-Recorded as follows. The owner has not yet confirmed this wording.
+Recorded as follows. The owner confirmed this wording is accurate on 2026-12-30.
 
 1. Adventure, Survival and the Tidal interface retire at milestone M5 of the [rebuild roadmap](../next/ROADMAP.md). Eternal folds into the Past.
 2. `next/` uses shorter rules. The constitution, licences, tests and independent review still apply. The old handoff process and legacy code gates do not apply there. The owner agreed to this principle before [the rule text](../next/AGENTS.md) was written.
 3. The Present uses bright voxels seen from an oblique camera above. “斜补充体素” is read as the proposed oblique voxel view.
 
 The agent added these safeguards, which were not part of the questions. Until M5 current entries, saves and loadouts stay protected, and each removal is a separate PR. Nothing here authorizes merging, releasing, deploying or deleting saves.
+
+**Chronicle retention (owner, 2026-12-30).** “M4 之前不保留，M4 后改保留，现在还是开发阶段” — before M4 the chronicle is not retained and may break between milestones, with no migration or compatibility promise. From M4 onward it is retained: the format is frozen or migrated, and an incompatible save is rejected, never overwritten.
 
 ### Tidal animal models
 
