@@ -5,6 +5,8 @@ import {
   Biome,
   LANDMARKS,
   type LandmarkId,
+  REGION,
+  SCALE,
   Surface,
 } from "../../shared/contracts";
 import { cellToPresentBlock, presentBlockToCell } from "../../shared/coords";
@@ -131,13 +133,30 @@ async function start(): Promise<void> {
   // neighbour is lower): far fewer triangles than 16k instanced boxes,
   // which matters on software rendering and low-end phones.
   const size = PRESENT_SIZE_BLOCKS;
-  const levels = new Uint8Array(size * size);
+  // Draw-only terrain beyond REGION. The lighthouse sits near the east
+  // edge, so at some headings much of the view past it was empty sky
+  // below the horizon. This margin (in blocks) covers the camera frustum
+  // ground footprint at 844x390 and 1280x720 from the lighthouse at all
+  // four headings, and no more: camera distance 46, pitch 50 degrees,
+  // fov 50, so the far ground edge is about 46 blocks past the target
+  // and the widest side extent about 70 blocks at the far corners.
+  // Beyond-region blocks convert manually through REGION/SCALE because
+  // presentBlockToCell rightly throws outside REGION. Walking rules and
+  // limits are unchanged: this terrain is never walkable or simulated.
+  const margin = 56;
+  const extSize = size + margin * 2;
+  const levels = new Uint8Array(extSize * extSize);
   const colors: THREE.Color[] = [];
-  for (let blockY = 0; blockY < size; blockY++) {
-    for (let blockX = 0; blockX < size; blockX++) {
-      const cell = presentBlockToCell({ x: blockX, y: blockY });
+  for (let blockY = -margin; blockY < size + margin; blockY++) {
+    for (let blockX = -margin; blockX < size + margin; blockX++) {
+      const cell = {
+        x: REGION.x + Math.floor(blockX / SCALE.presentBlocks),
+        y: REGION.y + Math.floor(blockY / SCALE.presentBlocks),
+      };
       const index = cellIndex(cell);
-      levels[blockY * size + blockX] = groundLevel(atlas.heightCm[index]);
+      levels[(blockY + margin) * extSize + (blockX + margin)] = groundLevel(
+        atlas.heightCm[index],
+      );
       colors.push(blockColor(atlas, index));
     }
   }
@@ -162,10 +181,10 @@ async function start(): Promise<void> {
   const freshMarks: { x: number; y: number; level: number }[] = [];
   const seaMarks: { x: number; y: number; level: number }[] = [];
   const treeMarks: { x: number; y: number; level: number }[] = [];
-  for (let blockY = 0; blockY < size; blockY++) {
-    for (let blockX = 0; blockX < size; blockX++) {
-      const level = levels[blockY * size + blockX];
-      const color = colors[blockY * size + blockX];
+  for (let blockY = -margin; blockY < size + margin; blockY++) {
+    for (let blockX = -margin; blockX < size + margin; blockX++) {
+      const level = levels[(blockY + margin) * extSize + (blockX + margin)];
+      const color = colors[(blockY + margin) * extSize + (blockX + margin)];
       const x0 = blockX;
       const x1 = blockX + 1;
       const z0 = blockY;
@@ -186,7 +205,9 @@ async function start(): Promise<void> {
         const nx = blockX + neighbour.dx;
         const ny = blockY + neighbour.dy;
         const neighbourLevel =
-          nx < 0 || ny < 0 || nx >= size || ny >= size ? 0 : levels[ny * size + nx];
+          nx < -margin || ny < -margin || nx >= size + margin || ny >= size + margin
+            ? 0
+            : levels[(ny + margin) * extSize + (nx + margin)];
         if (neighbourLevel >= level) continue;
         const corners = neighbour.corners.map(
           (corner) =>
@@ -198,6 +219,7 @@ async function start(): Promise<void> {
         );
         quad(corners, neighbour.normal, color, neighbour.shade);
       }
+      if (blockX < 0 || blockY < 0 || blockX >= size || blockY >= size) continue;
       const cell = presentBlockToCell({ x: blockX, y: blockY });
       const index = cellIndex(cell);
       if (atlas.surface[index] !== Surface.Land && blockX % 2 === 0 && blockY % 2 === 0) {
@@ -429,6 +451,43 @@ async function start(): Promise<void> {
   };
   window.addEventListener("resize", resize);
 
+  const focusLandmark = (id: string): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      const world = landmarkWorld.get(id as LandmarkId);
+      if (!world || !(id in LANDMARKS)) {
+        reject(new Error(`unknown landmark ${id}`));
+        return;
+      }
+      // Instant jump (declared in the PR); resolve once inside the view.
+      // Camera only: the character does not move, and any movement input
+      // sets following again, so the camera returns to the character.
+      following = false;
+      cameraTarget.copy(world);
+      placeCamera();
+      const deadline = performance.now() + 2000;
+      const check = () => {
+        const pos = screenPosition(id as LandmarkId);
+        if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
+          updateLabels();
+          resolve();
+        } else if (performance.now() > deadline) {
+          reject(new Error(`focus ${id} timed out`));
+        } else {
+          setTimeout(check, 16);
+        }
+      };
+      check();
+    });
+
+  const goButton = document.createElement("button");
+  goButton.type = "button";
+  goButton.className = "control-button";
+  goButton.textContent = "Go to lighthouse";
+  goButton.addEventListener("click", () => {
+    void focusLandmark("lighthouse");
+  });
+  buttons.prepend(goButton);
+
   window.__graybox = {
     ready: false,
     get landmarks() {
@@ -442,31 +501,7 @@ async function start(): Promise<void> {
     get heading() {
       return heading;
     },
-    focus: (id: string) =>
-      new Promise<void>((resolve, reject) => {
-        const world = landmarkWorld.get(id as LandmarkId);
-        if (!world || !(id in LANDMARKS)) {
-          reject(new Error(`unknown landmark ${id}`));
-          return;
-        }
-        // Instant jump (declared in the PR); resolve once inside the view.
-        following = false;
-        cameraTarget.copy(world);
-        placeCamera();
-        const deadline = performance.now() + 2000;
-        const check = () => {
-          const pos = screenPosition(id as LandmarkId);
-          if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
-            updateLabels();
-            resolve();
-          } else if (performance.now() > deadline) {
-            reject(new Error(`focus ${id} timed out`));
-          } else {
-            setTimeout(check, 16);
-          }
-        };
-        check();
-      }),
+    focus: focusLandmark,
   };
 
   let last = performance.now();
