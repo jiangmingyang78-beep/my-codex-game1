@@ -15,8 +15,15 @@ const viewports = [
 
 // Engine fingerprints searched for in the actual script bodies the page
 // loads, so renaming a chunk cannot hide an engine dependency.
-const PHASER_MARKER = /phaser/i;
-const THREE_MARKER = /\bTHREE\b|three\.js|WebGLRenderer/;
+// Specific fingerprints: Phaser's bundle mentions WebGLRenderer once and
+// THREE twice, so those loose markers false-fire now that card 0.4 loads
+// the engines on their own pages. The three marker must also survive
+// tree-shaking: /three\.js/ only matches a string inside WebGLRenderer,
+// so a partial three import (Matrix4/BufferGeometry) slipped past it in
+// review. matrixWorldInverse/data-engine appear in three code that any
+// real import keeps, and never in the Phaser bundle.
+const PHASER_MARKER = /phaser\.io|Phaser v3/;
+const THREE_MARKER = /matrixWorldInverse|data-engine/;
 
 for (const viewport of viewports) {
   for (const pageInfo of pages) {
