@@ -45,10 +45,9 @@ jobs:
         with:
           filters: |
             migration:
-              - 'src/frontend/src/survival/**'
-              - 'src/frontend/src/adapters/**'
-              - 'src/frontend/src/timeline/**'
-              - '**/*.html'
+              - 'src/frontend/src/**'
+              - 'src/frontend/**/*.html'
+              - 'tests/e2e/**'
             browser:
               - 'src/frontend/**'
               - 'tests/e2e/**'
