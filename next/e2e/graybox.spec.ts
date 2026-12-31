@@ -49,6 +49,35 @@ async function hook(page: Page): Promise<HookState> {
   });
 }
 
+/**
+ * Count exact sky-colour pixels (Present scene background 0x9fd3e8) in
+ * the lower half of a screenshot. Below the horizon must be terrain,
+ * not sky: with margin 56 this is 0 at every heading/size; a review
+ * probe with margin 8 measured sky at 23-26% of the frame touching
+ * the bottom edge. Sky above the horizon (top corners at 844x390) is
+ * expected and not counted here.
+ */
+async function skyPixelsInLowerHalf(page: Page, screenshot: Buffer): Promise<number> {
+  return page.evaluate(async (base64: string) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no 2d context");
+    ctx.drawImage(image, 0, 0);
+    const top = Math.floor(canvas.height / 2);
+    const data = ctx.getImageData(0, top, canvas.width, canvas.height - top).data;
+    let sky = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 0x9f && data[i + 1] === 0xd3 && data[i + 2] === 0xe8) sky++;
+    }
+    return sky;
+  }, screenshot.toString("base64"));
+}
+
 async function focusLighthouse(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const graybox = (
@@ -418,3 +447,179 @@ test.describe("past resize keeps the focused landmark", () => {
     expect(pos.y).toBeLessThanOrEqual(390);
   });
 });
+
+// Card 0.5: Past and Present get the Future's "Go to lighthouse" button.
+// It moves the camera only; movement input returns the camera.
+for (const viewport of viewports) {
+  for (const era of eras.slice(0, 2)) {
+    test.describe(`${era.name} go-to-lighthouse ${viewport.width}x${viewport.height}`, () => {
+      test.use({
+        viewport: { width: viewport.width, height: viewport.height },
+        hasTouch: viewport.touch,
+        isMobile: viewport.touch,
+      });
+
+      test("button fits, focuses lighthouse, player stays, movement returns camera", async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        const errors: string[] = [];
+        page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+        page.on("console", (message) => {
+          if (message.type() === "error") errors.push(`console: ${message.text()}`);
+        });
+        await page.goto(era.path);
+        await page.waitForFunction(
+          () =>
+            document.body.dataset.ready === "true" &&
+            (window as unknown as { __graybox?: { ready: boolean } }).__graybox?.ready === true,
+        );
+
+        const button = page.getByRole("button", { name: "Go to lighthouse" });
+        await expect(button).toBeVisible();
+
+        // Bounds before clicking: fully on screen, overlapping no other
+        // control (touch pad, turn buttons, fps meter).
+        const layout = await page.evaluate(() => {
+          const go = [...document.querySelectorAll("button")].find(
+            (element) => element.textContent === "Go to lighthouse",
+          );
+          if (!go) throw new Error("missing Go to lighthouse button");
+          const rect = go.getBoundingClientRect();
+          const others = [
+            ...document.querySelectorAll("#controls button, #fps"),
+          ]
+            .filter((element) => element !== go)
+            .map((element) => {
+              const r = element.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+            })
+            .filter((r) => r.right > r.left && r.bottom > r.top);
+          return {
+            rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+            others,
+            innerWidth: window.innerWidth,
+            innerHeight: window.innerHeight,
+          };
+        });
+        expect(layout.rect.left).toBeGreaterThanOrEqual(0);
+        expect(layout.rect.top).toBeGreaterThanOrEqual(0);
+        expect(layout.rect.right).toBeLessThanOrEqual(layout.innerWidth);
+        expect(layout.rect.bottom).toBeLessThanOrEqual(layout.innerHeight);
+        for (const other of layout.others) {
+          const overlaps =
+            layout.rect.left < other.right &&
+            layout.rect.right > other.left &&
+            layout.rect.top < other.bottom &&
+            layout.rect.bottom > other.top;
+          expect(overlaps).toBe(false);
+        }
+
+        const before = await hook(page);
+        expect(before.player).not.toBeNull();
+        if (viewport.touch) await button.tap();
+        else await button.click();
+
+        await expect
+          .poll(
+            async () => {
+              const pos = (await hook(page)).landmarks.lighthouse;
+              return (
+                pos.x >= 0 &&
+                pos.x <= viewport.width &&
+                pos.y >= 0 &&
+                pos.y <= viewport.height
+              );
+            },
+            { timeout: 10_000 },
+          )
+          .toBe(true);
+        // Camera only: the character did not move.
+        expect((await hook(page)).player).toEqual(before.player);
+        await page.waitForTimeout(350);
+        await page.screenshot({
+          path: `test-results/graybox05-${era.name}-${viewport.width}x${viewport.height}.png`,
+        });
+
+        // Present at all four headings from the lighthouse, both sizes:
+        // terrain must fill below the horizon in every direction,
+        // asserted on sky-colour pixels in the lower half, not only
+        // screenshotted. Sky above the horizon may remain.
+        if (era.name === "present") {
+          for (let heading = 0; heading < 4; heading++) {
+            expect((await hook(page)).heading).toBe(heading);
+            const pos = (await hook(page)).landmarks.lighthouse;
+            expect(pos.x).toBeGreaterThanOrEqual(0);
+            expect(pos.x).toBeLessThanOrEqual(viewport.width);
+            expect(pos.y).toBeGreaterThanOrEqual(0);
+            expect(pos.y).toBeLessThanOrEqual(viewport.height);
+            await page.waitForTimeout(350);
+            const shot = await page.screenshot({
+              path: `test-results/graybox05-present-heading${heading}-${viewport.width}x${viewport.height}.png`,
+            });
+            expect(await skyPixelsInLowerHalf(page, shot)).toBe(0);
+            if (viewport.touch) {
+              await page.getByRole("button", { name: "Turn right" }).tap();
+            } else {
+              await page.keyboard.press("KeyE");
+            }
+          }
+          expect((await hook(page)).heading).toBe(0);
+        }
+
+        // Movement input returns the camera to the character: the
+        // lighthouse leaves the view again.
+        if (viewport.touch) {
+          const pad = page.getByRole("button", { name: "Move east" });
+          const box = await pad.boundingBox();
+          if (!box) throw new Error("no pad button box");
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchStart",
+            touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 9 }],
+          });
+          try {
+            await expect
+              .poll(
+                async () => {
+                  const pos = (await hook(page)).landmarks.lighthouse;
+                  return (
+                    pos.x < 0 ||
+                    pos.x > viewport.width ||
+                    pos.y < 0 ||
+                    pos.y > viewport.height
+                  );
+                },
+                { timeout: 30_000 },
+              )
+              .toBe(true);
+          } finally {
+            await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+            await cdp.detach();
+          }
+        } else {
+          await page.keyboard.down("KeyD");
+          try {
+            await expect
+              .poll(
+                async () => {
+                  const pos = (await hook(page)).landmarks.lighthouse;
+                  return (
+                    pos.x < 0 ||
+                    pos.x > viewport.width ||
+                    pos.y < 0 ||
+                    pos.y > viewport.height
+                  );
+                },
+                { timeout: 30_000 },
+              )
+              .toBe(true);
+          } finally {
+            await page.keyboard.up("KeyD");
+          }
+        }
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+}

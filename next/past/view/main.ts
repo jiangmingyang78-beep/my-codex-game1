@@ -2,11 +2,12 @@ import Phaser from "phaser";
 import { cellIndex } from "../../shared/atlas";
 import {
   type Atlas,
-  Biome,
+  type Biome,
   LANDMARKS,
   type LandmarkId,
   Surface,
 } from "../../shared/contracts";
+import { landTile } from "./tileChoice";
 import { cellToPastTile, pastTileToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
@@ -79,10 +80,8 @@ function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const surface = atlas.surface[index];
   if (surface === Surface.Sea) return 2;
   if (surface === Surface.Fresh) return 1;
-  const biome = atlas.biome[index];
-  if (biome === Biome.Snow || biome === Biome.Alpine) return 3;
-  if (biome === Biome.Conifer || biome === Biome.Broadleaf) return 4;
-  return 0;
+  // Snow/Alpine first, then forest by density/biome: see tileChoice.ts.
+  return landTile(atlas.biome[index] as Biome, atlas.tree[index]);
 }
 
 /** Tile patterns differ by shape, not colour alone: waves, slashes, dots. */
@@ -261,6 +260,56 @@ async function start(): Promise<void> {
     }
   }
 
+  const focusLandmark = (id: string): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      const tile = landmarkTiles.get(id as LandmarkId);
+      if (!tile || !(id in LANDMARKS)) {
+        reject(new Error(`unknown landmark ${id}`));
+        return;
+      }
+      if (!sceneRef) {
+        reject(new Error("scene not ready"));
+        return;
+      }
+      // Instant jump (declared in the PR); resolve once inside the view.
+      // Camera only: the hero does not move, and any movement input sets
+      // following again, so the camera returns to the hero.
+      following = false;
+      cameraFollowing = false;
+      focusTile = tile;
+      const camera = sceneRef.cameras.main;
+      camera.stopFollow();
+      centreOnFocus();
+      const deadline = performance.now() + 2000;
+      const check = () => {
+        // Re-centre each check: a resize during focus must not leave
+        // the landmark off-screen until the timeout.
+        centreOnFocus();
+        const pos = screenPosition(id as LandmarkId);
+        if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
+          updateLabels();
+          resolve();
+        } else if (performance.now() > deadline) {
+          reject(new Error(`focus ${id} timed out`));
+        } else {
+          setTimeout(check, 16);
+        }
+      };
+      check();
+    });
+
+  const buttons = document.createElement("div");
+  buttons.className = "control-buttons";
+  const goButton = document.createElement("button");
+  goButton.type = "button";
+  goButton.className = "control-button";
+  goButton.textContent = "Go to lighthouse";
+  goButton.addEventListener("click", () => {
+    void focusLandmark("lighthouse");
+  });
+  buttons.appendChild(goButton);
+  controlsHost.appendChild(buttons);
+
   window.__graybox = {
     ready: false,
     get landmarks() {
@@ -271,41 +320,7 @@ async function start(): Promise<void> {
     get player() {
       return pastTileToCell({ x: Math.floor(state.x), y: Math.floor(state.y) });
     },
-    focus: (id: string) =>
-      new Promise<void>((resolve, reject) => {
-        const tile = landmarkTiles.get(id as LandmarkId);
-        if (!tile || !(id in LANDMARKS)) {
-          reject(new Error(`unknown landmark ${id}`));
-          return;
-        }
-        if (!sceneRef) {
-          reject(new Error("scene not ready"));
-          return;
-        }
-        // Instant jump (declared in the PR); resolve once inside the view.
-        following = false;
-        cameraFollowing = false;
-        focusTile = tile;
-        const camera = sceneRef.cameras.main;
-        camera.stopFollow();
-        centreOnFocus();
-        const deadline = performance.now() + 2000;
-        const check = () => {
-          // Re-centre each check: a resize during focus must not leave
-          // the landmark off-screen until the timeout.
-          centreOnFocus();
-          const pos = screenPosition(id as LandmarkId);
-          if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
-            updateLabels();
-            resolve();
-          } else if (performance.now() > deadline) {
-            reject(new Error(`focus ${id} timed out`));
-          } else {
-            setTimeout(check, 16);
-          }
-        };
-        check();
-      }),
+    focus: focusLandmark,
   };
 
   new Phaser.Game({
