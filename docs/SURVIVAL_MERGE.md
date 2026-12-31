@@ -33,7 +33,7 @@
 | 溯源图谱、古树与灯塔 | 证据、年轮、刻痕 | 营地与未来 | 默认关闭 | [world-v6](../tests/e2e/world-v6.dev.spec.ts) | 分别验证开启只读、关闭产物无泄露，保留既有目击语义 |
 | 狼与鸟 | 气味和领地、飞行和林冠 | 未来 | 默认关闭 | [wolfScentView](../tests/wolfScentView.test.ts)、[birdCanopyView](../tests/birdCanopyView.test.ts) | 按 C7b 核对各形态动作，补齐新入口启用和禁用路径 |
 | 机制武器 | 器物和跨时代线索 | 冒险与营地 | 默认关闭 | [mechWeapons.js](../tests/mechWeapons.test.js) | 保留器物语义与现有战斗契约，验证开关隔离 |
-| Eternal | 独立配装与竞技场 | 首页 | 待所有者裁决 | [first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 保留入口及配装，等待单独裁决 |
+| Eternal | 独立配装与竞技场 | 首页 | [M5 并入“过去”](OWNER_DECISIONS.md#three-era-rebuild) | [first-cycle](../tests/e2e/first-cycle.smoke.spec.ts) | 切换前保留入口及配装，新入口须支持标准与自由配装 |
 
 ## 变化类型与验收依据
 

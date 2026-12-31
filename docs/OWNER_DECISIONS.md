@@ -17,6 +17,17 @@ Tidal 2.4 directly replaces exploration (Forest Edge). The owner subsequently au
 
 Apply each outcome to its stated scope. A retained mechanism keeps its applicable checks. Confirm replacements and retirements against the [inventory](SURVIVAL_MERGE.md). No expired assignments, access grants, implementation or release approvals are implied. F0, D7, save protection and pending owner questions remain in scope.
 
+## Three-era rebuild
+
+**Effective 2026-12-30.** The owner was asked three questions about the proposed rebuild and replied “1明确同意，2明确同意，3用斜补充体素”. The third answer is read as the proposed oblique voxel view.
+
+1. Adventure, Survival and the Tidal interface retire at milestone M5 of the [rebuild roadmap](../next/ROADMAP.md). Eternal folds into the Past. Until then current entries, saves and loadouts stay protected. Each removal is a separate PR.
+2. `next/` follows [its own shorter rules](../next/AGENTS.md). The constitution, licences, tests and independent review still apply. The old handoff process and legacy code gates do not apply inside `next/`.
+3. The Present uses bright voxels seen from an oblique camera above.
+4. Asked where the Tidal animal models came from, the owner answered “Tidal 里的动物模型是自己做的”. The rebuild may reuse them and credits the owner.
+
+This does not authorize merging, releasing, deploying or deleting saves.
+
 ## Development-stage policy
 
 T1–T4 replace the 2026-12-19 innovation ban. Follow [engineering selection](GOVERNANCE.md#工程选型). Search open-source games, examine their code and document why direct capabilities fall short before autonomous original research. Reversible experiments within scope require comparison and failure analysis. A failed search is insufficient. Major implementation and integration require their own authorization.
@@ -47,7 +58,7 @@ GitHub-first grants no permission to write remotely, merge, release or deploy.
 
 ### Modes and travel
 
-The 2026-12-23 direction was revised on 2026-12-25 (P1–P6). Survival remains the current main experience. Independent, parallel or merged modes, alternative travel and new gameplay in any suitable runtime are allowed. Preserve the three eras. Eternal remains undecided. Protect current entries and loadouts pending authorized changes. Validate retained behavior for parity, changed behavior against its new goal and retirement against remaining dependencies. Preserve or safely route links with consumers.
+The 2026-12-23 direction was revised on 2026-12-25 (P1–P6). Survival remains the current main experience. Independent, parallel or merged modes, alternative travel and new gameplay in any suitable runtime are allowed. Preserve the three eras. Eternal follows the [three-era rebuild](#three-era-rebuild) decision. Protect current entries and loadouts pending authorized changes. Validate retained behavior for parity, changed behavior against its new goal and retirement against remaining dependencies. Preserve or safely route links with consumers.
 
 ### Task 09
 
