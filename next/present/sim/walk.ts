@@ -34,7 +34,7 @@ function walkable(atlas: Atlas, blockX: number, blockY: number): boolean {
 /**
  * One walking step. Fresh water and sea both block; movement is
  * axis-separated so the player slides along shorelines, and the position
- * is clamped inside REGION. Mutates and returns `state`.
+ * is clamped inside REGION. Pure: returns a new state, input untouched.
  */
 export function stepWalk(
   state: WalkState,
@@ -43,16 +43,17 @@ export function stepWalk(
   dtSeconds: number,
 ): WalkState {
   const length = Math.hypot(direction.x, direction.y);
-  if (length === 0 || !Number.isFinite(length)) return state;
+  if (length === 0 || !Number.isFinite(length)) return { x: state.x, y: state.y };
   const dt = Math.min(0.05, Math.max(0, dtSeconds));
   const step = (PRESENT_SPEED_BLOCKS_PER_SECOND * dt) / length;
   const max = PRESENT_SIZE_BLOCKS - 0.001;
 
-  const nextX = Math.min(max, Math.max(0, state.x + direction.x * step));
-  if (walkable(atlas, nextX, state.y)) state.x = nextX;
-  const nextY = Math.min(max, Math.max(0, state.y + direction.y * step));
-  if (walkable(atlas, state.x, nextY)) state.y = nextY;
-  return state;
+  let { x, y } = state;
+  const nextX = Math.min(max, Math.max(0, x + direction.x * step));
+  if (walkable(atlas, nextX, y)) x = nextX;
+  const nextY = Math.min(max, Math.max(0, y + direction.y * step));
+  if (walkable(atlas, x, nextY)) y = nextY;
+  return { x, y };
 }
 
 /** Camera heading in quarter turns, 0 = looking north (toward -y). */

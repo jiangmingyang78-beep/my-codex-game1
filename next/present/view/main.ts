@@ -96,7 +96,7 @@ function blockColor(atlas: Atlas, index: number): THREE.Color {
 
 async function start(): Promise<void> {
   const atlas = await loadAtlas();
-  const state: WalkState = createWalk(atlas, LANDMARKS.camp);
+  let state: WalkState = createWalk(atlas, LANDMARKS.camp);
   let heading: Heading = 0;
   let following = true;
   let keyboardDirection: Direction = { x: 0, y: 0 };
@@ -159,7 +159,8 @@ async function start(): Promise<void> {
     }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
-  const waterMarks: { x: number; y: number; level: number }[] = [];
+  const freshMarks: { x: number; y: number; level: number }[] = [];
+  const seaMarks: { x: number; y: number; level: number }[] = [];
   const treeMarks: { x: number; y: number; level: number }[] = [];
   for (let blockY = 0; blockY < size; blockY++) {
     for (let blockX = 0; blockX < size; blockX++) {
@@ -200,7 +201,9 @@ async function start(): Promise<void> {
       const cell = presentBlockToCell({ x: blockX, y: blockY });
       const index = cellIndex(cell);
       if (atlas.surface[index] !== Surface.Land && blockX % 2 === 0 && blockY % 2 === 0) {
-        waterMarks.push({ x: blockX + 0.5, y: blockY + 0.5, level });
+        const mark = { x: blockX + 0.5, y: blockY + 0.5, level };
+        if (atlas.surface[index] === Surface.Fresh) freshMarks.push(mark);
+        else seaMarks.push(mark);
       }
       if (atlas.surface[index] === Surface.Land && atlas.tree[index] > 170 && (blockX + blockY) % 3 === 0) {
         treeMarks.push({ x: blockX + 0.5, y: blockY + 0.5, level });
@@ -219,19 +222,34 @@ async function start(): Promise<void> {
   scene.add(ground);
   const matrix = new THREE.Matrix4();
 
-  // Water is marked by shape as well as colour: flat diamonds on the surface.
-  const water = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(0.42, 0.22, 4),
-    new THREE.MeshLambertMaterial({ color: 0xdff4ff }),
-    Math.max(1, waterMarks.length),
+  // Water is marked by shape as well as colour, and the two waters
+  // differ from each other: fresh water gets flat discs lying on the
+  // surface, the sea gets raised diamonds. Silhouette, not just colour,
+  // tells them apart.
+  const fresh = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.46, 0.46, 0.08, 12),
+    new THREE.MeshLambertMaterial({ color: 0xeaf7ff }),
+    Math.max(1, freshMarks.length),
   );
-  waterMarks.forEach((mark, i) => {
+  freshMarks.forEach((mark, i) => {
     matrix.identity();
-    matrix.setPosition(mark.x, mark.level + 0.12, mark.y);
-    water.setMatrixAt(i, matrix);
+    matrix.setPosition(mark.x, mark.level + 0.05, mark.y);
+    fresh.setMatrixAt(i, matrix);
   });
-  water.count = waterMarks.length;
-  scene.add(water);
+  fresh.count = freshMarks.length;
+  scene.add(fresh);
+  const sea = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(0.42, 0.3, 4),
+    new THREE.MeshLambertMaterial({ color: 0xdff4ff }),
+    Math.max(1, seaMarks.length),
+  );
+  seaMarks.forEach((mark, i) => {
+    matrix.identity();
+    matrix.setPosition(mark.x, mark.level + 0.16, mark.y);
+    sea.setMatrixAt(i, matrix);
+  });
+  sea.count = seaMarks.length;
+  scene.add(sea);
 
   const trees = new THREE.InstancedMesh(
     new THREE.ConeGeometry(0.42, 1.5, 6),
@@ -461,7 +479,7 @@ async function start(): Promise<void> {
       keyboardDirection.x !== 0 || keyboardDirection.y !== 0
         ? keyboardDirection
         : padDirection;
-    stepWalk(state, atlas, screenToWorld(screen, heading), dt);
+    state = stepWalk(state, atlas, screenToWorld(screen, heading), dt);
     const y = levelAt(state.x, state.y);
     character.position.set(state.x, y + 0.95, state.y);
     if (following) cameraTarget.set(state.x, y, state.y);

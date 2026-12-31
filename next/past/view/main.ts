@@ -71,6 +71,7 @@ createTouchPad(controlsHost, (direction) => {
   padDirection = direction;
   if (direction.x !== 0 || direction.y !== 0) following = true;
 });
+// (focusTile is cleared in update() once following resumes.)
 
 function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const cell = pastTileToCell({ x: tileX, y: tileY });
@@ -94,16 +95,23 @@ function makeTileset(scene: Phaser.Scene): void {
     ctx.fillStyle = fills[i];
     ctx.fillRect(i * TILE, 0, TILE, TILE);
   }
-  ctx.strokeStyle = "#7fb2c9";
+  // Fresh water (tile 1): straight horizontal lines. Sea (tile 2):
+  // waves. The shapes differ, so the two waters tell apart without colour.
+  ctx.strokeStyle = "#bfe6f2";
   ctx.lineWidth = 1.5;
-  for (const base of [TILE, TILE * 2]) {
-    for (const y of [4, 9, 14]) {
-      ctx.beginPath();
-      ctx.moveTo(base + 1, y);
-      ctx.quadraticCurveTo(base + 5, y - 3, base + 8, y);
-      ctx.quadraticCurveTo(base + 11, y + 3, base + 15, y);
-      ctx.stroke();
-    }
+  for (const y of [4, 9, 14]) {
+    ctx.beginPath();
+    ctx.moveTo(TILE + 1, y);
+    ctx.lineTo(TILE + 15, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#7fb2c9";
+  for (const y of [4, 9, 14]) {
+    ctx.beginPath();
+    ctx.moveTo(TILE * 2 + 1, y);
+    ctx.quadraticCurveTo(TILE * 2 + 5, y - 3, TILE * 2 + 8, y);
+    ctx.quadraticCurveTo(TILE * 2 + 11, y + 3, TILE * 2 + 15, y);
+    ctx.stroke();
   }
   ctx.fillStyle = "#e8eef4";
   for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13]] as const) {
@@ -137,7 +145,7 @@ function makeGlow(scene: Phaser.Scene): void {
 
 async function start(): Promise<void> {
   const atlas = await loadAtlas();
-  const state: WalkState = createWalk(atlas, LANDMARKS.camp);
+  let state: WalkState = createWalk(atlas, LANDMARKS.camp);
   const landmarkTiles = new Map<LandmarkId, { x: number; y: number }>();
   for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
     landmarkTiles.set(id, cellToPastTile(LANDMARKS[id]));
@@ -145,6 +153,17 @@ async function start(): Promise<void> {
 
   let sceneRef: Phaser.Scene | null = null;
   let hero: Phaser.GameObjects.Arc | null = null;
+  // Tile the camera is centred on while not following the hero. Phaser
+  // Scale.RESIZE keeps the old scroll, so a viewport change shifts the
+  // centre by half the size change unless we centre again on resize.
+  let focusTile: { x: number; y: number } | null = null;
+  const centreOnFocus = (): void => {
+    if (!sceneRef || !focusTile || following) return;
+    sceneRef.cameras.main.centerOn(
+      focusTile.x * TILE + TILE / 2,
+      focusTile.y * TILE + TILE / 2,
+    );
+  };
 
   const screenPosition = (id: LandmarkId): { x: number; y: number } => {
     const tile = landmarkTiles.get(id);
@@ -213,7 +232,10 @@ async function start(): Promise<void> {
       camera.setZoom(2);
       camera.startFollow(hero, true, 1, 1);
       cameraFollowing = true;
-      this.scale.on("resize", () => updateLabels());
+      this.scale.on("resize", () => {
+        centreOnFocus();
+        updateLabels();
+      });
       document.body.dataset.ready = "true";
       if (window.__graybox) window.__graybox.ready = true;
     }
@@ -224,9 +246,10 @@ async function start(): Promise<void> {
         keyboardDirection.x !== 0 || keyboardDirection.y !== 0
           ? keyboardDirection
           : padDirection;
-      stepWalk(state, atlas, direction, deltaMs / 1000);
+      state = stepWalk(state, atlas, direction, deltaMs / 1000);
       if (hero) hero.setPosition(state.x * TILE + TILE / 2, state.y * TILE + TILE / 2);
       const camera = this.cameras.main;
+      if (following) focusTile = null;
       if (following && hero && !cameraFollowing) {
         camera.startFollow(hero, true, 1, 1);
         cameraFollowing = true;
@@ -262,11 +285,15 @@ async function start(): Promise<void> {
         // Instant jump (declared in the PR); resolve once inside the view.
         following = false;
         cameraFollowing = false;
+        focusTile = tile;
         const camera = sceneRef.cameras.main;
         camera.stopFollow();
-        camera.centerOn(tile.x * TILE + TILE / 2, tile.y * TILE + TILE / 2);
+        centreOnFocus();
         const deadline = performance.now() + 2000;
         const check = () => {
+          // Re-centre each check: a resize during focus must not leave
+          // the landmark off-screen until the timeout.
+          centreOnFocus();
           const pos = screenPosition(id as LandmarkId);
           if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
             updateLabels();

@@ -16,7 +16,7 @@ function makeAtlas(water: { x: number; y: number; surface: number }[] = []): Atl
 
 describe("present walking", () => {
   it("starts inside the camp cell", () => {
-    const state = createWalk(makeAtlas(), LANDMARKS.camp);
+    let state = createWalk(makeAtlas(), LANDMARKS.camp);
     expect(state).toEqual({ x: 44.5, y: 72.5 });
   });
 
@@ -24,14 +24,14 @@ describe("present walking", () => {
     const fresh = makeAtlas([
       { x: LANDMARKS.camp.x + 1, y: LANDMARKS.camp.y, surface: Surface.Fresh },
     ]);
-    const state = createWalk(fresh, LANDMARKS.camp);
-    for (let i = 0; i < 40; i++) stepWalk(state, fresh, { x: 1, y: 0 }, 0.05);
+    let state = createWalk(fresh, LANDMARKS.camp);
+    for (let i = 0; i < 40; i++) state = stepWalk(state, fresh, { x: 1, y: 0 }, 0.05);
     expect(state.x).toBeLessThan(46);
     expect(state.x).toBeGreaterThan(44.5);
 
     const sea = makeAtlas([{ x: LANDMARKS.camp.x, y: LANDMARKS.camp.y - 1, surface: Surface.Sea }]);
-    const north = createWalk(sea, LANDMARKS.camp);
-    for (let i = 0; i < 40; i++) stepWalk(north, sea, { x: 0, y: -1 }, 0.05);
+    let north = createWalk(sea, LANDMARKS.camp);
+    for (let i = 0; i < 40; i++) north = stepWalk(north, sea, { x: 0, y: -1 }, 0.05);
     expect(north.y).toBeGreaterThanOrEqual(72);
     expect(north.y).toBeLessThan(72.5);
   });
@@ -43,23 +43,23 @@ describe("present walking", () => {
       surface: Surface.Sea,
     }));
     const atlas = makeAtlas(wall);
-    const state = createWalk(atlas, LANDMARKS.camp);
-    for (let i = 0; i < 40; i++) stepWalk(state, atlas, { x: 1, y: 1 }, 0.05);
+    let state = createWalk(atlas, LANDMARKS.camp);
+    for (let i = 0; i < 40; i++) state = stepWalk(state, atlas, { x: 1, y: 1 }, 0.05);
     expect(state.x).toBeLessThan(46);
     expect(state.y).toBeGreaterThan(76);
 
-    const edge = { x: 0.5, y: PRESENT_SIZE_BLOCKS - 0.5 };
-    for (let i = 0; i < 40; i++) stepWalk(edge, makeAtlas(), { x: -1, y: 1 }, 0.05);
+    let edge = { x: 0.5, y: PRESENT_SIZE_BLOCKS - 0.5 };
+    for (let i = 0; i < 40; i++) edge = stepWalk(edge, makeAtlas(), { x: -1, y: 1 }, 0.05);
     expect(edge.x).toBe(0);
     expect(edge.y).toBeLessThan(PRESENT_SIZE_BLOCKS);
   });
 
   it("diagonal speed equals straight speed, dt is clamped", () => {
     const atlas = makeAtlas();
-    const straight = createWalk(atlas, LANDMARKS.camp);
-    const diagonal = createWalk(atlas, LANDMARKS.camp);
-    stepWalk(straight, atlas, { x: 1, y: 0 }, 10);
-    stepWalk(diagonal, atlas, { x: 1, y: 1 }, 10);
+    let straight = createWalk(atlas, LANDMARKS.camp);
+    let diagonal = createWalk(atlas, LANDMARKS.camp);
+    straight = stepWalk(straight, atlas, { x: 1, y: 0 }, 10);
+    diagonal = stepWalk(diagonal, atlas, { x: 1, y: 1 }, 10);
     expect(Math.hypot(straight.x - 44.5, straight.y - 72.5)).toBeCloseTo(0.2, 10);
     expect(Math.hypot(diagonal.x - 44.5, diagonal.y - 72.5)).toBeCloseTo(0.2, 10);
   });
@@ -79,5 +79,14 @@ describe("present walking", () => {
     expect(screenToWorld({ x: 0, y: -1 }, 2)).toEqual({ x: 0, y: 1 });
     expect(screenToWorld({ x: 0, y: -1 }, 3)).toEqual({ x: -1, y: 0 });
     expect(screenToWorld({ x: 1, y: 0 }, 1)).toEqual({ x: 0, y: 1 });
+  });
+
+  it("does not mutate its input state", () => {
+    const atlas = makeAtlas();
+    const state = createWalk(atlas, LANDMARKS.camp);
+    const before = { ...state };
+    const next = stepWalk(state, atlas, { x: 1, y: 1 }, 0.05);
+    expect(state).toEqual(before);
+    expect(next).not.toBe(state);
   });
 });

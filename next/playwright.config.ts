@@ -1,11 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Two static projects. Card 0.3 adds the first e2e/*.dev.spec.ts; until
-// then the dev project simply matches no tests, which Playwright does not
-// fail (only a run selecting zero tests overall errors). Declaring both
-// projects unconditionally also means dev specs in subdirectories are
-// picked up, not silently skipped. Both web servers therefore always
-// start; the dev server is idle until 0.3.
+// Two static projects: built (production build) and dev (dev server,
+// e2e/*.dev.spec.ts, first added by card 0.3). Declaring both
+// unconditionally means dev specs in subdirectories are picked up, not
+// silently skipped; a project matching zero tests does not fail the run
+// (only a run selecting zero tests overall errors).
 const builtPort = 4173;
 const devPort = 5173;
 

@@ -21,4 +21,7 @@ When source is copied into `vendor/<name>/`, record for each entry:
     resumes panning without a jump, and the canvas gets
     `touch-action: none`. No other copied file is modified; this was
     verified by diffing the copy against the pinned commit (only the
-    camera file differs, plus the excluded `src/demo/`).
+    camera file differs, plus the excluded `src/demo/`). The pointer
+    capture call is wrapped in try/catch with an explanatory comment:
+    synthetic pointers (tests) may not be capturable, and dragging must
+    still work when capture fails.

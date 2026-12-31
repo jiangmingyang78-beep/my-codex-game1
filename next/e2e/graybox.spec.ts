@@ -1,10 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Specific fingerprints: Phaser's bundle mentions WebGLRenderer once and
-// the word THREE twice, so the loose 0.1 absence markers would false-fire
-// now that engines actually load. These match only the real bundles.
+// THREE twice, so loose markers would false-fire now that engines load.
+// The three marker uses matrixWorldInverse/data-engine, which survive
+// tree-shaking of a partial three import (unlike /three\.js/, which a
+// review injection of partial three code evaded) and never appear in
+// the Phaser bundle.
 const PHASER_MARKER = /phaser\.io|Phaser v3/;
-const THREE_MARKER = /three\.js/;
+const THREE_MARKER = /matrixWorldInverse|data-engine/;
 
 const eras = [
   { name: "past", path: "/past.html", engine: "phaser" },
@@ -89,7 +92,20 @@ for (const viewport of viewports) {
             (window as unknown as { __graybox?: { ready: boolean } }).__graybox?.ready === true,
         );
         await expect(page.locator("#scene canvas")).toBeVisible();
-        await expect(page.locator("#fps")).toContainText("fps");
+        // Numeric fps, not the placeholder: poll until the meter has
+        // enough frames to report average and low.
+        await expect
+          .poll(async () => (await page.locator("#fps").textContent()) ?? "", {
+            timeout: 60_000,
+          })
+          .toMatch(/^\d+ fps · low \d+$/);
+        // touch-action none on the scene canvas, so touch drags reach
+        // pointer handlers instead of scrolling/zooming the page.
+        const touchAction = await page.evaluate(() => {
+          const canvas = document.querySelector("#scene canvas");
+          return canvas ? getComputedStyle(canvas).touchAction : "missing";
+        });
+        expect(touchAction).toBe("none");
 
         // Acceptance 1: real bounds before any click (clicks scroll into view).
         const fit = await page.evaluate(() => {
@@ -137,40 +153,26 @@ for (const viewport of viewports) {
             const button = page.getByRole("button", { name: "Move east" });
             const box = await button.boundingBox();
             if (!box) throw new Error("no pad button box");
-            await page.evaluate(
-              ({ x, y }) => {
-                const element = document.elementFromPoint(x, y);
-                if (!element) throw new Error("pad button not at point");
-                element.dispatchEvent(
-                  new PointerEvent("pointerdown", {
-                    pointerId: 7,
-                    pointerType: "touch",
-                    clientX: x,
-                    clientY: y,
-                    bubbles: true,
-                  }),
-                );
-              },
-              { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-            );
+            // Real touch through the browser input pipeline (CDP), not a
+            // synthetic dispatchEvent: this also proves touch-action and
+            // pointer capture behave under actual touch.
+            const cdp = await page.context().newCDPSession(page);
+            const px = box.x + box.width / 2;
+            const py = box.y + box.height / 2;
+            await cdp.send("Input.dispatchTouchEvent", {
+              type: "touchStart",
+              touchPoints: [{ x: px, y: py, id: 7 }],
+            });
             try {
               await expect
                 .poll(async () => (await hook(page)).player?.x, { timeout: 60_000 })
                 .toBeGreaterThan(start.player.x);
             } finally {
-              await page.evaluate(() => {
-                document
-                  .querySelectorAll(".touch-pad-button")
-                  .forEach((element) =>
-                    element.dispatchEvent(
-                      new PointerEvent("pointerup", {
-                        pointerId: 7,
-                        pointerType: "touch",
-                        bubbles: true,
-                      }),
-                    ),
-                  );
+              await cdp.send("Input.dispatchTouchEvent", {
+                type: "touchEnd",
+                touchPoints: [],
               });
+              await cdp.detach();
             }
           } else {
             await page.keyboard.down("KeyD");
@@ -184,15 +186,32 @@ for (const viewport of viewports) {
           }
         }
 
-        // Present: four turns return to the starting heading.
+        // Present: Q and E turn opposite ways (distinct headings, not
+        // just four turns returning to 0, which a sign error would pass).
         if (era.name === "present") {
           const before = (await hook(page)).heading;
           expect(before).toBe(0);
           if (viewport.touch) {
+            await page.getByRole("button", { name: "Turn right" }).tap();
+            expect((await hook(page)).heading).toBe(1);
+            await page.getByRole("button", { name: "Turn left" }).tap();
+            expect((await hook(page)).heading).toBe(0);
+            await page.getByRole("button", { name: "Turn left" }).tap();
+            expect((await hook(page)).heading).toBe(3);
+            await page.getByRole("button", { name: "Turn right" }).tap();
+            expect((await hook(page)).heading).toBe(0);
             for (let i = 0; i < 4; i++) {
               await page.getByRole("button", { name: "Turn right" }).tap();
             }
           } else {
+            await page.keyboard.press("KeyE");
+            expect((await hook(page)).heading).toBe(1);
+            await page.keyboard.press("KeyQ");
+            expect((await hook(page)).heading).toBe(0);
+            await page.keyboard.press("KeyQ");
+            expect((await hook(page)).heading).toBe(3);
+            await page.keyboard.press("KeyE");
+            expect((await hook(page)).heading).toBe(0);
             for (let i = 0; i < 4; i++) await page.keyboard.press("KeyE");
           }
           expect((await hook(page)).heading).toBe(before);
@@ -209,26 +228,23 @@ for (const viewport of viewports) {
           const cx = box.x + box.width / 2;
           const cy = box.y + box.height / 2;
           if (viewport.touch) {
-            await page.evaluate(
-              ({ x, y }) => {
-                const element = document.querySelector("#scene canvas");
-                if (!element) throw new Error("no canvas");
-                const send = (type: string, id: number, px: number, py: number) =>
-                  element.dispatchEvent(
-                    new PointerEvent(type, {
-                      pointerId: id,
-                      pointerType: "touch",
-                      clientX: px,
-                      clientY: py,
-                      bubbles: true,
-                    }),
-                  );
-                send("pointerdown", 1, x, y);
-                send("pointermove", 1, x - 120, y - 40);
-                send("pointerup", 1, x - 120, y - 40);
-              },
-              { x: cx, y: cy },
-            );
+            // Real one-finger drag through CDP touch input.
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("Input.dispatchTouchEvent", {
+              type: "touchStart",
+              touchPoints: [{ x: cx, y: cy, id: 1 }],
+            });
+            for (let i = 1; i <= 4; i++) {
+              await cdp.send("Input.dispatchTouchEvent", {
+                type: "touchMove",
+                touchPoints: [{ x: cx - 30 * i, y: cy - 10 * i, id: 1 }],
+              });
+            }
+            await cdp.send("Input.dispatchTouchEvent", {
+              type: "touchEnd",
+              touchPoints: [],
+            });
+            await cdp.detach();
           } else {
             // Dispatched pointer events: CDP mouse moves wait for frames,
             // and headless software rendering of the hex map is slow.
@@ -351,3 +367,54 @@ for (const viewport of viewports) {
     });
   }
 }
+
+test.describe("past resize keeps the focused landmark", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("focus then resize, and resize during focus", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto("/past.html");
+    await page.waitForFunction(
+      () =>
+        document.body.dataset.ready === "true" &&
+        (window as unknown as { __graybox?: { ready: boolean } }).__graybox?.ready === true,
+    );
+    await focusLighthouse(page);
+    let pos = (await hook(page)).landmarks.lighthouse;
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.x).toBeLessThanOrEqual(1280);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeLessThanOrEqual(720);
+
+    // Phone turns: viewport shrinks after focus. Phaser Scale.RESIZE
+    // keeps the old scroll, which used to push the lighthouse to
+    // (970, 524), outside 844x390.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect
+      .poll(
+        async () => {
+          const p = (await hook(page)).landmarks.lighthouse;
+          return p.x >= 0 && p.x <= 844 && p.y >= 0 && p.y <= 390;
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true);
+
+    // Resize during focus must not time out.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const focusing = page.evaluate(async () => {
+      const graybox = (
+        window as unknown as { __graybox: { focus: (id: string) => Promise<void> } }
+      ).__graybox;
+      await graybox.focus("lighthouse");
+      return true;
+    });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(focusing).resolves.toBe(true);
+    pos = (await hook(page)).landmarks.lighthouse;
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.x).toBeLessThanOrEqual(844);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeLessThanOrEqual(390);
+  });
+});
