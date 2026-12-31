@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798731835814,
+  "lastUpdate": 1798747765012,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2690,6 +2690,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.26360799999997653,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "488e2fac75c1091ec0114939e7baead04df10b46",
+          "message": "Merge pull request #187 from jiangmingyang78-beep/work/0.5-graybox-fixes\n\nCard 0.5: go-to-lighthouse button, Past tree density, Present horizon terrain",
+          "timestamp": "2026-12-31T14:44:53-05:00",
+          "tree_id": "d3a7bce27e6aa7424835eeb82f198433a384070c",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/488e2fac75c1091ec0114939e7baead04df10b46"
+        },
+        "date": 1798747764182,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.1298828125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.26383000000009815,
             "unit": "ms"
           }
         ]
