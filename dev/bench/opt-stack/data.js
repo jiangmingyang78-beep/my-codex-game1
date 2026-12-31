@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798698898428,
+  "lastUpdate": 1798709627635,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2612,6 +2612,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2260150000000749,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5af370eba7a9fb4e328ead8ed49c114d4d6fa826",
+          "message": "Merge pull request #181 from jiangmingyang78-beep/ci/narrow-html-trigger\n\nFix browser matrix selection: narrow HTML trigger, widen source/e2e triggers",
+          "timestamp": "2026-12-31T04:09:32-05:00",
+          "tree_id": "1a0d6cd452ec80bdd20e6f00c6506489669827ee",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/5af370eba7a9fb4e328ead8ed49c114d4d6fa826"
+        },
+        "date": 1798709626925,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.11328125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.20735899999999674,
             "unit": "ms"
           }
         ]
