@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798747765012,
+  "lastUpdate": 1798756716017,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2729,6 +2729,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.26383000000009815,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b65ce2f905d1d4cd2c344baec6ebacf270857d45",
+          "message": "Merge pull request #188 from jiangmingyang78-beep/work/m1-cards\n\nAdd M1 task cards 1.1 to 1.6",
+          "timestamp": "2026-12-31T17:19:16-05:00",
+          "tree_id": "e1dc3781ee6afd98babf5e3a3dbf86d7bbd64099",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/b65ce2f905d1d4cd2c344baec6ebacf270857d45"
+        },
+        "date": 1798756715400,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.1142578125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.22829400000000533,
             "unit": "ms"
           }
         ]
