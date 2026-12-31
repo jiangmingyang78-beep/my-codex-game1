@@ -84,7 +84,7 @@ The owner approved retiring Adventure, Survival and the Tidal interface here, wi
 | [qmw/aeon](https://github.com/qmw/aeon) | `c4e4134a4f450575d5be5ea421b3732c6746cd42` | MIT | Reference for territory, turns and AI |
 | [three.js voxel example](https://github.com/mrdoob/three.js/blob/dev/manual/examples/voxel-geometry-culled-faces-with-textures.html) | pin when used | MIT | Starting point for 2.1 |
 | Kenney [Nature](https://kenney.nl/assets/nature-kit), [Survival](https://kenney.nl/assets/survival-kit), [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon) | none | CC0 | Present and Past art |
-| Tidal animal models | none | [Made by the owner](../docs/OWNER_DECISIONS.md#three-era-rebuild) | First choice for Future animals. GLB files packed in `src/frontend/public/tidal/valley-9ece12d93f93.bin` at the offsets in `src/frontend/tidal/engine/resources.js`. |
+| Tidal animal models | none | [Made by the owner](../docs/OWNER_DECISIONS.md#tidal-animal-models) | First choice for Future animals. GLB files packed in `src/frontend/public/tidal/valley-9ece12d93f93.bin` at the offsets in `src/frontend/tidal/engine/resources.js`. |
 | [Quaternius animals](https://quaternius.com/packs/ultimateanimatedanimals.html) | none | CC0 | Fallback for animals Tidal lacks |
 
 From the old game, reuse the data for enemies, heroes, boons, items, recipes, plants and weather, plus hero portraits and sprites. Check [CREDITS.txt](../src/frontend/public/assets/CREDITS.txt) before copying art.

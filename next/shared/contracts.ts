@@ -143,7 +143,7 @@ export interface Chronicle {
 
 // -------------------------------------------------------------- Storage
 
-/** All keys start with this. Never read, write or clear any other key. */
+/** All keys start with this. A StoragePort never reads, writes or clears any other key. */
 export const STORAGE_PREFIX = "emberwood:next:";
 
 export type StoredRecord = Readonly<{ rev: number; text: string }>;
