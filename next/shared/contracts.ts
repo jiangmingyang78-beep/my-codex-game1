@@ -142,7 +142,11 @@ export type LoadResult =
 
 export interface Chronicle {
   load(worldId: string): Promise<LoadResult>;
-  /** All drafts are stored or none are. An identical retry adds nothing. */
+  /**
+   * All drafts are stored or none are. An identical retry adds nothing.
+   * A "stale" result stored nothing: the caller must retry the whole batch,
+   * never drop the events.
+   */
   append(worldId: string, drafts: readonly ChronicleDraft[]): Promise<AppendResult>;
 }
 
