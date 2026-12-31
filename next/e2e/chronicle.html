@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chronicle test page</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <script type="module">
+      import { chronicleKey, createChronicle } from "../shared/chronicle/chronicle.ts";
+      import { isWorldId } from "../shared/chronicle/validate.ts";
+      import { createIndexedDbStorage } from "../shared/platform/indexedDbStorage.ts";
+
+      const storage = createIndexedDbStorage();
+      const chronicle = createChronicle(storage);
+      window.__CHRONICLE_TEST__ = {
+        load: (worldId) => chronicle.load(worldId),
+        append: (worldId, drafts) => chronicle.append(worldId, drafts),
+        async read(worldId) {
+          if (!isWorldId(worldId)) throw new Error("malformed world id");
+          return storage.read(chronicleKey(worldId));
+        },
+      };
+    </script>
+  </body>
+</html>
