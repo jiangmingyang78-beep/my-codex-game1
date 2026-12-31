@@ -1,6 +1,6 @@
 # Roadmap
 
-Finish a milestone and pass its gate before starting the next. Cards marked **strong** set foundations that later cards depend on. Give them to a stronger model. M0 cards are written in [tasks/](tasks/README.md). Write each later milestone's cards after the previous gate, using what was learned.
+Finish a milestone and pass its gate before starting the next. Cards marked **strong** set foundations that later cards depend on. Give them to a stronger model. M0 and M1 cards are written in [tasks/](tasks/README.md). The owner passed the M0 gate on 2026-12-31. Write each later milestone's cards after the previous gate, using what was learned.
 
 ## M0 Foundation
 
@@ -19,12 +19,12 @@ The light around a fire is the safe area. Staying is safe but poor. Walking into
 
 | Card | Result | Acceptance |
 | --- | --- | --- |
-| 1.1 **strong** | Port the fury-survivors combat core and remove its 15-minute ending | 100 bot runs with different seeds all end in defeat. The same seed gives the same run. |
-| 1.2 | Snow map from the atlas, obstacles, fire light and fuel | Leaving the light has a clear risk and reward. Nothing walks through walls. |
-| 1.3 | 6 weapons, 12 upgrades, the 7 protected animals plus `cinder_husk`, 2 bosses | Every protected animal can be fought and drops loot |
-| 1.4 | Pixel art, hit feedback, touch controls | 60 fps with 300 enemies on the owner's computer |
-| 1.5 | Progress between runs, written to the chronicle | Fall, see results, spend and start again |
-| 1.6 | Eternal's loadout choice as another way to start a run | Standard and free loadouts both work |
+| [1.1](tasks/1.1-combat-core.md) **strong** | Port the fury-survivors combat core with 6 weapons, 12 upgrades, 8 enemies and 2 bosses, and remove its 15-minute ending | 100 bot runs with different seeds all end in defeat. The same seed gives the same run. |
+| [1.2](tasks/1.2-snow-map-and-fire.md) | Snow map from the atlas, obstacles, fire light and fuel. Fresh water is frozen and can be walked on. The sea blocks. | Leaving the light has a clear risk and reward. Nothing walks through walls. A test walks from the camp to the lighthouse with the obstacles in place. |
+| [1.3](tasks/1.3-creatures-and-loot.md) | A behaviour and a drop for each of the 7 protected animals and `cinder_husk`; boss schedule | Every protected animal can be fought and drops loot |
+| [1.4](tasks/1.4-art-and-feel.md) | Pixel art, hit feedback, touch controls | 60 fps with 300 enemies on the owner's computer |
+| [1.5](tasks/1.5-between-runs.md) | Progress between runs, written to the chronicle | Fall, see results, spend and start again |
+| [1.6](tasks/1.6-loadout-start.md) | Eternal's loadout choice as another way to start a run | Standard and free loadouts both work |
 
 **Gate.** After three runs in a row the owner wants a fourth.
 
@@ -35,7 +35,7 @@ The light around a fire is the safe area. Staying is safe but poor. Walking into
 | 2.1 **strong** | 128×128×32 voxel map, split into chunks | Digging and placing cause no visible stutter. Save and load give the same map. |
 | 2.2 | Character, oblique camera, see-through walls and trees | The character is always visible, including indoors |
 | 2.3 | Clock, stamina, inventory, 8 crops | One full season can be played |
-| 2.4 | Gathering, crafting, 12 buildings | Everything is placed by pointing, never by typing coordinates |
+| 2.4 | Gathering, crafting, 12 buildings, one of them a bridge. Fresh water blocks until the player bridges it. The sea blocks. | Everything is placed by pointing, never by typing coordinates. A test shows the camp cannot reach the lighthouse on foot before bridging and can after. |
 | 2.5 | 3 residents with needs and jobs | Residents carry, water and cook without help |
 | 2.6 | Choices for canal, mill, grove and hearth | Each choice changes the map and is written to the chronicle |
 | 2.7 | One ruin and a few night attacks | Farming and building progress never requires combat |
