@@ -1,0 +1,20 @@
+{
+  "mill_overseer": {
+    "behavior": "boss", "hpPerLevel": 250, "speed": 40, "damage": 17, "xp": 100, "size": 30, "knockbackResist": 1,
+    "attacks": [
+      { "type": "fan", "cooldown": 3.6, "count": 3, "spread": 36, "speed": 110, "damage": 8, "life": 4, "volleys": 2, "interval": 0.5 },
+      { "type": "slam", "cooldown": 6.5, "count": 3, "radius": 36, "delay": 0.9, "interval": 0.55, "damage": 24 },
+      { "type": "summon", "cooldown": 12, "enemy": "mill_spider", "count": 3, "radius": 80 }
+    ],
+    "rage": { "hpFraction": 0.4, "cooldownMul": 0.75, "speedMul": 1 }
+  },
+  "summit_pyre_warden": {
+    "behavior": "boss", "hpPerLevel": 500, "speed": 58, "damage": 16, "xp": 250, "size": 34, "knockbackResist": 1,
+    "attacks": [
+      { "type": "dash", "cooldown": 4.5, "windup": 0.55, "speed": 340, "time": 0.55 },
+      { "type": "ring", "cooldown": 7, "count": 14, "volleys": 4, "interval": 0.28, "spin": 0.22, "speed": 100, "damage": 15, "life": 4.5 },
+      { "type": "summon", "cooldown": 11, "enemy": "cinder_husk", "count": 10, "radius": 110 }
+    ],
+    "rage": { "hpFraction": 0.5, "cooldownMul": 0.7, "speedMul": 1.2 }
+  }
+}

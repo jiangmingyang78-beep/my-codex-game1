@@ -1,0 +1,10 @@
+{
+  "snow_weasel": { "behavior": "dash", "hp": 14, "speed": 76, "damage": 6, "xp": 2, "size": 7, "knockbackResist": 0, "range": 100, "windup": 0.35, "dashSpeed": 230, "dashTime": 0.3, "cooldown": 2.2 },
+  "frost_rat": { "behavior": "swarm", "hp": 10, "speed": 72, "damage": 5, "xp": 2, "size": 7, "knockbackResist": 0, "wobble": 40, "wobbleFreq": 5 },
+  "ash_wolf": { "behavior": "dash", "hp": 90, "speed": 54, "damage": 12, "xp": 6, "size": 10, "knockbackResist": 0.2, "range": 140, "windup": 0.55, "dashSpeed": 240, "dashTime": 0.35, "cooldown": 2.4 },
+  "shadow_lynx": { "behavior": "dash", "hp": 130, "speed": 60, "damage": 14, "xp": 8, "size": 10, "knockbackResist": 0.2, "range": 160, "windup": 0.6, "dashSpeed": 270, "dashTime": 0.35, "cooldown": 2.6 },
+  "frost_crow": { "behavior": "ranged", "hp": 60, "speed": 46, "damage": 8, "xp": 5, "size": 9, "knockbackResist": 0.2, "keep": 150, "range": 260, "cooldown": 2.4, "projSpeed": 110, "projDamage": 10, "projLife": 4 },
+  "mill_spider": { "behavior": "ranged", "hp": 100, "speed": 40, "damage": 10, "xp": 6, "size": 9, "knockbackResist": 0.2, "keep": 120, "range": 220, "cooldown": 2.6, "projSpeed": 90, "projDamage": 12, "projLife": 4 },
+  "ice_ram": { "behavior": "dash", "hp": 220, "speed": 46, "damage": 14, "xp": 10, "size": 11, "knockbackResist": 0.6, "range": 150, "windup": 0.7, "dashSpeed": 230, "dashTime": 0.5, "cooldown": 3.2 },
+  "cinder_husk": { "behavior": "chase", "hp": 24, "speed": 42, "damage": 10, "xp": 2, "size": 11, "knockbackResist": 0.3 }
+}

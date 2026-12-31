@@ -1,0 +1,29 @@
+{
+  "scaling": { "hpPerMinute": 0.11, "damagePerMinute": 0.07 },
+  "bosses": { "first": 300, "every": 300, "warning": 10, "order": ["mill_overseer", "summit_pyre_warden"] },
+  "late": {
+    "from": 900, "hpGrowth": 1.25, "damageGrowth": 1.2, "speedPerMinute": 0.15,
+    "rate": 2, "rateRamp": 0.01, "group": 4, "ringEvery": 20, "ringEnemy": "frost_rat", "ringCount": 40,
+    "enemies": ["frost_rat", "snow_weasel", "cinder_husk", "ash_wolf", "frost_crow", "mill_spider", "shadow_lynx", "ice_ram"]
+  },
+  "events": [
+    { "at": 0, "type": "spawn", "enemy": "frost_rat", "rate": 0.5, "rateEnd": 1.2, "until": 240, "group": 3, "min": 12, "minEnd": 30 },
+    { "at": 60, "type": "spawn", "enemy": "cinder_husk", "rate": 0.3, "rateEnd": 0.8, "until": 330, "group": 2, "min": 6, "minEnd": 16 },
+    { "at": 120, "type": "spawn", "enemy": "snow_weasel", "rate": 0.3, "rateEnd": 0.9, "until": 420, "group": 2, "min": 8, "minEnd": 20 },
+    { "at": 150, "type": "ring", "enemy": "frost_rat", "count": 16 },
+    { "at": 200, "type": "burst", "enemy": "snow_weasel", "count": 20 },
+    { "at": 210, "type": "spawn", "enemy": "mill_spider", "rate": 0.05, "rateEnd": 0.12, "until": 600, "group": 1 },
+    { "at": 240, "type": "ring", "enemy": "frost_rat", "count": 28 },
+    { "at": 270, "type": "spawn", "enemy": "cinder_husk", "rate": 0.3, "rateEnd": 0.7, "until": 540, "group": 3, "min": 8, "minEnd": 20 },
+    { "at": 300, "type": "spawn", "enemy": "ash_wolf", "rate": 0.2, "rateEnd": 0.45, "until": 600, "group": 2 },
+    { "at": 390, "type": "spawn", "enemy": "frost_crow", "rate": 0.15, "rateEnd": 0.35, "until": 720, "group": 2 },
+    { "at": 420, "type": "spawn", "enemy": "shadow_lynx", "rate": 0.12, "rateEnd": 0.3, "until": 900, "group": 2 },
+    { "at": 480, "type": "spawn", "enemy": "ice_ram", "rate": 0.1, "rateEnd": 0.25, "until": 900, "group": 2 },
+    { "at": 510, "type": "spawn", "enemy": "frost_rat", "rate": 1.0, "rateEnd": 1.6, "until": 570, "group": 4, "min": 60, "minEnd": 110 },
+    { "at": 600, "type": "spawn", "enemy": "cinder_husk", "rate": 0.8, "rateEnd": 1.6, "until": 900, "group": 3, "min": 25, "minEnd": 55 },
+    { "at": 600, "type": "spawn", "enemy": "ash_wolf", "rate": 0.5, "rateEnd": 1.0, "until": 900, "group": 3 },
+    { "at": 660, "type": "ring", "enemy": "frost_rat", "count": 56 },
+    { "at": 720, "type": "spawn", "enemy": "frost_crow", "rate": 0.4, "rateEnd": 0.8, "until": 900, "group": 2 },
+    { "at": 810, "type": "spawn", "enemy": "snow_weasel", "rate": 0.7, "rateEnd": 1.1, "until": 900, "group": 4, "min": 30, "minEnd": 55 }
+  ]
+}

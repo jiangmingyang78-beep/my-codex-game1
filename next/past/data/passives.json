@@ -1,0 +1,14 @@
+{
+  "max_hp": { "stat": "maxHp", "levels": [0.2, 0.4, 0.6, 0.8, 1.0] },
+  "attack": { "stat": "attack", "levels": [0.2, 0.4, 0.6, 0.8, 1.0] },
+  "magic": { "stat": "magic", "levels": [0.2, 0.4, 0.6, 0.8, 1.0] },
+  "speed": { "stat": "speed", "levels": [0.08, 0.16, 0.24, 0.32, 0.4] },
+  "area": { "stat": "area", "levels": [0.08, 0.16, 0.24, 0.32, 0.4] },
+  "duration": { "stat": "duration", "levels": [0.1, 0.2, 0.3, 0.4, 0.5] },
+  "pickup": { "stat": "pickup", "levels": [0.25, 0.5, 0.75, 1.0, 1.25] },
+  "haste": { "stat": "haste", "levels": [0.08, 0.16, 0.24, 0.32, 0.4] },
+  "resistance": { "stat": "resistance", "levels": [0.12, 0.21, 0.29, 0.35, 0.4] },
+  "regen": { "stat": "regen", "levels": [0.12, 0.24, 0.36, 0.48, 0.6] },
+  "crit": { "stat": "crit", "levels": [0.08, 0.16, 0.24, 0.32, 0.4] },
+  "xp_gain": { "stat": "xpGain", "levels": [0.08, 0.16, 0.24, 0.32, 0.4], "minLevel": 5 }
+}
