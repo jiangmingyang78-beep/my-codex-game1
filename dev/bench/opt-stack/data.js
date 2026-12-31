@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798756716017,
+  "lastUpdate": 1798761575618,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2768,6 +2768,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.22829400000000533,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "dd23a0953e8374a9a935cffdbb973f7d8a90186b",
+          "message": "Merge pull request #189 from jiangmingyang78-beep/work/1.1-combat-core\n\nPort the fury-survivors combat core to the Past (card 1.1)",
+          "timestamp": "2026-12-31T18:31:19-05:00",
+          "tree_id": "c24dd10d44ebddddbab436e5c443380e06d3d303",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/dd23a0953e8374a9a935cffdbb973f7d8a90186b"
+        },
+        "date": 1798761574866,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.126953125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.24550699999997505,
             "unit": "ms"
           }
         ]
