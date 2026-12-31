@@ -15,8 +15,11 @@ const viewports = [
 
 // Engine fingerprints searched for in the actual script bodies the page
 // loads, so renaming a chunk cannot hide an engine dependency.
-const PHASER_MARKER = /phaser/i;
-const THREE_MARKER = /\bTHREE\b|three\.js|WebGLRenderer/;
+// Specific fingerprints: Phaser's bundle mentions WebGLRenderer once and
+// the word THREE twice, so looser markers false-fire now that card 0.4
+// loads the engines on their own pages.
+const PHASER_MARKER = /phaser\.io|Phaser v3/;
+const THREE_MARKER = /three\.js/;
 
 for (const viewport of viewports) {
   for (const pageInfo of pages) {

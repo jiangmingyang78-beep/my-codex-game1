@@ -7,9 +7,13 @@
     <title>Emberwood — Present</title>
     <link rel="stylesheet" href="./app/page.css" />
   </head>
-  <body>
+  <body data-era="present">
     <main id="game">
+      <div id="scene"></div>
+      <div id="labels" aria-hidden="true"></div>
       <h1>Present</h1>
+      <div id="fps" aria-label="Frame rate"></div>
+      <div id="controls"></div>
     </main>
     <script type="module" src="./present/view/main.ts"></script>
   </body>
