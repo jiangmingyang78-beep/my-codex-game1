@@ -17,6 +17,30 @@ Tidal 2.4 directly replaces exploration (Forest Edge). The owner subsequently au
 
 Apply each outcome to its stated scope. A retained mechanism keeps its applicable checks. Confirm replacements and retirements against the [inventory](SURVIVAL_MERGE.md). No expired assignments, access grants, implementation or release approvals are implied. F0, D7, save protection and pending owner questions remain in scope.
 
+## Three-era rebuild
+
+**Effective 2026-12-30.** An agent proposed the rebuild and asked three questions, quoted in full.
+
+> 1. **旧模式是否退役？** 建议 M5 时退役 Adventure、Survival 和 Tidal 界面，把 Eternal 并入“过去”。现有裁决写明 Eternal 去留待议，所以需要你明确同意。
+> 2. **`next/` 是否使用精简规则？** 建议保留宪章、许可证、测试和独立审查，不沿用旧的交接流程和旧代码门禁，否则便宜模型会把大量精力花在流程上。
+> 3. **“现在”用斜俯视体素是否合你意？** 若更想要第一人称，要在 M2 前决定，镜头、建造和美术都会随之改变。
+
+The owner replied “1明确同意，2明确同意，3用斜补充体素”.
+
+Recorded as follows. The owner confirmed this wording is accurate on 2026-12-30.
+
+1. Adventure, Survival and the Tidal interface retire at milestone M5 of the [rebuild roadmap](../next/ROADMAP.md). Eternal folds into the Past.
+2. `next/` uses shorter rules. The constitution, licences, tests and independent review still apply. The old handoff process and legacy code gates do not apply there. The owner agreed to this principle before [the rule text](../next/AGENTS.md) was written.
+3. The Present uses bright voxels seen from an oblique camera above. “斜补充体素” is read as the proposed oblique voxel view.
+
+The agent added these safeguards, which were not part of the questions. Until M5 current entries, saves and loadouts stay protected, and each removal is a separate PR. Nothing here authorizes merging, releasing, deploying or deleting saves.
+
+**Chronicle retention (owner, 2026-12-30).** “M4 之前不保留，M4 后改保留，现在还是开发阶段” — before M4 the chronicle is not retained and may break between milestones, with no migration or compatibility promise. From M4 onward it is retained: the format is frozen or migrated, and an incompatible save is rejected, never overwritten.
+
+### Tidal animal models
+
+**2026-12-30.** Asked separately “Tidal 里的动物模型是哪里来的？”, the owner answered “Tidal 里的动物模型是自己做的”. The rebuild may reuse them and credits the owner.
+
 ## Development-stage policy
 
 T1–T4 replace the 2026-12-19 innovation ban. Follow [engineering selection](GOVERNANCE.md#工程选型). Search open-source games, examine their code and document why direct capabilities fall short before autonomous original research. Reversible experiments within scope require comparison and failure analysis. A failed search is insufficient. Major implementation and integration require their own authorization.
@@ -47,7 +71,7 @@ GitHub-first grants no permission to write remotely, merge, release or deploy.
 
 ### Modes and travel
 
-The 2026-12-23 direction was revised on 2026-12-25 (P1–P6). Survival remains the current main experience. Independent, parallel or merged modes, alternative travel and new gameplay in any suitable runtime are allowed. Preserve the three eras. Eternal remains undecided. Protect current entries and loadouts pending authorized changes. Validate retained behavior for parity, changed behavior against its new goal and retirement against remaining dependencies. Preserve or safely route links with consumers.
+The 2026-12-23 direction was revised on 2026-12-25 (P1–P6). Survival remains the current main experience. Independent, parallel or merged modes, alternative travel and new gameplay in any suitable runtime are allowed. Preserve the three eras. Eternal follows the [three-era rebuild](#three-era-rebuild) decision. Protect current entries and loadouts pending authorized changes. Validate retained behavior for parity, changed behavior against its new goal and retirement against remaining dependencies. Preserve or safely route links with consumers.
 
 ### Task 09
 
