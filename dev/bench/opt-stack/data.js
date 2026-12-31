@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798709627635,
+  "lastUpdate": 1798731835814,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2651,6 +2651,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.20735899999999674,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "03402d8e27208a8d9ae584db9ce544d8adf341ae",
+          "message": "Merge pull request #185 from jiangmingyang78-beep/work/0.4-graybox\n\nCard 0.4: three grey-box scenes",
+          "timestamp": "2026-12-31T10:19:36-05:00",
+          "tree_id": "8ddf15ccd07a20c63f44f72a1b4637a8a7a44408",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/03402d8e27208a8d9ae584db9ce544d8adf341ae"
+        },
+        "date": 1798731835065,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.1220703125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.26360799999997653,
             "unit": "ms"
           }
         ]
