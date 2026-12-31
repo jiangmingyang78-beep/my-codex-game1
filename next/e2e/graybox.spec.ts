@@ -49,6 +49,35 @@ async function hook(page: Page): Promise<HookState> {
   });
 }
 
+/**
+ * Count exact sky-colour pixels (Present scene background 0x9fd3e8) in
+ * the lower half of a screenshot. Below the horizon must be terrain,
+ * not sky: with margin 56 this is 0 at every heading/size; a review
+ * probe with margin 8 measured sky at 23-26% of the frame touching
+ * the bottom edge. Sky above the horizon (top corners at 844x390) is
+ * expected and not counted here.
+ */
+async function skyPixelsInLowerHalf(page: Page, screenshot: Buffer): Promise<number> {
+  return page.evaluate(async (base64: string) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no 2d context");
+    ctx.drawImage(image, 0, 0);
+    const top = Math.floor(canvas.height / 2);
+    const data = ctx.getImageData(0, top, canvas.width, canvas.height - top).data;
+    let sky = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 0x9f && data[i + 1] === 0xd3 && data[i + 2] === 0xe8) sky++;
+    }
+    return sky;
+  }, screenshot.toString("base64"));
+}
+
 async function focusLighthouse(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const graybox = (
@@ -512,9 +541,11 @@ for (const viewport of viewports) {
           path: `test-results/graybox05-${era.name}-${viewport.width}x${viewport.height}.png`,
         });
 
-        // Present at all four headings from the lighthouse (844x390):
-        // terrain must fill below the horizon in every direction.
-        if (era.name === "present" && viewport.touch) {
+        // Present at all four headings from the lighthouse, both sizes:
+        // terrain must fill below the horizon in every direction,
+        // asserted on sky-colour pixels in the lower half, not only
+        // screenshotted. Sky above the horizon may remain.
+        if (era.name === "present") {
           for (let heading = 0; heading < 4; heading++) {
             expect((await hook(page)).heading).toBe(heading);
             const pos = (await hook(page)).landmarks.lighthouse;
@@ -523,10 +554,15 @@ for (const viewport of viewports) {
             expect(pos.y).toBeGreaterThanOrEqual(0);
             expect(pos.y).toBeLessThanOrEqual(viewport.height);
             await page.waitForTimeout(350);
-            await page.screenshot({
-              path: `test-results/graybox05-present-heading${heading}-844x390.png`,
+            const shot = await page.screenshot({
+              path: `test-results/graybox05-present-heading${heading}-${viewport.width}x${viewport.height}.png`,
             });
-            await page.getByRole("button", { name: "Turn right" }).tap();
+            expect(await skyPixelsInLowerHalf(page, shot)).toBe(0);
+            if (viewport.touch) {
+              await page.getByRole("button", { name: "Turn right" }).tap();
+            } else {
+              await page.keyboard.press("KeyE");
+            }
           }
           expect((await hook(page)).heading).toBe(0);
         }

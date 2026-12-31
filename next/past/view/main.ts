@@ -2,11 +2,12 @@ import Phaser from "phaser";
 import { cellIndex } from "../../shared/atlas";
 import {
   type Atlas,
-  Biome,
+  type Biome,
   LANDMARKS,
   type LandmarkId,
   Surface,
 } from "../../shared/contracts";
+import { landTile } from "./tileChoice";
 import { cellToPastTile, pastTileToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
@@ -79,14 +80,8 @@ function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const surface = atlas.surface[index];
   if (surface === Surface.Sea) return 2;
   if (surface === Surface.Fresh) return 1;
-  const biome = atlas.biome[index];
-  // Forest tile by tree density as well as biome (same threshold as the
-  // Present): biome alone left the lighthouse coast blank. Visual only;
-  // walking rules live in sim and do not read this.
-  if (atlas.tree[index] > 170) return 4;
-  if (biome === Biome.Snow || biome === Biome.Alpine) return 3;
-  if (biome === Biome.Conifer || biome === Biome.Broadleaf) return 4;
-  return 0;
+  // Snow/Alpine first, then forest by density/biome: see tileChoice.ts.
+  return landTile(atlas.biome[index] as Biome, atlas.tree[index]);
 }
 
 /** Tile patterns differ by shape, not colour alone: waves, slashes, dots. */

@@ -5,10 +5,9 @@ import {
   Biome,
   LANDMARKS,
   type LandmarkId,
-  REGION,
-  SCALE,
   Surface,
 } from "../../shared/contracts";
+import { drawBlockToCell, PRESENT_MARGIN_BLOCKS } from "./terrain";
 import { cellToPresentBlock, presentBlockToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
@@ -133,26 +132,19 @@ async function start(): Promise<void> {
   // neighbour is lower): far fewer triangles than 16k instanced boxes,
   // which matters on software rendering and low-end phones.
   const size = PRESENT_SIZE_BLOCKS;
-  // Draw-only terrain beyond REGION. The lighthouse sits near the east
-  // edge, so at some headings much of the view past it was empty sky
-  // below the horizon. This margin (in blocks) covers the camera frustum
-  // ground footprint at 844x390 and 1280x720 from the lighthouse at all
-  // four headings, and no more: camera distance 46, pitch 50 degrees,
-  // fov 50, so the far ground edge is about 46 blocks past the target
-  // and the widest side extent about 70 blocks at the far corners.
-  // Beyond-region blocks convert manually through REGION/SCALE because
+  // Draw-only terrain beyond REGION (see terrain.ts for the margin
+  // rationale and its limits: below-horizon hole filled, some sky
+  // remains above the horizon at 844x390, 56 is not a proven minimum).
+  // Beyond-region blocks convert through drawBlockToCell because
   // presentBlockToCell rightly throws outside REGION. Walking rules and
   // limits are unchanged: this terrain is never walkable or simulated.
-  const margin = 56;
+  const margin = PRESENT_MARGIN_BLOCKS;
   const extSize = size + margin * 2;
   const levels = new Uint8Array(extSize * extSize);
   const colors: THREE.Color[] = [];
   for (let blockY = -margin; blockY < size + margin; blockY++) {
     for (let blockX = -margin; blockX < size + margin; blockX++) {
-      const cell = {
-        x: REGION.x + Math.floor(blockX / SCALE.presentBlocks),
-        y: REGION.y + Math.floor(blockY / SCALE.presentBlocks),
-      };
+      const cell = drawBlockToCell({ x: blockX, y: blockY });
       const index = cellIndex(cell);
       levels[(blockY + margin) * extSize + (blockX + margin)] = groundLevel(
         atlas.heightCm[index],
