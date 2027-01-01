@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798774665547,
+  "lastUpdate": 1798841259877,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2885,6 +2885,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.20559499999990294,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "01faeef16bea4e18ef9430d9b47188cdd2aabd4f",
+          "message": "Merge pull request #194 from jiangmingyang78-beep/work/ci-lna-and-crawl-poll\n\nCI: LNA exemption for test browser, poll rimewire crawl",
+          "timestamp": "2027-01-01T16:47:50-05:00",
+          "tree_id": "4566f0fd6ac11dc47a871a5b878232da5ec5eec8",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/01faeef16bea4e18ef9430d9b47188cdd2aabd4f"
+        },
+        "date": 1798841259031,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 157.521484375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1175.5478515625,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.2143110000000661,
             "unit": "ms"
           }
         ]
