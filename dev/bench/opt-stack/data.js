@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798768372990,
+  "lastUpdate": 1798774665547,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2846,6 +2846,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.27457699999990837,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f9358e80ac4c4ed0fe0ab4ebd5ab6bb1ca627afb",
+          "message": "Merge pull request #191 from jiangmingyang78-beep/work/1.2-snow-map-and-fire\n\nCard 1.2: snow map, fire light and a playable Past",
+          "timestamp": "2026-12-31T22:13:29-05:00",
+          "tree_id": "348d65a1fe887cd3a10b708afa7d9ecb00e40f96",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/f9358e80ac4c4ed0fe0ab4ebd5ab6bb1ca627afb"
+        },
+        "date": 1798774664786,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.1083984375,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.20559499999990294,
             "unit": "ms"
           }
         ]
