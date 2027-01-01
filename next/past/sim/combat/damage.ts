@@ -3,8 +3,11 @@ import type { Enemy, Gem } from "./types";
 
 export function dropGem(ctx: Ctx, kind: Gem["kind"], x: number, y: number, value: number): void {
   const { gems } = ctx.state;
-  if (kind === "xp" && gems.length >= ctx.content.rules.drops.maxGems) {
-    const pile = gems.findLast((gem) => gem.kind === "xp");
+  // At the cap, loot merges into the newest pile of its kind instead
+  // of growing the ground list without bound (card 1.3 drops on
+  // every kill). The pile keeps the total value.
+  if (gems.length >= ctx.content.rules.drops.maxGems) {
+    const pile = gems.findLast((gem) => gem.kind === kind);
     if (pile) {
       pile.value += value;
       return;
@@ -19,9 +22,9 @@ function fell(ctx: Ctx, enemy: Enemy): void {
   state.felled++;
   state.events.push({ type: "kill", x: enemy.x, y: enemy.y, enemy: enemy.type, boss: enemy.boss });
   dropGem(ctx, "xp", enemy.x, enemy.y, enemy.xp);
-  if (!enemy.boss && random(state) < content.rules.drops.foodChance) {
-    dropGem(ctx, "food", enemy.x, enemy.y, content.rules.drops.foodHeal);
-  }
+  // Each creature drops its loot (card 1.3), in the run only.
+  const drop = enemy.boss ? undefined : content.enemies[enemy.type].drop;
+  if (drop) dropGem(ctx, drop, enemy.x, enemy.y, content.drops[drop].value);
   // Some enemies drop wood for the fires (card 1.2).
   if (random(state) < content.light.woodChance) {
     dropGem(ctx, "wood", enemy.x, enemy.y, 1);

@@ -1,1 +1,1 @@
-{"burnPerSecond":0.4,"feedRadius":56,"maxFuel":120,"maxRadius":240,"minRadius":64,"spawnFactorInLight":0.35,"startFuel":120,"woodChance":0.08,"woodFuel":25,"xpMultiplierOutside":1.6}
+{"burnPerSecond":0.4,"feedRadius":56,"maxFuel":120,"maxRadius":240,"minRadius":64,"spawnFactorInLight":0.35,"startFuel":120,"woodChance":0.08,"woodFuel":25,"xpMultiplierOutside":1.6,"charcoalFuel":15}

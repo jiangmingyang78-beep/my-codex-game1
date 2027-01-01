@@ -22,6 +22,7 @@ export interface LightDef {
   feedRadius: number;
   woodChance: number;
   woodFuel: number;
+  charcoalFuel: number;
   spawnFactorInLight: number;
   xpMultiplierOutside: number;
 }
@@ -77,6 +78,16 @@ export interface PassiveDef {
 }
 
 export type EnemyBehavior = "chase" | "swarm" | "dash" | "ranged" | "boss";
+
+/** Loot a creature drops (card 1.3); see past/data/drops.json. */
+export type DropId =
+  | "raw_meat" | "berry" | "pelt" | "feather" | "fiber" | "stone" | "charcoal" | "wood";
+
+export interface DropDef {
+  /** heal: hero health. xp: experience. fuel: carried fire fuel. */
+  effect: "heal" | "xp" | "fuel";
+  value: number;
+}
 export interface EnemyDef {
   behavior: EnemyBehavior;
   hp: number;
@@ -96,6 +107,26 @@ export interface EnemyDef {
   projSpeed?: number;
   projDamage?: number;
   projLife?: number;
+  /** Loot dropped on death (card 1.3). Bosses have none. */
+  drop?: DropId;
+  /** snow_weasel: flee at or below this share of health, at this speed share. */
+  fleeHpFraction?: number;
+  fleeSpeedMul?: number;
+  /** frost_rat: how far it smells food on the ground, and how close to eat. */
+  foodSense?: number;
+  eatRadius?: number;
+  /** ash_wolf: sideways share of its approach, so the pack splits. */
+  flankStrength?: number;
+  /** shadow_lynx: seconds waiting at the light edge before it pounces anyway. */
+  waitSeconds?: number;
+  edgeMargin?: number;
+  /** mill_spider: how far from where it appeared it will stray. */
+  leash?: number;
+  /** ice_ram: hero distance that ends its indifference; graze wander radius. */
+  alertRange?: number;
+  grazeRadius?: number;
+  /** cinder_husk: distance from a fire where it stops and stands in it. */
+  fireStop?: number;
 }
 
 export type BossAttack =
@@ -143,7 +174,7 @@ export interface Rules {
   hero: { radius: number; iframes: number; pickupRadius: number; magnetSpeed: number };
   combat: { critMul: number; minDamage: number; knockbackDecay: number; separation: number; enemyShotRadius: number; maxEnemyShots: number; hitFlash: number };
   spawn: { maxEnemies: number; distance: number; despawnDistance: number };
-  drops: { foodChance: number; foodHeal: number; maxGems: number };
+  drops: { maxGems: number };
   level: { base: number; steps: { below: number; per: number }[]; costMul: number; cards: number; weaponSlots: number; passiveSlots: number; healFraction: number };
   caps: Partial<Record<StatName, number>>;
   speedCapOfBase: number;
@@ -159,6 +190,7 @@ export interface PastContent {
   weapons: Record<string, WeaponDef>;
   passives: Record<string, PassiveDef>;
   enemies: Record<string, EnemyDef>;
+  drops: Record<DropId, DropDef>;
   bosses: Record<string, BossDef>;
   timeline: Timeline;
   rules: Rules;
@@ -193,7 +225,7 @@ export interface Enemy {
   knockY: number;
   flash: number;
   /** Behaviour state: phase, timer and a stored velocity. */
-  phase: "move" | "windup" | "dash" | "cast";
+  phase: "move" | "windup" | "dash" | "cast" | "wait";
   timer: number;
   vx: number;
   vy: number;
@@ -203,6 +235,13 @@ export interface Enemy {
   /** Boss only: cooldown and queued volleys per attack, and the attack being prepared. */
   /** Seconds spent trying to move without getting anywhere (card 1.2). */
   stuck: number;
+  /** Where it appeared (card 1.3): spider leash, ram graze centre. */
+  homeX: number;
+  homeY: number;
+  /** ash_wolf flank side, -1 or 1, alternating as wolves spawn. */
+  side: number;
+  /** shadow_lynx: seconds spent waiting at the light edge. */
+  wait: number;
   cooldowns: number[];
   volleys: { left: number; wait: number; fired: number }[];
   attack: number;
@@ -246,7 +285,7 @@ export interface Telegraph {
 }
 
 export interface Gem {
-  kind: "xp" | "food" | "wood";
+  kind: "xp" | DropId;
   x: number;
   y: number;
   value: number;
@@ -284,7 +323,7 @@ export type PastEvent =
   | { type: "blocked" }
   | { type: "fire"; weapon: string }
   | { type: "pickup"; kind: Gem["kind"] }
-  | { type: "feed"; fire: string; wood: number }
+  | { type: "feed"; fire: string; wood: number; charcoal: number }
   | { type: "levelup"; level: number }
   | { type: "bossWarning"; boss: string; seconds: number }
   | { type: "bossSpawn"; boss: string }
@@ -313,6 +352,8 @@ export interface PastState {
   felled: number;
   /** Wood carried; feeding a fire spends all of it. */
   wood: number;
+  /** Charcoal carried, from cinder_husks; also fire fuel (card 1.3). */
+  charcoal: number;
   /** Total experience gained this run, before level costs. */
   xpEarned: number;
   fires: FireState[];

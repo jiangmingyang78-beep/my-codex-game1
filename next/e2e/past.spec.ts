@@ -15,7 +15,12 @@ interface PastState {
   time: number;
   level: number;
   hp: number;
+  maxHp: number;
   wood: number;
+  charcoal: number;
+  xp: number;
+  enemies: string[];
+  gems: string[];
   fires: { id: string; fuel: number }[];
 }
 
@@ -28,10 +33,38 @@ async function past(page: Page): Promise<PastState> {
       time: hook.time,
       level: hook.level,
       hp: hook.hp,
+      maxHp: hook.maxHp,
       wood: hook.wood,
+      charcoal: hook.charcoal,
+      xp: hook.xp,
+      enemies: hook.enemies,
+      gems: hook.gems,
       fires: hook.fires,
     };
   });
+}
+
+async function stage(page: Page, method: "spawn" | "placeDrop", kind: string, dx: number, dy: number): Promise<void> {
+  await page.evaluate(
+    ([m, k, x, y]) => {
+      const hook = (
+        window as unknown as {
+          __past: Record<string, (kind: string, dx: number, dy: number) => unknown>;
+        }
+      ).__past;
+      hook[m](k, x, y);
+    },
+    [method, kind, dx, dy] as const,
+  );
+}
+
+async function openPast(page: Page): Promise<void> {
+  await page.goto("/past.html?seed=1");
+  await page.waitForFunction(
+    () =>
+      document.body.dataset.ready === "true" &&
+      (window as unknown as { __past?: unknown }).__past !== undefined,
+  );
 }
 
 async function fastForward(page: Page, seconds: number): Promise<PastState> {
@@ -191,6 +224,82 @@ for (const viewport of viewports) {
       expect(state.level).toBe(1);
       expect(state.hp).toBeGreaterThan(0);
       expect(state.time).toBeLessThan(5);
+      expect(errors).toEqual([]);
+    });
+  
+    // Card 1.3 acceptance 4: every creature on screen at once (own
+    // silhouette each, checked by eye from the screenshot and by the
+    // shape table unit test), every drop on the ground, then every
+    // drop picked up through the real magnet and effect code.
+    test("each creature has its own shape and each drop can be picked up", async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`console: ${message.text()}`);
+      });
+      const creatures = [
+        "snow_weasel", "frost_rat", "ash_wolf", "shadow_lynx",
+        "frost_crow", "mill_spider", "ice_ram", "cinder_husk",
+      ];
+      const drops = ["raw_meat", "berry", "pelt", "feather", "fiber", "stone", "charcoal", "wood"];
+
+      await openPast(page);
+      for (let i = 0; i < creatures.length; i++) {
+        const angle = (i / creatures.length) * Math.PI * 2;
+        await stage(page, "spawn", creatures[i], Math.cos(angle) * 64, Math.sin(angle) * 64);
+      }
+      await expect
+        .poll(async () => (await past(page)).enemies, { timeout: 10_000 })
+        .toEqual(expect.arrayContaining(creatures));
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `test-results/past13-creatures-${viewport.width}x${viewport.height}.png`,
+      });
+
+      await openPast(page);
+      for (let i = 0; i < drops.length; i++) {
+        await stage(page, "placeDrop", drops[i], -77 + i * 22, 55);
+      }
+      await expect
+        .poll(async () => (await past(page)).gems, { timeout: 10_000 })
+        .toEqual(expect.arrayContaining(drops));
+      await page.waitForTimeout(250);
+      await page.screenshot({
+        path: `test-results/past13-drops-${viewport.width}x${viewport.height}.png`,
+      });
+
+      await openPast(page);
+      for (const kind of ["pelt", "feather", "fiber", "stone"]) {
+        const before = await past(page);
+        await stage(page, "placeDrop", kind, 0, 0);
+        await expect
+          .poll(async () => (await past(page)).xp, { timeout: 10_000 })
+          .toBeGreaterThan(before.xp);
+        await expect
+          .poll(async () => (await past(page)).gems, { timeout: 10_000 })
+          .not.toContain(kind);
+      }
+      for (const kind of ["charcoal", "wood"] as const) {
+        await stage(page, "placeDrop", kind, 0, 0);
+        await expect
+          .poll(async () => (await past(page))[kind], { timeout: 10_000 })
+          .toBeGreaterThan(0);
+      }
+      for (const kind of ["berry", "raw_meat"]) {
+        // Food is only picked up once the hero is hurt; a husk on top
+        // of the hero does that through the real contact rule.
+        for (let i = 0; i < 5 && (await past(page)).hp >= (await past(page)).maxHp; i++) {
+          await stage(page, "spawn", "cinder_husk", 0, 0);
+          await expect
+            .poll(async () => (await past(page)).hp, { timeout: 10_000 })
+            .toBeLessThan((await past(page)).maxHp);
+        }
+        await stage(page, "placeDrop", kind, 0, 0);
+        await expect
+          .poll(async () => (await past(page)).gems, { timeout: 10_000 })
+          .not.toContain(kind);
+      }
       expect(errors).toEqual([]);
     });
   });

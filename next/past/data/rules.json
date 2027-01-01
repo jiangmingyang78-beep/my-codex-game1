@@ -2,7 +2,7 @@
   "hero": { "radius": 7, "iframes": 0.5, "pickupRadius": 40, "magnetSpeed": 320 },
   "combat": { "critMul": 2, "minDamage": 1, "knockbackDecay": 10, "separation": 0.35, "enemyShotRadius": 4, "maxEnemyShots": 12, "hitFlash": 0.1 },
   "spawn": { "maxEnemies": 400, "distance": 390, "despawnDistance": 520 },
-  "drops": { "foodChance": 0.005, "foodHeal": 20, "maxGems": 400 },
+  "drops": { "maxGems": 400 },
   "level": { "base": 5, "steps": [{ "below": 20, "per": 10 }, { "below": 40, "per": 13 }, { "below": 1000000, "per": 16 }], "costMul": 2, "cards": 4, "weaponSlots": 6, "passiveSlots": 6, "healFraction": 0.3 },
   "caps": { "crit": 0.75, "critDmg": 3, "resistance": 0.65, "area": 2.5, "duration": 2.5, "haste": 2.857, "pickup": 3, "xpGain": 2, "regen": 5 },
   "speedCapOfBase": 1.8,

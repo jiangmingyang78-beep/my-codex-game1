@@ -13,8 +13,12 @@ import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
 import { attachKeyboard, createTouchPad, type Direction } from "../../shared/platform/touchPad";
 import { pastContent } from "../sim/combat/content";
+import type { Ctx } from "../sim/combat/context";
+import { dropGem } from "../sim/combat/damage";
+import { Grid } from "../sim/combat/grid";
 import { createPastSim } from "../sim/combat/sim";
-import type { Card, PastCommand, PastState } from "../sim/combat/types";
+import { spawnEnemy } from "../sim/combat/spawn";
+import type { Card, DropId, PastCommand, PastState } from "../sim/combat/types";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
 import { drawDynamic } from "./render";
 import { landTile } from "./tileChoice";
@@ -44,9 +48,17 @@ interface PastHook {
   time: number;
   level: number;
   hp: number;
+  maxHp: number;
   wood: number;
+  charcoal: number;
+  xp: number;
+  enemies: string[];
+  gems: string[];
   fires: { id: string; fuel: number }[];
   fastForward: (seconds: number) => { status: PastState["status"]; time: number };
+  /** Test hooks (card 1.3): place a creature or a drop by the hero. */
+  spawn: (type: string, dx: number, dy: number) => boolean;
+  placeDrop: (kind: string, dx: number, dy: number) => void;
 }
 
 declare global {
@@ -272,7 +284,7 @@ async function start(): Promise<void> {
     const relay = state.fires.find((fire) => fire.id === "relay_fire");
     hudLine.textContent =
       `Lv ${state.level} · ${minutes}:${String(seconds).padStart(2, "0")} · ` +
-      `Camp fire ${Math.round(camp?.fuel ?? 0)} · Relay ${Math.round(relay?.fuel ?? 0)} · Wood ${state.wood}`;
+      `Camp fire ${Math.round(camp?.fuel ?? 0)} · Relay ${Math.round(relay?.fuel ?? 0)} · Wood ${state.wood} · Charcoal ${state.charcoal}`;
     if (bannerUntil && performance.now() > bannerUntil) banner.hidden = true;
 
     if (state.status === "choosing") {
@@ -468,8 +480,23 @@ async function start(): Promise<void> {
       get time() { return state.time; },
       get level() { return state.level; },
       get hp() { return state.hero.hp; },
+      get maxHp() { return state.hero.maxHp; },
       get wood() { return state.wood; },
+      get charcoal() { return state.charcoal; },
+      get xp() { return state.xpEarned; },
+      get enemies() { return state.enemies.filter((enemy) => !enemy.dead).map((enemy) => enemy.type); },
+      get gems() { return state.gems.map((gem) => gem.kind); },
       get fires() { return state.fires.map((fire) => ({ id: fire.id, fuel: fire.fuel })); },
+      spawn(type: string, dx: number, dy: number) {
+        if (!(type in pastContent.enemies)) throw new Error(`unknown creature ${type}`);
+        const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };
+        return spawnEnemy(ctx, type, { x: state.hero.x + dx, y: state.hero.y + dy }) !== null;
+      },
+      placeDrop(kind: string, dx: number, dy: number) {
+        if (!(kind in pastContent.drops)) throw new Error(`unknown drop ${kind}`);
+        const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };
+        dropGem(ctx, kind as DropId, state.hero.x + dx, state.hero.y + dy, pastContent.drops[kind as DropId].value);
+      },
       // Test hook: advance the fixed-step sim without wall-clock waiting.
       fastForward(seconds: number) {
         const steps = Math.min(Math.floor(seconds * 60), 60 * 1800);

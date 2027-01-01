@@ -1,49 +1,71 @@
 import type Phaser from "phaser";
 import { fireRadius } from "../sim/combat/light";
-import type { Enemy, PastState } from "../sim/combat/types";
+import type { DropId, Enemy, PastState } from "../sim/combat/types";
 import { pastContent } from "../sim/combat/content";
 
 /**
- * Placeholder shapes (card 1.2): a different silhouette per enemy, so
- * creatures tell apart by shape, not colour alone. Cold blue-grey
- * night; fire and embers are the only warm colours.
+ * Placeholder shapes (cards 1.2-1.3): a different silhouette per
+ * creature and per drop, so each tells apart by shape, not colour
+ * alone. Cold blue-grey night; fire and embers are the only warm
+ * colours, so loot stays desaturated except the charcoal's ember core.
  */
-const ENEMY_STYLE: Record<string, { color: number; shape: string }> = {
-  frost_rat: { color: 0x9fb4c4, shape: "circle" },
-  snow_weasel: { color: 0xdfe9f2, shape: "triangle" },
-  ash_wolf: { color: 0x6b7c8c, shape: "diamond" },
-  shadow_lynx: { color: 0x39465a, shape: "diamond" },
-  frost_crow: { color: 0x222d3d, shape: "wings" },
+export const ENEMY_STYLE: Record<string, { color: number; shape: string }> = {
+  frost_rat: { color: 0x9fb4c4, shape: "rat" },
+  snow_weasel: { color: 0xdfe9f2, shape: "weasel" },
+  ash_wolf: { color: 0x6b7c8c, shape: "wolf" },
+  shadow_lynx: { color: 0x39465a, shape: "lynx" },
+  frost_crow: { color: 0x222d3d, shape: "crow" },
   mill_spider: { color: 0x7a6a8c, shape: "spider" },
-  ice_ram: { color: 0xb8d4e4, shape: "square" },
-  cinder_husk: { color: 0xd96c2c, shape: "husk" },
-  mill_overseer: { color: 0x8c7a5a, shape: "boss" },
-  summit_pyre_warden: { color: 0xc2541e, shape: "boss" },
+  ice_ram: { color: 0xb8d4e4, shape: "ram" },
+  cinder_husk: { color: 0x4a3a34, shape: "husk" },
+  mill_overseer: { color: 0x8c7a5a, shape: "overseer" },
+  summit_pyre_warden: { color: 0x5a4a52, shape: "warden" },
 };
 
+export const DROP_STYLE: Record<DropId, { color: number; shape: string }> = {
+  raw_meat: { color: 0xb8a0a8, shape: "meat" },
+  berry: { color: 0x6a7fc4, shape: "berry" },
+  pelt: { color: 0x8c8478, shape: "pelt" },
+  feather: { color: 0xdfe9f2, shape: "feather" },
+  fiber: { color: 0x8aa88c, shape: "fiber" },
+  stone: { color: 0x9aa4ae, shape: "stone" },
+  charcoal: { color: 0x2c2c30, shape: "charcoal" },
+  wood: { color: 0x8a5a33, shape: "wood" },
+};
+
+function polygon(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  size: number,
+  points: readonly (readonly [number, number])[],
+): void {
+  g.fillPoints(
+    points.map(([px, py]) => ({ x: x + px * size, y: y + py * size })),
+    true,
+  );
+}
+
 function drawEnemy(g: Phaser.GameObjects.Graphics, enemy: Enemy): void {
-  const style = ENEMY_STYLE[enemy.type] ?? { color: 0xffffff, shape: "circle" };
+  const style = ENEMY_STYLE[enemy.type] ?? { color: 0xffffff, shape: "rat" };
   const color = enemy.flash > 0 ? 0xffffff : style.color;
   const { x, y, size } = enemy;
   g.fillStyle(color, 1);
   g.lineStyle(2, 0x10151c, 1);
   switch (style.shape) {
-    case "triangle":
-      g.fillTriangle(x, y - size, x - size, y + size, x + size, y + size);
-      g.strokeTriangle(x, y - size, x - size, y + size, x + size, y + size);
+    case "weasel":
+      // Long body, pointed head.
+      polygon(g, x, y, size, [[1.5, 0], [0.4, -0.55], [-1.2, -0.4], [-1.5, 0], [-1.2, 0.4], [0.4, 0.55]]);
       break;
-    case "diamond":
-      g.fillPoints(
-        [
-          { x, y: y - size },
-          { x: x + size, y },
-          { x, y: y + size },
-          { x: x - size, y },
-        ],
-        true,
-      );
+    case "wolf":
+      // Diamond body with two ear points.
+      polygon(g, x, y, size, [[0, -1.3], [0.35, -0.7], [1, 0], [0, 1.1], [-1, 0], [-0.35, -0.7]]);
       break;
-    case "wings":
+    case "lynx":
+      // Low chevron, wider than it is tall.
+      polygon(g, x, y, size, [[-1.4, -0.7], [0, -0.15], [1.4, -0.7], [0.9, 0.8], [0, 0.35], [-0.9, 0.8]]);
+      break;
+    case "crow":
       g.fillTriangle(x - size * 1.6, y - size * 0.6, x, y + size * 0.4, x, y - size * 0.2);
       g.fillTriangle(x + size * 1.6, y - size * 0.6, x, y + size * 0.4, x, y - size * 0.2);
       g.fillCircle(x, y, size * 0.55);
@@ -55,30 +77,35 @@ function drawEnemy(g: Phaser.GameObjects.Graphics, enemy: Enemy): void {
           g.lineBetween(x, y, x + side * size * 1.5, y + (i - 1) * size);
       g.fillCircle(x, y, size * 0.8);
       break;
-    case "square":
-      g.fillRect(x - size, y - size, size * 2, size * 2);
-      g.strokeRect(x - size, y - size, size * 2, size * 2);
+    case "ram":
+      // Square body with horn curls at the top corners.
+      g.fillRect(x - size, y - size * 0.7, size * 2, size * 1.7);
+      g.strokeRect(x - size, y - size * 0.7, size * 2, size * 1.7);
+      g.lineStyle(3, color, 1);
+      g.strokeCircle(x - size, y - size, size * 0.45);
+      g.strokeCircle(x + size, y - size, size * 0.45);
       break;
     case "husk":
       g.fillCircle(x, y, size);
       g.fillStyle(0xffb347, 1);
       g.fillCircle(x, y, size * 0.4);
       break;
-    case "boss":
-      g.fillPoints(
-        [
-          { x, y: y - size },
-          { x: x + size, y: y - size * 0.3 },
-          { x: x + size * 0.7, y: y + size },
-          { x: x - size * 0.7, y: y + size },
-          { x: x - size, y: y - size * 0.3 },
-        ],
-        true,
-      );
-      g.strokeCircle(x, y, size);
+    case "overseer":
+      polygon(g, x, y, size, [[0, -1], [0.87, -0.5], [0.87, 0.5], [0, 1], [-0.87, 0.5], [-0.87, -0.5]]);
+      g.strokeCircle(x, y, size * 0.55);
+      break;
+    case "warden":
+      polygon(g, x, y, size, [[0, -1.2], [0.95, -0.35], [0.6, 1], [-0.6, 1], [-0.95, -0.35]]);
+      g.fillStyle(0xffb347, 1);
+      g.fillTriangle(x, y - size * 0.55, x - size * 0.3, y + size * 0.3, x + size * 0.3, y + size * 0.3);
       break;
     default:
+      // Rat: round body, tail line behind.
+      g.lineStyle(2, color, 1);
+      g.lineBetween(x - size * 0.7, y + size * 0.5, x - size * 1.7, y + size * 1.1);
+      g.fillStyle(color, 1);
       g.fillCircle(x, y, size);
+      g.lineStyle(2, 0x10151c, 1);
       g.strokeCircle(x, y, size);
   }
   if (enemy.boss) {
@@ -87,6 +114,48 @@ function drawEnemy(g: Phaser.GameObjects.Graphics, enemy: Enemy): void {
     g.fillRect(x - size, y - size - 12, width, 5);
     g.fillStyle(0xffb347, 1);
     g.fillRect(x - size, y - size - 12, width * Math.max(0, enemy.hp / enemy.maxHp), 5);
+  }
+}
+
+function drawDrop(g: Phaser.GameObjects.Graphics, kind: DropId, x: number, y: number): void {
+  const style = DROP_STYLE[kind];
+  g.fillStyle(style.color, 1);
+  g.lineStyle(1, 0x10151c, 1);
+  switch (style.shape) {
+    case "meat":
+      g.fillEllipse(x, y, 14, 9);
+      g.strokeEllipse(x, y, 14, 9);
+      break;
+    case "berry":
+      g.fillCircle(x - 3, y + 2, 3.5);
+      g.fillCircle(x + 3, y + 2, 3.5);
+      g.fillCircle(x, y - 3, 3.5);
+      break;
+    case "pelt":
+      polygon(g, x, y, 6, [[-1, -0.7], [1, -0.7], [0.7, 0.2], [1, 1], [-1, 1], [-0.7, 0.2]]);
+      break;
+    case "feather":
+      polygon(g, x, y, 6, [[0, -1.3], [0.55, -0.2], [0.2, 1.1], [-0.2, 1.1], [-0.55, -0.2]]);
+      break;
+    case "fiber":
+      g.lineStyle(2, style.color, 1);
+      g.lineBetween(x - 5, y - 5, x + 5, y + 5);
+      g.lineBetween(x + 5, y - 5, x - 5, y + 5);
+      g.lineBetween(x, y - 6, x, y + 6);
+      break;
+    case "stone":
+      polygon(g, x, y, 6, [[0, -1], [0.95, -0.3], [0.6, 0.85], [-0.6, 0.85], [-0.95, -0.3]]);
+      break;
+    case "charcoal":
+      g.fillRect(x - 5, y - 5, 10, 10);
+      g.strokeRect(x - 5, y - 5, 10, 10);
+      g.fillStyle(0xffb347, 1);
+      g.fillCircle(x, y, 2);
+      break;
+    default:
+      g.fillRect(x - 6, y - 3, 12, 6);
+      g.lineStyle(1, 0x4a2f18, 1);
+      g.strokeRect(x - 6, y - 3, 12, 6);
   }
 }
 
@@ -120,16 +189,7 @@ export function drawDynamic(g: Phaser.GameObjects.Graphics, state: PastState): v
         ],
         true,
       );
-    } else if (gem.kind === "wood") {
-      g.fillStyle(0x8a5a33, 1);
-      g.fillRect(gem.x - 6, gem.y - 3, 12, 6);
-      g.lineStyle(1, 0x4a2f18, 1);
-      g.strokeRect(gem.x - 6, gem.y - 3, 12, 6);
-    } else {
-      g.fillStyle(0x7fc46a, 1);
-      g.fillRect(gem.x - 2, gem.y - 6, 4, 12);
-      g.fillRect(gem.x - 6, gem.y - 2, 12, 4);
-    }
+    } else drawDrop(g, gem.kind, gem.x, gem.y);
   }
   for (const shot of state.shots) {
     if (shot.kind === "enemy") {

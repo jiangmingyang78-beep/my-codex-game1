@@ -42,6 +42,7 @@ export function createPastSim(options: PastOptions): PastSim {
       cards: [],
       felled: 0,
       wood: 0,
+      charcoal: 0,
       xpEarned: 0,
       fires: world.fires.map((fire) => ({ ...fire, fuel: content.light.startFuel })),
       weapons: [newWeapon(content.heroes[heroId].weapon)],
