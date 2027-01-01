@@ -7,7 +7,30 @@ export interface World {
   readonly width: number;
   readonly height: number;
   readonly start: Point;
+  /** Fires that light the map (card 1.2): the camp and the relay fire. */
+  readonly fires: readonly Readonly<{ id: string; x: number; y: number }>[];
   blocked(x: number, y: number): boolean;
+}
+
+/** Fire light and fuel numbers; see past/data/light.json. */
+export interface LightDef {
+  maxFuel: number;
+  startFuel: number;
+  burnPerSecond: number;
+  maxRadius: number;
+  minRadius: number;
+  feedRadius: number;
+  woodChance: number;
+  woodFuel: number;
+  spawnFactorInLight: number;
+  xpMultiplierOutside: number;
+}
+
+export interface FireState {
+  id: string;
+  x: number;
+  y: number;
+  fuel: number;
 }
 
 export type StatName =
@@ -139,6 +162,7 @@ export interface PastContent {
   bosses: Record<string, BossDef>;
   timeline: Timeline;
   rules: Rules;
+  light: LightDef;
 }
 
 export interface Hero {
@@ -177,6 +201,8 @@ export interface Enemy {
   hitAt: Record<string, number>;
   dead: boolean;
   /** Boss only: cooldown and queued volleys per attack, and the attack being prepared. */
+  /** Seconds spent trying to move without getting anywhere (card 1.2). */
+  stuck: number;
   cooldowns: number[];
   volleys: { left: number; wait: number; fired: number }[];
   attack: number;
@@ -220,7 +246,7 @@ export interface Telegraph {
 }
 
 export interface Gem {
-  kind: "xp" | "food";
+  kind: "xp" | "food" | "wood";
   x: number;
   y: number;
   value: number;
@@ -258,6 +284,7 @@ export type PastEvent =
   | { type: "blocked" }
   | { type: "fire"; weapon: string }
   | { type: "pickup"; kind: Gem["kind"] }
+  | { type: "feed"; fire: string; wood: number }
   | { type: "levelup"; level: number }
   | { type: "bossWarning"; boss: string; seconds: number }
   | { type: "bossSpawn"; boss: string }
@@ -284,6 +311,11 @@ export interface PastState {
   picks: number;
   cards: Card[];
   felled: number;
+  /** Wood carried; feeding a fire spends all of it. */
+  wood: number;
+  /** Total experience gained this run, before level costs. */
+  xpEarned: number;
+  fires: FireState[];
   weapons: Weapon[];
   passives: Passive[];
   enemies: Enemy[];

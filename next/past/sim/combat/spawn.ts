@@ -45,7 +45,11 @@ export function edgePoint(ctx: Ctx, angle = random(ctx.state) * Math.PI * 2): Po
 export function spawnEnemy(ctx: Ctx, type: string, at: Point, boss = false): Enemy | null {
   const { state, content } = ctx;
   if (!boss && state.enemies.length >= content.rules.spawn.maxEnemies) return null;
-  const point = openPoint(ctx, at);
+  // frost_crow flies over obstacles, so it may spawn over sea or trunks.
+  const point =
+    type === "frost_crow" && at.x >= 0 && at.y >= 0 && at.x < ctx.world.width && at.y < ctx.world.height
+      ? { x: at.x, y: at.y }
+      : openPoint(ctx, at);
   if (!point) return null;
   const def = boss ? content.bosses[type] : content.enemies[type];
   const { scaling: rise, late } = content.timeline;
@@ -75,6 +79,7 @@ export function spawnEnemy(ctx: Ctx, type: string, at: Point, boss = false): Ene
     vy: 0,
     hitAt: {},
     dead: false,
+    stuck: 0,
     cooldowns: boss ? content.bosses[type].attacks.map((a) => a.cooldown * 0.5) : [],
     volleys: boss ? content.bosses[type].attacks.map(() => ({ left: 0, wait: 0, fired: 0 })) : [],
     attack: 0,

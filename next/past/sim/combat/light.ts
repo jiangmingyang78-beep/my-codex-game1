@@ -1,0 +1,56 @@
+import type { Ctx } from "./context";
+import type { FireState, LightDef, PastState } from "./types";
+
+/**
+ * Fire light (card 1.2). The camp and the relay fire each burn fuel;
+ * the light radius shrinks as fuel falls. In the light fewer enemies
+ * spawn; outside it experience is worth more. The late rise after the
+ * timeline ignores the light, so no fire is safe forever.
+ */
+export function fireRadius(light: LightDef, fire: FireState): number {
+  const fraction = Math.min(1, Math.max(0, fire.fuel / light.maxFuel));
+  return light.minRadius + (light.maxRadius - light.minRadius) * fraction;
+}
+
+export function inLight(state: PastState, light: LightDef, x: number, y: number): boolean {
+  return state.fires.some((fire) => {
+    if (fire.fuel <= 0) return false;
+    const radius = fireRadius(light, fire);
+    return (x - fire.x) ** 2 + (y - fire.y) ** 2 <= radius * radius;
+  });
+}
+
+export function heroInLight(ctx: Ctx): boolean {
+  const { hero } = ctx.state;
+  return inLight(ctx.state, ctx.content.light, hero.x, hero.y);
+}
+
+/** Spawn-rate multiplier for timeline spawns at the hero's position. */
+export function spawnFactor(ctx: Ctx): number {
+  return heroInLight(ctx) ? ctx.content.light.spawnFactorInLight : 1;
+}
+
+/** Experience multiplier for gems the hero picks up where they stand. */
+export function xpFactor(ctx: Ctx): number {
+  return heroInLight(ctx) ? 1 : ctx.content.light.xpMultiplierOutside;
+}
+
+export function updateFires(ctx: Ctx, dt: number): void {
+  const { state, content } = ctx;
+  const light = content.light;
+  for (const fire of state.fires) {
+    fire.fuel = Math.max(0, fire.fuel - light.burnPerSecond * dt);
+    // Carried wood feeds a fire when the hero reaches it: all of it,
+    // up to a full fire. Wood that would overflow stays carried.
+    if (state.wood <= 0) continue;
+    const dx = state.hero.x - fire.x;
+    const dy = state.hero.y - fire.y;
+    if (dx * dx + dy * dy > light.feedRadius ** 2) continue;
+    const room = Math.floor((light.maxFuel - fire.fuel) / light.woodFuel);
+    const spent = Math.min(state.wood, room);
+    if (spent <= 0) continue;
+    state.wood -= spent;
+    fire.fuel += spent * light.woodFuel;
+    state.events.push({ type: "feed", fire: fire.id, wood: spent });
+  }
+}

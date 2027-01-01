@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { decodeAtlas } from "../../../shared/atlas";
+import { pastWorld } from "../world";
 import { noFacts, play } from "./bot.test-support";
 import { openWorld, pastContent } from "./content";
 import { createPastSim } from "./sim";
@@ -8,8 +11,16 @@ import { newWeapon } from "./weapons";
 const SEEDS = 100;
 const LIMIT = 30 * 60;
 
-it(`ends ${SEEDS} fleeing runs in defeat before 30 minutes`, () => {
-  const sim = createPastSim({ content: pastContent, world: openWorld() });
+/** Card 1.2 acceptance 3 runs on the real atlas world, not the open rectangle. */
+function realWorld() {
+  const bytes = readFileSync(new URL("../../../shared/data/atlas-6047.bin", import.meta.url));
+  return pastWorld(
+    decodeAtlas(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)),
+  );
+}
+
+it(`ends ${SEEDS} fleeing runs in defeat before 30 minutes on the real world`, () => {
+  const sim = createPastSim({ content: pastContent, world: realWorld() });
   const lengths: number[] = [];
   for (let seed = 1; seed <= SEEDS; seed++) {
     const { state } = play(sim, sim.create(seed, noFacts), LIMIT);
@@ -22,12 +33,21 @@ it(`ends ${SEEDS} fleeing runs in defeat before 30 minutes`, () => {
   );
 }, 600_000);
 
-it("ends a run where the hero stands still", () => {
-  const sim = createPastSim({ content: pastContent, world: openWorld() });
-  for (let seed = 1; seed <= 10; seed++) {
-    expect(play(sim, sim.create(seed, noFacts), LIMIT, () => null).state.status).toBe("dead");
+it(`ends ${SEEDS} runs where the hero never leaves the camp fire`, () => {
+  const sim = createPastSim({ content: pastContent, world: realWorld() });
+  const lengths: number[] = [];
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    // Standing at the camp: the fire burns down, and the late rise
+    // ignores the light, so the camp is not safe forever.
+    const { state } = play(sim, sim.create(seed, noFacts), LIMIT, () => null);
+    expect(state.status, `seed ${seed}`).toBe("dead");
+    lengths.push(state.time);
   }
-}, 120_000);
+  lengths.sort((a, b) => a - b);
+  console.info(
+    `camp bot run seconds: shortest ${lengths[0].toFixed(0)}, median ${lengths[SEEDS / 2].toFixed(0)}, longest ${lengths[SEEDS - 1].toFixed(0)}`,
+  );
+}, 600_000);
 
 it("ends a run with every weapon and passive maxed before 30 minutes", () => {
   const sim = createPastSim({ content: pastContent, world: openWorld() });

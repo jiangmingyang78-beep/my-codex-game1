@@ -1,4 +1,5 @@
 import { type Ctx, random } from "./context";
+import { spawnFactor } from "./light";
 import { edgePoint, spawnEnemy } from "./spawn";
 import type { TimelineEvent } from "./types";
 
@@ -29,11 +30,14 @@ function ring(ctx: Ctx, type: string, count: number): void {
 
 function spawner(ctx: Ctx, event: Extract<TimelineEvent, { type: "spawn" }>, item: { owed: number; check: number }, dt: number): void {
   const k = (ctx.state.time - event.at) / (event.until - event.at);
-  item.owed += (event.rate + (event.rateEnd - event.rate) * k) * dt;
+  // In fire light fewer enemies spawn (card 1.2); the late rise below
+  // deliberately does not apply this factor.
+  const factor = spawnFactor(ctx);
+  item.owed += (event.rate + (event.rateEnd - event.rate) * k) * factor * dt;
   item.check -= dt;
   if (event.min !== undefined && item.check <= 0) {
     item.check = MIN_CHECK_SECONDS;
-    const wanted = event.min + ((event.minEnd ?? event.min) - event.min) * k;
+    const wanted = (event.min + ((event.minEnd ?? event.min) - event.min) * k) * factor;
     const alive = ctx.state.enemies.filter((e) => e.type === event.enemy).length;
     const missing = Math.ceil((wanted - alive) / event.group);
     if (missing > 0) item.owed += Math.min(missing, MAX_GROUPS_PER_CHECK);
@@ -83,8 +87,8 @@ export function updateDirector(ctx: Ctx, dt: number): void {
     const index = director.nextEvent++;
     const event = events[index];
     if (event.type === "spawn") director.spawners.push({ event: index, owed: 0, check: 0 });
-    else if (event.type === "ring") ring(ctx, event.enemy, event.count);
-    else group(ctx, event.enemy, event.count, 80);
+    else if (event.type === "ring") ring(ctx, event.enemy, Math.round(event.count * spawnFactor(ctx)));
+    else group(ctx, event.enemy, Math.round(event.count * spawnFactor(ctx)), 80);
   }
   director.spawners = director.spawners.filter((item) => {
     const event = events[item.event];

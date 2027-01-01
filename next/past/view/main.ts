@@ -6,24 +6,29 @@ import {
   LANDMARKS,
   type LandmarkId,
   Surface,
+  type WorldFacts,
 } from "../../shared/contracts";
-import { landTile } from "./tileChoice";
-import { cellToPastTile, pastTileToCell } from "../../shared/coords";
+import { pastTileToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
 import { attachKeyboard, createTouchPad, type Direction } from "../../shared/platform/touchPad";
-import { createWalk, PAST_SIZE_TILES, stepWalk, type WalkState } from "../sim/walk";
+import { pastContent } from "../sim/combat/content";
+import { createPastSim } from "../sim/combat/sim";
+import type { Card, PastCommand, PastState } from "../sim/combat/types";
+import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
+import { drawDynamic } from "./render";
+import { landTile } from "./tileChoice";
 
-const TILE = 16;
+const TILE = PAST_TILE_PX;
+const STEP_MS = 1000 / 60;
 const LABELS: Record<LandmarkId, string> = {
-  camp: "Camp",
-  dais: "Dais",
-  sluice: "Sluice",
-  mill: "Mill",
-  lighthouse: "Lighthouse",
-  ancient_tree: "Ancient tree",
-  relay_fire: "Relay fire",
-  stele: "Stele",
+  camp: "Camp", dais: "Dais", sluice: "Sluice", mill: "Mill",
+  lighthouse: "Lighthouse", ancient_tree: "Ancient tree",
+  relay_fire: "Relay fire", stele: "Stele",
+};
+const NO_FACTS: WorldFacts = {
+  runs: 0, knowledge: [], relics: [], names: [], canal: null, mill: null,
+  grove: null, hearth: null, structures: [], sitesRead: [], longColdsPassed: 0,
 };
 
 interface GrayboxHook {
@@ -34,9 +39,20 @@ interface GrayboxHook {
   focus: (id: string) => Promise<void>;
 }
 
+interface PastHook {
+  status: PastState["status"];
+  time: number;
+  level: number;
+  hp: number;
+  wood: number;
+  fires: { id: string; fuel: number }[];
+  fastForward: (seconds: number) => { status: PastState["status"]; time: number };
+}
+
 declare global {
   interface Window {
     __graybox?: GrayboxHook;
+    __past?: PastHook;
   }
 }
 
@@ -50,6 +66,7 @@ const sceneHost = required<HTMLDivElement>("#scene");
 const labelsHost = required<HTMLDivElement>("#labels");
 const controlsHost = required<HTMLDivElement>("#controls");
 const fps = new FpsMeter(required<HTMLDivElement>("#fps"));
+const host = sceneHost.parentElement!;
 
 const labelElements = new Map<LandmarkId, HTMLDivElement>();
 for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
@@ -59,6 +76,31 @@ for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
   labelsHost.appendChild(label);
   labelElements.set(id, label);
 }
+
+const hud = document.createElement("div");
+hud.className = "past-hud";
+hud.innerHTML =
+  '<div class="past-hp"><div class="past-hp-fill"></div><span class="past-hp-text"></span></div>' +
+  '<div class="past-hud-line"></div>';
+host.appendChild(hud);
+const hpFill = hud.querySelector<HTMLDivElement>(".past-hp-fill")!;
+const hpText = hud.querySelector<HTMLSpanElement>(".past-hp-text")!;
+const hudLine = hud.querySelector<HTMLDivElement>(".past-hud-line")!;
+
+const banner = document.createElement("div");
+banner.className = "past-banner";
+banner.hidden = true;
+host.appendChild(banner);
+
+const cardsHost = document.createElement("div");
+cardsHost.className = "past-cards";
+cardsHost.hidden = true;
+host.appendChild(cardsHost);
+
+const defeat = document.createElement("div");
+defeat.className = "past-defeat";
+defeat.hidden = true;
+host.appendChild(defeat);
 
 let keyboardDirection: Direction = { x: 0, y: 0 };
 let padDirection: Direction = { x: 0, y: 0 };
@@ -72,7 +114,6 @@ createTouchPad(controlsHost, (direction) => {
   padDirection = direction;
   if (direction.x !== 0 || direction.y !== 0) following = true;
 });
-// (focusTile is cleared in update() once following resumes.)
 
 function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const cell = pastTileToCell({ x: tileX, y: tileY });
@@ -80,11 +121,10 @@ function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const surface = atlas.surface[index];
   if (surface === Surface.Sea) return 2;
   if (surface === Surface.Fresh) return 1;
-  // Snow/Alpine first, then forest by density/biome: see tileChoice.ts.
   return landTile(atlas.biome[index] as Biome, atlas.tree[index]);
 }
 
-/** Tile patterns differ by shape, not colour alone: waves, slashes, dots. */
+/** Tile patterns differ by shape, not colour alone: waves, lines, dots. */
 function makeTileset(scene: Phaser.Scene): void {
   const texture = scene.textures.createCanvas("tiles", TILE * 5, TILE);
   if (!texture) throw new Error("could not create tile texture");
@@ -94,8 +134,6 @@ function makeTileset(scene: Phaser.Scene): void {
     ctx.fillStyle = fills[i];
     ctx.fillRect(i * TILE, 0, TILE, TILE);
   }
-  // Fresh water (tile 1): straight horizontal lines. Sea (tile 2):
-  // waves. The shapes differ, so the two waters tell apart without colour.
   ctx.strokeStyle = "#bfe6f2";
   ctx.lineWidth = 1.5;
   for (const y of [4, 9, 14]) {
@@ -113,9 +151,7 @@ function makeTileset(scene: Phaser.Scene): void {
     ctx.stroke();
   }
   ctx.fillStyle = "#e8eef4";
-  for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13]] as const) {
-    ctx.fillRect(TILE * 3 + x, y, 2, 2);
-  }
+  for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13]] as const) ctx.fillRect(TILE * 3 + x, y, 2, 2);
   ctx.fillStyle = "#17251f";
   for (const x of [3, 10]) {
     ctx.beginPath();
@@ -142,35 +178,47 @@ function makeGlow(scene: Phaser.Scene): void {
   texture.refresh();
 }
 
+function prettyName(id: string): string {
+  return id.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function cardLabel(card: Card): string {
+  if (card.kind === "heal") return "Rest by the fire (heal)";
+  return `${prettyName(card.id)} · Lv ${card.level}`;
+}
+
 async function start(): Promise<void> {
   const atlas = await loadAtlas();
-  let state: WalkState = createWalk(atlas, LANDMARKS.camp);
-  const landmarkTiles = new Map<LandmarkId, { x: number; y: number }>();
-  for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
-    landmarkTiles.set(id, cellToPastTile(LANDMARKS[id]));
-  }
+  const world = pastWorld(atlas);
+  const sim = createPastSim({ content: pastContent, world });
+  const seedParam = Number(new URLSearchParams(window.location.search).get("seed"));
+  let seed = Number.isFinite(seedParam) && seedParam > 0 ? Math.floor(seedParam) : 1;
+  let runs = 0;
+  let state: PastState = sim.create(seed, NO_FACTS);
+  const queue: PastCommand[] = [];
+  let accumulator = 0;
+  let bannerUntil = 0;
+
+  const landmarkPxMap = new Map<LandmarkId, { x: number; y: number }>();
+  for (const id of Object.keys(LANDMARKS) as LandmarkId[]) landmarkPxMap.set(id, landmarkPx(id));
 
   let sceneRef: Phaser.Scene | null = null;
-  let hero: Phaser.GameObjects.Arc | null = null;
-  // Tile the camera is centred on while not following the hero. Phaser
-  // Scale.RESIZE keeps the old scroll, so a viewport change shifts the
-  // centre by half the size change unless we centre again on resize.
-  let focusTile: { x: number; y: number } | null = null;
+  let heroObject: Phaser.GameObjects.Arc | null = null;
+  let dynamic: Phaser.GameObjects.Graphics | null = null;
+  const fireGlows = new Map<string, Phaser.GameObjects.Image>();
+  let focusPx: { x: number; y: number } | null = null;
   const centreOnFocus = (): void => {
-    if (!sceneRef || !focusTile || following) return;
-    sceneRef.cameras.main.centerOn(
-      focusTile.x * TILE + TILE / 2,
-      focusTile.y * TILE + TILE / 2,
-    );
+    if (!sceneRef || !focusPx || following) return;
+    sceneRef.cameras.main.centerOn(focusPx.x, focusPx.y);
   };
 
   const screenPosition = (id: LandmarkId): { x: number; y: number } => {
-    const tile = landmarkTiles.get(id);
-    if (!tile || !sceneRef) return { x: -1000, y: -1000 };
+    const point = landmarkPxMap.get(id);
+    if (!point || !sceneRef) return { x: -1000, y: -1000 };
     const camera = sceneRef.cameras.main;
     return {
-      x: (tile.x * TILE + TILE / 2 - camera.worldView.x) * camera.zoom,
-      y: (tile.y * TILE + TILE / 2 - camera.worldView.y) * camera.zoom,
+      x: (point.x - camera.worldView.x) * camera.zoom,
+      y: (point.y - camera.worldView.y) * camera.zoom,
     };
   };
 
@@ -179,8 +227,7 @@ async function start(): Promise<void> {
       const pos = screenPosition(id);
       const label = labelElements.get(id);
       if (!label) continue;
-      const inside =
-        pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight;
+      const inside = pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight;
       label.style.display = inside ? "block" : "none";
       if (inside) {
         label.style.left = `${Math.min(window.innerWidth - 44, Math.max(44, pos.x))}px`;
@@ -188,6 +235,91 @@ async function start(): Promise<void> {
       }
     }
   };
+
+  const stepOnce = (): void => {
+    const commands: PastCommand[] = queue.splice(0);
+    const move =
+      keyboardDirection.x !== 0 || keyboardDirection.y !== 0 ? keyboardDirection : padDirection;
+    commands.push({ type: "move", x: move.x, y: move.y });
+    sim.step(state, commands, 1 / 60);
+    for (const event of state.events) {
+      if (event.type === "bossWarning") {
+        banner.textContent = `${prettyName(event.boss)} approaches`;
+        banner.hidden = false;
+        bannerUntil = performance.now() + 3000;
+      }
+    }
+  };
+
+  const playAgain = (): void => {
+    runs++;
+    seed++;
+    state = sim.create(seed, { ...NO_FACTS, runs });
+    queue.length = 0;
+    accumulator = 0;
+    following = true;
+    defeat.hidden = true;
+    cardsHost.hidden = true;
+  };
+
+  let shownCards = "";
+  const updateOverlays = (): void => {
+    const minutes = Math.floor(state.time / 60);
+    const seconds = Math.floor(state.time % 60);
+    hpFill.style.width = `${Math.max(0, (state.hero.hp / state.hero.maxHp) * 100)}%`;
+    hpText.textContent = `${Math.ceil(state.hero.hp)} / ${Math.round(state.hero.maxHp)}`;
+    const camp = state.fires.find((fire) => fire.id === "camp");
+    const relay = state.fires.find((fire) => fire.id === "relay_fire");
+    hudLine.textContent =
+      `Lv ${state.level} · ${minutes}:${String(seconds).padStart(2, "0")} · ` +
+      `Camp fire ${Math.round(camp?.fuel ?? 0)} · Relay ${Math.round(relay?.fuel ?? 0)} · Wood ${state.wood}`;
+    if (bannerUntil && performance.now() > bannerUntil) banner.hidden = true;
+
+    if (state.status === "choosing") {
+      const key = state.cards.map(cardLabel).join("|");
+      if (key !== shownCards) {
+        shownCards = key;
+        cardsHost.replaceChildren();
+        state.cards.forEach((card, index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "past-card";
+          button.textContent = cardLabel(card);
+          button.addEventListener("click", () => queue.push({ type: "choose", index }));
+          cardsHost.appendChild(button);
+        });
+      }
+      cardsHost.hidden = false;
+    } else {
+      cardsHost.hidden = true;
+      shownCards = "";
+    }
+
+    if (state.status === "dead" && defeat.hidden) {
+      defeat.replaceChildren();
+      const title = document.createElement("p");
+      title.className = "past-defeat-title";
+      title.textContent = "The hero falls";
+      const detail = document.createElement("p");
+      detail.textContent =
+        `Survived ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ${state.felled} felled`;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "control-button";
+      button.textContent = "Play again";
+      button.addEventListener("click", playAgain);
+      defeat.append(title, detail, button);
+      defeat.hidden = false;
+    }
+  };
+
+  window.addEventListener("keydown", (event) => {
+    if (state.status === "choosing" && ["1", "2", "3", "4"].includes(event.key)) {
+      queue.push({ type: "choose", index: Number(event.key) - 1 });
+    } else if (state.status === "dead" && event.key === "Enter") {
+      playAgain();
+    }
+  });
 
   class PastScene extends Phaser.Scene {
     create(): void {
@@ -206,16 +338,15 @@ async function start(): Promise<void> {
       map.createLayer(0, tileset, 0, 0);
 
       for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
-        const tile = landmarkTiles.get(id);
-        if (!tile) continue;
-        const x = tile.x * TILE + TILE / 2;
-        const y = tile.y * TILE + TILE / 2;
+        const point = landmarkPxMap.get(id);
+        if (!point) continue;
+        const { x, y } = point;
         if (id === "lighthouse") {
           this.add.rectangle(x, y - 34, 16, 76, 0xd8dde2).setStrokeStyle(2, 0x14181d);
           this.add.circle(x, y - 58, 15).setStrokeStyle(5, 0xffb347);
           this.add.circle(x, y - 72, 6, 0xffd27a);
         } else if (id === "camp" || id === "relay_fire") {
-          this.add.image(x, y, "glow").setBlendMode(Phaser.BlendModes.ADD);
+          fireGlows.set(id, this.add.image(x, y, "glow").setBlendMode(Phaser.BlendModes.ADD));
           this.add.triangle(x, y, 0, 10, 7, -8, 14, 10, 0xff9a3c);
         } else if (id === "ancient_tree") {
           this.add.circle(x, y - 12, 15, 0x24382c).setStrokeStyle(2, 0x0f1712);
@@ -225,11 +356,12 @@ async function start(): Promise<void> {
         }
       }
 
-      hero = this.add.circle(0, 0, 7, 0xf2c14e).setStrokeStyle(2, 0x14181d);
+      dynamic = this.add.graphics();
+      heroObject = this.add.circle(state.hero.x, state.hero.y, 1, 0x000000, 0);
       const camera = this.cameras.main;
-      camera.setBounds(0, 0, PAST_SIZE_TILES * TILE, PAST_SIZE_TILES * TILE);
+      camera.setBounds(0, 0, world.width, world.height);
       camera.setZoom(2);
-      camera.startFollow(hero, true, 1, 1);
+      camera.startFollow(heroObject, true, 1, 1);
       cameraFollowing = true;
       this.scale.on("resize", () => {
         centreOnFocus();
@@ -241,29 +373,42 @@ async function start(): Promise<void> {
 
     update(_time: number, deltaMs: number): void {
       fps.frame(performance.now());
-      const direction =
-        keyboardDirection.x !== 0 || keyboardDirection.y !== 0
-          ? keyboardDirection
-          : padDirection;
-      state = stepWalk(state, atlas, direction, deltaMs / 1000);
-      if (hero) hero.setPosition(state.x * TILE + TILE / 2, state.y * TILE + TILE / 2);
+      accumulator += Math.min(deltaMs, 250);
+      while (accumulator >= STEP_MS) {
+        accumulator -= STEP_MS;
+        stepOnce();
+        if (state.status !== "running") {
+          accumulator = 0;
+          break;
+        }
+      }
+      if (heroObject) heroObject.setPosition(state.hero.x, state.hero.y);
+      if (dynamic) drawDynamic(dynamic, state);
+      for (const fire of state.fires) {
+        const glow = fireGlows.get(fire.id);
+        if (!glow) continue;
+        const fraction = Math.max(0, fire.fuel / pastContent.light.maxFuel);
+        glow.setScale(0.5 + fraction * 0.9);
+        glow.setAlpha(fraction <= 0 ? 0 : 0.15 + fraction * 0.35);
+      }
       const camera = this.cameras.main;
-      if (following) focusTile = null;
-      if (following && hero && !cameraFollowing) {
-        camera.startFollow(hero, true, 1, 1);
+      if (following) focusPx = null;
+      if (following && heroObject && !cameraFollowing) {
+        camera.startFollow(heroObject, true, 1, 1);
         cameraFollowing = true;
       } else if (!following && cameraFollowing) {
         camera.stopFollow();
         cameraFollowing = false;
       }
       updateLabels();
+      updateOverlays();
     }
   }
 
   const focusLandmark = (id: string): Promise<void> =>
     new Promise<void>((resolve, reject) => {
-      const tile = landmarkTiles.get(id as LandmarkId);
-      if (!tile || !(id in LANDMARKS)) {
+      const point = landmarkPxMap.get(id as LandmarkId);
+      if (!point || !(id in LANDMARKS)) {
         reject(new Error(`unknown landmark ${id}`));
         return;
       }
@@ -271,19 +416,14 @@ async function start(): Promise<void> {
         reject(new Error("scene not ready"));
         return;
       }
-      // Instant jump (declared in the PR); resolve once inside the view.
-      // Camera only: the hero does not move, and any movement input sets
-      // following again, so the camera returns to the hero.
       following = false;
       cameraFollowing = false;
-      focusTile = tile;
+      focusPx = point;
       const camera = sceneRef.cameras.main;
       camera.stopFollow();
       centreOnFocus();
       const deadline = performance.now() + 2000;
       const check = () => {
-        // Re-centre each check: a resize during focus must not leave
-        // the landmark off-screen until the timeout.
         centreOnFocus();
         const pos = screenPosition(id as LandmarkId);
         if (pos.x >= 0 && pos.x <= window.innerWidth && pos.y >= 0 && pos.y <= window.innerHeight) {
@@ -304,9 +444,7 @@ async function start(): Promise<void> {
   goButton.type = "button";
   goButton.className = "control-button";
   goButton.textContent = "Go to lighthouse";
-  goButton.addEventListener("click", () => {
-    void focusLandmark("lighthouse");
-  });
+  goButton.addEventListener("click", () => void focusLandmark("lighthouse"));
   buttons.appendChild(goButton);
   controlsHost.appendChild(buttons);
 
@@ -318,9 +456,27 @@ async function start(): Promise<void> {
       return result;
     },
     get player() {
-      return pastTileToCell({ x: Math.floor(state.x), y: Math.floor(state.y) });
+      return pastTileToCell({
+        x: Math.floor(state.hero.x / TILE),
+        y: Math.floor(state.hero.y / TILE),
+      });
     },
     focus: focusLandmark,
+  };
+  window.__past = {
+      get status() { return state.status; },
+      get time() { return state.time; },
+      get level() { return state.level; },
+      get hp() { return state.hero.hp; },
+      get wood() { return state.wood; },
+      get fires() { return state.fires.map((fire) => ({ id: fire.id, fuel: fire.fuel })); },
+      // Test hook: advance the fixed-step sim without wall-clock waiting.
+      fastForward(seconds: number) {
+        const steps = Math.min(Math.floor(seconds * 60), 60 * 1800);
+        for (let i = 0; i < steps && state.status === "running"; i++) stepOnce();
+        updateOverlays();
+        return { status: state.status, time: state.time };
+      },
   };
 
   new Phaser.Game({
@@ -329,12 +485,7 @@ async function start(): Promise<void> {
     backgroundColor: "#11161d",
     pixelArt: true,
     roundPixels: true,
-    scale: {
-      mode: Phaser.Scale.RESIZE,
-      parent: sceneHost,
-      width: "100%",
-      height: "100%",
-    },
+    scale: { mode: Phaser.Scale.RESIZE, parent: sceneHost, width: "100%", height: "100%" },
     render: { antialias: false },
     scene: PastScene,
     fps: { target: 60 },
@@ -343,8 +494,8 @@ async function start(): Promise<void> {
 
 start().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
-  const banner = document.createElement("p");
-  banner.textContent = `Could not load the atlas: ${message}`;
-  sceneHost.appendChild(banner);
+  const errorBanner = document.createElement("p");
+  errorBanner.textContent = `Could not load the atlas: ${message}`;
+  sceneHost.appendChild(errorBanner);
   throw error;
 });

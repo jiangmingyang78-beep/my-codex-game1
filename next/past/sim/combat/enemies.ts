@@ -2,11 +2,20 @@ import { updateBoss } from "./boss";
 import { type Ctx, distanceSq, moveBody } from "./context";
 import { hurtHero } from "./damage";
 import { addShot } from "./shots";
-import { pace, recall } from "./spawn";
-import type { Enemy, EnemyDef } from "./types";
+import { edgePoint, pace, recall } from "./spawn";
+import type { Enemy, EnemyDef, World } from "./types";
+
+/** frost_crow flies over obstacles; only the map edge stops it. */
+function flyWorld(world: World): World {
+  return {
+    ...world,
+    blocked: (x, y) => x < 0 || y < 0 || x >= world.width || y >= world.height,
+  };
+}
 
 function behave(ctx: Ctx, enemy: Enemy, def: EnemyDef, dt: number): void {
-  const { state, content, world } = ctx;
+  const { state, content } = ctx;
+  const world = enemy.type === "frost_crow" ? flyWorld(ctx.world) : ctx.world;
   const dx = state.hero.x - enemy.x;
   const dy = state.hero.y - enemy.y;
   const d = Math.hypot(dx, dy) || 1;
@@ -59,6 +68,20 @@ function behave(ctx: Ctx, enemy: Enemy, def: EnemyDef, dt: number): void {
   }
 }
 
+const STUCK_SECONDS = 2;
+/** Below this speed (px/s) a trying-to-move enemy counts as stopped. */
+const STUCK_SPEED = 4;
+
+/** True while this enemy is trying to travel, not winding up or keeping range. */
+function travelling(enemy: Enemy, def: EnemyDef | undefined): boolean {
+  if (enemy.type === "frost_crow") return false;
+  if (enemy.boss) return enemy.phase === "move" && enemy.timer <= 0;
+  if (!def) return false;
+  if (def.behavior === "chase" || def.behavior === "swarm") return true;
+  if (def.behavior === "dash") return enemy.phase === "move" || enemy.phase === "dash";
+  return false;
+}
+
 export function updateEnemies(ctx: Ctx, dt: number): void {
   const { state, content, world } = ctx;
   const decay = Math.max(0, 1 - content.rules.combat.knockbackDecay * dt);
@@ -69,15 +92,36 @@ export function updateEnemies(ctx: Ctx, dt: number): void {
     if (enemy.dead) continue;
     enemy.flash = Math.max(0, enemy.flash - dt);
     if (enemy.knockX !== 0 || enemy.knockY !== 0) {
-      moveBody(world, enemy, enemy.knockX * dt, enemy.knockY * dt);
+      moveBody(enemy.type === "frost_crow" ? flyWorld(world) : world, enemy, enemy.knockX * dt, enemy.knockY * dt);
       enemy.knockX *= decay;
       enemy.knockY *= decay;
       if (Math.abs(enemy.knockX) < 1 && Math.abs(enemy.knockY) < 1) enemy.knockX = enemy.knockY = 0;
     }
+    const beforeX = enemy.x;
+    const beforeY = enemy.y;
     if (enemy.boss) updateBoss(ctx, enemy, dt);
     else {
       behave(ctx, enemy, content.enemies[enemy.type], dt);
       recall(ctx, enemy);
+    }
+    // An enemy stopped by an obstacle for 2 seconds moves to a new
+    // spawn point (card 1.2), so a trunk or shoreline cannot park it
+    // forever. Recall already moved it if it was far behind.
+    const moved = Math.hypot(enemy.x - beforeX, enemy.y - beforeY);
+    if (travelling(enemy, content.enemies[enemy.type]) && moved < STUCK_SPEED * dt) {
+      enemy.stuck += dt;
+      if (enemy.stuck >= STUCK_SECONDS) {
+        enemy.stuck = 0;
+        enemy.knockX = 0;
+        enemy.knockY = 0;
+        const point = edgePoint(ctx);
+        if (!world.blocked(point.x, point.y)) {
+          enemy.x = point.x;
+          enemy.y = point.y;
+        }
+      }
+    } else {
+      enemy.stuck = 0;
     }
   }
 }

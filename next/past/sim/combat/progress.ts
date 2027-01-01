@@ -1,4 +1,5 @@
 import { type Ctx, distanceSq, random } from "./context";
+import { xpFactor } from "./light";
 import { refreshStats, xpForLevel } from "./stats";
 import type { Card } from "./types";
 import { newWeapon } from "./weapons";
@@ -22,7 +23,12 @@ export function updateGems(ctx: Ctx, dt: number): void {
       gem.y += ((hero.y - gem.y) / d) * step;
       return true;
     }
-    if (gem.kind === "xp") state.xp += gem.value * state.stats.xpGain;
+    if (gem.kind === "xp") {
+      // Experience picked up outside fire light is worth more.
+      const gained = gem.value * state.stats.xpGain * xpFactor(ctx);
+      state.xp += gained;
+      state.xpEarned += gained;
+    } else if (gem.kind === "wood") state.wood += gem.value;
     else hero.hp = Math.min(hero.maxHp, hero.hp + gem.value);
     state.events.push({ type: "pickup", kind: gem.kind });
     return false;

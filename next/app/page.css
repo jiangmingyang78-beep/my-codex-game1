@@ -141,3 +141,100 @@ body[data-era] #controls > * {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Past combat HUD (card 1.2). */
+body[data-era="past"] .past-hud {
+  position: absolute;
+  top: 2.4rem;
+  left: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(10 14 20 / 62%);
+  color: #f4f1e8;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  max-width: calc(100vw - 1.5rem);
+}
+.past-hp {
+  position: relative;
+  width: 11rem;
+  max-width: 60vw;
+  height: 1rem;
+  border: 1px solid rgb(244 241 232 / 55%);
+  border-radius: 0.3rem;
+  overflow: hidden;
+  background: rgb(10 14 20 / 70%);
+}
+.past-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: #c2541e;
+}
+.past-hp-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: 0.72rem;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+.past-hud-line {
+  margin-top: 0.25rem;
+  white-space: nowrap;
+}
+body[data-era="past"] .past-banner {
+  position: absolute;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3rem 0.8rem;
+  border-radius: 0.5rem;
+  background: rgb(10 14 20 / 72%);
+  color: #ffd27a;
+  font-size: 0.95rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+body[data-era="past"] .past-cards {
+  position: absolute;
+  left: 50%;
+  bottom: 10.75rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.5rem;
+  max-width: calc(100vw - 1rem);
+}
+body[data-era="past"] .past-cards[hidden],
+body[data-era="past"] .past-defeat[hidden],
+body[data-era="past"] .past-banner[hidden] {
+  display: none;
+}
+.past-card {
+  min-height: 3.2rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgb(255 179 71 / 80%);
+  border-radius: 0.75rem;
+  background: rgb(16 22 30 / 88%);
+  color: #f4f1e8;
+  font-size: 0.9rem;
+  touch-action: none;
+}
+body[data-era="past"] .past-defeat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1rem 1.4rem;
+  border-radius: 0.75rem;
+  background: rgb(10 14 20 / 85%);
+  color: #f4f1e8;
+  text-align: center;
+}
+.past-defeat-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.3rem;
+}
+.past-defeat p {
+  margin: 0.3rem 0 0.8rem;
+}
