@@ -6,6 +6,7 @@ import { noFacts, STEP } from "./combat/bot.test-support";
 import { pastContent } from "./combat/content";
 import type { Ctx } from "./combat/context";
 import { Grid } from "./combat/grid";
+import { separate } from "./combat/enemies";
 import { createPastSim } from "./combat/sim";
 import { spawnEnemy } from "./combat/spawn";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "./world";
@@ -171,5 +172,70 @@ describe("past world", () => {
       if (world.blocked(crow.x, crow.y)) overSea = true;
     }
     expect(overSea).toBe(true);
+  });
+
+  it("separation pushes a crow over sea but keeps a ground enemy out", () => {
+    const sea = Array.from({ length: 20 }, (_, i) => ({
+      x: LANDMARKS.camp.x + 1,
+      y: LANDMARKS.camp.y - 10 + i,
+      surface: Surface.Sea,
+    }));
+    const world = pastWorld(makeAtlas(sea));
+    const camp = landmarkPx("camp");
+    const sim = createPastSim({ content: pastContent, world });
+    // A flockmate west of the subject pushes it east, into the sea
+    // strip whose west edge is 1.5 tiles east of the camp centre.
+    const setup = (type: string) => {
+      const state = sim.create(1, noFacts);
+      const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };
+      const subject = spawnEnemy(ctx, type, { x: camp.x + PAST_TILE_PX, y: camp.y })!;
+      spawnEnemy(ctx, "cinder_husk", { x: subject.x - 4, y: camp.y });
+      for (let i = 0; i < 20; i++) {
+        ctx.grid.build(state.enemies);
+        separate(ctx);
+      }
+      return subject;
+    };
+    const crow = setup("frost_crow");
+    expect(world.blocked(crow.x, crow.y)).toBe(true);
+    const husk = setup("cinder_husk");
+    expect(world.blocked(husk.x, husk.y)).toBe(false);
+    expect(husk.x).toBeLessThan(camp.x + 1.5 * PAST_TILE_PX);
+  });
+
+  it("a stuck enemy relocates even when the edge landing is blocked", () => {
+    // A wall east of the hero parks the enemy, and a blocked ring at
+    // spawn distance makes every edge landing unwalkable; only the
+    // walkable-point fallback can move it.
+    const world = {
+      width: 1000,
+      height: 1000,
+      start: { x: 500, y: 500 },
+      fires: [],
+      blocked: (x: number, y: number) => {
+        if (x < 0 || y < 0 || x >= 1000 || y >= 1000) return true;
+        if (x >= 510 && x < 520) return true;
+        const d = Math.hypot(x - 500, y - 500);
+        return d >= 370 && d <= 410;
+      },
+    };
+    const quiet = {
+      ...pastContent,
+      timeline: { ...pastContent.timeline, events: [], bosses: { ...pastContent.timeline.bosses, first: 1e9 } },
+    };
+    const sim = createPastSim({ content: quiet, world });
+    const state = sim.create(1, noFacts);
+    state.hero.hp = state.hero.maxHp = 1e9;
+    state.weapons = [];
+    const ctx: Ctx = { content: quiet, world, grid: new Grid(world.width, world.height), state };
+    const enemy = spawnEnemy(ctx, "cinder_husk", { x: 530, y: 500 })!;
+    let relocated = false;
+    for (let i = 0; i < 600 && !relocated; i++) {
+      const before = { x: enemy.x, y: enemy.y };
+      sim.step(state, [{ type: "move", x: 0, y: 0 }], STEP);
+      if (Math.hypot(enemy.x - before.x, enemy.y - before.y) > 100) relocated = true;
+    }
+    expect(relocated).toBe(true);
+    expect(world.blocked(enemy.x, enemy.y)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@ import { updateBoss } from "./boss";
 import { type Ctx, distanceSq, moveBody } from "./context";
 import { hurtHero } from "./damage";
 import { addShot } from "./shots";
-import { edgePoint, pace, recall } from "./spawn";
+import { edgePoint, openPoint, pace, recall } from "./spawn";
 import type { Enemy, EnemyDef, World } from "./types";
 
 /** frost_crow flies over obstacles; only the map edge stops it. */
@@ -114,8 +114,11 @@ export function updateEnemies(ctx: Ctx, dt: number): void {
         enemy.stuck = 0;
         enemy.knockX = 0;
         enemy.knockY = 0;
-        const point = edgePoint(ctx);
-        if (!world.blocked(point.x, point.y)) {
+        // The edge landing itself can be sea or a trunk (hero near a
+        // shore); fall back to the nearest walkable point instead of
+        // leaving the enemy parked until the next retry.
+        const point = openPoint(ctx, edgePoint(ctx));
+        if (point) {
           enemy.x = point.x;
           enemy.y = point.y;
         }
@@ -140,7 +143,10 @@ export function separate(ctx: Ctx): void {
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 0.01;
       const push = (min - d) * strength;
-      moveBody(ctx.world, a, ((a.x - b.x) / d) * push, ((a.y - b.y) / d) * push);
+      // A crow pushed by flockmates flies over sea and trunks, the
+      // same exemption as its movement, knockback and spawn.
+      const world = a.type === "frost_crow" ? flyWorld(ctx.world) : ctx.world;
+      moveBody(world, a, ((a.x - b.x) / d) * push, ((a.y - b.y) / d) * push);
     }
   }
 }

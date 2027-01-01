@@ -14,7 +14,7 @@ export function pace(ctx: Ctx): number {
 }
 
 /** A walkable point near the wanted one, or null when none is found. */
-function openPoint(ctx: Ctx, wanted: Point): Point | null {
+export function openPoint(ctx: Ctx, wanted: Point): Point | null {
   const { world } = ctx;
   const x = Math.min(world.width - 1, Math.max(0, wanted.x));
   const y = Math.min(world.height - 1, Math.max(0, wanted.y));
