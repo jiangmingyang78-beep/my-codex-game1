@@ -22,6 +22,10 @@ function fell(ctx: Ctx, enemy: Enemy): void {
   if (!enemy.boss && random(state) < content.rules.drops.foodChance) {
     dropGem(ctx, "food", enemy.x, enemy.y, content.rules.drops.foodHeal);
   }
+  // Some enemies drop wood for the fires (card 1.2).
+  if (random(state) < content.light.woodChance) {
+    dropGem(ctx, "wood", enemy.x, enemy.y, 1);
+  }
 }
 
 /** (fromX, fromY) is where the blow came from; the push never drags an enemy toward the hero. */

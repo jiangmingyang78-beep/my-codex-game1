@@ -1,0 +1,197 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Card 1.2 acceptance 4: move, choose an upgrade, fall, play again,
+// at 844x390 with touch and 1280x720 with a keyboard. The __past
+// fastForward hook advances the fixed-step sim so the test does not
+// wait wall-clock minutes for a level-up or a defeat; movement and
+// choosing go through the real controls.
+const viewports = [
+  { width: 844, height: 390, touch: true },
+  { width: 1280, height: 720, touch: false },
+] as const;
+
+interface PastState {
+  status: string;
+  time: number;
+  level: number;
+  hp: number;
+  wood: number;
+  fires: { id: string; fuel: number }[];
+}
+
+async function past(page: Page): Promise<PastState> {
+  return page.evaluate(() => {
+    const hook = (window as unknown as { __past?: PastState }).__past;
+    if (!hook) throw new Error("missing __past hook");
+    return {
+      status: hook.status,
+      time: hook.time,
+      level: hook.level,
+      hp: hook.hp,
+      wood: hook.wood,
+      fires: hook.fires,
+    };
+  });
+}
+
+async function fastForward(page: Page, seconds: number): Promise<PastState> {
+  await page.evaluate((s) => {
+    const hook = (
+      window as unknown as {
+        __past: { fastForward: (seconds: number) => unknown };
+      }
+    ).__past;
+    hook.fastForward(s);
+  }, seconds);
+  return past(page);
+}
+
+async function expectControlsFit(page: Page, width: number, height: number): Promise<void> {
+  const rects = await page.evaluate(() =>
+    [...document.querySelectorAll("button, .past-hud, #fps")]
+      .filter((element) => (element as HTMLElement).offsetParent !== null)
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          label: element.textContent?.trim().slice(0, 24) ?? "",
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+        };
+      })
+      .filter((rect) => rect.right > rect.left && rect.bottom > rect.top),
+  );
+  expect(rects.length).toBeGreaterThan(0);
+  for (const rect of rects) {
+    expect(rect.left, rect.label).toBeGreaterThanOrEqual(-0.5);
+    expect(rect.top, rect.label).toBeGreaterThanOrEqual(-0.5);
+    expect(rect.right, rect.label).toBeLessThanOrEqual(width + 0.5);
+    expect(rect.bottom, rect.label).toBeLessThanOrEqual(height + 0.5);
+  }
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i];
+      const b = rects[j];
+      const overlaps = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      expect(overlaps, `${a.label} overlaps ${b.label}`).toBe(false);
+    }
+  }
+}
+
+for (const viewport of viewports) {
+  test.describe(`past combat ${viewport.width}x${viewport.height}`, () => {
+    test.use({
+      viewport: { width: viewport.width, height: viewport.height },
+      hasTouch: viewport.touch,
+      isMobile: viewport.touch,
+    });
+
+    test("move, choose an upgrade, fall, play again", async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`console: ${message.text()}`);
+      });
+      await page.goto("/past.html?seed=1");
+      await page.waitForFunction(
+        () =>
+          document.body.dataset.ready === "true" &&
+          (window as unknown as { __past?: unknown }).__past !== undefined,
+      );
+      await expect(page.locator(".past-hud")).toBeVisible();
+      await expect(page.locator(".past-hud")).toContainText("Camp fire");
+      await expect(page.locator(".past-hud")).toContainText("Wood");
+      await expectControlsFit(page, viewport.width, viewport.height);
+
+      const playerX = async () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __graybox: { player: { x: number } } }).__graybox.player.x,
+        );
+      const startX = await playerX();
+
+      // Move east through the real control for this viewport.
+      if (viewport.touch) {
+        const button = page.getByRole("button", { name: "Move east" });
+        const box = await button.boundingBox();
+        if (!box) throw new Error("no pad button box");
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 11 }],
+        });
+        try {
+          await expect.poll(playerX, { timeout: 30_000 }).toBeGreaterThan(startX);
+        } finally {
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await cdp.detach();
+        }
+      } else {
+        await page.keyboard.down("KeyD");
+        try {
+          await expect.poll(playerX, { timeout: 30_000 }).toBeGreaterThan(startX);
+        } finally {
+          await page.keyboard.up("KeyD");
+        }
+      }
+      await page.screenshot({
+        path: `test-results/past12-gameplay-${viewport.width}x${viewport.height}.png`,
+      });
+
+      // Advance until an upgrade is offered, then choose with the
+      // real card button (touch) or number key (keyboard).
+      let state = await past(page);
+      for (let i = 0; i < 20 && state.status === "running"; i++) {
+        state = await fastForward(page, 15);
+      }
+      expect(state.status).toBe("choosing");
+      const cards = page.locator(".past-card");
+      await expect(cards).toHaveCount(4);
+      await expectControlsFit(page, viewport.width, viewport.height);
+      await page.screenshot({
+        path: `test-results/past12-cards-${viewport.width}x${viewport.height}.png`,
+      });
+      const levelBefore = state.level;
+      if (viewport.touch) await cards.first().tap();
+      else await page.keyboard.press("1");
+      await expect
+        .poll(async () => (await past(page)).status, { timeout: 10_000 })
+        .toBe("running");
+      expect((await past(page)).level).toBe(levelBefore);
+
+      // Fall: keep advancing, taking the first card whenever offered.
+      for (let i = 0; i < 60 && state.status !== "dead"; i++) {
+        state = await fastForward(page, 30);
+        if (state.status === "choosing") {
+          if (viewport.touch) await page.locator(".past-card").first().tap();
+          else await page.keyboard.press("1");
+          await expect
+            .poll(async () => (await past(page)).status, { timeout: 10_000 })
+            .not.toBe("choosing");
+          state = await past(page);
+        }
+      }
+      expect(state.status).toBe("dead");
+      await expect(page.getByText("The hero falls")).toBeVisible();
+      await expectControlsFit(page, viewport.width, viewport.height);
+      await page.screenshot({
+        path: `test-results/past12-defeat-${viewport.width}x${viewport.height}.png`,
+      });
+
+      // Play again starts a fresh run at the camp.
+      const again = page.getByRole("button", { name: "Play again" });
+      if (viewport.touch) await again.tap();
+      else await again.click();
+      await expect
+        .poll(async () => (await past(page)).status, { timeout: 10_000 })
+        .toBe("running");
+      state = await past(page);
+      expect(state.level).toBe(1);
+      expect(state.hp).toBeGreaterThan(0);
+      expect(state.time).toBeLessThan(5);
+      expect(errors).toEqual([]);
+    });
+  });
+}

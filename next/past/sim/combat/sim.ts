@@ -4,6 +4,7 @@ import { hurtHero } from "./damage";
 import { updateDirector } from "./director";
 import { contact, separate, updateEnemies } from "./enemies";
 import { Grid } from "./grid";
+import { updateFires } from "./light";
 import { checkLevel, choose, updateGems } from "./progress";
 import { updateShots } from "./shots";
 import { computeStats, xpForLevel } from "./stats";
@@ -40,6 +41,9 @@ export function createPastSim(options: PastOptions): PastSim {
       picks: 0,
       cards: [],
       felled: 0,
+      wood: 0,
+      xpEarned: 0,
+      fires: world.fires.map((fire) => ({ ...fire, fuel: content.light.startFuel })),
       weapons: [newWeapon(content.heroes[heroId].weapon)],
       passives: [],
       enemies: [],
@@ -96,6 +100,7 @@ export function createPastSim(options: PastOptions): PastSim {
     state.time += slice;
     state.frame++;
     moveHero(ctx, slice);
+    updateFires(ctx, slice);
     updateDirector(ctx, slice);
     grid.build(state.enemies);
     updateEnemies(ctx, slice);

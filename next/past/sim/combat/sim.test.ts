@@ -255,7 +255,9 @@ describe("walls", () => {
       play(sim, state, 400, (s) => {
         expect(world.blocked(s.hero.x, s.hero.y)).toBe(false);
         for (const enemy of s.enemies) {
-          if (world.blocked(enemy.x, enemy.y)) throw new Error(`${enemy.type} inside a wall at ${s.time}`);
+          // frost_crow flies over obstacles (card 1.2).
+          if (enemy.type !== "frost_crow" && world.blocked(enemy.x, enemy.y))
+            throw new Error(`${enemy.type} inside a wall at ${s.time}`);
           checked++;
         }
         return { type: "move", x: Math.cos(s.time / 3), y: Math.sin(s.time / 3) };
@@ -269,8 +271,17 @@ describe("walls", () => {
     const { sim, state, ctx } = setup(fence);
     state.weapons = [];
     const lynx = place(ctx, "shadow_lynx", 120);
-    for (let i = 0; i < 600; i++) sim.step(state, [], 0.1);
-    expect(lynx.x).toBeGreaterThanOrEqual(1596);
-    expect(state.hero.hp).toBe(state.hero.maxHp);
+    // The dash itself must never cross the fence. Card 1.2 does let an
+    // enemy stopped for 2 s move to a new spawn point, which is a jump,
+    // not a dash through the wall, so only gradual crossings fail.
+    let before = lynx.x;
+    for (let i = 0; i < 600; i++) {
+      sim.step(state, [], 0.1);
+      if (before >= 1596 && lynx.x < 1596) {
+        expect(Math.abs(lynx.x - before)).toBeGreaterThan(100);
+      }
+      expect(lynx.x < 1590 || lynx.x >= 1596).toBe(true);
+      before = lynx.x;
+    }
   });
 });
