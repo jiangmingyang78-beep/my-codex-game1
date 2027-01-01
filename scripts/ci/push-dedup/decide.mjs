@@ -118,5 +118,5 @@ export function sharedBuildSha(workflow, head) {
   // In particular, a commented-out setting or a different checkout must fail closed.
   const normalized = lines.replaceAll(common, "VITE_COMMIT_SHA: ${{ github.sha }}");
   const digest = createHash("sha256").update(normalized).digest("hex");
-  return digest === "e075c2bd426c64390b7a47843af7d773486502f607c5854124df460f6614d45d" ? head : null;
+  return digest === "3f091c5b43e1193f873b132ee38c27d54a6b1e6899be247d1236825fdd94d50e" ? head : null;
 }
