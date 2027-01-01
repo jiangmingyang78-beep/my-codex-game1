@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798761575618,
+  "lastUpdate": 1798768372990,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2807,6 +2807,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.24550699999997505,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ebaf09913d5a997d11c4b9084532fcb5a334fb96",
+          "message": "Merge pull request #190 from jiangmingyang78-beep/work/ci-base-sha-fallback\n\nCI: fall back to default branch when BASE_SHA is unreachable",
+          "timestamp": "2026-12-31T20:28:46-05:00",
+          "tree_id": "1b12d0feeb8301d93a0bdc04bba81f07d6da46d4",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/ebaf09913d5a997d11c4b9084532fcb5a334fb96"
+        },
+        "date": 1798768372287,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 159.2470703125,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1194.1044921875,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.27457699999990837,
             "unit": "ms"
           }
         ]
