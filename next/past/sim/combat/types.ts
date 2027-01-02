@@ -39,7 +39,15 @@ export type StatName =
   | "pickup" | "haste" | "resistance" | "regen" | "xpGain";
 export type Stats = Record<StatName, number>;
 
-/** Starting modifiers from outside the run. */
+/**
+ * Starting modifiers from outside the run: learned skills (card 1.5)
+ * and chosen gear (card 1.6). Stat fields are shares added to the
+ * base (attack 1 is +100%); resistance is flat points of damage
+ * reduction. iframes is extra seconds after a hit, blockEverySec
+ * blocks one hit per interval, fuelBurn and lightRadius are shares
+ * of the fire's burn rate and light radius (fuelBurn -0.25 burns
+ * 25% slower, lightRadius 0.35 is 35% wider).
+ */
 export type Bonus = Readonly<{
   maxHp?: number;
   attack?: number;
@@ -48,6 +56,8 @@ export type Bonus = Readonly<{
   resistance?: number;
   iframes?: number;
   blockEverySec?: number;
+  fuelBurn?: number;
+  lightRadius?: number;
 }>;
 
 export interface WeaponLevel {

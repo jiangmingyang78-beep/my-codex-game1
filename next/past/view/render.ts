@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { pastContent } from "../sim/combat/content";
 import { fireRadius } from "../sim/combat/light";
-import type { DropId, PastEvent, PastState } from "../sim/combat/types";
+import type { Bonus, DropId, PastEvent, PastState } from "../sim/combat/types";
 import { makeSprites } from "./sprites";
 
 /**
@@ -272,7 +272,7 @@ export class PastRenderer {
           .setBlendMode("ADD");
         this.fireGlows.set(fire.id, glow);
       }
-      const radius = fireRadiusFromFuel(fire.fuel);
+      const radius = fireRadiusFromFuel(fire.fuel, state.bonus);
       glow
         .setDisplaySize(radius * 2, radius * 2)
         .setAlpha(fire.fuel <= 0 ? 0 : 0.34);
@@ -446,13 +446,13 @@ export class PastRenderer {
     // Light numbers live in sim data; import lazily through state fires.
     for (const fire of state.fires) {
       if (fire.fuel <= 0) continue;
-      erase(fire.x, fire.y, fireRadiusFromFuel(fire.fuel));
+      erase(fire.x, fire.y, fireRadiusFromFuel(fire.fuel, state.bonus));
     }
     erase(state.hero.x, state.hero.y, 64);
   }
 }
 
-/** Fire light radius from the same light data the sim uses. */
-function fireRadiusFromFuel(fuel: number): number {
-  return fireRadius(pastContent.light, { id: "", x: 0, y: 0, fuel });
+/** Fire light radius from the same light data and bonus the sim uses. */
+function fireRadiusFromFuel(fuel: number, bonus: Bonus): number {
+  return fireRadius(pastContent.light, { id: "", x: 0, y: 0, fuel }, bonus);
 }

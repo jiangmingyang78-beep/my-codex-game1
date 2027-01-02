@@ -160,7 +160,7 @@ function behave(ctx: Ctx, enemy: Enemy, def: EnemyDef, dt: number, foods: Gem[])
         const fx = enemy.x - fire.x;
         const fy = enemy.y - fire.y;
         const fireDist = Math.hypot(fx, fy) || 1;
-        const edge = fireRadius(content.light, fire) + (def.edgeMargin ?? 0);
+        const edge = fireRadius(content.light, fire, state.bonus) + (def.edgeMargin ?? 0);
         const edgeX = fire.x + (fx / fireDist) * edge;
         const edgeY = fire.y + (fy / fireDist) * edge;
         if (Math.hypot(edgeX - enemy.x, edgeY - enemy.y) > 14) {

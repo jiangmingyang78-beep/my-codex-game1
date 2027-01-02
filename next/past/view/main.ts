@@ -24,6 +24,17 @@ import { createPastSim } from "../sim/combat/sim";
 import { spawnEnemy } from "../sim/combat/spawn";
 import type { Card, DropId, PastCommand, PastState } from "../sim/combat/types";
 import {
+  addBonus,
+  GEAR_ITEMS,
+  gearBonus,
+  type GearItem,
+  type LoadoutMode,
+  selectedOfKind,
+  setLoadoutMode,
+  STANDARD_LIMITS,
+  toggleGear,
+} from "../sim/gear";
+import {
   buySkill,
   learningBonus,
   nextLevel,
@@ -79,6 +90,10 @@ interface PastHook {
   /** Card 1.5: points balance from the chronicle, null when it cannot be read. */
   points: number | null;
   pendingSave: boolean;
+  /** Card 1.6: how the current run was started, and with what gear. */
+  started: boolean;
+  mode: LoadoutMode;
+  gear: string[];
   feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   placeDrop: (kind: string, dx: number, dy: number) => void;
 }
@@ -136,6 +151,13 @@ defeat.className = "past-defeat";
 defeat.hidden = true;
 host.appendChild(defeat);
 
+// Card 1.6: the start screen. Set out as before, or choose gear
+// first. The run does not step until one of them starts it.
+const startPanel = document.createElement("div");
+startPanel.className = "past-start";
+startPanel.hidden = true;
+host.appendChild(startPanel);
+
 // Card 1.5: a save that cannot be read, or a run not saved yet, is
 // stated here until it is resolved. The record itself is never
 // changed to make the message go away.
@@ -154,9 +176,18 @@ let keyboardDirection: Direction = { x: 0, y: 0 };
 let padDirection: Direction = { x: 0, y: 0 };
 let following = true;
 let cameraFollowing = false;
+/**
+ * Moving while the start screen or gear choice is open sets out
+ * (card 1.6): with no gear from the start screen, with the chosen
+ * loadout from the gear panel. Set inside start().
+ */
+let startOnMove: (() => void) | null = null;
 attachKeyboard((direction) => {
   keyboardDirection = direction;
-  if (direction.x !== 0 || direction.y !== 0) following = true;
+  if (direction.x !== 0 || direction.y !== 0) {
+    following = true;
+    startOnMove?.();
+  }
 });
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -194,7 +225,10 @@ function createStick(parent: HTMLElement): void {
     knob.style.transform = `translate(${nx * clamped * 0.55}px, ${ny * clamped * 0.55}px)`;
     const magnitude = length < 6 ? 0 : Math.min(1, length / max);
     padDirection = { x: nx * magnitude, y: ny * magnitude };
-    if (magnitude > 0) following = true;
+    if (magnitude > 0) {
+      following = true;
+      startOnMove?.();
+    }
   };
   const release = (): void => {
     pointerId = null;
@@ -297,6 +331,31 @@ function skillEffectText(skill: SkillId, level: number): string {
   return `+${Math.round(effect * 100)}% ${SKILL_LABELS[skill].toLowerCase()}`;
 }
 
+/** What an item does in the Past, from its bonus numbers (card 1.6). */
+function gearEffectText(item: GearItem): string {
+  const bonus = item.bonus;
+  const parts: string[] = [];
+  const share = (value: number | undefined, label: string): void => {
+    if (value !== undefined) parts.push(`${value > 0 ? "+" : ""}${Math.round(value * 100)}% ${label}`);
+  };
+  share(bonus.attack, "attack");
+  share(bonus.area, "area");
+  share(bonus.maxHp, "health");
+  share(bonus.resistance, "resistance");
+  share(bonus.speed, "speed");
+  if (bonus.iframes !== undefined) {
+    parts.push(`${bonus.iframes} s more invulnerability after a hit`);
+  }
+  if (bonus.blockEverySec !== undefined) {
+    parts.push(`blocks one hit every ${bonus.blockEverySec} s`);
+  }
+  share(bonus.lightRadius, "fire light");
+  if (bonus.fuelBurn !== undefined) {
+    parts.push(`fires burn fuel ${Math.round(-bonus.fuelBurn * 100)}% slower`);
+  }
+  return parts.join(" · ");
+}
+
 async function start(): Promise<void> {
   const atlas = await loadAtlas();
   const world = pastWorld(atlas);
@@ -334,7 +393,17 @@ async function start(): Promise<void> {
   };
   let save: Save = await resolveSave();
   let facts: WorldFacts = save.kind === "ready" ? save.facts : NO_FACTS;
-  const bonus = () => (save.kind === "ready" ? learningBonus(save.events) : {});
+  // Loadout (card 1.6): the gear being chosen, and the mode and gear
+  // the current run started with. Gear adds to what has been learned.
+  // A Free run is practice: it is not written to the chronicle.
+  let loadoutMode: LoadoutMode = "standard";
+  let selectedGear: string[] = [];
+  let runMode: LoadoutMode = "standard";
+  let runGear: string[] = [];
+  let started = false;
+  let hasStarted = false;
+  const bonus = () =>
+    addBonus(save.kind === "ready" ? learningBonus(save.events) : {}, gearBonus(runGear));
   let sim = createPastSim({ content: pastContent, world, bonus: bonus() });
   const seedParam = Number(new URLSearchParams(window.location.search).get("seed"));
   let seed = Number.isFinite(seedParam) && seedParam > 0 ? Math.floor(seedParam) : 1;
@@ -469,7 +538,7 @@ async function start(): Promise<void> {
   let stressSpawned = 0;
   const stressTypes = Object.keys(pastContent.enemies);
   const topUpStress = (): void => {
-    if (stressTarget === 0 || state.status !== "running") return;
+    if (!started || stressTarget === 0 || state.status !== "running") return;
     state.hero.hp = state.hero.maxHp;
     let alive = state.enemies.filter((enemy) => !enemy.dead).length;
     const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };
@@ -518,12 +587,18 @@ async function start(): Promise<void> {
   };
 
   const stepOnce = (): void => {
+    // The start screen holds the run still until Set out or a gear
+    // choice starts it (card 1.6).
+    if (!started) return;
     const commands: PastCommand[] = queue.splice(0);
     const move =
       keyboardDirection.x !== 0 || keyboardDirection.y !== 0 ? keyboardDirection : padDirection;
     commands.push({ type: "move", x: move.x, y: move.y });
     const drafts = sim.step(state, commands, 1 / 60);
     for (const draft of drafts) {
+      // A Free run is practice: its draft is never kept or appended,
+      // so it earns no points (card 1.6).
+      if (runMode === "free") continue;
       if (draft.body.type === "past.run_ended" && pendingDrafts.enqueue(draft)) {
         updateSaveNote();
         void flushPending();
@@ -540,7 +615,12 @@ async function start(): Promise<void> {
   };
 
   let starting = false;
-  async function playAgain(): Promise<void> {
+  /**
+   * Start a run in a mode with a loadout (card 1.6). Set out is
+   * Standard with no gear, as before; Play again repeats the mode
+   * and gear of the run that just ended.
+   */
+  async function beginRun(mode: LoadoutMode, gearIds: readonly string[]): Promise<void> {
     if (starting) return;
     starting = true;
     try {
@@ -548,12 +628,18 @@ async function start(): Promise<void> {
       // that cannot be read is left as it is; the run still starts.
       save = await resolveSave();
       if (save.kind === "ready") facts = save.facts;
-      seed++;
+      if (hasStarted) seed++;
+      hasStarted = true;
+      runMode = mode;
+      runGear = [...gearIds];
       sim = createPastSim({ content: pastContent, world, bonus: bonus() });
       state = sim.create(seed, facts);
       queue.length = 0;
       accumulator = 0;
       following = true;
+      started = true;
+      startPanel.hidden = true;
+      hud.style.display = "";
       defeat.hidden = true;
       cardsHost.hidden = true;
       saveMessage = "";
@@ -562,6 +648,152 @@ async function start(): Promise<void> {
     } finally {
       starting = false;
     }
+  }
+
+  async function playAgain(): Promise<void> {
+    await beginRun(runMode, runGear);
+  }
+
+  let gearMessage = "";
+  let gearDetail = "";
+  let panelView: "start" | "gear" = "start";
+
+  /**
+   * Start screen and gear choice (card 1.6). All 9 items are
+   * available. Standard allows at most 1 weapon and 2 pieces of
+   * gear; Free allows any number and is practice, stated before the
+   * run starts. Switching to Standard drops the extras.
+   */
+  function renderStartPanel(view: "start" | "gear"): void {
+    panelView = view;
+    startPanel.replaceChildren();
+    hud.style.display = "none";
+    startPanel.hidden = false;
+    const title = document.createElement("p");
+    title.className = "past-start-title";
+    title.textContent = view === "start" ? "Past" : "Choose gear";
+    startPanel.appendChild(title);
+
+    if (view === "start") {
+      const line = document.createElement("p");
+      line.className = "past-start-line";
+      line.textContent = "Set out as before, or choose gear first. Moving also sets out.";
+      const row = document.createElement("div");
+      row.className = "past-start-row";
+      const setOut = document.createElement("button");
+      setOut.type = "button";
+      setOut.className = "control-button";
+      setOut.textContent = "Set out";
+      setOut.addEventListener("click", () => void beginRun("standard", []));
+      const choose = document.createElement("button");
+      choose.type = "button";
+      choose.className = "control-button";
+      choose.textContent = "Choose gear";
+      choose.addEventListener("click", () => renderStartPanel("gear"));
+      row.append(setOut, choose);
+      startPanel.append(line, row);
+      return;
+    }
+
+    const header = document.createElement("div");
+    header.className = "past-gear-header";
+    const modes = document.createElement("div");
+    modes.className = "past-start-row";
+    for (const mode of ["standard", "free"] as const) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "past-mode";
+      button.textContent = mode === "standard" ? "Standard" : "Free";
+      button.setAttribute("aria-pressed", String(loadoutMode === mode));
+      button.addEventListener("click", () => {
+        loadoutMode = mode;
+        selectedGear = setLoadoutMode(selectedGear, mode);
+        gearMessage = "";
+        renderStartPanel("gear");
+      });
+      modes.appendChild(button);
+    }
+    const quota = document.createElement("span");
+    quota.className = "past-gear-quota";
+    quota.textContent =
+      loadoutMode === "standard"
+        ? `Weapon ${selectedOfKind(selectedGear, "weapon").length}/${STANDARD_LIMITS.weapon}` +
+          ` · Gear ${selectedOfKind(selectedGear, "gear").length}/${STANDARD_LIMITS.gear}`
+        : "Any number";
+    header.append(modes, quota);
+    startPanel.appendChild(header);
+
+    const grid = document.createElement("div");
+    grid.className = "past-gear-grid";
+    for (const item of GEAR_ITEMS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "past-gear-item";
+      button.setAttribute("aria-pressed", String(selectedGear.includes(item.id)));
+      const name = document.createElement("span");
+      name.className = "past-gear-name";
+      name.textContent = item.name;
+      const effect = document.createElement("span");
+      effect.className = "past-gear-effect";
+      effect.textContent = gearEffectText(item);
+      button.append(name, effect);
+      const showDetail = (): void => {
+        gearDetail = `${item.name} — ${item.description}`;
+        const detail = startPanel.querySelector(".past-gear-detail");
+        if (detail) detail.textContent = gearDetail;
+      };
+      button.addEventListener("focus", showDetail);
+      button.addEventListener("pointerenter", showDetail);
+      button.addEventListener("click", () => {
+        const result = toggleGear(selectedGear, loadoutMode, item.id);
+        selectedGear = result.selected;
+        gearMessage = result.message ?? "";
+        gearDetail = `${item.name} — ${item.description}`;
+        renderStartPanel("gear");
+      });
+      grid.appendChild(button);
+    }
+    startPanel.appendChild(grid);
+
+    const detail = document.createElement("p");
+    detail.className = "past-gear-detail";
+    detail.textContent = gearDetail;
+    startPanel.appendChild(detail);
+
+    const note = document.createElement("p");
+    note.className = "past-start-line past-gear-note";
+    note.textContent =
+      gearMessage ||
+      ((loadoutMode === "free"
+        ? "A Free run is practice. It is not written to the chronicle and earns no points."
+        : "A Standard run is written to the chronicle and earns points.") +
+        " Moving also sets out.");
+    startPanel.appendChild(note);
+
+    const row = document.createElement("div");
+    row.className = "past-start-row past-gear-footer";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "control-button";
+    back.textContent = "Back";
+    back.addEventListener("click", () => {
+      if (hasStarted) {
+        // Opened from the results panel: back to those results.
+        startPanel.hidden = true;
+        hud.style.display = "";
+        renderDefeat();
+        defeat.hidden = false;
+      } else {
+        renderStartPanel("start");
+      }
+    });
+    const setOut = document.createElement("button");
+    setOut.type = "button";
+    setOut.className = "control-button";
+    setOut.textContent = "Set out";
+    setOut.addEventListener("click", () => void beginRun(loadoutMode, selectedGear));
+    row.append(back, setOut);
+    startPanel.appendChild(row);
   }
 
   let shownCards = "";
@@ -597,7 +829,9 @@ async function start(): Promise<void> {
       shownCards = "";
     }
 
-    if (state.status === "dead" && defeat.hidden) {
+    // The gear choice opened from the results panel replaces it
+    // until the next run starts (card 1.6).
+    if (state.status === "dead" && defeat.hidden && startPanel.hidden) {
       renderDefeat();
       defeat.hidden = false;
     }
@@ -618,9 +852,21 @@ async function start(): Promise<void> {
     const detail = document.createElement("p");
     detail.className = "past-results-line";
     detail.textContent =
-      `Time ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ` +
-      `${state.felled} creatures felled · ${runPoints} points from this run`;
+      runMode === "free"
+        ? `Time ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ` +
+          `${state.felled} creatures felled · Free run: practice, not recorded, no points`
+        : `Time ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ` +
+          `${state.felled} creatures felled · ${runPoints} points from this run`;
     defeat.append(title, detail);
+    if (runGear.length > 0) {
+      const gearLine = document.createElement("p");
+      gearLine.className = "past-results-line past-gear-line";
+      const names = GEAR_ITEMS.filter((item) => runGear.includes(item.id)).map(
+        (item) => item.name,
+      );
+      gearLine.textContent = `Gear: ${names.join(", ")} (${runMode === "free" ? "Free" : "Standard"})`;
+      defeat.appendChild(gearLine);
+    }
 
     if (save.kind === "ready") {
       const totals = points(save.events);
@@ -667,18 +913,41 @@ async function start(): Promise<void> {
       message.textContent = saveMessage;
       defeat.appendChild(message);
     }
+    const row = document.createElement("div");
+    row.className = "past-start-row";
     const button = document.createElement("button");
     button.type = "button";
     button.className = "control-button";
     button.textContent = "Play again";
     button.addEventListener("click", () => void playAgain());
-    defeat.appendChild(button);
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.className = "control-button";
+    choose.textContent = "Choose gear";
+    choose.addEventListener("click", () => {
+      // Start from the loadout this run used; switching mode or
+      // items there decides the next run only.
+      loadoutMode = runMode;
+      selectedGear = [...runGear];
+      gearMessage = "";
+      defeat.hidden = true;
+      renderStartPanel("gear");
+    });
+    row.append(button, choose);
+    defeat.appendChild(row);
   }
 
   window.addEventListener("keydown", (event) => {
     if (state.status === "choosing" && ["1", "2", "3", "4"].includes(event.key)) {
       queue.push({ type: "choose", index: Number(event.key) - 1 });
-    } else if (state.status === "dead" && event.key === "Enter") {
+    } else if (
+      state.status === "dead" &&
+      event.key === "Enter" &&
+      startPanel.hidden &&
+      // Enter on a focused button activates that button only; it
+      // must not also play again behind Choose gear (card 1.6).
+      !(event.target instanceof HTMLButtonElement)
+    ) {
       playAgain();
     }
   });
@@ -829,6 +1098,9 @@ async function start(): Promise<void> {
       get reducedMotion() { return reducedMotion; },
       get points() { return save.kind === "ready" ? points(save.events).balance : null; },
       get pendingSave() { return pendingDrafts.length > 0; },
+      get started() { return started; },
+      get mode() { return runMode; },
+      get gear() { return [...runGear]; },
       get feedback() {
         return renderer
           ? { ...renderer.feedback }
@@ -854,6 +1126,12 @@ async function start(): Promise<void> {
   };
 
   updateSaveNote();
+  startOnMove = () => {
+    if (startPanel.hidden) return;
+    if (panelView === "gear") void beginRun(loadoutMode, selectedGear);
+    else void beginRun("standard", []);
+  };
+  renderStartPanel("start");
 
   new Phaser.Game({
     type: Phaser.AUTO,
