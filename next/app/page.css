@@ -207,7 +207,8 @@ body[data-era="past"] .past-cards {
 }
 body[data-era="past"] .past-cards[hidden],
 body[data-era="past"] .past-defeat[hidden],
-body[data-era="past"] .past-banner[hidden] {
+body[data-era="past"] .past-banner[hidden],
+body[data-era="past"] .past-save-note[hidden] {
   display: none;
 }
 .past-card {
@@ -220,23 +221,67 @@ body[data-era="past"] .past-banner[hidden] {
   font-size: 0.9rem;
   touch-action: none;
 }
+/* Results panel and save note (card 1.5). */
 body[data-era="past"] .past-defeat {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  padding: 1rem 1.4rem;
+  width: min(92vw, 32rem);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
+  padding: 0.8rem 1rem;
   border-radius: 0.75rem;
-  background: rgb(10 14 20 / 85%);
+  background: rgb(10 14 20 / 88%);
   color: #f4f1e8;
   text-align: center;
 }
 .past-defeat-title {
-  margin: 0 0 0.4rem;
+  margin: 0 0 0.3rem;
   font-size: 1.3rem;
 }
 .past-defeat p {
-  margin: 0.3rem 0 0.8rem;
+  margin: 0.25rem 0;
+}
+.past-results-line {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.past-skills {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.past-skill {
+  min-height: 2.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgb(244 241 232 / 45%);
+  border-radius: 0.6rem;
+  background: rgb(16 22 30 / 88%);
+  color: #f4f1e8;
+  font-size: 0.82rem;
+  touch-action: none;
+}
+.past-skill:disabled {
+  opacity: 0.45;
+}
+body[data-era="past"] .past-save-note {
+  position: absolute;
+  top: 2.4rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(70vw, 26rem);
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(10 14 20 / 78%);
+  color: #f4f1e8;
+  font-size: 0.85rem;
+}
+.past-save-note .control-button {
+  min-height: 2.4rem;
 }
 
 /* Past virtual stick (card 1.4): touch screens only, keyboard stays. */
