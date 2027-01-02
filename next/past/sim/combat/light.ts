@@ -1,5 +1,5 @@
 import type { Ctx } from "./context";
-import type { FireState, LightDef, PastState } from "./types";
+import type { Bonus, FireState, LightDef, PastState } from "./types";
 
 /**
  * Fire light (card 1.2). The camp and the relay fire each burn fuel;
@@ -7,15 +7,17 @@ import type { FireState, LightDef, PastState } from "./types";
  * spawn; outside it experience is worth more. The late rise after the
  * timeline ignores the light, so no fire is safe forever.
  */
-export function fireRadius(light: LightDef, fire: FireState): number {
+export function fireRadius(light: LightDef, fire: FireState, bonus: Bonus = {}): number {
   const fraction = Math.min(1, Math.max(0, fire.fuel / light.maxFuel));
-  return light.minRadius + (light.maxRadius - light.minRadius) * fraction;
+  const radius = light.minRadius + (light.maxRadius - light.minRadius) * fraction;
+  // Gear can widen the light (card 1.6: the ember lantern, +35%).
+  return radius * Math.max(0, 1 + (bonus.lightRadius ?? 0));
 }
 
 export function inLight(state: PastState, light: LightDef, x: number, y: number): boolean {
   return state.fires.some((fire) => {
     if (fire.fuel <= 0) return false;
-    const radius = fireRadius(light, fire);
+    const radius = fireRadius(light, fire, state.bonus);
     return (x - fire.x) ** 2 + (y - fire.y) ** 2 <= radius * radius;
   });
 }
@@ -38,8 +40,10 @@ export function xpFactor(ctx: Ctx): number {
 export function updateFires(ctx: Ctx, dt: number): void {
   const { state, content } = ctx;
   const light = content.light;
+  // Gear can slow the burn (card 1.6: either lantern, 25% slower each).
+  const burn = light.burnPerSecond * Math.max(0, 1 + (state.bonus.fuelBurn ?? 0));
   for (const fire of state.fires) {
-    fire.fuel = Math.max(0, fire.fuel - light.burnPerSecond * dt);
+    fire.fuel = Math.max(0, fire.fuel - burn * dt);
     // Carried wood and charcoal feed a fire when the hero reaches it:
     // all of it, up to a full fire. Fuel that would overflow stays carried.
     if (state.wood <= 0 && state.charcoal <= 0) continue;

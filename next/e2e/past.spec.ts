@@ -24,6 +24,9 @@ interface PastState {
   reducedMotion: boolean;
   points: number | null;
   pendingSave: boolean;
+  started: boolean;
+  mode: string;
+  gear: string[];
   feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   gems: string[];
   fires: { id: string; fuel: number }[];
@@ -47,6 +50,9 @@ async function past(page: Page): Promise<PastState> {
       reducedMotion: hook.reducedMotion,
       points: hook.points,
       pendingSave: hook.pendingSave,
+      started: hook.started,
+      mode: hook.mode,
+      gear: hook.gear,
       feedback: hook.feedback,
       gems: hook.gems,
       fires: hook.fires,
@@ -75,6 +81,12 @@ async function openPast(page: Page): Promise<void> {
       document.body.dataset.ready === "true" &&
       (window as unknown as { __past?: unknown }).__past !== undefined,
   );
+  // Card 1.6: the start screen holds the run still. Set out starts
+  // it as before, Standard with no gear.
+  await page.getByRole("button", { name: "Set out", exact: true }).click();
+  await expect
+    .poll(async () => (await past(page)).started, { timeout: 10_000 })
+    .toBe(true);
 }
 
 async function fastForward(page: Page, seconds: number): Promise<PastState> {
@@ -204,6 +216,7 @@ for (const viewport of viewports) {
           document.body.dataset.ready === "true" &&
           (window as unknown as { __past?: unknown }).__past !== undefined,
       );
+      await page.getByRole("button", { name: "Set out", exact: true }).click();
       await expect(page.locator(".past-hud")).toBeVisible();
       await expect(page.locator(".past-hud")).toContainText("Camp fire");
       await expect(page.locator(".past-hud")).toContainText("Wood");
@@ -432,6 +445,7 @@ for (const viewport of viewports) {
           document.body.dataset.ready === "true" &&
           (window as unknown as { __past?: unknown }).__past !== undefined,
       );
+      await page.getByRole("button", { name: "Set out", exact: true }).click();
       await expect
         .poll(async () => (await past(page)).enemyCount, { timeout: 30_000 })
         .toBeGreaterThanOrEqual(300);
@@ -507,6 +521,118 @@ for (const viewport of viewports) {
       expect((await past(page)).points).toBe(balance - 2);
       expect(await page.evaluate(() => localStorage.getItem("emberwood:old-save"))).toBe("keep-me");
       expect(await readRecord(page, "emberwood:save")).toBe("old-game-save");
+      expect(errors).toEqual([]);
+    });
+
+    // Card 1.6 acceptance 2+3: both ways to start, at this size with
+    // its real input. A Standard gear run adds one past.run_ended;
+    // a Free run with all 9 items adds none and earns no points.
+    test("choose gear: Standard records, Free is practice", async ({ page }) => {
+      test.setTimeout(300_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`console: ${message.text()}`);
+      });
+      const press = async (name: string | RegExp): Promise<void> => {
+        const button = page.getByRole("button", { name });
+        if (viewport.touch) await button.tap();
+        else {
+          await button.focus();
+          await page.keyboard.press("Enter");
+        }
+      };
+      const runEndedCount = async (): Promise<number> => {
+        const worldId = await readRecord(page, "emberwood:next:world");
+        if (!worldId) return 0;
+        const text = (await readRecord(page, `emberwood:next:chronicle:${worldId}`)) ?? "";
+        return text.split("past.run_ended").length - 1;
+      };
+
+      await page.goto("/past.html?seed=1");
+      await page.waitForFunction(
+        () =>
+          document.body.dataset.ready === "true" &&
+          (window as unknown as { __past?: unknown }).__past !== undefined,
+      );
+      await expect(page.getByRole("button", { name: "Set out", exact: true })).toBeVisible();
+      await press("Choose gear");
+      await expect(page.locator(".past-gear-item")).toHaveCount(9);
+      await expectControlsFit(page, viewport.width, viewport.height);
+      await page.screenshot({
+        path: `test-results/past16-gear-${viewport.width}x${viewport.height}.png`,
+      });
+
+      // Standard: the second weapon replaces the first, a third
+      // piece of gear is refused with the reason on screen.
+      await press(/Iron Spear/);
+      await press(/Charcoal-Tempered Blade/);
+      await expect(page.getByRole("button", { name: /Iron Spear/ })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      await press(/Fur Cloak/);
+      await press(/Iron Snow Boots/);
+      await press(/Iron Lantern/);
+      await expect(page.locator(".past-gear-note")).toContainText("2 pieces of gear");
+      await expect(page.getByRole("button", { name: /Iron Lantern/ })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+      await expect(page.locator(".past-gear-detail")).toContainText("Iron Lantern");
+      await press("Set out");
+      await expect
+        .poll(async () => (await past(page)).started, { timeout: 10_000 })
+        .toBe(true);
+      let state = await past(page);
+      expect(state.mode).toBe("standard");
+      expect(state.gear).toEqual(["iron_blade", "fur_cloak", "iron_boots"]);
+      // Fur cloak: health +50% on the 120 base.
+      expect(state.maxHp).toBe(180);
+      await page.screenshot({
+        path: `test-results/past16-standard-${viewport.width}x${viewport.height}.png`,
+      });
+
+      await fall(page);
+      await expect
+        .poll(async () => (await past(page)).pendingSave, { timeout: 30_000 })
+        .toBe(false);
+      expect(await runEndedCount()).toBe(1);
+      const pointsAfterStandard = (await past(page)).points ?? 0;
+      await expect(page.locator(".past-gear-line")).toContainText("Fur Cloak");
+
+      // Free: all 9 items, the practice warning before the run, and
+      // nothing written when it ends.
+      await press("Choose gear");
+      await press("Free");
+      await expect(page.locator(".past-gear-note")).toContainText(
+        "not written to the chronicle and earns no points",
+      );
+      for (const name of [
+        /Iron Spear/, /Wrought-Iron Breastplate/, /Heavy Wrought-Iron Helm/,
+        /Wrought-Iron Buckler/, /Iron Lantern/, /Ember Lantern/,
+      ]) {
+        await press(name);
+      }
+      await expect(page.locator('.past-gear-item[aria-pressed="true"]')).toHaveCount(9);
+      await expectControlsFit(page, viewport.width, viewport.height);
+      await page.screenshot({
+        path: `test-results/past16-free-${viewport.width}x${viewport.height}.png`,
+      });
+      await press("Set out");
+      await expect
+        .poll(async () => (await past(page)).mode, { timeout: 10_000 })
+        .toBe("free");
+      state = await past(page);
+      expect(state.gear).toHaveLength(9);
+      // Cloak +50%, breastplate and helm +33% each on the 120 base.
+      expect(state.maxHp).toBeCloseTo(260, 0);
+
+      await fall(page);
+      await expect(page.locator(".past-defeat")).toContainText("practice, not recorded");
+      expect((await past(page)).pendingSave).toBe(false);
+      expect(await runEndedCount()).toBe(1);
+      expect((await past(page)).points).toBe(pointsAfterStandard);
       expect(errors).toEqual([]);
     });
   });
