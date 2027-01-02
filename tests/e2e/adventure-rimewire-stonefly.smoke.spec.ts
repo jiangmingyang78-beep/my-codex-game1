@@ -83,7 +83,15 @@ test("Rimewire crawls on its snowy bank, responds to live reduced motion and sta
     };
     events.on("postupdate", record);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 3100));
+      // Poll until the full crawl cycle has been seen instead of sampling
+      // a fixed wall-clock window: the game step is clamped, so under
+      // SwiftShader load game time advances slower than wall time and a
+      // fixed window can miss the extreme positions. The assertion below
+      // still requires exactly the five positions and both poses.
+      const deadline = Date.now() + 15_000;
+      while ((positions.size < 5 || poses.size < 2) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
     } finally {
       events.off("postupdate", record);
     }

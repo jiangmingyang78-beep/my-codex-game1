@@ -76,6 +76,10 @@ export default defineConfig({
         "--use-angle=swiftshader",
         "--enable-unsafe-swiftshader",
         "--enable-webgl",
+        // Chromium's Local Network Access checks block the Vite HMR
+        // WebSocket reconnect after reload in dev specs (same-origin
+        // 127.0.0.1), surfacing as a console error. Test browser only.
+        "--disable-features=LocalNetworkAccessChecks",
       ],
     } : browserName === "firefox" ? {
       // Headless Firefox on Windows can stall in software WebGL.
