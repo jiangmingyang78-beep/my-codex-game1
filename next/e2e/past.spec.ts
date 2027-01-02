@@ -22,6 +22,8 @@ interface PastState {
   enemies: string[];
   enemyCount: number;
   reducedMotion: boolean;
+  points: number | null;
+  pendingSave: boolean;
   feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   gems: string[];
   fires: { id: string; fuel: number }[];
@@ -43,6 +45,8 @@ async function past(page: Page): Promise<PastState> {
       enemies: hook.enemies,
       enemyCount: hook.enemyCount,
       reducedMotion: hook.reducedMotion,
+      points: hook.points,
+      pendingSave: hook.pendingSave,
       feedback: hook.feedback,
       gems: hook.gems,
       fires: hook.fires,
@@ -83,6 +87,67 @@ async function fastForward(page: Page, seconds: number): Promise<PastState> {
     hook.fastForward(s);
   }, seconds);
   return past(page);
+}
+
+/** Advance until the hero falls, taking the first card when offered. */
+async function fall(page: Page): Promise<PastState> {
+  let state = await past(page);
+  for (let i = 0; i < 80 && state.status !== "dead"; i++) {
+    state = await fastForward(page, 30);
+    if (state.status === "choosing") {
+      await page.locator(".past-card").first().click();
+      await expect
+        .poll(async () => (await past(page)).status, { timeout: 10_000 })
+        .not.toBe("choosing");
+      state = await past(page);
+    }
+  }
+  expect(state.status).toBe("dead");
+  await expect(page.getByText("The hero falls")).toBeVisible();
+  return state;
+}
+
+/** Put a record in the save database without going through the game. */
+async function plantRecord(page: Page, key: string, text: string): Promise<void> {
+  await page.evaluate(
+    ([k, t]) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("emberwood:next", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("records");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("records", "readwrite");
+          tx.objectStore("records").put({ rev: 1, text: t }, k);
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [key, text] as const,
+  );
+}
+
+async function readRecord(page: Page, key: string): Promise<string | null> {
+  return page.evaluate(
+    (k) =>
+      new Promise<string | null>((resolve, reject) => {
+        const request = indexedDB.open("emberwood:next", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const get = db.transaction("records", "readonly").objectStore("records").get(k);
+          get.onsuccess = () => {
+            db.close();
+            resolve((get.result as { text: string } | undefined)?.text ?? null);
+          };
+          get.onerror = () => reject(get.error);
+        };
+      }),
+    key,
+  );
 }
 
 async function expectControlsFit(page: Page, width: number, height: number): Promise<void> {
@@ -374,8 +439,115 @@ for (const viewport of viewports) {
       expect((await past(page)).enemyCount).toBeGreaterThanOrEqual(300);
       expect(errors).toEqual([]);
     });
+
+    // Card 1.5 acceptance 2+4: fall, buy a skill with the points the
+    // chronicle events add up to, start again and see its effect,
+    // reload and see it still there. Keys outside emberwood:next:
+    // do not change.
+    test("fall, buy a skill, reload, and the effect stays", async ({ page }) => {
+      test.setTimeout(300_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`console: ${message.text()}`);
+      });
+      await openPast(page);
+      expect((await past(page)).maxHp).toBe(120);
+      await page.evaluate(() => localStorage.setItem("emberwood:old-save", "keep-me"));
+      await plantRecord(page, "emberwood:save", "old-game-save");
+
+      // Fall until the recorded runs add up to the 2 points Max HP
+      // level 1 costs (one run usually does it).
+      let balance = 0;
+      for (let run = 0; run < 3 && balance < 2; run++) {
+        await fall(page);
+        await expect
+          .poll(async () => (await past(page)).pendingSave, { timeout: 10_000 })
+          .toBe(false);
+        balance = (await past(page)).points ?? 0;
+        if (balance < 2) {
+          await page.getByRole("button", { name: "Play again" }).click();
+          await expect
+            .poll(async () => (await past(page)).status, { timeout: 10_000 })
+            .toBe("running");
+        }
+      }
+      expect(balance).toBeGreaterThanOrEqual(2);
+      await expect(page.locator(".past-points")).toContainText(`Points ${balance}`);
+      await expect(page.locator(".past-defeat")).toContainText("creatures felled");
+      await expectControlsFit(page, viewport.width, viewport.height);
+      await page.screenshot({
+        path: `test-results/past15-results-${viewport.width}x${viewport.height}.png`,
+      });
+
+      const buyMaxHp = page.getByRole("button", { name: /Max HP · Lv 0 → 1 · 2 points/ });
+      await expect(buyMaxHp).toBeEnabled();
+      await buyMaxHp.click();
+      await expect(page.getByText("Max HP level 1 learned.")).toBeVisible({ timeout: 30_000 });
+      await expect
+        .poll(async () => (await past(page)).points, { timeout: 10_000 })
+        .toBe(balance - 2);
+      await expect(
+        page.getByRole("button", { name: /Max HP · Lv 1 → 2 · 4 points/ }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `test-results/past15-learned-${viewport.width}x${viewport.height}.png`,
+      });
+
+      // Start again: +10% max HP from the owned skill.
+      await page.getByRole("button", { name: "Play again" }).click();
+      await expect
+        .poll(async () => (await past(page)).status, { timeout: 10_000 })
+        .toBe("running");
+      expect((await past(page)).maxHp).toBe(132);
+
+      // Reload: still there, points unchanged, old keys untouched.
+      await openPast(page);
+      expect((await past(page)).maxHp).toBe(132);
+      expect((await past(page)).points).toBe(balance - 2);
+      expect(await page.evaluate(() => localStorage.getItem("emberwood:old-save"))).toBe("keep-me");
+      expect(await readRecord(page, "emberwood:save")).toBe("old-game-save");
+      expect(errors).toEqual([]);
+    });
   });
 }
+
+// Card 1.5 acceptance 3: damaged saved text is unchanged after
+// visiting the page, and the page says it cannot be read. Falling
+// does not overwrite it either; the run stays unsaved with Retry.
+test.describe("past damaged save", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+  test("damaged chronicle is left unchanged and reported", async ({ page }) => {
+    test.setTimeout(300_000);
+    const worldId = "0123456789abcdef0123456789abcdef";
+    const damaged = "{ this is not a chronicle";
+    await openPast(page);
+    await plantRecord(page, "emberwood:next:world", worldId);
+    await plantRecord(page, `emberwood:next:chronicle:${worldId}`, damaged);
+    await page.evaluate(() => localStorage.setItem("emberwood:old-save", "keep-me"));
+
+    await openPast(page);
+    await expect(page.locator(".past-save-note")).toContainText("cannot be read");
+    await expect(page.locator(".past-save-note")).toContainText("left unchanged");
+    expect((await past(page)).status).toBe("running");
+    expect((await past(page)).points).toBeNull();
+    expect(await readRecord(page, `emberwood:next:chronicle:${worldId}`)).toBe(damaged);
+    await page.screenshot({ path: "test-results/past15-damaged-1280x720.png" });
+
+    await fall(page);
+    await expect(page.locator(".past-defeat")).toContainText("cannot be read");
+    await expect
+      .poll(async () => (await past(page)).pendingSave, { timeout: 10_000 })
+      .toBe(true);
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.waitForTimeout(500);
+    expect((await past(page)).pendingSave).toBe(true);
+    expect(await readRecord(page, `emberwood:next:chronicle:${worldId}`)).toBe(damaged);
+    expect(await readRecord(page, "emberwood:next:world")).toBe(worldId);
+    expect(await page.evaluate(() => localStorage.getItem("emberwood:old-save"))).toBe("keep-me");
+  });
+});
 
 // Card 1.4 acceptance 2: with reduced motion there is no shake and
 // no flash, even when the hero is hurt and enemies are hit.

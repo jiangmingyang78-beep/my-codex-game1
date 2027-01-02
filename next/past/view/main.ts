@@ -1,8 +1,11 @@
 import Phaser from "phaser";
 import { cellIndex } from "../../shared/atlas";
+import { createChronicle } from "../../shared/chronicle/chronicle";
 import {
   type Atlas,
   type Biome,
+  type ChronicleDraft,
+  type ChronicleEvent,
   LANDMARKS,
   type LandmarkId,
   Surface,
@@ -10,7 +13,9 @@ import {
 } from "../../shared/contracts";
 import { pastTileToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
+import { createIndexedDbStorage } from "../../shared/platform/indexedDbStorage";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
+import { getWorldId } from "../../shared/platform/worldId";
 import { attachKeyboard, type Direction } from "../../shared/platform/touchPad";
 import { pastContent } from "../sim/combat/content";
 import type { Ctx } from "../sim/combat/context";
@@ -19,6 +24,16 @@ import { Grid } from "../sim/combat/grid";
 import { createPastSim } from "../sim/combat/sim";
 import { spawnEnemy } from "../sim/combat/spawn";
 import type { Card, DropId, PastCommand, PastState } from "../sim/combat/types";
+import {
+  buySkill,
+  learningBonus,
+  nextLevel,
+  ownedLevels,
+  points,
+  SKILLS,
+  type SkillId,
+  skillLevels,
+} from "../sim/learning";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
 import { PastRenderer } from "./render";
 import { makeSprites, TILE_COLOURS } from "./sprites";
@@ -61,6 +76,9 @@ interface PastHook {
   spawn: (type: string, dx: number, dy: number) => boolean;
   enemyCount: number;
   reducedMotion: boolean;
+  /** Card 1.5: points balance from the chronicle, null when it cannot be read. */
+  points: number | null;
+  pendingSave: boolean;
   feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   placeDrop: (kind: string, dx: number, dy: number) => void;
 }
@@ -117,6 +135,20 @@ const defeat = document.createElement("div");
 defeat.className = "past-defeat";
 defeat.hidden = true;
 host.appendChild(defeat);
+
+// Card 1.5: a save that cannot be read, or a run not saved yet, is
+// stated here until it is resolved. The record itself is never
+// changed to make the message go away.
+const saveNote = document.createElement("div");
+saveNote.className = "past-save-note";
+saveNote.hidden = true;
+const saveNoteText = document.createElement("span");
+const retryButton = document.createElement("button");
+retryButton.type = "button";
+retryButton.className = "control-button";
+retryButton.textContent = "Retry";
+saveNote.append(saveNoteText, retryButton);
+host.appendChild(saveNote);
 
 let keyboardDirection: Direction = { x: 0, y: 0 };
 let padDirection: Direction = { x: 0, y: 0 };
@@ -251,17 +283,154 @@ function cardLabel(card: Card): string {
   return `${prettyName(card.id)} · Lv ${card.level}`;
 }
 
+const SKILL_LABELS: Record<SkillId, string> = {
+  max_hp: "Max HP",
+  attack: "Attack",
+  area: "Area",
+  speed: "Speed",
+  resistance: "Resistance",
+};
+
+function skillEffectText(skill: SkillId, level: number): string {
+  const effect = skillLevels(skill)[level - 1].effect;
+  if (skill === "resistance") return `+${Math.round(effect * 100)} resistance`;
+  return `+${Math.round(effect * 100)}% ${SKILL_LABELS[skill].toLowerCase()}`;
+}
+
 async function start(): Promise<void> {
   const atlas = await loadAtlas();
   const world = pastWorld(atlas);
-  const sim = createPastSim({ content: pastContent, world });
+
+  // Between-runs progress (card 1.5): the chronicle is the only
+  // record. Points and owned skills are computed from its events;
+  // owned skills become the sim's bonus for the next run.
+  const storage = createIndexedDbStorage();
+  const chronicle = createChronicle(storage);
+  type Save =
+    | { kind: "ready"; worldId: string; events: readonly ChronicleEvent[]; facts: WorldFacts }
+    | { kind: "blocked"; message: string };
+  const resolveSave = async (): Promise<Save> => {
+    const worldResult = await getWorldId(storage);
+    if (!worldResult.ok) {
+      return {
+        kind: "blocked",
+        message:
+          worldResult.reason === "invalid"
+            ? "The stored world ID is not valid. Nothing was changed."
+            : "The saved record could not be opened.",
+      };
+    }
+    const loaded = await chronicle.load(worldResult.worldId);
+    if (!loaded.ok) {
+      return {
+        kind: "blocked",
+        message:
+          loaded.reason === "corrupt"
+            ? "The saved record cannot be read. It has been left unchanged."
+            : "The saved record could not be opened.",
+      };
+    }
+    return { kind: "ready", worldId: worldResult.worldId, events: loaded.events, facts: loaded.facts };
+  };
+  let save: Save = await resolveSave();
+  let facts: WorldFacts = save.kind === "ready" ? save.facts : NO_FACTS;
+  const bonus = () => (save.kind === "ready" ? learningBonus(save.events) : {});
+  let sim = createPastSim({ content: pastContent, world, bonus: bonus() });
   const seedParam = Number(new URLSearchParams(window.location.search).get("seed"));
   let seed = Number.isFinite(seedParam) && seedParam > 0 ? Math.floor(seedParam) : 1;
-  let runs = 0;
-  let state: PastState = sim.create(seed, NO_FACTS);
+  let state: PastState = sim.create(seed, facts);
+  /** Run drafts not yet appended. Kept until the append succeeds. */
+  const pendingDrafts: ChronicleDraft[] = [];
+  let flushing = false;
+  let buying = false;
+  let saveMessage = "";
   const queue: PastCommand[] = [];
   let accumulator = 0;
   let bannerUntil = 0;
+
+  const updateSaveNote = (): void => {
+    if (pendingDrafts.length > 0) {
+      saveNoteText.textContent = "This run is not saved yet.";
+      saveNote.hidden = false;
+    } else if (save.kind === "blocked") {
+      saveNoteText.textContent = save.message;
+      saveNote.hidden = false;
+    } else {
+      saveNote.hidden = true;
+    }
+  };
+
+  /** Append every kept run draft. On failure they stay kept, with Retry. */
+  const flushPending = async (): Promise<void> => {
+    if (flushing || pendingDrafts.length === 0) return;
+    flushing = true;
+    try {
+      if (save.kind === "blocked") save = await resolveSave();
+      if (save.kind === "ready") {
+        const appended = await chronicle.append(save.worldId, pendingDrafts);
+        if (appended.ok) {
+          // Refresh before clearing the queue, so the panel never
+          // shows the run as saved with points that exclude it.
+          const resolved = await resolveSave();
+          pendingDrafts.length = 0;
+          saveMessage = "Run recorded.";
+          save = resolved;
+          if (save.kind === "ready") facts = save.facts;
+        } else {
+          saveMessage =
+            appended.reason === "corrupt"
+              ? "The saved record cannot be read. It has been left unchanged."
+              : "This run could not be saved yet.";
+          if (appended.reason === "corrupt") {
+            save = { kind: "blocked", message: saveMessage };
+          }
+        }
+      } else {
+        saveMessage = save.message;
+      }
+    } finally {
+      flushing = false;
+      updateSaveNote();
+      if (state.status === "dead" && !defeat.hidden) renderDefeat();
+    }
+  };
+  retryButton.addEventListener("click", () => {
+    if (pendingDrafts.length > 0) {
+      void flushPending();
+    } else {
+      void resolveSave().then((resolved) => {
+        save = resolved;
+        if (save.kind === "ready") facts = save.facts;
+        updateSaveNote();
+        if (state.status === "dead" && !defeat.hidden) renderDefeat();
+      });
+    }
+  });
+
+  const buy = async (skill: SkillId): Promise<void> => {
+    if (buying || save.kind !== "ready" || pendingDrafts.length > 0) return;
+    buying = true;
+    renderDefeat();
+    try {
+      const result = await buySkill(chronicle, save.worldId, skill, state.run);
+      if (result.ok) {
+        saveMessage = `${SKILL_LABELS[skill]} level ${result.level} learned.`;
+        save = await resolveSave();
+        if (save.kind === "ready") facts = save.facts;
+      } else if (result.reason === "too_few_points") {
+        saveMessage = "Not enough points for that level.";
+      } else if (result.reason === "complete") {
+        saveMessage = `${SKILL_LABELS[skill]} has no level left to learn.`;
+      } else {
+        saveMessage = "That could not be saved yet.";
+        save = await resolveSave();
+      }
+    } finally {
+      buying = false;
+      updateSaveNote();
+      renderDefeat();
+    }
+  };
 
   const landmarkPxMap = new Map<LandmarkId, { x: number; y: number }>();
   for (const id of Object.keys(LANDMARKS) as LandmarkId[]) landmarkPxMap.set(id, landmarkPx(id));
@@ -331,7 +500,14 @@ async function start(): Promise<void> {
     const move =
       keyboardDirection.x !== 0 || keyboardDirection.y !== 0 ? keyboardDirection : padDirection;
     commands.push({ type: "move", x: move.x, y: move.y });
-    sim.step(state, commands, 1 / 60);
+    const drafts = sim.step(state, commands, 1 / 60);
+    for (const draft of drafts) {
+      if (draft.body.type === "past.run_ended" && !pendingDrafts.some((kept) => kept.key === draft.key)) {
+        pendingDrafts.push(draft);
+        updateSaveNote();
+        void flushPending();
+      }
+    }
     renderer?.onEvents(state.events, state, performance.now());
     for (const event of state.events) {
       if (event.type === "bossWarning") {
@@ -342,16 +518,30 @@ async function start(): Promise<void> {
     }
   };
 
-  const playAgain = (): void => {
-    runs++;
-    seed++;
-    state = sim.create(seed, { ...NO_FACTS, runs });
-    queue.length = 0;
-    accumulator = 0;
-    following = true;
-    defeat.hidden = true;
-    cardsHost.hidden = true;
-  };
+  let starting = false;
+  async function playAgain(): Promise<void> {
+    if (starting) return;
+    starting = true;
+    try {
+      // Fresh events decide the bonus and the run number. A record
+      // that cannot be read is left as it is; the run still starts.
+      save = await resolveSave();
+      if (save.kind === "ready") facts = save.facts;
+      seed++;
+      sim = createPastSim({ content: pastContent, world, bonus: bonus() });
+      state = sim.create(seed, facts);
+      queue.length = 0;
+      accumulator = 0;
+      following = true;
+      defeat.hidden = true;
+      cardsHost.hidden = true;
+      saveMessage = "";
+      updateSaveNote();
+      if (pendingDrafts.length > 0) void flushPending();
+    } finally {
+      starting = false;
+    }
+  }
 
   let shownCards = "";
   const updateOverlays = (): void => {
@@ -387,22 +577,82 @@ async function start(): Promise<void> {
     }
 
     if (state.status === "dead" && defeat.hidden) {
-      defeat.replaceChildren();
-      const title = document.createElement("p");
-      title.className = "past-defeat-title";
-      title.textContent = "The hero falls";
-      const detail = document.createElement("p");
-      detail.textContent =
-        `Survived ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ${state.felled} felled`;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "control-button";
-      button.textContent = "Play again";
-      button.addEventListener("click", playAgain);
-      defeat.append(title, detail, button);
+      renderDefeat();
       defeat.hidden = false;
     }
   };
+
+  /**
+   * Results panel (card 1.5): time, creatures felled, points and the
+   * skills on offer. Facts only: no praise, blame or rating.
+   */
+  function renderDefeat(): void {
+    const minutes = Math.floor(state.time / 60);
+    const seconds = Math.floor(state.time % 60);
+    const runPoints = Math.floor(state.time / 30) + Math.floor(state.felled / 100);
+    defeat.replaceChildren();
+    const title = document.createElement("p");
+    title.className = "past-defeat-title";
+    title.textContent = "The hero falls";
+    const detail = document.createElement("p");
+    detail.className = "past-results-line";
+    detail.textContent =
+      `Time ${minutes}:${String(seconds).padStart(2, "0")} · Level ${state.level} · ` +
+      `${state.felled} creatures felled · ${runPoints} points from this run`;
+    defeat.append(title, detail);
+
+    if (save.kind === "ready") {
+      const totals = points(save.events);
+      const line = document.createElement("p");
+      line.className = "past-results-line past-points";
+      line.textContent =
+        `Points ${totals.balance} (earned ${totals.earned} · spent ${totals.spent})` +
+        (pendingDrafts.length > 0 ? " · this run is not saved yet" : "");
+      defeat.appendChild(line);
+
+      const skills = document.createElement("div");
+      skills.className = "past-skills";
+      for (const skill of SKILLS) {
+        const owned = ownedLevels(save.events, skill);
+        const current = owned.size === 0 ? 0 : Math.max(...owned);
+        const next = nextLevel(save.events, skill);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "past-skill";
+        if (next === null) {
+          button.textContent = `${SKILL_LABELS[skill]} · Lv ${current} · complete`;
+          button.disabled = true;
+        } else {
+          const cost = skillLevels(skill)[next - 1].cost;
+          button.textContent =
+            `${SKILL_LABELS[skill]} · Lv ${current} → ${next} · ${cost} points · ` +
+            skillEffectText(skill, next);
+          button.disabled = buying || pendingDrafts.length > 0 || totals.balance < cost;
+          button.addEventListener("click", () => void buy(skill));
+        }
+        skills.appendChild(button);
+      }
+      defeat.appendChild(skills);
+    } else {
+      const line = document.createElement("p");
+      line.className = "past-results-line past-points";
+      line.textContent = save.message;
+      defeat.appendChild(line);
+    }
+
+    if (saveMessage) {
+      const message = document.createElement("p");
+      message.className = "past-results-line past-save-message";
+      message.textContent = saveMessage;
+      defeat.appendChild(message);
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "control-button";
+    button.textContent = "Play again";
+    button.addEventListener("click", () => void playAgain());
+    defeat.appendChild(button);
+  }
 
   window.addEventListener("keydown", (event) => {
     if (state.status === "choosing" && ["1", "2", "3", "4"].includes(event.key)) {
@@ -556,6 +806,8 @@ async function start(): Promise<void> {
       get fires() { return state.fires.map((fire) => ({ id: fire.id, fuel: fire.fuel })); },
       get enemyCount() { return state.enemies.filter((enemy) => !enemy.dead).length; },
       get reducedMotion() { return reducedMotion; },
+      get points() { return save.kind === "ready" ? points(save.events).balance : null; },
+      get pendingSave() { return pendingDrafts.length > 0; },
       get feedback() {
         return renderer
           ? { ...renderer.feedback }
@@ -579,6 +831,8 @@ async function start(): Promise<void> {
         return { status: state.status, time: state.time };
       },
   };
+
+  updateSaveNote();
 
   new Phaser.Game({
     type: Phaser.AUTO,
