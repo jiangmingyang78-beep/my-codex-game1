@@ -20,6 +20,15 @@ const EYE = "#e8eef4";
 const WARM = "#ffb347";
 const WARM_CORE = "#ffd27a";
 
+/** Ground-tile colours (main.ts tileset); all cold, scan-tested. */
+export const TILE_COLOURS = {
+  ground: "#39434f", fresh: "#274b5c", sea: "#16283d", snow: "#aeb9c4",
+  forest: "#2c3a3a", speckleLight: "#424f5c", speckleDark: "#333e49",
+  crack: "#bfe6f2", wave: "#7fb2c9", snowDot: "#e8eef4",
+  canopyLight: "#1d2f24", canopyDark: "#17251f",
+  trunk: "#3d454e", trunkDark: "#2c343c",
+} as const;
+
 function def(body: string, light: string, dark: string, rows: readonly string[], extra: Record<string, string> = {}): SpriteDef {
   return {
     palette: { k: OUTLINE, b: body, l: light, d: dark, e: EYE, w: WARM, W: WARM_CORE, ...extra },
@@ -28,7 +37,7 @@ function def(body: string, light: string, dark: string, rows: readonly string[],
 }
 
 export const SPRITES: Record<string, SpriteDef> = {
-  hero: def("#5a6b7d", "#d8c9a8", "#33404e", [
+  hero: def("#5a6b7d", "#c3d2de", "#33404e", [
     "................",
     ".....kkkkkk.....",
     "....kllllllk....",
@@ -190,7 +199,7 @@ export const SPRITES: Record<string, SpriteDef> = {
     "................",
     "................",
   ]),
-  mill_overseer: def("#8c7a5a", "#b8a47e", "#57482f", [
+  mill_overseer: def("#75828e", "#a7b4bf", "#454f59", [
     ".......kk.......",
     "......kllk......",
     ".kk...kbbk...kk.",
@@ -334,7 +343,7 @@ export const SPRITES: Record<string, SpriteDef> = {
     "................",
     "................",
   ]),
-  mill: def("#8c7a5a", "#b8a47e", "#57482f", [
+  mill: def("#75828e", "#a7b4bf", "#454f59", [
     ".k.....kk.....k.",
     "..k...kllk...k..",
     "...k.kbbbbk.k...",
@@ -370,7 +379,7 @@ export const SPRITES: Record<string, SpriteDef> = {
     "................",
     "................",
   ]),
-  raw_meat: def("#b8a0a8", "#e8d8dc", "#7d646e", [
+  raw_meat: def("#a9a4a8", "#ddd9db", "#6d676c", [
     "................",
     "................",
     "....kkkkkk......",
@@ -406,7 +415,7 @@ export const SPRITES: Record<string, SpriteDef> = {
     "................",
     "................",
   ]),
-  pelt: def("#8c8478", "#b8b0a0", "#574f42", [
+  pelt: def("#86837d", "#b2b0aa", "#54524d", [
     "..kk........kk..",
     ".kbbk......kbbk.",
     ".kbbbbkkkkbbbbk.",
@@ -496,7 +505,7 @@ export const SPRITES: Record<string, SpriteDef> = {
     "................",
     "................",
   ]),
-  wood: def("#8a5a33", "#b8875a", "#4a2f18", [
+  wood: def("#6e6a64", "#9a968f", "#403d39", [
     "................",
     "................",
     ".kkkkkkkkkkkkk..",

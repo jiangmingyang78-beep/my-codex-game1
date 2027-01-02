@@ -21,7 +21,7 @@ import { spawnEnemy } from "../sim/combat/spawn";
 import type { Card, DropId, PastCommand, PastState } from "../sim/combat/types";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
 import { PastRenderer } from "./render";
-import { makeSprites } from "./sprites";
+import { makeSprites, TILE_COLOURS } from "./sprites";
 import { landTile } from "./tileChoice";
 
 const TILE = PAST_TILE_PX;
@@ -203,7 +203,7 @@ function makeTileset(scene: Phaser.Scene): void {
   const texture = scene.textures.createCanvas("tiles", TILE * 5, TILE);
   if (!texture) throw new Error("could not create tile texture");
   const ctx = texture.getContext();
-  const fills = ["#39434f", "#274b5c", "#16283d", "#aeb9c4", "#2c3a3a"];
+  const fills = [TILE_COLOURS.ground, TILE_COLOURS.fresh, TILE_COLOURS.sea, TILE_COLOURS.snow, TILE_COLOURS.forest];
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = fills[i];
     ctx.fillRect(i * TILE, 0, TILE, TILE);
@@ -213,31 +213,31 @@ function makeTileset(scene: Phaser.Scene): void {
     ctx.fillRect(tile * TILE + x, y, 1, 1);
   };
   // 0 ground: cold speckle.
-  for (const [x, y] of [[3, 5], [12, 9], [6, 13]] as const) px(0, x, y, "#424f5c");
-  for (const [x, y] of [[10, 3], [2, 11]] as const) px(0, x, y, "#333e49");
+  for (const [x, y] of [[3, 5], [12, 9], [6, 13]] as const) px(0, x, y, TILE_COLOURS.speckleLight);
+  for (const [x, y] of [[10, 3], [2, 11]] as const) px(0, x, y, TILE_COLOURS.speckleDark);
   // 1 frozen fresh water: straight horizontal crack lines.
   for (const y of [3, 8, 13])
-    for (let x = 1; x < 15; x++) if ((x + y) % 5 !== 0) px(1, x, y, "#bfe6f2");
-  for (const [x, y] of [[4, 5], [11, 10]] as const) px(1, x, y, "#7fb2c9");
+    for (let x = 1; x < 15; x++) if ((x + y) % 5 !== 0) px(1, x, y, TILE_COLOURS.crack);
+  for (const [x, y] of [[4, 5], [11, 10]] as const) px(1, x, y, TILE_COLOURS.wave);
   // 2 sea: wave rows, offset crests.
   for (const y of [3, 8, 13])
     for (let x = 0; x < 16; x++) {
       const waveY = y + (x % 8 < 4 ? 0 : 1);
-      if (waveY < 16) px(2, x, waveY, "#7fb2c9");
+      if (waveY < 16) px(2, x, waveY, TILE_COLOURS.wave);
     }
   // 3 snow: pale dots on pale ground.
   for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13], [8, 2], [1, 9]] as const) {
-    px(3, x, y, "#e8eef4");
-    px(3, x + 1, y, "#e8eef4");
+    px(3, x, y, TILE_COLOURS.snowDot);
+    px(3, x + 1, y, TILE_COLOURS.snowDot);
   }
   // 4 forest: canopy triangle over a trunk, centred on the tile.
   for (let y = 1; y <= 9; y++) {
     const half = Math.floor((y - 1) / 2);
-    for (let x = 8 - half; x <= 7 + half; x++) px(4, x, y, y % 3 === 0 ? "#1d2f24" : "#17251f");
+    for (let x = 8 - half; x <= 7 + half; x++) px(4, x, y, y % 3 === 0 ? TILE_COLOURS.canopyLight : TILE_COLOURS.canopyDark);
   }
   for (let y = 10; y < 16; y++) {
-    px(4, 7, y, "#4a3826");
-    px(4, 8, y, "#3a2b1d");
+    px(4, 7, y, TILE_COLOURS.trunk);
+    px(4, 8, y, TILE_COLOURS.trunkDark);
   }
   texture.refresh();
 }

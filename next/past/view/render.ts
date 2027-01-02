@@ -20,20 +20,44 @@ export const ENEMY_STYLE: Record<string, { color: number; shape: string }> = {
   mill_spider: { color: 0x7a6a8c, shape: "spider" },
   ice_ram: { color: 0xb8d4e4, shape: "ram" },
   cinder_husk: { color: 0x4a3a34, shape: "husk" },
-  mill_overseer: { color: 0x8c7a5a, shape: "overseer" },
+  mill_overseer: { color: 0x75828e, shape: "overseer" },
   summit_pyre_warden: { color: 0x5a4a52, shape: "warden" },
 };
 
 export const DROP_STYLE: Record<DropId, { color: number; shape: string }> = {
-  raw_meat: { color: 0xb8a0a8, shape: "meat" },
+  raw_meat: { color: 0xa9a4a8, shape: "meat" },
   berry: { color: 0x6a7fc4, shape: "berry" },
-  pelt: { color: 0x8c8478, shape: "pelt" },
+  pelt: { color: 0x86837d, shape: "pelt" },
   feather: { color: 0xdfe9f2, shape: "feather" },
   fiber: { color: 0x8aa88c, shape: "fiber" },
   stone: { color: 0x9aa4ae, shape: "stone" },
   charcoal: { color: 0x2c2c30, shape: "charcoal" },
-  wood: { color: 0x8a5a33, shape: "wood" },
+  wood: { color: 0x6e6a64, shape: "wood" },
 };
+
+/**
+ * Non-sprite view colours. Warm entries are only the fire weapon's
+ * shot and ring; the telegraph is a cold violet ring, shape-coded.
+ * render.test.ts scans this table (and the sprite/tile palettes).
+ */
+export const VIEW_COLOURS = {
+  telegraph: 0xc46ae8,
+  slash: 0xe8eef4,
+  slashEdge: 0x7fd8e8,
+  aura: 0xd8f6fc,
+  auraTick: 0x7fd8e8,
+  fireShot: 0xff9a3c,
+  fireRing: 0xffb347,
+  bossBar: 0x7fd8e8,
+  bossBarBack: 0x10151c,
+  flash: 0xffffff,
+  darkness: 0x060a12,
+  numberText: "#e8eef4",
+  numberStroke: "#10151c",
+  heroHurtNumber: "#9fd0e8",
+  critNumber: "#ffffff",
+  hitNumber: "#d8e4ee",
+} as const;
 
 export interface FeedbackCounts {
   shakes: number;
@@ -188,8 +212,8 @@ export class PastRenderer {
         .text(0, 0, "", {
           fontFamily: "system-ui, sans-serif",
           fontSize: "11px",
-          color: "#f4f1e8",
-          stroke: "#10151c",
+          color: VIEW_COLOURS.numberText,
+          stroke: VIEW_COLOURS.numberStroke,
           strokeThickness: 3,
         })
         .setOrigin(0.5)
@@ -204,7 +228,7 @@ export class PastRenderer {
     floater.text
       .setText(String(amount))
       .setFontSize(crit ? 15 : 11)
-      .setColor(heroHurt ? "#ffb347" : crit ? "#ffffff" : "#d8e4ee")
+      .setColor(heroHurt ? VIEW_COLOURS.heroHurtNumber : crit ? VIEW_COLOURS.critNumber : VIEW_COLOURS.hitNumber)
       .setPosition(x, y)
       .setAlpha(1)
       .setVisible(true);
@@ -256,9 +280,9 @@ export class PastRenderer {
 
     // Telegraphs stay shape-coded rings.
     for (const mark of state.telegraphs) {
-      g.lineStyle(2, 0xe4572e, 0.85);
+      g.lineStyle(2, VIEW_COLOURS.telegraph, 0.85);
       g.strokeCircle(mark.x, mark.y, mark.radius);
-      g.fillStyle(0xe4572e, 0.13);
+      g.fillStyle(VIEW_COLOURS.telegraph, 0.13);
       g.fillCircle(mark.x, mark.y, mark.radius);
     }
 
@@ -278,19 +302,19 @@ export class PastRenderer {
     let shotIndex = 0;
     for (const shot of state.shots) {
       if (shot.kind === "slash") {
-        g.lineStyle(5, 0xf4f1e8, 0.85);
+        g.lineStyle(5, VIEW_COLOURS.slash, 0.85);
         g.beginPath();
         g.arc(shot.x, shot.y, Math.max(10, shot.a), shot.angle - 0.75, shot.angle + 0.75);
         g.strokePath();
-        g.lineStyle(2, 0x7fd8e8, 0.7);
+        g.lineStyle(2, VIEW_COLOURS.slashEdge, 0.7);
         g.beginPath();
         g.arc(shot.x, shot.y, Math.max(8, shot.a - 6), shot.angle - 0.6, shot.angle + 0.6);
         g.strokePath();
       } else if (shot.kind === "aura") {
         // Holy ground: pale ring with tick marks, not a warm fill.
-        g.lineStyle(3, 0xd8f6fc, 0.65);
+        g.lineStyle(3, VIEW_COLOURS.aura, 0.65);
         g.strokeCircle(shot.x, shot.y, shot.radius);
-        g.lineStyle(2, 0x7fd8e8, 0.5);
+        g.lineStyle(2, VIEW_COLOURS.auraTick, 0.5);
         for (let i = 0; i < 8; i++) {
           const angle = (i / 8) * Math.PI * 2 + shot.age;
           g.lineBetween(
@@ -301,9 +325,9 @@ export class PastRenderer {
           );
         }
       } else if (shot.kind === "boom" || shot.kind === "fire") {
-        g.fillStyle(0xff9a3c, 0.2);
+        g.fillStyle(VIEW_COLOURS.fireShot, 0.2);
         g.fillCircle(shot.x, shot.y, shot.radius);
-        g.lineStyle(2, 0xffb347, 0.6);
+        g.lineStyle(2, VIEW_COLOURS.fireRing, 0.6);
         g.strokeCircle(shot.x, shot.y, shot.radius);
       } else {
         const texture =
@@ -344,13 +368,13 @@ export class PastRenderer {
         .setTexture(`px-${enemy.type}`)
         .setPosition(enemy.x, enemy.y)
         .setScale((enemy.size * 3) / 16 * squash, (enemy.size * 3) / 16 / squash);
-      if (!this.reducedMotion && enemy.flash > 0) image.setTintFill(0xffffff);
+      if (!this.reducedMotion && enemy.flash > 0) image.setTintFill(VIEW_COLOURS.flash);
       else image.clearTint();
       if (enemy.boss) {
         const width = enemy.size * 2;
-        g.fillStyle(0x10151c, 0.85);
+        g.fillStyle(VIEW_COLOURS.bossBarBack, 0.85);
         g.fillRect(enemy.x - enemy.size, enemy.y - enemy.size - 16, width, 5);
-        g.fillStyle(0xffb347, 1);
+        g.fillStyle(VIEW_COLOURS.bossBar, 1);
         g.fillRect(
           enemy.x - enemy.size,
           enemy.y - enemy.size - 16,
@@ -372,7 +396,7 @@ export class PastRenderer {
       .setScale(1.35)
       .setFlipX(hero.dirX < 0)
       .setVisible(state.status !== "dead");
-    if (!this.reducedMotion && nowMs < this.heroFlashUntil) this.heroSprite.setTintFill(0xffffff);
+    if (!this.reducedMotion && nowMs < this.heroFlashUntil) this.heroSprite.setTintFill(VIEW_COLOURS.flash);
     else this.heroSprite.clearTint();
 
     // Floaters rise and fade; puffs expand and fade.
@@ -409,7 +433,7 @@ export class PastRenderer {
       rt.resize(this.scene.scale.width, this.scene.scale.height);
     }
     rt.clear();
-    rt.fill(0x060a12, 0.78, 0, 0, rt.width, rt.height);
+    rt.fill(VIEW_COLOURS.darkness, 0.78, 0, 0, rt.width, rt.height);
     const erase = (worldX: number, worldY: number, radiusWorld: number): void => {
       const screenX = (worldX - camera.worldView.x) * camera.zoom;
       const screenY = (worldY - camera.worldView.y) * camera.zoom;

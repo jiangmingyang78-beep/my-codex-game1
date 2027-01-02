@@ -343,8 +343,11 @@ for (const viewport of viewports) {
       await page.screenshot({
         path: `test-results/past14-fire-${viewport.width}x${viewport.height}.png`,
       });
-      const feedback = (await past(page)).feedback;
-      expect(feedback.damageNumbers + feedback.puffs).toBeGreaterThanOrEqual(0);
+      // The ring at 70px is inside the starting blade arc (area 120,
+      // 1s cooldown), so a hit lands and a damage number spawns.
+      await expect
+        .poll(async () => (await past(page)).feedback.damageNumbers, { timeout: 30_000 })
+        .toBeGreaterThan(0);
 
       // The dark: camera at the lighthouse, away from both fires.
       await page.evaluate(() =>
@@ -388,6 +391,9 @@ test.describe("past reduced motion", () => {
     await fastForward(page, 6);
     const state = await past(page);
     expect(state.hp).toBeLessThan(state.maxHp);
+    // Enemies were hit (damage numbers spawned) while shake and
+    // flash stayed off: the zero counts are not an empty field.
+    expect(state.feedback.damageNumbers).toBeGreaterThan(0);
     expect(state.feedback.shakes).toBe(0);
     expect(state.feedback.flashes).toBe(0);
   });
