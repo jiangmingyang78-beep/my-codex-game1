@@ -185,4 +185,33 @@ describe("buySkill", () => {
     expect(result).toMatchObject({ ok: false, reason: "too_few_points" });
     expect(appends).toBe(1);
   });
+
+  it("treats a key conflict as success when another tab bought the level", async () => {
+    const chronicle = await chronicleWith([runDraft(1, 900, 0)]);
+    let appends = 0;
+    const racing: Chronicle = {
+      load: (worldId) => chronicle.load(worldId),
+      append: async (worldId, drafts) => {
+        appends++;
+        if (appends === 1) {
+          // The other tab buys the same level at a different run
+          // number first: same key, different `at`.
+          await chronicle.append(worldId, [
+            {
+              key: "past:learn:skill:max_hp:1",
+              at: 7,
+              body: { type: "past.knowledge_found", knowledgeId: "skill:max_hp:1" },
+            },
+          ]);
+        }
+        return chronicle.append(worldId, drafts);
+      },
+    };
+    const result = await buySkill(racing, WORLD, "max_hp", 2);
+    expect(result).toMatchObject({ ok: true, skill: "max_hp", level: 1 });
+    const loaded = await chronicle.load(WORLD);
+    if (!loaded.ok) throw new Error(loaded.detail);
+    // Spent once, not twice.
+    expect(points(loaded.events)).toEqual({ earned: 30, spent: 2, balance: 28 });
+  });
 });

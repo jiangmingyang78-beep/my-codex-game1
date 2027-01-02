@@ -39,7 +39,13 @@ export async function getWorldId(
         detail: "the stored world ID is not a valid ID",
       };
     }
-    const worldId = makeId();
+    let worldId: string;
+    try {
+      worldId = makeId();
+    } catch (error) {
+      // e.g. crypto.getRandomValues outside a secure context.
+      return { ok: false, reason: "unavailable", detail: String(error) };
+    }
     if (!isWorldId(worldId)) {
       return { ok: false, reason: "unavailable", detail: "could not make a world ID" };
     }

@@ -4,7 +4,6 @@ import { createChronicle } from "../../shared/chronicle/chronicle";
 import {
   type Atlas,
   type Biome,
-  type ChronicleDraft,
   type ChronicleEvent,
   LANDMARKS,
   type LandmarkId,
@@ -35,6 +34,7 @@ import {
   skillLevels,
 } from "../sim/learning";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
+import { PendingRuns } from "./pendingRuns";
 import { PastRenderer } from "./render";
 import { makeSprites, TILE_COLOURS } from "./sprites";
 import { landTile } from "./tileChoice";
@@ -339,9 +339,24 @@ async function start(): Promise<void> {
   const seedParam = Number(new URLSearchParams(window.location.search).get("seed"));
   let seed = Number.isFinite(seedParam) && seedParam > 0 ? Math.floor(seedParam) : 1;
   let state: PastState = sim.create(seed, facts);
-  /** Run drafts not yet appended. Kept until the append succeeds. */
-  const pendingDrafts: ChronicleDraft[] = [];
-  let flushing = false;
+  /**
+   * Run drafts not yet appended, kept in page memory until the append
+   * succeeds. The owner accepted on 2027-01-02 that refreshing before
+   * a successful append loses the unsaved draft. Each draft gets a
+   * one-time random key suffix so tabs and replays cannot collide.
+   */
+  let suffixCount = 0;
+  const pendingDrafts = new PendingRuns(() => {
+    suffixCount++;
+    try {
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      const random = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      return `${suffixCount}-${random}`;
+    } catch {
+      return `${suffixCount}-${Math.floor(Math.random() * 1e12).toString(36)}`;
+    }
+  });
   let buying = false;
   let saveMessage = "";
   const queue: PastCommand[] = [];
@@ -360,23 +375,26 @@ async function start(): Promise<void> {
     }
   };
 
-  /** Append every kept run draft. On failure they stay kept, with Retry. */
+  /**
+   * Append every kept run draft, batch by snapshot batch: a run that
+   * ends while an append is in flight stays queued and is appended by
+   * the next round, never cleared with the earlier batch. On failure
+   * the drafts stay kept, with Retry.
+   */
   const flushPending = async (): Promise<void> => {
-    if (flushing || pendingDrafts.length === 0) return;
-    flushing = true;
     try {
-      if (save.kind === "blocked") save = await resolveSave();
-      if (save.kind === "ready") {
-        const appended = await chronicle.append(save.worldId, pendingDrafts);
-        if (appended.ok) {
-          // Refresh before clearing the queue, so the panel never
-          // shows the run as saved with points that exclude it.
-          const resolved = await resolveSave();
-          pendingDrafts.length = 0;
-          saveMessage = "Run recorded.";
-          save = resolved;
-          if (save.kind === "ready") facts = save.facts;
-        } else {
+      await pendingDrafts.flush(
+        async (batch) => {
+          if (save.kind === "blocked") save = await resolveSave();
+          if (save.kind !== "ready") {
+            saveMessage = save.message;
+            return false;
+          }
+          const appended = await chronicle.append(save.worldId, batch);
+          if (appended.ok) {
+            saveMessage = "Run recorded.";
+            return true;
+          }
           saveMessage =
             appended.reason === "corrupt"
               ? "The saved record cannot be read. It has been left unchanged."
@@ -384,12 +402,16 @@ async function start(): Promise<void> {
           if (appended.reason === "corrupt") {
             save = { kind: "blocked", message: saveMessage };
           }
-        }
-      } else {
-        saveMessage = save.message;
-      }
+          return false;
+        },
+        async () => {
+          // Refresh before the batch leaves the queue, so the panel
+          // never shows the run as saved with points that exclude it.
+          save = await resolveSave();
+          if (save.kind === "ready") facts = save.facts;
+        },
+      );
     } finally {
-      flushing = false;
       updateSaveNote();
       if (state.status === "dead" && !defeat.hidden) renderDefeat();
     }
@@ -502,8 +524,7 @@ async function start(): Promise<void> {
     commands.push({ type: "move", x: move.x, y: move.y });
     const drafts = sim.step(state, commands, 1 / 60);
     for (const draft of drafts) {
-      if (draft.body.type === "past.run_ended" && !pendingDrafts.some((kept) => kept.key === draft.key)) {
-        pendingDrafts.push(draft);
+      if (draft.body.type === "past.run_ended" && pendingDrafts.enqueue(draft)) {
         updateSaveNote();
         void flushPending();
       }

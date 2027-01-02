@@ -142,6 +142,16 @@ export async function buySkill(
         events: after.ok ? after.events : [...loaded.events],
       };
     }
+    if (appended.reason === "key_conflict") {
+      // Another tab bought this level first (same key, different run
+      // number). If the level is owned now, that is success, not a
+      // failed save.
+      const after = await chronicle.load(worldId);
+      if (after.ok && ownedLevels(after.events, skill).has(level)) {
+        return { ok: true, skill, level, events: after.events };
+      }
+      return { ok: false, reason: "append_failed", detail: appended.detail };
+    }
     if (appended.reason !== "stale") {
       return { ok: false, reason: "append_failed", detail: appended.detail };
     }

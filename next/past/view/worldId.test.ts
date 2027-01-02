@@ -54,4 +54,13 @@ describe("getWorldId", () => {
     };
     expect(await getWorldId(broken)).toMatchObject({ ok: false, reason: "unavailable" });
   });
+
+  it("reports unavailable instead of throwing when making an ID fails", async () => {
+    const storage = createMemoryStorage();
+    const result = await getWorldId(storage, () => {
+      throw new Error("crypto unavailable");
+    });
+    expect(result).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(await storage.read(WORLD_KEY)).toBeNull();
+  });
 });
