@@ -80,6 +80,10 @@ export function spawnEnemy(ctx: Ctx, type: string, at: Point, boss = false): Ene
     hitAt: {},
     dead: false,
     stuck: 0,
+    homeX: point.x,
+    homeY: point.y,
+    side: state.nextId % 2 === 0 ? 1 : -1,
+    wait: 0,
     cooldowns: boss ? content.bosses[type].attacks.map((a) => a.cooldown * 0.5) : [],
     volleys: boss ? content.bosses[type].attacks.map(() => ({ left: 0, wait: 0, fired: 0 })) : [],
     attack: 0,
@@ -98,6 +102,10 @@ export function recall(ctx: Ctx, enemy: Enemy): void {
   if (!point) return;
   enemy.x = point.x;
   enemy.y = point.y;
+  enemy.homeX = point.x;
+  enemy.homeY = point.y;
+  enemy.wait = 0;
+  if (enemy.phase === "wait") enemy.phase = "move";
   enemy.knockX = 0;
   enemy.knockY = 0;
 }

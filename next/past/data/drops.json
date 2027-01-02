@@ -1,0 +1,34 @@
+{
+  "raw_meat": {
+    "effect": "heal",
+    "value": 6
+  },
+  "berry": {
+    "effect": "heal",
+    "value": 2
+  },
+  "pelt": {
+    "effect": "xp",
+    "value": 2
+  },
+  "feather": {
+    "effect": "xp",
+    "value": 2
+  },
+  "fiber": {
+    "effect": "xp",
+    "value": 2
+  },
+  "stone": {
+    "effect": "xp",
+    "value": 3
+  },
+  "charcoal": {
+    "effect": "fuel",
+    "value": 1
+  },
+  "wood": {
+    "effect": "fuel",
+    "value": 1
+  }
+}

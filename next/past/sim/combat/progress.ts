@@ -13,7 +13,8 @@ export function updateGems(ctx: Ctx, dt: number): void {
   state.gems = state.gems.filter((gem) => {
     if (!gem.pulled) {
       // Food stays where it fell until the hero is hurt enough to want it.
-      if (gem.kind === "food" && hero.hp >= hero.maxHp) return true;
+      const heal = gem.kind !== "xp" && content.drops[gem.kind].effect === "heal";
+      if (heal && hero.hp >= hero.maxHp) return true;
       if (distanceSq(gem.x, gem.y, hero.x, hero.y) > reach) return true;
       gem.pulled = true;
     }
@@ -23,12 +24,13 @@ export function updateGems(ctx: Ctx, dt: number): void {
       gem.y += ((hero.y - gem.y) / d) * step;
       return true;
     }
-    if (gem.kind === "xp") {
+    if (gem.kind === "xp" || content.drops[gem.kind].effect === "xp") {
       // Experience picked up outside fire light is worth more.
       const gained = gem.value * state.stats.xpGain * xpFactor(ctx);
       state.xp += gained;
       state.xpEarned += gained;
     } else if (gem.kind === "wood") state.wood += gem.value;
+    else if (gem.kind === "charcoal") state.charcoal += gem.value;
     else hero.hp = Math.min(hero.maxHp, hero.hp + gem.value);
     state.events.push({ type: "pickup", kind: gem.kind });
     return false;

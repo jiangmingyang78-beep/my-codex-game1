@@ -40,17 +40,20 @@ export function updateFires(ctx: Ctx, dt: number): void {
   const light = content.light;
   for (const fire of state.fires) {
     fire.fuel = Math.max(0, fire.fuel - light.burnPerSecond * dt);
-    // Carried wood feeds a fire when the hero reaches it: all of it,
-    // up to a full fire. Wood that would overflow stays carried.
-    if (state.wood <= 0) continue;
+    // Carried wood and charcoal feed a fire when the hero reaches it:
+    // all of it, up to a full fire. Fuel that would overflow stays carried.
+    if (state.wood <= 0 && state.charcoal <= 0) continue;
     const dx = state.hero.x - fire.x;
     const dy = state.hero.y - fire.y;
     if (dx * dx + dy * dy > light.feedRadius ** 2) continue;
-    const room = Math.floor((light.maxFuel - fire.fuel) / light.woodFuel);
-    const spent = Math.min(state.wood, room);
-    if (spent <= 0) continue;
-    state.wood -= spent;
-    fire.fuel += spent * light.woodFuel;
-    state.events.push({ type: "feed", fire: fire.id, wood: spent });
+    let room = light.maxFuel - fire.fuel;
+    const wood = Math.min(state.wood, Math.floor(room / light.woodFuel));
+    room -= wood * light.woodFuel;
+    const charcoal = Math.min(state.charcoal, Math.floor(room / light.charcoalFuel));
+    if (wood <= 0 && charcoal <= 0) continue;
+    state.wood -= wood;
+    state.charcoal -= charcoal;
+    fire.fuel += wood * light.woodFuel + charcoal * light.charcoalFuel;
+    state.events.push({ type: "feed", fire: fire.id, wood, charcoal });
   }
 }

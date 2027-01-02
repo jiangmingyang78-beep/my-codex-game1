@@ -50,28 +50,37 @@ describe("fire light", () => {
   });
 
   /**
-   * Acceptance 2. Same seed, same policy, only the standing place
+   * Acceptance 2. Same seeds, same policy, only the standing place
    * differs: a fixed-position bot that never moves and always takes
    * the first upgrade card. Inside stands at the camp fire; outside
    * stands 320 px east of it, beyond the 240 px light, on the same
    * local ground. Experience is total gained (xpEarned), damage is
-   * summed hurt events over the same 60 seconds.
+   * summed hurt events over the same 60 seconds. Totals over five
+   * seeds (card 1.3): on one seed the inside hero can fall early and
+   * stop taking damage, which inverts the single-seed comparison
+   * even though the light rule holds in aggregate.
    */
   it("60 seconds outside the light pays more and hurts more than inside", () => {
     const world = realWorld();
     const run = (dx: number) => {
-      const sim = createPastSim({ content: pastContent, world });
-      const state = sim.create(1, noFacts);
-      state.hero.x += dx;
-      expect(world.blocked(state.hero.x, state.hero.y)).toBe(false);
+      let xp = 0;
       let damage = 0;
-      while (state.status !== "dead" && state.time < 60) {
-        const command =
-          state.status === "choosing" ? { type: "choose" as const, index: 0 } : null;
-        sim.step(state, command ? [command] : [], STEP);
-        for (const event of state.events) if (event.type === "hurt") damage += event.amount;
+      let felled = 0;
+      for (let seed = 1; seed <= 5; seed++) {
+        const sim = createPastSim({ content: pastContent, world });
+        const state = sim.create(seed, noFacts);
+        state.hero.x += dx;
+        expect(world.blocked(state.hero.x, state.hero.y)).toBe(false);
+        while (state.status !== "dead" && state.time < 60) {
+          const command =
+            state.status === "choosing" ? { type: "choose" as const, index: 0 } : null;
+          sim.step(state, command ? [command] : [], STEP);
+          for (const event of state.events) if (event.type === "hurt") damage += event.amount;
+        }
+        xp += state.xpEarned;
+        felled += state.felled;
       }
-      return { xp: state.xpEarned, damage, time: state.time, felled: state.felled };
+      return { xp, damage, felled };
     };
     const inside = run(0);
     const outside = run(320);
