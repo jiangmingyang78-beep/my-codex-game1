@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798841259877,
+  "lastUpdate": 1798863959243,
   "repoUrl": "https://github.com/jiangmingyang78-beep/my-codex-game1",
   "entries": {
     "Emberwood optimization stack": [
@@ -2924,6 +2924,45 @@ window.BENCHMARK_DATA = {
           {
             "name": "simulation-tick-p95",
             "value": 0.2143110000000661,
+            "unit": "ms"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jiangmingyang78@gmail.com",
+            "name": "EYG",
+            "username": "jiangmingyang78-beep"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a94415e3dcb7365399bab4ea7fc4bf0714dd7412",
+          "message": "Merge pull request #195 from jiangmingyang78-beep/work/1.4-art-and-feel\n\nCard 1.4: pixel art, hit feedback and touch stick in the Past",
+          "timestamp": "2027-01-01T23:05:23-05:00",
+          "tree_id": "0332dec7559e4fab88802bdf331188b055b9ff3d",
+          "url": "https://github.com/jiangmingyang78-beep/my-codex-game1/commit/a94415e3dcb7365399bab4ea7fc4bf0714dd7412"
+        },
+        "date": 1798863958847,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "bundle-max-single-js-gzip",
+            "value": 157.5224609375,
+            "unit": "KB"
+          },
+          {
+            "name": "bundle-total-js-gzip",
+            "value": 1175.564453125,
+            "unit": "KB"
+          },
+          {
+            "name": "simulation-tick-p95",
+            "value": 0.25470499999994445,
             "unit": "ms"
           }
         ]
