@@ -11,7 +11,7 @@ import {
 import { pastTileToCell } from "../../shared/coords";
 import { FpsMeter } from "../../shared/platform/fpsMeter";
 import { loadAtlas } from "../../shared/platform/loadAtlas";
-import { attachKeyboard, createTouchPad, type Direction } from "../../shared/platform/touchPad";
+import { attachKeyboard, type Direction } from "../../shared/platform/touchPad";
 import { pastContent } from "../sim/combat/content";
 import type { Ctx } from "../sim/combat/context";
 import { dropGem } from "../sim/combat/damage";
@@ -20,7 +20,8 @@ import { createPastSim } from "../sim/combat/sim";
 import { spawnEnemy } from "../sim/combat/spawn";
 import type { Card, DropId, PastCommand, PastState } from "../sim/combat/types";
 import { landmarkPx, PAST_SIZE_TILES, PAST_TILE_PX, pastWorld } from "../sim/world";
-import { drawDynamic } from "./render";
+import { PastRenderer } from "./render";
+import { makeSprites, TILE_COLOURS } from "./sprites";
 import { landTile } from "./tileChoice";
 
 const TILE = PAST_TILE_PX;
@@ -58,6 +59,9 @@ interface PastHook {
   fastForward: (seconds: number) => { status: PastState["status"]; time: number };
   /** Test hooks (card 1.3): place a creature or a drop by the hero. */
   spawn: (type: string, dx: number, dy: number) => boolean;
+  enemyCount: number;
+  reducedMotion: boolean;
+  feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   placeDrop: (kind: string, dx: number, dy: number) => void;
 }
 
@@ -122,10 +126,62 @@ attachKeyboard((direction) => {
   keyboardDirection = direction;
   if (direction.x !== 0 || direction.y !== 0) following = true;
 });
-createTouchPad(controlsHost, (direction) => {
-  padDirection = direction;
-  if (direction.x !== 0 || direction.y !== 0) following = true;
-});
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Virtual stick (card 1.4): drag from the base, direction and speed
+ * follow the thumb. The touch zone is wider than the base so a thumb
+ * landing anywhere in it steers; keyboard movement is unchanged.
+ */
+function createStick(parent: HTMLElement): void {
+  const zone = document.createElement("div");
+  zone.className = "past-stick-zone";
+  zone.setAttribute("role", "button");
+  zone.setAttribute(
+    "aria-label",
+    "Move east, north, south or west with the virtual stick",
+  );
+  const base = document.createElement("div");
+  base.className = "past-stick-base";
+  const knob = document.createElement("div");
+  knob.className = "past-stick-knob";
+  base.appendChild(knob);
+  zone.appendChild(base);
+  parent.appendChild(zone);
+
+  let pointerId: number | null = null;
+  const steer = (event: PointerEvent): void => {
+    const rect = base.getBoundingClientRect();
+    const dx = event.clientX - (rect.left + rect.width / 2);
+    const dy = event.clientY - (rect.top + rect.height / 2);
+    const length = Math.hypot(dx, dy);
+    const max = rect.width / 2;
+    const clamped = Math.min(length, max);
+    const nx = length === 0 ? 0 : dx / length;
+    const ny = length === 0 ? 0 : dy / length;
+    knob.style.transform = `translate(${nx * clamped * 0.55}px, ${ny * clamped * 0.55}px)`;
+    const magnitude = length < 6 ? 0 : Math.min(1, length / max);
+    padDirection = { x: nx * magnitude, y: ny * magnitude };
+    if (magnitude > 0) following = true;
+  };
+  const release = (): void => {
+    pointerId = null;
+    padDirection = { x: 0, y: 0 };
+    knob.style.transform = "";
+  };
+  zone.addEventListener("pointerdown", (event) => {
+    pointerId = event.pointerId;
+    zone.setPointerCapture(event.pointerId);
+    steer(event);
+    event.preventDefault();
+  });
+  zone.addEventListener("pointermove", (event) => {
+    if (event.pointerId === pointerId) steer(event);
+  });
+  zone.addEventListener("pointerup", release);
+  zone.addEventListener("pointercancel", release);
+}
+createStick(controlsHost);
 
 function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   const cell = pastTileToCell({ x: tileX, y: tileY });
@@ -136,57 +192,53 @@ function tileIndex(atlas: Atlas, tileX: number, tileY: number): number {
   return landTile(atlas.biome[index] as Biome, atlas.tree[index]);
 }
 
-/** Tile patterns differ by shape, not colour alone: waves, lines, dots. */
+/**
+ * 16px ground tiles (card 1.4). Frozen water, sea and trunks differ
+ * by shape without colour: straight crack lines, wave rows, and a
+ * trunk with a canopy. Snow is dotted, plain ground is speckled.
+ */
+export const TILE_PATTERNS = ["speckle", "cracks", "waves", "snow-dots", "trunk"] as const;
+
 function makeTileset(scene: Phaser.Scene): void {
   const texture = scene.textures.createCanvas("tiles", TILE * 5, TILE);
   if (!texture) throw new Error("could not create tile texture");
   const ctx = texture.getContext();
-  const fills = ["#39434f", "#274b5c", "#16283d", "#aeb9c4", "#2c3a3a"];
+  const fills = [TILE_COLOURS.ground, TILE_COLOURS.fresh, TILE_COLOURS.sea, TILE_COLOURS.snow, TILE_COLOURS.forest];
   for (let i = 0; i < 5; i++) {
     ctx.fillStyle = fills[i];
     ctx.fillRect(i * TILE, 0, TILE, TILE);
   }
-  ctx.strokeStyle = "#bfe6f2";
-  ctx.lineWidth = 1.5;
-  for (const y of [4, 9, 14]) {
-    ctx.beginPath();
-    ctx.moveTo(TILE + 1, y);
-    ctx.lineTo(TILE + 15, y);
-    ctx.stroke();
+  const px = (tile: number, x: number, y: number, colour: string): void => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(tile * TILE + x, y, 1, 1);
+  };
+  // 0 ground: cold speckle.
+  for (const [x, y] of [[3, 5], [12, 9], [6, 13]] as const) px(0, x, y, TILE_COLOURS.speckleLight);
+  for (const [x, y] of [[10, 3], [2, 11]] as const) px(0, x, y, TILE_COLOURS.speckleDark);
+  // 1 frozen fresh water: straight horizontal crack lines.
+  for (const y of [3, 8, 13])
+    for (let x = 1; x < 15; x++) if ((x + y) % 5 !== 0) px(1, x, y, TILE_COLOURS.crack);
+  for (const [x, y] of [[4, 5], [11, 10]] as const) px(1, x, y, TILE_COLOURS.wave);
+  // 2 sea: wave rows, offset crests.
+  for (const y of [3, 8, 13])
+    for (let x = 0; x < 16; x++) {
+      const waveY = y + (x % 8 < 4 ? 0 : 1);
+      if (waveY < 16) px(2, x, waveY, TILE_COLOURS.wave);
+    }
+  // 3 snow: pale dots on pale ground.
+  for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13], [8, 2], [1, 9]] as const) {
+    px(3, x, y, TILE_COLOURS.snowDot);
+    px(3, x + 1, y, TILE_COLOURS.snowDot);
   }
-  ctx.strokeStyle = "#7fb2c9";
-  for (const y of [4, 9, 14]) {
-    ctx.beginPath();
-    ctx.moveTo(TILE * 2 + 1, y);
-    ctx.quadraticCurveTo(TILE * 2 + 5, y - 3, TILE * 2 + 8, y);
-    ctx.quadraticCurveTo(TILE * 2 + 11, y + 3, TILE * 2 + 15, y);
-    ctx.stroke();
+  // 4 forest: canopy triangle over a trunk, centred on the tile.
+  for (let y = 1; y <= 9; y++) {
+    const half = Math.floor((y - 1) / 2);
+    for (let x = 8 - half; x <= 7 + half; x++) px(4, x, y, y % 3 === 0 ? TILE_COLOURS.canopyLight : TILE_COLOURS.canopyDark);
   }
-  ctx.fillStyle = "#e8eef4";
-  for (const [x, y] of [[3, 4], [11, 7], [6, 12], [13, 13]] as const) ctx.fillRect(TILE * 3 + x, y, 2, 2);
-  ctx.fillStyle = "#17251f";
-  for (const x of [3, 10]) {
-    ctx.beginPath();
-    ctx.moveTo(TILE * 4 + x + 2, 2);
-    ctx.lineTo(TILE * 4 + x + 5, 13);
-    ctx.lineTo(TILE * 4 + x - 1, 13);
-    ctx.closePath();
-    ctx.fill();
+  for (let y = 10; y < 16; y++) {
+    px(4, 7, y, TILE_COLOURS.trunk);
+    px(4, 8, y, TILE_COLOURS.trunkDark);
   }
-  texture.refresh();
-}
-
-function makeGlow(scene: Phaser.Scene): void {
-  const size = 192;
-  const texture = scene.textures.createCanvas("glow", size, size);
-  if (!texture) throw new Error("could not create glow texture");
-  const ctx = texture.getContext();
-  const gradient = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0, "rgba(255,166,66,0.55)");
-  gradient.addColorStop(0.55, "rgba(255,120,40,0.22)");
-  gradient.addColorStop(1, "rgba(255,100,30,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
   texture.refresh();
 }
 
@@ -216,8 +268,34 @@ async function start(): Promise<void> {
 
   let sceneRef: Phaser.Scene | null = null;
   let heroObject: Phaser.GameObjects.Arc | null = null;
-  let dynamic: Phaser.GameObjects.Graphics | null = null;
-  const fireGlows = new Map<string, Phaser.GameObjects.Image>();
+  let renderer: PastRenderer | null = null;
+  // ?stress=300 keeps that many enemies alive for the owner's
+  // frame-rate check (card 1.4). View-side harness only: it tops the
+  // field up and keeps the hero standing, it changes no sim rules.
+  const stressParam = Number(new URLSearchParams(window.location.search).get("stress"));
+  const stressTarget =
+    Number.isFinite(stressParam) && stressParam > 0 ? Math.min(400, Math.floor(stressParam)) : 0;
+  let stressSpawned = 0;
+  const stressTypes = Object.keys(pastContent.enemies);
+  const topUpStress = (): void => {
+    if (stressTarget === 0 || state.status !== "running") return;
+    state.hero.hp = state.hero.maxHp;
+    let alive = state.enemies.filter((enemy) => !enemy.dead).length;
+    const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };
+    while (alive < stressTarget) {
+      const angle = stressSpawned * 2.399963;
+      const radius = 150 + (stressSpawned % 7) * 28;
+      const type = stressTypes[stressSpawned % stressTypes.length];
+      stressSpawned++;
+      const enemy = spawnEnemy(ctx, type, {
+        x: state.hero.x + Math.cos(angle) * radius,
+        y: state.hero.y + Math.sin(angle) * radius,
+      });
+      if (!enemy) break;
+      enemy.hp = enemy.maxHp = 1_000_000;
+      alive++;
+    }
+  };
   let focusPx: { x: number; y: number } | null = null;
   const centreOnFocus = (): void => {
     if (!sceneRef || !focusPx || following) return;
@@ -254,6 +332,7 @@ async function start(): Promise<void> {
       keyboardDirection.x !== 0 || keyboardDirection.y !== 0 ? keyboardDirection : padDirection;
     commands.push({ type: "move", x: move.x, y: move.y });
     sim.step(state, commands, 1 / 60);
+    renderer?.onEvents(state.events, state, performance.now());
     for (const event of state.events) {
       if (event.type === "bossWarning") {
         banner.textContent = `${prettyName(event.boss)} approaches`;
@@ -337,7 +416,7 @@ async function start(): Promise<void> {
     create(): void {
       sceneRef = this;
       makeTileset(this);
-      makeGlow(this);
+      makeSprites(this);
       const data: number[][] = [];
       for (let y = 0; y < PAST_SIZE_TILES; y++) {
         const row: number[] = [];
@@ -349,26 +428,20 @@ async function start(): Promise<void> {
       if (!tileset) throw new Error("could not add tileset");
       map.createLayer(0, tileset, 0, 0);
 
+      const landmarkScale: Partial<Record<LandmarkId, number>> = {
+        lighthouse: 4, ancient_tree: 3, mill: 2.4, sluice: 2, dais: 2, stele: 2,
+      };
       for (const id of Object.keys(LANDMARKS) as LandmarkId[]) {
         const point = landmarkPxMap.get(id);
-        if (!point) continue;
-        const { x, y } = point;
-        if (id === "lighthouse") {
-          this.add.rectangle(x, y - 34, 16, 76, 0xd8dde2).setStrokeStyle(2, 0x14181d);
-          this.add.circle(x, y - 58, 15).setStrokeStyle(5, 0xffb347);
-          this.add.circle(x, y - 72, 6, 0xffd27a);
-        } else if (id === "camp" || id === "relay_fire") {
-          fireGlows.set(id, this.add.image(x, y, "glow").setBlendMode(Phaser.BlendModes.ADD));
-          this.add.triangle(x, y, 0, 10, 7, -8, 14, 10, 0xff9a3c);
-        } else if (id === "ancient_tree") {
-          this.add.circle(x, y - 12, 15, 0x24382c).setStrokeStyle(2, 0x0f1712);
-          this.add.rectangle(x, y + 4, 6, 18, 0x4a3826);
-        } else {
-          this.add.rectangle(x, y - 8, 18, 24, 0x8b95a1).setStrokeStyle(2, 0x14181d);
-        }
+        if (!point || id === "camp" || id === "relay_fire") continue;
+        const scale = landmarkScale[id] ?? 2;
+        this.add
+          .image(point.x, point.y - 8 * scale + 16, `px-${id}`)
+          .setScale(scale)
+          .setDepth(5);
       }
 
-      dynamic = this.add.graphics();
+      renderer = new PastRenderer(this, reducedMotion);
       heroObject = this.add.circle(state.hero.x, state.hero.y, 1, 0x000000, 0);
       const camera = this.cameras.main;
       camera.setBounds(0, 0, world.width, world.height);
@@ -394,15 +467,9 @@ async function start(): Promise<void> {
           break;
         }
       }
+      topUpStress();
       if (heroObject) heroObject.setPosition(state.hero.x, state.hero.y);
-      if (dynamic) drawDynamic(dynamic, state);
-      for (const fire of state.fires) {
-        const glow = fireGlows.get(fire.id);
-        if (!glow) continue;
-        const fraction = Math.max(0, fire.fuel / pastContent.light.maxFuel);
-        glow.setScale(0.5 + fraction * 0.9);
-        glow.setAlpha(fraction <= 0 ? 0 : 0.15 + fraction * 0.35);
-      }
+      renderer?.update(state, performance.now());
       const camera = this.cameras.main;
       if (following) focusPx = null;
       if (following && heroObject && !cameraFollowing) {
@@ -487,6 +554,13 @@ async function start(): Promise<void> {
       get enemies() { return state.enemies.filter((enemy) => !enemy.dead).map((enemy) => enemy.type); },
       get gems() { return state.gems.map((gem) => gem.kind); },
       get fires() { return state.fires.map((fire) => ({ id: fire.id, fuel: fire.fuel })); },
+      get enemyCount() { return state.enemies.filter((enemy) => !enemy.dead).length; },
+      get reducedMotion() { return reducedMotion; },
+      get feedback() {
+        return renderer
+          ? { ...renderer.feedback }
+          : { shakes: 0, flashes: 0, damageNumbers: 0, puffs: 0 };
+      },
       spawn(type: string, dx: number, dy: number) {
         if (!(type in pastContent.enemies)) throw new Error(`unknown creature ${type}`);
         const ctx: Ctx = { content: pastContent, world, grid: new Grid(world.width, world.height), state };

@@ -20,6 +20,9 @@ interface PastState {
   charcoal: number;
   xp: number;
   enemies: string[];
+  enemyCount: number;
+  reducedMotion: boolean;
+  feedback: { shakes: number; flashes: number; damageNumbers: number; puffs: number };
   gems: string[];
   fires: { id: string; fuel: number }[];
 }
@@ -38,6 +41,9 @@ async function past(page: Page): Promise<PastState> {
       charcoal: hook.charcoal,
       xp: hook.xp,
       enemies: hook.enemies,
+      enemyCount: hook.enemyCount,
+      reducedMotion: hook.reducedMotion,
+      feedback: hook.feedback,
       gems: hook.gems,
       fires: hook.fires,
     };
@@ -147,13 +153,21 @@ for (const viewport of viewports) {
 
       // Move east through the real control for this viewport.
       if (viewport.touch) {
-        const button = page.getByRole("button", { name: "Move east" });
-        const box = await button.boundingBox();
-        if (!box) throw new Error("no pad button box");
+        // Card 1.4: the virtual stick replaced the arrow buttons.
+        await expect(page.getByRole("button", { name: "Move north" })).toHaveCount(0);
+        const base = page.locator(".past-stick-base");
+        const box = await base.boundingBox();
+        if (!box) throw new Error("no stick base box");
+        const cx = box.x + box.width / 2;
+        const cy = box.y + box.height / 2;
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("Input.dispatchTouchEvent", {
           type: "touchStart",
-          touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2, id: 11 }],
+          touchPoints: [{ x: cx, y: cy, id: 11 }],
+        });
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: cx + box.width / 2, y: cy, id: 11 }],
         });
         try {
           await expect.poll(playerX, { timeout: 30_000 }).toBeGreaterThan(startX);
@@ -173,6 +187,10 @@ for (const viewport of viewports) {
         path: `test-results/past12-gameplay-${viewport.width}x${viewport.height}.png`,
       });
 
+      // Fresh run at the camp for the upgrade/fall flow: where the
+      // movement leg ended depends on frame rate under load, and a
+      // hero stranded in the dark can die before levelling.
+      await openPast(page);
       // Advance until an upgrade is offered, then choose with the
       // real card button (touch) or number key (keyboard).
       let state = await past(page);
@@ -302,5 +320,81 @@ for (const viewport of viewports) {
       }
       expect(errors).toEqual([]);
     });
+
+    // Card 1.4 acceptance 1+5: a fight by a fire and the dark, plus
+    // the stress field the owner measures frame rate against.
+    test("fight by the fire, darkness, and stress field", async ({ page }) => {
+      test.setTimeout(180_000);
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(`console: ${message.text()}`);
+      });
+      await openPast(page);
+      const creatures = [
+        "snow_weasel", "frost_rat", "ash_wolf", "shadow_lynx",
+        "frost_crow", "mill_spider", "ice_ram", "cinder_husk",
+      ];
+      for (let i = 0; i < creatures.length; i++) {
+        const angle = (i / creatures.length) * Math.PI * 2;
+        await stage(page, "spawn", creatures[i], Math.cos(angle) * 70, Math.sin(angle) * 70);
+      }
+      await page.waitForTimeout(600);
+      await page.screenshot({
+        path: `test-results/past14-fire-${viewport.width}x${viewport.height}.png`,
+      });
+      // The ring at 70px is inside the starting blade arc (area 120,
+      // 1s cooldown), so a hit lands and a damage number spawns.
+      await expect
+        .poll(async () => (await past(page)).feedback.damageNumbers, { timeout: 30_000 })
+        .toBeGreaterThan(0);
+
+      // The dark: camera at the lighthouse, away from both fires.
+      await page.evaluate(() =>
+        (window as unknown as { __graybox: { focus: (id: string) => Promise<void> } })
+          .__graybox.focus("lighthouse"),
+      );
+      await page.waitForTimeout(400);
+      await page.screenshot({
+        path: `test-results/past14-dark-${viewport.width}x${viewport.height}.png`,
+      });
+
+      // Stress keeps 300 enemies alive; frame rate itself is the
+      // owner's device check, not asserted here.
+      await page.goto("/past.html?seed=1&stress=300");
+      await page.waitForFunction(
+        () =>
+          document.body.dataset.ready === "true" &&
+          (window as unknown as { __past?: unknown }).__past !== undefined,
+      );
+      await expect
+        .poll(async () => (await past(page)).enemyCount, { timeout: 30_000 })
+        .toBeGreaterThanOrEqual(300);
+      await page.waitForTimeout(500);
+      expect((await past(page)).enemyCount).toBeGreaterThanOrEqual(300);
+      expect(errors).toEqual([]);
+    });
   });
 }
+
+// Card 1.4 acceptance 2: with reduced motion there is no shake and
+// no flash, even when the hero is hurt and enemies are hit.
+test.describe("past reduced motion", () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  test("shake and flash stay off", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPast(page);
+    expect((await past(page)).reducedMotion).toBe(true);
+    await stage(page, "spawn", "cinder_husk", 0, 0);
+    await stage(page, "spawn", "ash_wolf", 30, 0);
+    await fastForward(page, 6);
+    const state = await past(page);
+    expect(state.hp).toBeLessThan(state.maxHp);
+    // Enemies were hit (damage numbers spawned) while shake and
+    // flash stayed off: the zero counts are not an empty field.
+    expect(state.feedback.damageNumbers).toBeGreaterThan(0);
+    expect(state.feedback.shakes).toBe(0);
+    expect(state.feedback.flashes).toBe(0);
+  });
+});

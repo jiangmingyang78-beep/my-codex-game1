@@ -169,7 +169,7 @@ body[data-era="past"] .past-hud {
 .past-hp-fill {
   height: 100%;
   width: 100%;
-  background: #c2541e;
+  background: #5c8ca3;
 }
 .past-hp-text {
   position: absolute;
@@ -191,7 +191,7 @@ body[data-era="past"] .past-banner {
   padding: 0.3rem 0.8rem;
   border-radius: 0.5rem;
   background: rgb(10 14 20 / 72%);
-  color: #ffd27a;
+  color: #d8e4ee;
   font-size: 0.95rem;
   pointer-events: none;
   white-space: nowrap;
@@ -237,4 +237,38 @@ body[data-era="past"] .past-defeat {
 }
 .past-defeat p {
   margin: 0.3rem 0 0.8rem;
+}
+
+/* Past virtual stick (card 1.4): touch screens only, keyboard stays. */
+.past-stick-zone {
+  display: none;
+  width: 11.5rem;
+  height: 7.5rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: coarse) {
+  .past-stick-zone {
+    display: block;
+  }
+}
+.past-stick-base {
+  position: relative;
+  width: 7.5rem;
+  height: 7.5rem;
+  border: 1px solid rgb(244 241 232 / 45%);
+  border-radius: 50%;
+  background: rgb(10 14 20 / 40%);
+}
+.past-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  border: 1px solid rgb(244 241 232 / 65%);
+  border-radius: 50%;
+  background: rgb(16 22 30 / 70%);
 }
